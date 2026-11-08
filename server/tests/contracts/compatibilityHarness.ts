@@ -154,7 +154,8 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   return { ids, labels, before };
 }
 
-export async function captureCompatibilityCase(
+/** The snapshot capture plus the raw response text, which the snapshot omits. */
+export async function runCompatibilityCase(
   targetApp: Express,
   example: CompatibilityCase,
   fixture: Awaited<ReturnType<typeof createCompatibilityFixture>>,
@@ -168,9 +169,13 @@ export async function captureCompatibilityCase(
   const response = await call;
   const after = databaseState();
   if (example.method === 'get' || response.status >= 400) expect(after).toEqual(fixture.before);
-  expect(response.status).toBe(example.status);
+  // A route that threw logs the cause and answers 500; without this the failure reads "expected 500 to be 200".
+  expect(
+    response.status,
+    `${example.method} ${path}: ${JSON.stringify(response.body)}; logged errors: ${JSON.stringify(errors.mock.calls.map(call => call.map(String)))}`,
+  ).toBe(example.status);
   labelGeneratedIds(after, fixture.labels, 'new');
-  return relabel(
+  const captured = relabel(
     {
       request: {
         method: example.method,
@@ -184,4 +189,13 @@ export async function captureCompatibilityCase(
     },
     fixture.labels,
   );
+  return { captured, text: response.text };
+}
+
+export async function captureCompatibilityCase(
+  targetApp: Express,
+  example: CompatibilityCase,
+  fixture: Awaited<ReturnType<typeof createCompatibilityFixture>>,
+) {
+  return (await runCompatibilityCase(targetApp, example, fixture)).captured;
 }

@@ -8,6 +8,7 @@ import {
   createContractDocument,
   type Operation,
 } from '../../src/schemas/openapi.js';
+import { documentValidator } from '../../../tools/api-contracts/document.js';
 import { responseAssertion } from '../../../tools/api-contracts/responses.js';
 
 const catalog = {
@@ -126,5 +127,6 @@ describe('operation metadata and real response associations', () => {
     const unknown = structuredClone(operations[0]);
     unknown.responses[201].schema = 'Typo';
     expect(() => createContractDocument([unknown], catalog)).toThrow(/Unknown schema/);
+    expect(() => documentValidator(createContractDocument(), 'ItemMov')).toThrow(/Unknown contract schema: ItemMov/);
   });
 });

@@ -12,7 +12,7 @@ export type ObservedResponse = {
   path: string;
   status: number;
   body: unknown;
-  text?: string;
+  text: string;
 };
 
 export function responseAssertion(document: ContractDocument) {
@@ -47,7 +47,6 @@ export function responseAssertion(document: ContractDocument) {
     if (!schema || !schema.$ref.startsWith('#/components/schemas/'))
       throw new Error(`Unsupported response schema: ${key}`);
     const name = schema.$ref.slice('#/components/schemas/'.length);
-    if (!Object.hasOwn(document.components.schemas, name)) throw new Error(`Unknown response schema: ${key} ${name}`);
     let validate = validators.get(schema.$ref);
     if (!validate) {
       validate = documentValidator(document, name);

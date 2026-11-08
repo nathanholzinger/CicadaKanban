@@ -7,14 +7,14 @@ import { resetTestDb } from '../../src/db/resetTestDb.js';
 import { callMcpItemTool, mcpItemInputSchema } from '../../src/lib/mcpItemTools.js';
 import { contractSchemas, createContractDocument } from '../../src/schemas/openapi.js';
 import { compatibilityCases } from './compatibilityCases.js';
-import { captureCompatibilityCase, createCompatibilityFixture } from './compatibilityHarness.js';
+import { createCompatibilityFixture, runCompatibilityCase } from './compatibilityHarness.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 import { assertCurrentArtifact, renderContractArtifacts } from '../../../tools/api-contracts/artifacts.js';
 import { responseAssertion } from '../../../tools/api-contracts/responses.js';
 
 const document = createContractDocument();
 const assertDocumentResponse = responseAssertion(document);
-function assertResponse(method: string, path: string, status: number, body: unknown, text?: string) {
+function assertResponse(method: string, path: string, status: number, body: unknown, text: string) {
   const name = assertDocumentResponse({ method, path, status, body, text });
   if (name) {
     const schema = contractSchemas[name as keyof typeof contractSchemas];
@@ -69,7 +69,7 @@ describe('integrated HTTP contract', () => {
         fixture = await createCompatibilityFixture(example.fixture);
         variant = nextVariant;
       }
-      const observed = await captureCompatibilityCase(app, example, fixture);
+      const { captured: observed, text } = await runCompatibilityCase(app, example, fixture);
       if (
         !observed ||
         typeof observed !== 'object' ||
@@ -79,7 +79,7 @@ describe('integrated HTTP contract', () => {
       )
         throw new Error('Missing response');
       const path = example.path(fixture.ids);
-      assertResponse(example.method, path, observed.status, observed.response);
+      assertResponse(example.method, path, observed.status, observed.response, text);
       if (example.method === 'patch' && example.status < 400) fixture = undefined;
     }
   });
@@ -122,9 +122,9 @@ describe('integrated HTTP contract', () => {
     faulty.use(app);
     const response = await request(faulty).get(`/api/items/${fixture.ids.movingItem}`).expect(200);
     expect(contractSchemas.ItemDetail.safeParse(response.body).success).toBe(false);
-    expect(() => assertResponse('get', `/api/items/${fixture.ids.movingItem}`, response.status, response.body)).toThrow(
-      /Response mismatch:.*ItemDetail:.*title/,
-    );
+    expect(() =>
+      assertResponse('get', `/api/items/${fixture.ids.movingItem}`, response.status, response.body, response.text),
+    ).toThrow(/Response mismatch:.*ItemDetail:.*title/);
     const wrongAssociation = structuredClone(document);
     wrongAssociation.paths['/api/items/{id}'].get.responses[200].content!['application/json'].schema.$ref =
       '#/components/schemas/ProjectWrite';
@@ -134,6 +134,7 @@ describe('integrated HTTP contract', () => {
         path: `/api/items/${fixture.ids.movingItem}`,
         status: response.status,
         body: response.body,
+        text: response.text,
       }),
     ).toThrow(/Response mismatch:.*ProjectWrite/);
   });

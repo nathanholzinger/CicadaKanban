@@ -79,4 +79,12 @@ describe('independent mounted-route coverage', () => {
     ]);
     expect(() => discoverRoutes(app, [])).toThrow('Unknown or multiply mounted router');
   });
+
+  it('refuses a sub-application mounted with app.use rather than skipping its routes', () => {
+    const app = express();
+    const subApp = express();
+    subApp.get('/hidden', (_req, res) => res.json({}));
+    app.use(subApp);
+    expect(() => discoverRoutes(app, [])).toThrow('Mounted sub-application');
+  });
 });

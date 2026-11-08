@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,16 +62,25 @@ describe('database-free contract generation and vocabulary', () => {
     }
   });
 
+  // A directory is not a database file: opening SQLite there fails, so a subprocess that succeeds
+  // with this DB_PATH never opened it.
+  const unopenableDatabase = { ...process.env, DB_PATH: path.join(serverRoot, 'src', 'domain') };
+
+  it('positive control: opening the database module at that DB_PATH fails', () => {
+    const opened = spawnSync(
+      process.execPath,
+      ['--import', 'tsx', '--input-type=module', '-e', "await import('./src/db/index.ts')"],
+      { cwd: serverRoot, env: unopenableDatabase, encoding: 'utf8', timeout: 20000 },
+    );
+    expect(opened.status).not.toBe(0);
+    expect(opened.stderr).toMatch(/directory|SQLITE_CANTOPEN|EISDIR/i);
+  }, 25000);
+
   it('runs normal freshness in a subprocess that cannot open SQLite at DB_PATH', () => {
     const output = execFileSync(
       process.execPath,
       ['--import', 'tsx', '../tools/api-contracts/generate.ts', '--check'],
-      {
-        cwd: serverRoot,
-        env: { ...process.env, DB_PATH: path.join(serverRoot, 'src', 'domain') },
-        encoding: 'utf8',
-        timeout: 20000,
-      },
+      { cwd: serverRoot, env: unopenableDatabase, encoding: 'utf8', timeout: 20000 },
     );
     expect(output).toContain('openapi.json: current');
     expect(output).toContain('generated.ts: current');

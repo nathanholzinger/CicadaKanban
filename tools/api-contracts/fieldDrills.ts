@@ -1,19 +1,21 @@
 // Runs reversible source edits through fresh generation and real HTTP handlers. This is an
-// explicit maintenance experiment, not a unit-test hook; all touched files are restored in finally.
+// explicit maintenance experiment, not a unit-test hook; every touched file is restored in finally,
+// and the report prints there too, so a failed drill still shows what it measured.
 
 import { readFile, writeFile, unlink } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { compileConsumer, basicConsumer, optionalFieldConsumer, responseFieldConsumer } from './appCompiler.js';
+import { artifactTargets } from './artifacts.js';
 
 const server = fileURLToPath(new URL('../../server/', import.meta.url));
 const source = new URL('../../server/src/schemas/items.ts', import.meta.url);
-const generated = new URL('../../client/src/api/generated.ts', import.meta.url);
 const temporary = new URL('../../server/tests/contracts/.field-drill.test.ts', import.meta.url);
-const files = [source, generated, new URL('../../server/contracts/openapi.json', import.meta.url)];
-const saved = await Promise.all(files.map(async file => [file, await readFile(file, 'utf8')] as const));
-const original = saved[0][1];
-const baselineTypes = saved[1][1];
+const saved = await Promise.all(
+  [source, ...Object.values(artifactTargets)].map(async file => [file, await readFile(file, 'utf8')] as const),
+);
+const original = await readFile(source, 'utf8');
+const baselineTypes = await readFile(artifactTargets.types, 'utf8');
 const report: Record<string, unknown> = {};
 
 function run(script: string, args: string[]) {
@@ -27,14 +29,19 @@ function run(script: string, args: string[]) {
   return { status: result.status, output: result.stdout + result.stderr };
 }
 
+/** A failed drill's error carries the evidence for why it failed. */
+function fail(message: string, evidence: Record<string, unknown>): never {
+  throw new Error(`${message}\n${JSON.stringify(evidence, null, 2)}`);
+}
+
 async function regenerate(changed: string) {
   if (changed === original) throw new Error('Field edit did not match its source');
   await writeFile(source, changed);
   const result = run(fileURLToPath(new URL('../../server/node_modules/tsx/dist/cli.mjs', import.meta.url)), [
     fileURLToPath(new URL('./generate.ts', import.meta.url)),
   ]);
-  if (result.status !== 0) throw new Error(result.output);
-  return readFile(generated, 'utf8');
+  if (result.status !== 0) fail('Generation failed after the field edit', { output: result.output });
+  return readFile(artifactTargets.types, 'utf8');
 }
 
 function test(path: string, args: string[] = []) {
@@ -56,6 +63,7 @@ declare const existing: Omit<Row, 'contractNote'>;
 export const row: Row = existing;`;
 
 try {
+  const optionalOld = compileConsumer(baselineTypes, optionalFieldConsumer);
   const optionalTypes = await regenerate(
     original.replace(
       'scopeWorkphaseIds: z.unknown().optional(),',
@@ -74,15 +82,22 @@ try {
   });`,
   );
   const optional = test(fileURLToPath(temporary));
+  const optionalNew = compileConsumer(optionalTypes, optionalFieldConsumer);
   report.optionalRequest = {
     authoredShapeEdits: 1,
-    oldDiagnostics: compileConsumer(baselineTypes, optionalFieldConsumer),
-    newDiagnostics: compileConsumer(optionalTypes, optionalFieldConsumer),
+    oldDiagnostics: optionalOld,
+    newDiagnostics: optionalNew,
     runtimeStatus: optional.status,
   };
-  if (optional.status !== 0 || compileConsumer(optionalTypes, optionalFieldConsumer).length)
-    throw new Error(optional.output);
+  // The old types lack the field, so the consumer must fail there for the new success to mean anything.
+  if (optional.status !== 0 || optionalNew.length || !optionalOld.length)
+    fail('Optional request drift went undetected, or the drill is not measuring it', {
+      oldDiagnostics: optionalOld,
+      newDiagnostics: optionalNew,
+      vitestOutput: optional.output,
+    });
 
+  const responseOld = compileConsumer(baselineTypes, missingResponseConsumer);
   const responseTypes = await regenerate(
     original.replace('title: z.string(),', 'title: z.string(),\n  contractNote: z.string(),'),
   );
@@ -96,38 +111,77 @@ try {
   });`,
   );
   const response = test(fileURLToPath(temporary));
+  const responseField = compileConsumer(responseTypes, responseFieldConsumer);
+  const responseNew = compileConsumer(responseTypes, missingResponseConsumer);
   report.requiredResponse = {
     authoredShapeEdits: 1,
-    newFieldDiagnostics: compileConsumer(responseTypes, responseFieldConsumer),
-    oldFixtureDiagnostics: compileConsumer(baselineTypes, missingResponseConsumer),
-    newFixtureDiagnostics: compileConsumer(responseTypes, missingResponseConsumer),
+    newFieldDiagnostics: responseField,
+    oldFixtureDiagnostics: responseOld,
+    newFixtureDiagnostics: responseNew,
     runtimeStatus: response.status,
     missingFieldReported: response.output.includes('contractNote'),
   };
   if (
+    responseOld.length ||
+    responseField.length ||
     response.status === 0 ||
     !response.output.includes('contractNote') ||
-    !compileConsumer(responseTypes, missingResponseConsumer).length
+    !responseNew.length
   )
-    throw new Error('Required response drift went undetected');
+    fail('Required response drift went undetected, or the drill baseline is not clean', {
+      newFieldDiagnostics: responseField,
+      oldFixtureDiagnostics: responseOld,
+      newFixtureDiagnostics: responseNew,
+      vitestOutput: response.output,
+    });
 
+  // The example is chosen by its case ID in the title. A retitled example runs nothing, so require a
+  // real pass on the unedited code first: a skipped run cannot then pass for a detection.
+  await writeFile(source, original);
+  const nonNullOld = compileConsumer(baselineTypes, basicConsumer);
+  const baseline = test('tests/contracts/apiCompatibility.test.ts', ['-t', 'ATT-9.11']);
+  if (baseline.status !== 0 || !/\b[1-9]\d* passed\b/.test(baseline.output) || nonNullOld.length)
+    fail('Nullability drill baseline is not clean: ATT-9.11 must pass and the consumer must compile', {
+      oldDiagnostics: nonNullOld,
+      vitestOutput: baseline.output,
+    });
   const nonNullTypes = await regenerate(
     original.replace('workphaseId: optionalReferenceSchema,', 'workphaseId: z.string().optional(),'),
   );
   const nonNull = test('tests/contracts/apiCompatibility.test.ts', ['-t', 'ATT-9.11']);
+  const nonNullNew = compileConsumer(nonNullTypes, basicConsumer);
+  const expected200Received400 = /expected 400 to be 200/.test(nonNull.output);
   report.nullability = {
     authoredShapeEdits: 1,
-    oldDiagnostics: compileConsumer(baselineTypes, basicConsumer),
-    newDiagnostics: compileConsumer(nonNullTypes, basicConsumer),
+    oldDiagnostics: nonNullOld,
+    newDiagnostics: nonNullNew,
     unchangedCompatibilityStatus: nonNull.status,
-    expected200Received400: /expected 400 to be 200/.test(nonNull.output),
+    expected200Received400,
   };
-  if (nonNull.status === 0 || !compileConsumer(nonNullTypes, basicConsumer).length)
-    throw new Error('Nullability drift went undetected');
+  // Only the expected failure counts: a missing file, a lock failure or a killed child must not.
+  if (nonNull.status === 0 || !expected200Received400 || !nonNullNew.length)
+    fail('Nullability drift went undetected', {
+      newDiagnostics: nonNullNew,
+      vitestOutput: nonNull.output,
+    });
 } finally {
-  for (const [file, content] of saved) await writeFile(file, content);
-  await unlink(temporary).catch(error => {
-    if (error.code !== 'ENOENT') throw error;
-  });
+  // Each restore has its own try, so one failed write cannot leave the rest of the tree edited.
+  const problems: string[] = [];
+  for (const [file, content] of saved) {
+    try {
+      await writeFile(file, content);
+    } catch (error) {
+      problems.push(`${fileURLToPath(file)}: ${error}`);
+    }
+  }
+  try {
+    await unlink(temporary);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') problems.push(`${fileURLToPath(temporary)}: ${error}`);
+  }
+  process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+  if (problems.length) {
+    process.stderr.write(`Restore failed; inspect the working tree:\n${problems.join('\n')}\n`);
+    process.exitCode = 1;
+  }
 }
-process.stdout.write(JSON.stringify(report, null, 2) + '\n');

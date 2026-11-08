@@ -18,6 +18,7 @@ export const INCLUDE = [
   'server',
   'tests',
   'scripts',
+  'tools',
   'bruno',
   'AGENTS.md',
   'CLAUDE.md',

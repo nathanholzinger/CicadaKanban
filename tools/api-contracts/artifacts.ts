@@ -9,16 +9,22 @@ import prettier from 'prettier';
 import { createContractDocument } from '../../server/src/schemas/openapi.js';
 import { generateTypes } from './document.js';
 
+/** Every file generation writes. The field drills restore exactly these. */
+export const artifactTargets = {
+  openapi: new URL('../../server/contracts/openapi.json', import.meta.url),
+  types: new URL('../../client/src/api/generated.ts', import.meta.url),
+};
+
 export async function renderContractArtifacts(): Promise<Map<string, string>> {
   const document = createContractDocument();
   const sources = [
     {
-      path: new URL('../../server/contracts/openapi.json', import.meta.url),
+      path: artifactTargets.openapi,
       content: JSON.stringify(document),
       parser: 'json',
     },
     {
-      path: new URL('../../client/src/api/generated.ts', import.meta.url),
+      path: artifactTargets.types,
       content: '// Generated from openapi.ts::createContractDocument; do not edit.\n' + (await generateTypes(document)),
       parser: 'typescript',
     },

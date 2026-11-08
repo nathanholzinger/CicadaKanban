@@ -6,7 +6,8 @@ import { after, before, describe, it } from 'node:test';
 import { traceFile } from './blame.mts';
 import { DEFAULT_CONFIG } from './config.mts';
 import { gitIn } from './git.mts';
-import { scanRange, type FileScope, type RangeScan } from './scan.mts';
+import { DEFAULT_SCOPE, TEST_PLANS_DIR, WIKI_DIR } from '../check-docs/files.mts';
+import { INCLUDE, scanRange, type FileScope, type RangeScan } from './scan.mts';
 import { buildScopes } from './scopes.mts';
 import { makeTestRepo, type TestRepo } from './testRepo.mts';
 
@@ -502,5 +503,19 @@ describe('a range that changes one line inside a multiline template literal', ()
     const found = scan.files.find(file => file.path === FILE);
     assert.ok(found, `${FILE} is in the scan`);
     assert.deepEqual([found.reading, found.removalSites], ['all', [1]]);
+  });
+});
+
+describe('INCLUDE and the doc checker cover the same code folders', () => {
+  // The checker also reads these folders for Markdown only; an audit range leaves docs out.
+  const documentFolders = ['.claude', WIKI_DIR, TEST_PLANS_DIR];
+
+  it('lists a folder for every code folder the doc checker scans by default', () => {
+    for (const entry of DEFAULT_SCOPE.filter(entry => !documentFolders.includes(entry))) {
+      assert.ok(
+        INCLUDE.some(root => entry === root || entry.startsWith(`${root}/`)),
+        `${entry} is checked by check-docs but missing from scan.mts INCLUDE, so audit scopes never see it`,
+      );
+    }
   });
 });

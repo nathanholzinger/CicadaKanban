@@ -1,7 +1,10 @@
 // Reads actual Express route layers using mount paths captured at registration time.
 // Unknown router layouts fail explicitly instead of inferring hidden matcher closures.
 
-type Layer = { route?: { path: unknown; methods: Record<string, boolean> }; handle?: { stack?: Layer[] } };
+type Layer = {
+  route?: { path: unknown; methods: Record<string, boolean> };
+  handle?: { stack?: Layer[]; name?: string };
+};
 type App = { router: { stack: Layer[] } };
 export type Mount = { path: string; router: object };
 
@@ -15,6 +18,9 @@ export function discoverRoutes(app: unknown, mounts: readonly Mount[]): string[]
         for (const [method, enabled] of Object.entries(layer.route.methods)) {
           if (enabled) routes.push(`${method} ${path}`);
         }
+      } else if (layer.handle?.name === 'mounted_app') {
+        // Express wraps a sub-app passed to `app.use` in this layer, which has no `stack` to walk.
+        throw new Error('Mounted sub-application; review discovery');
       } else if (layer.handle?.stack) {
         const matched = mounts.filter(mount => mount.router === layer.handle);
         if (matched.length !== 1) throw new Error('Unknown or multiply mounted router; review discovery');

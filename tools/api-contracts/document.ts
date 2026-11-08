@@ -17,6 +17,8 @@ export async function generateTypes(document: ContractDocument): Promise<string>
 }
 
 export function documentValidator(document: ContractDocument, name: string) {
+  // Spreading an undefined schema would compile an unconstrained one that accepts everything.
+  if (!Object.hasOwn(document.components.schemas, name)) throw new Error(`Unknown contract schema: ${name}`);
   const ajv = new Ajv2020({
     strict: false,
     allErrors: true,
