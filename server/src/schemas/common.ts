@@ -1,5 +1,7 @@
 // Shared wire primitives. Storage rows remain Drizzle-owned; these definitions describe
-// serialized API values, including numeric flags and the error envelope.
+// serialized API values: ids, timestamps, the position scope and side enums, the reindexed
+// pair, the error envelope, the id path parameters, the forbidden-position guard and the
+// schema message helper.
 
 import * as z from 'zod';
 import { positionScopes, sides } from '../domain/positioning.js';

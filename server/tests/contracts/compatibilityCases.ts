@@ -1,5 +1,6 @@
-// Transport examples shared by route characterization and candidate validators. Bodies stay
-// independent of a schema library; the captured route outcomes include database-dependent failures.
+// Transport examples shared by route characterization (`apiCompatibility.test.ts`) and contract
+// validation (`apiContracts.test.ts`). Bodies stay independent of a schema library; the captured
+// route outcomes include database-dependent failures.
 
 export type FixtureName =
   | 'project'
@@ -123,7 +124,7 @@ export const compatibilityCases: CompatibilityCase[] = [
   itemMove('item object anchor reaches binding error', () => ({ anchorId: {}, side: 'after' }), 500),
   itemMove('item self anchor refused', f => ({ anchorId: f.movingItem, side: 'before' })),
   itemMove('TC-7.10: item foreign anchor refused by scope', f => ({ anchorId: f.foreignItem, side: 'after' })),
-  itemMove('item done anchor refused by scope before missing position', f => ({ anchorId: f.doneItem, side: 'after' })),
+  itemMove('item done anchor in scope refused for missing position', f => ({ anchorId: f.doneItem, side: 'after' })),
   itemMove('TC-2.5: item before anchor resolves position', f => ({ anchorId: f.prevItem, side: 'before' }), 200),
   itemMove(
     'TC-5.2, TC-5.9: item append after large anchor discloses reindex',

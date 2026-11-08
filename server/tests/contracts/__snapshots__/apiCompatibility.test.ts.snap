@@ -1572,7 +1572,7 @@ exports[`HTTP compatibility corpus > item detail includes children activity work
 }
 `;
 
-exports[`HTTP compatibility corpus > item done anchor refused by scope before missing position 1`] = `
+exports[`HTTP compatibility corpus > item done anchor in scope refused for missing position 1`] = `
 {
   "changes": {},
   "request": {

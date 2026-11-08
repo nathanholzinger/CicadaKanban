@@ -2,24 +2,28 @@
 // no barrel index): the one fetch/error path (`apiRequest`, `apiJson`, `apiVoid`),
 // so whether a failure surfaces the server's specific `{ error }` message or a
 // generic string never depends on which module wrote the call, and the envelope a
-// position write answers with (`PositionedWriteResponse`, `ReindexedPosition`).
+// position write answers with (`PositionedWriteResponse`, `ReindexedPosition`), both
+// taken from the generated contract declarations.
+
+import type { components } from './generated';
 
 export const API = '/api';
 
 // One row a server-side reindex renumbered: `{id, position}` and nothing more
 // (wiki positioning §7).
-export interface ReindexedPosition {
-  id: string;
-  position: number;
-}
+export type ReindexedPosition = components['schemas']['ReindexedPosition'];
 
 // A position write's answer: the fresh row and, only when a reindex fired, the
 // `reindexed` pairs covering every row it renumbered (the written one included).
 // Fold it in with `lib/positionedWrite.ts::applyWriteResponse`, never the row
 // alone. The field is optional, so a callback that takes a bare row still
 // type-checks and silently drops the pairs: anything that hands a write's
-// response on is typed with this.
-export type PositionedWriteResponse<Row> = Row & { reindexed?: ReindexedPosition[] };
+// response on is typed with this. The `Pick`s name the key in both write
+// responses, so renaming or nesting `reindexed` in the contract is a build error
+// here instead of a silent drop at runtime.
+export type PositionedWriteResponse<Row> = Row &
+  Pick<components['schemas']['ItemWrite'], 'reindexed'> &
+  Pick<components['schemas']['ProjectWrite'], 'reindexed'>;
 
 export interface ApiRequestInit {
   method?: string;

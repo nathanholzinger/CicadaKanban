@@ -14,8 +14,11 @@ import {
 } from './common.js';
 
 export const hierarchyFieldsSchema = z.looseObject({
+  /** undefined = unchanged, so a detach keeps its parent; null = reparent to root (wiki item-attachment §11). */
   parentId: optionalReferenceSchema,
+  /** undefined = keep the current state — nothing attaches by default (wiki item-attachment §4). */
   isAttached: z.boolean().optional(),
+  /** undefined = unchanged, except that an item leaving attachment takes the one it was shown in (wiki item-attachment §2a). Rejected with a 400 when the resulting state is attached and it disagrees with the parent's. */
   workphaseId: optionalReferenceSchema,
   anchorId: z.unknown().optional(),
   side: z.unknown().optional(),
