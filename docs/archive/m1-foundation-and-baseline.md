@@ -1,6 +1,6 @@
 # API Contract M1 — Foundation, Integration and Baseline
 
-**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** Batches 1–3 committed (Batch 3 as `4ecd49b`); story audit and proposing Reconciler run done; audit Fix Now Batches 4–5 planned, not started · **Depends on:** preserved planning/evidence checkpoint and current-branch baseline; Epic 3.5 completion is not a prerequisite
+**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** all batches committed (Batches 4–5 as `238a45c`, `37a2339`); audit closed out; confirming Reconciler run and sign-off pending · **Depends on:** preserved planning/evidence checkpoint and current-branch baseline; Epic 3.5 completion is not a prerequisite
 
 **Execution update:** evidence is preserved on `api-contract-framework-spike-completed` at `5408bdb150cbb227298f53aba1cc57d3b7866d61`; tooling cleanup is committed as `575b33b`. Nathan clarified that all M1–M5 development may proceed while Epic 3.5 continues. [The progress ledger](m1-progress.md) distinguishes the current baseline from final integration evidence; completed-main verification belongs to the final merge gate.
 
@@ -74,6 +74,8 @@ Every batch below changes tooling, test infrastructure, types or comments only. 
 
 ### Batch 4 — Contract tooling and test-infrastructure correctness
 
+**Complete and committed as `238a45c`.** All items below landed. `responses.ts`'s unknown-schema guard is dead and removed, because `documentValidator` now throws for it. `captureCompatibilityCase` now wraps `runCompatibilityCase`, which also returns the response text #22 requires. Evidence is in [the progress ledger](m1-progress.md#batches-45-audit-fixes).
+
 Audit Fix Now #1, #3 and #4, with the optional #18, #19, #21, #22 and #24–#26 and the Reconciler's two tooling notes.
 
 - **#1, with #24, #25 and #26** (`tools/api-contracts/fieldDrills.ts`, `artifacts.ts`):
@@ -94,6 +96,8 @@ Audit Fix Now #1, #3 and #4, with the optional #18, #19, #21, #22 and #24–#26 
 
 ### Batch 5 — Client reindex envelope, titles and comments
 
+**Complete and committed as `37a2339`.** All items below landed within the stated boundary; no UI or drag file changed. The `HierarchyRequest` per-field comments are restored on `schemas/items.ts::hierarchyFieldsSchema`. The hand-written `ReindexedPosition` interface is dead, replaced by the generated alias.
+
 Audit Fix Now #5, #2, #8, #6 and #7, and the audit's notes for the plan owner.
 
 - **#5** (`client/src/api/shared.ts`, `transportTypes.ts`): make `ReindexedPosition` an alias of the generated schema. Build `PositionedWriteResponse<Row>` once from the generated declarations, with a `Pick` on `reindexed` so a renamed key is a build error. Define `ItemWriteResponse` and `ProjectWriteResponse` from it, keeping both names. This makes the `shared.ts` header and its comment true again.
@@ -109,9 +113,9 @@ Audit Fix Now #5, #2, #8, #6 and #7, and the audit's notes for the plan owner.
 
 ### M1 close-out after Batch 5
 
-1. Fill the audit's close-out table from the current code (rows 1–8 fixed, 9–11 catalogued, 12 routed to M2), archive the report and delete `docs/audits/m1-foundation-scopes/`.
-2. The confirming Reconciler run has nothing to write on this branch: DRAG-7.27 stays with `main`'s Story 10, and the ATT-7.1 stamp is OQ11. It records that and archives the report.
-3. Update the progress ledger and this plan's status, and sign off.
+1. **Done.** The audit's close-out table is filled from the current code: rows 1–8 fixed, 9–11 catalogued, 12 routed to M2. Closing gate and E2E pass.
+2. **In progress.** The confirming Reconciler run has nothing to write on this branch: DRAG-7.27 stays with `main`'s Story 10, and the ATT-7.1 stamp is OQ11.
+3. **At Nathan's sign-off:** move this plan, the audit report and the Reconciler report(s) to `docs/archive/`, and delete `docs/audits/m1-foundation-scopes/`. The M1 support documents stay in `docs/planning/api-contract-migration/` because M2–M5 link to them: the inventory, baseline and exclusions, corpus review, open-questions catalog and progress ledger.
 
 ## Code map and makes-dead account
 
@@ -167,3 +171,4 @@ Audit Fix Now #5, #2, #8, #6 and #7, and the audit's notes for the plan owner.
 - **2026-10-30:** Completed Batch 3 verification: final full gate 536 server / 604 client / 235 tooling; unchanged Playwright 219 passed / 18 inherited skips in 3.8 minutes, native exit 0 for both. All 77 snapshot payload strings compare identically after the single key rename (Vitest sorts that entry alphabetically). Generated artifacts and external tests/configuration remain unchanged. Corrected library-trial cross-references to roadmap D6 without changing the decision. Batch ready for review/commit; normal M1 structural audit and finished-code Reconciler remain before story sign-off.
 - **2026-11-08:** Batch 3 was committed as `4ecd49b`. The story audit and the proposing Reconciler run reported on 2026-11-07. Sorted their findings under Nathan's rule (fix migration code now; catalog behavior or test-expectation changes; defer Epic 3.5, drag and UI work until after the main merge). Added the sorting section, Batches 4–5, the close-out steps and two open questions. Extended the open-questions catalog to OQ11, and routed carry-forward findings into M2, M4 and M5's Inbound deferrals.
 - **2026-11-08:** Nathan answered both open questions (the corpus is not a counting surface; ID-bearing snapshot changes go past the Reconciler), and both are now in the migration README's shared gate. The audit tag `m1-foundation-audited` goes on the docs-only commit that records the audit, the Reconciler run and this sorting, not on `4ecd49b`. That commit changes no code, so the next audit's range is the same either way.
+- **2026-11-08:** Batches 4–5 committed as `238a45c` and `37a2339`. The Architect checked every Fix Now against the code and filled the audit's close-out table. Ran the closing gate (538 server / 604 client / 236 tooling, docs clean) and unchanged Playwright (219 passed / 18 inherited skips), both exit 0. Recorded both in the ledger and marked close-out steps 1–2. Archiving waits for the confirming Reconciler run and sign-off. `contracts:drill` was not rerun at close-out (see the ledger).

@@ -1,6 +1,6 @@
 # M1 Progress and Retained Evidence
 
-**Status:** Batches 1–3 implemented, verified and committed (Batch 3 as `4ecd49b`). The story audit and proposing Reconciler run are done; their fix Batches 4–5 are planned in [the M1 plan](m1-foundation-and-baseline.md#audit-fix-batches--scope-and-sorting). Epic 3.5 completion blocks final integration/merge only.
+**Status:** Batches 1–5 implemented, verified and committed (Batches 4–5 as `238a45c`, `37a2339`); the audit is closed out; the confirming Reconciler run and sign-off remain. Epic 3.5 completion blocks final integration/merge only.
 
 Nathan clarified that all M1–M5 work may proceed while Epic 3.5 remains in progress. Local main is `c1aa1de`; migration development continues from `575b33ba14b545c7fbdf9dca69dcca99d1337bf3`. These references and existing green verification form the current development baseline. No merge or completed-main compatibility result is claimed; that refresh belongs to the final integration gate.
 
@@ -77,8 +77,17 @@ Unchanged Playwright passed with **native exit 0: 219 passed / 18 inherited skip
 
 Sandboxed `tsx` failed before project code at Node's OS-user lookup; a standalone `os.userInfo()` reproduced it. Normal freshness and both focused suites passed outside that restriction. No tooling/test workaround was added to hide the environment failure; the generation subprocess remains part of the normal gate.
 
+## Batches 4–5: audit fixes
+
+[The M1 plan](m1-foundation-and-baseline.md#audit-fix-batches--scope-and-sorting) lists what each batch fixed; the audit's close-out table maps findings to commits `238a45c` (Batch 4) and `37a2339` (Batch 5).
+
+- **Coverage account:** no product test, corpus case or captured payload changed. One snapshot key was renamed (`item done anchor in scope refused for missing position`); its payload lines are unchanged in the diff. New tests: a mounted-sub-application fault (`routeDiscovery.test.ts`), the database positive control (`generationBoundary.test.ts`), an unknown-schema assertion inside an existing metadata test, and the scripts folder-agreement test (`scan.test.mts`).
+- **Closing gate**, on `37a2339` with only planning/audit documents changed since: `npm run check` exit 0, **538 server tests in 30 files / 604 client tests in 34 files / 236 tooling tests**, type checks, lint, formatting and docs (413 files, zero hits). The +2 server and +1 tooling over Batch 3 are the new tests above. Log: `logs/m1-closeout-check.log`.
+- **Unchanged Playwright:** `npm run test:e2e` exit 0, **219 passed / 18 inherited skips / 237 discovered**, 3.8 minutes. Log: `logs/m1-closeout-e2e.log`.
+- **Not rerun at close-out:** `npm run contracts:drill`. It edits source files temporarily, and the confirming Reconciler run was reading the tree. No Batch 4 drill log is in `logs/`. Run it once before sign-off unless the Batch 4 session already did.
+
 ## Still pending
 
-**M1 review/closeout:** the story audit ([report](../../audits/code-quality-audit-m1-foundation.md)) and the proposing Reconciler run ([report](../../audits/m1-reconciler-report.md)) are done. The Reconciler found no coverage lost to Batch 2's moves and retirement; its one lost case, DRAG-7.27, predates M1 and stays with Epic 3.5. Audit Fix Now lands in Batches 4–5, then the close-out steps in the M1 plan. No part of this work needs Epic 3.5 to finish.
+**M1 review/closeout:** the story audit ([report](../../audits/code-quality-audit-m1-foundation.md)) and the proposing Reconciler run ([report](../../audits/m1-reconciler-report.md)) are done. The Reconciler found no coverage lost to Batch 2's moves and retirement; its one lost case, DRAG-7.27, predates M1 and stays with Epic 3.5. Audit Fix Now landed in Batches 4–5 and the audit is closed out; the confirming Reconciler run and sign-off remain. No part of this work needs Epic 3.5 to finish.
 
 **Final merge gate only:** after Epic 3.5, merge main into migration, resolve conflicts, refresh affected inventory/baseline evidence and rerun the combined suites before merging back. Do not substitute old spike results for that future integration evidence.

@@ -1,13 +1,49 @@
-# Test Reconciliation: M1, API contract migration (batches 1–3), proposing run
+# Test Reconciliation: M1, API contract migration, close-out
 
-**Scope:** a proposing run for story M1 (`docs/planning/api-contract-migration/m1-foundation-and-baseline.md`), run 2026-11-07 on branch `api-contract-migration` at `4ecd49bb`, on a clean tree. It covers:
+**Scope:** story M1 (`docs/planning/api-contract-migration/m1-foundation-and-baseline.md`), on branch `api-contract-migration`. The proposing run read `4ecd49bb` on 2026-11-07. The confirming run, below, read `37a23391` on 2026-11-08, after the audit and Batches 4 and 5. Both runs cover:
 - **the whole-catalog checks:** lost coverage, unknown IDs, and any `Manual` case the Test Planner set whose ID a test now carries. Every search included `server/tests/contracts/`: its test titles, the corpus names in `compatibilityCases.ts` and the snapshot keys;
 - **the 34 case IDs the HTTP compatibility corpus carries,** each checked against its full *Given/When/Then* and the route tests already mapped to it;
 - **the two Test Quality questions the corpus review sends here,** on TC-6.9 and TC-5.2.
 
-No catalog field was written. This run had no shell, so no test was run, and the results in `m1-progress.md` stand: the full gate passed (536 server, 604 client and 235 tooling tests), and Playwright passed 219 with 18 skipped.
+## Confirming Run
 
-**Inputs read:**
+**HEAD:** `37a23391` ("M1 Batch 5 - Client reindex envelope, titles and comments"). The tree's only change is the untracked `docs/audits/m1-foundation-scopes/`.
+
+**Written to the catalog: nothing.** No file under `docs/test-plans/` changed. No case's evidence moved since the proposing run, and Nathan's rulings for this run leave the two open items where they are.
+
+**Nathan's rulings, as applied:**
+1. **`server/tests/contracts/` isn't a counting surface.** No Automation line names a contracts file, and none was added. All 34 corpus IDs keep a route test that carries the ID and asserts the whole *Then*, so the ruling moves no case.
+2. **No internal mapping and no `Manual` proposal is approved.** None was written.
+3. **DRAG-7.27 stays as it is:** `Automated`, its case untouched. It's deferred to Story 10 on `main` (Lost Coverage).
+4. **ATT-7.1 gets no stamp and no pointer change.** It stays `Automated`. The fix is OQ11, after the main merge.
+5. **Minimal churn:** this run edited no test file and no catalog file.
+
+**Deferred, and where it's tracked** (`docs/planning/api-contract-migration/m1-catalog-open-questions.md`):
+- **DRAG-7.27's lost coverage:** Story 10 on `main`, by Nathan's ruling. The M1 plan's audit-fix sorting leaves the drag catalog and specs to Epic 3.5.
+- **ATT-7.1's edit-path assertion and stamp:** OQ11.
+- **A neighbor named as `null`** (Candidate New Cases, item 1): OQ4, decided with CF1.
+- **`workphaseId: null` on a write that leaves an item Attached** (Candidate New Cases, item 2; Test Quality Concerns, item 6): OQ5.
+- **The `foreign-item` fixture's impossible attached child,** which sits under TC-7.18's corpus example: OQ10. XP:242 covers TC-7.18 whole, so the catalog isn't affected.
+
+**What changed since `4ecd49bb`, as it bears on the catalog:**
+- **One untagged corpus example was renamed** (audit #2). "item done anchor refused by scope before missing position" is now "item done anchor in scope refused for missing position", at `compatibilityCases.ts:127`, under the snapshot key at snap:1575. The corpus header grew by a line, so every later corpus line moved down by one.
+- **The corpus's case IDs didn't change.** It still has 77 examples, 30 of them with an ID in the title, carrying the same 34 distinct IDs, each spelled as before. The 30 ID-bearing snapshot keys match those titles exactly, and each sits at the line the proposing run cited. No ID was added, dropped or mistyped.
+- **Two snapshot values, spot-checked, are unchanged:** TC-5.2's mover lands at 5 (snap:665–749), and TC-6.9's `doneItem` at 6 (snap:865, snap:896).
+- **Batch 5's client files carry no new or lost ID.** In `client/src/api/`, the only test file, `shared.test.ts`, carries none. `client/src/lib/positionedWrite.test.ts` still carries TC-5a.1 (lines 13 and 39) and TC-5a.4 (line 25).
+- **Batch 4 added two infrastructure tests with no case ID:** `routeDiscovery.test.ts:83` and `generationBoundary.test.ts:69`. `tools/api-contracts/fieldDrills.ts` still picks the ATT-9.11 example by its title, now at lines 142 and 151, and now fails loudly if that title stops matching (Test Quality Concerns, item 7).
+- **Nothing shows a product test moving.** Every mapped title below sits at the line the proposing run cited, the 18 skips sit at the same lines, and the client suite still runs 604 tests in 34 files. The full ID check below finds every `Automated` case but DRAG-7.27 still carried by a running test.
+
+**How it was checked:** this run had no shell either, so it had no `git diff` and ran no test. Instead:
+- **The mapped titles:** I grepped each one, and read in full the tests whose evidence matters most (H:337, H:854, POS:150 and WP:160).
+- **The whole-catalog checks, redone in full at HEAD:** every case ID in the catalog's tables, all five prefixes, against every ID-shaped string in `server/tests/`, `client/src/`, `tests/`, `tools/api-contracts/` and `scripts/`. That's 668 occurrences in 62 files, and none has a prefix other than TC, ATT, TREE, DRAG or BCU.
+- **The gate, from `logs/m1-closeout-check.log`:** it passed, with 538 server tests (536 plus Batch 4's two), 604 client tests and 236 tooling tests, and `check:docs` found no hits in 413 files.
+- **Playwright:** `logs/m1-closeout-e2e.log` stopped at test 103 of 237, with no summary line, when this run read it. This report claims no Playwright result at HEAD.
+
+**Final Totals:** unchanged since the proposing run. Of 396 cases, 309 are `Automated`, 79 `Open`, 5 `Manual`, 1 `Planned` and 2 `Pending PO` (Totals, below).
+
+---
+
+**Inputs read, by the proposing run:**
 - **M1's planning docs:** `m1-progress.md`, `m1-corpus-coverage-review.md`, `m1-baseline-and-exclusions.md`, the M1 plan's handoff sections, and `docs/planning/tech-debt-stories/api-contract-compatibility-follow-ups.md`.
 - **The catalog:** `docs/test-plans/README.md`, every suite's table (for the whole-catalog checks), and in full the suite files that hold the 34 cases: att-1, att-3, att-7, att-9, part-2, part-5, part-6, part-7, cross-cutting-regression, tree-3, tree-4 and tree-6.
 - **The wiki:** positioning §1–§8, item-positioning §2, §2.1, §5 and §6, item-attachment §2 and §2a, and row-references.
@@ -15,13 +51,15 @@ No catalog field was written. This run had no shell, so no test was run, and the
 - **All of `server/tests/contracts/`:** the corpus, its harness, both test files that replay it, the 30 ID-bearing snapshots, and the untagged snapshots this report cites.
 - **An ID search** across `server/tests/`, `client/src/`, `tests/`, `scripts/` and `tools/`.
 
+**And by the confirming run:** the proposing report, the M1 audit (`docs/audits/code-quality-audit-m1-foundation.md`), `m1-catalog-open-questions.md`, the M1 plan's Batch 4, Batch 5 and close-out sections, the migration README's shared gate, `m1-progress.md`, the close-out gate and E2E logs, the corpus, harness and snapshot keys whole, the contracts test titles, `fieldDrills.ts`, and the client API and `positionedWrite` tests.
+
 **In brief:**
-- **All 34 corpus IDs stay `Automated`.** Each still has route tests carrying its ID, and those tests assert its whole *Then*. The one low exception is ATT-7.1: its edit path is asserted only indirectly (Test Quality Concerns, item 5), and a stamp is proposed for it.
+- **All 34 corpus IDs stay `Automated`.** Each still has route tests carrying its ID, and those tests assert its whole *Then*. The one low exception is ATT-7.1: its edit path is asserted only indirectly (Test Quality Concerns, item 5), and its fix is deferred as OQ11.
 - **TC-6.9 and TC-5.2 hold.** Their route tests assert the catalog's own values. I worked out the corpus's golden values for both by hand from its fixture, and they agree with wiki positioning §6 and wiki item-positioning §2. TC-5.2's corpus example covers that case whole. TC-6.9's is partial, because its reopened item never had a position.
-- **The corpus covers four cases whole:** TC-2.13, TC-2.15, TC-5.2 and TC-6.2. It covers the other 30 in part. I propose no mapping to the corpus, since route tests cover all 34 whole.
-- **Lost coverage: DRAG-7.27.** Its only test is skipped, so it should be `Open`. M1 didn't cause this: the skip predates M1, and Story 10 on main owns it.
-- **No unknown IDs, and no Test Planner `Manual` case whose ID a test carries.** The `TC-X.6` prefix is gone from both the corpus title and its snapshot key.
-- **Two candidate cases, both PO gaps:**
+- **The corpus covers four cases whole:** TC-2.13, TC-2.15, TC-5.2 and TC-6.2. It covers the other 30 in part. Under Nathan's ruling its IDs are supplementary claims, so no mapping to it is proposed or written.
+- **Lost coverage: DRAG-7.27.** Its only test is skipped. It's deferred to Story 10 by Nathan's ruling, and stays `Automated` on this branch. M1 didn't cause it: the skip predates M1.
+- **No unknown IDs, and no Test Planner `Manual` case whose ID a test carries.**
+- **Two candidate cases, both PO gaps,** now OQ4 and OQ5:
   - what a move naming its neighbor as `null` means: items refuse it, and projects read it as no neighbor;
   - whether a write that leaves an item Attached may name `workphaseId: null`.
 
@@ -40,7 +78,7 @@ Aliases used below:
 | corpus | the examples in `server/tests/contracts/compatibilityCases.ts`, run as "HTTP compatibility corpus > …" by `server/tests/contracts/apiCompatibility.test.ts` against `server/tests/contracts/__snapshots__/apiCompatibility.test.ts.snap` (snap) |
 | harness | `server/tests/contracts/compatibilityHarness.ts` |
 
-**The corpus fixture, as this report reads its values** (harness:92–149):
+**The corpus fixture, as this report reads its values** (harness:92–149, unchanged at HEAD):
 - **Items:** Free items in Todo at `prevItem` 1, `movingItem` 2, `nextItem` 3, `parentItem` 4 and `detachedChild` 5, a detached child of `movingItem`. `attachedChild` (under `movingItem`) and `anchorChild` (under `parentItem`) each sit at 1 among their siblings. `doneItem` and `unsortedItem` have no position.
 - **Projects:** top-level `Main` 1, `Foreign` 2, `Moving project` 3, `Previous project` 4 and `Next project` 5, and `Child project` 1 under `Main`.
 - **Variants:** `item-reindex` pins `nextItem` at 1600, and `project-reindex` pins `Next project` at 1600.
@@ -49,7 +87,7 @@ Aliases used below:
 
 ## Coverage Mapping
 
-Every case below is `Automated` now and stays `Automated`. Each Automation line already names the files listed, so no path changes. In the corpus column, "partial" means the example asserts only some of the case's *Then*.
+Every case below is `Automated` and stays `Automated`. Each Automation line already names the files listed, so no path changes. At HEAD every route test below still carries its ID, at the line given. The corpus column is for information only: under Nathan's ruling, a corpus ID is a supplementary claim and never counts as coverage. In that column, "partial" means the example asserts only some of the case's *Then*.
 
 | Case | P | Route tests carrying the ID | Whole *Then*? | Corpus example, and how much it covers |
 |---|---|---|---|---|
@@ -57,9 +95,9 @@ Every case below is `Automated` now and stays `Automated`. Each Automation line 
 | ATT-1.6 | P0 | AT:95 "ATT-1.6: a detached child keeps its workphase, position and completedAt through every move of its parent"; AT:117 | Yes: an active and a done detached child, through a live move, a terminal one and back out | Same example: one non-terminal move; partial |
 | ATT-1.8 | P0 | H:139 "ATT-1.8: a move or an edit that would leave the flag on a parentless item is refused"; H:482 "ATT-1.8, ATT-7.7: reparent to root (parentId: null) clears the flag and re-resolves a workflow position" | Yes: both refusals, by move and by PUT, with both rows unchanged; and the flagless null-parent write accepted, with the flag clear | "ATT-1.8: item parentless attach refused": the top-level refusal, by move only; partial |
 | ATT-3.11 | P1 | H:399 "ATT-3.10, ATT-3.11: a top-level item reparented without the flag becomes a detached child, and keeps its position" | Yes, by move and by PUT: `X` in Todo, `B` in In Progress, the flag clear, and Todo and 7.5 kept | "ATT-3.11: item reparent without flag stays free": the parent is in the item's own workphase, so "still in `W1`" can't be told from "takes `B`'s"; partial |
-| ATT-7.1 | P0 | H:337 "ATT-1.2, ATT-1.7, ATT-7.1, ATT-7.2, ATT-9.4, TC-2.14, TC-7.13: detaches with placement into the workflow scope, keeping the parent" | Holds for the move. On "whichever write makes the change", the edit path is asserted only through ATT-8.1's log tests (Test Quality Concerns, item 5) | "ATT-7.1, ATT-9.4: item detach keeps parent and takes shown workphase": the move, as H:337 |
+| ATT-7.1 | P0 | H:337 "ATT-1.2, ATT-1.7, ATT-7.1, ATT-7.2, ATT-9.4, TC-2.14, TC-7.13: detaches with placement into the workflow scope, keeping the parent" | Holds for the move. On "whichever write makes the change", the edit path is asserted only through ATT-8.1's log tests (Test Quality Concerns, item 5; OQ11) | "ATT-7.1, ATT-9.4: item detach keeps parent and takes shown workphase": the move, as H:337 |
 | ATT-7.7 | P0 | H:482; H:497 "ATT-7.7: reparent to root from under a done parent makes it a done Free item"; AT:244 "ATT-7.7: reparenting to null while attached clears isAttached and keeps the workphase" | Yes, together: accepted by move and by PUT, with the flag clear, the workphase kept and a fresh position (41, on the move), plus the terminal branch on the move | "ATT-7.7, ATT-9.5: item null parent clears attachment": a non-terminal move; partial |
-| ATT-9.1 | P1 | WP:86 "ATT-9.1: a move that leaves an item Attached cannot name a workphase other than its parent's"; WP:116 "ATT-9.1: rejects a workphaseId that contradicts the parent an attached item inherits from; accepts a matching one" | Yes, together. WP:86 checks only the status when `F` names `W1`, and WP:116 checks the message for the same refusal | "ATT-9.1: item attached child rejects explicit null workphase": a scenario the case doesn't name (Test Quality Concerns, item 6; Candidate New Cases, item 2) |
+| ATT-9.1 | P1 | WP:86 "ATT-9.1: a move that leaves an item Attached cannot name a workphase other than its parent's"; WP:116 "ATT-9.1: rejects a workphaseId that contradicts the parent an attached item inherits from; accepts a matching one" | Yes, together. WP:86 checks only the status when `F` names `W1`, and WP:116 checks the message for the same refusal | "ATT-9.1: item attached child rejects explicit null workphase": a scenario the case doesn't name (Test Quality Concerns, item 6; OQ5) |
 | ATT-9.4 | P0 | WP:160 "ATT-9.4: a detach that names no workphase leaves the item in the one it was shown in"; H:337; `tests/ui/attached-children.spec.ts:245` "ATT-9.4: detaching a child via the detail panel keeps it in place when the parent moves" | Yes: by move and by PUT, `W2` and not `W1`, the drifted `W3` row, and `D`'s later move | "ATT-7.1, ATT-9.4: …": the shown, own and root's workphases are all Todo; partial |
 | ATT-9.5 | P1 | WP:185 "ATT-9.5: a reparent to root of an Attached item that names no workphase leaves it in the one it was shown in" | Yes: by move and by PUT, and the drifted row | "ATT-7.7, ATT-9.5: …": the same all-Todo fixture; partial |
 | ATT-9.8 | P1 | WP:329 "ATT-9.8: a move can't leave a Free item in a workphase its project's workflow doesn't use" | Yes: with and without the reparent, and `F` unchanged | "ATT-9.8: item foreign workphase refused": no reparent; partial |
@@ -90,14 +128,14 @@ Every case below is `Automated` now and stays `Automated`. Each Automation line 
 
 ## Lost Coverage
 
-- **DRAG-7.27 (P2): `Automated` → `Open`, proposed, with `—` on its Automation line.**
-  - **Why:** the only test carrying its ID, `tests/ui/drag-7-overflow-row.spec.ts:359` "DRAG-7.27: a dragged R carries its overflow row, which is never a neighbor, and at the first level its children show", is a `test.skip`, and no client test carries the ID.
-  - **Not M1's:** the skip is row 18 of `m1-baseline-and-exclusions.md`, inherited from Story 8.3, and the Epic 3.5 roadmap routes the case to Story 10's catch-up.
-  - **The file is shared with main,** where Story 10 is changing the drag specs.
-  - **For Nathan:** should the confirming run on this branch write DRAG-7.27's two fields, or should main's Story 10 Reconciler, who owns the skip? Writing them here touches `docs/test-plans/board-drag-interaction/drag-7-overflow-and-hierarchy-modal.md`, a file Story 10's close-out will probably edit too, so the merge could conflict on that line. I'd leave it to Story 10. If Story 10 unskips the spec before the merge, the case may stay `Automated`.
-- **Batch 2's moves and deletions lost no coverage.** No catalog Automation line names a file under `server/tests/contracts/` or in the retired `prototypes/` tree. Every other `Automated` case still has a running test whose title carries its ID, in `server/tests/`, `client/src/` or `tests/`.
+- **DRAG-7.27 (P2): deferred to Story 10 by Nathan's ruling.** It stays `Automated`, and neither of its fields was written on this branch.
+  - **Why it's lost:** the only test carrying its ID, `tests/ui/drag-7-overflow-row.spec.ts:359` "DRAG-7.27: a dragged R carries its overflow row, which is never a neighbor, and at the first level its children show", is still a `test.skip` at HEAD, and no client test carries the ID.
+  - **Not M1's:** the skip is row 18 of `m1-baseline-and-exclusions.md`, inherited from Story 8.3.
+  - **Why not here:** the spec and `docs/test-plans/board-drag-interaction/drag-7-overflow-and-hierarchy-modal.md` are shared with `main`, where Story 10 is changing the drag specs, so a catalog edit here would conflict with Story 10's. If Story 10 unskips the spec before the merge, the case stays `Automated`. Otherwise Story 10's Reconciler moves it to `Open`.
+- **Batch 2's moves and deletions, and Batches 4 and 5, lost no coverage.** At HEAD every other `Automated` case has a running test whose title carries its ID, in `server/tests/routes/`, `server/tests/lib/`, `client/src/` or `tests/`.
+- **Nathan's ruling on `server/tests/contracts/` moves no case.** No Automation line names a file there or in the retired `prototypes/` tree, and no `Automated` case has its only ID-bearing test in the corpus.
 - **DRAG-7.15 isn't lost, but part of it runs only in skipped specs.** Its running tests are `tests/ui/drag-7-modal-hold.spec.ts:252`, `:374` and `:401`, and the client modal tests. Its two below-gap specs, `:322` and `:349`, are skipped. Whether the running tests still assert its whole *Then* is outside this run's scope. The Epic 3.5 roadmap routes that check to Story 8's close-out Reconciler.
-- **The 18 skips:** ten carry IDs:
+- **The 18 skips, unchanged at HEAD:** ten carry IDs:
   - `tests/ui/drag-5-stub-detach.spec.ts:111`;
   - `tests/ui/drag-7-hierarchy-modal.spec.ts:338`, `:548`, `:579` and `:604`;
   - `tests/ui/drag-7-modal-hold.spec.ts:190`, `:322`, `:349` and `:719`;
@@ -108,31 +146,30 @@ Every case below is `Automated` now and stays `Automated`. Each Automation line 
 ## Unknown IDs
 
 None.
-- **What was searched:** every test string in `server/tests/` (the contracts titles, the 77 corpus names and the 30 snapshot keys included), `client/src/`, `tests/ui/`, `tests/api/` and `tests/helpers/`. Every ID in a test title is a case in the catalog. No test string carries a prefix other than TC, ATT, TREE, DRAG or BCU.
-- **`TC-X.6`:** the prefix is gone from the corpus. The example is now "item self anchor refused" at `compatibilityCases.ts:124`, under the matching snapshot key at snap:2023. The real TC-X.6 test is still POS:411.
+- **What was searched, at HEAD:** every ID-shaped string in `server/tests/` (the contracts titles, the 77 corpus names and the 30 snapshot keys included), `client/src/`, `tests/ui/`, `tests/api/`, `tests/helpers/`, `tools/api-contracts/` and `scripts/`. Every ID is a case in the catalog. No string carries a prefix other than TC, ATT, TREE, DRAG or BCU.
+- **`TC-X.6`:** the prefix is still gone from the corpus. The example is "item self anchor refused" at `compatibilityCases.ts:125`, under the matching snapshot key at snap:2023. The real TC-X.6 test is still POS:411.
 - **IDs outside test titles, all real cases:**
   - `scripts/check-docs/check.test.mts` and `repoIndex.test.mts` hold IDs inside assertion strings, as the checker's own fixtures, not in titles;
-  - `tools/api-contracts/fieldDrills.ts:117` names ATT-9.11 as a Vitest `-t` filter.
+  - `tools/api-contracts/fieldDrills.ts:142` and `:151` name ATT-9.11 as a Vitest `-t` filter.
 - **Test Planner `Manual` cases:** none of the five (DRAG-1.29, DRAG-1.32, DRAG-4.24, DRAG-4.25 and DRAG-7.20) is carried by a test title. DRAG-7.20 appears only in a comment, at `tests/ui/drag-7-modal-hold.spec.ts:36`.
 - **Left out of the search:** Playwright's output under `tests/output/`, which is generated.
 
 ## Proposed Stamps
 
-1. **ATT-7.1 onto WP:160,** "ATT-9.4: a detach that names no workphase leaves the item in the one it was shown in".
-   - **The fix first:** a developer adds `parentId: a.id` to the `toMatchObject` at `server/tests/routes/items.workphase.test.ts:169`, then stamps the ID. That test detaches `X` from `A` by the move and by the PUT, so with the one added field it asserts ATT-7.1's "whichever write makes the change" in full.
-   - **The file:** shared with main. Story 10's UI changes don't touch it, so a conflict is unlikely.
+None to write on this branch.
+
+1. **ATT-7.1 onto WP:160,** "ATT-9.4: a detach that names no workphase leaves the item in the one it was shown in": **deferred as OQ11 by Nathan's ruling,** until after the main merge.
+   - **The fix:** a developer adds `parentId: a.id` to the `toMatchObject` at `server/tests/routes/items.workphase.test.ts:169`, which still lacks it at HEAD, then stamps the ID. That test detaches `X` from `A` by the move and by the PUT, so with the one added field it asserts ATT-7.1's "whichever write makes the change" in full.
    - **A stamp-only alternative:** H:703, "ATT-8.1: each parent or attachment change logs one entry on the moving item, at both entry points, and none on the parents". After its PUT detach, the next reparent logs 'Reparented from "P" to "Q" (detached)', which shows the parent was kept. It asserts that through log text rather than the field, though, so I prefer the first option.
    - **No status change either way** (Test Quality Concerns, item 5).
 
-No stamp onto the corpus is proposed. Every untagged corpus example that matches a case (Duplication) matches one a route test already covers whole.
+No stamp onto the corpus is proposed: it isn't a counting surface.
 
 ## Proposed Internal Mappings (need approval)
 
-None.
+None, and none was approved.
 
-**One classification for Nathan: does `server/tests/contracts/` count as a surface?** Its tests reach the API through Supertest, the same way route tests do. But `docs/test-plans/README.md` names only `server/tests/routes/` as a server surface, and the corpus file's own header says its checks "do not replace the domain-rule tests or turn observed behavior into product rules". It matters on a future lost-coverage scan. If a route test for one of these 34 cases were deleted, the corpus title would still carry the ID, though for 30 of the 34 the corpus covers the case only in part.
-
-My recommendation: don't treat the corpus as a counting surface. Its IDs stay as supplementary claims, and a case with no other test carrying its ID goes `Open`.
+**The proposing run's classification question is answered.** Nathan ruled that `server/tests/contracts/` isn't a counting surface: a corpus ID is a supplementary claim, and a case whose only ID-bearing test is in the corpus goes `Open` on a lost-coverage scan. The ruling is in the shared batch gate of `docs/planning/api-contract-migration/README.md`.
 
 ## Proposed Manual (need approval)
 
@@ -141,7 +178,7 @@ None.
 ## Gaps
 
 - **Among the 34: none.**
-- **DRAG-7.27, once it's `Open`** (Lost Coverage). It isn't hard to automate: its spec exists, and was skipped when the gesture's from-above aim changed. Story 10 rewrites it, so no `Manual` is proposed.
+- **DRAG-7.27:** it stays `Automated` on this branch by Nathan's ruling (Lost Coverage). It isn't hard to automate: its spec exists, and was skipped when the gesture's from-above aim changed. Story 10 rewrites it, so no `Manual` is proposed.
 - **The catalog's other 79 `Open` cases** are outside this run's scope.
 
 ## Duplication
@@ -155,13 +192,16 @@ None.
   | Corpus example | Case and clause | Covered whole by |
   |---|---|---|
   | "item self anchor refused" (400, "anchorId cannot be the item itself") | TC-7.10's third bullet, the anchor that is the moving item itself | H:198 |
-  | "item done anchor refused by scope before missing position" | TC-2.8's first clause | POS:460, H:580 |
+  | "item done anchor in scope refused for missing position" (renamed by Batch 5; the old title claimed a precedence nothing pins) | TC-2.8's first clause, a done anchor with no position | POS:460, H:580 |
   | "project explicit null parent makes root" (`Child project` 1 → top level at 6) | TREE-6.2's first bullet | projects:397 |
   | "project invalid selected prev does not fall back to next" | TREE-6.3, a neighbor that's no project, and no fallback | projects:423 |
   | "item detail includes children activity workflow and depths" | TC-2.14, for both the top-level item and its detached child, and TC-2.13, for its attached child | TC-2.14: POS:606 and H:337; TC-2.13: POS:571 |
 
-- **The corpus runs twice in every gate.** The two runs are `apiCompatibility.test.ts`, which compares each example with its snapshot, and `server/tests/contracts/apiContracts.test.ts:61`, "all characterized responses meet both contracts, reusing only unchanged fixture state". Through harness:170–171, both assert each example's expected status and, for reads and refusals, that nothing was written. The duplication looks intentional: one pins the payloads, the other validates the schemas.
+- **The corpus runs twice in every gate.** The two runs are `apiCompatibility.test.ts`, which compares each example with its snapshot, and `server/tests/contracts/apiContracts.test.ts:61`, "all characterized responses meet both contracts, reusing only unchanged fixture state". Through harness:171 and harness:173–176, both assert each example's expected status and, for reads and refusals, that nothing was written. The duplication looks intentional: one pins the payloads, the other validates the schemas.
 - **TC-5.2's *Then* is also asserted under other IDs:** in POS:131, "TC-5.4, TC-5.13, TC-5.14: the magnitude trigger renumbers every active workphase in one sequence, and discloses them all", and H:835, "TC-5.10, TC-5.11, TC-5.14: move: the response carries every renumbered {id, position} pair, the moved item included". Each has n = 2 and lands at 3.
+- **Among the infrastructure tests, which the audit asked me to look at.** Neither overlap touches the catalog:
+  - **A deleted `get /api/items/{id}` registration is shown to fail twice:** in `apiContracts.test.ts:99`, "every characterized endpoint is registered and deleting a registration fails", against the corpus's four operations, and in `routeDiscovery.test.ts:44`, "accounts for actual mounts with test helpers enabled=%s" (lines 53–57), against the mounted routes and the pending list. They check different subjects, so the overlap looks intentional.
+  - **The generated `ItemMove` and the runtime schema are shown to agree three times:** in `apiContracts.test.ts:43`, on the corpus's move bodies; in `parseParity.test.ts:22`, on 353 bounded shapes; and in `conversionEdges.test.ts:53`, on one body with an unknown field, which also checks that nothing mutates. Each uses different inputs.
 
 ## Test Quality Concerns
 
@@ -176,9 +216,9 @@ None.
    - **The corpus,** with `nextItem` pinned at 1600: `movingItem` is placed after `nextItem`, the true last item, so the append fallback would give 1601. Without the mover, the scope holds four items, so the threshold is max(1000, 104) = 1000. The scope is reindexed in order (`prevItem` 1, `parentItem` 2, `detachedChild` 3, `nextItem` 4), and the mover lands at 5 = n + 1 (snap:647–760). That matches wiki positioning §6, whose worked example, an entry placed after the last, has this same shape.
    - **The threshold:** neither test sits near its boundary (1201, 1501 and 1601 against 1000), so neither pins the formula. TC-5.2's *Then* doesn't ask it to: the scaling is TC-5.3's, in the lib test, and the done items' part is TC-5.15's, which is `Open`. Not a defect.
 3. **The corpus's golden values are snapshots of the code's output.**
-   - **What's asserted independently of the snapshots:** the expected status, which is written by hand in `compatibilityCases.ts` and asserted at harness:171, and, for reads and refusals, that nothing was written (harness:170). Every other value (positions, messages, fields) was captured from the code, and `vitest -u` would rewrite it without complaint.
+   - **What's asserted independently of the snapshots:** the expected status, which is written by hand in `compatibilityCases.ts` and asserted at harness:173–176, and, for reads and refusals, that nothing was written (harness:171). Every other value (positions, messages, fields) was captured from the code, and `vitest -u` would rewrite it without complaint.
    - **What I checked:** each of the 30 ID-bearing examples, against its case, on the clauses it bears on, working the values out from the fixture above. None contradicts its case.
-   - **Recommendation:** an update to an ID-bearing snapshot goes past the Reconciler. The corpus is never the only basis for `Automated` (Proposed Internal Mappings).
+   - **Ruled:** Nathan ruled that a change to an ID-bearing snapshot goes past the Reconciler before it's committed (the migration README's shared gate). Batch 5's one snapshot edit renamed an untagged key, so nothing needed review here.
    - **The files:** `server/tests/contracts/` exists on this branch only.
 4. **Some corpus fixtures can't tell the rule from its failure.**
    - **TC-7.11:** the resolved position, 2, equals the item's old workflow position, 2, so the example can't tell a fresh resolution among `parentItem`'s children from a kept number. That's the failure TC-7.11 exists to catch.
@@ -186,30 +226,33 @@ None.
    - **ATT-7.1, ATT-7.7, ATT-9.4 and ATT-9.5:** the shown, own and root's workphases are all Todo.
    - **ATT-9.11:** the example isn't a detach.
    - **TC-6.9:** the reopened item never had a position.
+   - **TC-7.18:** the `foreign-item` variant also leaves the attached child in a workphase other than its parent's, a state no write produces (OQ10).
 
    That's why these claims are partial. No action is needed while the route tests cover the cases whole. M1 keeps the corpus frozen by design, so leaving these titles as partial claims is cheaper than giving the examples contrasting fixtures. (This branch only.)
-5. **ATT-7.1: "whichever write makes the change" (low).**
+5. **ATT-7.1: "whichever write makes the change" (low). Deferred as OQ11.**
    - **What's asserted:** the only route test carrying the ID, H:337, detaches by the move. On a PUT detach, the kept `parentId` is asserted only indirectly, through ATT-8.1's log content: H:703 at both entry points, and H:743 ("ATT-8.1: logs attach, detach, reparent and top-level with the right content, at both entry points").
-   - **Status:** I'd keep it `Automated`. Earlier runs judged the case whole, and the PUT path is asserted, if through log text.
-   - **The fix:** Proposed Stamps, item 1. The file is shared with main.
-6. **ATT-9.1's corpus claim names a scenario outside its *Then*.** "ATT-9.1: item attached child rejects explicit null workphase" refuses `workphaseId: null` on an item that stays Attached. ATT-9.1's *Then* names `W3`, a real workphase. The refusal may or may not fall under ATT-9.1's rule, which turns on a question the wiki leaves open (Candidate New Cases, item 2). It isn't a wrong association like the `TC-X.6` one. I recommend no retitle until the PO rules.
-7. **Retitling a corpus example has a tooling dependency.** `tools/api-contracts/fieldDrills.ts:117` selects the corpus's ATT-9.11 example by its title, with `-t ATT-9.11`. Any retitle of that example has to update the drill too. (This branch only.)
+   - **Status:** it stays `Automated`, by Nathan's ruling. The PUT path is asserted, if through log text.
+   - **The fix:** Proposed Stamps, item 1, after the main merge. The file is shared with main.
+6. **ATT-9.1's corpus claim names a scenario outside its *Then*. Deferred as OQ5.** "ATT-9.1: item attached child rejects explicit null workphase" refuses `workphaseId: null` on an item that stays Attached. ATT-9.1's *Then* names `W3`, a real workphase. The refusal may or may not fall under ATT-9.1's rule, which turns on a question the wiki leaves open (Candidate New Cases, item 2). It isn't a wrong association like the `TC-X.6` one. The title stays as it is until the PO rules.
+7. **Retitling a corpus example had a tooling dependency. Resolved by Batch 4.** `tools/api-contracts/fieldDrills.ts` selects the corpus's ATT-9.11 example by its title, with `-t ATT-9.11`. Lines 138–147 now require a passing baseline run of that example first, so a retitle fails the drill loudly instead of counting as a detection. A retitle still has to update the drill, but the drill can no longer pass by mistake.
 8. **Low, no action:**
    - **AT:244** asserts only `position` not null on the PUT reparent to root, which can't tell a fresh position from a kept one. H:482 pins the fresh value, 41, on the move, so ATT-7.7 holds on the two together.
    - **ATT-1.3's detached child** sits under the root rather than under `C1`. Earlier runs ruled the rule is the same at any depth.
 
 **Answers to the M1 plan's handoff to the Reconciler:**
-- **"Confirm case mappings by full assertions; do not certify the corpus from its titles":** done, case by case, in Coverage Mapping.
+- **"Confirm case mappings by full assertions; do not certify the corpus from its titles":** done, case by case, in Coverage Mapping, and re-confirmed at HEAD.
 - **"Retain snapshot response assertions even if their catalog mapping is unconfirmed":** nothing here asks to remove one.
-- **The whole-catalog check after Batch 2:** Lost Coverage.
+- **The whole-catalog check after Batch 2:** Lost Coverage, re-run in full at HEAD.
 - **"Decides any proposed additional mappings":** none is proposed.
+- **Close-out step 2, "the confirming Reconciler run has nothing to write on this branch":** confirmed. It wrote nothing to the catalog. The report stays in `docs/audits/`, and archiving it is left to the close-out.
 
 ## Uncatalogued Tests
 
 **Infrastructure tests, which carry no business rule.** They aren't mapped:
 - `server/tests/contracts/apiContracts.test.ts`: the integrated contract checks, its three MCP checks included. MCP is a known non-priority;
 - `server/tests/contracts/conversionEdges.test.ts`: the seven native conversion probes;
-- `server/tests/contracts/generationBoundary.test.ts`, `operationMetadata.test.ts`, `parseParity.test.ts` and `routeDiscovery.test.ts`: the infrastructure checks Batch 3 added, which per the M1 plan number eleven.
+- `server/tests/contracts/generationBoundary.test.ts`, `operationMetadata.test.ts`, `parseParity.test.ts` and `routeDiscovery.test.ts`: the infrastructure checks, now thirteen. Batch 3 added eleven, and Batch 4 two more: `routeDiscovery.test.ts:83` "refuses a sub-application mounted with app.use rather than skipping its routes" and `generationBoundary.test.ts:69` "positive control: opening the database module at that DB_PATH fails";
+- the `scripts/audit-scope/` tests, Batch 4's included, which check repo tooling.
 
 **The 47 untagged corpus examples:**
 - **41 characterize transport behavior, with no standalone business rule.** They aren't mapped. Most are already queued in `api-contract-compatibility-follow-ups.md`:
@@ -229,20 +272,20 @@ None.
 
 ## Candidate New Cases
 
-1. **A move that names its neighbor as `null`: a PO gap.**
+1. **A move that names its neighbor as `null`: a PO gap, now OQ4.**
    - **Items refuse it.** `{anchorId: null, side: 'after'}` gets a 400, "anchorId does not reference an existing item": the corpus example "item null anchor is not omission" (snap:1927).
    - **Projects read it as no neighbor.** `{prevId: null, nextId: null}` appends, at 6: the corpus example "TREE-6.2: project both null neighbors append". `projects.test.ts:409` and `:466` assert it too, under TREE-6.2's and TREE-6.7's IDs, though neither case's text names `null`.
    - **Where the wiki stands:** wiki row-references §2 leaves what `null` means to the field's page, and neither wiki positioning §2 nor wiki project-tree §6 says, for a neighbor.
    - **Why it matters:** the two trees disagree, where item and project tree operations are meant to behave alike.
-   - **Routing:** to the PO. CF1 covers an unused `nextId`, not a null one, so this is new to the post-migration queue. The behavior is preserved through the migration in the meantime.
-2. **`workphaseId: null` on a write that leaves an item Attached: a PO gap,** or a Test Planner one if the PO confirms the reading below.
+   - **Routing:** to the PO, with CF1, after the migration. The behavior is preserved through the migration in the meantime.
+2. **`workphaseId: null` on a write that leaves an item Attached: a PO gap, now OQ5,** or a Test Planner one if the PO confirms the reading below.
    - **Where the wiki stands:** wiki item-attachment §2a says such a write "may name the parent's workphase, or none. A write that names any other, a move or a create, is refused". It doesn't say whether naming `null` counts as "none" or as "any other". Nor does it say what happens when the parent itself has no workphase, so that `null` is the parent's.
    - **Today:** with the parent in a workphase, the write is refused with ATT-9.1's message (the corpus example "ATT-9.1: item attached child rejects explicit null workphase").
    - **If the PO reads "none" as "left out"** and "any other" as including `null`, this becomes a clause for the Test Planner to add under ATT-9.1.
 
 ## Totals
 
-All 396 cases, by status and priority. This run changes none of them.
+All 396 cases, by status and priority, at `37a23391`. Neither run changed any of them.
 
 | Status | P0 | P1 | P2 | Total |
 |---|---|---|---|---|
@@ -264,4 +307,4 @@ By catalog:
 | boards-columns-unsorted | 34 | 34 | 0 | 0 | 0 | 0 |
 | item-sheet | 0 | — | — | — | — | — |
 
-If the confirming run moves DRAG-7.27 (P2) to `Open`, `Automated` becomes 308 (P2: 63) and `Open` becomes 80 (P2: 14). In board-drag-interaction, that's 64 `Automated` and 76 `Open`.
+DRAG-7.27 (P2) is counted as `Automated`, as the catalog has it. If Story 10's Reconciler later moves it to `Open`, `Automated` becomes 308 (P2: 63) and `Open` 80 (P2: 14).

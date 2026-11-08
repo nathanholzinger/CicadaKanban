@@ -157,14 +157,14 @@ Filled in as the audit closes. Optional findings need no row.
 
 | # | Finding | Disposition | Where |
 |---|---|---|---|
-| 1 | Drill discards failure evidence | Open | |
-| 2 | Wrong case title (`compatibilityCases.ts:126`) | Open | |
-| 3 | `discoverRoutes` skips unmounted-path sub-apps | Open | |
-| 4 | `audit-scope` `INCLUDE` omits `tools/` | Open | |
-| 5 | Reindex envelope defined twice, comments false | Open | |
-| 6 | Floating comment in `projects.ts` | Open | |
-| 7 | `common.ts` header | Open | |
-| 8 | `compatibilityCases.ts` header | Open | |
+| 1 | Drill discards failure evidence | Fixed (#24–#26 rode along) | `238a45c` |
+| 2 | Wrong case title (`compatibilityCases.ts:126`) | Fixed; key rename only | `37a2339` |
+| 3 | `discoverRoutes` skips unmounted-path sub-apps | Fixed, with a fault test | `238a45c` |
+| 4 | `audit-scope` `INCLUDE` omits `tools/` | Fixed, with a folder-agreement test and the `AGENTS.md` line | `238a45c` |
+| 5 | Reindex envelope defined twice, comments false | Fixed; no file outside `client/src/api/` changed | `37a2339` |
+| 6 | Floating comment in `projects.ts` | Fixed | `37a2339` |
+| 7 | `common.ts` header | Fixed | `37a2339` |
+| 8 | `compatibilityCases.ts` header | Fixed | `37a2339` |
 | 9 | `POST /items` `isAttached` by truthiness | Deferred by Nathan (fix after the migration; the suite must prove no regressions) | `m1-catalog-open-questions.md` OQ1 |
 | 10 | Stale title in the notification | Deferred by Nathan, as #9 | `m1-catalog-open-questions.md` OQ2 |
 | 11 | `to "unknown"` on a move to no workphase | Deferred by Nathan, as #9 | `m1-catalog-open-questions.md` OQ3 |
