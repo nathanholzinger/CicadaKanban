@@ -7,14 +7,13 @@
 //     to produce;
 //   - the list *selectors*: which items a column, sub-row or Stub list
 //     renders, in what order;
-//   - a Card's descendants section as flat hierarchy rows (`hierarchyRows`,
-//     `descendantsChildrenOf`), the input the shared placement library reads,
-//     and as the rows it draws, cut at the last shown level (`sectionEntries`).
+//   - the attached children of a parent as the board draws them (`getAttachedChildrenFrom`), which
+//     `descendantsSection.ts` walks into a Card's section.
 // A write's response is folded into these lists by `itemWriteReconciliation.ts`.
 
 import type { Item } from '../../types';
 import { byPositionThenCreatedAt, getDescendantIds } from '../../lib/hierarchy';
-import { flattenHierarchyOf, type AnchorRelation, type HierarchyNode } from '../../lib/hierarchyPlacement';
+import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isStub } from '../../lib/isStub';
 
 // ── Ordinal placement ──────────────────────────────────────────────────────
@@ -24,6 +23,10 @@ export type PlacementSlot =
   | 'existing'
   | 'first'
   | 'last'
+  // At the end of the list, claiming no place among its rows: the request
+  // carries no anchor and the server appends (`dragRequest.ts::anchorFor`).
+  // It draws where `'last'` does; the two differ in what the request says.
+  | 'append'
   // Adjacent to a specific item in the rendered list — the same relation the
   // move request carries, so the picture before and after the response is
   // the same one.
@@ -37,7 +40,8 @@ export interface Placement {
    */
   workphaseId?: string;
   /**
-   * Previewed as a Stub of this Card, overriding the item's own attachment
+   * Previewed as a Stub of this item, a Card or a Stub (a nested Descendants
+   * placement goes under the Stub it names), overriding the item's own attachment
    * for rendering purposes only — exactly as `workphaseId` overrides column
    * membership above, and never touching real data. Explicit `null`
    * previews detaching to Free; omitted means "no opinion, use the item's
@@ -52,10 +56,12 @@ export interface Placement {
 // append fallback instead: the server does the same thing for the same
 // reason (wiki item-positioning §2's workphase-only rule) — a position to
 // keep sorts as 'existing'; none (a reopened done item, a first assignment)
-// takes the append slot instead of the position-sort's null-coerced top
-// ordering.
-export function workphaseOnlySlot(position: number | null): 'existing' | 'last' {
-  return position === null ? 'last' : 'existing';
+// takes the `'append'` slot instead of the position-sort's null-coerced top
+// ordering. `'append'`, not `'last'`: the request sends no anchor, so the
+// server's append lands it last in the whole workflow, where an anchor
+// beside the list's last row would land it there.
+export function workphaseOnlySlot(position: number | null): 'existing' | 'append' {
+  return position === null ? 'append' : 'existing';
 }
 
 // Whether a Placement carries an opinion about parentage at all —
@@ -155,7 +161,7 @@ export function applyPlacements(sorted: readonly Item[], placements: Placements)
 
 function slotIndex(list: Item[], item: Item, slot: PlacementSlot, sortedIndex: Map<string, number>): number {
   if (slot === 'first') return 0;
-  if (slot === 'last') return list.length;
+  if (slot === 'last' || slot === 'append') return list.length;
   if (slot !== 'existing') {
     const anchorAt = list.findIndex(i => i.id === slot.anchorId);
     if (anchorAt !== -1) return slot.side === 'after' ? anchorAt + 1 : anchorAt;
@@ -229,6 +235,28 @@ export function getMergedColumnItemsFrom(
   return selectBoardItems(items, id => id !== null && coveredSet.has(id), filterProjectId, isTerminal, placements);
 }
 
+// Unsorted's Unknown-status list (wiki boards-columns-unsorted §10): the live items whose workphase is
+// missing or isn't one of the workflow's, read from the board's items as every column's list is, so an
+// edit, a delete or a reassignment shows with no reload. Stubs nest in their parent's Card, and an item
+// a pending move takes to a column leaves the list at its release, as in a column's.
+export function getUnknownStatusItemsFrom(
+  items: readonly Item[],
+  workflowWorkphaseIds: readonly string[],
+  filterProjectId?: string,
+  placements: Placements = NO_PLACEMENTS,
+): Item[] {
+  const known = new Set(workflowWorkphaseIds);
+  return selectBoardItems(items, id => !id || !known.has(id), filterProjectId, undefined, placements);
+}
+
+// Whether any live item has an unknown status, the Attached and other projects' ones included: what the
+// API's `needsAttention` counts over `invalidItems` (wiki boards-columns-unsorted §10), over the live items
+// in place of the board load's.
+export function hasUnknownStatusItem(items: readonly Item[], workflowWorkphaseIds: readonly string[]): boolean {
+  const known = new Set(workflowWorkphaseIds);
+  return items.some(item => !item.workphaseId || !known.has(item.workphaseId));
+}
+
 // A Card whose own placement previews it attaching
 // *into* this parent is pulled into the filtered set by that placement
 // (`renderedParentId`/`renderedIsStub`, the same pattern `selectBoardItems`
@@ -246,107 +274,6 @@ export function getAttachedChildrenFrom(
     .filter(item => renderedParentId(item, placements) === parentId && renderedIsStub(item, placements))
     .sort(byPositionThenCreatedAt);
   return applyPlacements(sorted, placements);
-}
-
-// A row of a Card's descendants section. `parentId` is the walk's own parent
-// — the Card or Stub the row renders under — which for a placement-previewed
-// row can differ from the stored `item.parentId`.
-export type HierarchyRow = HierarchyNode<Item>;
-
-// A Card's whole descendants section as one flat, depth-first list, for
-// `KanbanCard.tsx`'s single `SortableContext`, the hierarchy modal's
-// (`HierarchyModal.tsx`) and the Descendants layer's projection
-// (`descendantsProjection.ts`, which drops the dragged subtree with
-// `toRows`) — one walk, so the three can't disagree. `childrenOf` is the
-// caller's view of a parent's children: ordinarily `getAttachedChildren`,
-// placement-aware, so an item previewing into the section already appears
-// at its slot.
-export function hierarchyRows(cardId: string, childrenOf: (parentId: string) => readonly Item[]): HierarchyRow[] {
-  return flattenHierarchyOf(cardId, sectionChildrenOf(childrenOf));
-}
-
-// The same accessor in the ids-only shape `resolvePlacement` looks a Top's
-// first child up with. The board never collapses a row in this section, so
-// one accessor serves both the rows and that lookup — unlike the sidebar,
-// whose collapse toggle needs the real tree separately (`fullChildrenOf`).
-export function descendantsChildrenOf(
-  getAttachedChildren: (parentId: string) => readonly Item[],
-): (parentId: string | null) => readonly string[] {
-  const childrenOf = sectionChildrenOf(getAttachedChildren);
-  return parentId => childrenOf(parentId).map(item => item.id);
-}
-
-// The board's accessor in the library's shape. A section's root is always a
-// real Card, so the library's null root has no children here.
-function sectionChildrenOf(
-  childrenOf: (parentId: string) => readonly Item[],
-): (parentId: string | null) => readonly Item[] {
-  return parentId => (parentId === null ? [] : childrenOf(parentId));
-}
-
-// How many levels of a Card's section are drawn: the tuning value, held to a whole number of at
-// least 1. The one reading of it, for the render (`sectionEntries`) and the drop math
-// (`descendantsProjection.ts`), so the two can't disagree about which levels exist.
-export function shownLevels(sectionLevels: number): number {
-  return Math.max(1, Math.floor(sectionLevels));
-}
-
-// The level count of a section drawn whole, with no overflow row: the hierarchy modal's.
-export const EVERY_LEVEL = Infinity;
-
-const OVERFLOW_ROW_ID_PREFIX = 'overflow:';
-
-// The id an overflow row registers under in the section's `SortableContext`, beside the items'.
-export function overflowRowId(ownerId: string): string {
-  return `${OVERFLOW_ROW_ID_PREFIX}${ownerId}`;
-}
-
-// The row an overflow row stands under, or null when `rowId` isn't an overflow row's.
-export function overflowOwnerOf(rowId: string): string | null {
-  return rowId.startsWith(OVERFLOW_ROW_ID_PREFIX) ? rowId.slice(OVERFLOW_ROW_ID_PREFIX.length) : null;
-}
-
-// The row that stands in for the hidden children of the row at the section's last shown level.
-export interface OverflowRowData {
-  /** `overflowRowId(ownerId)`. */
-  id: string;
-  /** The last-level row whose children it stands for. */
-  ownerId: string;
-  /** One level under its owner: the level of the children it stands for. */
-  depth: number;
-  /** The owner's attached children, the one being dragged left out. */
-  count: number;
-}
-
-export type SectionEntry = { kind: 'item'; row: HierarchyRow } | { kind: 'overflow'; row: OverflowRowData };
-
-// What a Card's section draws, in order: its rows down to the last shown level, with an
-// overflow row under each last-level row that has attached children
-// (wiki board-drag-interaction §9, wiki item-attachment §12). `rows` is the whole section
-// (`hierarchyRows`); the board places against all of it, and only the drawing is cut.
-// The dragged item is left out of an overflow row's count, since the ghost shows it. A row
-// whose children are all Free has none, as `rows` holds attached children only.
-export function sectionEntries(
-  rows: readonly HierarchyRow[],
-  sectionLevels: number,
-  activeId?: string,
-): SectionEntry[] {
-  const shown = shownLevels(sectionLevels);
-  const childIdsOf = new Map<string, string[]>();
-  for (const { id, parentId } of rows) {
-    if (parentId !== null) childIdsOf.set(parentId, [...(childIdsOf.get(parentId) ?? []), id]);
-  }
-  const entries: SectionEntry[] = [];
-  for (const row of rows) {
-    if (row.depth >= shown) continue;
-    entries.push({ kind: 'item', row });
-    if (row.depth !== shown - 1) continue;
-    const count = (childIdsOf.get(row.id) ?? []).filter(id => id !== activeId).length;
-    if (count > 0) {
-      entries.push({ kind: 'overflow', row: { id: overflowRowId(row.id), ownerId: row.id, depth: shown, count } });
-    }
-  }
-  return entries;
 }
 
 // The server deletes an item's whole subtree, not just the one id — so

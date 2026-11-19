@@ -3,40 +3,36 @@
 
 import { useEffect, useState } from 'react';
 import type { Workflow } from './types';
-import type { Project } from './types';
 import { fetchWorkflows, createWorkflow } from './api/workflows';
 import type { CreateWorkflowInput } from './api/workflows';
-import {
-  fetchProjects,
-  fetchProjectDepthCap,
-  createProject,
-  updateProject,
-  deleteProject,
-  moveProject,
-} from './api/projects';
-import type { UpdateProjectInput } from './api/projects';
+import { fetchProjectDepthCap } from './api/projects';
 import CreateProjectModal from './components/CreateProjectModal';
 import ProjectPage from './components/ProjectPage';
 import ProjectSidebar from './components/ProjectSidebar';
+import { useCollapsedProjects } from './components/sidebar/useCollapsedProjects';
+import { useProjectCollection } from './components/sidebar/useProjectCollection';
 import AgentsModal from './components/AgentsModal';
 import NotificationsBell from './components/NotificationsBell';
 import { browserStorage, readStored, removeStored, writeStored } from './lib/browserStorage';
 import { findNearestAncestor, getAncestors } from './lib/hierarchy';
-import { applyWriteResponse } from './lib/positionedWrite';
 
 const ACTIVE_PROJECT_STORAGE_KEY = 'activeProjectId';
 
 export default function App() {
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [workflowsLoaded, setWorkflowsLoaded] = useState(false);
   const [showAgentsModal, setShowAgentsModal] = useState(false);
 
-  const [projects, setProjects] = useState<Project[]>([]);
   // The cap the sidebar offers tab states against; null until the server's is read.
   const [projectDepthCap, setProjectDepthCap] = useState<number | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(() =>
     readStored(browserStorage(), ACTIVE_PROJECT_STORAGE_KEY),
   );
+  // The sidebar's collapsed projects: here, since a create and a parent change open one too.
+  const collapsedProjects = useCollapsedProjects();
+  const projectCollection = useProjectCollection(collapsedProjects.expand);
+  const { projects, sidebarProjects, pendingMoves } = projectCollection;
+  const loading = !workflowsLoaded || !projectCollection.loaded;
   const [showCreateProjectModal, setShowCreateProjectModal] = useState(false);
   const [createProjectParentId, setCreateProjectParentId] = useState<string | undefined>(undefined);
 
@@ -45,15 +41,10 @@ export default function App() {
       .then(setProjectDepthCap)
       .catch(err => console.error('Failed to load the project depth cap:', err));
 
-    const workflowsLoad = fetchWorkflows()
+    fetchWorkflows()
       .then(setWorkflows)
-      .catch(err => console.error('Failed to load workflows:', err));
-
-    const projects = fetchProjects()
-      .then(setProjects)
-      .catch(err => console.error('Failed to load projects:', err));
-
-    Promise.all([workflowsLoad, projects]).finally(() => setLoading(false));
+      .catch(err => console.error('Failed to load workflows:', err))
+      .finally(() => setWorkflowsLoaded(true));
   }, []);
 
   async function handleCreateWorkflow(data: CreateWorkflowInput) {
@@ -71,18 +62,12 @@ export default function App() {
     setShowCreateProjectModal(true);
   }
 
-  async function handleCreateProject(name: string, description: string) {
-    try {
-      const created = await createProject({
-        name,
-        description: description || undefined,
-        parentId: createProjectParentId,
-      });
-      setProjects(prev => applyWriteResponse(prev, created));
-    } catch (err) {
-      console.error('Failed to create project:', err);
-      throw err;
-    }
+  function handleCreateProject(name: string, description: string) {
+    return projectCollection.create({
+      name,
+      description: description || undefined,
+      parentId: createProjectParentId,
+    });
   }
 
   useEffect(() => {
@@ -98,46 +83,9 @@ export default function App() {
     setSelectedProjectId(id);
   }
 
-  async function handleUpdateProject(id: string, data: UpdateProjectInput) {
-    try {
-      const updated = await updateProject(id, data);
-      setProjects(prev => applyWriteResponse(prev, updated));
-    } catch (err) {
-      console.error('Failed to update project:', err);
-      throw err;
-    }
-  }
-
   async function handleDeleteProject(id: string) {
-    try {
-      await deleteProject(id);
-      setSelectedProjectId(prev => (prev === id ? null : prev));
-      fetchProjects()
-        .then(setProjects)
-        .catch(err => console.error('Failed to refresh projects after delete:', err));
-    } catch (err) {
-      console.error('Failed to delete project:', err);
-      throw err;
-    }
-  }
-
-  async function handleReorderProject(
-    id: string,
-    parentId: string | null,
-    prevId: string | null,
-    nextId: string | null,
-  ) {
-    try {
-      const updated = await moveProject(id, { parentId, prevId, nextId });
-      setProjects(prev => applyWriteResponse(prev, updated));
-    } catch (err) {
-      // The list only changes on success, so the project still shows where it was;
-      // the refetch resyncs the tree (wiki project-tree §4).
-      console.error('Failed to reposition project:', err);
-      fetchProjects()
-        .then(setProjects)
-        .catch(refetchErr => console.error('Failed to refresh projects after failed reorder:', refetchErr));
-    }
+    await projectCollection.remove(id);
+    setSelectedProjectId(prev => (prev === id ? null : prev));
   }
 
   const selectedProject = projects.find(p => p.id === selectedProjectId) ?? null;
@@ -191,13 +139,17 @@ export default function App() {
       {/* Body: sidebar + main */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <ProjectSidebar
-          projects={projects}
+          projects={sidebarProjects}
+          pendingMoves={pendingMoves}
           projectDepthCap={projectDepthCap}
           selectedProjectId={selectedProjectId}
+          collapsedIds={collapsedProjects.collapsedIds}
+          onToggleCollapse={collapsedProjects.toggle}
+          onExpandProject={collapsedProjects.expand}
           onSelectProject={handleSelectProject}
           onCreateProject={handleOpenCreateProject}
           onDeleteProject={handleDeleteProject}
-          onReorderProject={handleReorderProject}
+          onReorderProject={projectCollection.reorder}
         />
 
         <main className="flex flex-1 flex-col overflow-hidden px-6 py-6">
@@ -210,8 +162,9 @@ export default function App() {
               allProjects={projects}
               allWorkflows={workflows}
               effectiveWorkflow={effectiveWorkflow}
+              projectDepthCap={projectDepthCap}
               onSelectProject={handleSelectProject}
-              onUpdate={handleUpdateProject}
+              onUpdate={projectCollection.update}
               onCreateSubproject={handleOpenCreateProject}
               onDeleteSubproject={handleDeleteProject}
               onCreateWorkflow={handleCreateWorkflow}

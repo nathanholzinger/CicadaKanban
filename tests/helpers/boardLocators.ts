@@ -1,5 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { DRAG_OVERLAY_ATTR, DRAG_REGION_ATTR } from '../../client/src/components/workflow/dragRegions';
+import {
+  CARD_LIST_REGION_SELECTOR,
+  DRAG_OVERLAY_ATTR,
+  DRAG_REGION_ATTR,
+} from '../../client/src/components/workflow/dragRegions';
 
 // The board's own card and column locators, spelled once for the specs to share.
 
@@ -26,26 +30,61 @@ export function itemPanel(page: Page): Locator {
   return page.getByRole('complementary', { name: 'Item details', exact: true });
 }
 
-// Every Card/Stub row's own identifying attribute, set on every row but the
-// carried overlay copy by `dragChrome.tsx::useItemRow`. `scope` is the whole page, or a
+// The live sortable Card and Stub rows' identifying attribute. It excludes the
+// carried overlay copy and a Card's static Stub rows. `scope` is the whole page, or a
 // `Locator` such as the hierarchy modal, to find the row only there.
 export function itemRow(scope: Page | Locator, id: string): Locator {
   return scope.locator(`[data-item-id="${id}"]`);
 }
 
-// The drag region with the key `regionKey` (`dragRegions.ts`'s `*RegionKey` builders), in `scope`.
-export function region(scope: Page | Locator, regionKey: string): Locator {
-  return scope.locator(`[${DRAG_REGION_ATTR}="${regionKey}"]`);
+export function itemRowButton(scope: Page | Locator, id: string, title: string): Locator {
+  return itemRow(scope, id).getByRole('button', { name: title, exact: true });
 }
 
-// The carried copy of the item being dragged, which exists only for the length of the drag.
+// An exact region key, or the first column/sub-row region in a column group.
+// The unkeyed form excludes Cards' Descendants regions, which share the attribute.
+export function dragRegion(scope: Page | Locator, key?: string): Locator {
+  return key === undefined
+    ? scope.locator(CARD_LIST_REGION_SELECTOR).first()
+    : scope.locator(`[${DRAG_REGION_ATTR}="${key}"]`);
+}
+
+// The carried copy of the item being dragged. It exists from the pickup until its drop animation ends,
+// so it outlives the live drag after a release, and `dragGesture.ts::release` and `cancel` wait for it
+// to go. Whether a drag is still live is `dragGesture.ts::dragMachine`'s to say, not this copy's.
 export function dragOverlay(page: Page): Locator {
   return page.locator(`[${DRAG_OVERLAY_ATTR}]`);
+}
+
+// The count line, read from the app's attribute. This does not expose the hidden branch's IDs.
+export function carriedBranchLine(scope: Page | Locator): Locator {
+  return scope.locator('[data-carried-branch]');
+}
+
+// The existing cue fill element, without committing its colour or final look.
+export function zoomCue(scope: Page | Locator): Locator {
+  return scope.locator('[style*="animation-name: cue-fill"]');
 }
 
 // The hierarchy modal of the Card titled `cardTitle` (`HierarchyModal.tsx`).
 export function hierarchyModal(page: Page, cardTitle: string): Locator {
   return page.getByRole('dialog', { name: `Hierarchy of ${cardTitle}`, exact: true });
+}
+
+// The forced-stop banner, by the attribute the app gives it (`ForcedStopCue.tsx`), whose value is the
+// cause. It exists only while a stop is live.
+export function stopBanner(page: Page): Locator {
+  return page.locator('[data-forced-stop]');
+}
+
+// The rows drawn with the stopped-item flash (`data-stop-flash`, `dragChrome.tsx::useItemRow`).
+export function flashingRows(page: Page): Locator {
+  return page.locator('[data-stop-flash]');
+}
+
+// What the board shows in place of itself while a reload is read (`BoardView.tsx`).
+export function loadingBoard(page: Page): Locator {
+  return page.getByText('Loading board…', { exact: true });
 }
 
 // The overflow row standing in for the hidden children of the row `ownerId`

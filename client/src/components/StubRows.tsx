@@ -1,29 +1,30 @@
 // The Stub tier's own rows — StubBody (the shared type-pill + title),
 // AttachedChildRow (a real, draggable Stub, the carried item's ghost included),
 // OverflowRow (the count standing in for a row's hidden children, which opens the
-// hierarchy modal), their static drawings, and SectionRows, the one list of them that
+// hierarchy modal), their static drawings, SectionRows, the one list of them that
 // a Card's section and the hierarchy modal both draw.
 // The Card tier's own render is KanbanCard.tsx; this is everything a
 // Descendants-section row renders as.
 
 import type { Item, ItemType } from '../types';
 import TypePill from './item-detail/TypePill';
-import { STUB_ROW_BOX_CLASS, descendantsIndentPx } from './cardMetrics';
+import { OVERFLOW_TEXT_CLASS, STUB_ROW_BOX_CLASS, descendantsIndentPx } from './cardMetrics';
 import { DropSideIndicator, INVALID_PLACEMENT_CLASS, ZoomCue, useItemRow } from './dragChrome';
 import { useModalHoldPhase, type DescendantsProjection } from './workflow/DragSessionContext';
 import { useDragTuning } from './workflow/DragTuningContext';
-import type { OverflowRowData, SectionEntry } from './workflow/itemListOps';
+import type { OverflowRowData, SectionEntry } from './workflow/descendantsSection';
 
 // The type pill + one-line title every Stub-tier render
 // shares — AttachedChildRow and StaticStubRow below, and
 // KanbanCard's own overlay-Stub branch. Extracted so they can't drift apart
 // from each other; each still owns its own outer box (sortable row, static
 // row, carried shadow) on `STUB_ROW_BOX_CLASS`. The pill is the
-// Card tier's own `TypePill`, hidden for an unknown type the same way.
+// Card tier's own `TypePill`, hidden for an unknown type the same way, and
+// no taller than the title's line (`TypePill.tsx`'s `fitsLine`).
 export function StubBody({ item, itemTypes }: { item: Item; itemTypes: ItemType[] }) {
   return (
     <>
-      <TypePill item={item} itemTypes={itemTypes} />
+      <TypePill item={item} itemTypes={itemTypes} fitsLine />
       <span className="truncate text-xs text-zinc-300">{item.title}</span>
     </>
   );
@@ -73,8 +74,17 @@ export function AttachedChildRow({
   // The live drop side shows for either kind of active drag: a sibling
   // Stub reorder, or a foreign Card popped into this row's own parent,
   // anchoring beside it.
-  const { setNodeRef, attributes, listeners, isDragging, dropSide, sortableStyle, dataAttrs, chromeClassName } =
-    useItemRow(item.id, 'stub', { parentId: item.parentId, sectionCardId: cardId });
+  const {
+    setNodeRef,
+    attributes,
+    listeners,
+    isDragging,
+    dropSide,
+    sortableStyle,
+    dataAttrs,
+    chromeClassName,
+    contentClassName,
+  } = useItemRow(item.id, 'stub', { parentId: item.parentId, sectionCardId: cardId });
   const style = { ...sortableStyle, paddingLeft: descendantsIndentPx(depth) };
 
   return (
@@ -88,24 +98,26 @@ export function AttachedChildRow({
       {/* Live drop-side indicator — see dragChrome.tsx::useLiveDropSide */}
       <DropSideIndicator side={dropSide} />
 
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        onClick={e => {
-          e.stopPropagation();
-          if (!isDragging) onCardClick?.(item.id);
-        }}
-        className={`${STUB_ROW_BOX_CLASS} w-full cursor-grab text-left transition-colors hover:bg-zinc-700/40 active:cursor-grabbing`}
-      >
-        <StubBody item={item} itemTypes={itemTypes} />
-      </button>
+      {/* The row's own content takes its tier and its pending pulse; the line above stays at full strength. */}
+      <div className={contentClassName}>
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          onClick={e => {
+            e.stopPropagation();
+            if (!isDragging) onCardClick?.(item.id);
+          }}
+          className={`${STUB_ROW_BOX_CLASS} w-full cursor-grab text-left transition-colors hover:bg-zinc-700/40 active:cursor-grabbing`}
+        >
+          <StubBody item={item} itemTypes={itemTypes} />
+        </button>
+      </div>
     </div>
   );
 }
 
 const overflowLabel = (count: number) => `${count} ${count === 1 ? 'child' : 'children'}`;
-const OVERFLOW_TEXT_CLASS = `${STUB_ROW_BOX_CLASS} text-xs text-zinc-500`;
 
 // The row that stands in for the children of the last shown level's row `row.ownerId`, which
 // the section doesn't draw: how many there are, one level under their parent, where they
@@ -115,12 +127,17 @@ const OVERFLOW_TEXT_CLASS = `${STUB_ROW_BOX_CLASS} text-xs text-zinc-500`;
 // drag nor opens the Sheet; a press on its indent is the Card's, as beside a Stub row
 // (wiki board-drag-interaction §9). A click on the count opens the hierarchy modal, and so does
 // a hold during a drag: the cue of that hold shows on the row (`ZoomCue`, as a Card's zoom-in
-// cue does).
+// cue does). Its own drag chrome is its tier: the place its owner's children would go, so it
+// reads as off-limits when none of them can be named.
 export function OverflowRow({ row, cardId, onOpen }: { row: OverflowRowData; cardId: string; onOpen: () => void }) {
-  const { setNodeRef, dropSide, sortableStyle, dataAttrs } = useItemRow(row.id, 'overflow', {
-    parentId: row.ownerId,
-    sectionCardId: cardId,
-  });
+  const { setNodeRef, dropSide, sortableStyle, dataAttrs, chromeClassName, contentClassName } = useItemRow(
+    row.id,
+    'overflow',
+    {
+      parentId: row.ownerId,
+      sectionCardId: cardId,
+    },
+  );
   // While the hold that opens the modal is on this row, its cue shows once the dwell is over.
   const holdPhase = useModalHoldPhase(row.ownerId);
   const { modalHoldCueMs } = useDragTuning();
@@ -131,10 +148,10 @@ export function OverflowRow({ row, cardId, onOpen }: { row: OverflowRowData; car
       {...dataAttrs}
       data-item-id={undefined}
       data-overflow-row={row.ownerId}
-      className="relative rounded"
+      className={`relative rounded ${chromeClassName}`}
     >
       <DropSideIndicator side={dropSide} />
-      <div className="relative">
+      <div className={`relative ${contentClassName}`}>
         {holdPhase === 'cue' && <ZoomCue cueMs={modalHoldCueMs} />}
         <button
           type="button"

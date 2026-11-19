@@ -157,6 +157,13 @@ export function measureRegions(structure: DragStructure, scope: string | null): 
   return regions;
 }
 
+// How wide the board draws a Card, read off its own element (`DRAG_CARD_ATTR`), which is there
+// whether or not its hierarchy modal holds its rows. Null for a Card the board doesn't draw.
+export function cardWidthOf(root: ParentNode, cardId: string): number | null {
+  const width = root.querySelector<HTMLElement>(`[${DRAG_CARD_ATTR}="${cardId}"]`)?.getBoundingClientRect().width;
+  return width ? width : null;
+}
+
 // Every element registered as a drag region under `root` — the one query
 // `resolveDragStructure` reads and `hasNewRegionElements` compares against.
 export function regionElements(root: ParentNode): HTMLElement[] {
@@ -210,7 +217,7 @@ function toRect(domRect: DOMRect): Rect {
 
 // Clips `rect` vertically to `bounds` (a scrolling ancestor's own visible
 // box) — null when nothing of it remains visible. Horizontal is left
-// alone: the board scrolls whole columns sideways, never a fraction of one.
+// alone: the clip is vertical only, so a column partly scrolled out of view sideways keeps its full width.
 export function clipToVisible(rect: Rect, bounds: Rect): Rect | null {
   const top = Math.max(rect.top, bounds.top);
   const bottom = Math.min(rect.bottom, bounds.bottom);

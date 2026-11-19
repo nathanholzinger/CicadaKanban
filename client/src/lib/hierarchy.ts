@@ -1,7 +1,9 @@
 // Tree math over flat { id, parentId } collections — a subtree and its height,
-// ancestors, depth, the depth-cap rule, the sorted children index and reparent
-// dropdown options — and the sibling order, shared by the project hierarchy and
-// the item hierarchy.
+// ancestors, depth, the depth-cap rule, the sorted children index, a move laid
+// over the tree before its answer lands (the parent in `withMoveApplied`, the
+// place among its siblings in `sortedChildrenByParent`), and reparent dropdown
+// options — and the sibling order, shared by the project hierarchy and the
+// item hierarchy.
 
 import { flattenHierarchyOf } from './hierarchyPlacement';
 
@@ -46,21 +48,69 @@ function childrenByParent(nodes: readonly TreeNode[]): Map<string, string[]> {
   return childrenOf;
 }
 
+// A move that was released and not yet answered, as its request carries it: the parent, and the
+// sibling to insert beside (`prevId` after it, `nextId` before it), never a position.
+export interface PendingMove {
+  id: string;
+  parentId: string | null;
+  prevId: string | null;
+  nextId: string | null;
+}
+
 // parentId -> its children in sibling order (`byPositionThenCreatedAt`), the
 // roots under `null`. A node whose `parentId` no node in `nodes` has is a root
 // too, so the sidebar's tree and the project page's parent dropdown, which both
 // walk this, agree on data with a dangling parent.
-export function sortedChildrenByParent<T extends TreeNode & Positioned>(nodes: readonly T[]): Map<string | null, T[]> {
+//
+// `moves` are released and not yet answered. Each, in the order released, takes its node out of the
+// children it sits in and puts it back in its new parent's, by its slot: after `prevId`, before
+// `nextId`, or last when it names neither or the one it names isn't a child there. A parent no node
+// has counts as the top level, as above. Beside a sibling that is there, this is the slot the board's
+// `applyPlacements` gives an item, and, as there, no `position` is changed. They part when the sibling
+// isn't there: the board falls back to the item's sorted place, and this puts it last. `nodes` already
+// carry the move's parent (`withMoveApplied`), which the readers of `parentId` need; the order is what
+// only this index holds. A move for a node that isn't in `nodes` (deleted since) is skipped.
+export function sortedChildrenByParent<T extends TreeNode & Positioned>(
+  nodes: readonly T[],
+  moves: readonly PendingMove[] = [],
+): Map<string | null, T[]> {
   const ids = new Set(nodes.map(n => n.id));
+  const keyOf = (parentId: string | null) => (parentId !== null && ids.has(parentId) ? parentId : null);
   const childrenOf = new Map<string | null, T[]>();
   for (const n of nodes) {
-    const key = n.parentId !== null && ids.has(n.parentId) ? n.parentId : null;
+    const key = keyOf(n.parentId);
     const list = childrenOf.get(key) ?? [];
     list.push(n);
     childrenOf.set(key, list);
   }
   for (const list of childrenOf.values()) list.sort(byPositionThenCreatedAt);
+
+  for (const move of moves) {
+    const moved = nodes.find(n => n.id === move.id);
+    if (!moved) continue;
+    for (const [key, list] of childrenOf) {
+      const at = list.indexOf(moved);
+      if (at === -1) continue;
+      list.splice(at, 1);
+      if (list.length === 0) childrenOf.delete(key);
+    }
+    const siblings = childrenOf.get(keyOf(move.parentId)) ?? [];
+    const anchorAt = siblings.findIndex(n => n.id === (move.prevId ?? move.nextId));
+    siblings.splice(anchorAt === -1 ? siblings.length : move.prevId ? anchorAt + 1 : anchorAt, 0, moved);
+    childrenOf.set(keyOf(move.parentId), siblings);
+  }
   return childrenOf;
+}
+
+// `nodes` as they will be once `move` lands, as far as a node knows: the moved one under
+// `move.parentId`. That is all it changes, and no `position` with it: what reads a node's parent
+// (`getSubtree`, `getAncestors`, the drag's classification) sees the move, and the place among its
+// siblings is `sortedChildrenByParent`'s, given the same move. A surface that draws a move before its
+// answer lands lays both over, once, so its rows, its children and what the next drag reads are one
+// tree. Several moves are laid over in the order they were released. A node that isn't in `nodes`
+// (deleted since) is skipped.
+export function withMoveApplied<T extends TreeNode>(nodes: readonly T[], move: PendingMove): T[] {
+  return nodes.map(n => (n.id === move.id ? { ...n, parentId: move.parentId } : n));
 }
 
 export interface Subtree {
@@ -163,6 +213,18 @@ export function getDepth(id: string, nodes: readonly TreeNode[]): number {
 // client's own in-memory traversal.
 export function isWithinDepthCap(targetDepth: number, subtreeHeight: number, cap: number): boolean {
   return targetDepth + 1 + subtreeHeight <= cap;
+}
+
+// Why a parent at 1-based `parentDepth` takes no new child, or null when it does: a create has no
+// subtree, so it is the rule above with a height of 0 (wiki project-tree §3). A parent already past
+// the cap, from data that predates it, takes none either. Null while `cap` is (the project cap, until
+// it's read): the API refuses the create past it all the same. The one rule behind the three controls
+// that create a child — a sidebar row's and the Overview tab's "Add subproject", and the Sheet's
+// "+ Add" — so their wording can't differ. Each passes its depth in this module's base: a sidebar
+// row's `FlatItem.depth` and the API's `ItemDetail.depth` count from 0, so they add 1.
+export function noChildReason(parentDepth: number, cap: number | null): string | null {
+  if (cap === null || isWithinDepthCap(parentDepth, 0, cap)) return null;
+  return `At the depth cap (${cap} levels)`;
 }
 
 // Reparent dropdown options: every node except the current one and its

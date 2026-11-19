@@ -7,10 +7,7 @@
 import { closestCorners, type Active, type CollisionDetection, type Over } from '@dnd-kit/core';
 import { arrayMove, hasSortableData } from '@dnd-kit/sortable';
 import type { AnchorRelation, DropSide } from '../../lib/hierarchyPlacement';
-import { containsPoint, descendantsCardIdOf, type Rect } from './dragRegions';
-import { overflowOwnerOf } from './itemListOps';
-import type { DragClassification } from './dragClassification';
-import type { PopSession } from './popSession';
+import { containsPoint, type Rect } from './dragRegions';
 import { SHORT_CARD_HEIGHT_PX, STUB_ROW_HEIGHT_PX } from '../cardMetrics';
 
 // Every item row's dnd-kit registration, typed so its invariant — every
@@ -74,8 +71,9 @@ export function isSectionRow(data: Record<string, unknown> | undefined): boolean
   return isStubRow(data) || isOverflowRow(data);
 }
 
-// What the collision closure needs to know about the live pop session — a
-// read-only view the hook keeps in a ref.
+// What the collision resolver needs to know about the live pop session — a
+// read-only view its caller builds from the session on each call
+// (`useBoardDnd.ts::collisionDetection`).
 export interface CollisionSession {
   /** Board layer, hovering a column/sub-row: that region's droppable container. Never set for a Card hover: a mere hover never drives `over`. */
   hoverContainerId: string | null;
@@ -102,8 +100,9 @@ export interface CollisionSession {
 
 // `over` is what drives dnd-kit's sortable shifting and the side indicator,
 // so it has to agree with the pop machine — a mere hover never drives it
-// (wiki board-drag-interaction §1.1, rule 1) — which is why this is a
-// factory over the live session rather than a constant:
+// (wiki board-drag-interaction §1.1, rule 1) — which is why it takes the live
+// session's view as an argument on every call rather than deciding from the
+// drag alone:
 //
 //   - Card or Stub drag, locked at a column/sub-row or a Descendants section:
 //     closestCorners over the context's container and the cards (or, at a
@@ -245,20 +244,18 @@ export function resolveDropSide(
 // which-half-of-`over` side — `over` naming anything else (no row) is its
 // own case below.
 //
-// `travels`: rows that move with the dragged item, never a neighbor to
-// name — see `travelingRowsFor`. The search steps past them to the next
-// row that stays.
+// The attached descendants the dragged item carries are never rows of the list the ghost
+// slides through (`lib/hierarchyPlacement.ts::carriedBranchOf`), so a neighbor is always
+// the row beside the ghost: nothing that travels with the item can be named
+// (wiki board-drag-interaction §7.2). Its Free descendants stay in the column as Cards, and one
+// of them can be named.
 //
 // `over` naming anything but a card/Stub row — the bare column/sub-row
 // container itself, at rest or between shuffles — is no anchor at all:
 // there's no row there to draw the blue line on or anchor a release beside,
 // so a caller reads `null` as "no row named". A real row with no sortable
 // data yet is still named via `resolveDropSide`'s which-half fallback.
-export function dropAnchorFor(
-  active: Pick<Active, 'id' | 'rect'>,
-  over: Over,
-  travels?: (id: string) => boolean,
-): AnchorRelation | null {
+export function dropAnchorFor(active: Pick<Active, 'id' | 'rect'>, over: Over): AnchorRelation | null {
   const translated = active.rect.current.translated;
   const overData = over.data.current;
   if (!isItemData(overData)) return null;
@@ -277,56 +274,27 @@ export function dropAnchorFor(
         ? top + ghostHeightPx / 2
         : top + height / 2;
   const order = arrayMove(items, activeIndex, overIndex);
-  const neighbor = (from: number, step: 1 | -1) => {
-    for (let i = from; i >= 0 && i < order.length; i += step) if (!travels?.(String(order[i]))) return order[i];
-    return undefined;
-  };
-  const above = neighbor(overIndex - 1, -1);
-  const below = neighbor(overIndex + 1, 1);
+  const above = order[overIndex - 1];
+  const below = order[overIndex + 1];
   const leansUp = translated ? translated.top + translated.height / 2 < ghostCenterY : true;
   if (above !== undefined && (leansUp || below === undefined)) return { anchorId: String(above), side: 'after' };
   if (below !== undefined) return { anchorId: String(below), side: 'before' };
   return null;
 }
 
-// The rows `dropAnchorFor` steps past, or none. Only at a Descendants
-// layer: a dragged Stub's own descendants stay rendered in the flat section
-// below it, but they travel with it, so they're never Top or Bottom
-// (wiki board-drag-interaction §7.2) — they're out of the projection's rows
-// too (`classification.subtreeIds`). So is the overflow row of a traveling
-// row: it stands for the children that travel. Named, the gap would jump to the
-// section's end. Never at a column: there a Free descendant of the dragged
-// Card is a real anchor. One predicate for the blue line and the gap
-// (through `namedAnchorFor`), so they can't disagree.
-//
-// Deliberately separate from `projectTreeUtils.ts::resolveGap`: the sidebar
-// draws no ghost, so it maps an `over` inside the dragged block to the gap
-// the block collapses to; the board names the ghost's neighbor in dnd-kit's
-// shuffled order, stepping past traveling rows. Same outcome — a traveling
-// row is never Top or Bottom — from different inputs.
-export function travelingRowsFor(session: AnchorSession | null): ((id: string) => boolean) | undefined {
-  if (!session || !descendantsCardIdOf(session.pop.contextKey)) return undefined;
-  const { subtreeIds } = session.classification;
-  return id => {
-    const ownerId = overflowOwnerOf(id);
-    return subtreeIds.has(ownerId ?? id);
-  };
-}
-
-// The slice of a drag session the anchor reads.
-export type AnchorSession = {
-  pop: Pick<PopSession, 'contextKey'>;
-  classification: Pick<DragClassification, 'subtreeIds'>;
-};
-
 // The row a drop names right now, in the one call shape its readers share —
 // the blue line (`dragChrome.tsx`), the pop machine's zoom-in candidate and
 // the Descendants gap (`useBoardDnd.ts::nameAnchorFrom`), and the release —
-// so they all step past the same traveling rows. No `over`, no anchor.
-export function namedAnchorFor(
-  active: Pick<Active, 'id' | 'rect'>,
-  over: Over | null,
-  session: AnchorSession | null,
-): AnchorRelation | null {
-  return over ? dropAnchorFor(active, over, travelingRowsFor(session)) : null;
+// so they all name the same row. No `over`, no anchor.
+//
+// Deliberately separate from `projectTreeUtils.ts::resolveGap`: the sidebar
+// has the same ghost and shuffle, but a release there names the gap and the
+// depth, so it reads the ghost's slot, `over`'s place in the list, and no
+// neighbor; the board names the ghost's neighbor in dnd-kit's shuffled order.
+// The two don't remove the same rows: the sidebar's list leaves out the dragged project's
+// whole subtree, so none of its rows can be Top or Bottom, where the board's list leaves out
+// only the carried attached branch, and a Free descendant, still a Card in the column, can be
+// named. Different inputs, and a different set of rows to name from.
+export function namedAnchorFor(active: Pick<Active, 'id' | 'rect'>, over: Over | null): AnchorRelation | null {
+  return over ? dropAnchorFor(active, over) : null;
 }

@@ -49,10 +49,12 @@ its own header.
   into a section takes `region.cardId` as its parent, never `origin`'s own (that's the
   same-section case — a Stub already home there). An over-cap tab state is reachable
   but commits nothing on release, the one exception to "a release always commits"
-  (wiki board-drag-interaction §3.2, §7.2). A dragged Stub's own descendants stay
-  rendered below it but travel with it, so `dropAnchorFor` steps past them
-  (`travelingRowsFor` — Descendants only; at a column a Free descendant is a real
-  anchor). A section can draw fewer levels than it holds: below a row at the last
+  (wiki board-drag-interaction §3.2, §7.2). A dragged item, a Card or a Stub,
+  takes its attached descendants, its **branch**, with it: no list draws them while it is
+  carried, and its copy says how many (`lib/hierarchyPlacement.ts::carriedBranchOf`, held on the session
+  as `branch`). So no row of a section is the carried item's descendant, and no neighbor is
+  stepped past (`dropAnchorFor`, `modalPlacement.ts::gapAtSlot`); a Free descendant is a Card
+  in a column, a real anchor there. A section can draw fewer levels than it holds: below a row at the last
   shown level, an **overflow row** stands for its hidden children. It is a row of the
   section's shuffle, so it can be the named neighbor, and the projection turns that
   into a gap among *all* the rows (`descendantsProjection.ts::gapForAnchor`) and
@@ -66,7 +68,7 @@ its own header.
   element: `dragStructure.ts` reads the Card's column off the Card's own element
   (`DRAG_CARD_ATTR`). The Card's root gives up the key and its section draws static, so one
   element carries the key and each item registers one row. The drop math draws every level there
-  (`useBoardDnd.ts::levelsDrawnAt`, `itemListOps.ts::EVERY_LEVEL`). Its own `descendantsSectionRect` and Card id bound the
+  (`useBoardDnd.ts::levelsDrawnAt`, `descendantsSection.ts::EVERY_LEVEL`). Its own `descendantsSectionRect` and Card id bound the
   collision candidates: the modal sits over the board, so another Card's rows can lie inside
   its box. Leaving its box is the usual pop out of Descendants, to the Card's column, and closes
   it; a drag that ends in it, by a release or a cancel, leaves it open. A Stub whose own slot the section doesn't
@@ -79,7 +81,11 @@ its own header.
   `boundsRect`), so a cursor over the header is still in the modal. A click opens it centered,
   and so does a mount with no drag running: whether the cursor places the modal is decided
   once, as it mounts (`HierarchyModal.tsx`), so a board reload that remounts a modal a hold
-  opened doesn't leave it at the window's corner.
+  opened doesn't leave it at the window's corner. A click on a Stub row opens that item's Sheet
+  (`BoardView.tsx` passes `setSelectedItemId`), which draws above the modal
+  (`ItemDetailPanel.tsx`'s z-index is above `ModalShell`'s) and leaves it open: while a Sheet is
+  open `HierarchyModal`'s `sheetOpen` holds off its Escape, X and backdrop, so one Escape closes
+  the Sheet and the next the modal.
   **A hold during a drag opens it under the cursor.** While the ghost sits directly above or
   below an overflow row, at its level (`DescendantsProjection.overflowBeside`, which
   `descendantsProjection.ts::modalHoldTarget` turns into the hold's target, and not in an
@@ -104,7 +110,10 @@ its own header.
   cursor moves, along either axis, is taken. The carried Stub
   shows the projected depth by indenting an inner box
   (`KanbanCard.tsx::overlayStubIndent`; the look is a placeholder) — never its root, so
-  nothing dnd-kit measures changes. **Only at Board layer** does the hover **band**
+  nothing dnd-kit measures changes. The second line of its branch's counts hangs from the
+  copy's box in either form, out of the flow (`dragChrome.tsx::CarriedBranchLine`), so the copy
+  stays the box the drag measures, a Stub's line steps with the depth, and a shortCard's
+  root doesn't clip it (`KanbanCard.tsx` clips the content instead). **Only at Board layer** does the hover **band**
   (top/middle/bottom) decide.
 - **Every item row shares one dnd-kit registration:**
   `data: {type: 'item', role: 'card' | 'stub' | 'overflow', parentId?, sectionCardId?}`, never a `type` that
@@ -122,7 +131,14 @@ its own header.
 - **Reindex disclosure must be folded in, never merged alone.** Any item-write response
   may carry `reindexed: {id, position}[]`; every write path folds it through
   `itemWriteReconciliation.ts::completeItemWrite` (pairs first, written item last)
-  before clearing the placement.
+  before clearing the placement. Writes of different items aren't ordered, so
+  `useItemManagement.ts` numbers every write the board sends (`lib/positionedWrite.ts::positionRecord`)
+  and hands the fold `newer`, the rows a later-sent write has set: an older answer leaves their
+  positions, a pair and its own row alike. A drag's and an inline create's are numbered as they are
+  sent, the Sheet's as its answer lands. The number also goes into the fold, which holds a row's
+  workphase to the same rule (`itemWriteReconciliation.ts::completeItemWrite`'s `sent`, over the list
+  state's `workphaseSetBy`): an older answer leaves the workphase of a row a later-sent write set, its
+  written row or one the cascade moved, and cascades nothing from it.
 
 ## Where each concern lives
 
@@ -142,8 +158,9 @@ The drag gesture's pure, unit-tested modules:
 - `dragCollision.ts` — row-data typing, collision detection, and naming the anchor a
   drop lands beside.
 - `dragRequest.ts` — turning a placement into the API request, and sending it.
-- `dragClassification.ts` — classifying every item against the carried one, once per
-  drag start, over the tree its pending writes leave.
+- `dragClassification.ts` — the board's adapter over `lib/dragTargets.ts::classifyTargets`:
+  classifying every item against the carried one, once per drag start, over the tree its
+  pending writes leave, with a Stub as the one row that names its parent.
 - `descendantsProjection.ts` — the Descendants layer's live gap and depth, placed
   against the whole section whatever levels it draws, and the overflow row the ghost is
   beside.
@@ -153,18 +170,32 @@ The drag gesture's pure, unit-tested modules:
   measures the DOM.
 - `dragOverlayGeometry.ts` — the DragOverlay's own geometry: its width, its re-anchor
   across a form switch, and its clamp to the current context.
-- `itemListOps.ts` — list selectors and ordinal placements over the board's items, and
-  the rows a Card's section draws (`sectionEntries`).
-- `itemWriteReconciliation.ts` — folding an item write's response into the item state.
-- `dragTuning.ts` — every tunable threshold, band and overlay value, and where they
-  persist.
+- `itemListOps.ts` — list selectors and ordinal placements over the board's items.
+- `descendantsSection.ts` — a Card's section: its flat rows (`hierarchyRows`), and the rows
+  it draws (`sectionEntries`), cut at the last shown level with an overflow row under it,
+  without the branch a carried item takes with it. It reads the children `itemListOps.ts`
+  gives it, and `itemListOps.ts` never reads it.
+- `itemWriteReconciliation.ts` — folding an item write's response into the item state,
+  with the server's workphase cascade to the item's attached descendants.
+- `forcedStop.ts` — a stopped drag's signal, its wording and the armed stop, and the
+  flash's length.
+- `dragTuning.ts` — every tunable threshold, band and overlay value, the project
+  sidebar's three tier strengths among them, and where they persist.
 
 The hooks and contexts that run it:
 
 - `useBoardDnd.ts` — composes all of the above: clocks, DOM measurement, dnd-kit
   plumbing. A column dropped on another goes to `useColumnManagement.ts::onColumnDrop`,
-  which is handed `resyncBoard` to call if the save fails, so that a live item drag ends
-  before the reload.
+  which is handed `resyncBoard` to call if the save fails, so that a live drag ends
+  before the reload. A drag `resyncBoard` ends, an item's or a column's, is reported once
+  to `onDragStopped` (`forcedStop.ts::ForcedStop`: the cause, and the item if it was an
+  item's), for the cue `ForcedStopCue.tsx` draws. `BoardView.tsx` holds it
+  (`useForcedStop.ts`), above the reload, which unmounts everything below. A column drag
+  has no session, so the hook only knows that one is live.
+- `useForcedStop.ts` — the cue's lifetime, held by `BoardView.tsx`: the banner's, and the
+  flash's, which waits for the stop's reload to draw the board and is let go by the next.
+  A stop with no item, a column drag's, has a banner and no flash.
+- `ForcedStopContext.ts` — which item a stopped drag was on, for its row to flash.
 - `DragSessionContext.ts` — the whole drag's state, read through hooks instead of
   props.
 - `DragTuningContext.ts` — the live tuning values, for the components that draw a drag
@@ -179,15 +210,28 @@ The hooks and contexts that run it:
 
 The board's own state, outside the gesture:
 
-- `useItemManagement.ts` — the item state and the per-item write tracker.
+- `useItemManagement.ts` — the item state, the per-item write tracker, the numbering of
+  every write across items, and the count of answers applied, which the board's load reads.
 - `useBoardManagement.ts`, `useColumnManagement.ts`, `useWorkphaseManagement.ts` —
   board, column and workphase CRUD for `BoardView.tsx`; `useColumnManagement.ts` also
   holds the column-reorder drop.
+- `useBoardLoad.ts` — the one loader of the selected board, which every reload calls: it
+  reads the selection when it starts, and a load that is not the latest, or whose board is no
+  longer selected, applies nothing and ends neither the loading state nor the stop cue. A read
+  during which an item answer was applied (`useItemManagement.ts`'s `answersApplied`) is read
+  again, as part of the same load, so a snapshot that predates a write never undoes it and the
+  stop cue's flash plays once, when the board is finally drawn.
+- `CardExpansionContext.ts` — which Cards' lists of Stubs the user has opened or closed by hand,
+  by item id, above the Card remounts and board reloads that would lose a choice held in the Card.
+  `BoardView.tsx` holds the store, in memory only.
 
 Outside this directory: `lib/hierarchyPlacement.ts` holds the Descendants layer's gap +
-depth rule, shared with the project sidebar; `components/dragChrome.tsx` holds a row's
+depth rule and the branch a carried item takes with it (`carriedBranchOf`), and
+`lib/dragTargets.ts` the classification walk (a target's state and tier), both shared
+with the project sidebar; `components/dragChrome.tsx` holds a row's
 drag registration, its live drop-side line, and the looks the drag shares (the
-active-context outline, the drop line's shape).
+active-context outline, the drop line's shape, the tier classes the sidebar draws with,
+the carried copy's second line and its wording).
 
 ## One way to do each of these
 
@@ -215,6 +259,12 @@ active-context outline, the drop line's shape).
     `onDragOver` is what announces the new one. Read from the move alone, the projection and
     the hold keyed on it part from the shuffle the section draws whenever the pointer stops
     in that move.
+  - **And from the live state at each render:** `dragChrome.tsx::NamedAnchorSync`, under
+    `DndContext`, hands `useBoardDnd.ts::syncNamedAnchor` the `active` and `over` the line
+    reads. `dropAnchorFor` leans on the carried copy's rect, which can change with the
+    pointer and the `over` row where they were (the copy changing form on a pop, a Stub's
+    height becoming a Card's), and neither event fires for that. Named from the events alone,
+    the zoom clock stays on a Card the line has left.
 - **What dnd-kit measures once, and from where:**
   - **A droppable is measured as it mounts.** A section's rows mount at the zoom, in the
     render that clears the column's shuffle, so the Card that holds the drag doesn't slide
@@ -225,10 +275,41 @@ active-context outline, the drop line's shape).
     copy is measured from `useBoardDnd.ts::pickupRectRef`, which `reanchorOverlayTransform`
     takes as its `pickupRect`. Never from `activeNodeRect`, the source's live rect: it moves
     once a Free Card's row becomes the ghost row in a section.
-- **The rows that travel with the dragged item:** `dragClassification.ts`'s
-  `subtreeIds`, read by both the projection's exclusion and
-  `dragCollision.ts::travelingRowsFor` (which the hierarchy modal's placement reads too).
-  Never re-derive it by filtering for cycle-forming states.
+  - **And at the source row's width, unless the drag sets one.** A Stub's row is narrower than a
+    Card in its Card's section and far wider in the hierarchy modal, so a Stub's drag draws its
+    shortCard at its containing Card's width, read once at pickup
+    (`dragStructure.ts::cardWidthOf`, through `dragOverlayGeometry.ts::overlayShapeFor`); the Stub
+    form is a row's width in the layer it is in. The re-anchor keeps the pointer on a copy
+    narrower than the row it was picked up as, in either form, and the clamp reads the width
+    drawn (`overlayClampRect`), never dnd-kit's measured one, which for a tilted shortCard is
+    its bounding width.
+- **The dragged subtree, out of the placement math:** `dragClassification.ts`'s
+  `subtreeIds`, read by the projection's exclusion (`descendantsProjection.ts`). Never
+  re-derive it by filtering for cycle-forming states.
+- **What a carried item takes with it:** `lib/hierarchyPlacement.ts::carriedBranchOf`, read
+  once at pickup (`useBoardDnd.ts::handleDragStart`) from the board's placement-aware
+  children (`descendantsSection.ts::descendantsChildrenOf`) and held on the session as `branch`,
+  for a Card's pickup and a Stub's alike. Attached links only, so it is not `subtreeIds`,
+  which also holds the Free descendants: those stay drawn where they are, at their tier.
+  The project sidebar's pickup walks the same function over its real tree
+  (`sidebar/useProjectDragReorder.ts`), where every descendant goes.
+  `sectionEntries` leaves its rows out, and any overflow row that stood only for them, so a
+  Card's section, the hierarchy modal and the static rows under its backdrop all read the one
+  set. The placement math still reads every row (`hierarchyRows`): the branch leaves the
+  drawing, not the walk. The copy's second line reads its counts
+  (`dragChrome.tsx::carriedBranchLabel`).
+- **What a target can be to the carried item, and how strongly its row is drawn:**
+  `dragClassification.ts`'s `tiers` (`parent`, `anchor`, `neither`), one per item, from
+  the same walk as `states` and at every layer. `DragSessionContext.ts::useDropTargetState`
+  exposes it; an overflow row, which is no item, asks `useOverflowTier` for its owner. A row
+  draws its tier by opacity on a wrapper around its own content (`dragChrome.tsx`,
+  `contentClassName`), never on its root, so the drop line and a Card's section of Stubs keep
+  their own strength. The pending pulse sits on the same wrapper, halving its opacity.
+  The walk is `lib/dragTargets.ts::classifyTargets`, which the project sidebar's drag
+  uses too: what naming a row as the ghost's neighbor does is its `anchorSetsParent`
+  (a Stub on the board, every row in the sidebar). A surface passes that, never a copy
+  of the walk. The sidebar draws with `dragChrome.tsx`'s tier classes and sets the same
+  custom properties from its own tuning values.
 - **"Is this a legal parent?":** `dragClassification.ts::isValidParent`. The region
   gate and the over-cap cue both read it, so they can't disagree.
 - **The tree a pickup counts over:** `itemListOps.ts::withPendingParents`, each item's
@@ -236,13 +317,13 @@ active-context outline, the drop line's shape).
   the stored one, so a pending detach keeps its parent (not `renderedParentId`'s `null`).
   `handleDragStart` builds it once, for `classifyDragTargets` and the walk to a Stub's
   containing Card. Never hand either the stored `items`.
-- **A Card's descendants as rows:** `itemListOps.ts::hierarchyRows`, the one walk. The
+- **A Card's descendants as rows:** `descendantsSection.ts::hierarchyRows`, the one walk. The
   projection drops the dragged subtree from the same list rather than walking again.
 - **Where the hierarchy modal opens during a drag:** `modalPlacement.ts`
   (`placeModal`, `centerModal`, `slotForGap`, `gapAtSlot`, `depthAtCursor`). The same
   functions place it and read it, so a modal that fitted reads back the spot it was placed
   for.
-- **What the section draws:** `itemListOps.ts::sectionEntries` over those rows, cut at
+- **What the section draws:** `descendantsSection.ts::sectionEntries` over those rows, cut at
   `shownLevels(tuning.sectionLevels)`. The render and the drop math both read the level
   count through `shownLevels`, so they can't disagree about which levels exist. The
   overflow row's id is `overflowRowId(ownerId)`, read back with `overflowOwnerOf`.
@@ -252,11 +333,17 @@ active-context outline, the drop line's shape).
   `useBoardManagement.ts`'s active board. Guarded, so blocked or full storage never throws
   into a handler or stops the app mounting.
 - **The latest value of a prop or callback in a ref:** `useLatest.ts::useLatest`.
+- **A surface's Escape:** `components/useEscapeKey.ts::useEscapeKey`, which the Sheet and every
+  modal (`ModalShell.tsx`) close by. One document listener for the surface's lifetime, never one
+  added again per render: dnd-kit's pointer sensor keeps its own keydown listener on the document
+  for a moment after any press on a row, a click included, and a listener re-added while that one
+  handles an Escape misses the keypress.
 - **Starting and ending a drag:** `useBoardDnd.ts::beginDragAt` starts a Card's drag
   and a Stub's alike, from the item as the board draws it; `useBoardDnd.ts::endSession`
   is the one end.
 - **Sending a move:** `dragRequest.ts::sendItemMove`, the one "send, fold in, or
-  resync" block, reached through `useBoardDnd.ts::commitRelease`.
+  resync" block, reached through `useBoardDnd.ts::commitRelease`. It tells `resync` why
+  the board reloads, a failed write or a refresh (`forcedStop.ts::StopCause`).
 - **Short-card sizing:** `cardMetrics.ts::SHORT_CARD_METRICS`, the one value the pop
   machine and the band guides both pass to `dragBands.ts`.
 - **Which way dependencies run:** `placement.ts` reads the pop machine's session but
@@ -283,8 +370,9 @@ active-context outline, the drop line's shape).
   ghost under the cursor, it reads with `paintedBoxOf`, which includes the shuffle's
   transforms where `boxOf` does not.
 - What needs `useBoardDnd`'s live session, such as a reload landing mid-drag, is tested by
-  rendering the hook: `useBoardDnd.test.ts` starts a drag on a board with no columns,
-  which begins in no context, and calls the hook's handlers with the events they read.
+  rendering the hook: `useBoardDnd.test.ts` starts a Free Card's drag on a board with no
+  columns, which begins in no context, and calls the hook's handlers with the events they
+  read. A Stub's drag begins in its containing Card's Descendants context whatever the columns.
   The gesture itself is tested through the pure modules and the E2E specs.
 - The board root carries, for tests: `data-drag-state` (`locked`/`popped-out`),
   `data-drag-context`, `data-drag-band` (the hovered band, Board layer only),
@@ -293,18 +381,23 @@ active-context outline, the drop line's shape).
   that opens the hierarchy modal, absent while none runs), and `data-drag-projection` (`"<gap>:<depth>:<valid>"`, the gap
   counted among all the section's rows, present only while locked at a `descendants:`
   context). Cards/Stubs carry `data-item-id` and
-  `data-drop-state`, `data-pending` while their write is in flight, and
+  `data-drop-state`, `data-drop-tier`, `data-pending` while their write is in flight, and
   `data-placement-valid` on the active row while over cap. The live drop line is drawn on
   the row the side highlight names, an overflow row included, and carries `data-drop-side`
-  (`before`/`after`). An overflow row carries
+  (`before`/`after`). A hold's cue, a Card's zoom-in or an overflow row's modal hold, carries
+  `data-drag-cue` on its fill bar, inside the Card or the row it is drawn on. An overflow row carries
   `data-overflow-row` (its owner's id) and no `data-item-id`. The hierarchy modal is a
   `role=dialog` named `Hierarchy of <title>`, whose rows carry `data-item-id` (the section's
   rows under it draw with none). The carried copy carries
   `data-drag-overlay` (`dragRegions.ts::DRAG_OVERLAY_ATTR`, which the E2E helper's
-  "drag finished" wait counts down) and `data-drag-overlay-form`, and a Card that is
+  "drag finished" wait counts down) and `data-drag-overlay-form`, its second line, in
+  either form, `data-carried-branch`, and a Card that is
   the locked context `data-active-context`. `data-drag-context` is a `column:`, `subrow:`
   or `descendants:` key, never a Card's own. A region's element carries
   `data-drag-region` (its key), a card list's also `data-drag-card-count`, and the
   carve-out's zones and dividers `data-carve-zone` and `data-carve-divider`. A Card's root
   is its Descendants region, so it carries `data-drag-region` and, always, `data-drag-card`
-  (its id).
+  (its id); while its hierarchy modal is open the modal's list carries the region key, and the
+  root has `data-drag-card` alone. The no-board state, which draws no toolbar and so no selector,
+  carries `data-selected-board-id`, the selected board's id, so a test can tell which board a failed
+  load left selected; absent when the workflow has no board to select.

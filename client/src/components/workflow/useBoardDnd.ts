@@ -1,7 +1,7 @@
 // The board drag's gesture layer, for the board's DndContext. The rules live in
 // pure modules (popSession.ts, placement.ts, dragStructure.ts, dragBands.ts,
 // dragCollision.ts, dragRequest.ts, dragClassification.ts, dragOverlayGeometry.ts,
-// descendantsProjection.ts, itemListOps.ts, lib/hierarchyPlacement.ts); this hook
+// descendantsProjection.ts, descendantsSection.ts, itemListOps.ts, forcedStop.ts, lib/hierarchyPlacement.ts); this hook
 // owns the clocks, the DOM measurements, and the dnd-kit plumbing, with the hooks
 // usePendingGhostGuard.ts, useSnapTween.ts and useLatest.ts:
 //
@@ -31,32 +31,40 @@
 // Position values are never computed here: the request carries relative
 // intent and the server's number lands through the write tracker. A column
 // dropped on another goes to `onColumnDrop`, which owns the reorder.
+//
+// A reload the hook asks for (`resyncBoard`) ends a live drag, an item's or a column's, and reports it
+// once to `onDragStopped` as a `forcedStop.ts::ForcedStop`, for the cue `BoardView.tsx` holds. A column
+// drag has no session: the hook only knows that one is live (`columnDragRef`).
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   PointerSensor,
   useSensor,
   useSensors,
+  type Active,
   type CollisionDetection,
   type DragMoveEvent,
   type DragOverEvent,
   type DragStartEvent,
   type DragEndEvent,
   type Modifier,
+  type Over,
 } from '@dnd-kit/core';
 import type { BoardWithDetails, Item } from '../../types';
 import { moveItem } from '../../api/items';
 import { findNearestAncestor } from '../../lib/hierarchy';
-import type { AnchorRelation } from '../../lib/hierarchyPlacement';
+import { carriedBranchOf, type AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isColumnData, namedAnchorFor, resolveBoardCollisions, type CollisionSession } from './dragCollision';
 import { sendItemMove, toRequest } from './dragRequest';
 import {
   clampToCurrentContext,
   overlayShapeFor,
+  overlayClampRect,
   reanchorOverlayTransform,
   type OverlayRect,
 } from './dragOverlayGeometry';
-import { classifyDragTargets, isValidParent, type DragClassification } from './dragClassification';
+import { classifyDragTargets, isValidParent } from './dragClassification';
+import type { DragClassification } from '../../lib/dragTargets';
 import {
   cardListAt,
   descendantsCardIdOf,
@@ -68,6 +76,7 @@ import {
   type Point,
 } from './dragRegions';
 import {
+  cardWidthOf,
   hasDetachedElements,
   hasNewRegionElements,
   measureRegions,
@@ -76,6 +85,7 @@ import {
   type DragStructure,
 } from './dragStructure';
 import type { DragTuning } from './dragTuning';
+import type { ArmedStop, ForcedStop, StopCause } from './forcedStop';
 import {
   advanceModalHold,
   advancePopSession,
@@ -87,8 +97,8 @@ import {
 } from './popSession';
 import type { ModalReading } from './modalPlacement';
 import { placementFor, placementRegion, resolvePlacementOver, type OverlayForm } from './placement';
+import { EVERY_LEVEL, descendantsChildrenOf } from './descendantsSection';
 import {
-  EVERY_LEVEL,
   renderedIsStub,
   renderedParentId,
   renderedWorkphaseId,
@@ -105,6 +115,7 @@ import {
   modalHoldTarget,
   pickupSlot,
   reseedProjection,
+  sameAnchor,
   sameProjection,
   type ProjectionState,
 } from './descendantsProjection';
@@ -148,6 +159,12 @@ export interface BoardDndDeps {
    */
   onColumnDrop: (activeId: string, overId: string, resync: () => Promise<void>) => Promise<void>;
   loadBoard: () => Promise<void>;
+  /** Told once when a reload the hook asked for ended a live drag, an item's or a column's (`resyncBoard`). */
+  onDragStopped: (stop: ForcedStop) => void;
+  /** The stop the dev/test panel has armed for the next drag, an item's or a column's, if any. */
+  armedStop: ArmedStop | null;
+  /** Called as an armed stop fires, so it is spent. */
+  disarmStop: () => void;
   /** The element the regions are measured under (the DndContext's wrapper). */
   rootRef: RefObject<HTMLElement | null>;
   /** The Card whose hierarchy modal is open, if any: it is that Card's Descendants layer, drawn whole. */
@@ -169,9 +186,14 @@ function clearPopTimer(popTimer: RefObject<ReturnType<typeof setTimeout> | null>
 export function useBoardDnd(deps: BoardDndDeps) {
   const { board } = deps;
   const [session, setSession] = useState<DragSession | null>(null);
+  // Whether a column is being dragged. A column drag has no session (no pop machine, no ghost), so this
+  // is all the hook holds of it: the state starts the armed stop's timer, and the ref is what
+  // `resyncBoard` and `handleDragEnd` read, from closures that outlive their render.
+  const [columnDragLive, setColumnDragLive] = useState(false);
 
   // Mirrors for the closures that run outside React's render of this hook.
   const sessionRef = useRef<DragSession | null>(null);
+  const columnDragRef = useRef(false);
   const { setGhost, restorePriorPlacement } = usePendingGhostGuard(sessionRef, deps);
   const regionsRef = useRef<DragRegion[]>([]);
   // The board's structural facts (elements, kinds, parent chains, scroll
@@ -197,6 +219,10 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // know whether the *current* form differs from the one the pointer's
   // original offset was measured against. Set by `beginDragAt`.
   const pickupFormRef = useRef<OverlayForm>('short-card');
+  // How wide a Stub's drag draws its shortCard: its containing Card's width, read once at
+  // pickup (`dragOverlayGeometry.ts::overlayShapeFor`). Null for a Free Card's drag, and for
+  // a Card the board doesn't draw. Set by `beginDragAt`.
+  const stubDragCardWidthRef = useRef<number | null>(null);
   // The carried copy's rect at pickup: where dnd-kit holds the DragOverlay for
   // the whole drag (fixed at the source's first measured rect, moved only by
   // the modifiers' transform), and the Card's width the pointer's grab is
@@ -205,10 +231,11 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // `handleDragStart`.
   const pickupRectRef = useRef<OverlayRect>(null);
   // The row `dropAnchorFor` names right now — the one the blue line draws —
-  // set from dnd-kit's `onDragMove` and `onDragOver` (`nameAnchorFrom`), since
-  // this hook isn't rendered under `DndContext` and can't read `useDndContext()`
-  // the way a row does. Fed into the pop machine and the projection as plain
-  // data.
+  // set from dnd-kit's `onDragMove` and `onDragOver` (`nameAnchorFrom`) and from
+  // a component under `DndContext` that reads its state at each render
+  // (`syncNamedAnchor`), since this hook isn't rendered under `DndContext` and can't
+  // read `useDndContext()` the way a row does. Fed into the pop machine and the
+  // projection as plain data.
   const namedAnchorRef = useRef<AnchorRelation | null>(null);
   // The Descendants layer's projection and the seed it's measured from
   // (`descendantsProjection.ts`); `session.projection` mirrors the former.
@@ -226,23 +253,30 @@ export function useBoardDnd(deps: BoardDndDeps) {
     setSession(next);
   }
 
+  function updateColumnDrag(live: boolean) {
+    columnDragRef.current = live;
+    setColumnDragLive(live);
+  }
+
   // One end of a drag — clear the pop timer, cancel any snap in flight, and
-  // clear the session — for `handleDragCancel` and `handleDragEnd`. The
-  // pointer-tracking effect's cleanup shares the two clock steps but not the
-  // session write: it runs after the session is already null, or on
-  // unmount.
+  // clear the session and any live column drag — for `handleDragCancel` and
+  // `handleDragEnd`. The pointer-tracking effect's cleanup shares the two
+  // clock steps but not the session write: it runs after the session is
+  // already null, or on unmount.
   function endSession() {
     clearPopTimer(popTimer);
     cancelSnap();
     // The projection outlives nothing: the next drag seeds its own.
     projectionRef.current = NO_PROJECTION;
     updateSession(null);
+    updateColumnDrag(false);
   }
 
   // `classification` decides which Cards resolve as regions at all (an
   // invalid target — cycle-forming, depth-capped — is never poppable, and
   // here that's simply "never a region," so nothing downstream has to
-  // re-check validity). It's a parameter rather than read off the session
+  // re-check validity; a Stub drag's own containing Card is the exception,
+  // whose region always resolves so the drag can return to it). It's a parameter rather than read off the session
   // ref because the very first resolution of a drag (`beginDragAt`) runs
   // before the session exists yet — every call site below already has its
   // own classification in scope regardless.
@@ -377,6 +411,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
     }
     updateDescendantsProjection(priorContextKey, pop, current.classification, modalCardId);
     const { projection } = projectionRef.current;
+    const entryPlacementHeld = projectionRef.current.held?.entry === true;
     // The hold that opens the hierarchy modal runs on the projection just read, with the cursor
     // inside the layer. When it has run its whole length the modal opens, and the hold is done.
     pop = advanceModalHold(pop, pop.outsideSince === null ? modalHoldTarget(projection) : null, tuning, now);
@@ -389,8 +424,12 @@ export function useBoardDnd(deps: BoardDndDeps) {
     // `advancePopSession`'s own "inside" branch keeps returning the same
     // `pop` object once `hover`/`outsideSince` are already both null,
     // exactly the case while the cursor roams choosing a gap and depth.
-    if (pop !== current.pop || !sameProjection(projection, current.projection)) {
-      const next = { ...current, pop, projection };
+    if (
+      pop !== current.pop ||
+      !sameProjection(projection, current.projection) ||
+      entryPlacementHeld !== current.entryPlacementHeld
+    ) {
+      const next = { ...current, pop, projection, entryPlacementHeld };
       updateSession(next);
       setGhost(current.activeItem.id, placementFor(next, regions));
       // Leaving the modal's layer closes it: the drag is out in the Card's column, and the
@@ -425,6 +464,22 @@ export function useBoardDnd(deps: BoardDndDeps) {
       cancelSnap();
     };
   }, [machineActive, cancelSnap, evaluateRef]);
+
+  // The dev/test panel's armed stop: the next drag, an item's or a column's, asks for a reload
+  // `afterMs` after it starts, down the same path a failed write takes. A drag released first leaves
+  // it armed.
+  const resyncRef = useLatest(resyncBoard);
+  const armedCause = deps.armedStop?.cause ?? null;
+  const armedAfterMs = deps.armedStop?.afterMs ?? null;
+  const dragLive = machineActive || columnDragLive;
+  useEffect(() => {
+    if (!dragLive || armedCause === null || armedAfterMs === null) return;
+    const timer = setTimeout(() => {
+      latest.current.disarmStop();
+      resyncRef.current(armedCause);
+    }, armedAfterMs);
+    return () => clearTimeout(timer);
+  }, [dragLive, armedCause, armedAfterMs, latest, resyncRef]);
 
   // dnd-kit calls this during its own render; it reads the mirrors.
   const collisionDetection = useCallback<CollisionDetection>(args => {
@@ -484,16 +539,17 @@ export function useBoardDnd(deps: BoardDndDeps) {
   //
   // `reanchorOverlayTransform` runs first, before the clamp — the carried
   // copy's own form switch (shortCard -> Stub, at the zoom into a Card's
-  // Descendants layer)
-  // shrinks the box out from under dnd-kit's own pointer-glued transform
+  // Descendants layer), and a Stub's drag out of the hierarchy modal's wide
+  // row, shrink the box out from under dnd-kit's own pointer-glued transform
   // (dnd-kit tracks the *pickup* point, not a fraction of the box, so a box
   // that shrinks leaves the pointer beside it, not on it). Targets the
-  // overlay shape's width and `CARRIED_STUB_HEIGHT_PX` — the same numbers
-  // the render side already uses to size the Stub — rather than dnd-kit's
+  // overlay shape's width and `STUB_ROW_HEIGHT_PX` — the same numbers
+  // the render side already uses to size the copy — rather than dnd-kit's
   // own `draggingNodeRect`: that measurement's width and height catch up with
   // the switch a few frames late (its ResizeObserver, bound at the
   // DragOverlay's first mount), and its top and left stay where it was first
-  // measured.
+  // measured. The clamp takes the shape's width for the same reason
+  // (`overlayClampRect`).
   // The transform is measured from `pickupRectRef`, where dnd-kit holds the
   // overlay, and never from the source's live rect (`activeNodeRect`): once a
   // Free Card zooms into a section, its row there is the ghost's, which sits
@@ -510,7 +566,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
     ({ transform, draggingNodeRect, activatorEvent }) => {
       if (!pickupRectRef.current) pickupRectRef.current = draggingNodeRect;
       const pop = sessionRef.current?.pop ?? null;
-      const shape = overlayShapeFor(pop, regionsRef.current);
+      const shape = overlayShapeFor(pop, regionsRef.current, stubDragCardWidthRef.current);
       const reanchored = reanchorOverlayTransform(
         transform,
         pickupRectRef.current,
@@ -520,7 +576,8 @@ export function useBoardDnd(deps: BoardDndDeps) {
         shape.form,
         shape.widthPx,
       );
-      return drawSnapped(clampToCurrentContext(reanchored, draggingNodeRect, pop, regionsRef.current));
+      const clampRect = overlayClampRect(draggingNodeRect, shape);
+      return drawSnapped(clampToCurrentContext(reanchored, clampRect, pop, regionsRef.current));
     },
     [drawSnapped],
   );
@@ -549,13 +606,16 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // same for both: resolve the structure, start
   // the pop machine there, seed the projection (a Stub's drag enters its own
   // section), and set the ghost from the session's own placement.
-  function beginDragAt(start: Omit<DragSession, 'pop' | 'projection'>) {
+  function beginDragAt(start: Omit<DragSession, 'pop' | 'projection' | 'entryPlacementHeld'>) {
     const { containingCardId, classification } = start;
     originCardIdRef.current = containingCardId;
     ownSlotRef.current = containingCardId
       ? pickupSlot(containingCardId, classification.activeId, latest.current.getAttachedChildren)
       : null;
     pickupFormRef.current = containingCardId ? 'stub' : 'short-card';
+    stubDragCardWidthRef.current = containingCardId
+      ? cardWidthOf(latest.current.rootRef.current ?? document, containingCardId)
+      : null;
     resolveStructure(classification);
     const pointer = pointerRef.current;
     const startContextKey = containingCardId
@@ -564,13 +624,20 @@ export function useBoardDnd(deps: BoardDndDeps) {
     const regions = sampleRegions(startContextKey);
     const pop = startPopSession(startContextKey);
     updateDescendantsProjection(null, pop, classification);
-    const session: DragSession = { ...start, pop, projection: projectionRef.current.projection };
+    const session: DragSession = {
+      ...start,
+      pop,
+      projection: projectionRef.current.projection,
+      entryPlacementHeld: projectionRef.current.held?.entry === true,
+    };
     updateSession(session);
     setGhost(session.activeItem.id, placementFor(session, regions));
   }
 
   function handleDragStart(event: DragStartEvent) {
-    if (isColumnData(event.active.data.current) || !board) return;
+    const isColumn = isColumnData(event.active.data.current);
+    updateColumnDrag(isColumn);
+    if (isColumn || !board) return;
     const activeId = String(event.active.id);
     const stored = deps.items.find(i => i.id === activeId);
     if (!stored) return;
@@ -614,6 +681,10 @@ export function useBoardDnd(deps: BoardDndDeps) {
     const activator = event.activatorEvent as Partial<PointerEvent>;
     pointerRef.current = { x: activator.clientX ?? 0, y: activator.clientY ?? 0 };
 
+    // What the carried item takes with it, a Card's children as well as a Stub's branch: read from
+    // the board's own placement-aware children, as the lists draw them (wiki board-drag-interaction §7.2).
+    const branch = carriedBranchOf(activeId, descendantsChildrenOf(deps.getAttachedChildren));
+
     // `renderedIsStub` reads the item as drawn (above) — never dnd-kit's own
     // `data.role` off the active row, which can lag a mid-drag remount. The role
     // is registered by `dragChrome.tsx::useItemRow` and read only off droppable
@@ -621,18 +692,18 @@ export function useBoardDnd(deps: BoardDndDeps) {
     if (renderedIsStub(stored, placements)) {
       const containingCardId = containingCardIdOf(activeId, tree, placements);
       if (!containingCardId) return; // malformed data — every ancestor is itself a Stub
-      // A Stub's own stored `workphaseId` is a cache that goes stale the
-      // moment its containing Card is moved through a client-observed write
-      // this session (`itemWriteReconciliation.ts::completeItemWrite`
-      // upserts only the written row). An attached item's `workphaseId`
-      // always equals its nearest Free ancestor's, and a parent move writes
-      // that ancestor's row directly, so the containing Card's *current* row
-      // is the fresh one. Snapshotted onto `activeItem` itself, once, here —
-      // every downstream `placementFor`/`toRequest` call in this drag
-      // (mid-drag and at release alike) reads `session.activeItem.workphaseId`
-      // and gets the fresh value for free, rather than the Stub's own copy.
-      // The Card's own move can be the write still in flight, so it's read
-      // as drawn too, as above.
+      // The drag takes the containing Card's drawn workphase, never the
+      // Stub's own stored one. That one can lag the Card's: it follows the
+      // Card's once the Card's write has landed
+      // (`itemWriteReconciliation.ts::completeItemWrite`), not before. It can
+      // also differ from the Card's by design, since an attached item may
+      // hold a workphase of its own that a write leaving the Card's as it
+      // was doesn't move. The Card's own move can be the write still in
+      // flight, so the Card is read as drawn too. Snapshotted onto
+      // `activeItem` itself, once, here — every downstream
+      // `placementFor`/`toRequest` call in this drag (mid-drag and at release
+      // alike) reads `session.activeItem.workphaseId` and gets that value
+      // for free.
       const containingCard = deps.items.find(i => i.id === containingCardId);
       beginDragAt({
         activeItem: containingCard
@@ -646,6 +717,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
         // branch and `isIdentity` compare a release against.
         origin: { parentId, slot: 'existing' },
         containingCardId,
+        branch,
       });
       return;
     }
@@ -659,19 +731,20 @@ export function useBoardDnd(deps: BoardDndDeps) {
       // at every layer.
       origin: { workphaseId: activeItem.workphaseId ?? undefined, slot: 'existing' },
       containingCardId: null,
+      branch,
     });
   }
 
-  // dnd-kit's notice that `active`/`over` changed this frame — this hook's
-  // only source for the named anchor (`namedAnchorRef`, above), since it
-  // isn't rendered under `DndContext`. Names it exactly as the blue line and
+  // dnd-kit's notice that `active`/`over` changed this frame — one of this hook's
+  // two sources for the named anchor (`namedAnchorRef`, above; the other is
+  // `syncNamedAnchor`), since it isn't rendered under `DndContext`. Names it exactly as the blue line and
   // the release do (`namedAnchorFor`), then runs the pop machine against it
   // at once: dnd-kit's move events aren't guaranteed to interleave with the
   // raw `pointermove` listener in either order, so waiting for the next one
   // could show the cue a frame late, but never leaves it stale.
   function nameAnchorFrom(event: DragMoveEvent | DragOverEvent) {
     if (isColumnData(event.active.data.current)) return;
-    namedAnchorRef.current = namedAnchorFor(event.active, event.over, sessionRef.current);
+    namedAnchorRef.current = namedAnchorFor(event.active, event.over);
     evaluateRef.current();
   }
 
@@ -689,6 +762,21 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // change under it, reach the hook through this alone.
   function handleDragOver(event: DragOverEvent) {
     nameAnchorFrom(event);
+  }
+
+  // The name taken from dnd-kit's state at a render (`dragChrome.tsx::NamedAnchorSync`), for what
+  // neither event announces. `dropAnchorFor` leans on the carried copy's rect, and that rect can
+  // change with the pointer still and the same row `over`: the copy changing form on a pop is
+  // one (a Stub's height becomes a Card's), and the line, which reads the rect at render, then
+  // names the other neighbor. A name left to the events would stay on the old one and hold the
+  // zoom clock on a Card the line has left. Names, and runs the pop machine, only when the answer
+  // changed.
+  function syncNamedAnchor(active: Active, over: Over | null) {
+    if (isColumnData(active.data.current)) return;
+    const anchor = namedAnchorFor(active, over);
+    if (sameAnchor(anchor, namedAnchorRef.current)) return;
+    namedAnchorRef.current = anchor;
+    evaluateRef.current();
   }
 
   // The hierarchy modal, opened under the cursor by a hold and now placed, reports what the cursor
@@ -727,9 +815,15 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // keep running with the button released, and the reassert effect would
   // re-add its ghost into the reloaded board. So every reload this hook asks
   // for ends a live drag first, the way Escape would
-  // (wiki board-drag-interaction §10).
-  function resyncBoard() {
-    if (sessionRef.current) handleDragCancel();
+  // (wiki board-drag-interaction §10). A drag it ends is reported once, with the cause the
+  // caller gives, for the cue that says the board stopped it, and the item's id if it was an item's:
+  // a column drag has none. A reload with no drag running reports nothing.
+  function resyncBoard(cause: StopCause) {
+    const item = sessionRef.current;
+    if (item || columnDragRef.current) {
+      handleDragCancel();
+      latest.current.onDragStopped({ cause, itemId: item?.activeItem.id ?? null });
+    }
     return latest.current.loadBoard();
   }
 
@@ -765,12 +859,15 @@ export function useBoardDnd(deps: BoardDndDeps) {
   async function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     const current = sessionRef.current;
+    const columnWasLive = columnDragRef.current;
     endSession();
 
     const activeId = String(active.id);
 
     if (isColumnData(active.data.current)) {
-      if (over && activeId !== String(over.id)) await deps.onColumnDrop(activeId, String(over.id), resyncBoard);
+      if (columnWasLive && over && activeId !== String(over.id)) {
+        await deps.onColumnDrop(activeId, String(over.id), () => resyncBoard('write-failed'));
+      }
       return;
     }
 
@@ -824,7 +921,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
     // the line. A ghost
     // with no neighbor at all has nothing to anchor to: the bare
     // container's slot (`resolvePlacementOver`).
-    const anchor = namedAnchorFor(active, over, current);
+    const anchor = namedAnchorFor(active, over);
     const placementOver = resolvePlacementOver(region.containerId, over ? String(over.id) : null, anchor);
     await commitRelease(current, placementFor(current, regions, placementOver), regionItems(region));
   }
@@ -835,8 +932,9 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // read at render time here: every call site that changes `session`
   // (`beginDragAt`, `evaluatePop`'s hop loop) samples regions into it first,
   // in the same synchronous pass, so it already reflects this exact
-  // `session` by the time React re-renders.
-  const overlayShape = session ? overlayShapeFor(session.pop, regionsRef.current) : null;
+  // `session` by the time React re-renders. The Card's width is set in
+  // `beginDragAt`, before the session it belongs to.
+  const overlayShape = session ? overlayShapeFor(session.pop, regionsRef.current, stubDragCardWidthRef.current) : null;
 
   return {
     sensors,
@@ -848,6 +946,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
     handleDragStart,
     handleDragMove,
     handleDragOver,
+    syncNamedAnchor,
     handleDragEnd,
     handleDragCancel,
     readModalPlacement,

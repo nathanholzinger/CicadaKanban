@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ItemDetail } from '../types';
 import { makeItem } from '../test/itemFixture';
@@ -44,15 +44,16 @@ const reindexed = [
   { id: 'Y', position: 2 },
 ];
 
-function openPanel() {
+function openPanel(shown: ItemDetail = detail, itemDepthCap = 12, items = boardItems) {
   const onUpdate = vi.fn();
   const onChildCreated = vi.fn();
-  vi.mocked(fetchItem).mockResolvedValue(detail);
+  vi.mocked(fetchItem).mockResolvedValue(shown);
   render(
     <ItemDetailPanel
       itemId="X"
-      items={boardItems}
+      items={items}
       itemTypes={[]}
+      itemDepthCap={itemDepthCap}
       onClose={() => {}}
       onUpdate={onUpdate}
       onDelete={() => {}}
@@ -113,5 +114,240 @@ describe("TC-5a.1: the Sheet hands a write's whole response to the board", () =>
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
 
     await waitFor(() => expect(onChildCreated).toHaveBeenCalledWith(response));
+  });
+});
+
+// The Sheet's add-child control stops at the item depth cap: the API's depth counts a root as 0,
+// so an item at depth CAP - 1 is at the cap and takes no child.
+describe('the Sheet’s add-child control at the depth cap', () => {
+  const CAP = 5;
+  const addChild = async () => {
+    const children = (await screen.findByText(/^Children/)).parentElement!;
+    return within(children).getByRole('button', { name: '+ Add' });
+  };
+
+  it('ATT-10.6: is offered for an item one level short of the cap', async () => {
+    openPanel({ ...detail, depth: CAP - 2 }, CAP);
+
+    const add = await addChild();
+    expect(add).toBeEnabled();
+    expect(add).not.toHaveAttribute('title');
+  });
+
+  it('ATT-10.7: shows disabled, saying why, for an item at the cap, and opens no form', async () => {
+    openPanel({ ...detail, depth: CAP - 1 }, CAP);
+
+    const add = await addChild();
+    expect(add).toBeDisabled();
+    expect(add).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
+    await userEvent.click(add);
+    expect(screen.queryByPlaceholderText('Child title...')).not.toBeInTheDocument();
+  });
+
+  // A write's answer carries no depth, so the Sheet reads the item again after a reparent.
+  it('ATT-10.8: follows the item’s depth through a reparent up from the cap and back down to it, with the Sheet open', async () => {
+    // T is one level short of the cap and S two, so X at the cap under T moves to CAP - 1 under S and back.
+    const onUpdate = vi.fn();
+    vi.mocked(fetchItem).mockResolvedValue({ ...detail, parentId: 'T', depth: CAP - 1 });
+    render(
+      <ItemDetailPanel
+        itemId="X"
+        items={[makeItem('X', { parentId: 'T' }), makeItem('S'), makeItem('T')]}
+        itemTypes={[]}
+        itemDepthCap={CAP}
+        onClose={() => {}}
+        onUpdate={onUpdate}
+        onDelete={() => {}}
+        onNavigate={() => {}}
+        onChildCreated={() => {}}
+      />,
+    );
+    const add = await addChild();
+    expect(add).toBeDisabled();
+    expect(add).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
+    const parent = screen.getByRole('combobox', { name: 'Parent item' });
+
+    // Under S the item is at CAP - 1: the control is enabled and starts a child create, which sends nothing yet.
+    vi.mocked(updateItem).mockResolvedValue(makeItem('X', { parentId: 'S' }));
+    vi.mocked(fetchItem).mockResolvedValue({ ...detail, parentId: 'S', depth: CAP - 2 });
+    await userEvent.selectOptions(parent, 'S');
+    await waitFor(() => expect(add).toBeEnabled());
+    expect(add).not.toHaveAttribute('title');
+    await userEvent.click(add);
+    expect(screen.getByPlaceholderText('Child title...')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(createItem).not.toHaveBeenCalled();
+
+    // Back under T it is at the cap again: disabled with the same reason, out of the tab order, and no create.
+    vi.mocked(updateItem).mockResolvedValue(makeItem('X', { parentId: 'T' }));
+    vi.mocked(fetchItem).mockResolvedValue({ ...detail, parentId: 'T', depth: CAP - 1 });
+    await userEvent.selectOptions(parent, 'T');
+    // The form's closing drew the control again.
+    const again = await addChild();
+    await waitFor(() => expect(again).toBeDisabled());
+    expect(again).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
+    again.focus();
+    expect(again).not.toHaveFocus();
+    await userEvent.click(again);
+    expect(screen.queryByPlaceholderText('Child title...')).not.toBeInTheDocument();
+    expect(createItem).not.toHaveBeenCalled();
+  });
+
+  // X at the cap under T goes under S and back under T. The read after the move under S is held, and the read
+  // after the move back answers first. Resolving the held read afterwards lands the shallower depth last.
+  async function reparentedUpAndBackWithTheFirstReadHeld() {
+    const atCap = { ...detail, parentId: 'T', depth: CAP - 1 };
+    openPanel(atCap, CAP, [makeItem('X', { parentId: 'T' }), makeItem('S'), makeItem('T')]);
+    expect(await addChild()).toBeDisabled();
+    const parent = screen.getByRole('combobox', { name: 'Parent item' });
+    vi.mocked(fetchItem).mockClear();
+
+    let answerFirstRead!: (read: ItemDetail) => void;
+    const firstRead = new Promise<ItemDetail>(resolve => {
+      answerFirstRead = resolve;
+    });
+    vi.mocked(updateItem).mockResolvedValue(makeItem('X', { parentId: 'S' }));
+    vi.mocked(fetchItem).mockReturnValueOnce(firstRead);
+    await userEvent.selectOptions(parent, 'S');
+    await waitFor(() => expect(fetchItem).toHaveBeenCalledTimes(1));
+
+    vi.mocked(updateItem).mockResolvedValue(makeItem('X', { parentId: 'T' }));
+    vi.mocked(fetchItem).mockResolvedValueOnce(atCap);
+    await userEvent.selectOptions(parent, 'T');
+    await waitFor(() => expect(fetchItem).toHaveBeenCalledTimes(2));
+
+    const answerShallowerRead = () => act(async () => answerFirstRead({ ...detail, parentId: 'S', depth: CAP - 2 }));
+    return { answerShallowerRead };
+  }
+
+  it('ATT-10.9: stays disabled at the cap when the read after the first reparent lands after the read after the second', async () => {
+    const { answerShallowerRead } = await reparentedUpAndBackWithTheFirstReadHeld();
+
+    // The second reparent's read has answered: still at the cap.
+    const add = await addChild();
+    expect(add).toBeDisabled();
+    expect(add).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
+
+    await answerShallowerRead();
+
+    // The held read answers X under S, a level short of the cap; X is saved under T, at the cap.
+    const after = await addChild();
+    expect(after).toBeDisabled();
+    expect(after).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
+    after.focus();
+    expect(after).not.toHaveFocus();
+    await userEvent.click(after);
+    expect(screen.queryByPlaceholderText('Child title...')).not.toBeInTheDocument();
+    expect(createItem).not.toHaveBeenCalled();
+  });
+
+  it('ATT-10.9: ends the same when the two reads answer in the order they were sent', async () => {
+    const atCap = { ...detail, parentId: 'T', depth: CAP - 1 };
+    openPanel(atCap, CAP, [makeItem('X', { parentId: 'T' }), makeItem('S'), makeItem('T')]);
+    expect(await addChild()).toBeDisabled();
+    const parent = screen.getByRole('combobox', { name: 'Parent item' });
+    vi.mocked(fetchItem).mockClear();
+
+    vi.mocked(updateItem).mockResolvedValue(makeItem('X', { parentId: 'S' }));
+    vi.mocked(fetchItem).mockResolvedValueOnce({ ...detail, parentId: 'S', depth: CAP - 2 });
+    await userEvent.selectOptions(parent, 'S');
+    await waitFor(() => expect(fetchItem).toHaveBeenCalledTimes(1));
+    vi.mocked(updateItem).mockResolvedValue(makeItem('X', { parentId: 'T' }));
+    vi.mocked(fetchItem).mockResolvedValueOnce(atCap);
+    await userEvent.selectOptions(parent, 'T');
+    await waitFor(() => expect(fetchItem).toHaveBeenCalledTimes(2));
+
+    const add = await addChild();
+    await waitFor(() => expect(add).toBeDisabled());
+    expect(add).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
+    expect(createItem).not.toHaveBeenCalled();
+  });
+
+  // Outside the catalog: the depth pills draw from the same read, and ATT-10.9 does not assert their text.
+  it('shows the current depth in the pills when an older read lands last', async () => {
+    const { answerShallowerRead } = await reparentedUpAndBackWithTheFirstReadHeld();
+
+    await answerShallowerRead();
+
+    // The Sheet's own pill comes first, then its child's.
+    const pills = screen.getAllByText(/^(TOP|SUB\d+)$/).map(pill => pill.textContent);
+    expect(pills).toEqual([`SUB${CAP - 1}`, `SUB${CAP}`]);
+  });
+
+  it('reads the item again for a reparent only, not for another write to it', async () => {
+    openPanel({ ...detail, parentId: 'P', isAttached: 1, depth: 1 }, CAP);
+    const attached = await screen.findByRole('checkbox', { name: 'Attached' });
+    vi.mocked(updateItem).mockResolvedValue(makeItem('X', { parentId: 'P', isAttached: 0 }));
+    vi.mocked(fetchItem).mockClear();
+
+    await userEvent.click(attached);
+
+    await waitFor(() => expect(attached).not.toBeChecked());
+    expect(fetchItem).not.toHaveBeenCalled();
+  });
+});
+
+// Escape closes the Sheet whatever else is listening on the document. dnd-kit's pointer sensor keeps a
+// keydown listener there for a moment after a press on a row, and its Escape sets state, so React
+// re-renders, and runs the Sheet's effects, part-way through the keypress.
+describe('the Sheet’s Escape', () => {
+  const sheet = (onClose: () => void) => (
+    <ItemDetailPanel
+      itemId="X"
+      items={boardItems}
+      itemTypes={[]}
+      itemDepthCap={12}
+      onClose={onClose}
+      onUpdate={() => {}}
+      onDelete={() => {}}
+      onNavigate={() => {}}
+      onChildCreated={() => {}}
+    />
+  );
+  // A real keypress, outside `act`: what a listener does during it is all that flushes React.
+  const pressEscape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+  beforeEach(() => {
+    vi.mocked(fetchItem).mockResolvedValue(detail);
+  });
+
+  it('closes the Sheet', async () => {
+    const onClose = vi.fn();
+    render(sheet(onClose));
+    await screen.findByRole('heading', { name: detail.title });
+
+    pressEscape();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes it when a listener added to the document before its own re-renders it during the keypress', async () => {
+    const closed: string[] = [];
+    let duringKeypress = () => {};
+    const earlier = () => duringKeypress();
+    document.addEventListener('keydown', earlier);
+    try {
+      const { rerender } = render(sheet(() => closed.push('as first rendered')));
+      await screen.findByRole('heading', { name: detail.title });
+      duringKeypress = () => act(() => rerender(sheet(() => closed.push('as rendered during the keypress'))));
+
+      pressEscape();
+
+      expect(closed).toEqual(['as rendered during the keypress']);
+    } finally {
+      document.removeEventListener('keydown', earlier);
+    }
+  });
+
+  it('leaves the Sheet open and ends a title edit instead', async () => {
+    const onClose = vi.fn();
+    render(sheet(onClose));
+    await userEvent.click(await screen.findByRole('heading', { name: detail.title }));
+    expect(screen.getByRole('textbox')).toHaveValue(detail.title);
+
+    act(() => void pressEscape());
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: detail.title })).toBeInTheDocument();
   });
 });

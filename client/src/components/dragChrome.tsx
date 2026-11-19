@@ -2,23 +2,31 @@
 // registration and drop-target chrome (`useItemRow`), the live side indicator,
 // and the zoom-in cue, with the looks they draw (the active-context outline, the
 // invalid-placement outline) and the drop line's shape, which the project
-// sidebar draws too. The Card tier's own render is KanbanCard.tsx, the Stub
-// tier's StubRows.tsx.
+// sidebar draws too. It also holds what a carried copy says of its branch, for
+// either surface: the second line it hangs under its box (`CarriedBranchLine`)
+// and its wording (`carriedBranchLabel`). The Card tier's own render is
+// KanbanCard.tsx, the Stub tier's StubRows.tsx.
 
-import { useDndContext } from '@dnd-kit/core';
+import { useEffect, type CSSProperties } from 'react';
+import { useDndContext, type Active, type Over } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { DropSide } from '../lib/hierarchyPlacement';
+import type { CarriedBranch, DropSide } from '../lib/hierarchyPlacement';
+import { OVERFLOW_TEXT_CLASS } from './cardMetrics';
 import { isItemData, itemRowData, namedAnchorFor, type ItemRowRole } from './workflow/dragCollision';
-import { useDragSession, useDropTargetState, useIsPending, type DropTargetView } from './workflow/DragSessionContext';
+import { useDragSession, useDropTargetState, useIsPending, useOverflowTier } from './workflow/DragSessionContext';
+import type { DropTier } from '../lib/dragTargets';
+import { useIsFlashedAfterStop } from './workflow/ForcedStopContext';
+import { STOP_FLASH_MS } from './workflow/forcedStop';
 import type { OverlayForm } from './workflow/placement';
-import { DRAG_OVERLAY_ATTR } from './workflow/dragRegions';
+import { DRAG_OVERLAY_ATTR, descendantsRegionKey } from './workflow/dragRegions';
 
 // The live drop-side indicator. Reads dnd-kit's live active/over state
 // directly via useDndContext — no prop drilling through
 // BoardColumn/BoardView — and names the anchor the way useBoardDnd's
-// handleDragEnd does (`namedAnchorFor`), so the line shown here always
-// matches what gets sent, at every row dropAnchorFor could ever name: a
+// handleDragEnd does (`namedAnchorFor`), for an ordinary live line. A held entry instead
+// takes its projected relation in `useItemRow`: a stationary pointer's stale neighbor
+// must not move its line away from the seeded gap. This covers every row dropAnchorFor could ever name: a
 // Card row, a Stub row or an overflow row, whichever the active drag happens to be. It's
 // never narrowed to a subset of roles, which would hide the line for a
 // Stub leaving its Card into a column, exactly the case it most needs to
@@ -26,39 +34,86 @@ import { DRAG_OVERLAY_ATTR } from './workflow/dragRegions';
 // the card dnd-kit says is `over`, so every row asks whether it's the one
 // named.
 //
-// Deliberately separate from the sidebar's indicator
-// (`useProjectDragReorder.ts::dropLine`): the sidebar draws no ghost, so it
-// draws one line at the projected gap; the board draws on whichever row
-// the ghost's named neighbor is. Only the line's look (`DROP_LINE_SHAPE` and
-// `DROP_INDICATOR_LINE`) is shared.
+// Deliberately separate from the sidebar's line (`SortableProjectRow.tsx`):
+// a release there names the gap and the depth, not a side, so its line rides
+// the ghost's own top edge, in one place in every gap; the board draws on
+// whichever row the ghost's named neighbor is. Only the line's look
+// (`DROP_LINE_SHAPE` and `DROP_INDICATOR_LINE`) is shared.
 function useLiveDropSide(itemId: string): DropSide | null {
   const { active, over } = useDndContext();
-  const session = useDragSession();
   if (!active || active.id === itemId || !isItemData(active.data.current)) return null;
-  const anchor = namedAnchorFor(active, over, session);
+  const anchor = namedAnchorFor(active, over);
   return anchor?.anchorId === itemId ? anchor.side : null;
 }
 
-// The drag-target overlays (wiki board-drag-interaction §4). The
-// *classification* is settled and exposed as `data-drop-state` for tests;
-// the look — palette, weight, animation — is a placeholder, not yet tuned
-// against real gestures. Green: a Free descendant of the carried item
-// ("these are yours"). Dimmed: a real target this item can't use
-// (depth-capped). Valid draws nothing. The color and the dim level are CSS
-// custom properties BoardView sets from the dev/test panel.
-const OVERLAY_FREE_DESCENDANT = 'ring-2 ring-(--drag-overlay-free)';
-const OVERLAY_DEPTH_CAPPED = 'opacity-(--drag-overlay-capped-opacity)';
-// A write is in flight for this item — it's drawn at the slot it was
-// dropped in, and its position is the server's to confirm. Test surface:
-// `data-pending`.
-const PENDING = 'animate-pulse';
-
-function dropTargetClass(view: DropTargetView | null): string {
-  if (!view) return '';
-  if (view.isFreeDescendant) return OVERLAY_FREE_DESCENDANT;
-  if (view.state === 'depth-capped') return OVERLAY_DEPTH_CAPPED;
-  return '';
+// Hands the pop machine the name the live line reads, after every render of the drag. The line
+// reads dnd-kit's state at render, while the machine (`useBoardDnd.ts`) hears of it through
+// `onDragMove` and `onDragOver`, which a change to the carried copy's rect alone, with the pointer
+// and the row `over` where they were, fires neither of. Rendered once under `DndContext`, so the
+// Card the zoom clock holds and the row the line names are one answer (wiki board-drag-interaction
+// §2 rule 3; wiki board-drag-interaction §6.1).
+export function NamedAnchorSync({ onSync }: { onSync: (active: Active, over: Over | null) => void }) {
+  const { active, over } = useDndContext();
+  useEffect(() => {
+    if (active && isItemData(active.data.current)) onSync(active, over);
+  });
+  return null;
 }
+
+// How strongly a row is drawn says what its target can be to the carried item
+// (`lib/dragTargets.ts::DropTier`): a legal parent at full strength, an anchor that is
+// not a parent at mid opacity, a target that is not even an anchor at low. By opacity only, no
+// color. The two levels and the carried item's own row (the ghost's) are CSS custom properties
+// BoardView sets from the dev/test panel. The project sidebar draws with the same classes and sets
+// the same properties on its own list, from its own values (`useProjectDragReorder.ts`). The
+// classification itself is settled and exposed as `data-drop-state` and `data-drop-tier` for
+// tests; the look is a working placeholder.
+//
+// The opacity sits on a wrapper around the row's own content (`contentClassName`), not on its
+// root, so what the row holds keeps its own strength: the drop line (an absolutely positioned
+// child of the root) and a Card's section of Stubs, each of which has its own tier. The ghost's
+// own value stays on the root, since nothing it holds is drawn at another strength.
+//
+// A class is found by Tailwind reading its literal in the source, so the property names are spelled
+// out here, and `tierVars` spells them once for the surfaces that set them.
+const TIER_CLASS: Record<DropTier, string> = {
+  parent: '',
+  anchor: 'opacity-(--drag-tier-anchor) [--tier-opacity:var(--drag-tier-anchor)]',
+  neither: 'opacity-(--drag-tier-neither) [--tier-opacity:var(--drag-tier-neither)]',
+};
+// The class a row's content takes for its tier, none when it has none (no drag is running, or the
+// row is the carried one's own).
+// eslint-disable-next-line react-refresh/only-export-components -- the sidebar's rows draw with it; Fast Refresh reloads this file in full instead of hot-swapping it, a dev convenience only
+export function tierClass(tier: DropTier | null | undefined): string {
+  return tier ? TIER_CLASS[tier] : '';
+}
+export const GHOST_ROW = 'opacity-(--drag-tier-ghost)';
+// The three strengths as the custom properties those classes read, to set on whatever holds the rows:
+// the board's root and the sidebar's list each set them from their own values.
+// eslint-disable-next-line react-refresh/only-export-components -- the sidebar sets them too; Fast Refresh reloads this file in full instead of hot-swapping it, a dev convenience only
+export function tierVars({
+  anchor,
+  neither,
+  ghost,
+}: {
+  anchor: number;
+  neither: number;
+  ghost: number;
+}): CSSProperties {
+  return {
+    '--drag-tier-anchor': anchor,
+    '--drag-tier-neither': neither,
+    '--drag-tier-ghost': ghost,
+  } as CSSProperties;
+}
+// A write is in flight for this item — it's drawn at the slot it was
+// dropped in, and its position is the server's to confirm. It pulses between the content's own
+// opacity and half of it (`index.css::drag-tier-pulse`), so a dim row dims further instead of
+// brightening. Test surface: `data-pending`.
+const PENDING = 'drag-tier-pending';
+// The item a drag was stopped on, drawn on the reloaded board so the user sees where it went
+// (`index.css::forced-stop-flash`, for `forcedStop.ts::STOP_FLASH_MS`). Switched in the dev/test panel.
+const STOP_FLASH = 'forced-stop-flash';
 
 // The drop line, less its color and its vertical offset: the board's rows
 // draw it in blue, and the project sidebar's (`SortableProjectRow.tsx`) draw it
@@ -99,8 +154,7 @@ interface ItemRowOptions {
 // (`itemRowData` — every row registers `type: 'item'`) and its transform, the
 // drop-target attributes and overlay, the pending marker, and the dimming
 // while this row is the one being dragged. The row draws `DropSideIndicator`
-// for `dropSide` itself. The one export that is neither a component nor a
-// constant: it belongs next to the indicator.
+// for `dropSide` itself. A hook, not a component: it belongs next to the indicator.
 // eslint-disable-next-line react-refresh/only-export-components -- Fast Refresh reloads this file in full instead of hot-swapping it, a dev convenience only
 export function useItemRow(itemId: string, role: ItemRowRole, options: ItemRowOptions = {}) {
   const { parentId, sectionCardId, isOverlay = false, overlayForm = 'short-card' } = options;
@@ -110,14 +164,30 @@ export function useItemRow(itemId: string, role: ItemRowRole, options: ItemRowOp
   });
   const dropSide = useLiveDropSide(itemId);
   const dropTarget = useDropTargetState(isOverlay ? '' : itemId);
+  const overflowTier = useOverflowTier(role === 'overflow' && !isOverlay ? parentId : null);
+  const tier = dropTarget?.tier ?? overflowTier;
   const pending = useIsPending(isOverlay ? '' : itemId);
+  const flashed = useIsFlashedAfterStop(isOverlay ? '' : itemId);
+  const session = useDragSession();
+  const holdSectionOrder =
+    !isOverlay &&
+    sectionCardId !== undefined &&
+    session?.entryPlacementHeld &&
+    session.pop.contextKey === descendantsRegionKey(sectionCardId);
+  const entryAnchor = holdSectionOrder ? session.projection?.resolved.anchor : null;
   return {
     attributes,
     listeners,
     setNodeRef,
     isDragging,
-    dropSide,
-    sortableStyle: { transform: CSS.Transform.toString(transform), transition },
+    dropSide: holdSectionOrder ? (entryAnchor?.anchorId === itemId ? entryAnchor.side : null) : dropSide,
+    sortableStyle: {
+      transform: CSS.Transform.toString(holdSectionOrder ? null : transform),
+      transition: holdSectionOrder ? 'none' : transition,
+      // The flash's length is set here, where its class is chosen: `index.css` gives the class no
+      // duration, so the one length is `STOP_FLASH_MS`.
+      ...(flashed && { animationDuration: `${STOP_FLASH_MS}ms` }),
+    },
     dataAttrs: {
       'data-item-id': isOverlay ? undefined : itemId,
       // The carried copy, for the E2E helper's "drag finished" wait — it
@@ -127,9 +197,14 @@ export function useItemRow(itemId: string, role: ItemRowRole, options: ItemRowOp
       // right now (placement.ts::overlayFormFor).
       'data-drag-overlay-form': isOverlay ? overlayForm : undefined,
       'data-drop-state': dropTarget?.state,
+      'data-drop-tier': tier ?? undefined,
       'data-pending': pending ? 'true' : undefined,
+      'data-stop-flash': flashed ? 'true' : undefined,
     },
-    chromeClassName: `${dropTargetClass(dropTarget)} ${pending ? PENDING : ''} ${isDragging ? 'opacity-30' : ''}`,
+    // The root's: the ghost's own opacity, and the flash.
+    chromeClassName: `${isDragging && !isOverlay ? GHOST_ROW : ''} ${flashed ? STOP_FLASH : ''}`,
+    // The wrapper around the row's own content: its tier, and the pending pulse on that.
+    contentClassName: `${tierClass(tier)} ${pending ? PENDING : ''}`,
   };
 }
 
@@ -138,6 +213,29 @@ export function DropSideIndicator({ side }: { side: DropSide | null }) {
   if (side === 'before') return <div className={DROP_INDICATOR_BEFORE} data-drop-side="before" />;
   if (side === 'after') return <div className={DROP_INDICATOR_AFTER} data-drop-side="after" />;
   return null;
+}
+
+// The carried copy's second line: "+ 2 children, 5 total descendants". When every descendant is a
+// child it names the children alone (wiki hierarchy-placement §8).
+// eslint-disable-next-line react-refresh/only-export-components -- the wording lives beside the line it goes on; Fast Refresh reloads this file in full instead of hot-swapping it, a dev convenience only
+export function carriedBranchLabel({ children, descendants }: Pick<CarriedBranch, 'children' | 'descendants'>): string {
+  const kids = `+ ${children} ${children === 1 ? 'child' : 'children'}`;
+  return descendants === children ? kids : `${kids}, ${descendants} total descendants`;
+}
+
+// The carried copy's second line, its branch's counts: one row tall, hung under the box it is
+// positioned against, so what dnd-kit measures of the copy stays one box. It covers what is below the
+// copy and takes no pointer (wiki hierarchy-placement §8). Its look is a placeholder, the overflow
+// row's text over a fill, not yet tuned. The board's copy draws it in either form, the sidebar's in its one.
+export function CarriedBranchLine({ branch }: { branch: Pick<CarriedBranch, 'children' | 'descendants'> }) {
+  return (
+    <div
+      data-carried-branch
+      className={`${OVERFLOW_TEXT_CLASS} pointer-events-none absolute top-[calc(100%+1px)] -right-px -left-px bg-zinc-800/90`}
+    >
+      <span className="truncate">{carriedBranchLabel(branch)}</span>
+    </div>
+  );
 }
 
 // The cue of a hold, shown only once the hold's dwell has elapsed (the dwell
@@ -160,7 +258,8 @@ export function DropSideIndicator({ side }: { side: DropSide | null }) {
 // runtime duration. No explicit `key`/reset is needed: this element only
 // exists while the caller's phase is `'cue'`, so a reset unmounts it and the
 // *next* cue mounts a fresh instance, which is what restarts the CSS
-// animation from empty.
+// animation from empty. The fill bar carries `data-drag-cue`, for a test to find
+// the cue by: its look is free to change.
 const ZOOM_CUE_OUTLINE = 'pointer-events-none absolute inset-0 rounded-lg border-2 border-dashed border-blue-500/70';
 const ZOOM_CUE_TRACK =
   'pointer-events-none absolute inset-x-0 bottom-0 h-1 overflow-hidden rounded-b-lg bg-blue-500/20';
@@ -171,6 +270,7 @@ export function ZoomCue({ cueMs }: { cueMs: number }) {
       <div className={ZOOM_CUE_OUTLINE} />
       <div className={ZOOM_CUE_TRACK}>
         <div
+          data-drag-cue
           className="h-full bg-blue-500"
           style={{
             animationName: 'cue-fill',

@@ -1,5 +1,6 @@
-import { expect, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { CARD_LIST_REGION_SELECTOR } from '../../client/src/components/workflow/dragRegions';
+import { DESCENDANTS_INDENT_PX } from '../../client/src/components/cardMetrics';
 import { dragOverlay } from './boardLocators';
 import {
   DEFAULT_DRAG_TUNING,
@@ -24,12 +25,14 @@ import {
 // `resolveTarget` is a callback, not a static point: the board reflows under
 // a live drag (the ghost opens a gap, a Card grows or shrinks), shifting
 // whichever card used to sit where the target was. A point measured once
-// before the drag started can go stale the moment that happens, so this
-// approaches in two passes: once toward the target's pre-drag position, then
-// again after re-measuring the target's post-reflow position for the final,
-// precise approach. Every measurement is in layout space (`boxOf`), which is
-// the space dnd-kit resolves collisions in — see its comment for the trap
-// that avoids.
+// can go stale the moment that happens, so this approaches in two passes:
+// once toward the target as measured after the pickup, then again after
+// re-measuring it once that approach has reflowed the board, for the final,
+// precise approach. A point aimed at a collision slot is measured in layout
+// space (`boxOf`), which is the space dnd-kit resolves collisions in — see its
+// comment for the trap that avoids. A gesture may also aim by what the user
+// sees, from `paintedBoxOf` or the browser's hit-testing, when the painted
+// position is the thing under test.
 //
 // A drag is locked in the context it started in, and a release commits that
 // context's own within-action wherever the cursor rests: hovering another
@@ -64,6 +67,92 @@ export async function pickUpAt(page: Page, start: Point): Promise<Point> {
   return start;
 }
 
+// Activates with one pointer sample, leaving no later in-drag movement before the caller observes pickup.
+export async function pickUpBeforeMove(page: Page, source: Locator): Promise<Point> {
+  const start = await center(source);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 6, start.y, { steps: 1 });
+  return start;
+}
+
+export interface GeometryFrame {
+  [key: string]: Array<{
+    text: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    ghost: string | null;
+  }>;
+}
+
+// Records screen geometry and the app's ghost-depth attribute on each animation frame and DOM change.
+// It observes the page, never feeds geometry back into the app, and retains transient painted states.
+export async function recordGeometry(page: Page, selectors: Record<string, string>) {
+  const key = `geometry-${Date.now()}-${Math.random()}`;
+  await page.evaluate(
+    ({ key, selectors }) => {
+      const records: GeometryFrame[] = [];
+      let last = '';
+      let frameId = 0;
+      let stopped = false;
+      const sample = () => {
+        const frame: GeometryFrame = {};
+        for (const [name, selector] of Object.entries(selectors)) {
+          frame[name] = [...document.querySelectorAll(selector)]
+            .map(element => {
+              const rect = element.getBoundingClientRect();
+              return {
+                text: element.textContent?.trim() ?? '',
+                x: rect.x,
+                y: rect.y,
+                width: rect.width,
+                height: rect.height,
+                ghost: element.getAttribute('data-drag-ghost'),
+              };
+            })
+            .filter(rect => rect.width > 0 && rect.height > 0);
+        }
+        const serialized = JSON.stringify(frame);
+        if (serialized !== last) {
+          records.push(frame);
+          last = serialized;
+        }
+      };
+      const tick = () => {
+        if (stopped) return;
+        sample();
+        frameId = requestAnimationFrame(tick);
+      };
+      const observer = new MutationObserver(sample);
+      observer.observe(document, { childList: true, subtree: true, attributes: true, characterData: true });
+      tick();
+      (window as unknown as Record<string, unknown>)[key] = {
+        records,
+        stop() {
+          sample();
+          stopped = true;
+          cancelAnimationFrame(frameId);
+          observer.disconnect();
+        },
+      };
+    },
+    { key, selectors },
+  );
+  return {
+    async stop(): Promise<GeometryFrame[]> {
+      return page.evaluate(key => {
+        const registry = window as unknown as Record<string, { records: GeometryFrame[]; stop(): void }>;
+        const record = registry[key];
+        record.stop();
+        delete registry[key];
+        return record.records;
+      }, key);
+    },
+  };
+}
+
 // Hover the live drag over a point, in enough steps for dnd-kit's collision
 // detection to keep up.
 export async function hoverTo(page: Page, target: Point) {
@@ -71,11 +160,17 @@ export async function hoverTo(page: Page, target: Point) {
   await page.mouse.move(target.x, target.y, { steps: 2 }); // let the re-bucket preview/reflow settle
 }
 
+// One pointer sample at the target, for a drop immediately after the last crossed row.
+export async function moveOnce(page: Page, target: Point) {
+  await page.mouse.move(target.x, target.y, { steps: 1 });
+}
+
 // Drop wherever the pointer is, and wait for dnd-kit to be idle again: a
 // pointerdown that lands while its drop animation is still winding down can
 // fail to activate the next drag, and a spec that then hovers and releases
 // asserts against a gesture that never happened. The DragOverlay copy
-// (`boardLocators.ts::dragOverlay`) is there for exactly this wait.
+// (`boardLocators.ts::dragOverlay`) is there for exactly this wait, and then a beat
+// for the click dnd-kit swallows after a drag (`POST_DRAG_CLICK_GUARD_MS`).
 export async function release(page: Page) {
   await page.mouse.up();
   await settled(page);
@@ -89,8 +184,15 @@ export async function cancel(page: Page) {
   await settled(page);
 }
 
+// dnd-kit stops the click that follows a drag from reaching the page for 50ms after the drag ends
+// (`AbstractPointerSensor`'s document click listener). A copy that glides to its drop outlives that, but
+// one that is already at its place, such as the project sidebar's set down in its own slot, goes at
+// once, so a click right after the wait for the copy would be swallowed. A little past the 50ms.
+const POST_DRAG_CLICK_GUARD_MS = 60;
+
 async function settled(page: Page) {
   await expect(dragOverlay(page)).toHaveCount(0, { timeout: 2000 });
+  await page.waitForTimeout(POST_DRAG_CLICK_GUARD_MS);
 }
 
 export async function dragTo(page: Page, source: Locator, resolveTarget: () => Promise<Point>) {
@@ -133,11 +235,53 @@ export async function boxOf(locator: Locator) {
 
 // The element's box as it is painted right now, every transform included: what the user sees,
 // where `boxOf` is what dnd-kit's collision sees. For asserting where something is drawn, such as
-// the ghost under the cursor, never for aiming a drag.
-export async function paintedBoxOf(locator: Locator) {
+// the ghost under the cursor, and for a gesture that aims by what is drawn on purpose. Never for
+// aiming at a collision slot, which is `boxOf`'s.
+export async function paintedBoxOf(locator: Locator, { layoutSize = false }: { layoutSize?: boolean } = {}) {
   const box = await locator.boundingBox();
   if (!box) throw new Error('element not visible/measurable');
+  // A rotated copy's painted axis-aligned bounds grow even though its drag
+  // box does not. Keep the observed screen centre/translation and optionally
+  // measure its layout dimensions, without changing styles or reading app geometry.
+  if (layoutSize) {
+    const size = await locator.evaluate(element => {
+      if (!(element instanceof HTMLElement)) throw new Error('layout size needs an HTML element');
+      return { width: element.offsetWidth, height: element.offsetHeight };
+    });
+    return { x: box.x + (box.width - size.width) / 2, y: box.y + (box.height - size.height) / 2, ...size };
+  }
   return box;
+}
+
+// Reads rendered text rows, available text bounds and overflow state; padding is not a text row.
+export async function textLayoutOf(locator: Locator) {
+  return locator.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const tops = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0).map(rect => rect.y);
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return {
+      rows: new Set(tops).size,
+      client: element.clientWidth,
+      scroll: element.scrollWidth,
+      clips: style.overflowX === 'hidden' || style.overflowX === 'clip',
+      contentLeft: rect.x + element.clientLeft + parseFloat(style.paddingLeft),
+      contentRight: rect.x + element.clientLeft + element.clientWidth - parseFloat(style.paddingRight),
+    };
+  });
+}
+
+// Reads one atomic screen snapshot of matching text elements, including rows whose names are clipped to zero width.
+export async function paintedTextRows(locator: Locator) {
+  return locator.evaluateAll(elements =>
+    elements
+      .map(element => {
+        const rect = element.getBoundingClientRect();
+        return { text: (element.textContent ?? '').trim(), y: rect.y, height: rect.height };
+      })
+      .filter(row => row.height > 0),
+  );
 }
 
 // A point on the element's vertical centre line, `fraction` of the way down
@@ -164,6 +308,14 @@ export async function topQuarter(locator: Locator): Promise<Point> {
 
 export async function bottomQuarter(locator: Locator): Promise<Point> {
   return atFraction(locator, 0.85);
+}
+
+// Move sideways from an explicit current point by board hierarchy indents.
+// The point makes repeated tabs relative to the caller's last aim, not a stale pickup.
+export async function tabBy(page: Page, from: Point, n: number): Promise<Point> {
+  const target = { x: from.x + n * DESCENDANTS_INDENT_PX, y: from.y };
+  await hoverTo(page, target);
+  return target;
 }
 
 // How far past the ghost's middle `setBackDownLeaning` carries the dragged
@@ -206,8 +358,8 @@ export async function awaitDragState(page: Page, state: 'locked' | 'popped-out',
 
 // The Descendants layer's live gap and depth, as the board root reports them
 // (`data-drag-projection`): `"<gap>:<depth>:<valid>"`, the gap counted among all
-// the section's rows without the dragged subtree, the depth from the Card's
-// own children at 0. Retries until it matches.
+// the Card's hierarchy rows, those behind an overflow row included, without the
+// dragged subtree, the depth from the Card's own children at 0. Retries until it matches.
 export async function awaitProjection(page: Page, projection: string | RegExp, timeout?: number) {
   await expect(dragMachine(page)).toHaveAttribute('data-drag-projection', projection, { timeout });
 }
@@ -258,29 +410,6 @@ export async function seedDragTuning(page: Page, override: Partial<DragTuning> =
     JSON.stringify(tuning),
   ] as const);
   return tuning;
-}
-
-// Holds every move response for `ms(n)`, `n` counting the moves from 0. The request still
-// reaches the server at once, so the server's order of operations is the real one and only the
-// client's view of it is delayed: a drop stays marked pending until the held response lands.
-export async function delayMoveResponses(page: Page, ms: (n: number) => number) {
-  let n = 0;
-  await page.route('**/api/items/*/move', async (route: Route) => {
-    const wait = ms(n++);
-    const response = await route.fetch();
-    await new Promise(r => setTimeout(r, wait));
-    await route.fulfill({ response });
-  });
-}
-
-// Refuses every move the page sends, so that a release resyncs the board from the server. With
-// `afterMs`, each refusal comes that long after the request, so the reload it causes can land while
-// a later drag is under way.
-export async function refuseMoves(page: Page, { afterMs = 0 }: { afterMs?: number } = {}) {
-  await page.route('**/api/items/*/move', async (route: Route) => {
-    if (afterMs > 0) await new Promise(resolve => setTimeout(resolve, afterMs));
-    await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'refused' }) });
-  });
 }
 
 // The board read the client makes when it resyncs.

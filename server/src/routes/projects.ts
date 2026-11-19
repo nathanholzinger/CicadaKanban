@@ -3,7 +3,7 @@ import { db, type Tx } from '../db/index.js';
 import { projects, workflows } from '../db/schema.js';
 import { eq, asc, isNull, and, not, type SQL } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
-import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { getByIdOrNotFound, referenceShapeError } from '../lib/getOrNotFound.js';
 import { parentRefusal, PROJECT_DEPTH_CAP } from '../lib/itemTree.js';
 import { deleteProjectById } from '../lib/projectCascade.js';
 import { parseRequest } from '../lib/parseRequest.js';
@@ -39,7 +39,8 @@ function isValidName(name: unknown): name is string {
 // shape, then the rules items follow too, over the project cap (wiki project-tree §3).
 // `moving` is the project being given the parent, or null for a create.
 function parentError(moving: { id: string; parentId: string | null } | null, parentId: string | null): string | null {
-  if (parentId !== null && typeof parentId !== 'string') return 'parentId must be a string or null';
+  const shapeError = referenceShapeError('parentId', parentId, { nullable: true });
+  if (shapeError) return shapeError;
   return parentRefusal('project', moving, parentId);
 }
 
@@ -200,8 +201,9 @@ router.put('/:id', (req, res) => {
 // project's resulting *predecessor*/*successor* — the project that should
 // end up immediately before/after the moved project (not "the project I go
 // before/after," which reads ambiguously either direction; prevId/nextId
-// describes a position in the sequence). When both are named, `prevId` is
-// the neighbor: it alone is checked and used, and `nextId` is ignored. Both
+// describes a position in the sequence). Each field supplied is shape-checked first. When
+// both name a project, `prevId` is the neighbor: it alone is validated as a row and used
+// for placement, and `nextId` is not read further. Both
 // omitted/null means "no positioning info, append to the true end of the
 // resulting scope," never "trust me, the scope is empty": the server always
 // re-derives the true current children, since a caller's view of them can be

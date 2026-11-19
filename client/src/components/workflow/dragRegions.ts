@@ -138,9 +138,9 @@ export const DRAG_REGION_ATTR = 'data-drag-region';
 // cards (`CardListRegion.cardCount`).
 export const DRAG_CARD_COUNT_ATTR = 'data-drag-card-count';
 // The DragOverlay's carried copy, on a Card and on the sidebar's project ghost
-// alike. The E2E helper's "drag finished" wait counts it down to 0, since the
-// copy outlives the drag by dnd-kit's drop animation: spelled here once, so a
-// rename on one surface can't leave the wait passing at once.
+// alike. The E2E helper's "drag finished" wait counts it down to 0: a copy outlives
+// the drag by dnd-kit's drop animation, on either surface.
+// Spelled here once, so a rename on one surface can't leave the wait passing at once.
 export const DRAG_OVERLAY_ATTR = 'data-drag-overlay';
 
 // A Card's root element, with the Card's id: set on every Card the board draws (never on
@@ -197,8 +197,8 @@ export function parseRegionKey(key: string): ParsedRegionKey | null {
 
 // The Card whose Descendants layer `key` names, or null for any other key
 // (or none): the "is this context a section, and whose" question the drag layer asks
-// wherever it branches on it, such as `dragCollision.ts::travelingRowsFor` and
-// `descendantsProjection.ts::advanceProjection`.
+// wherever it branches on it, such as `descendantsProjection.ts::advanceProjection` and
+// `useBoardDnd.ts::levelsDrawnAt`.
 export function descendantsCardIdOf(key: string | null): string | null {
   const parsed = key === null ? null : parseRegionKey(key);
   return parsed?.kind === 'descendants' ? parsed.id : null;

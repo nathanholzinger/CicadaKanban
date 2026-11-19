@@ -18,10 +18,13 @@ import { ParentSection } from './item-detail/ParentSection';
 import { ChildrenSection } from './item-detail/ChildrenSection';
 import { ActivityLog } from './item-detail/ActivityLog';
 import { XIcon } from './icons';
+import { useEscapeKey } from './useEscapeKey';
 
-const BACKDROP_BASE = 'fixed inset-0 z-40 bg-black/40 transition-opacity duration-200';
+// The Sheet draws above every modal (`ModalShell` is z-50), so one opened from the hierarchy modal
+// sits over it, its backdrop included.
+const BACKDROP_BASE = 'fixed inset-0 z-[60] bg-black/40 transition-opacity duration-200';
 const PANEL_BASE =
-  'fixed top-0 right-0 z-50 flex h-full w-[420px] max-w-full flex-col border-l border-zinc-700 bg-zinc-900 transition-transform duration-200 ease-out';
+  'fixed top-0 right-0 z-[70] flex h-full w-[420px] max-w-full flex-col border-l border-zinc-700 bg-zinc-900 transition-transform duration-200 ease-out';
 const DESCRIPTION_DISPLAY_BASE =
   'min-h-[72px] cursor-text rounded border border-transparent px-3 py-2 text-sm leading-relaxed transition-colors hover:border-zinc-700 hover:bg-zinc-800/50 focus:outline-none focus-visible:border-zinc-600';
 
@@ -29,6 +32,8 @@ interface ItemDetailPanelProps {
   itemId: string | null;
   items: Item[];
   itemTypes: ItemType[];
+  /** The item depth cap, for the add-child control. */
+  itemDepthCap: number;
   onClose: () => void;
   // Receive the raw write response so a disclosed reindex reaches the board
   // (`itemWriteReconciliation.ts::completeItemWrite` folds it in).
@@ -88,6 +93,7 @@ interface ItemDetailPanelContentProps {
   itemId: string;
   items: Item[];
   itemTypes: ItemType[];
+  itemDepthCap: number;
   onClose: () => void;
   onUpdate: (item: ItemWriteResponse) => void;
   onDelete: (id: string) => void;
@@ -99,6 +105,7 @@ function ItemDetailPanelContent({
   itemId,
   items,
   itemTypes,
+  itemDepthCap,
   onClose,
   onUpdate,
   onDelete,
@@ -116,6 +123,7 @@ function ItemDetailPanelContent({
 
   const titleInputRef = useRef<HTMLInputElement>(null);
   const descTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const latestDepthRead = useRef(0);
 
   // Fires once per mount — a new itemId remounts this whole component (see
   // the `key` in ItemDetailPanel above) rather than this effect reacting to
@@ -139,29 +147,24 @@ function ItemDetailPanelContent({
     if (editingDesc) descTextareaRef.current?.focus();
   }, [editingDesc]);
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        if (editingTitle) {
-          setEditingTitle(false);
-          setTitleDraft(detail?.title ?? '');
-          return;
-        }
-        if (editingDesc) {
-          setEditingDesc(false);
-          setDescDraft(detail?.description ?? '');
-          return;
-        }
-        if (confirmDelete) {
-          setConfirmDelete(false);
-          return;
-        }
-        onClose();
-      }
+  // Escape backs out of the innermost thing open: an edit, the delete confirmation, then the Sheet.
+  useEscapeKey(() => {
+    if (editingTitle) {
+      setEditingTitle(false);
+      setTitleDraft(detail?.title ?? '');
+      return;
     }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [editingTitle, editingDesc, confirmDelete, detail, onClose]);
+    if (editingDesc) {
+      setEditingDesc(false);
+      setDescDraft(detail?.description ?? '');
+      return;
+    }
+    if (confirmDelete) {
+      setConfirmDelete(false);
+      return;
+    }
+    onClose();
+  });
 
   async function saveTitle() {
     if (!detail || titleDraft.trim() === detail.title) {
@@ -227,6 +230,20 @@ function ItemDetailPanelContent({
   function handleItemUpdated(updated: ItemWriteResponse) {
     setDetail(prev => (prev ? { ...prev, ...updated } : prev));
     onUpdate(updated);
+    if (updated.parentId !== detail?.parentId) refreshDepths();
+  }
+
+  // A write's response carries no depth, so after a reparent the item's own and its children's come from a
+  // read. The add-child control and the depth pills draw from them. Only the latest read's answer is applied:
+  // an earlier one, landing after it, would show the depth of a parent the item no longer has.
+  function refreshDepths() {
+    const read = ++latestDepthRead.current;
+    fetchItem(itemId)
+      .then(fresh => {
+        if (read !== latestDepthRead.current) return;
+        setDetail(prev => (prev ? { ...prev, depth: fresh.depth, children: fresh.children } : prev));
+      })
+      .catch(err => console.error('Failed to refresh item depth:', err));
   }
 
   // Called by ChildrenSection after a child is created.
@@ -352,6 +369,7 @@ function ItemDetailPanelContent({
         <ChildrenSection
           item={detail}
           itemTypes={itemTypes}
+          itemDepthCap={itemDepthCap}
           onNavigate={onNavigate}
           onChildCreated={handleChildCreated}
           onChildUpdated={handleChildUpdated}

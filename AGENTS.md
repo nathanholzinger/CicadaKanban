@@ -46,7 +46,7 @@ projects (tree via parent_id self-ref, depth-capped)
 | `agents` | Claude agent registrations (`claude_project_id`, `surface`, `repo_path`) |
 | `labels` / `item_labels` | Flat global tags, many-to-many. Provisional: the tag system is due to be replaced, so fix bugs here but don't consolidate or refactor it |
 | `chat_threads` / `chat_messages` | Agent conversation threads — **schema only, no API/UI yet** |
-| `attachments` | External file links per item — **schema only, no UI yet** |
+| `attachments` | External file links per item (a label, a type and an optional URL), added and deleted in the item's Sheet |
 | `activity_log` | Audit trail on items |
 | `notifications` | Created when an item moves to a `triggers_notification` workphase, polled by frontend every 15s |
 
@@ -104,7 +104,18 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   path folds it through `client/src/lib/positionedWrite.ts::applyWriteResponse`: the
   board's item writes by way of
   `client/src/components/workflow/itemWriteReconciliation.ts::completeItemWrite`, the
-  sidebar's project writes in `App.tsx`.
+  sidebar's project writes by way of
+  `client/src/components/sidebar/useProjectCollection.ts::foldWrite`. Answers for
+  different rows can land out of order, so the board and the sidebar both number each
+  write and ask the same file's `positionRecord` which rows a later-sent write has
+  already set. That's `applyWriteResponse`'s `newer`, the rows an older answer leaves as
+  they are. A write is numbered as it's sent, except the Sheet's: the board numbers its
+  answers as they land, for the reason at
+  `client/src/components/workflow/useItemManagement.ts::foldSheetAnswer`. The board
+  holds an item's workphase to the same rule, with the same file's `setLater` and
+  `recordSet` over its own record (`itemWriteReconciliation.ts`'s `workphaseSetBy`): an
+  older answer leaves the workphase of a row a later-sent write set, the written row or
+  one the cascade moved, and cascades nothing from it.
 - **Routes import from `lib/`, never from each other.** Shared domain logic lives in
   `server/src/lib/`; route files stay thin.
 - **`types.ts` is manually synced with `schema.ts`.** Update both for unmigrated
@@ -123,6 +134,10 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   tooling stay developer-only. Contract tests discover actual mounted routes and
   compare registrations plus `server/tests/contracts/pendingOperations.json`;
   remove an operation from that pending list as its contract lands.
+- **A reference in a request is checked in one order: present, a string, names a row**
+  (wiki row-references §1). The shape is `getOrNotFound.ts::referenceShapeError`'s, and
+  the row is `existsById`'s; never write the string check inline. Without it, a value
+  that isn't a string is a 500, and an array holding an id gets through.
 - **Never hand-write an Item or Project literal in a client test** — use
   `client/src/test/itemFixture.ts::makeItem` or `projectFixture.ts::makeProject`.
 - **Never hand-roll a drag or read `boundingBox()` in an E2E spec** — use
@@ -157,6 +172,11 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   the mechanical rules.
 - **Never edit a living doc you don't own** (the wiki, the test plans). Hand the change
   off in the story plan instead.
+- **What's ruled out of the MVP, and where deferred work goes,** is tracked in
+  <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
+  `docs/planning/mvp-deferrals.md`. Read it before raising a gap, a case, a rule
+  question or a test variant. A behavior shipped while building isn't a rule until
+  Nathan rules it in.
 - **Closing a story:** `.claude/guides/story-done-checklist.md`. Plans follow
   `.claude/guides/story-plan-template.md`.
 - **`docs/archive/` holds closed plans, audits and reports.** They're frozen and out of
@@ -198,7 +218,7 @@ KanbanApp/
 │   └── personas/
 ├── docs/
 │   ├── planning/        ← roadmaps, story plans, decisions docs — open work (transient)
-│   ├── audits/          ← open audit and Reconciler reports (transient)
+│   ├── audits/          ← open audit, coverage and Reconciler reports (transient)
 │   ├── archive/         ← closed plans, audits, reports and walkthroughs (frozen — skip unless asked)
 │   ├── wiki/            ← feature-organized source of truth (hardened, testable rules) — read before touching positioning, attachment, board drag, hierarchy placement, the project tree, or boards/columns/Unsorted
 │   └── test-plans/      ← feature-organized test-case catalog, folder-aligned with wiki/ (a page of shared rules has none)
@@ -237,8 +257,11 @@ npm run dev
 - Gates: `npm run check` (from project root) — type-check, lint (which runs
   `check:docs`), format check, and unit tests across `client/`, `server/` and `scripts/`
 - E2E tests: `npm run test:e2e` (from project root) — slower, so kept out of `check`.
-  Playwright starts its own stack (client 5174 → server 3002 on `test.db`), apart
-  from the dev database
+  Playwright starts its own stack per worker slot, apart from the dev database: slot N
+  is client `5180 + N` → server `3010 + N` on `server/data/test-N.db`. `E2E_WORKERS`
+  sets the worker count (5 by default) and starts that many stacks only;
+  `npm run test:e2e:serial` runs one worker. A run never reuses a stack, so two E2E
+  runs can't share the ports at once
 
 ---
 

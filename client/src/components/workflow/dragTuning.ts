@@ -1,8 +1,8 @@
-// The tunable parameters of the board drag gesture, and where they persist
-// (wiki board-drag-interaction §3.1). The wiki settles these *as
-// parameters* with provisional values; the correct values are found by
-// feel, so every one of them is exposed by the dev/test panel and persisted
-// in localStorage — a change takes effect on the next drag, no rebuild.
+// The tunable values of the drag surfaces — the board's gesture, its cues, and the
+// project sidebar's tiers — and where they persist (wiki board-drag-interaction §3.1).
+// The wiki settles the gesture's *as parameters* with provisional values; the correct
+// values are found by feel, so every one of them is exposed by the dev/test panel and
+// persisted in localStorage — a change takes effect on the next drag, no rebuild.
 // Tests are written against the configured value (seeded through the same
 // storage key), never the literal.
 //
@@ -45,7 +45,7 @@ export interface DragTuning {
   /**
    * How many levels below a Card its Descendants section shows. The children of a row at the
    * last shown level are stood in for by one overflow row
-   * (`itemListOps.ts::sectionEntries`). Read through `itemListOps.ts::shownLevels`, which
+   * (`descendantsSection.ts::sectionEntries`). Read through `descendantsSection.ts::shownLevels`, which
    * holds it to a whole number of at least 1.
    */
   sectionLevels: number;
@@ -57,9 +57,28 @@ export interface DragTuning {
   modalHoldDwellMs: number;
   /** The modal hold's cue: once the dwell has passed, how much longer the ghost must stay before the modal opens. */
   modalHoldCueMs: number;
-  /** Classification overlays: the green "these are yours" ring, and how far a depth-capped target is dimmed. */
-  overlayFreeDescendantColor: string;
-  overlayDepthCappedOpacity: number;
+  /**
+   * How strongly a row is drawn says what its target can be to the carried item
+   * (`lib/dragTargets.ts::DropTier`; a legal parent is full strength). This one is a target
+   * that is an anchor but not a parent.
+   */
+  overlayAnchorOpacity: number;
+  /** A target that is not even an anchor (`lib/dragTargets.ts::DropTier`). */
+  overlayNeitherOpacity: number;
+  /** The carried item's own row, left in the list while it is dragged. Apart from the tier above so the two can part. */
+  overlayGhostOpacity: number;
+  /**
+   * The project sidebar's own three, drawn by the same tiers as the board's three above and
+   * started at the same values, so either surface can be tuned without moving the other. The
+   * sidebar reads them from storage at pickup (`useProjectDragReorder.ts`), since the panel
+   * that changes them lives on the board. A project that is no legal parent but whose own
+   * parent could take the carried project.
+   */
+  projectAnchorOpacity: number;
+  /** A project whose own parent can't take the carried project either, and the carried project's descendants. */
+  projectNeitherOpacity: number;
+  /** The carried project's own row, left in the tree while it is dragged. */
+  projectDraggedOpacity: number;
   /**
    * An outline drawn around whichever region — column, sub-row, or a Card's
    * Descendants layer — is the pop machine's current `contextKey`, so the locked layer is
@@ -68,6 +87,10 @@ export interface DragTuning {
    * genuinely popped out.
    */
   activeContextOutlineColor: string;
+  /** How long the cue for a drag the board stopped stays up (`useForcedStop.ts`), unless the next drag starts first. */
+  forcedStopCueMs: number;
+  /** Whether the item that was being dragged flashes where the reloaded board draws it. */
+  forcedStopFlash: boolean;
 }
 
 export const DEFAULT_DRAG_TUNING: DragTuning = {
@@ -80,9 +103,15 @@ export const DEFAULT_DRAG_TUNING: DragTuning = {
   sectionLevels: 3,
   modalHoldDwellMs: 500,
   modalHoldCueMs: 800,
-  overlayFreeDescendantColor: 'rgba(16, 185, 129, 0.6)',
-  overlayDepthCappedOpacity: 0.4,
+  overlayAnchorOpacity: 0.6,
+  overlayNeitherOpacity: 0.3,
+  overlayGhostOpacity: 0.3,
+  projectAnchorOpacity: 0.6,
+  projectNeitherOpacity: 0.3,
+  projectDraggedOpacity: 0.3,
   activeContextOutlineColor: 'rgba(139, 92, 246, 0.8)',
+  forcedStopCueMs: 5000,
+  forcedStopFlash: true,
 };
 
 export const DRAG_TUNING_STORAGE_KEY = 'kanban_drag_tuning';

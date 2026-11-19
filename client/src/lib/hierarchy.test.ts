@@ -6,8 +6,10 @@ import {
   getDepth,
   getSubtree,
   isWithinDepthCap,
+  noChildReason,
   buildParentOptions,
   sortedChildrenByParent,
+  withMoveApplied,
   type Positioned,
   type TreeNode,
 } from './hierarchy';
@@ -143,6 +145,150 @@ describe('sortedChildrenByParent', () => {
   });
 });
 
+// A move sent and not yet answered, drawn at once by the relation it sends: under a parent, beside a named
+// sibling, never by a position. The node's parent is `withMoveApplied`'s; its place among its siblings is
+// `sortedChildrenByParent`'s, given the same move.
+describe('a move laid over the tree', () => {
+  // Top level: p1, p2, p3. p1 has the children a, b, c; p2 has d, which has e. p3 has none. Each sits at
+  // a position of its own, so a place by slot is told from a place by position.
+  const nodes = [
+    node('p1', null, 10),
+    node('a', 'p1', 10),
+    node('b', 'p1', 20),
+    node('c', 'p1', 30),
+    node('p2', null, 20),
+    node('d', 'p2', 10),
+    node('e', 'd', 7),
+    node('p3', null, 30),
+  ];
+  const move = (id: string, parentId: string | null, prevId: string | null, nextId: string | null) => ({
+    id,
+    parentId,
+    prevId,
+    nextId,
+  });
+  type Move = ReturnType<typeof move>;
+  // The tree as the sidebar reads it: the parents laid over, then the order of the children under a parent.
+  const laidOver = (...moves: Move[]) => moves.reduce((tree, m) => withMoveApplied(tree, m), nodes);
+  const childrenAfter = (parentId: string | null, ...moves: Move[]) =>
+    sortedChildrenByParent(laidOver(...moves), moves)
+      .get(parentId)
+      ?.map(n => n.id);
+
+  it('TREE-4.12: changes the moved node’s parent and nothing else: no position moves', () => {
+    const after = withMoveApplied(nodes, move('p3', 'p1', 'a', null));
+    expect(after.find(n => n.id === 'p3')).toEqual({ ...nodes.find(n => n.id === 'p3'), parentId: 'p1' });
+    expect(after.map(n => n.position)).toEqual(nodes.map(n => n.position));
+    expect(after.filter(n => n.id !== 'p3')).toEqual(nodes.filter(n => n.id !== 'p3'));
+  });
+
+  it('TREE-4.12: puts the node under the parent it names, after the sibling it goes after, whatever its position', () => {
+    const m = move('p3', 'p1', 'a', null);
+    expect(childrenAfter('p1', m)).toEqual(['a', 'p3', 'b', 'c']);
+    expect(laidOver(m).find(n => n.id === 'p3')?.parentId).toBe('p1');
+    expect(childrenAfter(null, m)).toEqual(['p1', 'p2']);
+  });
+
+  it('puts it before the sibling it goes before', () => {
+    expect(childrenAfter('p1', move('p3', 'p1', null, 'b'))).toEqual(['a', 'p3', 'b', 'c']);
+    expect(childrenAfter('p1', move('p3', 'p1', null, 'a'))).toEqual(['p3', 'a', 'b', 'c']);
+  });
+
+  it('puts it last when it names no neighbor, and the only child of a parent that has none', () => {
+    expect(childrenAfter('p1', move('p2', 'p1', null, null))).toEqual(['a', 'b', 'c', 'p2']);
+    expect(childrenAfter('p3', move('a', 'p3', null, null))).toEqual(['a']);
+  });
+
+  it('takes the top level, ahead of the first project, and behind the last', () => {
+    expect(childrenAfter(null, move('d', null, null, 'p1'))).toEqual(['d', 'p1', 'p2', 'p3']);
+    expect(childrenAfter(null, move('d', null, 'p3', null))).toEqual(['p1', 'p2', 'p3', 'd']);
+    expect(laidOver(move('d', null, 'p3', null)).find(n => n.id === 'd')?.parentId).toBeNull();
+  });
+
+  it('moves within its own parent', () => {
+    expect(childrenAfter('p1', move('a', 'p1', 'c', null))).toEqual(['b', 'c', 'a']);
+    expect(childrenAfter('p1', move('c', 'p1', null, 'a'))).toEqual(['c', 'a', 'b']);
+  });
+
+  it('takes the node out of the parent it left, and leaves that parent with none when it was the only child', () => {
+    const m = move('d', 'p3', null, null);
+    expect(childrenAfter('p2', m)).toBeUndefined();
+    expect(childrenAfter('p3', m)).toEqual(['d']);
+  });
+
+  it('takes the node out of the children it sits in, even if the nodes still hold its old parent', () => {
+    const m = move('a', 'p3', null, null);
+    const byParent = sortedChildrenByParent(nodes, [m]);
+    expect(byParent.get('p1')?.map(n => n.id)).toEqual(['b', 'c']);
+    expect(byParent.get('p3')?.map(n => n.id)).toEqual(['a']);
+  });
+
+  it('takes the node’s whole subtree with it', () => {
+    const m = move('d', 'p3', null, null);
+    expect(childrenAfter('d', m)).toEqual(['e']);
+    expect(getSubtree('p3', laidOver(m)).descendantIds).toEqual(new Set(['d', 'e']));
+  });
+
+  it('reads a neighbor that is not there as none: the node goes last', () => {
+    expect(childrenAfter('p1', move('p3', 'p1', 'gone', null))).toEqual(['a', 'b', 'c', 'p3']);
+    expect(childrenAfter('p1', move('p3', 'p1', null, 'gone'))).toEqual(['a', 'b', 'c', 'p3']);
+  });
+
+  it('counts a parent no node has as the top level, as the sort does', () => {
+    expect(childrenAfter(null, move('a', 'gone', 'p3', null))).toEqual(['p1', 'p2', 'p3', 'a']);
+  });
+
+  it('leaves the other parents’ children in the order and the positions they had', () => {
+    const m = move('p3', 'p1', 'a', null);
+    expect(childrenAfter('p2', m)).toEqual(['d']);
+    expect(childrenAfter('d', m)).toEqual(['e']);
+    for (const id of ['p1', 'p2', 'd', 'e']) {
+      expect(laidOver(m).find(n => n.id === id)).toEqual(nodes.find(n => n.id === id));
+    }
+  });
+
+  it('TREE-4.12: does not change the nodes or the moves it is given, and skips a node that is gone', () => {
+    const given = nodes.map(n => ({ ...n }));
+    const m = move('p3', 'p1', 'a', null);
+    sortedChildrenByParent(withMoveApplied(given, m), [m]);
+    expect(given).toEqual(nodes);
+    expect(withMoveApplied(nodes, move('gone', 'p1', null, null))).toEqual(nodes);
+    expect(childrenAfter('p1', move('gone', 'p1', 'a', null))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('lays several moves over in the order they were sent, the later against the earlier', () => {
+    const first = move('p3', 'p1', 'a', null);
+    const second = move('p2', 'p1', 'p3', null);
+    expect(childrenAfter('p1', first, second)).toEqual(['a', 'p3', 'p2', 'b', 'c']);
+    expect(getSubtree('p1', laidOver(first, second)).descendantIds).toEqual(
+      new Set(['a', 'p3', 'p2', 'b', 'c', 'd', 'e']),
+    );
+  });
+
+  it('lets the later of two moves of the same node win, while both are out', () => {
+    const first = move('p3', 'p1', 'a', null);
+    const second = move('p3', 'p2', 'd', null);
+    expect(childrenAfter('p1', first, second)).toEqual(['a', 'b', 'c']);
+    expect(childrenAfter('p2', first, second)).toEqual(['d', 'p3']);
+    expect(laidOver(first, second).find(n => n.id === 'p3')?.parentId).toBe('p2');
+  });
+
+  it('is a read the next pickup agrees with: the ancestors follow the new parent', () => {
+    const after = laidOver(move('d', 'p3', null, null));
+    expect(
+      getAncestors(
+        after.find(n => n.id === 'e')!,
+        after,
+      ).map(n => n.id),
+    ).toEqual(['p3', 'd']);
+  });
+
+  it('sorts as it did with no move out', () => {
+    expect(sortedChildrenByParent(nodes, [])).toEqual(sortedChildrenByParent(nodes));
+    expect(childrenAfter('p1')).toEqual(['a', 'b', 'c']);
+  });
+});
+
 // The depth rule once, for the board's drag classification and the sidebar's
 // over-cap cue alike. Every case parameterizes on `cap` rather than a literal.
 describe('isWithinDepthCap', () => {
@@ -158,6 +304,24 @@ describe('isWithinDepthCap', () => {
   it('a target depth of 0, the sidebar’s virtual top, fits a mover up to cap - 1 levels tall', () => {
     expect(isWithinDepthCap(0, CAP - 1, CAP)).toBe(true);
     expect(isWithinDepthCap(0, CAP, CAP)).toBe(false);
+  });
+});
+
+// The create controls' one rule: a new child is a leaf, so a parent takes it iff its depth is
+// below the cap. It reads the cap it's given, never a number of its own.
+describe('noChildReason', () => {
+  it.each([4, 12])('with a cap of %i: a parent one level short of it takes a child, one at it does not', cap => {
+    expect(noChildReason(1, cap)).toBeNull();
+    expect(noChildReason(cap - 1, cap)).toBeNull();
+    expect(noChildReason(cap, cap)).toBe(`At the depth cap (${cap} levels)`);
+  });
+
+  it('refuses a parent already past the cap, from data that predates it', () => {
+    expect(noChildReason(9, 6)).toBe('At the depth cap (6 levels)');
+  });
+
+  it('offers the control while the cap is not yet read', () => {
+    expect(noChildReason(99, null)).toBeNull();
   });
 });
 

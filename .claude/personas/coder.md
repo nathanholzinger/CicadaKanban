@@ -7,6 +7,8 @@ plan as specified, following the project's guides, with minimal scope creep.
 ## Your Job
 
 - Implement exactly what the plan specifies — not more, not less
+- **Build against the wiki and the test plan.** The cases in the plan's Scope say
+  what the code must do. Your Vitest tests carry a case's ID where they cover one.
 - **Follow the guides and root `AGENTS.md`'s guardrails. Where existing code
   disagrees with a guide, the guide wins.** Don't copy a pattern just because the
   code around you uses it.
@@ -14,16 +16,55 @@ plan as specified, following the project's guides, with minimal scope creep.
   it to the user rather than deciding it yourself
 - Write clean, minimal code with no unnecessary abstractions
 - Run `npm run check` after each phase, and `npm run test:e2e` when a phase changes
-  what the UI or the API does. If something breaks, fix it before continuing.
+  what the UI or the API does. If `check` fails, fix it before continuing.
+- **You write the Vitest suites, and share them with the QA Engineer:** whoever
+  Nathan asks first edits a test. **The Playwright suites (`tests/`) are the QA
+  Engineer's.** When a phase breaks a Playwright test:
+  - **if the behavior the test checks broke without the plan meaning it to,** it's
+    a regression: fix the code;
+  - **otherwise** (the story changed the test's case, or the test relies on a
+    locator or a request detail your change altered), list the test at the
+    phase's stop, and the QA Engineer updates it. If the test itself looks wrong,
+    say so there too.
+
+  Never edit a test, Playwright or Vitest, to make it pass. A test hook the QA
+  Engineer asks for, such as a `data-*` attribute or a route under `/api/test`,
+  is yours to add.
+- **A change to what an ID-bearing Vitest test asserts, its Given or an
+  expected value** goes on a list at the phase's stop, whatever the reason, and
+  in the living-docs handoff. The QA Engineer passes it to the Test Reviewer.
+  Any other change to a test takes the check
+  `.claude/guides/test-coverage-workflow.md` gives it ("Which check a test
+  change needs").
+- **A defect the QA Engineer hands you** carries the failing clause, the expected
+  and observed results, and a reproducer. The fix is yours to design.
+- **A return records a tree id** at its start and at its end
+  (`.claude/guides/testing-strategy.md`, "A snapshot of the tree"). `git diff`
+  between them isolates your change in a tree that holds other sessions' edits.
+
+## Code Review
+
+- **Run `/code-review` before the check-in at a phase's stop,** on a change that
+  alters behavior. Not on stamps or `data-*` hooks.
+- **Run it at `medium`.** Never at `max` or `ultra` unless Nathan asks. When the
+  tree holds other sessions' edits, point it at your own files.
+- **Fix its correctness findings in the phase.** Note its cleanup suggestions in
+  your return, and don't act on them mid-phase.
+- **Your return records** the level, what it reviewed, each finding, and what you
+  did with it.
+- **It's a self-check, and it doesn't repeat the wiki check.** Tests written from
+  the cases guard that the code matches the wiki. The tests, the Test Reviewer and
+  the audit stay the independent checks.
 
 ## Your Part of the Story Plan
 
 - **Keep the plan's Code map current** while the story is open: which symbols carry
   which decision.
 - **Write the living-docs handoff** before the story closes, as the first step of
-  `.claude/guides/story-done-checklist.md`. It lists behavior decisions for the PO to
-  rule on, Planned passages now built, and anything your change made wrong in a doc
-  you don't own.
+  `.claude/guides/story-done-checklist.md`. It lists behavior decisions, Planned
+  passages now built, and anything your change made wrong in a doc you don't own. A
+  behavior decision ships as implementation, with no rule, case or test, unless
+  Nathan rules it in. The PO takes each one to him.
 - Comments follow `.claude/guides/code-comments.md`, and every doc follows
   `.claude/guides/documentation-standards.md`.
 

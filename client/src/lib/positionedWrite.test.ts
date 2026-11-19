@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyWriteResponse } from './positionedWrite';
+import { applyWriteResponse, positionRecord, recordSet, setLater } from './positionedWrite';
 import type { Project } from '../types';
 import type { ReindexedPosition } from '../api/shared';
 import { makeItem } from '../test/itemFixture';
@@ -88,5 +88,116 @@ describe('applyWriteResponse, over projects', () => {
       projectResponse(makeProject('N', { position: 2 })),
     );
     expect(result.map(p => p.id)).toEqual(['A', 'N']);
+  });
+});
+
+describe('applyWriteResponse, when a later write has already set some rows', () => {
+  const list = () => [
+    makeProject('Y', { position: 4 }),
+    makeProject('Z', { position: 999 }),
+    makeProject('X', { position: 998, name: 'Before' }),
+  ];
+  const older = projectResponse(makeProject('X', { position: 3, name: 'After' }), [
+    { id: 'Y', position: 1 },
+    { id: 'Z', position: 2 },
+    { id: 'X', position: 3 },
+  ]);
+
+  it('skips the pair of a row the later write set, and applies the rest', () => {
+    const result = applyWriteResponse(list(), older, new Set(['Y']));
+    expect(result.map(p => [p.id, p.position])).toEqual([
+      ['Y', 4],
+      ['Z', 2],
+      ['X', 3],
+    ]);
+  });
+
+  it('keeps the position of a written row the later write set, and takes the rest of the response', () => {
+    const result = applyWriteResponse(list(), older, new Set(['X']));
+    const x = result.find(p => p.id === 'X')!;
+    expect([x.position, x.name]).toEqual([998, 'After']);
+    expect(result.find(p => p.id === 'Y')!.position).toBe(1);
+  });
+});
+
+describe('setLater and recordSet', () => {
+  it('names the rows a write sent after the answer’s has set, and no other', () => {
+    const setBy = new Map([
+      ['A', 3],
+      ['B', 1],
+    ]);
+
+    expect(setLater(setBy, 2, ['A', 'B', 'C'])).toEqual(new Set(['A']));
+    expect(setLater(setBy, 3, ['A'])).toEqual(new Set());
+  });
+
+  it('records the number for each row no later-sent write set, and keeps the latest-sent write’s', () => {
+    const setBy = new Map([['A', 3]]);
+
+    recordSet(setBy, 2, ['A', 'B']);
+    recordSet(setBy, 1, ['B', 'C']);
+
+    expect(Object.fromEntries(setBy)).toEqual({ A: 3, B: 2, C: 1 });
+  });
+});
+
+describe('positionRecord', () => {
+  const pairs = (...ids: string[]) => ids.map((id, i) => ({ id, position: i + 1 }));
+
+  it('numbers the writes in the order they are sent', () => {
+    const record = positionRecord();
+    expect([record.send(), record.send(), record.send()]).toEqual([1, 2, 3]);
+  });
+
+  it('names no row for answers that land in the order the writes were sent', () => {
+    const record = positionRecord();
+    const [first, second] = [record.send(), record.send()];
+    expect(record.answer(first, { id: 'X', reindexed: pairs('Y', 'Z', 'X') })).toEqual(new Set());
+    expect(record.answer(second, { id: 'Y', reindexed: pairs('Y') })).toEqual(new Set());
+  });
+
+  it('names the rows a later-sent write has set, its written row and its pairs, when an older answer lands', () => {
+    const record = positionRecord();
+    const [first, second] = [record.send(), record.send()];
+    record.answer(second, { id: 'Y', reindexed: pairs('Y', 'X') });
+
+    expect(record.answer(first, { id: 'X', reindexed: pairs('Y', 'Z', 'X') })).toEqual(new Set(['X', 'Y']));
+  });
+
+  it('names a written row with no pairs of its own', () => {
+    const record = positionRecord();
+    const [first, second] = [record.send(), record.send()];
+    record.answer(second, { id: 'X' });
+
+    expect(record.answer(first, { id: 'X' })).toEqual(new Set(['X']));
+  });
+
+  it('records the rows an answer was not skipped for as its own, so a later write is the newer', () => {
+    const record = positionRecord();
+    const [first, second, third] = [record.send(), record.send(), record.send()];
+    record.answer(second, { id: 'A' });
+    expect(record.answer(first, { id: 'B', reindexed: pairs('A', 'B') })).toEqual(new Set(['A']));
+
+    // B is now the first write's, so the second's answer for it is the newer and names nothing.
+    expect(record.answer(second, { id: 'B' })).toEqual(new Set());
+    // A third write's answer, landing last, is newer than every record.
+    expect(record.answer(third, { id: 'A', reindexed: pairs('B', 'A') })).toEqual(new Set());
+  });
+
+  it('keeps the latest-sent write as a row’s, so a still older answer does not lower it', () => {
+    const record = positionRecord();
+    const [first, second, third] = [record.send(), record.send(), record.send()];
+    record.answer(third, { id: 'A' });
+
+    expect(record.answer(second, { id: 'A' })).toEqual(new Set(['A']));
+    expect(record.answer(first, { id: 'A' })).toEqual(new Set(['A']));
+  });
+
+  it('leaves a row alone that no later-sent write set', () => {
+    const record = positionRecord();
+    const [first, second] = [record.send(), record.send()];
+    record.answer(second, { id: 'Y' });
+
+    expect(record.answer(first, { id: 'X', reindexed: pairs('X', 'Z') })).toEqual(new Set());
   });
 });

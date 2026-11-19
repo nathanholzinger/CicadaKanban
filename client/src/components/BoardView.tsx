@@ -1,11 +1,10 @@
-// Board orchestration: loads the active board, composes the workflow/ hooks,
+// Board orchestration: composes the workflow/ hooks (the board's load among them, `useBoardLoad.ts`),
 // renders the DnD board.
 
 import { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react';
-import { DndContext, DragOverlay } from '@dnd-kit/core';
+import { DndContext, DragOverlay, type DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import type { BoardWithDetails, ItemType, Column } from '../types';
-import { fetchBoard } from '../api/boards';
+import type { ItemType, Column } from '../types';
 import { fetchItemTypes } from '../api/itemTypes';
 import BoardColumn from './BoardColumn';
 import UnsortedBucket from './UnsortedBucket';
@@ -16,17 +15,25 @@ import ItemDetailPanel from './ItemDetailPanel';
 import BoardToolbar from './BoardToolbar';
 import WorkphaseManagerPanel from './WorkphaseManagerPanel';
 import { useBoardManagement } from './workflow/useBoardManagement';
+import { useBoardLoad } from './workflow/useBoardLoad';
 import { useWorkphaseManagement } from './workflow/useWorkphaseManagement';
 import { useColumnManagement } from './workflow/useColumnManagement';
+import { hasUnknownStatusItem } from './workflow/itemListOps';
 import { useItemManagement } from './workflow/useItemManagement';
 import { useBoardDnd } from './workflow/useBoardDnd';
 import { DragSessionContext, PlacementsContext } from './workflow/DragSessionContext';
 import { loadDragTuning, saveDragTuning, type DragTuning } from './workflow/dragTuning';
 import { DragTuningContext } from './workflow/DragTuningContext';
+import { ForcedStopFlashContext } from './workflow/ForcedStopContext';
+import type { ArmedStop } from './workflow/forcedStop';
+import { useForcedStop } from './workflow/useForcedStop';
+import ForcedStopCue from './ForcedStopCue';
 import { HierarchyModalContext } from './workflow/HierarchyModalContext';
+import { CardExpansionContext, useCardExpansionStore } from './workflow/CardExpansionContext';
 import { popState } from './workflow/popSession';
 import type { Point } from './workflow/dragRegions';
 import DragTuningPanel from './DragTuningPanel';
+import { NamedAnchorSync, tierVars } from './dragChrome';
 
 interface BoardViewProps {
   workflowId: string;
@@ -37,8 +44,6 @@ interface BoardViewProps {
 
 export default function BoardView({ workflowId, projectId, filterProjectId, readOnly }: BoardViewProps) {
   const [itemTypes, setItemTypes] = useState<ItemType[]>([]);
-  const [board, setBoard] = useState<BoardWithDetails | null>(null);
-  const [loading, setLoading] = useState(true);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [editingColumn, setEditingColumn] = useState<Column | 'new' | null>(null);
   const [showWorkphaseManager, setShowWorkphaseManager] = useState(false);
@@ -47,11 +52,21 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
   // reload.
   const [dragTuning, setDragTuningState] = useState(loadDragTuning);
   const [showDragTuning, setShowDragTuning] = useState(false);
+  // The cue for a drag the board stopped lives here, above the reload that stops it: the reload
+  // swaps the board for "Loading board…" and unmounts everything the DndContext holds. The stop the
+  // dev/test panel has armed for the next drag is kept here for the same reason. The cue's flash
+  // follows the board's reloads (`loadBoard` tells it when one starts and when it has drawn).
+  const forcedStop = useForcedStop(dragTuning.forcedStopCueMs);
+  const { reloadStarted, boardDrawn } = forcedStop;
+  const [armedStop, setArmedStop] = useState<ArmedStop | null>(null);
   // The Card whose whole hierarchy the modal shows, when it's open, and where the cursor was if a
   // hold during a drag opened it (a click opens it centered, with no anchor).
   const [hierarchyModalOpen, setHierarchyModalOpen] = useState<{ cardId: string; anchor: Point | null } | null>(null);
   const hierarchyModalCardId = hierarchyModalOpen?.cardId ?? null;
   const boardRootRef = useRef<HTMLDivElement>(null);
+  // Which Cards' lists the user has set by hand. It lives here, above the reload, for the same reason
+  // the cue does: the reload swaps the board for "Loading board…" and unmounts every Card.
+  const cardExpansion = useCardExpansionStore();
 
   function setDragTuning(next: DragTuning) {
     setDragTuningState(next);
@@ -67,8 +82,6 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     handleDeleteBoard,
     handleToggleShowAttachedChildren,
   } = useBoardManagement(workflowId);
-
-  const showAttachedChildrenDefault = Boolean(boards.find(b => b.id === activeBoardId)?.showAttachedChildren);
 
   const {
     workphases,
@@ -87,11 +100,13 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     placements,
     inversions,
     replaceItems,
+    answersApplied,
     previewPlacement,
     writes,
     childCounts,
     getWorkphaseItems,
     getMergedColumnItems,
+    getUnknownStatusItems,
     getAttachedChildren,
     handleCreateItem,
     handleItemUpdated,
@@ -126,49 +141,14 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     }
   }, [hierarchyModalCardId, hierarchyModalCard, hierarchyModalHasRows]);
 
-  const loadBoard = useCallback(async () => {
-    if (!activeBoardId) {
-      setBoard(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const data = await fetchBoard(activeBoardId);
-      setBoard(data);
-
-      // Workphases are workflow-scoped (independent of which board is active) —
-      // derived here from the board response instead of a second fetch, since
-      // every workphase appears exactly once across columns + unsorted.
-      const allWorkphases = [
-        ...data.columns.flatMap(c => c.subRows.map(r => r.workphase)),
-        ...data.unsorted.uncovered.map(r => r.workphase),
-      ].sort((a, b) => a.position - b.position);
-      setWorkphases(allWorkphases);
-
-      const allItems = [
-        ...data.columns.flatMap(c => c.subRows.flatMap(r => r.items)),
-        ...data.unsorted.uncovered.flatMap(r => r.items),
-        ...data.unsorted.invalidItems,
-      ];
-      replaceItems(allItems);
-    } catch (err) {
-      console.error('Failed to load board:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeBoardId, setWorkphases, replaceItems]);
-
-  useEffect(() => {
-    // loadBoard's synchronous setBoard(null)/setLoading(true) at the top is
-    // also called imperatively (not from an effect, so unflagged) from the
-    // workphase handlers below, and by useColumnManagement/useBoardDnd, all of
-    // which rely on the same immediate loading flash. Deriving `loading`
-    // from state instead would silently drop that flash from those other
-    // call sites — a real behavior change, not a lint-only fix.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loadBoard's sync loading flash is shared with its imperative callers
-    loadBoard();
-  }, [loadBoard]);
+  const { board, setBoard, loading, loadBoard } = useBoardLoad({
+    activeBoardId,
+    setWorkphases,
+    replaceItems,
+    answersApplied,
+    reloadStarted,
+    boardDrawn,
+  });
 
   // Workphase changes affect which statuses a board's columns cover (a new
   // workphase may land in Unsorted, a delete may shrink/remove columns) — the
@@ -216,6 +196,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     handleDragStart,
     handleDragMove,
     handleDragOver,
+    syncNamedAnchor,
     handleDragEnd,
     handleDragCancel,
     readModalPlacement,
@@ -231,19 +212,30 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     getAttachedChildren,
     onColumnDrop,
     loadBoard,
+    onDragStopped: forcedStop.report,
+    armedStop,
+    disarmStop: () => setArmedStop(null),
     rootRef: boardRootRef,
     hierarchyModalCardId,
     openHierarchyModalAt,
     closeHierarchyModal,
   });
 
-  // The classification overlays' colors and the active-context outline reach
-  // the drag chrome (`dragChrome.tsx`, which every Card and Stub row draws) as
-  // CSS custom properties, so the dev/test panel can change them without a
-  // rebuild.
+  // The next drag, of any kind, takes the cue away.
+  function startDrag(event: DragStartEvent) {
+    forcedStop.clear();
+    handleDragStart(event);
+  }
+
+  // The tiers' opacities and the active-context outline reach the drag chrome
+  // (`dragChrome.tsx`, which every Card and Stub row draws) as CSS custom
+  // properties, so the dev/test panel can change them without a rebuild.
   const overlayVars = {
-    '--drag-overlay-free': dragTuning.overlayFreeDescendantColor,
-    '--drag-overlay-capped-opacity': dragTuning.overlayDepthCappedOpacity,
+    ...tierVars({
+      anchor: dragTuning.overlayAnchorOpacity,
+      neither: dragTuning.overlayNeitherOpacity,
+      ghost: dragTuning.overlayGhostOpacity,
+    }),
     '--active-context-outline': dragTuning.activeContextOutlineColor,
   } as CSSProperties;
 
@@ -255,83 +247,105 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
+  // The same element in every branch below, so it stays mounted across the reload.
+  const cue = <ForcedStopCue stop={forcedStop.stop} stopKey={forcedStop.stopKey} cueMs={dragTuning.forcedStopCueMs} />;
+
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <p className="text-zinc-500">Loading board…</p>
-      </div>
+      <>
+        {cue}
+        <div className="flex h-64 items-center justify-center">
+          <p className="text-zinc-500">Loading board…</p>
+        </div>
+      </>
     );
   }
 
   if (!board) {
+    // This state draws no toolbar, so a failed switch shows nothing of which board is selected: the id is
+    // here for a test to read (absent when the workflow has no board to select).
     return (
-      <div className="flex h-64 items-center justify-center">
-        <p className="text-zinc-400">No board found for this workflow</p>
-      </div>
+      <>
+        {cue}
+        <div className="flex h-64 items-center justify-center" data-selected-board-id={activeBoardId ?? undefined}>
+          <p className="text-zinc-400">No board found for this workflow</p>
+        </div>
+      </>
     );
   }
 
+  // How a list the user hasn't set starts: the setting as this board last loaded it, the Unsorted
+  // bucket's too, so changing the setting leaves every Card drawn as it is until the board next loads.
+  const attachedChildrenDefault = Boolean(board.showAttachedChildren);
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-4 shrink-0 space-y-2">
-        <BoardToolbar
-          boards={boards}
-          activeBoardId={activeBoardId}
-          setActiveBoardId={setActiveBoardId}
-          readOnly={readOnly}
-          handleCreateBoard={handleCreateBoard}
-          handleRenameBoard={handleRenameBoard}
-          handleDeleteBoard={handleDeleteBoard}
-          handleToggleShowAttachedChildren={handleToggleShowAttachedChildren}
-          onAddColumn={() => setEditingColumn('new')}
-          onToggleWorkphaseManager={() => {
-            setShowWorkphaseManager(v => !v);
-            setWorkphaseNotice('');
-          }}
-          onToggleDragTuning={() => setShowDragTuning(v => !v)}
-        />
-
-        {showDragTuning && (
-          <DragTuningPanel
-            tuning={dragTuning}
-            onChange={setDragTuning}
-            session={session}
-            inversions={inversions}
-            onClose={() => setShowDragTuning(false)}
+    <>
+      {cue}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="mb-4 shrink-0 space-y-2">
+          <BoardToolbar
+            boards={boards}
+            activeBoardId={activeBoardId}
+            setActiveBoardId={setActiveBoardId}
+            readOnly={readOnly}
+            handleCreateBoard={handleCreateBoard}
+            handleRenameBoard={handleRenameBoard}
+            handleDeleteBoard={handleDeleteBoard}
+            handleToggleShowAttachedChildren={handleToggleShowAttachedChildren}
+            onAddColumn={() => setEditingColumn('new')}
+            onToggleWorkphaseManager={() => {
+              setShowWorkphaseManager(v => !v);
+              setWorkphaseNotice('');
+            }}
+            onToggleDragTuning={() => setShowDragTuning(v => !v)}
           />
-        )}
 
-        {showWorkphaseManager && !readOnly && (
-          <WorkphaseManagerPanel
-            workphases={workphases}
-            notice={workphaseNotice}
-            addingWorkphase={addingWorkphase}
-            setAddingWorkphase={setAddingWorkphase}
-            newWorkphaseName={newWorkphaseName}
-            setNewWorkphaseName={setNewWorkphaseName}
-            onCreate={handleCreateWorkphase}
-            onRename={handleRenameWorkphase}
-            onDelete={handleDeleteWorkphase}
-          />
-        )}
-      </div>
+          {showDragTuning && (
+            <DragTuningPanel
+              tuning={dragTuning}
+              onChange={setDragTuning}
+              session={session}
+              inversions={inversions}
+              armedStop={armedStop}
+              onArmStop={setArmedStop}
+              onClose={() => setShowDragTuning(false)}
+            />
+          )}
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={collisionDetection}
-        modifiers={dragModifiers}
-        onDragStart={handleDragStart}
-        onDragMove={handleDragMove}
-        onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
-      >
-        <DragSessionContext value={session}>
-          <PlacementsContext value={placements}>
-            <DragTuningContext value={dragTuning}>
-              <HierarchyModalContext value={hierarchyModal}>
-                <SortableContext items={board.columns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                  {/* data-drag-state / data-drag-context / data-drag-band: the pop
+          {showWorkphaseManager && !readOnly && (
+            <WorkphaseManagerPanel
+              workphases={workphases}
+              notice={workphaseNotice}
+              addingWorkphase={addingWorkphase}
+              setAddingWorkphase={setAddingWorkphase}
+              newWorkphaseName={newWorkphaseName}
+              setNewWorkphaseName={setNewWorkphaseName}
+              onCreate={handleCreateWorkphase}
+              onRename={handleRenameWorkphase}
+              onDelete={handleDeleteWorkphase}
+            />
+          )}
+        </div>
+
+        <DndContext
+          sensors={sensors}
+          collisionDetection={collisionDetection}
+          modifiers={dragModifiers}
+          onDragStart={startDrag}
+          onDragMove={handleDragMove}
+          onDragOver={handleDragOver}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
+        >
+          <NamedAnchorSync onSync={syncNamedAnchor} />
+          <DragSessionContext value={session}>
+            <PlacementsContext value={placements}>
+              <DragTuningContext value={dragTuning}>
+                <ForcedStopFlashContext value={dragTuning.forcedStopFlash ? forcedStop.flashItemId : null}>
+                  <HierarchyModalContext value={hierarchyModal}>
+                    <CardExpansionContext value={cardExpansion}>
+                      <SortableContext items={board.columns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                        {/* data-drag-state / data-drag-context / data-drag-band: the pop
                     machine's state, for tests.
                     data-drag-zoom-candidate / data-drag-zoom-phase: the card
                     the blue line currently names as a zoom-in candidate,
@@ -347,118 +361,130 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                     data-drag-modal-hold: the hold that opens the hierarchy
                     modal ("<overflow row owner id>:<dwell|cue>") — a test
                     surface, undefined while none runs. */}
-                  <div
-                    ref={boardRootRef}
-                    style={overlayVars}
-                    data-drag-state={session ? popState(session.pop) : undefined}
-                    data-drag-context={session?.pop.contextKey ?? undefined}
-                    data-drag-band={session?.pop.hover?.band ?? undefined}
-                    data-drag-zoom-candidate={session?.pop.hover?.phase ? session.pop.hover.regionKey : undefined}
-                    data-drag-zoom-phase={session?.pop.hover?.phase}
-                    data-drag-projection={
-                      session?.projection
-                        ? `${session.projection.gap}:${session.projection.depth}:${session.projection.valid}`
-                        : undefined
-                    }
-                    data-drag-modal-hold={
-                      session?.pop.modalHold
-                        ? `${session.pop.modalHold.ownerId}:${session.pop.modalHold.phase}`
-                        : undefined
-                    }
-                    className="flex min-h-0 flex-1 items-stretch gap-4 overflow-x-auto pb-4"
-                  >
-                    {board.columns.map(column => (
-                      <BoardColumn
-                        key={column.id}
-                        column={column}
-                        getWorkphaseItems={getWorkphaseItems}
-                        getMergedColumnItems={getMergedColumnItems}
-                        childCounts={childCounts}
-                        getAttachedChildren={getAttachedChildren}
-                        defaultExpanded={showAttachedChildrenDefault}
-                        itemTypes={itemTypes}
-                        onCreateItem={handleCreateItem}
-                        onCardClick={setSelectedItemId}
-                        onEdit={readOnly ? undefined : setEditingColumn}
-                        onDelete={readOnly ? undefined : handleDeleteColumn}
-                      />
-                    ))}
+                        <div
+                          ref={boardRootRef}
+                          style={overlayVars}
+                          data-drag-state={session ? popState(session.pop) : undefined}
+                          data-drag-context={session?.pop.contextKey ?? undefined}
+                          data-drag-band={session?.pop.hover?.band ?? undefined}
+                          data-drag-zoom-candidate={session?.pop.hover?.phase ? session.pop.hover.regionKey : undefined}
+                          data-drag-zoom-phase={session?.pop.hover?.phase}
+                          data-drag-projection={
+                            session?.projection
+                              ? `${session.projection.gap}:${session.projection.depth}:${session.projection.valid}`
+                              : undefined
+                          }
+                          data-drag-modal-hold={
+                            session?.pop.modalHold
+                              ? `${session.pop.modalHold.ownerId}:${session.pop.modalHold.phase}`
+                              : undefined
+                          }
+                          className="flex min-h-0 flex-1 items-stretch gap-4 overflow-x-auto pb-4"
+                        >
+                          {board.columns.map(column => (
+                            <BoardColumn
+                              key={column.id}
+                              column={column}
+                              getWorkphaseItems={getWorkphaseItems}
+                              getMergedColumnItems={getMergedColumnItems}
+                              childCounts={childCounts}
+                              getAttachedChildren={getAttachedChildren}
+                              defaultExpanded={attachedChildrenDefault}
+                              itemTypes={itemTypes}
+                              onCreateItem={handleCreateItem}
+                              onCardClick={setSelectedItemId}
+                              onEdit={readOnly ? undefined : setEditingColumn}
+                              onDelete={readOnly ? undefined : handleDeleteColumn}
+                            />
+                          ))}
 
-                    <UnsortedBucket
-                      uncoveredWorkphases={board.unsorted.uncovered.map(r => r.workphase)}
-                      invalidItems={board.unsorted.invalidItems}
-                      getWorkphaseItems={getWorkphaseItems}
-                      needsAttention={board.unsorted.needsAttention}
-                      itemTypes={itemTypes}
-                      childCounts={childCounts}
-                      getAttachedChildren={getAttachedChildren}
-                      defaultExpanded={Boolean(board.showAttachedChildren)}
-                      filterProjectId={filterProjectId}
-                      onCardClick={setSelectedItemId}
-                    />
+                          <UnsortedBucket
+                            uncoveredWorkphases={board.unsorted.uncovered.map(r => r.workphase)}
+                            unknownStatusItems={getUnknownStatusItems(workphases.map(w => w.id))}
+                            getWorkphaseItems={getWorkphaseItems}
+                            needsAttention={
+                              board.unsorted.uncovered.length > 0 ||
+                              hasUnknownStatusItem(
+                                items,
+                                workphases.map(w => w.id),
+                              )
+                            }
+                            itemTypes={itemTypes}
+                            childCounts={childCounts}
+                            getAttachedChildren={getAttachedChildren}
+                            defaultExpanded={attachedChildrenDefault}
+                            onCardClick={setSelectedItemId}
+                          />
 
-                    {/* Inside the board root, so the drag's regions are read under one element and
+                          {/* Inside the board root, so the drag's regions are read under one element and
                       the overlay colors reach its rows. Its backdrop is `fixed`, so it takes no
                       part in the board's own layout. */}
-                    {hierarchyModalOpen && hierarchyModalCard && hierarchyModalHasRows && (
-                      <HierarchyModal
-                        key={hierarchyModalCard.id}
-                        card={hierarchyModalCard}
-                        itemTypes={itemTypes}
-                        getAttachedChildren={getAttachedChildren}
-                        anchor={hierarchyModalOpen.anchor}
-                        onPlaced={readModalPlacement}
-                        onClose={closeHierarchyModal}
-                      />
-                    )}
-                  </div>
-                </SortableContext>
-              </HierarchyModalContext>
-            </DragTuningContext>
-          </PlacementsContext>
-        </DragSessionContext>
+                          {hierarchyModalOpen && hierarchyModalCard && hierarchyModalHasRows && (
+                            <HierarchyModal
+                              key={hierarchyModalCard.id}
+                              card={hierarchyModalCard}
+                              itemTypes={itemTypes}
+                              getAttachedChildren={getAttachedChildren}
+                              anchor={hierarchyModalOpen.anchor}
+                              onPlaced={readModalPlacement}
+                              onCardClick={setSelectedItemId}
+                              sheetOpen={selectedItemId !== null}
+                              onClose={closeHierarchyModal}
+                            />
+                          )}
+                        </div>
+                      </SortableContext>
+                    </CardExpansionContext>
+                  </HierarchyModalContext>
+                </ForcedStopFlashContext>
+              </DragTuningContext>
+            </PlacementsContext>
+          </DragSessionContext>
 
-        <DragOverlay modifiers={dragModifiers}>
-          {session ? (
-            // `overlayForm`/`overlayWidthPx` decide the *shape this same
-            // instance* draws, not which component renders — see
-            // KanbanCard.tsx's file header for why a component-type swap
-            // here would break dnd-kit's own measurement of the overlay.
-            <KanbanCard
-              item={session.activeItem}
-              itemTypes={itemTypes}
-              isOverlay
-              overlayForm={overlayForm}
-              overlayWidthPx={overlayWidthPx}
-              overlayProjection={session.projection}
-            />
-          ) : null}
-        </DragOverlay>
-      </DndContext>
+          <DragOverlay modifiers={dragModifiers}>
+            {session ? (
+              // `overlayForm`/`overlayWidthPx` decide the *shape this same
+              // instance* draws, not which component renders — see
+              // KanbanCard.tsx's file header for why a component-type swap
+              // here would break dnd-kit's own measurement of the overlay.
+              <KanbanCard
+                item={session.activeItem}
+                itemTypes={itemTypes}
+                isOverlay
+                overlayForm={overlayForm}
+                overlayWidthPx={overlayWidthPx}
+                overlayProjection={session.projection}
+                overlayBranch={session.branch}
+              />
+            ) : null}
+          </DragOverlay>
+        </DndContext>
 
-      {editingColumn && (
-        <ColumnEditorModal
-          workphases={workphases}
-          column={editingColumn === 'new' ? undefined : editingColumn}
-          onSubmit={submitColumn}
-          onClose={() => {
-            setEditingColumn(null);
-            setColumnError('');
-          }}
-          error={columnError}
+        {editingColumn && (
+          <ColumnEditorModal
+            workphases={workphases}
+            column={editingColumn === 'new' ? undefined : editingColumn}
+            onSubmit={submitColumn}
+            onClose={() => {
+              setEditingColumn(null);
+              setColumnError('');
+            }}
+            error={columnError}
+          />
+        )}
+
+        <ItemDetailPanel
+          itemId={selectedItemId}
+          items={items}
+          itemTypes={itemTypes}
+          itemDepthCap={board.itemDepthCap}
+          onClose={() => setSelectedItemId(null)}
+          onUpdate={handleItemUpdated}
+          onDelete={handleItemDeleted}
+          onNavigate={setSelectedItemId}
+          onChildCreated={handleChildCreated}
         />
-      )}
-
-      <ItemDetailPanel
-        itemId={selectedItemId}
-        items={items}
-        itemTypes={itemTypes}
-        onClose={() => setSelectedItemId(null)}
-        onUpdate={handleItemUpdated}
-        onDelete={handleItemDeleted}
-        onNavigate={setSelectedItemId}
-        onChildCreated={handleChildCreated}
-      />
-    </div>
+      </div>
+    </>
   );
 }

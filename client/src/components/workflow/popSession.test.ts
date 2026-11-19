@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { DropSide } from '../../lib/hierarchyPlacement';
+import type { DragRegion } from './dragRegions';
 import type { DragTuning } from './dragTuning';
 import {
   advanceModalHold,
@@ -10,6 +11,7 @@ import {
   startPopSession,
   type ModalHoldTarget,
 } from './popSession';
+import { overlayFormFor, placementRegion } from './placement';
 import { descendantsRegion, rect, region } from '../../test/dragFixtures';
 import {
   POP_TEST_METRICS as metrics,
@@ -176,6 +178,30 @@ describe('locked', () => {
     expect(step(away, overBackdropCard, OUT, board).contextKey).toBe(A.key);
   });
 
+  // The modal's layer keeps the clock every layer has: a return into the dialog, its header
+  // included, restarts it, so two short excursions never add up to a pop.
+  it('DRAG-7.10: two excursions out of the hierarchy modal’s box, each shorter than popDelayMs, pop nothing: a return restarts the clock', () => {
+    const list = descendantsRegion('card-m', rect(300, 100, 200, 300), A.key, { boundsRect: rect(300, 0, 200, 400) });
+    const board = [A, list];
+    const outside = { x: 50, y: 300 }; // in A, outside the dialog
+    const inHeader = { x: 400, y: 40 };
+    const locked = startPopSession(list.key);
+
+    const away = step(locked, outside, 0, board);
+    expect(away.outsideSince).toBe(0);
+    const back = step(away, inHeader, OUT - 1, board);
+    expect(back).toEqual(locked);
+
+    // The second excursion runs its own clock: the two together outlast popDelayMs, and nothing pops
+    // until the second alone has.
+    const awayAgain = step(back, outside, OUT, board);
+    expect(awayAgain.outsideSince).toBe(OUT);
+    const late = step(awayAgain, outside, 2 * OUT - 1, board);
+    expect(late.contextKey).toBe(list.key);
+    expect(late.outsideSince).toBe(OUT);
+    expect(step(late, outside, 2 * OUT, board).contextKey).toBe(A.key);
+  });
+
   it("DRAG-3.21: at Board layer the band reads the region's live rect on every sample, not one frozen at entry", () => {
     const entered = step(startPopSession(null), { x: 170, y: 110 }, 0, regions);
     expect(entered.hover?.band).toBe('middle'); // 110 is within B's original 96..304 middle band
@@ -206,7 +232,7 @@ describe('locked column/sub-row: the named-card zoom-in candidate', () => {
   const withCards = [A, B, C, P, Q];
   const namedP = (side: DropSide = 'after') => ({ anchorId: P.cardId, side });
 
-  it('DRAG-1.4: holding the named relation past the dwell shows the cue phase, still locked in the column — nothing pops on the dwell alone', () => {
+  it('DRAG-1.4, DRAG-4.20: holding the named relation past the dwell shows the cue phase, still locked in the column — nothing pops on the dwell alone', () => {
     let s = step(startPopSession(A.key), inA, 0, withCards, namedP());
     expect(s.hover).toEqual({ regionKey: P.key, since: 0, poppable: true, side: 'after', phase: 'dwell' });
     s = step(s, inA, DWELL, withCards, namedP());
@@ -214,14 +240,14 @@ describe('locked column/sub-row: the named-card zoom-in candidate', () => {
     expect(s.contextKey).toBe(A.key);
   });
 
-  it('DRAG-4.19: holding it through the cue zooms straight into the named Card’s Descendants layer, wherever the bare cursor happens to be', () => {
+  it('DRAG-4.19, DRAG-4.20: holding it through the cue zooms straight into the named Card’s Descendants layer, wherever the bare cursor happens to be', () => {
     const s = step(startPopSession(A.key), inA, 0, withCards, namedP());
     const popped = step(s, inA, DWELL + CUE, withCards, namedP());
     expect(popped.contextKey).toBe(P.key);
     expect(popped.hover).toBeNull();
   });
 
-  it('DRAG-1.4: a different named card resets the hold from the dwell, even mid-cue', () => {
+  it('DRAG-1.4, DRAG-4.22: a different named card resets the hold from the dwell, even mid-cue', () => {
     let s = step(startPopSession(A.key), inA, 0, withCards, namedP());
     s = step(s, inA, DWELL + 10, withCards, namedP());
     expect(s.hover?.phase).toBe('cue');
@@ -229,12 +255,39 @@ describe('locked column/sub-row: the named-card zoom-in candidate', () => {
     expect(s.hover).toEqual({ regionKey: Q.key, since: DWELL + 20, poppable: true, side: 'after', phase: 'dwell' });
   });
 
-  it('DRAG-1.4: the same card on its other side resets the hold too', () => {
+  it('DRAG-1.4, DRAG-4.22: the same card on its other side resets the hold too', () => {
     let s = step(startPopSession(A.key), inA, 0, withCards, namedP('after'));
     s = step(s, inA, DWELL + 10, withCards, namedP('after'));
     expect(s.hover?.phase).toBe('cue');
     s = step(s, inA, DWELL + 20, withCards, namedP('before'));
     expect(s.hover).toEqual({ regionKey: P.key, since: DWELL + 20, poppable: true, side: 'before', phase: 'dwell' });
+  });
+
+  it('DRAG-4.22: leaving the column mid-cue clears the cue at once, and nothing counts toward a zoom in but the pop-out', () => {
+    let s = step(startPopSession(A.key), inA, 0, withCards, namedP());
+    s = step(s, inA, DWELL + 10, withCards, namedP());
+    expect(s.hover?.phase).toBe('cue');
+
+    s = step(s, gap, DWELL + 20, withCards, namedP());
+
+    expect(s.hover).toBeNull();
+    expect(s.contextKey).toBe(A.key);
+    expect(popDueAt(s, tuning)).toBe(DWELL + 20 + OUT);
+  });
+
+  it('DRAG-4.22: a pop out leaves nothing of the hold, so the column entered again starts a fresh dwell', () => {
+    let s = step(startPopSession(A.key), inA, 0, withCards, namedP());
+    s = step(s, inA, DWELL + 10, withCards, namedP());
+    s = step(s, gap, DWELL + 20, withCards, namedP());
+    s = step(s, gap, DWELL + 20 + OUT, withCards, namedP());
+    expect(s).toEqual(startPopSession(null));
+
+    const back = DWELL + 30 + OUT;
+    s = step(s, inA, back, withCards, namedP());
+    s = step(s, inA, back + IN, withCards, namedP());
+
+    expect(s.contextKey).toBe(A.key);
+    expect(s.hover).toEqual({ regionKey: P.key, since: back + IN, poppable: true, side: 'after', phase: 'dwell' });
   });
 
   it('DRAG-4.23: nothing named (alone in the list, or hovering nothing): no candidate at all', () => {
@@ -248,7 +301,7 @@ describe('locked column/sub-row: the named-card zoom-in candidate', () => {
     expect(s.contextKey).toBe(A.key);
   });
 
-  it('popDueAt schedules the dwell-end milestone first (so the cue can mount with the cursor perfectly still), then the final pop once the cue has started', () => {
+  it('DRAG-4.20: popDueAt schedules the dwell-end milestone first (so the cue can mount with the cursor perfectly still), then the final pop once the cue has started', () => {
     const dwelling = step(startPopSession(A.key), inA, 0, withCards, namedP());
     expect(popDueAt(dwelling, tuning)).toBe(DWELL);
     const cueing = step(dwelling, inA, DWELL, withCards, namedP());
@@ -323,6 +376,169 @@ describe('popping out of a context the sample has no region for', () => {
     expect(advancePopSession(s, aboveP, columnScope, zero, metrics, 1, null, parentKeyOf).contextKey).toBe(A.key);
     const farOut = { x: 300, y: 300 };
     expect(advancePopSession(s, farOut, columnScope, zero, metrics, 1, null, parentKeyOf).contextKey).toBeNull();
+  });
+});
+
+// The two shapes of a pop-out bound for Card P's column K: a merged column's outer body, which reaches past
+// the content-sized rect its Cards fill, and an expanded column's sub-row. P sits in the top of each.
+const KINDS = [
+  { name: 'a merged column', K: region('column:m', rect(0, 0, 100, 120), { boundsRect: rect(0, 0, 100, 400) }) },
+  { name: 'an expanded column’s sub-row', K: region('subrow:m:w1', rect(0, 0, 100, 400)) },
+].map(({ name, K }) => ({ name, K, PK: descendantsRegion('card-p', rect(10, 10, 80, 100), K.key) }));
+const ZERO_CLOCKS: DragTuning = {
+  ...tuning,
+  cardZoomDwellMs: 0,
+  cardPopInDelayMs: 0,
+  popInDelayMs: 0,
+  popDelayMs: 0,
+  popDistancePx: 10,
+};
+const SET_CLOCKS: DragTuning = { ...tuning, popDistancePx: 10 };
+// Inside K and well outside P's box; and inside P; and far outside both P and K's bound.
+const awayFromP = { x: 50, y: 200 };
+const insideP = { x: 50, y: 100 };
+const yanked = { x: 50, y: 500 };
+// Past K's bound by 5px, under the 10px popDistancePx the cases set, and far from P all the same.
+const nearK = { x: 50, y: 405 };
+
+// The regions with the `parentRegionKey` a pop out reads logged as `<layer left> → <layer it led to>`. A pop
+// out reads the layer it leaves for its parent there and nowhere else, so the log is the layers one sample
+// left, in order, and where each led. A layer read twice in a row is logged once: how often it is asked
+// is not what the cases are about.
+function readingParents(regions: readonly DragRegion[], log: string[]): DragRegion[] {
+  return regions.map(r =>
+    Object.defineProperty({ ...r }, 'parentRegionKey', {
+      get: () => {
+        const left = `${r.key} → ${r.parentRegionKey ?? 'Board'}`;
+        if (log[log.length - 1] !== left) log.push(left);
+        return r.parentRegionKey;
+      },
+    }),
+  );
+}
+
+describe.each(KINDS)('$name, with a positive popDistancePx', ({ K, PK }) => {
+  const regionsOf = [K, PK];
+  const namedP = { anchorId: PK.cardId, side: 'after' as const };
+  const sampleAt = (
+    session: ReturnType<typeof startPopSession>,
+    tuningUsed: DragTuning,
+    pointer: typeof yanked,
+    now = 0,
+  ) => advancePopSession(session, pointer, regionsOf, tuningUsed, metrics, now, namedP);
+
+  describe('DRAG-1.37: a zero-delay pop cycle settles in the context it returns to', () => {
+    it('DRAG-1.37: a sample inside K, far from the Card P it names, zooms into P and pops back out to settle in K', () => {
+      const settled = sampleAt(startPopSession(K.key), ZERO_CLOCKS, awayFromP);
+
+      expect(settled).toEqual(startPopSession(K.key));
+    });
+
+    it('DRAG-1.37: the same sample settles in K from any state K was in, a hold or an exit clock running', () => {
+      const holding = {
+        ...startPopSession(K.key),
+        hover: { regionKey: PK.key, since: 0, poppable: true, phase: 'cue' as const },
+      };
+      const leaving = { ...startPopSession(K.key), outsideSince: 0 };
+
+      expect(sampleAt(holding, ZERO_CLOCKS, awayFromP, 1)).toEqual(startPopSession(K.key));
+      expect(sampleAt(leaving, ZERO_CLOCKS, awayFromP, 1)).toEqual(startPopSession(K.key));
+    });
+
+    it('DRAG-1.37: a later sample inside P, with P still named, zooms into its Descendants layer: settling the earlier one bars nothing', () => {
+      const settled = sampleAt(startPopSession(K.key), ZERO_CLOCKS, awayFromP);
+
+      expect(sampleAt(settled, ZERO_CLOCKS, insideP, 1).contextKey).toBe(PK.key);
+    });
+
+    it('DRAG-1.37: each sample far from P settles in K again, never in P', () => {
+      let session = startPopSession(K.key);
+      for (let now = 0; now < 5; now++) {
+        session = sampleAt(session, ZERO_CLOCKS, awayFromP, now);
+        expect(session.contextKey).toBe(K.key);
+      }
+    });
+  });
+
+  describe('DRAG-1.19: a distant yank out of a Card cascades through two pops, one layer at a time', () => {
+    // Locked in P as a drag that zoomed in from outside leaves it, and as a Stub's pickup starts it.
+    const zoomedIn = (tuningUsed: DragTuning) => {
+      const holding = advancePopSession(startPopSession(K.key), insideP, regionsOf, tuningUsed, metrics, 0, namedP);
+      return advancePopSession(holding, insideP, regionsOf, tuningUsed, metrics, DWELL + CUE, namedP);
+    };
+    const origins = [
+      { origin: 'zoomed in from outside', from: (tuningUsed: DragTuning) => zoomedIn(tuningUsed) },
+      { origin: 'picked up as P’s Stub', from: () => startPopSession(PK.key) },
+    ];
+
+    describe.each([
+      { clocks: 'set clocks', tuningUsed: SET_CLOCKS },
+      { clocks: 'zero clocks', tuningUsed: ZERO_CLOCKS },
+    ])('at $clocks', ({ tuningUsed }) => {
+      it.each(origins)('DRAG-1.19: $origin, one sample past both bounds pops to K and on to Board', ({ from }) => {
+        const inP = from(tuningUsed);
+        expect(inP.contextKey).toBe(PK.key);
+        expect(overlayFormFor(placementRegion(inP, regionsOf))).toBe('stub');
+        const layersLeft: string[] = [];
+
+        const out = advancePopSession(
+          inP,
+          yanked,
+          readingParents(regionsOf, layersLeft),
+          tuningUsed,
+          metrics,
+          DWELL + CUE + 1,
+        );
+
+        // Descendants → K → Board, in that order: P's pop led to K, then K's own pop, judged on this same
+        // sample, led to Board.
+        expect(layersLeft).toEqual([`${PK.key} → ${K.key}`, `${K.key} → Board`]);
+        expect(out).toEqual(startPopSession(null));
+        expect(overlayFormFor(placementRegion(out, regionsOf))).toBe('short-card');
+      });
+
+      it.each(origins)(
+        'DRAG-1.19: $origin, a sample that rests inside K, far from P, pops once and stays in K as a shortCard',
+        ({ from }) => {
+          const inP = from(tuningUsed);
+          const layersLeft: string[] = [];
+
+          const out = advancePopSession(
+            inP,
+            awayFromP,
+            readingParents(regionsOf, layersLeft),
+            tuningUsed,
+            metrics,
+            DWELL + CUE + 1,
+          );
+
+          expect(layersLeft).toEqual([`${PK.key} → ${K.key}`]);
+          expect(out.contextKey).toBe(K.key);
+          expect(overlayFormFor(placementRegion(out, regionsOf))).toBe('short-card');
+        },
+      );
+
+      // The second pop is judged against K's own bound: a cursor far from P that is past K's bound by less
+      // than popDistancePx pops P, and not K.
+      it.each(origins)(
+        'DRAG-1.19: $origin, a sample far from P but short of popDistancePx outside K pops once and stays in K',
+        ({ from }) => {
+          const layersLeft: string[] = [];
+
+          const out = advancePopSession(
+            from(tuningUsed),
+            nearK,
+            readingParents(regionsOf, layersLeft),
+            tuningUsed,
+            metrics,
+            DWELL + CUE + 1,
+          );
+
+          expect(layersLeft).toEqual([`${PK.key} → ${K.key}`]);
+          expect(out.contextKey).toBe(K.key);
+        },
+      );
+    });
   });
 });
 
@@ -466,6 +682,29 @@ describe('the hierarchy modal hold', () => {
     }
     // Anywhere else ends it.
     expect(hold(cue, null, DWELL_M + 20).modalHold).toBeNull();
+  });
+
+  // The layer is the Card's whole box, so its title and padding are inside it. Each sample is the
+  // machine's and then the hold's, on the ghost's spot while the cursor is inside, as the board runs them.
+  it('DRAG-7.14: runs on from the same start while the cursor moves into the Card’s title or padding, through the dwell and the cue, and completes there', () => {
+    const inPadding = { x: 12, y: 12 }; // just inside P's box, at its corner
+    const sample = (session: typeof locked, pointer: typeof inP, now: number) => {
+      const moved = step(session, pointer, now, [A, P]);
+      return hold(moved, moved.outsideSince === null ? above : null, now);
+    };
+    const started = sample(locked, inP, 0);
+    expect(started.modalHold).toMatchObject({ since: 0, phase: 'dwell' });
+
+    // Into the padding during the dwell: the same hold, and the dwell ends when it would have.
+    expect(sample(started, inPadding, DWELL_M - 1)).toBe(started);
+    const cue = sample(started, inPadding, DWELL_M);
+    expect(cue.modalHold).toEqual({ ...started.modalHold, phase: 'cue' });
+
+    // Back over the rows and into the padding again during the cue: still the same hold.
+    const inCue = sample(sample(cue, inP, DWELL_M + 1), inPadding, DWELL_M + 2);
+    expect(inCue).toBe(cue);
+    expect(modalHoldElapsed(inCue.modalHold!, tuning, DWELL_M + CUE_M - 1)).toBe(false);
+    expect(modalHoldElapsed(inCue.modalHold!, tuning, DWELL_M + CUE_M)).toBe(true);
   });
 
   it('DRAG-7.14: the hold starts over after it ended, with a fresh dwell', () => {

@@ -29,6 +29,7 @@ describe('isIdentity', () => {
   it('DRAG-1.24: same workphase, empty others: any slot is identity — nothing to order against', () => {
     expect(isIdentity(origin, { workphaseId: 'w2', slot: 'first' }, [])).toBe(true);
     expect(isIdentity(origin, { workphaseId: 'w2', slot: 'last' }, [])).toBe(true);
+    expect(isIdentity(origin, { workphaseId: 'w2', slot: 'append' }, [])).toBe(true);
     expect(isIdentity(origin, { workphaseId: 'w2', slot: { anchorId: 'ghost', side: 'before' } }, [])).toBe(true);
   });
 
@@ -129,7 +130,15 @@ describe('TC-2.11: toRequest', () => {
     });
   });
 
-  it('TC-7.3: first and last anchor on the rendered order, which breaks a position tie by creation time', () => {
+  it("DRAG-5.3: append names no place among others, so a detach into a populated list sends no anchor, where 'last' sends one", () => {
+    const stubOriginOfP = stubOrigin('P');
+    const detach = (slot: Placement['slot']) =>
+      toRequest({ workphaseId: null }, stubOriginOfP, { parentId: null, workphaseId: 'w2', slot }, others);
+    expect(detach('append')).toEqual({ workphaseId: 'w2', isAttached: false });
+    expect(detach('last')).toEqual({ workphaseId: 'w2', isAttached: false, anchorId: 'C', side: 'after' });
+  });
+
+  it('TC-7.3, DRAG-3.1, DRAG-3.2: first and last anchor on the rendered order, which breaks a position tie by creation time', () => {
     // Each tied pair arrives newest first, so only the tie-break puts the older one ahead.
     const rendered = getWorkphaseItemsFrom(
       [
@@ -148,7 +157,7 @@ describe('TC-2.11: toRequest', () => {
     expect(place('last')).toEqual({ workphaseId: 'todo', anchorId: 'E', side: 'after' });
   });
 
-  it('DRAG-3.10: empty others: first/last send a bare workphase move, no anchor to resolve', () => {
+  it('DRAG-1.23, DRAG-3.10: empty others: first/last send a bare workphase move, no anchor to resolve', () => {
     expect(toRequest({ workphaseId: 'w1' }, freeOrigin('w1'), { workphaseId: 'w2', slot: 'first' }, [])).toEqual({
       workphaseId: 'w2',
     });
@@ -255,7 +264,7 @@ describe('TC-2.11: toRequest', () => {
 });
 
 // The "server resolution is authoritative over a stale client guess, resync
-// via loadBoard() on failure" contract, tested directly — no dnd-kit
+// on failure" contract, tested directly — no dnd-kit
 // runtime or rendered component needed.
 describe('sendItemMove', () => {
   const input = { workphaseId: 'wp-2', anchorId: 'anchor-1', side: 'after' as const };
@@ -272,34 +281,34 @@ describe('sendItemMove', () => {
     isPending: vi.fn<ItemWriteTracker['isPending']>(() => false),
   });
 
-  it('TC-5a.1: begins the write with its pending placement, completes it with the response, and never calls loadBoard', async () => {
+  it('TC-5a.1: begins the write with its pending placement, completes it with the response, and never resyncs', async () => {
     const updated = fakeItem('active-1');
     const moveItem = vi.fn(async () => updated);
     const writes = tracker();
-    const loadBoard = vi.fn();
+    const resync = vi.fn();
 
-    await sendItemMove(moveItem, 'active-1', input, pending, writes, loadBoard);
+    await sendItemMove(moveItem, 'active-1', input, pending, writes, resync);
 
     expect(writes.begin).toHaveBeenCalledWith('active-1', pending);
     expect(moveItem).toHaveBeenCalledWith('active-1', input);
     expect(writes.complete).toHaveBeenCalledWith('active-1', 7, updated);
     expect(writes.fail).not.toHaveBeenCalled();
-    expect(loadBoard).not.toHaveBeenCalled();
+    expect(resync).not.toHaveBeenCalled();
   });
 
-  it('DRAG-6.6: a rejected move fails the write (the guess is dropped) and resyncs via loadBoard', async () => {
+  it('DRAG-6.6: a rejected move fails the write (the guess is dropped) and resyncs, as a failed write', async () => {
     const moveItem = vi.fn(async () => {
       throw new Error('anchorId does not reference an existing item');
     });
     const writes = tracker();
-    const loadBoard = vi.fn();
+    const resync = vi.fn();
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await sendItemMove(moveItem, 'active-1', input, pending, writes, loadBoard);
+    await sendItemMove(moveItem, 'active-1', input, pending, writes, resync);
 
     expect(writes.complete).not.toHaveBeenCalled();
     expect(writes.fail).toHaveBeenCalledWith('active-1', 7);
-    expect(loadBoard).toHaveBeenCalledTimes(1);
+    expect(resync).toHaveBeenCalledExactlyOnceWith('write-failed');
     consoleError.mockRestore();
   });
 
@@ -314,13 +323,13 @@ describe('sendItemMove', () => {
     const moveItem = vi.fn(async () => updated);
     const writes = tracker();
     writes.complete.mockReturnValue({ applied: false, needsResync: true });
-    const loadBoard = vi.fn();
+    const resync = vi.fn();
 
-    await sendItemMove(moveItem, 'active-1', input, pending, writes, loadBoard);
+    await sendItemMove(moveItem, 'active-1', input, pending, writes, resync);
 
     expect(writes.complete).toHaveBeenCalledWith('active-1', 7, updated);
     expect(writes.fail).not.toHaveBeenCalled();
-    expect(loadBoard).toHaveBeenCalledTimes(1);
+    expect(resync).toHaveBeenCalledExactlyOnceWith('refresh');
   });
 
   it('DRAG-6.7: a stale response with no reindex disclosed needs no resync', async () => {
@@ -328,10 +337,10 @@ describe('sendItemMove', () => {
     const moveItem = vi.fn(async () => updated);
     const writes = tracker();
     writes.complete.mockReturnValue({ applied: false, needsResync: false });
-    const loadBoard = vi.fn();
+    const resync = vi.fn();
 
-    await sendItemMove(moveItem, 'active-1', input, pending, writes, loadBoard);
+    await sendItemMove(moveItem, 'active-1', input, pending, writes, resync);
 
-    expect(loadBoard).not.toHaveBeenCalled();
+    expect(resync).not.toHaveBeenCalled();
   });
 });

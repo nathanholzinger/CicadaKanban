@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  carriedBranchOf,
   flattenHierarchy,
   flattenHierarchyOf,
   toRows,
@@ -50,7 +51,7 @@ describe('flattenHierarchy', () => {
 
   // The dragged item's whole subtree is removed from the Top/Bottom
   // candidates before any gap is computed.
-  it('DRAG-4.8: excludes the given ids, and never walks into their children', () => {
+  it('DRAG-4.8: leaves the excluded entries, and their descendants, out of the rows', () => {
     const rows = flattenHierarchy('P', childrenOf, new Set(['S1']));
     expect(rows.map(r => r.id)).toEqual(['S2']);
   });
@@ -71,6 +72,41 @@ describe('flattenHierarchyOf', () => {
     const cycle: Record<string, string[]> = { P: ['A'], A: ['B'], B: ['A', 'P'] };
     const nodes = flattenHierarchyOf('P', id => (cycle[id ?? ''] ?? []).map(record));
     expect(nodes.map(n => n.id)).toEqual(['A', 'B']);
+  });
+});
+
+// What a carried item takes with it, on the tree above: both counts are read off the one walk.
+describe('carriedBranchOf', () => {
+  it('DRAG-8.8, TREE-2.9: holds every row under the item at any depth, with its children and the whole branch counted', () => {
+    const branch = carriedBranchOf('P', childrenOf);
+
+    expect([...branch!.ids].sort()).toEqual(['S1', 'S1a', 'S1a1', 'S2']);
+    expect(branch?.children).toBe(2);
+    expect(branch?.descendants).toBe(4);
+  });
+
+  it('DRAG-8.8, TREE-2.9: counts a branch deeper than its children apart from them', () => {
+    const branch = carriedBranchOf('S1', childrenOf);
+
+    expect([...branch!.ids].sort()).toEqual(['S1a', 'S1a1']);
+    expect([branch?.children, branch?.descendants]).toEqual([1, 2]);
+  });
+
+  it('DRAG-8.8, TREE-2.9: is null for an item with nothing under it, since nothing is carried', () => {
+    expect(carriedBranchOf('S2', childrenOf)).toBeNull();
+    expect(carriedBranchOf('S1a1', childrenOf)).toBeNull();
+  });
+
+  it('DRAG-8.8, TREE-2.9: never holds the item itself', () => {
+    expect(carriedBranchOf('S1', childrenOf)?.ids.has('S1')).toBe(false);
+  });
+
+  it('a corrupted parentId cycle ends the walk instead of recursing forever', () => {
+    const cycle: Record<string, string[]> = { P: ['A'], A: ['B'], B: ['A', 'P'] };
+    const branch = carriedBranchOf('P', id => cycle[id ?? ''] ?? []);
+
+    expect([...branch!.ids].sort()).toEqual(['A', 'B']);
+    expect(branch?.descendants).toBe(2);
   });
 });
 
@@ -150,7 +186,7 @@ describe('ownSlotOf', () => {
 describe('DRAG-4.8: depthRangeFor', () => {
   const rows = flattenHierarchy('P', childrenOf);
 
-  it('the gap between S1a1 (Top, depth 2) and S2 (Bottom, depth 0) offers depths 0–3', () => {
+  it('DRAG-7.5: the gap between S1a1 (Top, depth 2) and S2 (Bottom, depth 0) offers depths 0–3', () => {
     const gap = gapIndexFor(rows, 'S2', 'before');
     expect(depthRangeFor(rows, gap)).toEqual({ lo: 0, hi: 3 });
   });
@@ -174,7 +210,7 @@ describe('DRAG-4.8: depthRangeFor', () => {
 });
 
 // DRAG-4.9 / DRAG-4.10 — the relation each depth in the S1a1/S2 gap resolves to.
-describe('DRAG-4.9, DRAG-4.10: resolvePlacement — the worked gap', () => {
+describe('DRAG-4.8, DRAG-4.9, DRAG-4.10: resolvePlacement — the worked gap', () => {
   const rows = flattenHierarchy('P', childrenOf);
   const gap = gapIndexFor(rows, 'S2', 'before'); // between S1a1 (Top) and S2 (Bottom)
 

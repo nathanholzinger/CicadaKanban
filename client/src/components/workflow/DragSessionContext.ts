@@ -1,14 +1,15 @@
 // The whole drag's context: activeItem, classification, pop, priorPlacement, origin,
-// containingCardId, projection, plus PlacementsContext. useDropTargetState/
+// containingCardId, projection, entryPlacementHeld, branch, plus PlacementsContext. useDropTargetState/
 // useIsPending read it without prop drilling.
 
 import { createContext, useContext } from 'react';
 import type { Item } from '../../types';
-import type { DragClassification, DropTargetState } from './dragClassification';
+import { isValidParent } from './dragClassification';
+import type { DragClassification, DropTargetState, DropTier } from '../../lib/dragTargets';
 import { descendantsRegionKey } from './dragRegions';
 import type { PopSession } from './popSession';
 import type { Placement, Placements } from './itemListOps';
-import type { DropSide, ResolvedPlacement } from '../../lib/hierarchyPlacement';
+import type { CarriedBranch, DropSide, ResolvedPlacement } from '../../lib/hierarchyPlacement';
 
 // The Descendants layer's own tab state: which gap the ghost sits in, which
 // depth is currently chosen within that gap's range, and whether the
@@ -101,6 +102,14 @@ export interface DragSession {
    * (`useBoardDnd.ts`).
    */
   projection: DescendantsProjection | null;
+  /** The foreign entry's seeded slot is held until pointer movement; its section rows must not shuffle toward a stale neighbor. */
+  entryPlacementHeld: boolean;
+  /**
+   * What the pickup takes with it, read once at pickup and held for the whole drag: the carried
+   * item's attached descendants, a Card's children or a Stub's branch, which no list draws while it
+   * is carried, and the counts its copy says. Null for an item with no attached descendants.
+   */
+  branch: CarriedBranch | null;
 }
 
 export const DragSessionContext = createContext<DragSession | null>(null);
@@ -117,8 +126,8 @@ export function useIsCardBeingDragged(): boolean {
 
 export interface DropTargetView {
   state: DropTargetState;
-  /** A Free descendant of the carried item — the green relationship overlay. */
-  isFreeDescendant: boolean;
+  /** What the target can be to the carried item, which sets how strongly its row is drawn. Null for the carried item itself. */
+  tier: DropTier | null;
 }
 
 // What this item is to the item currently being dragged, or null when no
@@ -127,15 +136,30 @@ export function useDropTargetState(itemId: string): DropTargetView | null {
   const session = useContext(DragSessionContext);
   const state = session?.classification.states.get(itemId);
   if (!session || !state) return null;
-  return { state, isFreeDescendant: session.classification.freeDescendantIds.has(itemId) };
+  return { state, tier: session.classification.tiers.get(itemId) ?? null };
+}
+
+// The tier of an overflow row. It is no item, so it has no state of its own: it stands for its
+// owner's hidden children, and takes the tier of the place they would go. With an owner that is
+// a legal parent the hierarchy modal has places to offer, so the row is 'parent'. With one that
+// isn't, none of the children can be named, so it is 'neither'. A hold starts in no state over the
+// cap (`descendantsProjection.ts::modalHoldTarget`), so a 'neither' row has no hold cue to dim.
+export function useOverflowTier(ownerId: string | null | undefined): DropTier | null {
+  const session = useContext(DragSessionContext);
+  if (!session || !ownerId) return null;
+  return isValidParent(session.classification, ownerId) ? 'parent' : 'neither';
 }
 
 // Whether the drag is locked at this Card's Descendants layer. Merely being
 // hovered toward a zoom-in (before the threshold fires) doesn't count: a
 // release right now would still commit the column's within-action. KanbanCard
-// reads it two ways — forced open while the layer is locked (a collapsed Card
-// can't show the ghost landing inside it, nor keep a Stub's own section
-// drawn), and the projected depth in the section.
+// reads it four ways:
+//   - forced open while the layer is locked (a collapsed Card can't show the
+//     ghost landing inside it, nor keep a Stub's own section drawn);
+//   - the projected depth in the section;
+//   - no transition on the Card's root, so it doesn't slide while the drag
+//     measures the rows it mounts;
+//   - the active-context outline and `data-active-context`.
 export function useIsLockedAtCard(itemId: string): boolean {
   return useContext(DragSessionContext)?.pop.contextKey === descendantsRegionKey(itemId);
 }

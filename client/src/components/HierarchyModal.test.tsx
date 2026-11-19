@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import HierarchyModal from './HierarchyModal';
 import { DragSessionContext, type DescendantsProjection, type DragSession } from './workflow/DragSessionContext';
@@ -7,10 +7,11 @@ import { classifyDragTargets } from './workflow/dragClassification';
 import { DRAG_REGION_ATTR, descendantsRegionKey, type Point } from './workflow/dragRegions';
 import { cursorXInList } from './workflow/modalPlacement';
 import { startPopSession } from './workflow/popSession';
-import { rect, stubOrigin } from '../test/dragFixtures';
+import { makeDragSession, rect, stubOrigin } from '../test/dragFixtures';
 import { makeItem } from '../test/itemFixture';
 
-// P's rows in the modal: B, D (the one carried), D1 (D's child, which travels with it), C.
+// P's rows in the modal: B, D (the one carried) and C. D1, D's child, travels with it: the pickup
+// took it out of the rows.
 const CARD = makeItem('p');
 const B = makeItem('b', { parentId: 'p' });
 const D = makeItem('d', { parentId: 'p' });
@@ -19,7 +20,7 @@ const C = makeItem('c', { parentId: 'p' });
 const ALL = [CARD, B, D, D1, C];
 const attachedChildren = (parentId: string) => ALL.filter(i => i.parentId === parentId);
 
-// The ghost sits in the last gap, after C: two rows of P's that don't travel are before it.
+// The ghost sits in the last gap, after C: two rows of P's are before it.
 const PROJECTION: DescendantsProjection = {
   gap: 2,
   depth: 0,
@@ -30,21 +31,29 @@ const PROJECTION: DescendantsProjection = {
   overflowBeside: null,
 };
 
+// D is carried in P's modal, and its pickup took D1 with it.
+const BRANCH = { ids: new Set([D1.id]), children: 1, descendants: 1 };
+
 function sessionOf(activeItem = D, projection: DescendantsProjection | null = PROJECTION): DragSession {
-  return {
+  return makeDragSession({
     activeItem,
     classification: classifyDragTargets(activeItem.id, ALL, 12),
     pop: startPopSession(descendantsRegionKey('p')),
-    priorPlacement: null,
     origin: stubOrigin('p'),
     containingCardId: 'p',
     projection,
-  };
+    branch: BRANCH,
+  });
 }
 
 const CURSOR: Point = { x: 400, y: 300 };
 
-function modal(session: DragSession | null, anchor: Point | null, onPlaced = vi.fn()) {
+function modal(
+  session: DragSession | null,
+  anchor: Point | null,
+  onPlaced = vi.fn(),
+  { onCardClick = vi.fn(), sheetOpen = false, onClose = vi.fn() } = {},
+) {
   return (
     <DndContext>
       <DragSessionContext.Provider value={session}>
@@ -54,7 +63,9 @@ function modal(session: DragSession | null, anchor: Point | null, onPlaced = vi.
           getAttachedChildren={attachedChildren}
           anchor={anchor}
           onPlaced={onPlaced}
-          onClose={() => {}}
+          onCardClick={onCardClick}
+          sheetOpen={sheetOpen}
+          onClose={onClose}
         />
       </DragSessionContext.Provider>
     </DndContext>
@@ -130,16 +141,51 @@ describe('the hierarchy modal opened without a drag to place it', () => {
   });
 });
 
+describe('the hierarchy modal’s rows and its Sheet', () => {
+  it('DRAG-7.28: a click on a row opens that row’s Sheet', () => {
+    const onCardClick = vi.fn();
+    render(modal(null, null, vi.fn(), { onCardClick }));
+
+    const row = screen.getByRole('dialog').querySelector(`[data-item-id="${D.id}"]`)!;
+    fireEvent.click(within(row as HTMLElement).getByRole('button'));
+
+    expect(onCardClick).toHaveBeenCalledTimes(1);
+    expect(onCardClick).toHaveBeenCalledWith(D.id);
+  });
+
+  it('DRAG-7.32: Escape closes the modal with no Sheet open, and leaves it for the Sheet with one open', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(modal(null, null, vi.fn(), { onClose }));
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    rerender(modal(null, null, vi.fn(), { onClose, sheetOpen: true }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // The X is held off the same way.
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('the hierarchy modal opened by a hold during a drag', () => {
-  it('DRAG-7.15: rests the cursor on the row of the ghost’s gap, past the rows that travel with it, and reports the gap and depth there', () => {
+  it('DRAG-7.15, DRAG-8.1: rests the cursor on the row of the ghost’s gap, with the carried item’s branch out of the rows, and reports the gap and depth there', () => {
     stubLayout();
     const onPlaced = vi.fn();
     render(modal(sessionOf(), CURSOR, onPlaced));
 
-    // Gap 2 is after C. D1 travels with D, so it doesn't count toward the gap: C's row, the fourth
-    // (offset 80 + 3 × 32, its middle 14 below), is the one the cursor rests on.
+    // D1 is not a row, so the rows are B, D and C.
     const dialog = screen.getByRole('dialog');
-    expect(dialog.style.top).toBe(`${CURSOR.y - (LIST.y + 3 * ROW.step + ROW.height / 2)}px`);
+    expect([...dialog.querySelectorAll('[data-item-id]')].map(el => el.getAttribute('data-item-id'))).toEqual([
+      'b',
+      'd',
+      'c',
+    ]);
+    // Gap 2 is after C: C's row, the third (offset 80 + 2 × 32, its middle 14 below), is the one the
+    // cursor rests on.
+    expect(dialog.style.top).toBe(`${CURSOR.y - (LIST.y + 2 * ROW.step + ROW.height / 2)}px`);
     expect(dialog.style.left).toBe(`${CURSOR.x - (LIST.x + cursorXInList(0))}px`);
     expect(onPlaced).toHaveBeenCalledTimes(1);
     // With the Card it is for, and the point it was read at, which is where the hold opened it.

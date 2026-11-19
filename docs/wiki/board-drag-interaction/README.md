@@ -8,7 +8,7 @@ is allowed to produce) · [`../item-positioning/`](../item-positioning/)
 [`../positioning/`](../positioning/) (how the resulting position
 resolves) ·
 [`../hierarchy-placement/`](../hierarchy-placement/) (the gap-and-depth
-rule the Descendants layer places by)
+rule the Descendants layer places by, the tiers, and the carried branch)
 
 This page answers "what happens as the user drags, and what does a release
 at a given place mean." The *consequences* of any resolved drop —
@@ -142,11 +142,16 @@ is legible on the board itself. Its color is tunable,
 collapsed or expanded, through every layer change and after the release.
 The exceptions:
 
-- **The carried Card's own Stubs aren't shown while it's dragged** (§5a).
-  After the release, its list is back as the user set it.
+- **The carried item's attached descendants aren't drawn while it's
+  dragged** (§7.2), a Card's Stubs or a Stub's branch. After the drag,
+  they're drawn again, and a Card's list is back as the user set it.
 - **A Card the drag zooms into opens** (§6.1). If the drag leaves it
   again, it goes back to how the user set it. If the item is attached into
   it, it stays open, so the item's new place is in view.
+
+After a move and through a reload, a list stays as the user set it by
+[`../item-attachment/`](../item-attachment/) §12's rule, the same as
+through a drag.
 
 ## 2. Default assumption: reposition in place
 
@@ -226,9 +231,9 @@ While the item is in-context:
   **Why not the half of the hovered card:** the gap is drawn from list
   order, so choosing the side by which half of a card the carried card's
   center is in can land a drop one slot away from the ghost. **The same
-  rule holds in a Card's descendants section (§7.1)**, where the rows of
-  a dragged Stub's own subtree travel with it and are passed over, never
-  named.
+  rule holds in a Card's descendants section (§7.1).** The carried
+  item's attached descendants aren't drawn there (§7.2), so a neighbor
+  is always the row beside the ghost.
 
 **A release always commits the in-context meaning above, no matter where
 the bare cursor is resting** (§1.1 rule 1). The card never visually leaves
@@ -323,6 +328,17 @@ committed. Each edge of §1.1's stack has its own clock:
   can mean a reparent, so it can be tuned to a more deliberate hold than
   an ordinary column pop-in.
 
+**Whatever the values, zero included, a pointer sample settles.** With
+the clocks at 0 and `popDistancePx` small, a transition fires the
+moment its condition holds, and one sample can satisfy a zoom-in and a
+pop-out in turn: the cursor in the column, but more than `popDistancePx`
+outside the Card the side highlight names. A sample that would carry
+the drag back to a context it has already been in during that sample
+leaves it there, so that example ends in the context the sample started
+in. Outward cascades, one layer after another, are unchanged.
+**Why:** without the rule, the two transitions would answer each other
+forever.
+
 The cursor's region is the bounded box of §1 — outside every box, over
 Unsorted or a broken column, the cursor is nowhere and a release there
 writes nothing (subject to §2's "always the locked context's own
@@ -370,8 +386,8 @@ This is a per-drag property, not a per-hover one.
 the write puts it, and its subtree moves with it. An item whose detach
 is in flight counts as Free and keeps its parent, as a detach does
 ([`../item-attachment/`](../item-attachment/) §11). So it's still a
-descendant of the Card it's leaving, for depth, for cycles and for the
-green overlay below. Why not the stored tree: the board draws a pending
+descendant of the Card it's leaving, for depth, for cycles and for
+its tier (§4.1). Why not the stored tree: the board draws a pending
 write as landed (§10), so a target at the cap's edge could read Valid
 where the board draws it a level too deep, and the server would refuse
 the drop.
@@ -392,18 +408,66 @@ carries `itemDepthCap`, the cap the API itself enforces, so the board and
 the API always judge depth against the same value
 ([`../item-attachment/`](../item-attachment/) §8).
 
-Settled overlay assignments:
-
-- **Free descendants of the carried item** get the **green** relationship
-  overlay — "these are yours," visible on the board while you hold their
-  ancestor. Its shade is tunable, `overlayFreeDescendantColor`.
-- **Depth-capped targets** are **de-emphasized**, not hidden — "real
-  target, not for this item." They're dimmed by a tunable opacity,
-  `overlayDepthCappedOpacity`.
-
 **Every Stub is classified individually**, like any other target.
 
-The *classification* is settled. The overlays' final **look** isn't a
+### 4.1 Each target is drawn by what it can be
+
+**While an item is dragged, every target is drawn at one of three
+strengths, by what it can be to the carried item,** by
+[`../hierarchy-placement/`](../hierarchy-placement/) §7's tiers. A
+Valid target is what that page calls a legal parent. An *anchor* is a
+target a release can place the item beside, as the ghost's named
+neighbor (§2).
+
+| Tier | What the target can be | Which targets |
+|---|---|---|
+| **Full** | A parent, so an anchor too | A Valid Card or Stub; an overflow row whose owner is Valid |
+| **Mid** | An anchor, but not a parent | A Free Card that isn't Valid; a Stub that isn't Valid, whose parent is |
+| **Low** | Not even an anchor | A Stub whose parent isn't Valid; an overflow row whose owner isn't Valid |
+
+- **A Free Card is never Low.** A Card in a column can be named for a
+  reposition whatever its state (§6.1), and a reposition sets no parent.
+  So a Card that isn't Valid is Mid, whether it's a Free descendant of
+  the carried item or too deep to take it.
+- **A Stub is an entry,** so it takes its tier from its own state and
+  its parent's, a Card's or another Stub's. Named as the ghost's
+  neighbor, a Stub gives the carried item its own parent. That makes Low
+  every Stub inside a Mid Card, a Free descendant of the carried item
+  included, and a Stub too deep to sit beside. The carried item's
+  attached descendants would be Low too, but they aren't drawn while
+  it's dragged (§7.2).
+- **An overflow row takes its owner's tier,** Full or Low. It stands for
+  the owner's hidden children (§9), which are all Low when the owner
+  isn't Valid. It's never Mid: it isn't an item, so it's never a parent.
+- **No tier** for the ghost, which is drawn at its own strength (below),
+  for the carried copy, for the rows a section draws under the hierarchy
+  modal's backdrop (§7.3), or for a place that's no target (§4).
+- **One tier for the whole drag, at every layer,** from pickup to the
+  drag's end, by a drop, a cancel or a stop (§10). At the column layer no
+  Stub is an anchor, and inside a Card no column Card is, but neither is
+  dimmed for it. Why not a tier per layer: most of the board would dim
+  and brighten again at every zoom in or out. After a drop the rows are
+  drawn where the preview puts them (§10), at full strength.
+
+**The board's values:** Mid is drawn at `overlayAnchorOpacity`, about
+0.6, and Low at `overlayNeitherOpacity`, about 0.3. The ghost is drawn
+at `overlayGhostOpacity`, about 0.3, a value of its own so that it can
+part from Low's. All three are tunable.
+
+**A row's tier dims its own content, and nothing it holds.** The drop
+line keeps full strength on a Mid row
+([`../hierarchy-placement/`](../hierarchy-placement/) §7). A Card's
+Stubs are drawn at their own tier, not the Card's on top of theirs, so
+a Stub in a Mid Card is drawn at Low, no darker.
+
+**A dimmed target never shows a cue that starts a pop or a hold.** A
+Card that isn't Valid never starts the zoom-in's dwell (§6.1). A Low
+overflow row's hold never runs. A Cycle-forming owner's row is drawn
+only in the section of a Card the drag can't zoom into, a Free
+descendant of the carried item (§6.1, §7.2). Every placement beside a
+Depth-capped owner's overflow row is over the cap (§7.3).
+
+The classification and the tiers are settled. Their final look isn't a
 rule yet (Open questions).
 
 ## 5. Card → column region: drop bands
@@ -558,6 +622,20 @@ Card's box covers most of the descendants section, hiding exactly the rows
 the user is placing among — and at Descendants layer (§7) the rows are
 where a depth is chosen.
 
+**Every Stub-sized row is one fixed height, with a type pill or
+without.** That's a section's rows, the ghost among them, an overflow
+row (§9), the hierarchy modal's rows and the rows a section draws under
+its backdrop (§7.3), and the carried copy, its border drawn inside that
+height and its branch's line (below) outside it. A row's type pill fits
+the title's line, so a typed row is no taller than an untyped one, and
+nothing a row holds changes its height.
+**Why:** the side highlight is chosen by where the carried copy sits
+against the ghost's middle (§2, rule 3), and the copy stays under the
+pointer through the switch (above). Both are exact only when a row's
+height is one known fact, as shortCard's is at the column layers. Why
+not let a pill grow its row: both would be off for every typed item,
+and most are, since the board's add form always sets a type.
+
 shortCard is a Card *mode*, not a fifth representation tier alongside
 Stub/Card/Sheet/Headline — a compact Card on the board is still the
 board's draggable unit:
@@ -569,16 +647,39 @@ board's draggable unit:
   doesn't vary on whether a description happens to be set.
 - **No assignee footer** — never rendered while dragging, not even
   collapsed.
-- **The attached-children indicator and count are fully suppressed** — not
-  shown collapsed, not shown dimmed, simply gone from both copies. This
-  means **an item's own attached children go completely unrendered, not
-  merely visually hidden, for as long as that item is being dragged** — a
-  deliberate side effect, not an oversight.
+- **The attached-children indicator and count are fully suppressed** —
+  not shown collapsed, not shown dimmed, simply gone from both copies.
+  The item's attached descendants go unrendered for as long as it's
+  dragged (§7.2), and the carried copy says how many there are on a line
+  of its own (below).
 
 **Why:** a full Card's real height is otherwise unbounded (a long
 description, many attached children, an assignee footer). shortCard fixes
 both drag copies to one exact height, which is what makes §5's carve-out
 reservation *exact* rather than an approximation.
+
+**The carried copy of an item with a branch shows its count on a
+second line** ([`../hierarchy-placement/`](../hierarchy-placement/)
+§8), in either form. Its total counts the rows past a section's shown
+levels (§9). An item whose children are all Free has no branch (§7.2),
+so no line.
+- **The line goes with the copy through every switch** (above): a Card
+  zoomed into a section keeps it as a Stub, and a Stub popped out to a
+  column keeps it as a shortCard. A shortCard copy's tilt (§2) turns it
+  too.
+- **The ghost has none,** in either form.
+- **It adds nothing to the copy's box,** a Stub row or a shortCard. So
+  the bands' reservation (§5), the side highlight (§2, rule 3) and the
+  copy's bound (§2) read the box as they would with no line. They're
+  exact only because the box is one known height at every layer
+  (above).
+- **It covers what's below the copy:** in a section, the row just below
+  the ghost; in a column or a sub-row, the top of the Card below the
+  ghost and the gap above that Card. The bound holds the box alone, so
+  at a section's or a sub-row's last row the line can hang past the
+  Card's or the sub-row's bottom edge.
+
+The line's look isn't a rule yet (Open questions).
 
 **On drop, the ghost returns to full height.** How it gets there isn't a
 rule yet (Open questions).
@@ -705,10 +806,10 @@ in any gap among the Card's Stubs, not three fixed options.
 [`../hierarchy-placement/`](../hierarchy-placement/)'s gap and depth**,
 with Card `P`'s descendants section as the hierarchy. On the board:
 
-- **The gap is the ghost's two neighbors**, in the same list shuffle as a
-  column's (§2): Top is the row above the ghost, and Bottom the row below.
-  The gap is wherever the rows slide aside to make room, never a
-  which-half-of-a-row reading.
+- **The gap is the ghost's slot**
+  ([`../hierarchy-placement/`](../hierarchy-placement/) §1), in the same
+  list shuffle as a column's (§2): Top is the row above the ghost, and
+  Bottom the row below.
 - **The root is Card `P`**, so the shallowest level is *`P`'s own
   children* ([`../hierarchy-placement/`](../hierarchy-placement/) §3). An
   item can never be tabbed out of `P` — leaving `P` is a zoom-out (§8),
@@ -743,10 +844,30 @@ names:
 
 ### 7.2 What travels with the item, and what's invalid
 
-**The dragged item carries its whole subtree**
-([`../hierarchy-placement/`](../hierarchy-placement/) §4). On the board,
-a dragged Stub's subtree travels with the carried copy, and its rows are
-passed over, never named (§2).
+**The dragged item carries its whole subtree, and its branch isn't
+drawn while it's dragged**
+([`../hierarchy-placement/`](../hierarchy-placement/) §4, §8). On the
+board the branch is the item's attached descendants at
+every depth, a Card's as well as a Stub's. It leaves every list that
+draws it: the section, the hierarchy modal and the rows a section draws
+under the modal's backdrop (§7.3), with the overflow rows its rows own
+(§9). The carried copy shows its count (§5a).
+
+- **A Free descendant isn't part of the branch,** nor is anything under
+  one. It's a Card in its column, drawn at its tier, and its Stubs stay
+  in its section (§4.1).
+- **The branch is read from the tree as the board draws it,** its
+  pending writes included (§4, §10).
+- **The rows below a Stub's branch move up at its pickup,** by the
+  branch's height. A Card's pickup draws its copies as shortCards
+  (§5a), which leave its Stubs out already, so the branch moves nothing
+  more there. Its zoom into a section adds one row, the ghost, and not
+  its branch's rows. How either should move isn't a rule yet (Open
+  questions).
+- **When the drag ends, the branch is drawn under the item:** on a
+  drop, where the preview puts it (§10); on a cancel, a
+  release that writes nothing or one past the cap, where it was; on a
+  stop, where the reloaded board has it (§10).
 
 **The depth cap is checked per tab state, against the deepest descendant,
 at absolute depth.** A state's resulting depth is `P`'s absolute depth in
@@ -793,7 +914,8 @@ layer,** drawn whole, not a layer of its own:
   the pop-out clock measures against, so a cursor over the header is
   still inside it. The Card and its section, under the backdrop, take
   no part.
-- **Its rows are classified as the section's are** (§4).
+- **Its rows are classified, and drawn by their tiers, as the section's
+  are** (§4, §4.1), and the carried item's branch is left out (§7.2).
 - **A release places by gap and depth** among the Card's descendants,
   as in the section (§7.1, §7.2). The modal shows every level, so it
   has no overflow rows. An over-cap tab state is reachable there too,
@@ -854,6 +976,10 @@ different Card, which is a reparent: the item arrives from outside, and
 a release places it among that Card's Stubs (§6, §7). See
 [`../item-attachment/`](../item-attachment/) §11.
 
+**A detached item is a Free Card like any other.** Keeping its parent
+doesn't make it a Stub: it's drawn in its column, and its next drag
+starts there (§1), from the moment the detach is released.
+
 **Detaching in place keeps the inherited workphase.** A Stub's workphase is
 already its parent's, so it is already a member of the covered set of the
 column the parent sits in — which makes a drop there a position-only
@@ -881,8 +1007,9 @@ stands for them. A Free child shows as a Card of its own, so it isn't
 counted, and a row whose children are all Free has no overflow row. An
 item dropped beside the overflow row (§7.1) joins the count. One of
 `R`'s children being dragged is left out of it, since the ghost shows
-it. When `R` itself is dragged, its overflow row travels with it, as
-the rest of its subtree does, and is never named as a neighbor (§7.2).
+it. When `R` is the dragged item, or in its branch, `R`'s overflow row
+leaves with the branch (§7.2). Every other overflow row counts as
+before.
 
 **The overflow row is a control, not an item.** A press on its count
 starts no drag, of the Card or anything else, and a click on it opens
@@ -896,15 +1023,25 @@ they do from the section: they show on the board as Cards of their own.
 
 **Clicking an overflow row opens the modal, centered,** when no drag is
 running. During a drag, a hold beside an overflow row opens it instead.
-A drag can start in it, and a drag in it is §7.3's. A click on a row
-in the modal opens nothing: the item's Sheet would open behind the
-modal (Open questions).
+A drag can start in it, and a drag in it is §7.3's.
+
+**A click on a row in the modal opens that item's Sheet, above the
+modal.** A row being dragged opens nothing. The modal stays open under
+the Sheet, and closing the Sheet, any way it closes, returns to the
+modal as it was. A link in the Sheet to one of the item's children
+opens that child's Sheet in its place, over the same modal. An edit made
+in the Sheet shows in the modal, which shows the board's items.
 
 **The modal closes by its X button, a click anywhere outside it, or
 Escape.** During a drag, Escape cancels the drag instead, and the
-modal stays open (§7.3). The modal also closes when its Card is gone,
-or has no attached descendants left, since it would have nothing to
-show.
+modal stays open (§7.3). While a Sheet is open above it, none of these
+closes the modal: Escape closes the Sheet, and the next Escape the
+modal. The modal also closes when its Card is gone, or has no attached
+descendants left, since it would have nothing to show. That close
+doesn't wait for a Sheet: it happens at once, with the Sheet still
+open, and closing the Sheet then returns to the board. **Why:** the
+hold keeps a gesture from closing a modal the user is still using, and
+an empty modal isn't one.
 
 **A board reload leaves an open modal open,** while its Card still has
 attached descendants, showing the hierarchy as the reloaded board has
@@ -915,9 +1052,9 @@ modal, or a reload that lands mid-drag and stops the drag (§10).
 a click is. The drag that placed it under the cursor has ended (§10),
 so nothing places it there again.
 
-How the overflow row and the modal look, including the modal's size
-and how it shows the Card at its root, isn't a rule yet (Open
-questions).
+How the overflow row and the modal look, including the modal's size,
+how it shows the Card at its root, and how a Sheet shows above it,
+isn't a rule yet (Open questions).
 
 ## 10. Optimistic preview, reconciliation, and failure
 
@@ -937,6 +1074,13 @@ own value is still in flight.
 specifically *not* set to `null` — null already means "not ordered by
 position" (a done item), and would sort the pending item to the top of the
 list ([`../item-positioning/`](../item-positioning/) §2).
+
+**A pending row pulses between its own strength and half of it,** so a
+row drawn at Mid or Low (§4.1) dims further on each beat, and a ghost
+pulses down from its own value. The drop line doesn't pulse. A pending
+Card pulses its own content, not its Stubs, and a Stub pulses on its
+own when it's pending. Why not a pulse toward one fixed strength: a Low
+row would brighten on each beat, and a Mid row would barely move.
 
 **On the response**, in this order: apply any reindex pairs, assign the
 authoritative position, clear the pending marker, and only then compare
@@ -963,26 +1107,69 @@ write's pending marker rather than clearing it. A response landing
 mid-drag of the same item clears the ghost only for the instant it takes
 the board to notice.
 
+**Responses for different items are sequenced too:** an older
+answer never overwrites a position a later write set, whichever item
+that write moved ([`../positioning/`](../positioning/) §8).
+
 **The client never keeps a guess the server rejected.** A failed drop
 resyncs the board from the server. §3.2 should make this nearly
 unreachable — an invalid target shouldn't have been poppable — so a
 rejection arriving at all means the two enforcement points have drifted.
 
-**A reload that lands mid-drag stops the drag, whatever caused it.**
-Either resync above, a failed drop's or a stale response's, can land
-while the user is dragging an item, and so can any other reload of the
-board. The drag ends at once and nothing is written. The item
-is wherever the reloaded board shows it, which is where the server has
-it and may not be where the drag picked it up. A reload is the path for
-when something has gone wrong, and picking the item up again costs
-little. Why not keep the drag going on the reloaded board: the reload can
+**A reload that lands mid-drag stops the drag,** an item's or a
+column's. Three resyncs can land while the user is dragging: the two
+above, a failed drop's and a stale response's, and a failed column
+reorder's, from a column drag released just before, which reloads the
+board as a failed drop does
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §7). The
+other reloads of the board, such as the workphase and column editors'
+and a board switch, need a click, which a held drag can't make, so none
+lands mid-drag. The drag ends at once and nothing is written. The item
+or the column is wherever the reloaded board shows it, which is where
+the server has it and may not be where the drag picked it up. A
+reload is the path for when something has gone wrong, and picking the
+item up again costs little. Why not keep the drag going on the reloaded board: the reload can
 move or remove what the drag is locked into, such as a Card the failed
 drop had put in this column, and the release would then land somewhere
 the user never saw.
 
-**Planned:** a drag the board stops shows a cue that says so, so the
-drag's end doesn't read as a slip of the user's hand. Its look isn't a
-rule yet (Open questions).
+**The reloaded board keeps each Card's list of Stubs as the user set
+it,** collapsed or expanded, so a stop doesn't open a section the user
+had closed, or close one they had open
+([`../item-attachment/`](../item-attachment/) §12).
+
+**A drag the board stops shows a cue that says so,** so the drag's end
+doesn't read as a slip of the user's hand. Each of the three resyncs
+shows it, on an item's drag or a column's.
+- **It's a banner along the window's top edge,** over the board and over
+  the "Loading board…" that replaces it, and it stays up across the
+  reload. Its look is a working placeholder (Open questions).
+- **It says why, by cause.** A failed write also undid the drop before
+  it, which the user may not have noticed, so its text says the board
+  reloaded:
+  - a failed write: "Your last move didn’t save, so the board reloaded.
+    Nothing moved.";
+  - a stale response's refresh: "The board refreshed, which stopped your
+    drag. Nothing moved."
+- **It goes after about 5 seconds** (tunable), the last quarter a fade,
+  **or at the next drag's start,** whichever comes first. A click doesn't
+  dismiss it.
+- **The item that was being dragged flashes** where the reloaded board
+  draws it: two amber pulses, about 1.4 seconds in all, so the user sees
+  where it went. The flash's window opens once the reloaded board is
+  drawn, so a slow reload doesn't use it up. It closes early at the next
+  drag's start, or when another reload starts, so a reload with no stop
+  behind it flashes nothing.
+- **A column drag has no item, so a stopped one flashes nothing,** and
+  its banner is the same one, worded by the same cause.
+- **An item the board doesn't draw there gets no flash,** such as one
+  inside a collapsed section, past an overflow row or in a closed modal,
+  and nothing is scrolled or opened to reveal it. One the user brings
+  into view inside the window, by opening its section, flashes for what
+  is left of it. One brought into view after it doesn't.
+- **No cue shows for Escape, any other cancel, a release that writes
+  nothing, or a failed drop with no drag running.** Nothing was in the
+  user's hand to stop, and that resync stays silent.
 
 **The placement a release implies is shown at the moment of release**,
 before the request is even sent, so the board never shows its pre-drop
@@ -1022,28 +1209,33 @@ stamp on the write.
 
 Not settled. Don't derive test cases from anything in this section. Everything outside it is settled.
 
-- **The look of the drag's cues.** The classification overlays (§4), the
+- **The look of the drag's cues.** The tiers (§4.1), the
   band guides (§5, including whether the band under the cursor gets a
   highlight of its own), the zoom-in cue (§6.1) and the invalid tab-state cue
   (§3.2, §7.2) each have a working placeholder; their final palette,
   weight and animation are best tuned against real gestures rather than
-  guessed up front. The cue for a drag a reload stops (§10) has no
-  placeholder. The cue of the hold that opens the hierarchy modal
-  (§7.3) borrows the zoom-in cue's look, drawn on the overflow row.
+  guessed up front. So does the cue for a drag a reload stops (§10),
+  today an amber banner with centered text, and an amber flash on the
+  item. So does the carried copy's line (§5a), today the overflow row's
+  muted text over a fill. Today a Card at Mid or Low dims its content
+  but not its box, its border and background, where a Stub row's box dims with its
+  content. Whether the drag's cues drawn on an item keep their color is
+  part of the final look. The cue of the hold that opens the hierarchy
+  modal (§7.3) borrows the zoom-in cue's look, drawn on the overflow
+  row.
   Today's zoom-in cue is a dashed blue outline and a thin bar along the
   card's inside bottom edge, filling left to right. The fuller
   transition (the card opening, its ghost row growing, the carried copy
   shrinking toward it) is undesigned.
-- **Whether the ghost's expansion on drop animates (§5a).** Today it's
-  instant.
+- **Whether the ghost's expansion on drop animates (§5a),** and the
+  branch's leaving at pickup and its return when the drag ends (§7.2).
+  Today all three are instant.
 - **How the overflow row and the hierarchy modal look (§9).** The
-  overflow row's style, the modal's size, and how the modal shows the
-  Card at its root. Today's overflow row is a muted count in a row the
-  size of a Stub's, and the modal is a box headed by the Card's title,
-  with an X button.
-- **Opening a Sheet from the hierarchy modal (§9).** A click on a row in
-  the modal opens nothing. Opening the item's Sheet needs the modal to
-  give way to the Sheet, or the Sheet to draw above the modal.
+  overflow row's style, the modal's size, how the modal shows the Card
+  at its root, and how a Sheet shows above the modal. Today's overflow
+  row is a muted count in a row the size of a Stub's, and the modal is a
+  box headed by the Card's title, with an X button. A Sheet opened from
+  it draws over it, and the Sheet's backdrop dims the modal.
 - **Zooming into a Card in a done column (§2, rule 6; §6.1).** The Card
   zoomed into is the one the side highlight names, a neighbor of the
   ghost. A done list's ghost doesn't move, so only the Cards beside it

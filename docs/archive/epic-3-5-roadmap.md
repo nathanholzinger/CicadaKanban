@@ -1,4 +1,4 @@
-# Epic 3.5 — Story Roadmap: Drag-and-Drop Attach/Detach Gesture
+# Epic 3.5 — Story Roadmap: Drag-and-Drop Attach/Detach Gesture ✅ (done 2026-11-18)
 
 High-level story separation for Epic 3.5. Each story below is a discrete piece
 of work that can carry its own test plan with testable cases. **Implementation
@@ -472,21 +472,26 @@ feels. That covers:
 Deliberately late, so all of it is tuned against real, working gestures.
 *(Broadened 2026-09-24 from "visual cue polish" to include feel tuning:
 Story 6's hands-on found feel problems that aren't about any one cue's look.)*
+*(Narrowed 2026-11-04: the cues' final look and the zoom-in morph moved to
+the Dashboard, Navigation & Notifications epic. See the list below.)*
 
 **A series of stories** (Nathan, 2026-10-28). Story 8 is a small epic of
 its own, run as discrete 8.N stories, in this order:
 1. **Story 8.1** folds the Card layer into the Descendants layer. It was
    this roadmap's optional story, and it takes in Story 8.2's fix.
-2. **Stories 8.3–8.6** fix the bugs and build the missed features that
-   earlier stories deferred here.
-3. **The cues' final look,** a story of its own.
-4. **The zoom-in morph,** last. It's what Story 8 was first written for.
+2. **Stories 8.3–8.13** fix the bugs and build the missed features that
+   earlier stories deferred here, and those manual testing found. **Story
+   8.13 is the last** (Nathan, 2026-11-04).
 
-The last two get their numbers when they're picked up. More 8.N stories
-are expected from manual testing, such as one for a Stub in the hierarchy
-modal opening its Sheet on a click. Each is added when it's found, and
-numbered ahead of the last two. Each story gets its plan when it's picked
-up.
+Each story gets its plan when it's picked up.
+
+**Moved to the Dashboard, Navigation & Notifications epic** (Nathan,
+2026-11-04): the two stories that were to end Story 8, **the cues' final
+look** and **the zoom-in morph**, the one Story 8 was first written for.
+He's happy with the cues as they look now, and wants their final look
+settled once the Card's own look is closer to final. Their entries are in
+`epic-8-decisions.md`, "Deferred (not events-specific): the drag's final
+cues and the zoom-in morph, from Epic 3.5".
 
 **How Story 8 runs: code first** (Nathan, 2026-10-28). It's a tuning and
 feel story, so every 8.N departs from the usual order in three ways:
@@ -523,9 +528,18 @@ story-done checklist:
   wiki and the test plans up to it.
 - An audit or a Reconciler run happens when it seems worth it, not for
   every story.
-- **Story 8 ends with a close-out audit and a Reconciler run** over all
-  its stories, by the checklist. Any case still without a test is routed
-  to Story 10 by ID then.
+- **Story 8 ends with a close-out audit and a Reconciler run,** by the
+  checklist. Any case still without a test is routed to Story 10 by ID
+  then. The order (Nathan, 2026-11-04):
+  1. the reconciliation and code quality audit of Stories 8.8, 8.11 and
+     8.12, done 2026-11-04, and their findings fixed: "The fixes from the
+     audit and reconciliation of Stories 8.8, 8.11 and 8.12", below;
+  2. Story 8.13;
+  3. one more round: a reconciliation if needed, and a code quality
+     audit. It covers 8.13 and the code of the fixes from step 1, or all
+     of Story 8's stories again, as Nathan decides then.
+
+  Story 10 starts after that round.
 
 **Carried from Story 8.1 to Story 8's close-out — Test Planner and Test Reconciler.**
 These follow-ups remain here after the 8.1 plan is archived. They are
@@ -536,9 +550,9 @@ tests rather than carrying its coverage verdicts forward unchanged.
 
 **Test Planner:**
 - **Phase 9's pending-write hierarchy — cases drafted:** DRAG-2.11
-  (depth), DRAG-2.12 (cycles), DRAG-2.13 (Free-descendant cue) and
-  DRAG-1.36 (starting context) are `Open`, scoped here for Story 8's
-  close-out. They isolate the pending-write scenarios rather than broaden
+  (depth), DRAG-2.12 (cycles) and DRAG-1.36 (starting context) are
+  `Open`, scoped here for Story 8's close-out. DRAG-2.13 (the
+  Free-descendant cue) was drafted with them, and Story 8.5 retired it. They isolate the pending-write scenarios rather than broaden
   DRAG-2.3's settled-tree
   cap boundary or DRAG-2.4's mid-gesture stability case. No tests or
   automation mappings were inspected or changed in this Planner pass.
@@ -571,8 +585,8 @@ tests rather than carrying its coverage verdicts forward unchanged.
 - **Phase 9's unstamped tests:** assess the hook tests in
   `useBoardDnd.test.ts`, the helper tests in
   `itemListOps.test.ts`, and the attachment-predicate test in
-  `dragClassification.test.ts` against DRAG-2.11, DRAG-2.12, DRAG-2.13
-  and DRAG-1.36. The archived handoff names these as the changed test
+  `dragClassification.test.ts` against DRAG-2.11, DRAG-2.12 and
+  DRAG-1.36. The archived handoff names these as the changed test
   groups; no mapping is claimed here. Separate tests of product rules
   from helper-only safeguards, propose exact title stamps for the Coder,
   and check any internal-mapping approval required. DRAG-2.4 remains the
@@ -613,14 +627,10 @@ tests rather than carrying its coverage verdicts forward unchanged.
   by ID at close-out, under its existing catch-up scope.
 
 **Carried from Story 8.3 to Story 8's close-out — Test Reconciler.**
-- **DRAG-4.35, new, Open:** the Planner added the section's
-  ghost/release agreement after a final move crosses into a new row.
-  Assess the candidate untagged hook test in
-  `client/src/components/workflow/useBoardDnd.test.ts`, "the row a Stub's
-  drag names as the ghost's neighbor", for a Coder ID stamp and any
-  required internal-mapping approval. Compare the full case; do not
-  infer painted-ghost or committed-write assertions from the title.
-  Any remaining pointer-driven surface coverage is Story 10's.
+- **Final-crossing highlight/request mismatch, deferred by Nathan:**
+  DRAG-4.35 is retired, with its automation removed rather than an
+  immediate Story 10 fix. The defect and fresh future coverage belong to
+  [the Descendants highlight-cue story](../tech-debt-stories/descendants-highlight-cue.md).
 - **DRAG-7.15 and DRAG-7.27, skipped-spec coverage:** Phase 1 skipped
   the two below-gap DRAG-7.15 specs in `drag-7-modal-hold.spec.ts` and
   DRAG-7.27's in `drag-7-overflow-row.spec.ts`, each with its reason,
@@ -635,6 +645,139 @@ tests rather than carrying its coverage verdicts forward unchanged.
   8.3 trace. Keep the existing watch item; investigate if it recurs.
   The non-reproducing failure doesn't establish either a fix or a
   reason to skip its tests.
+
+**Carried from Story 8.4 to Story 8's close-out — Test Reconciler.**
+- **DRAG-6.16, DRAG-6.17, DRAG-6.18, DRAG-6.19, DRAG-6.20,
+  DRAG-6.21 and DRAG-6.22, new, Open:** the cause-specific banner across
+  loading/reload, announcement, click/new-drag dismissal, parameterized
+  lifetime/fade, visible-item flash, no reveal of hidden items, and
+  no-cue exclusions. Assess the Coder's untagged hook/component tests
+  against the full cases, hand candidate ID stamps to the Coder, and
+  propose any internal mappings that need Nathan's approval. No mapping
+  is approved by this Planner handoff. In particular, the Coder reports
+  no test for the banner staying across the loading branch; hands-on
+  approval does not supply active automated coverage of that clause.
+- **DRAG-6.15:** its stop/no-write outcome and §10 reference remain;
+  its wording now names the failed-drop and stale-reindex resyncs that
+  can land mid-drag, rather than any board reload. Its existing status
+  and pointer are unchanged by the Planner. Assess the full existing
+  case separately from the new cue cases.
+- Remaining gesture-dependent coverage for these cases goes to Story
+  10's item 10 by ID. The final palette/style and the tuning panel are
+  not additional cases in this pass.
+
+**Carried from Story 8.5 to Story 8's close-out — Coder and Test Reconciler.**
+- **Retired overlay cases:** DRAG-2.5, DRAG-2.6 and DRAG-2.13.
+  DRAG-2.15 now covers the Free descendant's Mid tier; DRAG-2.15,
+  DRAG-2.16 and DRAG-2.18 split the depth-capped tiers by target kind
+  and parent; DRAG-2.23 covers pending-tree assignment. These are rule
+  replacements, not automatic test-title substitutions. **Resolved in
+  Story 8.6:** the Coder removed DRAG-2.5 from a fixture comment in
+  `tests/ui/drag-target-classification.spec.ts`, retaining DRAG-2.2.
+  The handoff clarifies that this was no test-title claim and the spec
+  contained no overlay assertion to skip. The documentation gate is
+  reported clean again.
+- **New, Open:** DRAG-2.14, DRAG-2.15, DRAG-2.16, DRAG-2.17,
+  DRAG-2.18, DRAG-2.19, DRAG-2.20, DRAG-2.21, DRAG-2.22 and
+  DRAG-2.23 for the tiers, their lifetime and boundaries; DRAG-6.23 and
+  DRAG-6.24 for relative pending pulses and isolation from lines/nested
+  rows. Assess the handoff's classification, pickup and chrome tests
+  for full-case assertions, candidate ID stamps and any needed internal
+  mapping approval. No new mapping is approved by the Planner pass.
+- **Revised DRAG-7.12 and DRAG-7.27:** the modal now shows the tiers,
+  and an overflow row stays drawn at Low while excluded from neighbors.
+  Their current statuses and pointers are left for the Reconciler to
+  assess against the revised full cases. DRAG-7.12's old-opacity spec
+  is skipped for Story 10; DRAG-7.27's earlier skip remains tracked.
+- **Explicit verification gaps:** the Coder did not verify the Low
+  overflow-row hold, now DRAG-2.22. Check actual section/modal rendering,
+  row/line/nested-content isolation, relative pulses and pending-tree
+  tiers rather than inferring them from classification or hook tests.
+  DRAG-7.17 failed again in 8.5's full run, with a concurrent check
+  running, then passed alone; retain the existing trace/watch task
+  without claiming a cause or fix. Remaining drag-surface coverage goes
+  to Story 10's item 10 by ID.
+
+**Carried from Story 8.6 to Story 8's close-out — Test Reconciler.**
+- **DRAG-3.25, new, Open:** one fixed height across typed/untyped
+  section rows, ghosts, overflow rows, modal rows, static rows under
+  the backdrop and carried Stub copies, with the border inside the
+  common height. The type pill fits the title's line and no content
+  grows the box. Assess actual rendered-height coverage; class-list
+  and class/number checks alone do not prove the case. The deleted
+  measurement probe and screenshots are build evidence, not an active
+  automation mapping.
+- **DRAG-3.22:** its representation-switch and pointer assertions
+  remain distinct. The handoff's measured carried copy came from a
+  Stub pickup; it did not drive the Free Card's zoom into Descendants.
+  Assess the existing geometry candidate and any required internal
+  mapping approval separately from DRAG-3.25. Remaining gesture-driven
+  coverage is Story 10's item 10.
+- **DRAG-7.17:** the above-overflow/scrolling spec now reproduces
+  alone on both the committed baseline and 8.6's code (8 failures in
+  48 runs on each). Nathan skipped that spec with a reason for Story
+  10; the other spec still runs. This supersedes earlier notes that it
+  did not reproduce alone. Check full-case coverage under the skipped
+  test rule; its catalog status and mapping are unchanged by this
+  Planner pass. The two reported symptoms are the ghost missing the
+  cursor and a projection settling above the expected gap after scroll.
+  Story 10's item 8 carries the trace; no cause or fix is established.
+
+**Carried from Story 8.7 to Story 8's close-out — Test Reconciler.**
+- **TREE-2.4, TREE-2.5, TREE-2.6, TREE-2.7 and TREE-2.8, new,
+  Open:** the sidebar's Full/Mid/Low cap boundary, the root's answer for
+  top-level rows and an over-cap subtree, pickup tiers across responses,
+  the line staying full strength and valid shallower states beside Low
+  rows, and sidebar opacity values independent of the board's. Assess
+  the handoff's shared-walk, sidebar-hook and row tests against the full
+  cases, propose candidate Coder ID stamps and any needed internal
+  mapping approvals. Deleted probes are build evidence, not running
+  automation mappings.
+- **TREE-2.1:** the case now states Low descendants and the dragged
+  row's separate strength, with `A` Full only on its shallow fixture.
+  Its old-value spec in `tests/ui/project-tree-drag.spec.ts` is skipped
+  for Story 10 with a reason. Assess current full-case coverage under
+  the skipped-test rule; the Planner has left its Automated status and
+  pointer unchanged for this review. TREE-2.2 and TREE-2.3 are unchanged.
+- **Shared rule moved:** hierarchy-placement §7 now owns the general
+  tiers; board-drag-interaction §4.1 keeps board-specific handling.
+  DRAG-2.14, DRAG-2.15, DRAG-2.16, DRAG-2.17, DRAG-2.18,
+  DRAG-2.19, DRAG-2.20, DRAG-2.21, DRAG-2.22, DRAG-2.23,
+  DRAG-6.24 and DRAG-7.12 have updated references. Re-check DRAG-2.16's
+  valid shallower states beside Low rows and DRAG-2.19's response-landing
+  clause along with the existing coverage tasks. Shared implementation
+  alone does not prove each surface's rendering or approve new mappings.
+- Route remaining gesture-dependent coverage and TREE-2.1's skip to
+  Story 10's item 10 by ID. No new drag spec is requested during Story 8.
+
+**Carried from Story 8.9 — Planner follow-up after the PO's rulings.**
+- **For the umbrella close-out Reconciler:** review Open DRAG-6.25,
+  DRAG-6.27, DRAG-6.28, TREE-1.14, TREE-1.15 and TREE-1.16. They cover
+  column stop/no write, the flash window and late reveal, and pickup
+  subtree membership and height across responses. Story 8.9's
+  confirming reconciliation
+  ([`test-reconciliation-story-8-9-follow-up.md`](../../archive/test-reconciliation-story-8-9-follow-up.md))
+  maps their candidate tests and remaining clauses. Nathan approved
+  partial stamps for DRAG-6.20, DRAG-6.27, DRAG-6.22 and TREE-1.14/1.15
+  (2026-11-04), which Story 8.9 landed. Check full Then clauses and ID
+  stamps, and obtain any new internal mapping approvals; earlier
+  approvals do not automatically cover new cases. TREE-10.12 and
+  TREE-10.13 closed in Story 8.9.
+- DRAG-6.15, DRAG-6.16 and DRAG-6.17 now explicitly cover the third
+  resync, a failed column reorder; DRAG-6.21 and DRAG-6.22 clarify hidden
+  rows and resyncs with no live drag. TREE-10.12 now includes an omitted
+  or null required owner. Re-check the revised text before declaring
+  coverage. TREE-2.6 remains the separate tier-lifetime case.
+- DRAG-5.16's stamp does not prove its after-`Q` release. That clause
+  is in Story 10's item 10, by ID, with the other remaining drag
+  automation.
+- **The unbuilt column-stop banner,** DRAG-6.26 (Planned, wiki
+  board-drag-interaction §10), is routed to Story 10's item 11 (Nathan,
+  2026-11-04). Its delivery is separate from automation catch-up. When
+  built, the Planner removes DRAG-6.22's column/no-cue clause and
+  changes DRAG-6.26 to Open.
+- The cap-loading interval and hidden-row tier tests remain
+  uncatalogued by the PO's explicit ruling.
 
 ---
 
@@ -734,8 +877,8 @@ The fix starts by reproducing the defect on the folded code.
 
 ---
 
-### Story 8.3 — A hold from above draws the modal's ghost a row off (DRAG-7.15)
-**Plan:** [`story-8-3-modal-ghost-row-off.md`](story-8-3-modal-ghost-row-off.md)
+### Story 8.3 — A hold from above draws the modal's ghost a row off (DRAG-7.15) ✅ (done 2026-10-29)
+**Plan / record:** [`story-8-3-modal-ghost-row-off.md`](../../archive/story-8-3-modal-ghost-row-off.md)
 
 **Carried in from Story 7** (Nathan, 2026-10-28).
 
@@ -758,22 +901,68 @@ alone, five of its file, or a second full run. It reads the same modal
 placement as this story's defect, and Phase 7 changed when a modal reading
 reaches the session. If it fails again, trace it with this story's.
 
+**Status: done 2026-10-29.** The ghost and the projection parted in the
+section, before the modal opened. A move event carries the `over` of the
+render before it, and the hook named the ghost's neighbor from move
+events only. It now also reads the row dnd-kit announces (`onDragOver`).
+The fix covers every layer. Three drag specs that had passed on the stale
+neighbor are skipped for Story 10 (its item 10). DRAG-7.17's one failure
+isn't explained, and stays a watch item.
+
 ---
 
-### Story 8.4 — A cue when the board stops a drag
+### Story 8.4 — A cue when the board stops a drag ✅ (done 2026-11-02)
+**Plan / record:** [`story-8-4-forced-stop-cue.md`](../../archive/story-8-4-forced-stop-cue.md)
+
 **Carried in from A4's PO handoff** (Nathan, 2026-09-30).
 
 If an earlier drop's write fails, or a stale response resyncs the board,
 while the user is dragging, the reload cancels the drag and nothing is
 written (wiki board-drag-interaction §10). Nathan wants a visual cue for
 that forced stop, so the drag's end doesn't read as the user's own slip.
-The wiki carries the cue as Planned, and its look under Open questions.
-This story designs the look and builds it, and the PO clears the marker
-once Nathan approves it.
+Nathan picked the banner on 2026-11-02, and the PO has written its
+behavior into §10 and cleared the Planned marker. Its final look stays
+a working placeholder under Open questions. The Planner has narrowed
+DRAG-6.15 to the resync paths that can interrupt a held drag, and added
+DRAG-6.16, DRAG-6.17, DRAG-6.18, DRAG-6.19, DRAG-6.20, DRAG-6.21 and
+DRAG-6.22 as Open for the cue's behavior. The close-out reconciliation
+above assesses existing tests; remaining drag-surface coverage is Story
+10's item 10.
+
+**Status: done 2026-11-02.** A reload the drag layer asks for while an
+item drag is live now shows a banner along the window's top, worded by
+cause (a failed write or a refresh), for about 5 seconds or until the
+next drag starts. The stopped item flashes where the reloaded board
+draws it. A column drag shows none, since it has no session for the
+reload to end. The banner's look is a working placeholder, and the UI
+message banners tech-debt story takes up the pattern. No test covers the
+banner staying across the loading state; that clause waits for Story 10.
 
 ---
 
-### Story 8.5 — A dragged Stub's children read as off-limits
+### Story 8.5 — The drag-target cues say what a target can be ✅ (done 2026-11-03)
+**Plan / record:** [`story-8-5-traveling-rows-cue.md`](../../archive/story-8-5-traveling-rows-cue.md)
+
+**Widened 2026-11-03** (Nathan), from a dragged Stub's children to every
+drag-target cue on the board. Working through Phase 1 showed that the
+Depth-capped dim reads as "not a neighbor either", when it means only "not
+a parent". The cues now say what a target can be to the carried item, in
+two strengths, each a tuning value:
+- **Mid opacity (MO):** it can be an anchor, but not the item's parent.
+- **Low opacity (LO):** it can't be an anchor either.
+- **No color.** The green ring goes. Cards will get coloring of their own
+  after the Tags & Type System epic.
+
+**Planner handoff, 2026-11-03:** the PO has written the tiers into wiki
+board-drag-interaction §4.1 and the relative pulse into §10. DRAG-2.5,
+DRAG-2.6 and DRAG-2.13 are retired; new DRAG-2.14, DRAG-2.15,
+DRAG-2.16, DRAG-2.17, DRAG-2.18, DRAG-2.19, DRAG-2.20, DRAG-2.21,
+DRAG-2.22, DRAG-2.23, DRAG-6.23 and DRAG-6.24 are Open. DRAG-7.12
+and DRAG-7.27 are reworded for the settled rules. The close-out block
+above carries the Coder's retired-ID cleanup and reconciliation tasks;
+Story 10's item 10 carries remaining surface work. Story 8.7's sidebar
+tiers and Story 8.8's branch-carry trial remain separate.
+
 **Carried in from Story 6's hands-on** (PO, 2026-09-24).
 
 - **What's there.** The guards are right: a picked-up Stub's descendants
@@ -794,139 +983,380 @@ once Nathan approves it.
     problem in the morph's story), and a taller, multi-row copy changes
     the box dnd-kit measures for collisions.
 
+**Status: done 2026-11-03.** Every target on the board is drawn by what
+it can be to the carried item: full strength for a legal parent, MO
+(0.6) for an anchor that isn't a parent, LO (0.3) for neither, and the
+dragged row at 0.3, a value of its own. A pending row pulses to half its
+own opacity. The green ring and the Depth-capped dim are gone. Nathan
+approved the values hands-on; they stay tuning values. The tiers' look
+is a working placeholder (the PO's reading, for Nathan to overrule).
+DRAG-7.12's spec is skipped for Story 10. One Coder task was left open:
+`check:docs` still finds the retired DRAG-2.5 in a fixture comment
+(`tests/ui/drag-target-classification.spec.ts`), so the gate fails until
+it goes. Story 8.6's plan takes it as its first step.
+
 ---
 
-### Story 8.6 — One height for every Stub row
+### Story 8.6 — One height for every Stub row ✅ (done 2026-11-03)
+**Plan / record:** [`story-8-6-one-stub-row-height.md`](../../archive/story-8-6-one-stub-row-height.md)
+
 **Carried in from the Story 6 + 6.1 audit fixes** (audit #8, 2026-09-25).
 
-A type pill makes a Stub row 5 px taller: a sortable row is 24 px, or 29
-with a pill; the ghost row and the carried copy are 26 px, or 31. The drag
-math reads the pill-less heights (`cardMetrics.ts::STUB_ROW_HEIGHT_PX`,
-`CARRIED_STUB_HEIGHT_PX`), so on a typed row the lean's ghost middle and
-the carried copy's re-anchor sit up to 2.5 px off. Giving every Stub row
-one height, pill or not, would make both exact. It's a look decision.
+**Status: done 2026-11-03.** Nathan picked the pill fitting the
+title's line, and the carried copy matching the row's height with its
+border inside it. All Stub-sized rows now share the height named by
+`cardMetrics.ts::STUB_ROW_HEIGHT_PX`, typed or untyped. Wiki
+board-drag-interaction §5a states the equality rule without a pixel value.
+DRAG-3.25 is Open for actual rendered-height coverage; DRAG-3.22 retains
+the zoom/pointer rule. The close-out block above and Story 10's item 10
+carry the remaining checks. DRAG-7.17's second spec was skipped by
+Nathan after reproducing alone on both the baseline and this story's
+code; its trace is Story 10's item 8.
 
 ---
 
-### Story 8.? — The cues' final look
-**Goal:** settle the final look of the drag's cues, against working
-gestures. A story of its own, just before the morph, and numbered when
-it's picked up (Nathan, 2026-10-28). The wiki holds each look under
-board-drag-interaction's Open questions.
+### Story 8.7 — The project sidebar's drag cues match the board's ✅ (done 2026-11-04)
+**Plan / record:** [`story-8-7-sidebar-drag-tiers.md`](../../archive/story-8-7-sidebar-drag-tiers.md)
 
-- **The relationship overlays,** and every other "this item relates to
-  these items" cue (wiki board-drag-interaction §4).
-- **The other provisional cues:** the band guides (§5), the over-cap
-  outline (§3.2, §7.2), the hold's cue on the overflow row (§7.3), and the
-  looks of the overflow row and the hierarchy modal (§9). The hold's cue
-  borrows the zoom-in cue's look, so it may wait for the morph, which
-  redesigns that cue.
-- **Whether the ghost's expansion on drop animates (§5a).** Today it's
-  instant.
-- **The depth cue at the Descendants layer deserves a tuning pass**
-  (carried in from Story 6's hands-on, 2026-09-24). Story 6 ships a simple
-  stand-in (the Phase D hands-on, 2026-09-24): the carried Stub stays
-  pinned to a section row's width, and its visible box steps right by one
-  indent per level, so it shows the depth it will land at. It was built to
-  test placement against, not as the final look. To tune:
-  - **Travel per level.** 12 px is both the visual indent and the pointer
-    travel per level (`DESCENDANTS_INDENT_PX`), so a 6 px sideways wobble
-    while moving vertically changes the depth. It may want its own tunable
-    value, or a dead band before a level changes.
-  - **Pinned vs. following.** Whether the carried copy should also move
-    sideways with the pointer, or stay pinned and only snap.
-  - **The snap itself.** Today it's a 75 ms margin transition. Also how
-    the over-cap state looks on the copy: today it's the ghost row's
-    provisional red dashed outline, reused.
+**Found with Story 8.5** (Nathan, 2026-11-03). A project drag takes Story
+8.5's two strengths, on the same rule as the board's Stub rows:
+- **MO:** a project that can't be the dragged project's parent, because
+  it's past the project cap, while its own parent can.
+- **LO:** a project that can't even be an anchor. That's the dragged
+  project's descendants, and any project whose parent can't take the
+  dragged one.
+- **The dragged row's own dim** stays a value of its own, as on the board.
 
-  The ghost row hidden under the carried copy is the morph's, with the
-  blue line.
+**Status: done 2026-11-04.** Story 8's mid-point audit and
+reconciliation covered it, and Story 8.9 landed their fixes. Nathan
+approved the sidebar's tiers. Hierarchy-placement §7 now owns the shared tier rule;
+project-tree §2 names the sidebar's values and board-drag-interaction
+§4.1 keeps the board's handling. TREE-2.1 is qualified to the shallow
+fixture and the separate dragged-row strength. New TREE-2.4, TREE-2.5,
+TREE-2.6, TREE-2.7 and TREE-2.8 are Open. The close-out block above
+carries coverage and internal-mapping checks; Story 10's item 10 carries
+remaining surface work and the skipped TREE-2.1 spec. The drop line's
+existing over-cap behavior and collapsed-project rules are unchanged.
 
 ---
 
-### Story 8.? — The zoom-in morph
-**Goal:** build the zoom-in morph Story 8 was first written for, and settle
-the jumps at a layer change that it's meant to solve. Last in Story 8, and
-numbered when it's picked up (Nathan, 2026-10-28). After Story 8.1, a zoom
-into a Card lands in its Descendants layer, so the morph ends there.
+### Story 8.9 — The mid-Story 8 audit's fixes ✅ (done 2026-11-04)
+**Plan / record:** [`story-8-9-mid-story-8-audit-fixes.md`](../../archive/story-8-9-mid-story-8-audit-fixes.md)
 
-**Carried in from Story 6's hands-on (2026-09-24):**
+**Ran before Story 8.8.** Story 8's mid-point code quality audit
+(Stories 8.3–8.7) and test reconciliation (Stories 8.2–8.7), both
+2026-11-04, left work for the Coder. This story lands:
+- the audit's Fix Now, #1–#11;
+- the optional findings in the files those fixes change;
+- the reconciliation's stamps and test fixes.
 
-- **The zoom-in morph.** Story 6 ships a simple cue for the Column → Card
-  zoom-in (the named card outlined, filling in). The full version, as the
-  PO pictured it: the target card expands, a dashed placeholder Stub grows
-  where the item will go, and the carried copy shrinks into a Stub and
-  drifts toward it, with the pop landing partway through the animation. One
-  constraint carries over: nothing in the animation may change what
-  dnd-kit measures (the carried copy's box, the cards' layout), or the
-  named card changes mid-cue and cancels it.
-- **Current awkward behavior the morph should ideally solve** (found
-  building Story 6's finding 3, 2026-09-24): popping into a Card inserts
-  the carried item's attach-preview ghost row *inside* it and removes the
-  carried item's own row from the column list — if that row sat above the
-  target Card, the target shifts up by a full row height at the exact
-  instant the drag locks in, out from under a cursor that hasn't moved.
-  With the default `popDelayMs` a real hand likely self-corrects before the
-  pop-out clock notices, but it's a visible jump today, and it's what made
-  two `tests/ui/drag-card-zoom-in.spec.ts` cases too flaky to automate
-  meanwhile (skipped, with the full writeup, until this lands or the look
-  is otherwise confirmed fine by hand). The morph should settle it by
-  construction if the target's own position never has to move out from
-  under the cursor mid-cue — worth checking against this specific case
-  once the morph's built, not just against the happy path.
-  *Since Story 8.1:* the zoom lands straight in the Card's section, and
-  the ghost is a row of the section's shuffle (the attach-preview row is
-  gone). The item's row still leaves the column list at the zoom.
-- **The zoomed-into Card snaps to rest** (Story 8.1, Phase 3). While a Card
-  holds the drag, its sortable transition is off (`KanbanCard.tsx`,
-  `lockedHere`), so its section's rows mount, and are measured, where the
-  Card rests. It used to slide back over about 200 ms, with a colour fade.
-  If the snap reads badly hands-on, the slide needs another way to be kept
-  that still leaves the rows measured at rest.
-- **Things jump at a layer change, and then the triggers disagree** (PO,
-  2026-09-24).
-  - **What moves.** Switching context (popping in or out, zooming into a
-    Card, entering a Descendants section) re-lays things out under a cursor
-    that hasn't moved:
-    - the carried copy changes form (Card ↔ Stub) and re-anchors;
-    - the item's row leaves one list and its ghost appears in another;
-    - the rows around it shift to make room.
+It's numbered after 8.8, which was written first, but it ran first.
 
-    The copy and the ghost end up offset from the cursor.
-  - **What reads what.** The triggers split by what they read:
-    - **the cursor:** the pop machine's regions and pop-out clock, and the
-      depth (pointer x);
-    - **the carried copy or its ghost:** dnd-kit's `over` (from the copy's
-      collision box), the lean, the named anchor, and so the zoom-in
-      candidate.
-
-    Once the two are apart, they can point at different things, and which
-    one wins depends on timing. The zoom-in shift above is one case of
-    this.
-  - **Directions to weigh:**
-    - keep the cursor on the copy through every layer change (the Stub form
-      already re-anchors under the cursor at Card → Stub; generalize that);
-    - don't move layout at the instant of a switch (for example, keep the
-      item's old row space until the drop instead of removing it);
-    - have every trigger read one reference point.
-  - Story 6.1's "who decides" table records which trigger reads which
-    point. That's the input to this.
-- **The blue anchor line is partly hidden behind the dragged card.** Since
-  the drop lands where the ghost is and the dragged copy sits over the
-  ghost, the line (above or below the ghost) is often under the copy. The
-  Descendants layer's ghost row has the same problem: it shows the depth
-  the item will land at, but it's hidden under the carried copy.
-
-**Zooming into a Card in a done column** (Nathan, 2026-10-28: here, since
-the side highlight is the zoom-in's cue). The Card zoomed into is the one
-the side highlight names, a neighbor of the ghost. A done list's ghost
-doesn't move, so only the Cards beside it could be named, and today the
-highlight is drawn as if the ghost had slid. What it should show is under
-wiki board-drag-interaction's Open questions.
+**Status: done 2026-11-04.** All eleven Fix Now findings are fixed,
+and the audit is closed. Two follow-up Reconciler runs closed DRAG-2.11,
+TREE-10.12 and TREE-10.13. The other stamped cases stay `Open`, routed
+to Story 10's item 10 by ID. The PO's rulings added cases, which the
+carry block above names. DRAG-6.26, the stopped column drag's banner,
+is still Planned, and is built in Story 10's item 11. Today's column
+stop has no cue, and no automation work counts as delivering that
+banner.
 
 ---
 
-### Story 10 — DnD automation catch-up (no skipped Playwright tests)
+### Story 8.8 — A pickup takes its descendants with it ✅ (done 2026-11-04)
+**Plan / record:** [`story-8-8-pickup-carries-branch.md`](../../archive/story-8-8-pickup-carries-branch.md)
+
+**Found with Story 8.5** (Nathan, 2026-11-03). Story 8.5 marks a dragged
+Stub's descendant rows at low opacity, and leaves them drawn in the section
+while the ghost moves away. Nathan wants to try the other option 8.5 put out
+of scope: **carry them visibly.** The descendants leave their place and ride
+with the carried copy, so the pickup reads as taking the whole branch.
+
+**It's a trial,** run code first like the rest of Story 8. The Coder builds
+it, Nathan tries it hands-on, and he decides whether it replaces 8.5's
+low-opacity rows or sits beside them.
+
+**Planned 2026-11-04** (Nathan's design). At a Stub's pickup, its
+attached branch collapses into the carried copy, which gains a second
+line: "+ X children, Y total descendants". The ghost stays one row, and
+the branch is drawn as a tree again when the drag ends. The plan's
+decisions answer the questions below. It's built behind a tuning-panel
+switch, beside 8.5's rows.
+
+**Approved 2026-11-04** (Nathan's hands-on). The collapse replaces 8.5's
+rows. The switch goes, and so does the code that drew the branch at Low
+(the plan's Phase 3).
+
+**Expanded 2026-11-04** (Nathan). The second line goes with the branch,
+whatever form the copy takes. That's two more changes, in a Phase 4 after
+Phase 3:
+- **A dragged Card carries the line too.** Today only a Stub's pickup
+  reads a branch (the plan's D3), so a Card's drag carries none. A Card's
+  attached descendants are its branch, read the same way. Its copy, a
+  shortCard at a column, shows the line under it, as the Stub's does
+  (Nathan, 2026-11-04). Zoomed into a section, its children then leave
+  the lists, as a Stub's do.
+- **The line stays through every form switch.** Found hands-on: a Card
+  picked up and zoomed into a section draws its Stub copy without the
+  line. A Stub popped out to a column is the same switch the other way.
+  Both come from D3's two limits, only a Stub's pickup and only the Stub
+  form, which this lifts.
+
+The PO's and the Planner's passes wait for Phase 4, so the wiki is
+written once. Wiki board-drag-interaction §5a changes with it: today a
+dragged Card's "attached-children indicator and count are fully
+suppressed".
+
+**What the plan has to answer:**
+- **The jump.** Removing the rows at pickup shifts the layout under the
+  cursor, the problem the zoom-in morph's story is about. Whether the rows
+  leave at pickup, fade, or stay drawn and dimmed under the copy is the first
+  decision.
+- **The measured box.** A taller carried copy changes the box dnd-kit
+  measures for collisions, and the drag math reads fixed heights for the
+  copy (`cardMetrics.ts::STUB_ROW_HEIGHT_PX`, the Stub row's own). The copy's collision box
+  may need to stay the dragged row's, with the stack drawn over it.
+- **How the branch shows.** The whole subtree or a few levels of it, and what
+  stands in for the rest (the section's overflow row does this for a
+  section's cut-off today).
+- **Which pickups.** A Stub's branch is drawn in its section. A dragged
+  Card shows no children (wiki board-drag-interaction §5a), so a Card taking
+  its descendants with it would be new.
+- **What 8.5 keeps.** If the rows ride with the copy, the dragged Stub's own
+  descendants no longer need their low-opacity mark in the section. The
+  tiers for every other target stay.
+
+---
+
+### Story 8.11 — A project's pickup takes its descendants with it ✅ (done 2026-11-04)
+**Plan:** [`story-8-11-project-pickup-carries-branch.md`](../../archive/story-8-11-project-pickup-carries-branch.md)
+
+**Found with Story 8.8** (Nathan, 2026-11-04). Nathan wants the sidebar's
+drag to carry a project's branch the way 8.8 carries a Stub's:
+- at pickup, the dragged project's descendants leave the sidebar's rows;
+- the drag copy gains the second line, "+ X children, Y total
+  descendants";
+- the descendants are drawn again when the drag ends.
+
+**Today** (wiki project-tree §2, Story 8.7), the dragged project's
+descendants stay drawn in place at Low. The copy,
+`SortableProjectRow.tsx::DragGhost`, shows the project's name alone.
+
+**Where it differs from the board:**
+- **Every descendant goes with its parent.** Projects have no Free links,
+  so the branch is the whole subtree, the `descendantIds` of
+  `hierarchy.ts::getSubtree`.
+- **A row under a collapsed project isn't drawn, but it moves.** So it
+  counts, as 8.8 counts the rows behind an overflow row. The count reads
+  the real tree, not the drawn rows. The sidebar keeps both
+  (`fullChildrenOf`).
+- **The copy has one form.** The sidebar's copy never switches between a
+  shortCard and a Stub, so the line has one place to go and nothing to
+  re-anchor.
+
+**One walk and one line for both surfaces** (root AGENTS.md, "One position
+math layer"). Today the walk and its counts are the board's
+(`itemListOps.ts::carriedBranchOf`), and so are the wording
+(`carriedBranchLabel`) and the line (`StubRows.tsx::CarriedBranchLine`).
+This story moves them where the sidebar can use them too, without copying
+them:
+- the walk goes beside `hierarchyPlacement.ts::flattenHierarchyOf`;
+- each surface passes in how it reads a row's children.
+
+**What to check, as 8.8 did:**
+- that what the sidebar's drag measures after pickup sees the shorter
+  list;
+- that its projection already leaves the dragged subtree out
+  (`useProjectDragReorder.ts`).
+
+**The docs follow Nathan's hands-on.**
+- **The PO:** project-tree §2, "The dragged project's descendants are
+  Low". If both surfaces now share the rule for a carried branch, it also
+  goes in hierarchy-placement §7.
+- **The Planner:** TREE-2.1, "The dragged project's descendants are
+  dimmed for the whole drag", among others.
+
+**It runs after Story 8.8 closes,** on 8.8's settled pieces.
+
+**Folded in from the hands-on** (Nathan, 2026-11-04). Three fixes older
+than the story, planned as its D7–D9:
+- a drop's copy no longer flies back to the pickup;
+- the drop line starts where a name at its depth starts, so a child's
+  line no longer reads as a sibling's;
+- every project starts open, and one put under a collapsed project opens
+  it, so a new subproject isn't hidden. This one isn't a drag change.
+
+**After the hands-on of the fixes** (Nathan, 2026-11-04):
+- **The third fix closes with the story.**
+- **The first two ship as built,** each better than what it replaced.
+- **What's left of them moves to Story 8.12, "The sidebar's ghost moves
+  to the gap",** below: the movement after a drop, and where the line is
+  drawn against the cursor.
+- **Its wiki and test-plan pass leaves out what 8.12 changes right
+  away,** and its skipped specs stay skipped for 8.12 to take up.
+- **So does the report** that a gap sometimes offers only "child of the
+  row above", which outlasted the line's fix.
+
+---
+
+### Story 8.12 — The sidebar's ghost moves to the gap ✅ (done 2026-11-04)
+**Plan:** [`story-8-12-sidebar-ghost-moves-to-gap.md`](../../archive/story-8-12-sidebar-ghost-moves-to-gap.md)
+
+**Found with Story 8.11** (Nathan, 2026-11-04). It runs next, after
+8.11 closes.
+
+**Goal:** the dragged project's ghost row behaves as a Stub's does at a
+Card's Descendants layer (wiki board-drag-interaction §7.1):
+- it moves to the gap, at the depth the project will land at;
+- the rows slide aside to make room.
+
+Today it stays where the project was picked up, and a blue line shows the
+gap. This reverses project-tree §1's "an indicator line, not a ghost".
+
+**What it takes,** from the Architect's reading of the code:
+- **A gap that holds still.** Today the gap is read from the row nearest
+  the dragged row's box, and which half of that row the box's center is
+  in. A ghost that moves pushes rows under a cursor that hasn't moved, so
+  that reading would flip back and forth. The board has its own way of
+  reading the gap, and dnd-kit's sortable list has another. The plan
+  takes dnd-kit's: it hits against the rows where they were at pickup,
+  so they can slide without moving the gap.
+- **The move drawn at release,** with an undo for a refused move (wiki
+  project-tree §4). Otherwise a ghost already at the new place jumps back
+  to the pickup until the response lands. With it, the drop animation can
+  come back, and the copy glides into the ghost's place, as on the board.
+  Folded in after the PO's pass (Nathan, 2026-11-04): the move is drawn
+  by slot, as the board's are. No rank is written into a copy's
+  position (wiki positioning §5).
+- **The line stays, always along the ghost's top edge** (Nathan,
+  2026-11-04), since the depth is decided against the project above. Over
+  the cap, the line stays red.
+- **The carried copy is held to the list's width, and steps right one
+  level at a time,** as the board's does. Nathan may keep it, or let it
+  follow the cursor sideways, in the hands-on.
+
+**Carried in from Story 8.11** (Nathan, 2026-11-04):
+- **The movement after a drop is still awkward** (8.11's D7). Today the
+  copy goes at release. The row and its branch stay at the pickup until
+  the response lands, then move. Drawing the move at release should
+  settle it.
+- **The line isn't always drawn where the cursor suggests** (8.11's D8).
+  A release lands at the depth the line shows.
+- **Sometimes a gap offers only "child of the row above"**, where Nathan
+  expected hierarchy-placement §1's full range. Nathan suspects how the
+  cursor is read more than the placement rule. Leads, unconfirmed:
+  - **The cursor sits about 30px left of the line.**
+    - The drag starts on the handle, and the depth is the pickup's depth
+      plus the pointer's sideways travel since, 14px a level.
+    - Since 8.11's D8, the line starts at the name's column, and the
+      cursor stays on the handle's.
+    - So a cursor placed where the line should start reads about two
+      levels deeper. That's clamped to the deepest the gap offers, which
+      is often "child of the row above".
+  - **The gap is read from the dragged row's box, not the cursor.** Where
+    the handle was grabbed moves that box's center up to 6px off the
+    cursor, and with it the point where a row's top half turns into its
+    bottom half.
+  - **A scrolled list, unchecked.** Since 8.11, the pickup shortens the
+    list by the branch. Near the bottom of a scrolled list that may move
+    the scroll and leave the rows dnd-kit measured out of place.
+  - **The rule itself:** right under a project whose first child is shown,
+    the only state is "first child" (hierarchy-placement §1's worked
+    example).
+  - **When it happens, note:**
+    - the rows above and below the line;
+    - the dragged project's depth;
+    - where the cursor was against the line;
+    - whether the list was scrolled.
+
+**Tests:** most of the sidebar's drag specs check the line. Nathan made
+an exception to Story 8's rule (2026-11-04):
+- they're updated here, not skipped for Story 10, once he approves the
+  gesture;
+- Story 8.11's skipped TREE-1.1 and TREE-1.11/TREE-3.9 are unskipped;
+- where a spec checks the line, it checks the ghost in the same test,
+  not in a second set of tests.
+
+**The docs follow Nathan's hands-on:**
+- **The PO:** project-tree §1, the line joined by the ghost, and the
+  passages Story 8.11's pass left for this story.
+- **The Planner:** TREE-1's cases that name the line.
+
+**It runs before "The cues' final look,"** so the looks are tuned
+against the gesture they'll keep.
+
+---
+
+### The fixes from the audit and reconciliation of Stories 8.8, 8.11 and 8.12
+**Plan:** [`stories-8-8-8-11-8-12-fixes.md`](../../archive/stories-8-8-8-11-8-12-fixes.md)
+
+**Runs before Story 8.13.** The code quality audit and the test
+reconciliation of Stories 8.8, 8.11 and 8.12, both 2026-11-04, left
+work for the Coder. This story lands:
+- the audit's Fix Now, #1–#11: two project-write races in the sidebar,
+  stale Unknown-status cards, an item create's unchecked references,
+  the scope script's JSX text, and comments, a title, fixtures and wiki
+  pointers;
+- its one Watch List finding, App's project collection moved into a
+  hook, as a batch that can be dropped;
+- the reconciliation's stamps, after Nathan approves its internal
+  mappings;
+- its test work that needs no drag: the sidebar expansion cases
+  TREE-11.1–TREE-11.8, and the branch, tier and pickup cases' state at
+  hook level.
+
+It has no 8.N number, so Story 8.13 stays the last 8.N story. A new
+drag gesture stays Story 10's. Its commits fall in the next round's
+audit (step 3 above).
+
+---
+
+### Story 8.13 — The hierarchy modal opens a Stub's Sheet, and a create stops at the cap ✅ (done 2026-11-05)
+**Plan:** [`story-8-13-modal-sheet-and-create-cap.md`](../../archive/story-8-13-modal-sheet-and-create-cap.md)
+
+**Found in manual testing** (Nathan, 2026-11-04). Two small fixes,
+and the last 8.N story. It runs after the fixes from the audit and
+reconciliation of Stories 8.8, 8.11 and 8.12 (the entry above), since
+it touches files those stories changed.
+- **A click on a Stub in the hierarchy modal opens its Sheet.** The
+  modal stays open under the Sheet, and closing the Sheet returns to it.
+  Before this story a click there opened nothing.
+- **A create stops at the depth cap.** "Add subproject" on a sidebar row
+  and on the Overview tab, and the add-child in an item's Sheet, show
+  disabled, saying why, at a parent the cap allows no child under.
+  Before this story they were offered, and the API refused the create.
+
+**Dropped:** a Stub pulled out of a Card couldn't be moved straight to
+the Done column. Neither Nathan nor the Architect could reproduce it
+(Nathan, 2026-11-04). The plan's Out of scope keeps the one lead.
+
+---
+
+### Moved to the Dashboard, Navigation & Notifications epic: the cues' final look and the zoom-in morph
+Story 8's last two stories moved out of this epic (Nathan, 2026-11-04).
+He's happy with the cues as they look now, and wants their final look
+settled once the Card's own look is closer to final. Their entries, with
+everything carried into them, are in `epic-8-decisions.md`, "Deferred
+(not events-specific): the drag's final cues and the zoom-in morph, from
+Epic 3.5". Story 8 ends with Story 8.13.
+
+---
+
+### Story 10 — DnD automation catch-up (no skipped Playwright tests) ✅ (done 2026-11-18)
+**Status: done 2026-11-18.** It closed with its own audit and the close's
+reconciliation. The goal's zero skipped tests didn't hold under the MVP's
+rulings: the 23 skipped Playwright tests and the cases left `Open` are held
+in Drag Automation Deferrals. The epic-wide audit has its own plan,
+[`epic-3-5-audit.md`](epic-3-5-audit.md).
+
+**Plan:** [`story-10-dnd-automation-catch-up.md`](../../archive/story-10-dnd-automation-catch-up.md)
+(2026-11-04), and its second part,
+[`story-10-batches.md`](../../archive/story-10-batches.md). Since 2026-11-06 the second
+part's inventory routes every case the items below name, by ID, from the
+baseline reconciliation, and it's the later word on each. The items stay
+here as the history of each route. New items aren't routed here any
+more: since 2026-11-05 they go to the plan's Inbound deferrals.
+
 **Goal:** bring the drag automation suites up to the test-plan catalogs
 once the gesture has stopped moving, and decide — case by case — what the
 automation suite is *for*: which cases it asserts, which stay manual by
@@ -1036,13 +1466,20 @@ deferral and keep landing with their stories.
      test in `tests/ui/project-tree-drag.spec.ts`. DRAG-6.15, a reload
      that lands mid-drag stops the drag, was routed here too, and closed
      in A6 on a hook-level test Nathan approved (2026-10-26).
+     *Reopened by Story 8's mid-point reconciliation* (2026-11-04).
+     Story 8.4 narrowed the case to two triggers: another item's failed
+     drop, and a stale response. The approved test drives neither.
+     Story 8.9 stamps a surface test of the failed drop, and the stale
+     response is item 10's.
    - **Closed in A6, 7 cases** (Nathan, 2026-10-23; `Automated` at A6's
      re-check the same day), so they leave the list above: DRAG-1.14, 2.9,
      3.5 and 6.6, whose internal tests he approved, and DRAG-4.12, 6.2 and
      6.11, whose passing client tests needed only their IDs. That leaves
      59 of the 66 board-drag-interaction cases here. *Since Story 8.1*
      (its test-plan pass, 2026-10-29): DRAG-1.21, 4.14, 4.16 and 5.11 are
-     retired with the Card layer, which leaves 55. The cases the fold
+     retired with the Card layer, which leaves 55. *Since Story 8.5,*
+     DRAG-2.5 and 2.6 are retired with the relationship overlays, which
+     leaves 53. The cases the fold
      revised are item 10's too. A6 also
      puts IDs on the request-level tests of DRAG-1.24, 3.11, 3.23, 3.24,
      6.7 and 6.9, which stay here for their on-screen halves.
@@ -1167,8 +1604,11 @@ deferral and keep landing with their stories.
      them: `data-drag-overlay-form`, `data-drag-zoom-candidate`,
      `data-drag-zoom-phase`, `data-drag-projection` and
      `data-placement-valid` (written ahead of this story's E2E), plus
-     `data-active-context` and `data-inversion-count`, which have no
-     reader at all.
+     `data-active-context` and `data-inversion-count`, which had no
+     reader at all. Settled by D8 (2026-11-17): the batches' specs now
+     read the first six, so they stay, and the close deletes
+     `data-inversion-count`, with `data-armed-stop`, which nothing reads
+     either.
 
 7. **E2E specs that bypass helpers that exist** (Story 6 + 6.1 audit #17,
    `docs/archive/code-quality-audit-epic-3-5-story-6.md`). This story
@@ -1211,6 +1651,13 @@ deferral and keep landing with their stories.
    the suite, or whether the case is better served by a `dragGesture.ts`
    improvement, a state-machine unit test, or a manual note. Record the
    decision per case; "flaky, kept anyway" is not an allowed end state.
+   - **DRAG-7.17, updated by Story 8.6:** Nathan skipped its second
+     spec, from the gap above `R`'s overflow row with a scrolling list,
+     after it reproduced alone on both baseline and story code. Trace
+     both reported symptoms (ghost missing the cursor; projection above
+     the expected gap after scrolling), then decide the repair and
+     restore its case coverage. The first spec still runs. No cause is
+     established by its equal failure rate on both revisions.
 
 9. **Deferred from Story 7** (Nathan, 2026-10-28): the specs two Story 7
    cases still lack. The defect that blocks some of them, a Free Card
@@ -1257,6 +1704,9 @@ deferral and keep landing with their stories.
       pointers.
     - **From Story 8.3** (2026-10-29; its plan, Amendments, items 7, 8 and
       10):
+      - **Retired DRAG-4.35:** the final-crossing obligation is removed
+        from Story 10's active scope at Nathan's direction; its known
+        defect is held by the Descendants highlight-cue tech-debt story.
       - **Three specs its fix skipped.** The hook now names the ghost's
         neighbor from the row dnd-kit announces when the pointer stops
         (`onDragOver`), not only from the move event before it. Each spec
@@ -1281,13 +1731,166 @@ deferral and keep landing with their stories.
         8.3's fix, in 80 runs of the modal-hold specs. If it fails again,
         trace it before item 8's call on it.
 
+    - **From Story 8.4** (2026-11-02, Test Planner): DRAG-6.16,
+      DRAG-6.17, DRAG-6.18, DRAG-6.19, DRAG-6.20, DRAG-6.21 and
+      DRAG-6.22 cover the forced-stop banner, its cause and announcement,
+      its dismissal and lifetime, the stopped item's flash, and the
+      no-reveal/no-cue boundaries. Story 8's close-out Reconciler checks
+      existing untagged tests and approval requirements first; fill only
+      the gaps that remain, including the banner across loading/reload.
+      DRAG-6.15 remains the separate stop/no-write case. No fixed tuned
+      duration or final visual design is required by these cases.
+
+    - **From Story 8.5** (2026-11-03, Test Planner): new DRAG-2.14,
+      DRAG-2.15, DRAG-2.16, DRAG-2.17, DRAG-2.18, DRAG-2.19,
+      DRAG-2.20, DRAG-2.21, DRAG-2.22, DRAG-2.23, DRAG-6.23 and
+      DRAG-6.24 cover the target tiers and relative pending pulse. Use
+      Story 8's close-out reconciliation to identify missing assertions
+      before adding gesture tests. DRAG-7.12's skipped old-opacity spec
+      needs the revised modal-tier expectations; DRAG-7.27's existing
+      skip now also needs the rows-stay-drawn wording. The Low overflow
+      hold is explicitly unverified in the Coder's handoff. Do not retain
+      tests of the removed overlay behavior under retired DRAG-2.5,
+      DRAG-2.6 or DRAG-2.13, or assume a new ID makes their assertions
+      current. DRAG-7.17 remains the recurring-failure trace/watch item.
+
+    - **From Story 8.6:** DRAG-3.25 needs typed and untyped rendered
+      rows at one height across section, overflow, ghost, modal,
+      backdrop and carried Stub representations. The copy's border is
+      inside that height. Check the close-out reconciliation before
+      adding assertions; the handoff's new implementation unit tests
+      do not establish the full height case. DRAG-3.22 remains the
+      separate zoom/pointer case. DRAG-7.17's second spec joins the
+      skips to restore after item 8's trace and decision; its first
+      spec still runs. No spec was skipped for the height change.
+
+    - **From Story 8.7:** TREE-2.1's old-value spec in
+      `project-tree-drag.spec.ts` is skipped with a reason. Restore its
+      current shallow-tree/branch-absence and dragged-row assertions
+      using the current named values. New TREE-2.4, TREE-2.5, TREE-2.6,
+      TREE-2.7 and TREE-2.8 cover sidebar tiers, root/cap boundaries,
+      response-time stability, line/gap independence and separate
+      sidebar values. Use close-out reconciliation to identify missing
+      assertions before adding gesture specs. DRAG-2.16 and DRAG-2.19
+      also make the shared Low-gap and response-landing rules explicit;
+      their remaining coverage stays in the same reconciliation scope.
+
+    - **From Story 8.11's Planner follow-up:** TREE-1.4's spec in
+      `project-tree-drag.spec.ts` is skipped because it aims at hidden
+      descendants. Restore the revised case by aiming at the dragged
+      project's own row. TREE-2.1's skipped spec must check the branch's
+      absence, not Low descendant rows. After close-out reconciliation,
+      fill any remaining gesture-dependent TREE-2.9, TREE-2.10,
+      TREE-2.11 and TREE-2.12 coverage for the sidebar's branch and line,
+      and DRAG-8.10's shared one-row/no-pointer line assertions. The
+      create/reparent expansion cases TREE-11.1–TREE-11.8 are Story
+      8.11's, not deferred drag work. Story 8.12's handoff reports
+      TREE-1.1 and TREE-1.11/TREE-3.9 unskipped, with TREE-1.8,
+      TREE-1.9, TREE-2.3 and TREE-4.7's drag; confirm their coverage
+      against the revised cases at close-out reconciliation.
+
+    - **From Story 8.12's Planner follow-up:** after reconciliation,
+      fill remaining gesture-dependent TREE-1.17, TREE-1.18 and
+      TREE-1.19 coverage (nearest-row slots, hidden rows and a stable
+      gap through the shuffle), TREE-2.13 (the ghost's top-edge line,
+      name column and onset), and TREE-4.9, TREE-4.10 and TREE-4.11
+      (release-to-answer placement, independent answers and the next
+      pickup's drawn tree). Revised TREE-4.8 needs the intermediate
+      drawn-then-back refusal and rollback before a pending or failed
+      read; the handoff says its existing spec does not delay refusal.
+      TREE-1.14–TREE-1.16 now exercise a parent edit, create or refused
+      drag going back, rather than a successful drag first appearing
+      with its answer. TREE-2.6 likewise uses a parent edit for its
+      tier-lifetime window. TREE-4.12 pins positioning §5's prohibition
+      on client-computed positions; its implementation coverage stays
+      with Story 8.12's Phase 5, and only remaining gesture coverage
+      belongs here. TREE-1.4 and TREE-2.1 remain the reported skips.
+      The copy's hold, pixel step, styling and glide are wiki Open
+      questions, not automation gaps.
+
+    - **From Story 8.9's Planner follow-up:** after the confirming and
+      close-out reconciliations, fill remaining drag coverage for
+      DRAG-6.25 (column stop/no write), DRAG-6.27 and DRAG-6.28 (flash
+      window and late reveal), and TREE-1.14, TREE-1.15 and TREE-1.16
+      (pickup subtree membership/height, cycle and cap refusals after a
+      response). Re-check revised DRAG-6.15, DRAG-6.16, DRAG-6.17,
+      DRAG-6.21 and DRAG-6.22 against the three resyncs. DRAG-5.16's
+      stamped spec does not drive the after-`Q` release, so that final
+      placement clause is explicitly carried here. TREE-10.13 closed in
+      Story 8.9. DRAG-6.26 is Planned product work, built in item 11,
+      not an automation-only gap in this item.
+
+    - **From Story 8's mid-point reconciliation** (2026-11-04, Stories
+      8.2–8.7). Story 8.9 stamps the tests it found, and these three are
+      still short after the stamps, so they're routed here by ID:
+      - **DRAG-1.36:** the drag bounded by the whole box of the Card the
+        pending tree draws it under.
+      - **DRAG-2.12:** the first setup's chain, where `A`'s Free child
+        `D` is Cycle-forming through `A`'s pending attach.
+      - **DRAG-6.15:** a stale response carrying reindex pairs that
+        lands mid-drag. No test drives it.
+
+      **What each case in this item still misses** is in Story 8.9's
+      confirming reconciliation, its "Full-case decisions and remaining
+      clauses" table
+      ([`test-reconciliation-story-8-9-follow-up.md`](../../archive/test-reconciliation-story-8-9-follow-up.md)).
+      It supersedes the first report's Coverage Mapping. For DRAG-6.20,
+      DRAG-6.27, TREE-1.14 and TREE-1.15, the final run's table
+      ([`test-reconciliation-story-8-9-final.md`](../../archive/test-reconciliation-story-8-9-final.md))
+      is the later word.
+
+    - **From the reconciliation of Stories 8.8, 8.11 and 8.12**
+      (2026-11-04,
+      [`test-reconciliation-stories-8-8-8-11-8-12.md`](../../archive/test-reconciliation-stories-8-8-8-11-8-12.md)),
+      its Gaps' "Story 10 item 10" row: the gesture and layout clauses
+      left once the fixes story
+      ([`stories-8-8-8-11-8-12-fixes.md`](../../archive/stories-8-8-8-11-8-12-fixes.md))
+      has stamped and tested what needs no drag.
+      - **The board:** DRAG-1.33, DRAG-2.17, DRAG-2.18, DRAG-2.22,
+        DRAG-3.19, DRAG-3.22, DRAG-3.25, DRAG-4.8, DRAG-7.15,
+        DRAG-7.27 and DRAG-8.1–DRAG-8.12.
+      - **The sidebar:** TREE-1.1, TREE-1.2, TREE-1.4–TREE-1.6,
+        TREE-1.8–TREE-1.19, TREE-2.1–TREE-2.13 and TREE-4.7–TREE-4.12.
+        TREE-4.9's reload belongs with its own between-siblings
+        fixture.
+
+      **What each case still misses** is in that story's confirming
+      run
+      ([`test-reconciliation-stories-8-8-8-11-8-12-fixes-confirming.md`](../../archive/test-reconciliation-stories-8-8-8-11-8-12-fixes-confirming.md)).
+      For TREE-1.1, TREE-1.9 and TREE-2.9, now Automated, the
+      close-out's confirming run is the later word
+      ([`test-reconciliation-story-8-close-out-confirming.md`](../../archive/test-reconciliation-story-8-close-out-confirming.md)).
+
+11. **Built here: the stopped column drag's banner, DRAG-6.26** (Nathan,
+    2026-11-04, from Story 8.9). It's this story's one build item, not
+    catch-up on a rule that's already built.
+    - **The rule:** wiki board-drag-interaction §10's Planned passage. A
+      column drag that a reload stops shows the forced-stop banner,
+      worded by its cause, with no flash.
+    - **Today:** the column drag ends at once and nothing is written, as
+      §10 says. No cue shows.
+    - **The order:**
+      - the code is built first: the column drag's stop reports its cause
+        with no item, so the banner shows and nothing flashes;
+      - then the PO takes the Planned marker off;
+      - then the Planner removes only DRAG-6.22's column/no-cue clause
+        and makes DRAG-6.26 `Open`;
+      - then it's automated with the rest of this story's cases.
+    - **Its plan** is written when the story is picked up, with item 10's
+      DRAG-6.22 and DRAG-6.25, which test the same stop.
+
 **Exit criteria:** no `test.skip` / `test.fixme` in `tests/`; `npm run
 test:e2e` and `npm run test:unit` green; every case routed here (items 1,
-9 and 10) is `Automated` or `Manual`; the epic-done checklist's Tests items
+9, 10 and 11) is `Automated` or `Manual`; §10's column-stop passage is
+built and no longer Planned; the epic-done checklist's Tests items
 checkable.
 
-**Depends on:** Stories 5–7 and every Story 8.N (the gesture and its
-thresholds stop moving). **Blocks:** the epic's ✅.
+**Depends on:** Stories 5–7 and every Story 8.N, through 8.13, the last
+(the gesture and its thresholds stop moving). Not on the cues' final look
+or the zoom-in morph, which moved to the Dashboard, Navigation &
+Notifications epic (Nathan, 2026-11-04). `drag-card-zoom-in.spec.ts`'s two
+skipped specs, which waited on the morph, are reworked or deleted here
+(item 10). **Blocks:** the epic's ✅.
 
 ---
 

@@ -11,10 +11,11 @@ row)
 
 This page answers "what is a board, which items does it show, what does a
 column cover, and where does an item go that no column covers." Its
-numbered sections state what the API does. How the board presents it is a
-working placeholder: how columns merge and subdivide, the column editor,
-the Unsorted bucket's look and the inherited view are under Open
-questions, and no test case is derived from them. A drop into a column is
+numbered sections state what the API does, and §3 which board the
+client shows. How the board presents it is a working placeholder: how
+columns merge and subdivide, the column editor, the Unsorted bucket's
+look and the inherited view are under Open questions, and no test case
+is derived from them. A drop into a column is
 [`../board-drag-interaction/`](../board-drag-interaction/)'s, and how a
 column orders its items is
 [`../item-positioning/`](../item-positioning/)'s.
@@ -58,6 +59,24 @@ show them. What the move does to their positions isn't a rule yet
 
 What a project that inherits its workflow sees of its ancestor's board is
 a placeholder (Open questions).
+
+**The board shown is the board selected.** An answer to a write or a
+load begun on another board, however late it lands, doesn't replace the
+selected board's items or columns, end its loading, or finish its cue.
+A change made from the other board that the selected board shows too,
+such as a workphase's (§1), shows on the selected board, which is read
+again for it. **Why:** otherwise one board's columns would show under
+another's name and controls, and those controls would act on the other
+board.
+
+**A read of the board that began before a write's answer was applied
+never undoes that write,** however late it lands, and the
+read a switch to another board starts is no exception. **Why:** the read
+holds the items as they were before the write, so applying it would put
+back a workphase, a parent or an order the user has already changed, and
+the board would show what the server no longer holds, with nothing
+erroring. The sidebar holds the same
+([`../project-tree/`](../project-tree/) §4).
 
 ## 4. A column covers a range of workphases
 
@@ -132,6 +151,10 @@ column order changes nothing about the workphases a column covers, which
 follow the workflow's order (§4), or the items in them, which never
 reference a column (§2). Whether a board should be allowed an order
 other than its workflow's is open (Open questions).
+
+**A reorder that fails reloads the board,** and a reload that lands
+mid-drag stops the drag, a column's or an item's
+([`../board-drag-interaction/`](../board-drag-interaction/) §10).
 
 ## 8. What a workphase write does to columns
 

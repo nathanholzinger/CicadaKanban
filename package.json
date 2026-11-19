@@ -11,6 +11,7 @@
     "contracts:check": "npm --prefix server run contracts:check",
     "contracts:drill": "npm --prefix server run contracts:drill",
     "test:e2e": "playwright test",
+    "test:e2e:serial": "node -e \"process.env.E2E_WORKERS='1';process.argv.splice(1,0,'playwright','test');require('@playwright/test/cli')\" --",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:server": "npm --prefix server run test",
@@ -35,7 +36,8 @@
     "format:check": "npm run format:check:client && npm run format:check:server && npm run format:check:root && npm run format:check:contracts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:unit",
     "check:docs": "node scripts/check-docs/main.mts",
-    "audit:scope": "node scripts/audit-scope/main.mts"
+    "audit:scope": "node scripts/audit-scope/main.mts",
+    "report:catalog": "node scripts/report-catalog/main.mts"
   },
   "keywords": [],
   "author": "",

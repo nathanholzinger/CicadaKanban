@@ -82,6 +82,10 @@ export async function addWorkphases(
   return phases;
 }
 
+export async function deleteWorkphase(request: APIRequestContext, id: string): Promise<void> {
+  checkedOk(await request.delete(`${API}/workphases/${id}`), `DELETE /workphases/${id}`);
+}
+
 // The id of the workflow's default board, the one it is created with.
 async function defaultBoardId(request: APIRequestContext, workflowId: string): Promise<string> {
   const boards = await checkedJson(
@@ -183,6 +187,7 @@ export async function seedProjects(
 
 export interface ProjectRow {
   id: string;
+  name: string;
   parentId: string | null;
   position: number | null;
   updatedAt: number;
@@ -190,6 +195,32 @@ export interface ProjectRow {
 
 export async function fetchProject(request: APIRequestContext, id: string): Promise<ProjectRow> {
   return checkedJson(await request.get(`${API}/projects/${id}`), `GET /projects/${id}`);
+}
+
+// Reads the current complete project list, independently of the open page's cached tree.
+export async function fetchProjects(request: APIRequestContext): Promise<ProjectRow[]> {
+  return checkedJson(await request.get(`${API}/projects`), 'GET /projects');
+}
+
+// Checked setup writes; callers send parent/neighbor intent, never a computed position.
+export async function updateProject(
+  request: APIRequestContext,
+  id: string,
+  data: Record<string, unknown>,
+): Promise<ProjectRow> {
+  return checkedJson(await request.put(`${API}/projects/${id}`, { data }), `PUT /projects/${id}`);
+}
+
+export async function moveProject(
+  request: APIRequestContext,
+  id: string,
+  data: Record<string, unknown>,
+): Promise<ProjectRow> {
+  return checkedJson(await request.patch(`${API}/projects/${id}/move`, { data }), `PATCH /projects/${id}/move`);
+}
+
+export async function deleteProject(request: APIRequestContext, id: string): Promise<void> {
+  checkedOk(await request.delete(`${API}/projects/${id}`), `DELETE /projects/${id}`);
 }
 
 // Pins one project to an exact position, or to none (`null`), through the
@@ -286,6 +317,10 @@ export async function fetchItem(request: APIRequestContext, id: string) {
   return checkedJson(await request.get(`${API}/items/${id}`), `GET /items/${id}`);
 }
 
+export async function fetchItemTypes(request: APIRequestContext): Promise<Array<{ id: string; name: string }>> {
+  return checkedJson(await request.get(`${API}/item-types`), 'GET /item-types');
+}
+
 // The fields of a column that callers of `fetchDefaultBoard` read.
 export interface SeededColumn {
   id: string;
@@ -297,6 +332,15 @@ export interface SeededBoard {
   columns: SeededColumn[];
   itemDepthCap: number;
   showAttachedChildren: number;
+  unsorted: {
+    invalidItems: Array<{ id: string }>;
+    uncovered: Array<{ id: string }>;
+    needsAttention: boolean;
+  };
+}
+
+export async function fetchBoard(request: APIRequestContext, id: string): Promise<SeededBoard> {
+  return checkedJson(await request.get(`${API}/boards/${id}`), `GET /boards/${id}`);
 }
 
 // The workflow's auto-bootstrapped default board, resolved (columns + Unsorted)
@@ -304,7 +348,7 @@ export interface SeededBoard {
 // spec repeated.
 export async function fetchDefaultBoard(request: APIRequestContext, workflowId: string): Promise<SeededBoard> {
   const id = await defaultBoardId(request, workflowId);
-  return checkedJson(await request.get(`${API}/boards/${id}`), `GET /boards/${id}`);
+  return fetchBoard(request, id);
 }
 
 // The column whose entry workphase is `workphaseId` — a merged column that

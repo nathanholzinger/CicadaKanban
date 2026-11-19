@@ -8,7 +8,7 @@ import { and, eq, inArray, type SQL } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { db, type Tx } from '../db/index.js';
 import { items, workphases, notifications } from '../db/schema.js';
-import { existsById } from './getOrNotFound.js';
+import { existsById, referenceShapeError } from './getOrNotFound.js';
 import { ancestorsOf, parentRefusal, walkItemDescendants } from './itemTree.js';
 import { cascadeWorkphaseToAttachedDescendants } from './attachedCascade.js';
 import { positionScopeFor, workflowIdForWorkphase } from './itemPositionScope.js';
@@ -222,6 +222,8 @@ export function resolveCreate(
   req: CreateRequest,
 ): { attached: boolean; workphaseId: string | null } | { error: string } {
   const { parent, projectId, workphaseId: named } = req;
+  const shapeError = referenceShapeError('workphaseId', named, { nullable: true, optional: true });
+  if (shapeError) return { error: shapeError };
   if (named !== undefined && named !== null && !existsById(workphases, named)) {
     return { error: MISSING_WORKPHASE_ERROR };
   }

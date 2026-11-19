@@ -33,7 +33,7 @@ Baseline `0565cde`, comparison `843f132`, integrated pilot `7410110`, completed 
 
 The roadmap's D6 retains the trial trigger: a concrete need for general conversion, shared input/output component management or repeated library-provided workarounds adds a comparable `zod-openapi` trial while preserving native. Routine metadata, literal parameters and ordinary method/status growth do not trigger it alone.
 
-[Positioning work](positioning-on-create-and-edit.md) owns move symmetry, dual positions, create/edit placement and UI `positionScope` requiredness. [Post-migration follow-ups](api-contract-compatibility-follow-ups.md) own CF1–CF7 and optional policy/delivery decisions. Storage/API schema generation and wholesale view-model removal are not assumed.
+[Positioning work](positioning-on-create-and-edit.md) owns move symmetry, create/edit placement and UI `positionScope` requiredness. [Post-migration follow-ups](api-contract-compatibility-follow-ups.md) own CF1–CF7 and optional policy/delivery decisions. Storage/API schema generation and wholesale view-model removal are not assumed. (epic-4-roadmap.md) owns the dual positions decision.
 
 ## Handoff
 

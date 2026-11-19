@@ -4,7 +4,9 @@
 // its list carries the Descendants region key, so the cursor and the carried copy are read
 // against its rows, and the Card's own section draws static under the backdrop
 // (`KanbanCard.tsx`, `StubRows.tsx::SectionRows`). A drag in it is placed by gap and depth as in
-// the section; leaving its box pops out of the layer and closes it (`useBoardDnd.ts`).
+// the section; leaving its box pops out of the layer and closes it (`useBoardDnd.ts`). A click on
+// a row opens that item's Sheet, which draws above the modal and leaves it open: Escape closes the
+// Sheet first, then the modal.
 //
 // Opened by a click it is centered. Opened by a hold during a drag it is placed under the cursor
 // (`workflow/modalPlacement.ts`): once mounted it measures itself, moves so that the spot the
@@ -20,9 +22,8 @@ import type { Item, ItemType } from '../types';
 import ModalShell from './ModalShell';
 import { SectionRows } from './StubRows';
 import { useDragSession, useIsLockedAtCard, type DragSession } from './workflow/DragSessionContext';
-import { travelingRowsFor } from './workflow/dragCollision';
 import { DRAG_BOUNDS_ATTR, descendantsRegionKey, dragRegionProps, type Point } from './workflow/dragRegions';
-import { EVERY_LEVEL, hierarchyRows, sectionEntries, type SectionEntry } from './workflow/itemListOps';
+import { EVERY_LEVEL, hierarchyRows, sectionEntries, type SectionEntry } from './workflow/descendantsSection';
 import {
   centerModal,
   cursorXInList,
@@ -44,6 +45,10 @@ interface HierarchyModalProps {
   anchor: Point | null;
   /** Called once, when a modal opened by a hold is placed, with its Card and what the cursor reads against it. */
   onPlaced: (cardId: string, reading: ModalReading) => void;
+  /** Opens a row's Sheet, which draws above the modal. */
+  onCardClick: (itemId: string) => void;
+  /** True while a Sheet is open over it: Escape, the X and a click outside close the Sheet's layer, not this one. */
+  sheetOpen: boolean;
   onClose: () => void;
 }
 
@@ -73,12 +78,11 @@ function placeAtCursor(
   const { projection } = session;
   const items = entries.map(e => e.row.id);
   const activeId = session.activeItem.id;
-  const travels = travelingRowsFor(session) ?? (() => false);
   const rowEl = (id: string) => list.querySelector<HTMLElement>(`[data-item-id="${id}"]`);
 
   // The row to rest the cursor on for the ghost to be in the gap it held in the section, and the
   // depth's column in the row.
-  const slot = projection ? (slotForGap(items, activeId, projection.gap, travels) ?? items.indexOf(activeId)) : -1;
+  const slot = projection ? (slotForGap(items, activeId, projection.gap) ?? items.indexOf(activeId)) : -1;
   const spotRow = slot === -1 ? null : rowEl(items[slot]);
   const dialogBox = dialog.getBoundingClientRect();
   const listBox = list.getBoundingClientRect();
@@ -120,7 +124,7 @@ function placeAtCursor(
     );
   const nearest = nearestRowIndex(inView, cursor.y);
   if (nearest === null) return null;
-  const gap = gapAtSlot(items, activeId, inView[nearest].index, travels);
+  const gap = gapAtSlot(items, activeId, inView[nearest].index);
   return gap === null
     ? null
     : { gap, depth: depthAtCursor(cursor.x, placedList.left), pointerX: cursor.x, pointerY: cursor.y };
@@ -132,6 +136,8 @@ export default function HierarchyModal({
   getAttachedChildren,
   anchor,
   onPlaced,
+  onCardClick,
+  sheetOpen,
   onClose,
 }: HierarchyModalProps) {
   const session = useDragSession();
@@ -139,8 +145,14 @@ export default function HierarchyModal({
   const dialogRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   // Computed once per render: `getAttachedChildren` returns a fresh array every call, and the
-  // list and its `SortableContext` must read one.
-  const entries = sectionEntries(hierarchyRows(card.id, getAttachedChildren), EVERY_LEVEL);
+  // list and its `SortableContext` must read one. The carried item's branch is left out, as in the
+  // Card's own section.
+  const entries = sectionEntries(
+    hierarchyRows(card.id, getAttachedChildren),
+    EVERY_LEVEL,
+    session?.activeItem.id,
+    session?.branch?.ids,
+  );
 
   // Where the cursor places the modal, decided once, as it mounts: only a modal that mounts during
   // a drag with an anchor has a cursor to sit under. A parent that keeps the anchor in its state
@@ -163,9 +175,10 @@ export default function HierarchyModal({
   return (
     <ModalShell
       // Escape, the X and a click outside close it only with no drag running: Escape during a
-      // drag cancels the drag and leaves the modal open.
+      // drag cancels the drag and leaves the modal open. With a Sheet open over it the same
+      // Escape closes the Sheet, and the modal stays for the next one.
       onClose={() => {
-        if (!session) onClose();
+        if (!session && !sheetOpen) onClose();
       }}
       ariaLabel={`Hierarchy of ${card.title}`}
       title={card.title}
@@ -191,6 +204,7 @@ export default function HierarchyModal({
             itemTypes={itemTypes}
             projection={session && lockedHere ? session.projection : null}
             activeId={session?.activeItem.id}
+            onCardClick={onCardClick}
           />
         </SortableContext>
       </div>

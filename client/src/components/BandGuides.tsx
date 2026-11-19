@@ -103,6 +103,7 @@ export function DragCarveFrame({
   droppable,
 }: DragCarveFrameProps) {
   const session = useDragSession();
+  const isActiveContext = session?.pop.contextKey === regionKey;
 
   // Whether the active drag's own item is currently one of this region's
   // rendered rows — by list membership, never by whether this region is
@@ -127,6 +128,7 @@ export function DragCarveFrame({
   const wrap = (content: ReactNode, extraClassName = '') => (
     <div
       {...regionAttrs}
+      data-active-context={isActiveContext ? true : undefined}
       ref={droppable?.containerRef}
       className={`relative ${droppable?.className ?? ''} ${extraClassName}`}
     >
@@ -137,14 +139,15 @@ export function DragCarveFrame({
   // renders them through. Board layer puts a carve-out zone *before* them,
   // and React matches unkeyed children by index. Without the key every
   // Card in the region would remount on the way into and out of Board
-  // layer, resetting each one's hand-set expand/collapse to the board's
-  // default (wiki board-drag-interaction §1.1).
+  // layer, losing the state a Card keeps for itself across the drag (its
+  // zoom bookkeeping). A list's open or closed is not among that: it is
+  // kept above the Card (`CardExpansionContext.ts`, wiki item-attachment
+  // §12), so it holds through any remount.
   const cards = <Fragment key="cards">{children}</Fragment>;
 
   if (!session) return wrap(cards);
   const pop = session.pop;
 
-  const isActiveContext = pop.contextKey === regionKey;
   if (pop.contextKey !== null) {
     // Locked into this region or a different one: no carve-out cues
     // anywhere (rule: nothing but the current 3 actions gets a cue). The

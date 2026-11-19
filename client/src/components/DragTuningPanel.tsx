@@ -1,8 +1,10 @@
 // Dev/test panel: every drag threshold and overlay value, editable live, the
 // pop machine's live state, and the inversion log.
 
+import { useState } from 'react';
 import { BTN_CANCEL, INPUT_BASE, SECTION_LABEL } from './item-detail/pillUtils';
 import { DEFAULT_DRAG_TUNING, type DragTuning } from './workflow/dragTuning';
+import type { ArmedStop, StopCause } from './workflow/forcedStop';
 import type { DragSession } from './workflow/DragSessionContext';
 import { popState } from './workflow/popSession';
 import type { Inversion } from './workflow/itemWriteReconciliation';
@@ -16,6 +18,9 @@ interface DragTuningPanelProps {
   onChange: (next: DragTuning) => void;
   session: DragSession | null;
   inversions: readonly Inversion[];
+  /** The stop armed for the next drag, an item's or a column's (`useBoardDnd.ts`), kept by `BoardView` so a reload does not lose it. */
+  armedStop: ArmedStop | null;
+  onArmStop: (stop: ArmedStop | null) => void;
   onClose: () => void;
 }
 
@@ -48,12 +53,54 @@ const SECTION_FIELDS: Field[] = [
   { kind: 'number', key: 'modalHoldCueMs', label: 'Hierarchy modal hold cue (ms)', step: 50, min: 0 },
 ];
 const OVERLAY_FIELDS: Field[] = [
-  { kind: 'text', key: 'overlayFreeDescendantColor', label: 'Free-descendant ring' },
-  { kind: 'number', key: 'overlayDepthCappedOpacity', label: 'Depth-capped opacity', step: 0.05, min: 0, max: 1 },
+  { kind: 'number', key: 'overlayAnchorOpacity', label: 'Anchor, not a parent: opacity', step: 0.05, min: 0, max: 1 },
+  { kind: 'number', key: 'overlayNeitherOpacity', label: 'Not even an anchor: opacity', step: 0.05, min: 0, max: 1 },
+  { kind: 'number', key: 'overlayGhostOpacity', label: 'The dragged item’s row: opacity', step: 0.05, min: 0, max: 1 },
   { kind: 'text', key: 'activeContextOutlineColor', label: 'Active-context outline' },
 ];
+// The project sidebar's rows, drawn by the same tiers; each takes effect on the next sidebar drag.
+const PROJECT_FIELDS: Field[] = [
+  {
+    kind: 'number',
+    key: 'projectAnchorOpacity',
+    label: 'Project anchor, not a parent: opacity',
+    step: 0.05,
+    min: 0,
+    max: 1,
+  },
+  {
+    kind: 'number',
+    key: 'projectNeitherOpacity',
+    label: 'Project, not even an anchor: opacity',
+    step: 0.05,
+    min: 0,
+    max: 1,
+  },
+  {
+    kind: 'number',
+    key: 'projectDraggedOpacity',
+    label: 'The dragged project’s row: opacity',
+    step: 0.05,
+    min: 0,
+    max: 1,
+  },
+];
 
-export default function DragTuningPanel({ tuning, onChange, session, inversions, onClose }: DragTuningPanelProps) {
+const STOP_FIELDS: Field[] = [
+  { kind: 'number', key: 'forcedStopCueMs', label: 'Stopped-drag cue time (ms)', step: 500, min: 0 },
+];
+
+export default function DragTuningPanel({
+  tuning,
+  onChange,
+  session,
+  inversions,
+  armedStop,
+  onArmStop,
+  onClose,
+}: DragTuningPanelProps) {
+  const [stopCause, setStopCause] = useState<StopCause>('write-failed');
+  const [stopAfterSeconds, setStopAfterSeconds] = useState(2);
   const pop = session?.pop ?? null;
   const lastInversion = inversions[inversions.length - 1];
 
@@ -105,6 +152,62 @@ export default function DragTuningPanel({ tuning, onChange, session, inversions,
         {renderFields(SECTION_FIELDS)}
         <h4 className={`${SECTION_LABEL} pt-2`}>Overlays</h4>
         {renderFields(OVERLAY_FIELDS)}
+        <h4 className={`${SECTION_LABEL} pt-2`}>Project sidebar</h4>
+        {renderFields(PROJECT_FIELDS)}
+        <h4 className={`${SECTION_LABEL} pt-2`}>Stopped-drag cue</h4>
+        <label className={FIELD_LABEL}>
+          Flash the dragged item
+          <input
+            type="checkbox"
+            checked={tuning.forcedStopFlash}
+            aria-label="Flash the dragged item"
+            onChange={e => onChange({ ...tuning, forcedStopFlash: e.target.checked })}
+          />
+        </label>
+        {renderFields(STOP_FIELDS)}
+        <label className={FIELD_LABEL}>
+          Stop the next drag
+          <select
+            value={stopCause}
+            aria-label="Stop cause"
+            onChange={e => setStopCause(e.target.value as StopCause)}
+            className={`${INPUT_BASE} w-40`}
+          >
+            <option value="write-failed">a write failed</option>
+            <option value="refresh">a refresh</option>
+          </select>
+        </label>
+        <label className={FIELD_LABEL}>
+          …this many seconds in
+          <input
+            type="number"
+            value={stopAfterSeconds}
+            step={0.5}
+            min={0}
+            aria-label="Seconds into the drag"
+            onChange={e => Number.isFinite(Number(e.target.value)) && setStopAfterSeconds(Number(e.target.value))}
+            className={`${INPUT_BASE} w-24 text-right`}
+          />
+        </label>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onArmStop({ cause: stopCause, afterMs: stopAfterSeconds * 1000 })}
+            className={BTN_CANCEL}
+          >
+            Arm
+          </button>
+          {armedStop && (
+            <>
+              <span className="text-[11px] text-amber-400/80">
+                armed: {armedStop.cause} at {armedStop.afterMs / 1000}s
+              </span>
+              <button type="button" onClick={() => onArmStop(null)} className={BTN_CANCEL}>
+                Disarm
+              </button>
+            </>
+          )}
+        </div>
         <div className="flex gap-2 pt-2">
           <button type="button" onClick={() => onChange(DEFAULT_DRAG_TUNING)} className={BTN_CANCEL}>
             Reset to defaults
@@ -125,7 +228,7 @@ export default function DragTuningPanel({ tuning, onChange, session, inversions,
             ? `${pop.hover.regionKey}${pop.hover.band ? ` · ${pop.hover.band}` : ''}${pop.hover.phase ? ` · ${pop.hover.side} · ${pop.hover.phase}` : ''}`
             : '—'}
         </p>
-        <p data-inversion-count={inversions.length}>
+        <p>
           inversions: {inversions.length}
           {lastInversion && (
             <span

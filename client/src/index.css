@@ -5,10 +5,10 @@
   --text-micro: 0.625rem; /* 10px — replaces text-[10px] */
 }
 
-/* Story 6, hands-on finding 3 (2026-09-24): the zoom-in cue's fill bar
-   (KanbanCard.tsx) — a static keyframe so the runtime-tunable cue length
-   (dragTuning.ts::cardPopInDelayMs) can drive `animation-duration` via
-   inline style, which a Tailwind utility class can't parameterize. */
+/* The cue's fill bar (dragChrome.tsx::ZoomCue) — a static keyframe so the
+   runtime-tunable cue length (dragTuning.ts::cardPopInDelayMs for a Card's
+   zoom-in, modalHoldCueMs for the modal hold) can drive `animation-duration`
+   via inline style, which a Tailwind utility class can't parameterize. */
 @keyframes cue-fill {
   from {
     width: 0%;
@@ -16,4 +16,53 @@
   to {
     width: 100%;
   }
+}
+
+/* The cue a drag the board stopped shows
+   (ForcedStopCue.tsx, dragChrome.tsx). The flash is two amber pulses on the
+   row of the item that was being dragged (its animation-duration is
+   forcedStop.ts::STOP_FLASH_MS, set inline); the fade holds the cue at full
+   strength for most of its time (animation-duration is the cue's tuning
+   value, set inline) and then lets it go. */
+@keyframes forced-stop-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  25%,
+  75% {
+    box-shadow: 0 0 0 4px rgb(245 158 11 / 0.9);
+  }
+  50% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.forced-stop-flash {
+  animation-name: forced-stop-flash;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: 1;
+}
+
+@keyframes forced-stop-fade {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The pending marker on a row's content (dragChrome.tsx): it pulses between
+   the content's own opacity (--tier-opacity, set by its tier, 1 with none)
+   and half of it, as Tailwind's animate-pulse does between 1 and 0.5. */
+@keyframes drag-tier-pulse {
+  50% {
+    opacity: calc(var(--tier-opacity, 1) / 2);
+  }
+}
+
+.drag-tier-pending {
+  animation: drag-tier-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
