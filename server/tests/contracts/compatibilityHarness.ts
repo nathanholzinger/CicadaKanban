@@ -160,36 +160,42 @@ export async function runCompatibilityCase(
   example: CompatibilityCase,
   fixture: Awaited<ReturnType<typeof createCompatibilityFixture>>,
 ) {
+  // The spy lives for this request only: `spyOn` on a method already spied returns that spy with its recorded
+  // calls, so one left installed would report an earlier request's errors in this capture.
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-  const path = example.path(fixture.ids);
-  const body = example.body?.(fixture.ids);
-  let call = request(targetApp)[example.method](path);
-  if (example.rawBody !== undefined) call = call.set('Content-Type', 'application/json').send(example.rawBody);
-  else if (body !== undefined) call = call.send(body);
-  const response = await call;
-  const after = databaseState();
-  if (example.method === 'get' || response.status >= 400) expect(after).toEqual(fixture.before);
-  // A route that threw logs the cause and answers 500; without this the failure reads "expected 500 to be 200".
-  expect(
-    response.status,
-    `${example.method} ${path}: ${JSON.stringify(response.body)}; logged errors: ${JSON.stringify(errors.mock.calls.map(call => call.map(String)))}`,
-  ).toBe(example.status);
-  labelGeneratedIds(after, fixture.labels, 'new');
-  const captured = relabel(
-    {
-      request: {
-        method: example.method,
-        path,
-        ...(example.rawBody !== undefined ? { rawBody: example.rawBody } : { body }),
+  try {
+    const path = example.path(fixture.ids);
+    const body = example.body?.(fixture.ids);
+    let call = request(targetApp)[example.method](path);
+    if (example.rawBody !== undefined) call = call.set('Content-Type', 'application/json').send(example.rawBody);
+    else if (body !== undefined) call = call.send(body);
+    const response = await call;
+    const after = databaseState();
+    if (example.method === 'get' || response.status >= 400) expect(after).toEqual(fixture.before);
+    // A route that threw logs the cause and answers 500; without this the failure reads "expected 500 to be 200".
+    expect(
+      response.status,
+      `${example.method} ${path}: ${JSON.stringify(response.body)}; logged errors: ${JSON.stringify(errors.mock.calls.map(call => call.map(String)))}`,
+    ).toBe(example.status);
+    labelGeneratedIds(after, fixture.labels, 'new');
+    const captured = relabel(
+      {
+        request: {
+          method: example.method,
+          path,
+          ...(example.rawBody !== undefined ? { rawBody: example.rawBody } : { body }),
+        },
+        status: response.status,
+        response: response.body,
+        unhandledErrorLogged: errors.mock.calls.length > 0,
+        changes: databaseChanges(fixture.before, after),
       },
-      status: response.status,
-      response: response.body,
-      unhandledErrorLogged: errors.mock.calls.length > 0,
-      changes: databaseChanges(fixture.before, after),
-    },
-    fixture.labels,
-  );
-  return { captured, text: response.text };
+      fixture.labels,
+    );
+    return { captured, text: response.text };
+  } finally {
+    errors.mockRestore();
+  }
 }
 
 export async function captureCompatibilityCase(
