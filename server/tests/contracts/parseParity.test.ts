@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { contractSchemas, createContractDocument } from '../../src/schemas/openapi.js';
-import { parseItemMove } from '../../src/schemas/items.js';
+import { parseField } from '../../src/schemas/common.js';
+import { itemCreateSchema, itemUpdateSchema, parseHierarchyShape, parseItemMove } from '../../src/schemas/items.js';
 import { parseProjectMove } from '../../src/schemas/projects.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 
@@ -50,6 +51,45 @@ describe('bounded structural parse parity', () => {
     for (const missing of [undefined, null]) {
       expect(() => parseItemMove(missing)).toThrow(TypeError);
       expect(() => parseProjectMove(missing)).toThrow(TypeError);
+    }
+  });
+
+  // A create and an edit read their fields off the body one at a time, at the stage each one's 400
+  // comes at, so a field's own parse is compared with the aggregate schema and the emitted document.
+  // Object bodies only: the document describes an object, where a route reads an array body's
+  // fields as missing. A title's truthiness and the hierarchy's row checks are not shape.
+  it('item create and edit fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
+    const create = Object.keys(itemCreateSchema.shape).filter(field => field !== 'title');
+    const update = Object.keys(itemUpdateSchema.shape);
+    const stages = [
+      {
+        name: 'ItemCreate' as const,
+        schema: contractSchemas.ItemCreate,
+        bodies: probes([...create, 'surprise'], [{ title: 'row' }]).filter(body => !Array.isArray(body)),
+        accepts: (body: Record<string, unknown>) =>
+          (Object.keys(itemCreateSchema.shape) as (keyof typeof itemCreateSchema.shape)[]).every(
+            field => !('error' in parseField(itemCreateSchema, field, body[field])),
+          ),
+      },
+      {
+        name: 'ItemUpdate' as const,
+        schema: contractSchemas.ItemUpdate,
+        bodies: probes([...update, 'surprise'], [{}]).filter(body => !Array.isArray(body)),
+        accepts: (body: Record<string, unknown>) =>
+          !parseHierarchyShape({ parentId: body.parentId, isAttached: body.isAttached }).error &&
+          !('error' in parseField(itemUpdateSchema, 'agentId', body.agentId)),
+      },
+    ];
+    expect(stages.map(stage => stage.bodies.length)).toEqual([136, 99]);
+    for (const { name, schema, bodies, accepts } of stages) {
+      const emitted = documentValidator(createContractDocument(), name);
+      for (const body of bodies as Record<string, unknown>[]) {
+        const before = structuredClone(body);
+        const accepted = schema.safeParse(body).success;
+        expect(accepts(body), `${name} ${JSON.stringify(body)}`).toBe(accepted);
+        expect(emitted(body), `${name} ${JSON.stringify(body)}`).toBe(accepted);
+        expect(body).toEqual(before);
+      }
     }
   });
 });

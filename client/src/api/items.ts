@@ -1,11 +1,15 @@
-import type { Item } from '../types';
-import { apiJson, apiVoid } from './shared';
-import type { components } from './generated';
-import type { ItemDetailResponse, ItemWriteResponse, MoveItemInput } from './transportTypes';
-export type { ItemWriteResponse, MoveItemInput } from './transportTypes';
+import { apiJson, apiVoid, type OkBody } from './shared';
+import type {
+  CreateItemInput,
+  ItemDetailResponse,
+  ItemWriteResponse,
+  MoveItemInput,
+  UpdateItemInput,
+} from './transportTypes';
+export type { CreateItemInput, ItemWriteResponse, MoveItemInput, UpdateItemInput } from './transportTypes';
 
 export function fetchItem(id: string): Promise<ItemDetailResponse> {
-  return apiJson<components['schemas']['ItemDetail']>(`/items/${id}`, undefined, 'Failed to fetch item');
+  return apiJson<OkBody<'getItem'>>(`/items/${id}`, undefined, 'Failed to fetch item');
 }
 
 // Every item write (POST / PUT / PATCH move) answers with the fresh row and,
@@ -13,26 +17,12 @@ export function fetchItem(id: string): Promise<ItemDetailResponse> {
 // `reindexed` pairs. Fold it into the board with
 // `itemWriteReconciliation.ts::completeItemWrite`.
 
-export function createItem(data: {
-  type?: string | null;
-  title: string;
-  projectId?: string;
-  workphaseId?: string;
-  parentId?: string;
-  description?: string;
-  assigneeType?: string;
-  agentId?: string;
-  isAttached?: boolean;
-}): Promise<ItemWriteResponse> {
-  return apiJson('/items', { method: 'POST', body: data }, 'Failed to create item');
+export function createItem(data: CreateItemInput): Promise<ItemWriteResponse> {
+  return apiJson<OkBody<'createItem', 201>>('/items', { method: 'POST', body: data }, 'Failed to create item');
 }
 
-export type UpdateItemInput = Partial<Pick<Item, 'title' | 'description' | 'assigneeType' | 'agentId' | 'parentId'>> & {
-  isAttached?: boolean;
-};
-
 export function updateItem(id: string, data: UpdateItemInput): Promise<ItemWriteResponse> {
-  return apiJson(`/items/${id}`, { method: 'PUT', body: data }, 'Failed to update item');
+  return apiJson<OkBody<'updateItem'>>(`/items/${id}`, { method: 'PUT', body: data }, 'Failed to update item');
 }
 
 // Placement is {anchorId, side}, resolved server-side against true current
@@ -50,11 +40,7 @@ export function updateItem(id: string, data: UpdateItemInput): Promise<ItemWrite
 // on scope; this type leaves it out.
 
 export function moveItem(id: string, data: MoveItemInput): Promise<ItemWriteResponse> {
-  return apiJson<components['schemas']['ItemWrite']>(
-    `/items/${id}/move`,
-    { method: 'PATCH', body: data },
-    'Failed to move item',
-  );
+  return apiJson<OkBody<'moveItem'>>(`/items/${id}/move`, { method: 'PATCH', body: data }, 'Failed to move item');
 }
 
 export function deleteItem(id: string): Promise<void> {

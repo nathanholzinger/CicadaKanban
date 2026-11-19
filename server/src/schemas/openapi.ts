@@ -1,5 +1,6 @@
 // Partial HTTP contract assembled from ordinary endpoint metadata and Zod's native registry.
-// Request parsing is independent of this document; response enforcement is test-only.
+// Each resource's schemas and operations are in `contract/`; this file assembles them and builds
+// the document. Request parsing is independent of this document; response enforcement is test-only.
 
 import * as z from 'zod';
 import {
@@ -10,18 +11,16 @@ import {
   reindexedPositionSchema,
   sideSchema,
 } from './common.js';
-import {
-  activitySchema,
-  itemChildSchema,
-  itemDetailSchema,
-  itemMoveFieldsSchema,
-  itemMoveSchema,
-  itemSchema,
-  itemWriteSchema,
-} from './items.js';
-import { projectMoveFieldsSchema, projectMoveSchema, projectSchema, projectWriteSchema } from './projects.js';
-import { workflowListSchema, workflowProjectFilterSchema, workflowQuerySchema, workflowSchema } from './workflows.js';
+import { itemContract } from './contract/items.js';
+import { projectContract } from './contract/projects.js';
+import type { ContractModule, Operation } from './contract/types.js';
+import { workflowContract } from './contract/workflows.js';
 
+export type { HttpMethod, Operation } from './contract/types.js';
+
+const resources: ContractModule[] = [itemContract, projectContract, workflowContract];
+
+// The wire primitives every resource shares come first, then each resource's own.
 export const contractSchemas = {
   Id: idSchema,
   IdParams: idParamsSchema,
@@ -29,95 +28,14 @@ export const contractSchemas = {
   PositionScope: positionScopeSchema,
   ReindexedPosition: reindexedPositionSchema,
   Error: errorSchema,
-  ItemMoveFields: itemMoveFieldsSchema,
-  ItemMove: itemMoveSchema,
-  Item: itemSchema,
-  ItemChild: itemChildSchema,
-  ItemDetail: itemDetailSchema,
-  ItemWrite: itemWriteSchema,
-  Activity: activitySchema,
-  ProjectMoveFields: projectMoveFieldsSchema,
-  ProjectMove: projectMoveSchema,
-  Project: projectSchema,
-  ProjectWrite: projectWriteSchema,
-  WorkflowProjectFilter: workflowProjectFilterSchema,
-  WorkflowQuery: workflowQuerySchema,
-  Workflow: workflowSchema,
-  WorkflowList: workflowListSchema,
+  ...itemContract.schemas,
+  ...projectContract.schemas,
+  ...workflowContract.schemas,
 };
-export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options' | 'trace';
-type Parameter = {
-  name: string;
-  in: 'path' | 'query';
-  required: boolean;
-  schema: string;
-  style?: 'form';
-  explode?: boolean;
-};
-export type Operation = {
-  method: HttpMethod;
-  path: string;
-  operationId: string;
-  body?: string;
-  query?: string;
-  parameters: Parameter[];
-  responses: Record<number, { schema?: string; description: string }>;
-};
-const itemId: Parameter = { name: 'id', in: 'path', required: true, schema: 'Id' };
-const error = { schema: 'Error', description: 'Existing error response' };
-
-export const contractOperations: Operation[] = [
-  {
-    method: 'patch',
-    path: '/api/items/{id}/move',
-    operationId: 'moveItem',
-    body: 'ItemMove',
-    parameters: [itemId],
-    responses: {
-      200: { schema: 'ItemWrite', description: 'Existing success response' },
-      400: error,
-      404: error,
-      500: error,
-    },
-  },
-  {
-    method: 'patch',
-    path: '/api/projects/{id}/move',
-    operationId: 'moveProject',
-    body: 'ProjectMove',
-    parameters: [itemId],
-    responses: {
-      200: { schema: 'ProjectWrite', description: 'Existing success response' },
-      400: error,
-      404: error,
-      500: error,
-    },
-  },
-  {
-    method: 'get',
-    path: '/api/items/{id}',
-    operationId: 'getItem',
-    parameters: [itemId],
-    responses: { 200: { schema: 'ItemDetail', description: 'Existing success response' }, 404: error, 500: error },
-  },
-  {
-    method: 'get',
-    path: '/api/workflows',
-    operationId: 'listWorkflows',
-    query: 'WorkflowQuery',
-    parameters: [
-      {
-        name: 'projectId',
-        in: 'query',
-        required: false,
-        schema: 'WorkflowProjectFilter',
-        style: 'form',
-        explode: true,
-      },
-    ],
-    responses: { 200: { schema: 'WorkflowList', description: 'Existing success response' }, 400: error, 500: error },
-  },
-];
+export const contractOperations: Operation[] = resources.flatMap(resource => resource.operations);
+// Schemas that are only ever read as a request's input, though no operation names them: a request
+// schema or a path parameter object another schema is built from.
+const inputOnlySchemas = ['IdParams', ...resources.flatMap(resource => resource.inputOnly)];
 
 export function createContractDocument(
   operations: readonly Operation[] = contractOperations,
@@ -128,7 +46,7 @@ export function createContractDocument(
   const options = { uri: (id: string) => `#/components/schemas/${id}` };
   const input = z.toJSONSchema(registry, { ...options, io: 'input' });
   const output = z.toJSONSchema(registry, { ...options, io: 'output' });
-  const inputs = new Set<string>(['ItemMoveFields', 'ProjectMoveFields', 'WorkflowQuery', 'IdParams']);
+  const inputs = new Set<string>(inputOnlySchemas);
   const keys = new Set<string>();
   const ids = new Set<string>();
   for (const operation of operations) {
@@ -224,7 +142,7 @@ export function createContractDocument(
     info: {
       title: 'Kanban API contract',
       version: '0.0.0',
-      description: 'Partial development contract: four endpoints only.',
+      description: 'Partial development contract: the endpoints migrated so far.',
     },
     paths,
     components: { schemas },

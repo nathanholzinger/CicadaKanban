@@ -148,11 +148,19 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 - **Decision needed (PO):** whether an empty value means none on both routes. The Sheet's edit sends what the field holds, so this decides what it shows after clearing a field.
 - **Migration boundary:** preserve.
 
+## OQ16 — An array body is a successful empty edit
+
+- **Observed:** `PUT /items/:id` with `[]` as its body answers 200 and only bumps `updatedAt`, the same as `{}`, because the handler reads its fields off whatever body it gets and an array has none. `POST /items` and the comment route refuse an array body for a missing title or content, and the item move refuses it for having no intent. The contract document describes each request as an object, so it rejects the array the edit route accepts.
+- **Where:** `server/src/routes/items.ts`, the PUT handler's destructure of `req.body`.
+- **Source:** M2 Batch 2, registering `PUT /items/:id` (the Batch 1 capture "edit: array body only touches updatedAt").
+- **Decision needed (PO):** the same class as CF2 (a malformed body), so decide with it. Whether a body that isn't an object is refused on every route, or an edit with nothing in it is a legal no-op, is a ruling.
+- **Migration boundary:** preserve. M5's request-agreement accounting lists it as a form the document and the route disagree on.
+
 ## Handoff
 
-- **PO:** rulings on OQ1 (coerce or refuse, and the `null`/other-value cases), OQ2 (what the notification should say), OQ3 (the wording), OQ4 (one `null`-neighbor meaning, with CF1), OQ5 (whether `null` is "none"), OQ6 (with CF2), OQ7 (with CF5), OQ8 (`updatedAt`'s meaning) OQ9 (the tiebreak), OQ12 (with OQ6 and CF2), OQ13 (the wording), OQ14 (the log text) and OQ15 (what an empty value means), after the migration is accepted. None blocks M1–M5.
+- **PO:** rulings on OQ1 (coerce or refuse, and the `null`/other-value cases), OQ2 (what the notification should say), OQ3 (the wording), OQ4 (one `null`-neighbor meaning, with CF1), OQ5 (whether `null` is "none"), OQ6 (with CF2), OQ7 (with CF5), OQ8 (`updatedAt`'s meaning) OQ9 (the tiebreak), OQ12 (with OQ6 and CF2), OQ13 (the wording), OQ14 (the log text) and OQ15 (what an empty value means), OQ16 (an array body, with CF2), after the migration is accepted. None blocks M1–M5.
 - **Test Planner:** a ruling adds or changes test-plan cases. The wiki and catalog are the owners' to edit, and are not edited here.
-- **M2:** characterize `POST /items` and `PUT /items/:id`, and the comment route, with OQ1, OQ2 and OQ6's outcomes captured as current behavior, not corrected. Batch 1 did, and added OQ12–OQ15 from the same captures.
+- **M2:** characterize `POST /items` and `PUT /items/:id`, and the comment route, with OQ1, OQ2 and OQ6's outcomes captured as current behavior, not corrected. Batch 1 did, and added OQ12–OQ15 from the same captures; Batch 2 added OQ16.
 - **Receiving story:** a fix for any entry gets its own plan through the normal workflow, and carries the entry's ID.
 - **Triage:** the post-migration decisions story's batch 1 closes each entry, takes it on inside the epic, or defers it to a named destination, alongside CF1–CF7.
 - **M2–M5:** add what they find (Adding an entry).
@@ -161,3 +169,4 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 
 - **2026-11-19:** Renamed from `m1-catalog-open-questions.md` and made a living list that M2–M5 add to (Nathan). Answering or deferring its entries is folded into the post-migration decisions story's triage. Refreshed OQ1–OQ3's and OQ6's line numbers after the merge, and OQ6's observation: `POST /items` now refuses an object `parentId` or `workphaseId` with a 400.
 - **2026-11-19:** M2 Batch 1 characterized the item create, edit, comment and delete routes and added OQ12–OQ15 from what it captured. It also froze OQ1, OQ2 and OQ6's outcomes in `apiItemWrites.test.ts`.
+- **2026-11-19:** M2 Batch 2 registered the item create, edit, comment and delete operations and added OQ16, the array body that the edit accepts and the contract document rejects.

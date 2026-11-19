@@ -1,5 +1,37 @@
 // Generated from openapi.ts::createContractDocument; do not edit.
 export interface paths {
+  '/api/items/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getItem'];
+    put: operations['updateItem'];
+    post?: never;
+    delete: operations['deleteItem'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['createItem'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/items/{id}/move': {
     parameters: {
       query?: never;
@@ -16,6 +48,22 @@ export interface paths {
     patch: operations['moveItem'];
     trace?: never;
   };
+  '/api/items/{id}/comments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['createItemComment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/projects/{id}/move': {
     parameters: {
       query?: never;
@@ -30,22 +78,6 @@ export interface paths {
     options?: never;
     head?: never;
     patch: operations['moveProject'];
-    trace?: never;
-  };
-  '/api/items/{id}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get: operations['getItem'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
     trace?: never;
   };
   '/api/workflows': {
@@ -135,6 +167,46 @@ export interface components {
             [key: string]: unknown;
           })
       );
+    ItemCreate: {
+      /** @description Required: a missing or empty title is refused. A string. */
+      title: unknown;
+      /** @description A string; an empty one is stored as null. */
+      description?: unknown;
+      /** @description A string; an empty one is stored as null. */
+      assigneeType?: unknown;
+      type?: components['schemas']['Id'] | null;
+      parentId?: components['schemas']['Id'] | null;
+      projectId?: components['schemas']['Id'] | null;
+      agentId?: components['schemas']['Id'] | null;
+      workphaseId?: components['schemas']['Id'] | null;
+      /** @description A boolean. Any truthy value attaches a child; without a parent a truthy value is refused. */
+      isAttached?: unknown;
+    } & {
+      [key: string]: unknown;
+    };
+    ItemUpdate: {
+      /** @description A string. When present, an empty title is refused. */
+      title?: unknown;
+      /** @description A string or null. */
+      description?: unknown;
+      /** @description A string or null. */
+      assigneeType?: unknown;
+      agentId?: components['schemas']['Id'] | null;
+      parentId?: components['schemas']['Id'] | null;
+      isAttached?: boolean;
+    } & {
+      [key: string]: unknown;
+    };
+    CommentCreate: {
+      /** @description Required: a string with something in it. Whitespace alone is refused. */
+      content: unknown;
+    } & {
+      [key: string]: unknown;
+    };
+    CommentCreated: {
+      /** @constant */
+      success: true;
+    };
     Item: {
       id: components['schemas']['Id'];
       type: components['schemas']['Id'] | null;
@@ -269,6 +341,179 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  getItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ItemDetail'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  updateItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ItemUpdate'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ItemWrite'];
+        };
+      };
+      /** @description Existing error response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  deleteItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The item and its descendants are deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  createItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ItemCreate'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ItemWrite'];
+        };
+      };
+      /** @description Existing error response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
   moveItem: {
     parameters: {
       query?: never;
@@ -291,6 +536,59 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ItemWrite'];
+        };
+      };
+      /** @description Existing error response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  createItemComment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CommentCreate'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CommentCreated'];
         };
       };
       /** @description Existing error response */
@@ -353,46 +651,6 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Error'];
-        };
-      };
-      /** @description Existing error response */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Error'];
-        };
-      };
-      /** @description Existing error response */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Error'];
-        };
-      };
-    };
-  };
-  getItem: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: components['schemas']['Id'];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Existing success response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ItemDetail'];
         };
       };
       /** @description Existing error response */

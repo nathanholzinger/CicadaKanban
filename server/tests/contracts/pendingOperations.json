@@ -1,9 +1,5 @@
 {
   "M2": [
-    "post /api/items",
-    "put /api/items/{id}",
-    "post /api/items/{id}/comments",
-    "delete /api/items/{id}",
     "get /api/projects",
     "get /api/projects/depth-cap",
     "get /api/projects/{id}",

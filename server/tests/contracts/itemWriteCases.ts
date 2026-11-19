@@ -322,6 +322,22 @@ export const itemWriteCases: CompatibilityCase[] = [
     isAttached: true,
   })),
 
+  create('missing parent row wins over a project shape', () => ({ title: 'New', parentId: 'missing', projectId: 5 })),
+  create('missing parent row wins over a type shape', () => ({ title: 'New', parentId: 'missing', type: 7 })),
+  create('missing project row wins over an agent shape', () => ({ title: 'New', projectId: 'missing', agentId: 7 })),
+  create('agent shape wins over a missing workphase row', f => ({
+    projectId: f.project,
+    title: 'New',
+    agentId: 7,
+    workphaseId: 'missing',
+  })),
+  create('missing type row wins over a workphase shape', f => ({
+    projectId: f.project,
+    title: 'New',
+    type: 'missing',
+    workphaseId: 7,
+  })),
+
   // ── Create: the body itself ──
   {
     name: 'create: missing body reaches the global error handler',
@@ -413,6 +429,10 @@ export const itemWriteCases: CompatibilityCase[] = [
     parentId: 'missing',
   })),
   edit('a refused agent writes no hierarchy change', f => ({ parentId: f.parentItem, agentId: 'missing' })),
+  edit('missing parent row wins over an agent shape', () => ({ parentId: 'missing', agentId: 7 })),
+  edit('missing parent row wins over a missing agent row', () => ({ parentId: 'missing', agentId: 'missing' })),
+  edit('empty title wins over an agent shape', () => ({ title: '', agentId: 7 })),
+  edit('parentless attach wins over an agent shape', () => ({ isAttached: true, agentId: 7 })),
   edit('missing target wins over malformed fields', () => ({ title: '', parentId: 4, agentId: 7 }), 404, 'missing'),
   {
     name: 'edit: missing body reaches the global error handler',

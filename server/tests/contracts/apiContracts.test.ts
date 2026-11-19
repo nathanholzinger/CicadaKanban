@@ -7,6 +7,7 @@ import { resetTestDb } from '../../src/db/resetTestDb.js';
 import { callMcpItemTool, mcpItemInputSchema } from '../../src/lib/mcpItemTools.js';
 import { contractSchemas, createContractDocument } from '../../src/schemas/openapi.js';
 import { compatibilityCases } from './compatibilityCases.js';
+import { itemWriteCases } from './itemWriteCases.js';
 import { createCompatibilityFixture, runCompatibilityCase } from './compatibilityHarness.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 import { assertCurrentArtifact, renderContractArtifacts } from '../../../tools/api-contracts/artifacts.js';
@@ -51,6 +52,22 @@ describe('integrated HTTP contract', () => {
       const body = example.body!(fixture.ids);
       expect(moves[name](body), example.name).toBe(contractSchemas[name].safeParse(body).success);
     }
+    // An item write's body agrees too, whatever the route then does with it.
+    const writes = {
+      ItemCreate: documentValidator(document, 'ItemCreate'),
+      ItemUpdate: documentValidator(document, 'ItemUpdate'),
+      CommentCreate: documentValidator(document, 'CommentCreate'),
+    };
+    for (const example of itemWriteCases.filter(example => example.body)) {
+      const path = example.path(fixture.ids);
+      const name = path.endsWith('/comments')
+        ? 'CommentCreate'
+        : example.method === 'put'
+          ? 'ItemUpdate'
+          : 'ItemCreate';
+      const body = example.body!(fixture.ids);
+      expect(writes[name](body), example.name).toBe(contractSchemas[name].safeParse(body).success);
+    }
     const query = documentValidator(document, 'WorkflowQuery');
     for (const projectId of [undefined, '', fixture.ids.project, [fixture.ids.project, 'missing'], null, 7, {}]) {
       const body = projectId === undefined ? {} : { projectId };
@@ -61,7 +78,8 @@ describe('integrated HTTP contract', () => {
   it('all characterized responses meet both contracts, reusing only unchanged fixture state', async () => {
     let fixture: Awaited<ReturnType<typeof createCompatibilityFixture>> | undefined;
     let variant: string | undefined;
-    for (const example of compatibilityCases) {
+    const disclosed: string[] = [];
+    for (const example of [...compatibilityCases, ...itemWriteCases]) {
       const nextVariant = example.fixture ?? 'ordinary';
       if (!fixture || variant !== nextVariant) {
         vi.restoreAllMocks();
@@ -80,9 +98,18 @@ describe('integrated HTTP contract', () => {
         throw new Error('Missing response');
       const path = example.path(fixture.ids);
       assertResponse(example.method, path, observed.status, observed.response, text);
-      if (example.method === 'patch' && example.status < 400) fixture = undefined;
+      if (itemWriteCases.includes(example) && example.status < 300 && example.method !== 'delete') {
+        if ('reindexed' in (observed.response as object)) disclosed.push(example.name);
+      }
+      if (example.method !== 'get' && example.status < 400) fixture = undefined;
     }
-  });
+    // The optional disclosure is checked both ways: present on the two writes that reindexed, absent on
+    // every other successful item write, and each form meets the ItemWrite schema.
+    expect(disclosed).toEqual([
+      'create: append past a large position discloses its reindex',
+      'edit: detach appends past a large position and discloses its reindex',
+    ]);
+  }, 60000);
 
   it('generated files are current and the freshness check rejects stale contents', async () => {
     for (const [path, expected] of await renderContractArtifacts()) {
@@ -98,8 +125,12 @@ describe('integrated HTTP contract', () => {
 
   it('every characterized endpoint is registered and deleting a registration fails', async () => {
     const fixture = await createCompatibilityFixture();
-    const scope = new Set(compatibilityCases.map(example => `${example.method} ${scopeOf(example.path(fixture.ids))}`));
-    expect(scope.size).toBe(4);
+    const scope = new Set(
+      [...compatibilityCases, ...itemWriteCases].map(
+        example => `${example.method} ${scopeOf(example.path(fixture.ids))}`,
+      ),
+    );
+    expect(scope.size).toBe(8);
     assertContractRegistration(document.paths, scope);
     const missing = structuredClone(document.paths);
     delete missing['/api/items/{id}'];

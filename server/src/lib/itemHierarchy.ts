@@ -2,6 +2,7 @@
 // placement implementation behind PUT /items/:id and PATCH /items/:id/move;
 // resolveCreate — a create's attachment flag and workphase, checked by the same rules in
 // the same order (POST /items), with getParent for the parent row it takes;
+// resolveCreatePlacement — where that create puts the new item;
 // logCreatedUnderParent — the hierarchy entry a create under a parent logs (POST /items).
 
 import { and, eq, inArray, type SQL } from 'drizzle-orm';
@@ -9,7 +10,6 @@ import { randomUUID } from 'crypto';
 import { db, type Tx } from '../db/index.js';
 import { items, workphases, notifications } from '../db/schema.js';
 import { existsById } from './getOrNotFound.js';
-import { referenceShapeError } from '../domain/references.js';
 import { ancestorsOf, parentRefusal, walkItemDescendants } from './itemTree.js';
 import { cascadeWorkphaseToAttachedDescendants } from './attachedCascade.js';
 import { positionScopeFor, workflowIdForWorkphase } from './itemPositionScope.js';
@@ -19,11 +19,10 @@ import {
   resolvePositionByAnchorAndSide,
   type AnchorRefusal,
   type ReindexedPosition,
-  type Side,
 } from './positionResolver.js';
 import { effectiveWorkflowIdForProject } from './workflowItems.js';
 import { logActivity } from './activityLog.js';
-import { parseHierarchyShape, type HierarchyInput } from '../schemas/items.js';
+import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
 
 // ============================================================
 // The one implementation of "this item changes parent / attachment /
@@ -40,9 +39,7 @@ import { parseHierarchyShape, type HierarchyInput } from '../schemas/items.js';
 
 export type ItemRow = typeof items.$inferSelect;
 
-// Always a write to the moving item: a request names the item's new parent,
-// never a parent's children (wiki item-attachment §3).
-export type HierarchyRequest = HierarchyInput;
+export type { HierarchyRequest };
 
 // Where the item will be once the request is applied — every check and
 // every scope below is evaluated against this, never against the row as it
@@ -209,7 +206,7 @@ function resolveCreateWorkphase(
 export type CreateRequest = {
   parent: ParentRow | null;
   projectId: string;
-  /** undefined = attached when there is a parent (wiki item-attachment §14). */
+  /** undefined = attached when there is a parent (wiki item-attachment §14). The route reads the wire value by truthiness first. */
   isAttached?: boolean;
   /** undefined = the workphase the create's rules give; null = none, on purpose (wiki item-attachment §2a). */
   workphaseId?: string | null;
@@ -218,20 +215,19 @@ export type CreateRequest = {
 // What a create leaves its new item as, or the first 400 message that refuses it: the
 // flag and the workphase, under the rules a move or an edit follows and in the order
 // validateHierarchyRequest checks them, so a create and a move can't disagree
-// (wiki item-attachment §14). The parent's own legality is the route's, with the project.
+// (wiki item-attachment §14). The parent's own legality is the route's, with the project, and
+// so is the shape of the workphase it names.
 export function resolveCreate(
   req: CreateRequest,
 ): { attached: boolean; workphaseId: string | null } | { error: string } {
   const { parent, projectId, workphaseId: named } = req;
-  const shapeError = referenceShapeError('workphaseId', named, { nullable: true, optional: true });
-  if (shapeError) return { error: shapeError };
   if (named !== undefined && named !== null && !existsById(workphases, named)) {
     return { error: MISSING_WORKPHASE_ERROR };
   }
   // The flag is a child's: a create with no parent and the flag set is refused, and one
   // without stores it clear (wiki item-attachment §1).
   if (!parent && req.isAttached) return { error: PARENTLESS_ATTACH_ERROR };
-  const attached = parent ? (req.isAttached !== undefined ? Boolean(req.isAttached) : true) : false;
+  const attached = parent ? (req.isAttached ?? true) : false;
   const resolution = resolveCreateWorkphase(parent, attached, named);
   if ('error' in resolution) return resolution;
   // A Free item's workphase belongs to its project's workflow (wiki item-attachment §2a).
@@ -242,12 +238,43 @@ export function resolveCreate(
   return { attached, workphaseId: resolution.workphaseId };
 }
 
-// Request validation. Returns the first 400 message, or null
-// when the request is legal. Order: shape → the named workphase exists → parent
-// legality → resulting-state invariants → anchor.
+// Where a create puts its new item, inside the create's transaction. An attached child is scoped to
+// (parentId, isAttached), its true siblings whatever its workphase, so a parent with none leaves it
+// as positioned as any other (wiki item-positioning §3). A root or detached item is scoped to its
+// workflow, unless its workphase is terminal, in which case it gets no stored position at all and
+// ordering is derived from completedAt instead (wiki item-positioning §6).
+//
+// A resolveAppendPosition can trigger a reindex of the whole scope, which writes one row at a time,
+// so the caller wraps this in a transaction: without one each of those writes would auto-commit
+// individually. The append is workflow-wide (see positionScopeFor), not narrowed to the item's own
+// workphase: a brand-new item lands after the workflow's true last active item.
+export function resolveCreatePlacement(
+  tx: Tx,
+  create: { attached: boolean; parentId: string | null; workphaseId: string | null; now: number },
+  reindexed: ReindexedPosition[],
+): { position: number | null; completedAt: number | null } {
+  const { attached, parentId, workphaseId, now } = create;
+  if (attached && parentId) {
+    const scopeInput = { isAttached: true, parentId, workphaseId };
+    return {
+      position: resolveAppendPosition(items, positionScopeFor(scopeInput, undefined, tx), tx, reindexed),
+      completedAt: null,
+    };
+  }
+  if (!workphaseId) return { position: null, completedAt: null };
+  if (isTerminal(workphaseId, tx)) return { position: null, completedAt: now };
+  const scopeInput = { isAttached: false, parentId: null, workphaseId };
+  return {
+    position: resolveAppendPosition(items, positionScopeFor(scopeInput, undefined, tx), tx, reindexed),
+    completedAt: null,
+  };
+}
+
+// Request validation of a request whose shape the caller has already checked
+// (`schemas/items.ts::parseHierarchyShape`). Returns the first 400 message, or null when the
+// request is legal. Order: the named workphase exists → parent legality → resulting-state
+// invariants → anchor.
 export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): string | null {
-  const shape = parseHierarchyShape(req);
-  if (shape.error) return shape.error;
   if (typeof req.workphaseId === 'string' && !existsById(workphases, req.workphaseId)) {
     return MISSING_WORKPHASE_ERROR;
   }
@@ -295,9 +322,7 @@ export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): 
     // the new parent's children is legal although the item isn't one of them yet
     // (wiki positioning §2). A done item has no position, so it can never be an anchor
     // (wiki item-positioning §7.4).
-    // Legacy anchor values reach SQLite without a string guard. Keep that binding boundary,
-    // including its existing failures, while the wire schema honestly leaves the value unknown.
-    const refusal = anchorRefusal(items, resultingScope(item, resulting), req.anchorId as string, item.id);
+    const refusal = anchorRefusal(items, resultingScope(item, resulting), req.anchorId, item.id);
     if (refusal) return ANCHOR_ERRORS[refusal];
   }
 
@@ -367,14 +392,7 @@ export function applyHierarchyRequest(
   const reindexed: ReindexedPosition[] = [];
   const scope = () => resultingScope(item, resulting, tx);
   if (req.anchorId !== undefined) {
-    updates.position = resolvePositionByAnchorAndSide(
-      items,
-      scope(),
-      tx,
-      req.side as Side,
-      req.anchorId as string,
-      reindexed,
-    );
+    updates.position = resolvePositionByAnchorAndSide(items, scope(), tx, req.side, req.anchorId, reindexed);
   } else if (scopeChanged) {
     // Scope changed with no anchor → append fallback (wiki item-positioning §2.1).
     // "Reparent but keep your position" is not an operation for an attached

@@ -10,12 +10,20 @@ import type { Side } from '../../src/lib/positionResolver.js';
 import type { PositionScope } from '../../src/lib/itemPositionScope.js';
 import type { PositionScope as ClientPositionScope } from '../../../client/src/types.js';
 import type { components } from '../../../client/src/api/generated.js';
+import type { CreateItemInput, UpdateItemInput } from '../../../client/src/api/transportTypes.js';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const vocabularyAgreement: [Equal<Side, components['schemas']['Side']>, Equal<PositionScope, ClientPositionScope>] = [
   true,
   true,
 ];
+// The client's request aliases name narrower fields than the schemas (a string where the route reads a
+// truthy value), so each alias must be a valid wire request: everything the UI can build is accepted.
+type Assignable<From, To> = [From] extends [To] ? true : false;
+const clientRequestSubsets: [
+  Assignable<CreateItemInput, components['schemas']['ItemCreate']>,
+  Assignable<UpdateItemInput, components['schemas']['ItemUpdate']>,
+] = [true, true];
 const serverRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 describe('database-free contract generation and vocabulary', () => {
@@ -23,6 +31,7 @@ describe('database-free contract generation and vocabulary', () => {
     expect(sideSchema.options).toEqual(sides);
     expect(positionScopeSchema.options).toEqual(positionScopes);
     expect(vocabularyAgreement).toEqual([true, true]);
+    expect(clientRequestSubsets).toEqual([true, true]);
   });
 
   it('keeps schemas and neutral domain modules within their import boundary', () => {

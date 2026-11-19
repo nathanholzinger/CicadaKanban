@@ -13,6 +13,23 @@ export type ItemWriteResponse = PositionedWriteResponse<UiItem>;
 export type ItemDetailResponse = UiItem &
   Pick<Schemas['ItemDetail'], 'activity'> &
   Partial<Pick<Schemas['ItemDetail'], 'workflowId'>> & { children: UiItem[] };
+type CreateFields = Schemas['ItemCreate'];
+type UpdateFields = Schemas['ItemUpdate'];
+// A create's and an edit's request aliases. The schema leaves a field the routes read by truthiness
+// or hand to the database as it comes open (`unknown`), so the aliases name what this client sends
+// for it: a string, or null where an edit clears it. A reference is a string here, never null,
+// except an item's type and an edit's agent and parent, which the UI sends as null to clear.
+export type CreateItemInput = Pick<CreateFields, 'type'> & {
+  title: string;
+  description?: string;
+  assigneeType?: string;
+  isAttached?: boolean;
+} & { [Field in 'projectId' | 'workphaseId' | 'parentId' | 'agentId']?: NonNullable<CreateFields[Field]> };
+export type UpdateItemInput = {
+  title?: string;
+  description?: string | null;
+  assigneeType?: string | null;
+} & Pick<UpdateFields, 'agentId' | 'parentId' | 'isAttached'>;
 export type MoveItemInput = Pick<Schemas['ItemMoveFields'], 'parentId' | 'isAttached'> & {
   workphaseId?: NonNullable<Schemas['ItemMoveFields']['workphaseId']>;
   anchorId?: Schemas['Id'];

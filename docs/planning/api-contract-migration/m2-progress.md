@@ -1,6 +1,6 @@
 # M2 Progress and Retained Evidence
 
-**Status:** Batch 1 implemented and verified, uncommitted; Batches 2–4 not started · **Plan:** [m2-items-and-projects.md](m2-items-and-projects.md) · **Written:** 2026-11-19 by the Coder
+**Status:** Batches 1 (committed) and 2 (uncommitted) implemented and verified; Batches 3–4 not started · **Plan:** [m2-items-and-projects.md](m2-items-and-projects.md) · **Written:** 2026-11-19 by the Coder
 
 ## Baseline
 
@@ -58,8 +58,47 @@ Captured as current behavior and not corrected. Each is an entry in [the migrati
 - **Unchanged Playwright:** `npm run test:e2e` exited 0 and `tests/output/artifacts/.last-run.json` reads `passed` with no failed tests. The run's reporter prints no counts, so none is recorded here. No spec, helper or Playwright configuration changed.
 - **`/code-review` at medium**, over the eleven source and test files changed: six findings, no correctness defect. Noted for later: `firstFieldError`'s default message calls `referenceShapeError` with a stand-in value and a non-null assertion, where a `referenceShapeMessage(field, nullable)` that `referenceShapeError` also calls would be cleaner and keep one source (Batch 2, with the next parser). The rest were the planned no-op path-parsing removal, the Architect's rethrow ruling, the harness's fixture requests using the imported `app` as `fixtures.ts` already does, setup through the real move route as every other fixture is built, and the pre-existing workphase-existence check that `resolveCreate` and `validateHierarchyRequest` both write.
 
+## Batch 2 — Item create, edit, comments and delete
+
+Baseline: `00fcdb40` (Batch 1, committed). Tree id at the start: `1e70172efcb1e7bf03ece045f551c156214ea5fb`; at the end: `3e88540e7fd4eac10b81303ab84bb2d263566f7e (taken before this line was filled in)`.
+
+### Pre-replacement capture
+
+Nine cases were added to the item-write corpus and captured against the Batch 1 routes before any route changed. They pin where a field's 400 sits among the row lookups: a missing parent row wins over a project or type shape; a missing project row over an agent shape; an agent shape over a missing workphase row; a missing type row over a workphase shape; on an edit, a missing parent row wins over an agent shape or a missing agent row, an empty title over an agent shape, and a parentless attach over an agent shape. The snapshot gained 9 entries and no existing entry changed. The corpus is now **155 cases** (`apiItemWrites.test.ts`).
+
+### How the request checks moved
+
+- **Create and edit read each field through its schema, at its old stage.** `schemas/items.ts` has `ItemCreate`, `ItemUpdate` and `CommentCreate`, and `schemas/common.ts::parseField` parses one field of an object schema on its own value, returning the typed value or the 400's message. A create's and an edit's 400s interleave with row lookups, so an aggregate parse up front would have reordered them; the route asks at the point each refusal has always come, and the field's shape has one source, the schema the document is generated from. Reference fields are typed (`string | null | undefined`) where they're used.
+- **A field the route reads by truthiness, or hands to the database as it comes, stays `z.unknown()`** with a description of what a client should send, as the move's `anchorId` does: `title`, `description`, `assigneeType`, `isAttached` (on a create) and the comment's `content`. The document claims no type the route doesn't enforce. The create route reads `isAttached` by truthiness (a string `"false"` attaches) and passes the domain a boolean; the domain no longer sees a wire value.
+- **#29 and #33 settled.** `parseHierarchyShape` runs once, at the route's layer (`parseItemMove` for the move, directly for the edit). `validateHierarchyRequest` no longer parses: it takes a domain `HierarchyRequest` (`domain/hierarchyRequest.ts`, a named anchor always carrying its side) and so can't throw. `schemas/items.ts::toHierarchyRequest` is where a parsed shape becomes one, and the one narrow cast: a named anchor reaches SQLite as the client sent it, with its existing binding failures. `itemHierarchy.ts` no longer imports from `schemas/`.
+- **`resolveCreate`** takes domain inputs (a boolean flag, a shape-checked workphase) and no longer checks the workphase's shape; the route does, just before calling it. **`resolveCreatePlacement`** (#17) holds the create's append, terminal and attached-scope placement, moved out of the route verbatim.
+- **Every refusal in the create and edit handlers** goes through one `refuse(res, message)`.
+- **Behavior:** unchanged. The 155 captures, the 77-case Batch 1 corpus and every route test pass against their frozen snapshots in CI mode.
+
+### Contract
+
+- **Registered:** `POST /api/items` (201 `ItemWrite`, 400, 500), `PUT /api/items/{id}` (200 `ItemWrite`, 400, 404, 500), `POST /api/items/{id}/comments` (201 `CommentCreated`, 400, 404, 500) and `DELETE /api/items/{id}` (bodyless 204, 404, 500), with `ItemCreate`, `ItemUpdate`, `CommentCreate` and `CommentCreated`. Those four left `pendingOperations.json`; 46 remain pending.
+- **`openapi.ts` split (#14).** Each resource's schemas, operations and input-only schemas are in `schemas/contract/{items,projects,workflows}.ts` (checked against `ContractModule` with `satisfies`, so the catalog keeps its literal names); `openapi.ts` assembles them and builds the document, its exports unchanged. #13: the path-parameter constant is `idPathParameter` in `contract/types.ts`.
+- **Response association, both ways:** the conformance loop in `apiContracts.test.ts` runs all 232 cases (77 + 155) through the real route with the actual method, path and status. Each 2xx, 4xx and 5xx is validated against its status's schema, and the bodyless 204 is checked to have no body (the first one registered). Reindex disclosure is asserted present on exactly the two writes that reindexed (a create and an edit) and absent on every other successful item write.
+- **Request agreement:** every item-write body in the corpus gets the same verdict from the Zod schema and the emitted document (`apiContracts.test.ts`), and `parseParity.test.ts` compares each field's own parse, the aggregate schema and the emitted document over 136 create and 99 edit bodies, without mutating them.
+- **Registration tripwire:** `scope.size` is 8 (the four Batch 1 operations plus these four); `toHaveLength(54)` is unchanged.
+- **Known disagreement:** the document describes each request as an object, so it rejects an array body that `PUT /items/:id` accepts as an empty edit (OQ16).
+
+### Client
+
+- `createItem` and `updateItem` take `CreateItemInput` and `UpdateItemInput`, derived in `transportTypes.ts` from `ItemCreate` and `ItemUpdate`: the reference fields come from the schema, and the fields the schema leaves open are named as what this client sends (a string, or null where an edit clears one). Every caller compiles unchanged.
+- **Relaxation record:** `title`, `description` and `assigneeType` are narrower than the schema's `unknown`, and a create's `projectId`, `workphaseId`, `parentId` and `agentId` are `string` where the schema also allows null. `generationBoundary.test.ts` now checks at compile time that both aliases are assignable to their generated request types, so nothing the UI builds can be refused by shape.
+- **#28:** `shared.ts::OkBody<Op, Status>` takes a fetcher's response from the generated operations; `fetchItem`, `moveItem`, `createItem` and `updateItem` use it. Runtime payloads are unchanged.
+- MCP's `create_item`, `update_item` and `add_item_comment` mappings are untouched. The adapter checks for them go to M4 with the other tools.
+
+### Evidence
+
+- **Full gate:** `npm run check` passed: **server 708 tests in 31 files** (698 before: +9 corpus cases, +1 parity test), **client 1,110**, scripts 0 failures, docs 0 hits. `contracts:check`: both artifacts current.
+- **Unchanged Playwright:** `npm run test:e2e` exited 0 and `tests/output/artifacts/.last-run.json` reads `passed` with no failed tests (counts aren't printed). No spec, helper or Playwright configuration changed, and no Playwright test needs updating.
+- **`/code-review` at medium:** seven findings, no defect in what ships. Noted, not acted on: `parseField` and `firstFieldError` default a failure to the reference message, so a caller that adds a non-reference field must pass its message (every call site does); `isAttached`'s truthiness read sits in the route, away from the schema that documents it (a helper beside the schema would keep them in step); the conformance loop rebuilds the fixture after every successful write, which is why that test now has a 60 s timeout. The header comment in `domain/references.ts` ran long and was rewrapped. The comment route keeps its inline check and its OQ6 500s by design, and the client's narrower aliases are a subset by design (the compile-time check covers the one direction that matters).
+
 ## Carried to later batches
 
-- **Batch 2:** #13 (rename the `itemId` path-parameter constant), #14 (split `schemas/openapi.ts`, when the operation table first grows), #17's `resolveCreatePlacement`, #27's handler and test duplication, #28's `OkBody<Op>`, #29 and #33 (the one layer that runs `parseHierarchyShape`, once PUT has a parser), the domain-oriented hierarchy input.
-- **Batch 3:** the project no-op path parsing, `lib/projectPosition.ts`, project captures and their own baseline.
+- **Batch 3:** the project no-op path parsing, `lib/projectPosition.ts` (#17's other half), the project captures and their own baseline, and the project operations' registration, in `contract/projects.ts`.
+- **Batch 4 / M4:** #27's remaining test duplication (`scopeOf`, the twin `itemMove`/`projectMove` builders), the `isAttached` truthiness helper beside its schema, `parseField`'s default message for a non-reference field, and the MCP adapter checks for `create_item`, `update_item` and `add_item_comment`.
 - **Test tooling:** Vitest's runner lookup fails under Git Bash's `/c/…` working directory (`Vitest failed to find the runner`, before any test). Run the server and client suites from PowerShell, or through `npm run check`.

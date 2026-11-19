@@ -3,9 +3,99 @@
   "info": {
     "title": "Kanban API contract",
     "version": "0.0.0",
-    "description": "Partial development contract: four endpoints only."
+    "description": "Partial development contract: the endpoints migrated so far."
   },
   "paths": {
+    "/api/items/{id}": {
+      "get": {
+        "operationId": "getItem",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemDetail" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateItem",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemWrite" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteItem",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The item and its descendants are deleted" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/items": {
+      "post": {
+        "operationId": "createItem",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemWrite" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
     "/api/items/{id}/move": {
       "patch": {
         "operationId": "moveItem",
@@ -20,6 +110,36 @@
           "200": {
             "description": "Existing success response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemWrite" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/items/{id}/comments": {
+      "post": {
+        "operationId": "createItemComment",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CommentCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CommentCreated" } } }
           },
           "400": {
             "description": "Existing error response",
@@ -54,28 +174,6 @@
           "400": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
-          },
-          "404": {
-            "description": "Existing error response",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
-          },
-          "500": {
-            "description": "Existing error response",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
-          }
-        }
-      }
-    },
-    "/api/items/{id}": {
-      "get": {
-        "operationId": "getItem",
-        "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
-        ],
-        "responses": {
-          "200": {
-            "description": "Existing success response",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemDetail" } } }
           },
           "404": {
             "description": "Existing error response",
@@ -202,6 +300,50 @@
             ]
           }
         ]
+      },
+      "ItemCreate": {
+        "type": "object",
+        "properties": {
+          "title": { "description": "Required: a missing or empty title is refused. A string." },
+          "description": { "description": "A string; an empty one is stored as null." },
+          "assigneeType": { "description": "A string; an empty one is stored as null." },
+          "type": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "projectId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "isAttached": {
+            "description": "A boolean. Any truthy value attaches a child; without a parent a truthy value is refused."
+          }
+        },
+        "required": ["title"],
+        "additionalProperties": {}
+      },
+      "ItemUpdate": {
+        "type": "object",
+        "properties": {
+          "title": { "description": "A string. When present, an empty title is refused." },
+          "description": { "description": "A string or null." },
+          "assigneeType": { "description": "A string or null." },
+          "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "isAttached": { "type": "boolean" }
+        },
+        "additionalProperties": {}
+      },
+      "CommentCreate": {
+        "type": "object",
+        "properties": {
+          "content": { "description": "Required: a string with something in it. Whitespace alone is refused." }
+        },
+        "required": ["content"],
+        "additionalProperties": {}
+      },
+      "CommentCreated": {
+        "type": "object",
+        "properties": { "success": { "type": "boolean", "const": true } },
+        "required": ["success"],
+        "additionalProperties": false
       },
       "Item": {
         "type": "object",

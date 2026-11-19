@@ -1,12 +1,12 @@
 // Shared wire primitives. Storage rows remain Drizzle-owned; these definitions describe
 // serialized API values: ids, timestamps, the position scope and side enums, the reindexed
 // pair, the error envelope, the id path parameters, the forbidden-position guard and the
-// message helpers for a schema's failure: schemaErrorMessage, forbiddenPositionError and
-// firstFieldError.
+// message helpers for a schema's failure: schemaErrorMessage, forbiddenPositionError,
+// firstFieldError and parseField.
 
 import * as z from 'zod';
 import { positionScopes, sides } from '../domain/positioning.js';
-import { referenceShapeError } from '../domain/references.js';
+import { referenceShapeMessage } from '../domain/references.js';
 
 export const idSchema = z.string();
 export const optionalReferenceSchema = idSchema.nullable().optional();
@@ -34,7 +34,7 @@ export function forbiddenPositionError(input: unknown, message: string): string 
 
 /**
  * The message for the first of `fields`, in that order, that `error` failed on. A reference field's
- * message is `referenceShapeError`'s (a string or null, wiki row-references §1); `messages` names
+ * message is `domain/references.ts`'s (a string or null, wiki row-references §1); `messages` names
  * the ones that read otherwise. A failure that no listed field matches means a schema field is
  * missing from the list: it is rethrown, a defect for the global handler and `parseParity.test.ts`
  * to surface rather than a client error with a message made up for it.
@@ -46,8 +46,26 @@ export function firstFieldError(
 ): string {
   for (const field of fields) {
     if (error.issues.some(issue => issue.path[0] === field)) {
-      return messages[field] ?? referenceShapeError(field, undefined, { nullable: true })!;
+      return messages[field] ?? referenceShapeMessage(field, true);
     }
   }
   throw error;
+}
+
+/**
+ * One field of an object schema, parsed on its own value: the typed value, or the 400's message.
+ * A handler whose 400s interleave with its row lookups asks at the stage each has always come at,
+ * so the order of a request's refusals stays what it was while the field's shape has the one
+ * source the contract document is generated from. A reference field's message is
+ * `domain/references.ts`'s; `messages` names the ones that read otherwise.
+ */
+export function parseField<S extends z.ZodObject, K extends keyof S['shape'] & string>(
+  schema: S,
+  field: K,
+  value: unknown,
+  messages: Record<string, string> = {},
+): { error: string } | { value: S['shape'][K] extends z.ZodType ? z.output<S['shape'][K]> : never } {
+  const result = (schema.shape[field] as z.ZodType).safeParse(value);
+  if (result.success) return { value: result.data as never };
+  return { error: messages[field] ?? referenceShapeMessage(field, true) };
 }

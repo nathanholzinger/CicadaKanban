@@ -5,7 +5,7 @@
 // position write answers with (`PositionedWriteResponse`, `ReindexedPosition`), both
 // taken from the generated contract declarations.
 
-import type { components } from './generated';
+import type { components, operations } from './generated';
 
 export const API = '/api';
 
@@ -24,6 +24,13 @@ export type ReindexedPosition = components['schemas']['ReindexedPosition'];
 export type PositionedWriteResponse<Row> = Row &
   Pick<components['schemas']['ItemWrite'], 'reindexed'> &
   Pick<components['schemas']['ProjectWrite'], 'reindexed'>;
+
+type JsonContent<Response> = Response extends { content: { 'application/json': infer Body } } ? Body : never;
+
+// The JSON body an operation answers with, taken from the generated declarations instead of
+// naming the response schema at each fetcher: the 200 by default, the 201 of a create where asked.
+export type OkBody<Op extends keyof operations, Status extends 200 | 201 = 200> =
+  operations[Op]['responses'] extends Record<Status, infer Response> ? JsonContent<Response> : never;
 
 export interface ApiRequestInit {
   method?: string;

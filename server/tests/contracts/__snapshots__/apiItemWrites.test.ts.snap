@@ -1136,6 +1136,27 @@ exports[`item write compatibility corpus > create: agent shape wins over a missi
 }
 `;
 
+exports[`item write compatibility corpus > create: agent shape wins over a missing workphase row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "agentId": 7,
+      "projectId": "<project>",
+      "title": "New",
+      "workphaseId": "missing",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "agentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > create: agentId is a number 1`] = `
 {
   "changes": {},
@@ -2200,6 +2221,46 @@ exports[`item write compatibility corpus > create: missing body reaches the glob
 }
 `;
 
+exports[`item write compatibility corpus > create: missing parent row wins over a project shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "missing",
+      "projectId": 5,
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "parentId does not reference an existing item",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: missing parent row wins over a type shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "missing",
+      "title": "New",
+      "type": 7,
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "parentId does not reference an existing item",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > create: missing parent wins over a missing project 1`] = `
 {
   "changes": {},
@@ -2214,6 +2275,26 @@ exports[`item write compatibility corpus > create: missing parent wins over a mi
   },
   "response": {
     "error": "parentId does not reference an existing item",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: missing project row wins over an agent shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "agentId": 7,
+      "projectId": "missing",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "projectId does not reference an existing project",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2249,6 +2330,27 @@ exports[`item write compatibility corpus > create: missing type row wins over a 
       "projectId": "<project>",
       "title": "New",
       "type": "missing",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "type does not reference an existing item type",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: missing type row wins over a workphase shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "title": "New",
+      "type": "missing",
+      "workphaseId": 7,
     },
     "method": "post",
     "path": "/api/items",
@@ -5169,6 +5271,25 @@ exports[`item write compatibility corpus > edit: empty body only touches updated
 }
 `;
 
+exports[`item write compatibility corpus > edit: empty title wins over an agent shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "agentId": 7,
+      "title": "",
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "title is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > edit: hierarchy refusal wins over an agent refusal 1`] = `
 {
   "changes": {},
@@ -5255,6 +5376,44 @@ exports[`item write compatibility corpus > edit: missing body reaches the global
   },
   "status": 500,
   "unhandledErrorLogged": true,
+}
+`;
+
+exports[`item write compatibility corpus > edit: missing parent row wins over a missing agent row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "agentId": "missing",
+      "parentId": "missing",
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "parentId does not reference an existing item",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: missing parent row wins over an agent shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "agentId": 7,
+      "parentId": "missing",
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "parentId does not reference an existing item",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -5449,6 +5608,25 @@ exports[`item write compatibility corpus > edit: parentId names no row 1`] = `
   },
   "response": {
     "error": "parentId does not reference an existing item",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: parentless attach wins over an agent shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "agentId": 7,
+      "isAttached": true,
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "isAttached requires a parentId",
   },
   "status": 400,
   "unhandledErrorLogged": false,

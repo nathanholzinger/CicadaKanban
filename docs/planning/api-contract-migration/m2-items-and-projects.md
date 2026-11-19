@@ -1,6 +1,6 @@
 # API Contract M2 — Items and Projects
 
-**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** in progress; Batch 1 done, uncommitted ([progress](m2-progress.md)) · **Depends on:** M1 (closed) and the merge of `main` into the branch (README, step 4), which is done
+**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** in progress; Batches 1 and 2 done, Batch 2 uncommitted ([progress](m2-progress.md)) · **Depends on:** M1 (closed) and the merge of `main` into the branch (README, step 4), which is done
 
 ## Goal and scope
 
@@ -71,7 +71,10 @@ Audit the retained API/domain/UI declarations, including `Side`, `PositionScope`
 |---|---|
 | `server/src/routes/items.ts`, `projects.ts`; item/project schemas and operation metadata | Remaining requests and actual per-status responses; preserve existing serialization/domain calls |
 | `server/src/domain/references.ts`, `schemas/common.ts` | `referenceShapeError`/`namesARow` (database-free, so a schema can use them); `forbiddenPositionError` and `firstFieldError`, which every staged parser's 400 mapping uses (#12) |
-| `server/tests/contracts/itemWriteCases.ts`, `apiItemWrites.test.ts` | Batch 1's 146 captured item create/edit/comment/delete cases and their own snapshot |
+| `server/src/schemas/items.ts` (`itemCreateSchema`, `itemUpdateSchema`, `commentCreateSchema`, `toHierarchyRequest`), `common.ts::parseField` | A create's and an edit's fields, parsed one at a time at the stage each 400 has always come at; the one place a parsed hierarchy shape becomes a domain request |
+| `server/src/domain/hierarchyRequest.ts`, `lib/itemHierarchy.ts` (`validateHierarchyRequest`, `resolveCreate`, `resolveCreatePlacement`) | The domain request the primitive takes, so it neither parses nor sees a wire object; the create's placement, moved out of the route |
+| `server/src/schemas/contract/`, `openapi.ts` | Each resource's schemas and operations, assembled into the document by `openapi.ts` |
+| `server/tests/contracts/itemWriteCases.ts`, `apiItemWrites.test.ts` | The 155 captured item create/edit/comment/delete cases and their own snapshot; they also run through the response-conformance loop |
 | `server/src/lib/itemHierarchy.ts`, `itemTree.ts`, position/cascade helpers | Read/reuse existing primitives; narrow type/import-boundary changes only, no duplicated domain logic |
 | `client/src/api/items.ts`, `projects.ts`, generated declarations and transport/view aliases | Derived inputs/responses and explicit optionality; retain reconciliation through existing helpers |
 | Item/project contract/behavior tests and inventory | Additional independent captures, response variants and association checks; no lost product assertions |
@@ -102,3 +105,4 @@ Audit the retained API/domain/UI declarations, including `Side`, `PositionScope`
 - **2026-11-18:** `main` was merged in at Epic 3.5's close (README, step 4), so Batch 1 characterizes the integrated code. Added `referenceShapeError` as `firstFieldError`'s message source under #12, OQ6's changed `POST /items` outcomes, and the root `AGENTS.md` handoff. Repointed the M1 audit link to `docs/archive/`.
 - **2026-11-19:** Swept against the merged code before Batch 1. Scope, decisions and batches stand. Updated line numbers that moved (the no-op path parsing, #23), #12's older copies (they now take their message from `referenceShapeError`) and #30's file. Behavior questions found while building go to the migration's open questions.
 - **2026-11-19:** Batch 1 done (items only; Nathan ruled that Batch 3 baselines and captures the projects itself, before it edits a project handler). `referenceShapeError` and `namesARow` moved to `domain/references.ts` so `firstFieldError` can use them without a database import. The corpus split (#15) was left alone: the item-write cases have their own module, test and snapshot. Record: [m2-progress.md](m2-progress.md).
+- **2026-11-19:** Batch 2 done. The four item write operations are registered, their requests parse one field at a time at their old stages (an aggregate parse would have reordered refusals that interleave with row lookups), and the hierarchy primitive takes a domain request and no longer parses (#29, #33 settled). Also #13, #14, #17's create half, #23 and #28's `OkBody`. #27's remaining test duplication, the project half of #17 and the MCP adapter checks go to Batches 3–4 and M4. OQ16 added. Record: [m2-progress.md](m2-progress.md).

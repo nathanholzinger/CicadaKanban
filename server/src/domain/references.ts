@@ -1,6 +1,7 @@
-// Database-free checks for a reference field, the id of a row another row names: namesARow and
-// referenceShapeError. A route or a schema runs them before any lookup (wiki row-references §1, §2),
-// and the lookup itself, `getOrNotFound.ts::existsById`, stays with the database.
+// Database-free checks for a reference field, the id of a row another row names: namesARow,
+// referenceShapeError and referenceShapeMessage, the text of its 400. A route or a schema runs them
+// before any lookup (wiki row-references §1, §2), and the lookup itself,
+// `getOrNotFound.ts::existsById`, stays with the database.
 
 // A reference field names a row unless it was left out or is `null` (wiki row-references §2).
 export const namesARow = <T>(value: T | null | undefined): value is T => value !== undefined && value !== null;
@@ -17,5 +18,11 @@ export function referenceShapeError(
   { nullable = false, optional = false }: { nullable?: boolean; optional?: boolean } = {},
 ): string | null {
   if (typeof value === 'string' || (nullable && value === null) || (optional && value === undefined)) return null;
+  return referenceShapeMessage(field, nullable);
+}
+
+// The 400's text itself, for a caller that already knows the field failed its shape, such as a
+// schema's failure, so that the text has this one source.
+export function referenceShapeMessage(field: string, nullable: boolean): string {
   return `${field} must be a string${nullable ? ' or null' : ''}`;
 }

@@ -4,21 +4,30 @@ import { items, workphases, activityLog, projects, itemTypes, agents } from '../
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
-import { namesARow, referenceShapeError } from '../domain/references.js';
+import { namesARow } from '../domain/references.js';
 import { hierarchyDepth, parentRefusal, walkItemDescendants } from '../lib/itemTree.js';
-import { resolveAppendPosition, withReindexDisclosure, type ReindexedPosition } from '../lib/positionResolver.js';
-import { isTerminalLookup, positionScopeFor, withPositionScope } from '../lib/itemPositionScope.js';
+import { withReindexDisclosure, type ReindexedPosition } from '../lib/positionResolver.js';
+import { isTerminalLookup, withPositionScope } from '../lib/itemPositionScope.js';
 import {
   applyHierarchyRequest,
   getParent,
   logCreatedUnderParent,
   resolveCreate,
+  resolveCreatePlacement,
   validateHierarchyRequest,
   type HierarchyRequest,
 } from '../lib/itemHierarchy.js';
 import { effectiveWorkflowIdForProject } from '../lib/workflowItems.js';
 import { logActivity } from '../lib/activityLog.js';
-import { parseItemMove, hasExplicitItemIntent } from '../schemas/items.js';
+import { parseField } from '../schemas/common.js';
+import {
+  hasExplicitItemIntent,
+  itemCreateSchema,
+  itemUpdateSchema,
+  parseHierarchyShape,
+  parseItemMove,
+  toHierarchyRequest,
+} from '../schemas/items.js';
 
 const router = Router();
 
@@ -38,6 +47,11 @@ function isTerminalOfProject(projectId: string | null): (workphaseId: string) =>
       .get();
     return workphase && workphase.workflowId === workflowId ? Boolean(workphase.isTerminal) : null;
   };
+}
+
+// A 400 with its message, for a refusal the handler returns on.
+function refuse(res: Response, error: string): void {
+  res.status(400).json({ error });
 }
 
 // Every item write responds with the fresh row, and with the reindex it triggered when
@@ -96,126 +110,83 @@ router.get('/:id', (req, res) => {
 router.post('/', (req, res) => {
   const { type, parentId, projectId, workphaseId, title, description, assigneeType, agentId, isAttached } = req.body;
 
-  if (!title) {
-    res.status(400).json({ error: 'title is required' });
-    return;
-  }
+  if (!title) return refuse(res, 'title is required');
 
   // A reference field is a string, or null or left out where it may be, before any row is looked up
-  // (wiki row-references §1).
-  const parentShapeError = referenceShapeError('parentId', parentId, { nullable: true, optional: true });
-  if (parentShapeError) {
-    res.status(400).json({ error: parentShapeError });
-    return;
-  }
+  // (wiki row-references §1). Each is parsed where its 400 has always come, among the lookups.
+  const parentField = parseField(itemCreateSchema, 'parentId', parentId);
+  if ('error' in parentField) return refuse(res, parentField.error);
+  const parentRef = parentField.value ?? null;
 
   // The parent is a legal one for a new item, which has height 0 (wiki item-attachment §7).
   // A non-existent parentId would otherwise be stored silently, leaving an attached
   // child invisible on every board (no parent card to nest under). An empty string names
   // no row either, so it's refused rather than read as none; null is how a create says so.
-  const parentError = parentRefusal('item', null, parentId ?? null);
-  if (parentError) {
-    res.status(400).json({ error: parentError });
-    return;
-  }
+  const parentError = parentRefusal('item', null, parentRef);
+  if (parentError) return refuse(res, parentError);
 
-  const parent = parentId ? (getParent(parentId) ?? null) : null;
-  const projectShapeError = referenceShapeError('projectId', projectId, { nullable: true, optional: true });
-  if (projectShapeError) {
-    res.status(400).json({ error: projectShapeError });
-    return;
-  }
+  const parent = parentRef ? (getParent(parentRef) ?? null) : null;
+  const projectField = parseField(itemCreateSchema, 'projectId', projectId);
+  if ('error' in projectField) return refuse(res, projectField.error);
   // A create that leaves its project out, or names null, takes its parent's. An empty string
   // names no project, so it is refused below, not read as left out (wiki row-references §1).
-  const resolvedProjectId = projectId ?? parent?.projectId;
+  const resolvedProjectId = projectField.value ?? parent?.projectId;
   if (resolvedProjectId === undefined || resolvedProjectId === null) {
-    res.status(400).json({ error: 'projectId is required (or provide a parentId to inherit it)' });
-    return;
+    return refuse(res, 'projectId is required (or provide a parentId to inherit it)');
   }
   // A project that names no row would otherwise surface as an opaque FK-violation 500.
   if (!existsById(projects, resolvedProjectId)) {
-    res.status(400).json({ error: 'projectId does not reference an existing project' });
-    return;
+    return refuse(res, 'projectId does not reference an existing project');
   }
 
   // A child lives in its parent's project — a hierarchy can't straddle two
   // (wiki item-attachment §9). Only triggers when projectId is passed
   // explicitly and disagrees; omit it to inherit the parent's.
-  if (parent && resolvedProjectId !== parent.projectId) {
-    res.status(400).json({ error: 'parentId belongs to a different project' });
-    return;
-  }
+  if (parent && resolvedProjectId !== parent.projectId) return refuse(res, 'parentId belongs to a different project');
 
   // A type or an agent that names no row is the same opaque FK-violation 500, and an empty
   // string names no row either.
-  for (const [field, value] of [
-    ['type', type],
-    ['agentId', agentId],
-  ] as const) {
-    const shapeError = referenceShapeError(field, value, { nullable: true, optional: true });
-    if (shapeError) {
-      res.status(400).json({ error: shapeError });
-      return;
-    }
+  const typeField = parseField(itemCreateSchema, 'type', type);
+  if ('error' in typeField) return refuse(res, typeField.error);
+  const agentField = parseField(itemCreateSchema, 'agentId', agentId);
+  if ('error' in agentField) return refuse(res, agentField.error);
+  if (namesARow(typeField.value) && !existsById(itemTypes, typeField.value)) {
+    return refuse(res, 'type does not reference an existing item type');
   }
-  if (namesARow(type) && !existsById(itemTypes, type)) {
-    res.status(400).json({ error: 'type does not reference an existing item type' });
-    return;
-  }
-  if (namesARow(agentId) && !existsById(agents, agentId)) {
-    res.status(400).json({ error: 'agentId does not reference an existing agent' });
-    return;
+  if (namesARow(agentField.value) && !existsById(agents, agentField.value)) {
+    return refuse(res, 'agentId does not reference an existing agent');
   }
 
-  const resolution = resolveCreate({ parent, projectId: resolvedProjectId, isAttached, workphaseId });
-  if ('error' in resolution) {
-    res.status(400).json({ error: resolution.error });
-    return;
-  }
+  const workphaseField = parseField(itemCreateSchema, 'workphaseId', workphaseId);
+  if ('error' in workphaseField) return refuse(res, workphaseField.error);
+  // The flag is read by truthiness, as it always was: a string "false" attaches a child and null
+  // detaches one. Nothing but the route sees the wire value, so the domain takes a boolean.
+  const resolution = resolveCreate({
+    parent,
+    projectId: resolvedProjectId,
+    isAttached: isAttached === undefined ? undefined : Boolean(isAttached),
+    workphaseId: workphaseField.value,
+  });
+  if ('error' in resolution) return refuse(res, resolution.error);
   const { attached, workphaseId: resolvedWorkphaseId } = resolution;
 
   const now = Date.now();
   const id = randomUUID();
   const reindexed: ReindexedPosition[] = [];
 
-  // Position/completedAt: an attached child is scoped to (parentId,
-  // isAttached) — its true siblings, whatever its workphase, so a parent with
-  // none leaves it as positioned as any other (wiki item-positioning §3). A
-  // root/detached item is scoped to its workflow, unless its workphase is
-  // terminal, in which case it gets no stored position at all — ordering is
-  // derived from completedAt instead (wiki item-positioning §6).
-  //
-  // Wrapped in a transaction: resolveAppendPosition can trigger a reindex of
-  // the whole scope, which writes one row at a time — without an enclosing
-  // transaction each of those writes would auto-commit individually.
+  // One transaction: the placement can reindex its whole scope, which writes one row at a time.
   db.transaction(tx => {
-    let position: number | null = null;
-    let completedAt: number | null = null;
-    if (attached && parentId) {
-      const scopeInput = { isAttached: true, parentId, workphaseId: resolvedWorkphaseId };
-      position = resolveAppendPosition(items, positionScopeFor(scopeInput, undefined, tx), tx, reindexed);
-    } else if (resolvedWorkphaseId) {
-      const targetWorkphase = tx
-        .select({ isTerminal: workphases.isTerminal })
-        .from(workphases)
-        .where(eq(workphases.id, resolvedWorkphaseId))
-        .get();
-      if (targetWorkphase?.isTerminal) {
-        completedAt = now;
-      } else {
-        const scopeInput = { isAttached: false, parentId: null, workphaseId: resolvedWorkphaseId };
-        position = resolveAppendPosition(items, positionScopeFor(scopeInput, undefined, tx), tx, reindexed);
-      }
-    }
-    // Note: append here is workflow-wide (see positionScopeFor), not narrowed
-    // to resolvedWorkphaseId — a brand-new item lands after the workflow's
-    // true last active item, not just the last item in its own workphase.
+    const { position, completedAt } = resolveCreatePlacement(
+      tx,
+      { attached, parentId: parentRef, workphaseId: resolvedWorkphaseId, now },
+      reindexed,
+    );
 
     tx.insert(items)
       .values({
         id,
-        type: type ?? null,
-        parentId: parentId ?? null,
+        type: typeField.value ?? null,
+        parentId: parentRef,
         projectId: resolvedProjectId,
         workphaseId: resolvedWorkphaseId,
         title,
@@ -223,7 +194,7 @@ router.post('/', (req, res) => {
         position,
         completedAt,
         assigneeType: assigneeType || null,
-        agentId: agentId ?? null,
+        agentId: agentField.value ?? null,
         isAttached: attached ? 1 : 0,
         createdAt: now,
         updatedAt: now,
@@ -233,7 +204,7 @@ router.post('/', (req, res) => {
     logActivity(
       id,
       'status_change',
-      type ? `Created as ${type}` : 'Created',
+      typeField.value ? `Created as ${typeField.value}` : 'Created',
       {
         workphaseId: resolvedWorkphaseId,
       },
@@ -257,35 +228,27 @@ router.put('/:id', (req, res) => {
   const { title, description, assigneeType, agentId, parentId, isAttached } = req.body;
 
   // Rejects an empty title, as POST does.
-  if (title !== undefined && !title) {
-    res.status(400).json({ error: 'title is required' });
-    return;
-  }
+  if (title !== undefined && !title) return refuse(res, 'title is required');
 
   // Only run the hierarchy primitive when the parent link or attach flag is
   // actually in the request. A title/description-only PUT must NOT: it
   // would silently relocate an attached child whose workphase has diverged
   // from its parent's, dragging its subtree along.
-  const hierarchyReq: HierarchyRequest | null =
-    parentId !== undefined || isAttached !== undefined ? { parentId, isAttached } : null;
-  if (hierarchyReq) {
+  let hierarchyReq: HierarchyRequest | null = null;
+  if (parentId !== undefined || isAttached !== undefined) {
+    const shape = parseHierarchyShape({ parentId, isAttached });
+    if (!shape.data) return refuse(res, shape.error);
+    hierarchyReq = toHierarchyRequest(shape.data);
     const error = validateHierarchyRequest(item, hierarchyReq);
-    if (error) {
-      res.status(400).json({ error });
-      return;
-    }
+    if (error) return refuse(res, error);
   }
 
   // An agent that names no row would otherwise surface as an opaque FK-violation 500. An empty
   // string names no row either, as it doesn't for a parent, an anchor or a workphase.
-  const agentShapeError = referenceShapeError('agentId', agentId, { nullable: true, optional: true });
-  if (agentShapeError) {
-    res.status(400).json({ error: agentShapeError });
-    return;
-  }
-  if (namesARow(agentId) && !existsById(agents, agentId)) {
-    res.status(400).json({ error: 'agentId does not reference an existing agent' });
-    return;
+  const agentField = parseField(itemUpdateSchema, 'agentId', agentId);
+  if ('error' in agentField) return refuse(res, agentField.error);
+  if (namesARow(agentField.value) && !existsById(agents, agentField.value)) {
+    return refuse(res, 'agentId does not reference an existing agent');
   }
 
   const updates: Record<string, unknown> = { updatedAt: Date.now() };
@@ -336,8 +299,7 @@ router.patch('/:id/move', (req, res) => {
     res.status(400).json({ error: parsed.error });
     return;
   }
-  const { parentId, isAttached, workphaseId, anchorId, side } = parsed.data;
-  const hierarchyReq: HierarchyRequest = { parentId, isAttached, workphaseId, anchorId, side };
+  const hierarchyReq = toHierarchyRequest(parsed.data);
   if (!hasExplicitItemIntent(parsed.data)) hierarchyReq.workphaseId = item.workphaseId;
 
   const error = validateHierarchyRequest(item, hierarchyReq);
