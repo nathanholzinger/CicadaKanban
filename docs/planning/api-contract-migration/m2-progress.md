@@ -204,6 +204,18 @@ Over the whole M2 range (`61053a95` to the working tree):
 - **Unchanged Playwright:** `npm run test:e2e` on the final source tree, on mains power with the machine awake: **524 passed, 23 skipped, 0 failed, 0 flaky** (`tests/output/results.json` stats), exit 0. Two earlier full runs the same day, on battery, failed 4 and 2 timing-sensitive drag specs (DRAG-7.10, 7.16, 2.17 and DRAG-8 variants); the same specs failed identically at the committed Batch 3 tree with this batch stashed, and passed in this run, so the cause was the machine's power state, not a change here. No spec, helper or Playwright configuration changed.
 - **`/code-review` at medium:** seven findings. Acted on: the D6 check now reads request forms for requests and output forms for responses and names an unregistered schema; the enforcement test requires the 400 to name the field; a helper sat between imports. By design: `DropSide` importing the generated `Side` (the same direction `client/src/types.ts` already takes, and the meaning is the request's), and the drill's single-match edit (the update schema's name is `projectNameSchema.optional()`, which the pattern doesn't match).
 
+## Audit fixes
+
+Source: [the M2 story audit](../../audits/code-quality-audit-api-contract-migration-m2.md), findings #1–3. All three are in `server/tests/contracts/`; no application code, product test or Playwright spec changed. The close-out rows are the Auditor's to check against the code.
+
+Baseline: `d7d0eb8b` plus the audit commit, with a clean tree. Tree id at the start: `8d84512df91323acf7c37f94c8e7cdbc03d5776d`; at the end: `e29fcb6c545da59ca18455725f06bc2d89b87ea0` (the audit's untracked scope folder left out of both).
+
+- **#1 (Fix Now), the item-write test header:** `apiItemWrites.test.ts` no longer says its operations lack schemas. It now says `apiContracts.test.ts` checks the same cases against the response contracts. Comment only.
+- **#2 (Fix Now), the case title:** `itemWriteCases.ts`'s case is now "root item naming a null workphase and a false attachment flag", and its snapshot key in `apiItemWrites.test.ts.snap` was edited by hand to match. No `-u`; the request and the captured payload are unchanged. A `CI=true` run of the file passes with no snapshot written or obsolete, and the snapshot file's diff is that one line.
+- **#3 (Watch List, an optional finding pulled in):** `items/move-item.bru` is a row of `apiContracts.test.ts`'s Bruno table, with the variables, `ItemMove` request schema and status 200 the separate test used, and the separate test is deleted. The table's comment still holds, and `readFile` is still used elsewhere in the file.
+
+**Evidence:** `npm run check` passed: server 807 tests in 33 files (the deleted test's work is now a table row, so the count is unchanged), client 1,110, scripts 328, docs 0 hits. `/code-review` at medium found no defect; its two notes concern the table runner's existing handling of a body it can't match and of a new unresolved Bruno variable, which this change doesn't alter, so nothing was acted on. E2E not run: the changes are test-only, in `server/tests/contracts/`.
+
 ## Still open after Batch 4
 
 - **M4:** the MCP adapter checks for `create_item`, `update_item` and `add_item_comment`, and the MCP text-result shape split between `mcpItemTools.ts` and `mcp.ts`.

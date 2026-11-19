@@ -1,8 +1,7 @@
 // Characterizes the item create, edit, comment and delete routes with exact response and
 // database-change snapshots, taken before their checks moved to schemas (M2 Batch 1). Its snapshot
-// is separate from the move/detail/workflow corpus's, whose entries stay as they are. The
-// responses aren't checked against the contract document yet: these operations have no schema
-// until Batch 2 registers them, and the same cases then join that check.
+// is separate from the move/detail/workflow corpus's, whose entries stay as they are.
+// apiContracts.test.ts checks the same cases against the response contracts.
 
 import { describe, expect, it } from 'vitest';
 import { app } from '../../src/index.js';

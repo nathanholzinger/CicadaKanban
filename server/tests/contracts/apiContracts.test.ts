@@ -188,26 +188,6 @@ describe('integrated HTTP contract', () => {
     ).toThrow(/Response mismatch:.*ProjectWrite/);
   });
 
-  it('the existing authored Bruno move scenario validates and runs without edits', async () => {
-    const fixture = await createCompatibilityFixture();
-    const source = await readFile(new URL('../../../bruno/items/move-item.bru', import.meta.url), 'utf8');
-    const variables: Record<string, string> = {
-      baseUrl: '',
-      itemId: fixture.ids.movingItem,
-      workphaseId: fixture.ids.active,
-      anchorId: fixture.ids.nextItem,
-    };
-    const resolved = source.replace(/\{\{(\w+)\}\}/g, (_match, name: string) => {
-      if (!(name in variables)) throw new Error(`Unresolved Bruno variable: ${name}`);
-      return variables[name];
-    });
-    const path = resolved.match(/url: (.+)/)![1].trim();
-    const body = JSON.parse(resolved.match(/body:json \{\s*([\s\S]*?)\n\}/)![1]);
-    expect(documentValidator(document, 'ItemMove')(body)).toBe(true);
-    const response = await request(app).patch(path).send(body).expect(200);
-    assertResponse('patch', path, response.status, response.body, response.text);
-  });
-
   // Each authored Bruno request for an operation the contract registers: its body meets the request
   // schema, it runs against the real route as written, and its answer meets the response schema. A
   // request that no longer fits the contract fails here, with the file named.
@@ -228,6 +208,12 @@ describe('integrated HTTP contract', () => {
       file: 'items/update-item.bru',
       variables: f => ({ itemId: f.movingItem, parentItemId: f.parentItem }),
       request: 'ItemUpdate',
+      status: 200,
+    },
+    {
+      file: 'items/move-item.bru',
+      variables: f => ({ itemId: f.movingItem, workphaseId: f.active, anchorId: f.nextItem }),
+      request: 'ItemMove',
       status: 200,
     },
     { file: 'projects/list-projects.bru', status: 200 },

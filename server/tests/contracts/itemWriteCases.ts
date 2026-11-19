@@ -78,7 +78,7 @@ export const itemWriteCases: CompatibilityCase[] = [
     201,
   ),
   create(
-    'root item naming null for its workphase and its flag',
+    'root item naming a null workphase and a false attachment flag',
     f => ({ projectId: f.project, title: 'New', workphaseId: null, isAttached: false }),
     201,
   ),

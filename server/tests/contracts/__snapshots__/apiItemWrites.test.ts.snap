@@ -2893,7 +2893,7 @@ exports[`item write compatibility corpus > create: root item in a workphase 1`] 
 }
 `;
 
-exports[`item write compatibility corpus > create: root item naming null for its workphase and its flag 1`] = `
+exports[`item write compatibility corpus > create: root item naming a null workphase and a false attachment flag 1`] = `
 {
   "changes": {
     "activity_log": {
