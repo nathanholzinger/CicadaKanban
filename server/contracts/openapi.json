@@ -156,6 +156,124 @@
         }
       }
     },
+    "/api/projects": {
+      "get": {
+        "operationId": "listProjects",
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProjectList" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createProject",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProjectCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProjectWrite" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/projects/depth-cap": {
+      "get": {
+        "operationId": "getProjectDepthCap",
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProjectDepthCap" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}": {
+      "get": {
+        "operationId": "getProject",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProjectDetail" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateProject",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProjectUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProjectWrite" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteProject",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The project and its subtree are deleted" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
     "/api/projects/{id}/move": {
       "patch": {
         "operationId": "moveProject",
@@ -554,6 +672,25 @@
       "ProjectMove": {
         "anyOf": [{ "$ref": "#/components/schemas/ProjectMoveFields" }, { "type": "array", "items": {} }]
       },
+      "ProjectCreate": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "pattern": "\\S" },
+          "description": { "description": "A string; an empty one is stored as null." },
+          "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] }
+        },
+        "required": ["name"],
+        "additionalProperties": {}
+      },
+      "ProjectUpdate": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "pattern": "\\S" },
+          "description": { "description": "A string or null." },
+          "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] }
+        },
+        "additionalProperties": {}
+      },
       "Project": {
         "type": "object",
         "properties": {
@@ -566,6 +703,30 @@
           "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
         },
         "required": ["id", "parentId", "name", "description", "position", "createdAt", "updatedAt"],
+        "additionalProperties": false
+      },
+      "ProjectList": { "type": "array", "items": { "$ref": "#/components/schemas/Project" } },
+      "ProjectDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "name": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "position": { "type": ["number", "null"] },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "workflows": { "type": "array", "items": { "$ref": "#/components/schemas/Workflow" } }
+        },
+        "required": ["id", "parentId", "name", "description", "position", "createdAt", "updatedAt", "workflows"],
+        "additionalProperties": false
+      },
+      "ProjectDepthCap": {
+        "type": "object",
+        "properties": {
+          "projectDepthCap": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["projectDepthCap"],
         "additionalProperties": false
       },
       "ProjectWrite": {

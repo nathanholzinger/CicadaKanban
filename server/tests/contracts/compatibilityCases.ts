@@ -26,7 +26,9 @@ export type FixtureName =
   | 'doneItem'
   | 'foreignItem'
   | 'agent'
-  | 'itemType';
+  | 'itemType'
+  | 'cappedProject'
+  | 'belowCapProject';
 
 export type FixtureIds = Record<FixtureName, string>;
 export type FixtureVariant =
@@ -36,7 +38,8 @@ export type FixtureVariant =
   | 'project-null-anchor'
   | 'foreign-item'
   | 'parent-in-active'
-  | 'item-dependents';
+  | 'item-dependents'
+  | 'project-depth-cap';
 type JsonBody = Record<string, unknown> | unknown[];
 
 export interface CompatibilityCase {

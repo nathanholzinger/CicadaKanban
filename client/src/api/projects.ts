@@ -1,10 +1,10 @@
 import type { Project } from '../types';
-import { apiJson, apiVoid } from './shared';
-import type { ProjectWriteResponse, MoveProjectInput } from './transportTypes';
-export type { ProjectWriteResponse, MoveProjectInput } from './transportTypes';
+import { apiJson, apiVoid, type OkBody } from './shared';
+import type { CreateProjectInput, MoveProjectInput, ProjectWriteResponse, UpdateProjectInput } from './transportTypes';
+export type { CreateProjectInput, MoveProjectInput, ProjectWriteResponse, UpdateProjectInput } from './transportTypes';
 
 export function fetchProjectDepthCap(): Promise<number> {
-  return apiJson<{ projectDepthCap: number }>(
+  return apiJson<OkBody<'getProjectDepthCap'>>(
     '/projects/depth-cap',
     undefined,
     'Failed to fetch the project depth cap',
@@ -12,25 +12,15 @@ export function fetchProjectDepthCap(): Promise<number> {
 }
 
 export function fetchProjects(): Promise<Project[]> {
-  return apiJson('/projects', undefined, 'Failed to fetch projects');
+  return apiJson<OkBody<'listProjects'>>('/projects', undefined, 'Failed to fetch projects');
 }
 
-export function createProject(data: {
-  name: string;
-  description?: string;
-  parentId?: string;
-}): Promise<ProjectWriteResponse> {
-  return apiJson('/projects', { method: 'POST', body: data }, 'Failed to create project');
+export function createProject(data: CreateProjectInput): Promise<ProjectWriteResponse> {
+  return apiJson<OkBody<'createProject', 201>>('/projects', { method: 'POST', body: data }, 'Failed to create project');
 }
-
-export type UpdateProjectInput = {
-  name?: string;
-  description?: string | null;
-  parentId?: string | null;
-};
 
 export function updateProject(id: string, data: UpdateProjectInput): Promise<ProjectWriteResponse> {
-  return apiJson(`/projects/${id}`, { method: 'PUT', body: data }, 'Failed to update project');
+  return apiJson<OkBody<'updateProject'>>(`/projects/${id}`, { method: 'PUT', body: data }, 'Failed to update project');
 }
 
 export function deleteProject(id: string): Promise<void> {
@@ -43,5 +33,9 @@ export function deleteProject(id: string): Promise<void> {
 // this project's resulting predecessor/successor, with both omitted meaning
 // "append to the end," never "the scope is empty."
 export function moveProject(id: string, data: MoveProjectInput): Promise<ProjectWriteResponse> {
-  return apiJson(`/projects/${id}/move`, { method: 'PATCH', body: data }, 'Failed to move project');
+  return apiJson<OkBody<'moveProject'>>(
+    `/projects/${id}/move`,
+    { method: 'PATCH', body: data },
+    'Failed to move project',
+  );
 }

@@ -1,7 +1,13 @@
-// Project move transport and response contracts. Array bodies retain their empty-move
-// semantics; neighbor selection and legal-parent checks remain domain behavior.
+// Project request shapes, ordered compatibility errors, and serialized project responses. Array bodies
+// on a move retain their empty-move semantics; neighbor selection and legal-parent checks remain
+// domain behavior.
+//
+// A create's and an edit's fields are parsed one at a time (`common.ts::parseField`), at the stage each
+// one's 400 has always come at, since those 400s interleave with a lookup. A description is
+// `z.unknown()`, as the items' free text is: it is stored as it comes.
 
 import * as z from 'zod';
+import { workflowSchema } from './workflows.js';
 import {
   firstFieldError,
   forbiddenPositionError,
@@ -32,6 +38,24 @@ export function parseProjectMove(input: unknown) {
   return { data: result.data };
 }
 
+// A name is a string with something in it: no name, an empty one or one of only spaces is no name
+// (wiki project-tree §8). `\S` and `trim()` read the same set of whitespace.
+const projectNameSchema = z.string().regex(/\S/);
+
+// POST /projects. A parent left out or null is the top level.
+export const projectCreateSchema = z.looseObject({
+  name: projectNameSchema,
+  description: z.unknown().optional().describe('A string; an empty one is stored as null.'),
+  parentId: optionalReferenceSchema,
+});
+
+// PUT /projects/:id. A field left out keeps its value; a parent left out keeps the parent.
+export const projectUpdateSchema = z.looseObject({
+  name: projectNameSchema.optional(),
+  description: z.unknown().optional().describe('A string or null.'),
+  parentId: optionalReferenceSchema,
+});
+
 export const projectSchema = z.strictObject({
   id: idSchema,
   parentId: idSchema.nullable(),
@@ -42,3 +66,6 @@ export const projectSchema = z.strictObject({
   updatedAt: timestampSchema,
 });
 export const projectWriteSchema = projectSchema.extend({ reindexed: z.array(reindexedPositionSchema).optional() });
+export const projectListSchema = z.array(projectSchema);
+export const projectDetailSchema = projectSchema.extend({ workflows: z.array(workflowSchema) });
+export const projectDepthCapSchema = z.strictObject({ projectDepthCap: z.number().int() });

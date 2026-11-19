@@ -1,0 +1,2892 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`project compatibility corpus > create: JSON null rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "post",
+    "path": "/api/projects",
+    "rawBody": "null",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`project compatibility corpus > create: OQ6: a longer array description reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": [
+        "a",
+        "b",
+      ],
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`project compatibility corpus > create: OQ6: an object description reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": {},
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`project compatibility corpus > create: OQ12: a numeric description is stored as text 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": "7.0",
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "description": 7,
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": "7.0",
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: OQ12: a one-element array description is stored as its element 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": "a",
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "description": [
+        "a",
+      ],
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": "a",
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a name alone is appended to the top level 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a name and a description 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": "Some text",
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "description": "Some text",
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": "Some text",
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a name is stored as it came, spaces included 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "  Padded  ",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "  Padded  ",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "  Padded  ",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a null description is stored as null 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "description": null,
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a null parent is the top level 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": null,
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a parent at the depth cap 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": "<cappedProject>",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "Resulting hierarchy depth 13 exceeds the cap of 12",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a parent one short of the depth cap 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": "<belowCapProject>",
+          "position": 2,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": "<belowCapProject>",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": "<belowCapProject>",
+    "position": 2,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a parent places it after that parent’s true last child 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": "<project>",
+          "position": 2,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": "<project>",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": "<project>",
+    "position": 2,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: an empty description is stored as null 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "description": "",
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: an id, a position, a timestamp, workflows and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "New",
+      "position": 5,
+      "surprise": true,
+      "updatedAt": 1,
+      "workflows": [],
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: appending past a large position discloses its reindex 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<project>",
+        },
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<foreignProject>",
+        },
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<prevProject>",
+        },
+        {
+          "after": {
+            "position": 5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 1600,
+            "updated_at": 1800000000000,
+          },
+          "id": "<nextProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "reindexed": [
+      {
+        "id": "<project>",
+        "position": 1,
+      },
+      {
+        "id": "<foreignProject>",
+        "position": 2,
+      },
+      {
+        "id": "<movingProject>",
+        "position": 3,
+      },
+      {
+        "id": "<prevProject>",
+        "position": 4,
+      },
+      {
+        "id": "<nextProject>",
+        "position": 5,
+      },
+      {
+        "id": "<projects:new:1>",
+        "position": 6,
+      },
+    ],
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: array body has no name 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: malformed JSON rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "post",
+    "path": "/api/projects",
+    "rawBody": "{",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`project compatibility corpus > create: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`project compatibility corpus > create: name a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: name an array 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": [
+        "a",
+      ],
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: name an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: name empty 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: name missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: name null 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": null,
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: name only a tab and a newline 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "	
+",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: name only spaces 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "   ",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: name wins over a parent shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "",
+      "parentId": 4,
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: parent shape wins over a missing parent row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": 4,
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: parentId a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": 4,
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: parentId an array holding an id 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": [
+        "<project>",
+      ],
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: parentId an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": {},
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: parentId empty 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": "",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "parentId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: parentId names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "parentId": "missing",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "parentId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > delete: a child project leaves its parent in place 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<childProject>",
+          "name": "Child project",
+          "parent_id": "<project>",
+          "position": 1,
+          "updated_at": 1800000000000,
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/projects/<childProject>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > delete: a leaf project 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<movingProject>",
+          "name": "Moving project",
+          "parent_id": null,
+          "position": 3,
+          "updated_at": 1800000000000,
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > delete: a missing project 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/projects/missing",
+  },
+  "response": {
+    "error": "Project not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > delete: a project with a workflow of its own 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [],
+      "removed": [
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:13>",
+          "item_id": "<foreignItem>",
+          "metadata": "{"workphaseId":"<foreignPhase>"}",
+          "type": "status_change",
+        },
+      ],
+      "updated": [],
+    },
+    "boards": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<boards:seed:2>",
+          "name": "Default Board",
+          "position": 1,
+          "show_attached_children": 1,
+          "updated_at": 1800000000000,
+          "workflow_id": "<foreignWorkflow>",
+        },
+      ],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<foreignItem>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 1,
+          "project_id": "<foreignProject>",
+          "title": "Foreign item",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": "<foreignPhase>",
+        },
+      ],
+      "updated": [],
+    },
+    "projects": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<foreignProject>",
+          "name": "Foreign",
+          "parent_id": null,
+          "position": 2,
+          "updated_at": 1800000000000,
+        },
+      ],
+      "updated": [],
+    },
+    "workflows": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<foreignWorkflow>",
+          "name": "Foreign workflow",
+          "project_id": "<foreignProject>",
+          "updated_at": 1800000000000,
+        },
+      ],
+      "updated": [],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<foreignPhase>",
+          "is_terminal": 0,
+          "name": "Foreign phase",
+          "position": 1,
+          "triggers_notification": 0,
+          "workflow_id": "<foreignWorkflow>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/projects/<foreignProject>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > delete: a project with child projects, a workflow and its items 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [],
+      "removed": [
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:1>",
+          "item_id": "<prevItem>",
+          "metadata": "{"workphaseId":"<todo>"}",
+          "type": "status_change",
+        },
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:2>",
+          "item_id": "<movingItem>",
+          "metadata": "{"workphaseId":"<todo>"}",
+          "type": "status_change",
+        },
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:3>",
+          "item_id": "<nextItem>",
+          "metadata": "{"workphaseId":"<todo>"}",
+          "type": "status_change",
+        },
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:4>",
+          "item_id": "<parentItem>",
+          "metadata": "{"workphaseId":"<todo>"}",
+          "type": "status_change",
+        },
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:5>",
+          "item_id": "<attachedChild>",
+          "metadata": "{"workphaseId":"<todo>"}",
+          "type": "status_change",
+        },
+        {
+          "content": "Created under "Moving" (attached)",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:6>",
+          "item_id": "<attachedChild>",
+          "metadata": "{"fromParentId":null,"toParentId":"<movingItem>","fromAttached":false,"toAttached":true}",
+          "type": "hierarchy_change",
+        },
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:7>",
+          "item_id": "<detachedChild>",
+          "metadata": "{"workphaseId":"<todo>"}",
+          "type": "status_change",
+        },
+        {
+          "content": "Created under "Moving" (detached)",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:8>",
+          "item_id": "<detachedChild>",
+          "metadata": "{"fromParentId":null,"toParentId":"<movingItem>","fromAttached":false,"toAttached":false}",
+          "type": "hierarchy_change",
+        },
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:9>",
+          "item_id": "<anchorChild>",
+          "metadata": "{"workphaseId":"<todo>"}",
+          "type": "status_change",
+        },
+        {
+          "content": "Created under "Parent" (attached)",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:10>",
+          "item_id": "<anchorChild>",
+          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
+          "type": "hierarchy_change",
+        },
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:11>",
+          "item_id": "<unsortedItem>",
+          "metadata": "{"workphaseId":null}",
+          "type": "status_change",
+        },
+        {
+          "content": "Created",
+          "created_at": 1800000000000,
+          "id": "<activity_log:seed:12>",
+          "item_id": "<doneItem>",
+          "metadata": "{"workphaseId":"<done>"}",
+          "type": "status_change",
+        },
+      ],
+      "updated": [],
+    },
+    "boards": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<boards:seed:1>",
+          "name": "Default Board",
+          "position": 1,
+          "show_attached_children": 1,
+          "updated_at": 1800000000000,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<prevItem>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 1,
+          "project_id": "<project>",
+          "title": "Previous",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": "<todo>",
+        },
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<movingItem>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 2,
+          "project_id": "<project>",
+          "title": "Moving",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": "<todo>",
+        },
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<nextItem>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 3,
+          "project_id": "<project>",
+          "title": "Next",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": "<todo>",
+        },
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<parentItem>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 4,
+          "project_id": "<project>",
+          "title": "Parent",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": "<todo>",
+        },
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<attachedChild>",
+          "is_attached": 1,
+          "parent_id": "<movingItem>",
+          "position": 1,
+          "project_id": "<project>",
+          "title": "Attached child",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": "<todo>",
+        },
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<detachedChild>",
+          "is_attached": 0,
+          "parent_id": "<movingItem>",
+          "position": 5,
+          "project_id": "<project>",
+          "title": "Detached child",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": "<todo>",
+        },
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<anchorChild>",
+          "is_attached": 1,
+          "parent_id": "<parentItem>",
+          "position": 1,
+          "project_id": "<project>",
+          "title": "Anchor child",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": "<todo>",
+        },
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<unsortedItem>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": null,
+          "project_id": "<project>",
+          "title": "Unsorted",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": null,
+        },
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": 1800000000000,
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<doneItem>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": null,
+          "project_id": "<project>",
+          "title": "Completed",
+          "type": null,
+          "updated_at": 1800000000000,
+          "workphase_id": "<done>",
+        },
+      ],
+      "updated": [],
+    },
+    "projects": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<project>",
+          "name": "Main",
+          "parent_id": null,
+          "position": 1,
+          "updated_at": 1800000000000,
+        },
+        {
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<childProject>",
+          "name": "Child project",
+          "parent_id": "<project>",
+          "position": 1,
+          "updated_at": 1800000000000,
+        },
+      ],
+      "updated": [],
+    },
+    "workflows": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "description": null,
+          "id": "<workflow>",
+          "name": "Main workflow",
+          "project_id": "<project>",
+          "updated_at": 1800000000000,
+        },
+      ],
+      "updated": [],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<todo>",
+          "is_terminal": 0,
+          "name": "Todo",
+          "position": 1,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+        {
+          "created_at": 1800000000000,
+          "id": "<active>",
+          "is_terminal": 0,
+          "name": "Active",
+          "position": 2,
+          "triggers_notification": 1,
+          "workflow_id": "<workflow>",
+        },
+        {
+          "created_at": 1800000000000,
+          "id": "<done>",
+          "is_terminal": 1,
+          "name": "Done",
+          "position": 3,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/projects/<project>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: JSON null rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+    "rawBody": "null",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`project compatibility corpus > edit: OQ6: an object description reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": {},
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`project compatibility corpus > edit: OQ12: a numeric description is stored as text 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "description": "7.0",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "description": null,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "description": 7,
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": "7.0",
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 3,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a description alone 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "description": "Some text",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "description": null,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "description": "Some text",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": "Some text",
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 3,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a missing target wins over malformed fields 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "",
+      "parentId": 4,
+    },
+    "method": "put",
+    "path": "/api/projects/missing",
+  },
+  "response": {
+    "error": "Project not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a name alone 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "name": "Moving project",
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Renamed",
+    "parentId": null,
+    "position": 3,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a name is stored as it came, spaces included 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "  Padded  ",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "name": "Moving project",
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "  Padded  ",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "  Padded  ",
+    "parentId": null,
+    "position": 3,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a new name and a new parent together 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+            "parent_id": "<project>",
+            "position": 2,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "name": "Moving project",
+            "parent_id": null,
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "Renamed",
+      "parentId": "<project>",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Renamed",
+    "parentId": "<project>",
+    "position": 2,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a new parent places it after its new siblings’ true last 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "parent_id": "<project>",
+            "position": 2,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "parent_id": null,
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": "<project>",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": "<project>",
+    "position": 2,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a null description clears it 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<project>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "description": null,
+    },
+    "method": "put",
+    "path": "/api/projects/<project>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<project>",
+    "name": "Main",
+    "parentId": null,
+    "position": 1,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a null parent moves a child to the top level 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "parent_id": null,
+            "position": 6,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "parent_id": "<project>",
+            "position": 1,
+            "updated_at": 1800000000000,
+          },
+          "id": "<childProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": null,
+    },
+    "method": "put",
+    "path": "/api/projects/<childProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<childProject>",
+    "name": "Child project",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a parent at the depth cap 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "<cappedProject>",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "Resulting hierarchy depth 13 exceeds the cap of 12",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a parent change past a large position discloses its reindex 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<project>",
+        },
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<foreignProject>",
+        },
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<prevProject>",
+        },
+        {
+          "after": {
+            "position": 5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 1600,
+            "updated_at": 1800000000000,
+          },
+          "id": "<nextProject>",
+        },
+        {
+          "after": {
+            "parent_id": null,
+            "position": 6,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "parent_id": "<project>",
+            "position": 1,
+            "updated_at": 1800000000000,
+          },
+          "id": "<childProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": null,
+    },
+    "method": "put",
+    "path": "/api/projects/<childProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<childProject>",
+    "name": "Child project",
+    "parentId": null,
+    "position": 6,
+    "reindexed": [
+      {
+        "id": "<project>",
+        "position": 1,
+      },
+      {
+        "id": "<foreignProject>",
+        "position": 2,
+      },
+      {
+        "id": "<movingProject>",
+        "position": 3,
+      },
+      {
+        "id": "<prevProject>",
+        "position": 4,
+      },
+      {
+        "id": "<nextProject>",
+        "position": 5,
+      },
+      {
+        "id": "<childProject>",
+        "position": 6,
+      },
+    ],
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a parent one short of the depth cap 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "parent_id": "<belowCapProject>",
+            "position": 2,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "parent_id": null,
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": "<belowCapProject>",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": "<belowCapProject>",
+    "position": 2,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a refused parent writes no name edit 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "Renamed",
+      "parentId": "missing",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "parentId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a subtree that would pass the depth cap 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "<belowCapProject>",
+    },
+    "method": "put",
+    "path": "/api/projects/<project>",
+  },
+  "response": {
+    "error": "Resulting hierarchy depth 13 exceeds the cap of 12",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: an array body only touches updatedAt 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 3,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: an empty body only touches updatedAt 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {},
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 3,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: an empty description is kept as empty 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "description": "",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "description": null,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "description": "",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": "",
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 3,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: an id, a position, a timestamp, workflows and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "name": "Moving project",
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "Renamed",
+      "position": 5,
+      "surprise": true,
+      "workflows": [],
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Renamed",
+    "parentId": null,
+    "position": 3,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`project compatibility corpus > edit: name a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "name cannot be empty",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: name an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "name cannot be empty",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: name empty 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "name cannot be empty",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: name null 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": null,
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "name cannot be empty",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: name only spaces 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "   ",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "name cannot be empty",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: name wins over a parent shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "",
+      "parentId": 4,
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "name cannot be empty",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: naming no parent keeps the parent and the position 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "name": "Child project",
+            "updated_at": 1800000000000,
+          },
+          "id": "<childProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/projects/<childProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<childProject>",
+    "name": "Renamed",
+    "parentId": "<project>",
+    "position": 1,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: naming the current parent keeps the position 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<childProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": "<project>",
+    },
+    "method": "put",
+    "path": "/api/projects/<childProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<childProject>",
+    "name": "Child project",
+    "parentId": "<project>",
+    "position": 1,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: parent shape wins over a missing parent row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": 4,
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: parentId a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": 4,
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: parentId an array holding an id 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": [
+        "<project>",
+      ],
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: parentId an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": {},
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: parentId empty 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "parentId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: parentId is a descendant 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "<childProject>",
+    },
+    "method": "put",
+    "path": "/api/projects/<project>",
+  },
+  "response": {
+    "error": "Cannot reparent to a descendant",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: parentId is the project itself 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "<movingProject>",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "A project cannot be its own parent",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: parentId names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "missing",
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "parentId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > read: a child project 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/projects/<childProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<childProject>",
+    "name": "Child project",
+    "parentId": "<project>",
+    "position": 1,
+    "updatedAt": 1800000000000,
+    "workflows": [],
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > read: a missing project, with no id format check 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/projects/not-a-uuid",
+  },
+  "response": {
+    "error": "Project not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > read: a project with its workflows 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/projects/<project>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<project>",
+    "name": "Main",
+    "parentId": null,
+    "position": 1,
+    "updatedAt": 1800000000000,
+    "workflows": [
+      {
+        "createdAt": 1800000000000,
+        "description": null,
+        "id": "<workflow>",
+        "name": "Main workflow",
+        "projectId": "<project>",
+        "updatedAt": 1800000000000,
+      },
+    ],
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > read: a project with no workflow 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 3,
+    "updatedAt": 1800000000000,
+    "workflows": [],
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > read: the collection with a query parameter ignored 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/projects?parentId=<project>",
+  },
+  "response": [
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<project>",
+      "name": "Main",
+      "parentId": null,
+      "position": 1,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<childProject>",
+      "name": "Child project",
+      "parentId": "<project>",
+      "position": 1,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<foreignProject>",
+      "name": "Foreign",
+      "parentId": null,
+      "position": 2,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<movingProject>",
+      "name": "Moving project",
+      "parentId": null,
+      "position": 3,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<prevProject>",
+      "name": "Previous project",
+      "parentId": null,
+      "position": 4,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<nextProject>",
+      "name": "Next project",
+      "parentId": null,
+      "position": 5,
+      "updatedAt": 1800000000000,
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > read: the collection, by position then creation 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/projects",
+  },
+  "response": [
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<project>",
+      "name": "Main",
+      "parentId": null,
+      "position": 1,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<childProject>",
+      "name": "Child project",
+      "parentId": "<project>",
+      "position": 1,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<foreignProject>",
+      "name": "Foreign",
+      "parentId": null,
+      "position": 2,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<movingProject>",
+      "name": "Moving project",
+      "parentId": null,
+      "position": 3,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<prevProject>",
+      "name": "Previous project",
+      "parentId": null,
+      "position": 4,
+      "updatedAt": 1800000000000,
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": null,
+      "id": "<nextProject>",
+      "name": "Next project",
+      "parentId": null,
+      "position": 5,
+      "updatedAt": 1800000000000,
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > read: the depth cap 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/projects/depth-cap",
+  },
+  "response": {
+    "projectDepthCap": 12,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;

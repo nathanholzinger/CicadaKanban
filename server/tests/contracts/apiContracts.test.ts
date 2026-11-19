@@ -6,8 +6,9 @@ import { app } from '../../src/index.js';
 import { resetTestDb } from '../../src/db/resetTestDb.js';
 import { callMcpItemTool, mcpItemInputSchema } from '../../src/lib/mcpItemTools.js';
 import { contractSchemas, createContractDocument } from '../../src/schemas/openapi.js';
-import { compatibilityCases } from './compatibilityCases.js';
+import { compatibilityCases, type FixtureIds } from './compatibilityCases.js';
 import { itemWriteCases } from './itemWriteCases.js';
+import { projectWriteCases } from './projectWriteCases.js';
 import { createCompatibilityFixture, runCompatibilityCase } from './compatibilityHarness.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 import { assertCurrentArtifact, renderContractArtifacts } from '../../../tools/api-contracts/artifacts.js';
@@ -24,8 +25,15 @@ function assertResponse(method: string, path: string, status: number, body: unkn
   }
 }
 
-function scopeOf(path: string) {
-  return path.split('?')[0].replace(/\/(items|projects)\/[^/]+/, '/$1/{id}');
+// The registration a request path stands for, worked out from the fixture's own ids and the spellings
+// the cases use for a missing row, so it never reads the document it checks and names no resource.
+function scopeOf(path: string, ids: FixtureIds) {
+  const rowIds = new Set<string>([...Object.values(ids), 'missing', 'not-a-uuid']);
+  return path
+    .split('?')[0]
+    .split('/')
+    .map(segment => (rowIds.has(segment) ? '{id}' : segment))
+    .join('/');
 }
 
 function assertContractRegistration(paths: typeof document.paths, scope: Set<string>) {
@@ -52,19 +60,21 @@ describe('integrated HTTP contract', () => {
       const body = example.body!(fixture.ids);
       expect(moves[name](body), example.name).toBe(contractSchemas[name].safeParse(body).success);
     }
-    // An item write's body agrees too, whatever the route then does with it.
+    // A write's body agrees too, whatever the route then does with it.
     const writes = {
       ItemCreate: documentValidator(document, 'ItemCreate'),
       ItemUpdate: documentValidator(document, 'ItemUpdate'),
       CommentCreate: documentValidator(document, 'CommentCreate'),
+      ProjectCreate: documentValidator(document, 'ProjectCreate'),
+      ProjectUpdate: documentValidator(document, 'ProjectUpdate'),
     };
-    for (const example of itemWriteCases.filter(example => example.body)) {
-      const path = example.path(fixture.ids);
-      const name = path.endsWith('/comments')
-        ? 'CommentCreate'
-        : example.method === 'put'
-          ? 'ItemUpdate'
-          : 'ItemCreate';
+    const requestSchema = (path: string, method: string) => {
+      if (path.startsWith('/api/projects')) return method === 'put' ? 'ProjectUpdate' : 'ProjectCreate';
+      if (path.endsWith('/comments')) return 'CommentCreate';
+      return method === 'put' ? 'ItemUpdate' : 'ItemCreate';
+    };
+    for (const example of [...itemWriteCases, ...projectWriteCases].filter(example => example.body)) {
+      const name = requestSchema(example.path(fixture.ids), example.method);
       const body = example.body!(fixture.ids);
       expect(writes[name](body), example.name).toBe(contractSchemas[name].safeParse(body).success);
     }
@@ -78,8 +88,8 @@ describe('integrated HTTP contract', () => {
   it('all characterized responses meet both contracts, reusing only unchanged fixture state', async () => {
     let fixture: Awaited<ReturnType<typeof createCompatibilityFixture>> | undefined;
     let variant: string | undefined;
-    const disclosed: string[] = [];
-    for (const example of [...compatibilityCases, ...itemWriteCases]) {
+    const disclosed = { items: [] as string[], projects: [] as string[] };
+    for (const example of [...compatibilityCases, ...itemWriteCases, ...projectWriteCases]) {
       const nextVariant = example.fixture ?? 'ordinary';
       if (!fixture || variant !== nextVariant) {
         vi.restoreAllMocks();
@@ -98,18 +108,26 @@ describe('integrated HTTP contract', () => {
         throw new Error('Missing response');
       const path = example.path(fixture.ids);
       assertResponse(example.method, path, observed.status, observed.response, text);
-      if (itemWriteCases.includes(example) && example.status < 300 && example.method !== 'delete') {
-        if ('reindexed' in (observed.response as object)) disclosed.push(example.name);
+      const written = example.status < 300 && (example.method === 'post' || example.method === 'put');
+      if (written && 'reindexed' in (observed.response as object)) {
+        if (itemWriteCases.includes(example)) disclosed.items.push(example.name);
+        if (projectWriteCases.includes(example)) disclosed.projects.push(example.name);
       }
       if (example.method !== 'get' && example.status < 400) fixture = undefined;
     }
-    // The optional disclosure is checked both ways: present on the two writes that reindexed, absent on
-    // every other successful item write, and each form meets the ItemWrite schema.
-    expect(disclosed).toEqual([
-      'create: append past a large position discloses its reindex',
-      'edit: detach appends past a large position and discloses its reindex',
-    ]);
-  }, 60000);
+    // The optional disclosure is checked both ways: present on the writes that reindexed, absent on every
+    // other successful item and project write, and each form meets its write schema.
+    expect(disclosed).toEqual({
+      items: [
+        'create: append past a large position discloses its reindex',
+        'edit: detach appends past a large position and discloses its reindex',
+      ],
+      projects: [
+        'create: appending past a large position discloses its reindex',
+        'edit: a parent change past a large position discloses its reindex',
+      ],
+    });
+  }, 120000);
 
   it('generated files are current and the freshness check rejects stale contents', async () => {
     for (const [path, expected] of await renderContractArtifacts()) {
@@ -126,11 +144,11 @@ describe('integrated HTTP contract', () => {
   it('every characterized endpoint is registered and deleting a registration fails', async () => {
     const fixture = await createCompatibilityFixture();
     const scope = new Set(
-      [...compatibilityCases, ...itemWriteCases].map(
-        example => `${example.method} ${scopeOf(example.path(fixture.ids))}`,
+      [...compatibilityCases, ...itemWriteCases, ...projectWriteCases].map(
+        example => `${example.method} ${scopeOf(example.path(fixture.ids), fixture.ids)}`,
       ),
     );
-    expect(scope.size).toBe(8);
+    expect(scope.size).toBe(14);
     assertContractRegistration(document.paths, scope);
     const missing = structuredClone(document.paths);
     delete missing['/api/items/{id}'];
@@ -189,6 +207,68 @@ describe('integrated HTTP contract', () => {
     const response = await request(app).patch(path).send(body).expect(200);
     assertResponse('patch', path, response.status, response.body, response.text);
   });
+
+  // Each authored Bruno request for an operation the contract registers: its body meets the request
+  // schema, it runs against the real route as written, and its answer meets the response schema. A
+  // request that no longer fits the contract fails here, with the file named.
+  const brunoRequests: {
+    file: string;
+    variables?: (ids: FixtureIds) => Record<string, string>;
+    request?: string;
+    status: number;
+  }[] = [
+    {
+      file: 'items/create-item.bru',
+      variables: f => ({ projectId: f.project, workphaseId: f.todo }),
+      request: 'ItemCreate',
+      status: 201,
+    },
+    { file: 'items/get-item.bru', variables: f => ({ itemId: f.movingItem }), status: 200 },
+    {
+      file: 'items/update-item.bru',
+      variables: f => ({ itemId: f.movingItem, parentItemId: f.parentItem }),
+      request: 'ItemUpdate',
+      status: 200,
+    },
+    { file: 'projects/list-projects.bru', status: 200 },
+    { file: 'projects/create-project.bru', request: 'ProjectCreate', status: 201 },
+    { file: 'projects/get-project.bru', variables: f => ({ projectId: f.project }), status: 200 },
+    {
+      file: 'projects/update-project.bru',
+      variables: f => ({ projectId: f.project }),
+      request: 'ProjectUpdate',
+      status: 200,
+    },
+    {
+      file: 'projects/move-project.bru',
+      variables: f => ({
+        projectId: f.movingProject,
+        prevProjectId: f.prevProject,
+        nextProjectId: f.nextProject,
+      }),
+      request: 'ProjectMove',
+      status: 200,
+    },
+    { file: 'projects/delete-project.bru', variables: f => ({ projectId: f.movingProject }), status: 204 },
+  ];
+  for (const scenario of brunoRequests) {
+    it(`the authored Bruno request ${scenario.file} validates and runs without edits`, async () => {
+      const fixture = await createCompatibilityFixture();
+      const source = await readFile(new URL(`../../../bruno/${scenario.file}`, import.meta.url), 'utf8');
+      const variables: Record<string, string> = { baseUrl: '', ...scenario.variables?.(fixture.ids) };
+      const resolved = source.replace(/\{\{(\w+)\}\}/g, (_match, name: string) => {
+        if (!(name in variables)) throw new Error(`Unresolved Bruno variable: ${name}`);
+        return variables[name];
+      });
+      const [, method, path] = resolved.match(/^(get|post|put|patch|delete) \{\s*url: (.+)/m)!;
+      const bodyText = resolved.match(/body:json \{\s*([\s\S]*?)\n\}/)?.[1];
+      const body = bodyText ? JSON.parse(bodyText) : undefined;
+      if (scenario.request) expect(documentValidator(document, scenario.request)(body)).toBe(true);
+      const call = request(app)[method as 'get' | 'post' | 'put' | 'patch' | 'delete'](path.trim());
+      const response = await (body ? call.send(body) : call).expect(scenario.status);
+      assertResponse(method, path.trim(), response.status, response.body, response.text);
+    });
+  }
 });
 
 describe('existing MCP item tools', () => {

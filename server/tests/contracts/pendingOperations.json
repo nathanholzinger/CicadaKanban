@@ -1,12 +1,4 @@
 {
-  "M2": [
-    "get /api/projects",
-    "get /api/projects/depth-cap",
-    "get /api/projects/{id}",
-    "post /api/projects",
-    "put /api/projects/{id}",
-    "delete /api/projects/{id}"
-  ],
   "M3": [
     "get /api/workflows/{id}",
     "post /api/workflows",

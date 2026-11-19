@@ -47,9 +47,8 @@ async function seedRootProjects(count: number) {
 }
 
 // Root-scope predicate for these tests — same shape as
-// `routes/projects.ts::projectPositionScope` with a null parent, duplicated
-// here (not imported) since it's a one-line route-owned helper, not part of
-// the lib's public surface.
+// `projectPosition.ts::projectPositionScope` with a null parent, duplicated
+// here (not imported) so these tests of the resolver depend on no project helper.
 const rootScope = isNull(projects.parentId);
 
 describe('coarsestFit', () => {

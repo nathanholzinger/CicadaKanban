@@ -1,76 +1,18 @@
 import { Router } from 'express';
-import { db, type Tx } from '../db/index.js';
+import { db } from '../db/index.js';
 import { projects, workflows } from '../db/schema.js';
-import { eq, asc, isNull, and, not, type SQL } from 'drizzle-orm';
+import { eq, asc } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
-import { referenceShapeError } from '../domain/references.js';
 import { parentRefusal, PROJECT_DEPTH_CAP } from '../lib/itemTree.js';
 import { deleteProjectById } from '../lib/projectCascade.js';
-import { parseRequest } from '../lib/parseRequest.js';
-import { idParamsSchema } from '../schemas/common.js';
-import { parseProjectMove } from '../schemas/projects.js';
-import {
-  anchorRefusal,
-  resolveAppendPosition,
-  resolvePositionByAnchorAndSide,
-  withReindexDisclosure,
-  type AnchorRefusal,
-  type ReindexedPosition,
-} from '../lib/positionResolver.js';
+import { projectNeighborRefusal, resolveProjectPosition } from '../lib/projectPosition.js';
+import { refuse } from '../lib/parseRequest.js';
+import { parseField } from '../schemas/common.js';
+import { parseProjectMove, projectCreateSchema, projectUpdateSchema } from '../schemas/projects.js';
+import { withReindexDisclosure, type ReindexedPosition } from '../lib/positionResolver.js';
 
 const router = Router();
-
-// A project's position-comparison scope: its siblings — same parentId, or
-// every root project when parentId is null (wiki project-tree §4). Simpler than
-// `itemPositionScope.ts::positionScopeFor` since projects have no
-// attach/workphase dimension, just one flat "children of X" bucket per parent.
-function projectPositionScope(parentId: string | null, excludeId?: string): SQL {
-  const base: SQL = parentId ? eq(projects.parentId, parentId) : isNull(projects.parentId);
-  return excludeId ? and(base, not(eq(projects.id, excludeId)))! : base;
-}
-
-// A project's name is a string with something in it: no name, an empty one or
-// one of only spaces is no name (wiki project-tree §8).
-function isValidName(name: unknown): name is string {
-  return typeof name === 'string' && name.trim() !== '';
-}
-
-// Why `parentId` is no legal parent for the project, or null when it is: the
-// shape, then the rules items follow too, over the project cap (wiki project-tree §3).
-// `moving` is the project being given the parent, or null for a create.
-function parentError(moving: { id: string; parentId: string | null } | null, parentId: string | null): string | null {
-  const shapeError = referenceShapeError('parentId', parentId, { nullable: true });
-  if (shapeError) return shapeError;
-  return parentRefusal('project', moving, parentId);
-}
-
-// Whether a neighbor field names a project. An empty string does: it is checked and refused,
-// never read as naming none (wiki row-references §1).
-const isNamed = (id: string | null | undefined): id is string => typeof id === 'string';
-
-// The position a write gives a project in the sibling group it ends with: after
-// the sibling `prevId` names, before the one `nextId` names, or, naming none,
-// after the group's true last, never trusting that the group is empty. One
-// resolution for a create, a move and an edit that changes the parent, so they
-// can't disagree (wiki project-tree §7, wiki positioning §4). Siblings a reindex
-// renumbers are pushed to `reindexed`.
-function resolveProjectPosition(
-  tx: Tx,
-  projectId: string | null,
-  parentId: string | null,
-  neighbor: { prevId?: string | null; nextId?: string | null },
-  reindexed: ReindexedPosition[],
-): number {
-  const scope = projectPositionScope(parentId, projectId ?? undefined);
-  if (isNamed(neighbor.prevId)) {
-    return resolvePositionByAnchorAndSide(projects, scope, tx, 'after', neighbor.prevId, reindexed);
-  }
-  if (isNamed(neighbor.nextId)) {
-    return resolvePositionByAnchorAndSide(projects, scope, tx, 'before', neighbor.nextId, reindexed);
-  }
-  return resolveAppendPosition(projects, scope, tx, reindexed);
-}
 
 // A write's response: the fresh project, with the reindex it triggered when one fired
 // (wiki positioning §7).
@@ -78,15 +20,6 @@ function projectResponse(id: string, reindexed: ReindexedPosition[]) {
   const project = db.select().from(projects).where(eq(projects.id, id)).get()!;
   return withReindexDisclosure(project, reindexed);
 }
-
-// The 400's message for each way the neighbor a move names can fail, given the field that
-// carried it.
-const ANCHOR_ERRORS: Record<AnchorRefusal, (field: string) => string> = {
-  self: field => `${field} names the project itself: name a sibling to place it next to`,
-  missing: field => `${field} does not reference an existing project`,
-  'outside-scope': field => `${field} is not a sibling in the target scope`,
-  'no-position': field => `${field} has no position to anchor against`,
-};
 
 // Lists projects by position, then createdAt. SQLite sorts a missing position
 // first, the same order as counting it as 0 (wiki project-tree §4).
@@ -114,17 +47,15 @@ router.get('/:id', (req, res) => {
 router.post('/', (req, res) => {
   const { name, description, parentId } = req.body;
   // A project always has a name (wiki project-tree §8).
-  if (!isValidName(name)) {
-    res.status(400).json({ error: 'name is required' });
-    return;
-  }
+  const nameField = parseField(projectCreateSchema, 'name', name, { name: 'name is required' });
+  if ('error' in nameField) return refuse(res, nameField.error);
   // Left out or null is the top level; an empty string names no project (wiki row-references §1).
-  const resolvedParentId: string | null = parentId ?? null;
-  const createError = parentError(null, resolvedParentId);
-  if (createError) {
-    res.status(400).json({ error: createError });
-    return;
-  }
+  const parentField = parseField(projectCreateSchema, 'parentId', parentId);
+  if ('error' in parentField) return refuse(res, parentField.error);
+  const resolvedParentId = parentField.value ?? null;
+  const createError = parentRefusal('project', null, resolvedParentId);
+  if (createError) return refuse(res, createError);
+
   const now = Date.now();
   const id = randomUUID();
   const reindexed: ReindexedPosition[] = [];
@@ -138,7 +69,7 @@ router.post('/', (req, res) => {
       .values({
         id,
         parentId: resolvedParentId,
-        name,
+        name: nameField.value,
         description: description || null,
         position,
         createdAt: now,
@@ -161,25 +92,26 @@ router.put('/:id', (req, res) => {
   const { name, description } = req.body;
   // An edit that leaves the name out keeps it; naming one that isn't a name is
   // refused (wiki project-tree §8).
-  if (name !== undefined && !isValidName(name)) {
-    res.status(400).json({ error: 'name cannot be empty' });
-    return;
-  }
+  const nameField = parseField(projectUpdateSchema, 'name', name, { name: 'name cannot be empty' });
+  if ('error' in nameField) return refuse(res, nameField.error);
 
-  const parentId: string | null = 'parentId' in req.body ? (req.body.parentId ?? null) : project.parentId;
-  const parentChanged = parentId !== project.parentId;
-  const editError = 'parentId' in req.body ? parentError(project, parentId) : null;
-  if (editError) {
-    res.status(400).json({ error: editError });
-    return;
+  // A parent left out keeps the parent; null is the top level, and an empty string names no project.
+  let parentId = project.parentId;
+  if ('parentId' in req.body) {
+    const parentField = parseField(projectUpdateSchema, 'parentId', req.body.parentId);
+    if ('error' in parentField) return refuse(res, parentField.error);
+    parentId = parentField.value ?? null;
+    const editError = parentRefusal('project', project, parentId);
+    if (editError) return refuse(res, editError);
   }
+  const parentChanged = parentId !== project.parentId;
 
   const reindexed: ReindexedPosition[] = [];
   db.transaction(tx => {
     const position = parentChanged ? resolveProjectPosition(tx, project.id, parentId, {}, reindexed) : project.position;
     tx.update(projects)
       .set({
-        name: name ?? project.name,
+        name: nameField.value ?? project.name,
         description: description !== undefined ? description : project.description,
         parentId,
         position,
@@ -210,47 +142,28 @@ router.put('/:id', (req, res) => {
 // re-derives the true current children, since a caller's view of them can be
 // stale or narrower than the real group.
 router.patch('/:id/move', (req, res) => {
-  const params = parseRequest(idParamsSchema, req.params, res);
-  if (!params) return;
-  const project = getByIdOrNotFound(projects, params.id, res, 'Project not found');
+  const project = getByIdOrNotFound(projects, req.params.id, res, 'Project not found');
   if (!project) return;
 
   const parsed = parseProjectMove(req.body);
-  if (!parsed.data) {
-    res.status(400).json({ error: parsed.error });
-    return;
-  }
+  if (!parsed.data) return refuse(res, parsed.error);
   const body = parsed.data;
   const { parentId, prevId, nextId } = body;
 
   const targetParentId: string | null = 'parentId' in body ? (parentId ?? null) : project.parentId;
 
   const moveError = parentRefusal('project', project, targetParentId);
-  if (moveError) {
-    res.status(400).json({ error: moveError });
-    return;
-  }
+  if (moveError) return refuse(res, moveError);
 
   // Checks the neighbor the move names is a real, current sibling in the *resulting*
   // group before its position is trusted for the midpoint math: a stale or false claim is
-  // refused rather than silently falling back (wiki positioning §2). Checked here, against
-  // plain `db`, before the transaction below opens. Nothing is written before it, so what's
-  // checked can't change between this check and the writes that use it, the move's own and
-  // a reindex's. Keeping every bail-out outside the transaction matters too: a
-  // db.transaction callback in better-sqlite3 only rolls back on throw, so a bail-out
-  // inside it, after some other write had already run, would still commit that write.
-  const neighbor = isNamed(prevId)
-    ? { id: prevId, field: 'prevId' }
-    : isNamed(nextId)
-      ? { id: nextId, field: 'nextId' }
-      : null;
-  if (neighbor) {
-    const refusal = anchorRefusal(projects, projectPositionScope(targetParentId, project.id), neighbor.id, project.id);
-    if (refusal) {
-      res.status(400).json({ error: ANCHOR_ERRORS[refusal](neighbor.field) });
-      return;
-    }
-  }
+  // refused rather than silently falling back (wiki positioning §2). Checked here, before the
+  // transaction below opens. Nothing is written before it, and keeping every bail-out outside
+  // the transaction matters: a db.transaction callback in better-sqlite3 only rolls back on
+  // throw, so a bail-out inside it, after some other write had already run, would still commit
+  // that write.
+  const neighborError = projectNeighborRefusal(project.id, targetParentId, { prevId, nextId });
+  if (neighborError) return refuse(res, neighborError);
 
   const reindexed: ReindexedPosition[] = [];
   db.transaction(tx => {

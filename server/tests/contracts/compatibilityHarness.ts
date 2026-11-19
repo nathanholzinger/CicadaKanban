@@ -5,6 +5,7 @@ import { expect, vi } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
 import { app } from '../../src/index.js';
+import { PROJECT_DEPTH_CAP } from '../../src/lib/itemTree.js';
 import { sqlite } from '../../src/db/index.js';
 import {
   createAgent,
@@ -151,7 +152,13 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
     doneItem,
     foreignItem,
   };
-  const ids = Object.fromEntries(Object.entries(refs).map(([name, row]) => [name, row.id])) as FixtureIds;
+  // The two projects of the depth-cap chain exist only in that variant; every other fixture names them
+  // with an id no row has, so a case that reaches for one outside its variant fails on a missing row.
+  const ids = {
+    ...Object.fromEntries(Object.entries(refs).map(([name, row]) => [name, row.id])),
+    cappedProject: 'not-in-this-variant',
+    belowCapProject: 'not-in-this-variant',
+  } as FixtureIds;
   if (variant === 'item-reindex') setItemPosition(nextItem.id, 1600);
   if (variant === 'project-reindex') setProjectPosition(nextProject.id, 1600);
   if (variant === 'project-null-anchor') setProjectPosition(prevProject.id, null);
@@ -159,6 +166,18 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   // Through the routes, so the cascade to the parent's attached child is the real one: a state a
   // write can produce, with a workphase that notifies.
   if (variant === 'parent-in-active') await move(parentItem.id, { workphaseId: active.id }).expect(200);
+  if (variant === 'project-depth-cap') {
+    // A chain under the foreign project down to the depth cap: its last project is at the cap, the one
+    // above it one short, so a child can still go under that one and not under the last.
+    let parentId = foreignProject.id;
+    let belowCap = parentId;
+    for (let depth = 2; depth <= PROJECT_DEPTH_CAP; depth++) {
+      belowCap = parentId;
+      parentId = (await createProject({ name: `Chain ${depth}`, parentId })).id;
+    }
+    ids.cappedProject = parentId;
+    ids.belowCapProject = belowCap;
+  }
   if (variant === 'item-dependents') {
     // A notification, a label, an attachment and activity entries on the item and its subtree.
     await move(movingItem.id, { workphaseId: active.id }).expect(200);

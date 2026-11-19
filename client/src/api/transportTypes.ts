@@ -35,6 +35,16 @@ export type MoveItemInput = Pick<Schemas['ItemMoveFields'], 'parentId' | 'isAtta
   anchorId?: Schemas['Id'];
   side?: Schemas['Side'];
 };
+type ProjectCreateFields = Schemas['ProjectCreate'];
+type ProjectUpdateFields = Schemas['ProjectUpdate'];
+// A project's request aliases. The schema leaves a description open (`unknown`), so these name what
+// this client sends: a string, or null where an edit clears it. A create's parent is a string or left
+// out, never null; an edit's is null to move a project to the top level.
+export type CreateProjectInput = Pick<ProjectCreateFields, 'name'> & {
+  description?: string;
+  parentId?: NonNullable<ProjectCreateFields['parentId']>;
+};
+export type UpdateProjectInput = Pick<ProjectUpdateFields, 'name' | 'parentId'> & { description?: string | null };
 export type ProjectWriteResponse = PositionedWriteResponse<Omit<Schemas['ProjectWrite'], 'reindexed'>>;
 export type MoveProjectInput = Pick<Schemas['ProjectMoveFields'], 'parentId' | 'prevId' | 'nextId'>;
 export type WorkflowListResponse = Schemas['WorkflowList'];

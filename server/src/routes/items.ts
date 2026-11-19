@@ -19,6 +19,7 @@ import {
 } from '../lib/itemHierarchy.js';
 import { effectiveWorkflowIdForProject } from '../lib/workflowItems.js';
 import { logActivity } from '../lib/activityLog.js';
+import { refuse } from '../lib/parseRequest.js';
 import { parseField } from '../schemas/common.js';
 import {
   hasExplicitItemIntent,
@@ -47,11 +48,6 @@ function isTerminalOfProject(projectId: string | null): (workphaseId: string) =>
       .get();
     return workphase && workphase.workflowId === workflowId ? Boolean(workphase.isTerminal) : null;
   };
-}
-
-// A 400 with its message, for a refusal the handler returns on.
-function refuse(res: Response, error: string): void {
-  res.status(400).json({ error });
 }
 
 // Every item write responds with the fresh row, and with the reindex it triggered when

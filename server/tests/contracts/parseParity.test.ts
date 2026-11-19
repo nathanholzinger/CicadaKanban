@@ -5,14 +5,15 @@ import { describe, expect, it } from 'vitest';
 import { contractSchemas, createContractDocument } from '../../src/schemas/openapi.js';
 import { parseField } from '../../src/schemas/common.js';
 import { itemCreateSchema, itemUpdateSchema, parseHierarchyShape, parseItemMove } from '../../src/schemas/items.js';
-import { parseProjectMove } from '../../src/schemas/projects.js';
+import { parseProjectMove, projectCreateSchema, projectUpdateSchema } from '../../src/schemas/projects.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 
 const values = [null, '', false, true, 0, 'row', 'before', 'after', [], [null], {}];
-function probes(fields: string[], bases: Record<string, unknown>[]) {
+function probes(fields: string[], bases: Record<string, unknown>[], extraValues: unknown[] = []) {
   const bodies: unknown[] = [[], [null], ...bases];
   for (const base of bases) {
-    for (const field of fields) for (const value of values) bodies.push({ ...base, [field]: value });
+    for (const field of fields)
+      for (const value of [...values, ...extraValues]) bodies.push({ ...base, [field]: value });
     for (const [i, first] of fields.entries())
       for (const second of fields.slice(i + 1)) bodies.push({ ...base, [first]: 42, [second]: false });
   }
@@ -90,6 +91,49 @@ describe('bounded structural parse parity', () => {
         expect(emitted(body), `${name} ${JSON.stringify(body)}`).toBe(accepted);
         expect(body).toEqual(before);
       }
+    }
+  });
+
+  // A project's create and edit are read the same way. A name is the one field the schema holds to a
+  // type, a string with something in it, so whitespace-only values are probed too: the pattern the
+  // document emits and the `trim()` the route used to run must call the same names blank.
+  it('project create and edit fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
+    const blank = [' ', ' \t\n', '\u00a0', '\ufeff', ' a '];
+    const stages = [
+      {
+        name: 'ProjectCreate' as const,
+        schema: contractSchemas.ProjectCreate,
+        fields: projectCreateSchema.shape,
+        bodies: probes([...Object.keys(projectCreateSchema.shape), 'surprise'], [{ name: 'row' }], blank),
+      },
+      {
+        name: 'ProjectUpdate' as const,
+        schema: contractSchemas.ProjectUpdate,
+        fields: projectUpdateSchema.shape,
+        bodies: probes([...Object.keys(projectUpdateSchema.shape), 'surprise'], [{}], blank),
+      },
+    ].map(stage => ({
+      ...stage,
+      bodies: stage.bodies.filter(body => !Array.isArray(body)) as Record<string, unknown>[],
+    }));
+    expect(stages.map(stage => stage.bodies.length)).toEqual([71, 71]);
+    for (const { name, schema, bodies } of stages) {
+      const emitted = documentValidator(createContractDocument(), name);
+      const fieldSchema = name === 'ProjectCreate' ? projectCreateSchema : projectUpdateSchema;
+      for (const body of bodies) {
+        const before = structuredClone(body);
+        const accepted = schema.safeParse(body).success;
+        const staged = (Object.keys(fieldSchema.shape) as ('name' | 'description' | 'parentId')[]).every(
+          field => !('error' in parseField(fieldSchema as typeof projectCreateSchema, field, body[field])),
+        );
+        expect(staged, `${name} ${JSON.stringify(body)}`).toBe(accepted);
+        expect(emitted(body), `${name} ${JSON.stringify(body)}`).toBe(accepted);
+        expect(body).toEqual(before);
+      }
+    }
+    // The staged read agrees with the `trim()` check it replaced, on the whitespace the probes name.
+    for (const name of ['', ...blank]) {
+      expect('error' in parseField(projectCreateSchema, 'name', name), name).toBe(name.trim() === '');
     }
   });
 });
