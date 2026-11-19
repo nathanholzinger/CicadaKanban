@@ -135,6 +135,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 ## OQ14 — An agent assignment is logged as "Assigned to unassigned"
 
 - **Observed:** `PUT /items/:id` with only `agentId` set logs `Assigned to unassigned`, because the text reads `assigneeType` alone and that is still null. The metadata carries the agent id. An `assigneeType` of `""` logs the same text.
+- **M2 audit detail:** omission also disagrees with an existing assignment: an agent-only edit on an item whose stored `assigneeType` is `"agent"` preserves that type but logs `unassigned` and `assigneeType: null`; an assignee-type-only edit logs `agentId: null` while retaining the stored agent. Decide the metadata's meaning with the text; this is the same request-fields-versus-resulting-assignment issue, preserved during migration (`server/src/routes/items.ts:250–273`).
 - **Where:** `server/src/routes/items.ts:310`.
 - **Source:** M2 Batch 1's characterization ("edit: agent logs an assignment").
 - **Decision needed (PO):** the wiki is silent on the text. Whether an agent assignment should name the agent, or the type that goes with it, is a ruling.

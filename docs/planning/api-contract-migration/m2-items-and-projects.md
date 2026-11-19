@@ -1,6 +1,6 @@
 # API Contract M2 — Items and Projects
 
-**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** Batches 1–4 implemented, Batch 4 uncommitted; the story audit and the Reconciler confirmation remain ([progress](m2-progress.md)) · **Depends on:** M1 (closed) and the merge of `main` into the branch (README, step 4), which is done
+**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** Batches 1–4 committed; the story audit is reviewed with two Fix Now drift corrections open, and Reconciler confirmation remains ([progress](m2-progress.md)) · **Depends on:** M1 (closed) and the merge of `main` into the branch (README, step 4), which is done
 
 ## Goal and scope
 
@@ -90,6 +90,10 @@ Audit the retained API/domain/UI declarations, including `Side`, `PositionScope`
 - Reversible maintenance exercise is restored; conversion/freshness/coverage checks and all shared gates pass. Roadmap D6 outcome and normal audit/Reconciler handoffs are recorded.
 
 ## Open questions and handoff
+
+**End-of-story audit (2026-11-19):** [report](../../audits/code-quality-audit-api-contract-migration-m2.md), range `epic-3-5-merge-audited..d7d0eb8b`. Two Fix Now drift corrections remain: #1's stale item-write test header and #2's inaccurate case title/matching snapshot key. Optional Bruno consolidation and suite splits are Watch List items. The assignment-log observation is already OQ14 and stays preserved; its entry now includes the partial-update metadata manifestation.
+
+**QA Engineer / Test Reviewer, audit handoff:** review the scope of `requestEnforcement.test.ts:61–64`'s single-number mistype probe (a future numeric field would be skipped), and the current claim in `projectWriteCases.ts:149` (the null-description “clearing” capture starts from null). These are review observations, not findings or requests for additional behavioral variants; follow the existing MVP deferrals if a review proposes one. Reconciler confirmation remains as already planned.
 
 **Coder/Architect, during the relevant batch:** choose the smallest compatible parsing/domain boundary and schema/error organization. No general error redesign or Q3–Q6 ruling is required. Escalate a concrete unavoidable conflict rather than silently changing behavior.
 
