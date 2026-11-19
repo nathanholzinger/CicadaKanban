@@ -1,12 +1,16 @@
 // Bounded JSON-shape probes compare staged parsing with aggregate Zod/emitted acceptance.
 // Exact errors, parser exceptions, domain failures and no-write effects remain in HTTP captures.
 
+import * as z from 'zod';
 import { describe, expect, it } from 'vitest';
 import { contractSchemas, createContractDocument } from '../../src/schemas/openapi.js';
 import { parseField } from '../../src/schemas/common.js';
 import { itemCreateSchema, itemUpdateSchema, parseHierarchyShape, parseItemMove } from '../../src/schemas/items.js';
 import { parseProjectMove, projectCreateSchema, projectUpdateSchema } from '../../src/schemas/projects.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
+
+const accepts = (schema: z.ZodObject, field: string, value: unknown) =>
+  !('error' in parseField(schema, field as never, value, 'refused'));
 
 const values = [null, '', false, true, 0, 'row', 'before', 'after', [], [null], {}];
 function probes(fields: string[], bases: Record<string, unknown>[], extraValues: unknown[] = []) {
@@ -68,8 +72,8 @@ describe('bounded structural parse parity', () => {
         schema: contractSchemas.ItemCreate,
         bodies: probes([...create, 'surprise'], [{ title: 'row' }]).filter(body => !Array.isArray(body)),
         accepts: (body: Record<string, unknown>) =>
-          (Object.keys(itemCreateSchema.shape) as (keyof typeof itemCreateSchema.shape)[]).every(
-            field => !('error' in parseField(itemCreateSchema, field, body[field])),
+          (Object.keys(itemCreateSchema.shape) as (keyof typeof itemCreateSchema.shape)[]).every(field =>
+            accepts(itemCreateSchema, field, body[field]),
           ),
       },
       {
@@ -78,7 +82,7 @@ describe('bounded structural parse parity', () => {
         bodies: probes([...update, 'surprise'], [{}]).filter(body => !Array.isArray(body)),
         accepts: (body: Record<string, unknown>) =>
           !parseHierarchyShape({ parentId: body.parentId, isAttached: body.isAttached }).error &&
-          !('error' in parseField(itemUpdateSchema, 'agentId', body.agentId)),
+          accepts(itemUpdateSchema, 'agentId', body.agentId),
       },
     ];
     expect(stages.map(stage => stage.bodies.length)).toEqual([136, 99]);
@@ -123,8 +127,8 @@ describe('bounded structural parse parity', () => {
       for (const body of bodies) {
         const before = structuredClone(body);
         const accepted = schema.safeParse(body).success;
-        const staged = (Object.keys(fieldSchema.shape) as ('name' | 'description' | 'parentId')[]).every(
-          field => !('error' in parseField(fieldSchema as typeof projectCreateSchema, field, body[field])),
+        const staged = (Object.keys(fieldSchema.shape) as ('name' | 'description' | 'parentId')[]).every(field =>
+          accepts(fieldSchema, field, body[field]),
         );
         expect(staged, `${name} ${JSON.stringify(body)}`).toBe(accepted);
         expect(emitted(body), `${name} ${JSON.stringify(body)}`).toBe(accepted);
@@ -133,7 +137,7 @@ describe('bounded structural parse parity', () => {
     }
     // The staged read agrees with the `trim()` check it replaced, on the whitespace the probes name.
     for (const name of ['', ...blank]) {
-      expect('error' in parseField(projectCreateSchema, 'name', name), name).toBe(name.trim() === '');
+      expect(accepts(projectCreateSchema, 'name', name), name).toBe(name.trim() !== '');
     }
   });
 });

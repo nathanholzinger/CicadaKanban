@@ -122,6 +122,14 @@ export const itemCreateSchema = z.looseObject({
     .describe('A boolean. Any truthy value attaches a child; without a parent a truthy value is refused.'),
 });
 
+// How a create reads `isAttached`: by truthiness, as it always has, so a string "false" attaches a
+// child and null or 0 detaches one. The domain takes a boolean, or undefined when the field is left out
+// (the create's own default). Kept beside the field it reads; the `OQ1` cases in `itemWriteCases.ts` pin
+// the outcomes, so a change here fails them.
+export function createAttachedFlag(isAttached: unknown): boolean | undefined {
+  return isAttached === undefined ? undefined : Boolean(isAttached);
+}
+
 // PUT /items/:id: the fields of an edit, and the two hierarchy fields it shares with a move. A
 // workphase and an anchor are not part of an edit and are ignored.
 export const itemUpdateSchema = z.looseObject({

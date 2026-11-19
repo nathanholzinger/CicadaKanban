@@ -20,8 +20,9 @@ import {
 import { effectiveWorkflowIdForProject } from '../lib/workflowItems.js';
 import { logActivity } from '../lib/activityLog.js';
 import { refuse } from '../lib/parseRequest.js';
-import { parseField } from '../schemas/common.js';
+import { parseReferenceField } from '../schemas/common.js';
 import {
+  createAttachedFlag,
   hasExplicitItemIntent,
   itemCreateSchema,
   itemUpdateSchema,
@@ -110,7 +111,7 @@ router.post('/', (req, res) => {
 
   // A reference field is a string, or null or left out where it may be, before any row is looked up
   // (wiki row-references §1). Each is parsed where its 400 has always come, among the lookups.
-  const parentField = parseField(itemCreateSchema, 'parentId', parentId);
+  const parentField = parseReferenceField(itemCreateSchema, 'parentId', parentId);
   if ('error' in parentField) return refuse(res, parentField.error);
   const parentRef = parentField.value ?? null;
 
@@ -122,7 +123,7 @@ router.post('/', (req, res) => {
   if (parentError) return refuse(res, parentError);
 
   const parent = parentRef ? (getParent(parentRef) ?? null) : null;
-  const projectField = parseField(itemCreateSchema, 'projectId', projectId);
+  const projectField = parseReferenceField(itemCreateSchema, 'projectId', projectId);
   if ('error' in projectField) return refuse(res, projectField.error);
   // A create that leaves its project out, or names null, takes its parent's. An empty string
   // names no project, so it is refused below, not read as left out (wiki row-references §1).
@@ -142,9 +143,9 @@ router.post('/', (req, res) => {
 
   // A type or an agent that names no row is the same opaque FK-violation 500, and an empty
   // string names no row either.
-  const typeField = parseField(itemCreateSchema, 'type', type);
+  const typeField = parseReferenceField(itemCreateSchema, 'type', type);
   if ('error' in typeField) return refuse(res, typeField.error);
-  const agentField = parseField(itemCreateSchema, 'agentId', agentId);
+  const agentField = parseReferenceField(itemCreateSchema, 'agentId', agentId);
   if ('error' in agentField) return refuse(res, agentField.error);
   if (namesARow(typeField.value) && !existsById(itemTypes, typeField.value)) {
     return refuse(res, 'type does not reference an existing item type');
@@ -153,14 +154,13 @@ router.post('/', (req, res) => {
     return refuse(res, 'agentId does not reference an existing agent');
   }
 
-  const workphaseField = parseField(itemCreateSchema, 'workphaseId', workphaseId);
+  const workphaseField = parseReferenceField(itemCreateSchema, 'workphaseId', workphaseId);
   if ('error' in workphaseField) return refuse(res, workphaseField.error);
-  // The flag is read by truthiness, as it always was: a string "false" attaches a child and null
-  // detaches one. Nothing but the route sees the wire value, so the domain takes a boolean.
+  // The domain takes a boolean: the wire flag is read by truthiness (`createAttachedFlag`).
   const resolution = resolveCreate({
     parent,
     projectId: resolvedProjectId,
-    isAttached: isAttached === undefined ? undefined : Boolean(isAttached),
+    isAttached: createAttachedFlag(isAttached),
     workphaseId: workphaseField.value,
   });
   if ('error' in resolution) return refuse(res, resolution.error);
@@ -241,7 +241,7 @@ router.put('/:id', (req, res) => {
 
   // An agent that names no row would otherwise surface as an opaque FK-violation 500. An empty
   // string names no row either, as it doesn't for a parent, an anchor or a workphase.
-  const agentField = parseField(itemUpdateSchema, 'agentId', agentId);
+  const agentField = parseReferenceField(itemUpdateSchema, 'agentId', agentId);
   if ('error' in agentField) return refuse(res, agentField.error);
   if (namesARow(agentField.value) && !existsById(agents, agentField.value)) {
     return refuse(res, 'agentId does not reference an existing agent');

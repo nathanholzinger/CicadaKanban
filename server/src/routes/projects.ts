@@ -8,7 +8,7 @@ import { parentRefusal, PROJECT_DEPTH_CAP } from '../lib/itemTree.js';
 import { deleteProjectById } from '../lib/projectCascade.js';
 import { projectNeighborRefusal, resolveProjectPosition } from '../lib/projectPosition.js';
 import { refuse } from '../lib/parseRequest.js';
-import { parseField } from '../schemas/common.js';
+import { parseField, parseReferenceField } from '../schemas/common.js';
 import { parseProjectMove, projectCreateSchema, projectUpdateSchema } from '../schemas/projects.js';
 import { withReindexDisclosure, type ReindexedPosition } from '../lib/positionResolver.js';
 
@@ -47,10 +47,10 @@ router.get('/:id', (req, res) => {
 router.post('/', (req, res) => {
   const { name, description, parentId } = req.body;
   // A project always has a name (wiki project-tree §8).
-  const nameField = parseField(projectCreateSchema, 'name', name, { name: 'name is required' });
+  const nameField = parseField(projectCreateSchema, 'name', name, 'name is required');
   if ('error' in nameField) return refuse(res, nameField.error);
   // Left out or null is the top level; an empty string names no project (wiki row-references §1).
-  const parentField = parseField(projectCreateSchema, 'parentId', parentId);
+  const parentField = parseReferenceField(projectCreateSchema, 'parentId', parentId);
   if ('error' in parentField) return refuse(res, parentField.error);
   const resolvedParentId = parentField.value ?? null;
   const createError = parentRefusal('project', null, resolvedParentId);
@@ -92,13 +92,13 @@ router.put('/:id', (req, res) => {
   const { name, description } = req.body;
   // An edit that leaves the name out keeps it; naming one that isn't a name is
   // refused (wiki project-tree §8).
-  const nameField = parseField(projectUpdateSchema, 'name', name, { name: 'name cannot be empty' });
+  const nameField = parseField(projectUpdateSchema, 'name', name, 'name cannot be empty');
   if ('error' in nameField) return refuse(res, nameField.error);
 
   // A parent left out keeps the parent; null is the top level, and an empty string names no project.
   let parentId = project.parentId;
   if ('parentId' in req.body) {
-    const parentField = parseField(projectUpdateSchema, 'parentId', req.body.parentId);
+    const parentField = parseReferenceField(projectUpdateSchema, 'parentId', req.body.parentId);
     if ('error' in parentField) return refuse(res, parentField.error);
     parentId = parentField.value ?? null;
     const editError = parentRefusal('project', project, parentId);

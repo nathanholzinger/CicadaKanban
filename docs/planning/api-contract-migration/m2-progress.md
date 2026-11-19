@@ -1,6 +1,6 @@
 # M2 Progress and Retained Evidence
 
-**Status:** Batches 1–2 (committed) and 3 (uncommitted) implemented and verified; Batch 4 not started · **Plan:** [m2-items-and-projects.md](m2-items-and-projects.md) · **Written:** 2026-11-19 by the Coder
+**Status:** Batches 1–3 (committed) and 4 (uncommitted) implemented and verified · **Plan:** [m2-items-and-projects.md](m2-items-and-projects.md) · **Written:** 2026-11-19 by the Coder
 
 ## Baseline
 
@@ -143,7 +143,68 @@ All preserved, none corrected. OQ6, OQ12, OQ15 and OQ16 now name the project rou
 - **Unchanged Playwright:** `npm run test:e2e` exited 0 and `tests/output/artifacts/.last-run.json` reads `passed` with no failed tests (counts aren't printed). No spec, helper or Playwright configuration changed, and no Playwright test needs updating.
 - **`/code-review` at medium:** six findings, no defect in what ships. By design or already recorded: the `unknown` description and its OQ6/OQ12 outcomes, the untrimmed name (now OQ17), the dropped no-op path parse, the pinned probe counts (the M1 tripwire style) and the client description alias, which the assignability check can't constrain because the schema leaves the field open. Acted on: the `parseRequest.ts` header read badly with `refuse` added, and was rewritten.
 
-## Carried to later batches
+## Batch 4 — Maintenance check and handoff
 
-- **Batch 4 / M4:** #27's remaining duplication (the twin `itemMove`/`projectMove` builders, the MCP text-result shape split between `mcpItemTools.ts` and `mcp.ts`, and the "names a row" check still written as `namesARow`, `projectPosition.ts::isNamed` and inline), the `isAttached` truthiness helper beside its schema, `parseField`'s default message for a non-reference field, and the MCP adapter checks for `create_item`, `update_item` and `add_item_comment`.
-- **Test tooling:** Vitest's runner lookup fails under Git Bash's `/c/…` working directory (`Vitest failed to find the runner`, before any test). Run the server and client suites from PowerShell, or through `npm run check`.
+Baseline: `50569262` (Batch 3, committed), with a clean tree. Tree id at the start: `404613a1152f7c9b712bf7bb3682a6d7d7bf4021`; at the end: `c8e89d4d4e226942de4a1e9d22137579cc482416` (taken before this line was filled in).
+
+### The reversible maintenance exercise
+
+`npm run contracts:drill` was run first as it stood, on the clean tree, to confirm it still measures what it did after three batches of refactoring. It did: all three experiments passed (an optional request field reaching real parsing and the types; a required response field failing the real response and the consumer types; a field made non-null failing the unchanged compatibility case and the consumer types).
+
+It then found a gap those three can't. A create and an edit parse their fields one at a time, so a typed field added to `ItemCreate` or `ProjectCreate` reaches the document and the generated types whether or not the route reads it. Nothing failed. Two additions close it:
+
+- **`requestEnforcement.test.ts`** takes every field each of `ItemCreate`, `ItemUpdate`, `ProjectCreate` and `ProjectUpdate` holds to a type (found by asking the schema, not from a list), sends the real route a mistyped value, and requires a 400 whose message names the field. A field the schema leaves `z.unknown()` has no type to hold and is skipped.
+- **A fourth drill** adds `clientNote: z.string().optional()` to `ProjectCreate`, regenerates, and confirms the types gained the field and the enforcement test fails naming it. On the unedited schemas the test must first pass, so a skipped run can't pass for a detection.
+
+The drill's result with all four experiments: every one detected, exit 0. **Restore verified:** a failed run of the new drill (a line-ending mismatch in my first edit, since fixed) left a tree id identical to the one before it; after the passing run no source file, generated artifact or temporary test names `clientNote` or `contractNote`, and `contracts:check` reports both artifacts current.
+
+### Generation imports no database
+
+`generationBoundary.test.ts` checks it three ways and passes: the recursive import scan over `schemas/` (including `schemas/contract/`) and `domain/` (including `references.ts` and `hierarchyRequest.ts`), which allows only Zod and neutral modules; the positive control that opening the database module at a directory path fails; and normal freshness run in a subprocess whose `DB_PATH` is a directory.
+
+### Roadmap D6 decision
+
+**Not triggered; no `zod-openapi` trial.** Across the 30 components the migrated operations use, the only one whose input and output forms differ is `IdParams`, which no operation names (a path parameter's metadata carries its binding). `Id`, the one component used both as a request and as a response, converts identically both ways. No request schema has a default, a transform or coercion; the fields read by truthiness are `z.unknown()`, which is one form. Component-context machinery, general parameter conversion and library workarounds have not been needed: ordinary method/status/parameter metadata, 201, bodyless 204 and the error envelope all assembled from native conversion. `conversionEdges.test.ts` pins the finding ("no shared component needs different input and output forms"): a component used both ways whose forms differ, or any other that differs, fails it, which is the cue for the trial. The roadmap's D6 outcome line is the Architect's to write (handoff below).
+
+### Retained declarations, audited
+
+| Declaration | Disposition |
+|---|---|
+| `Side`, `PositionScope` | One source each, the tuples in `domain/positioning.ts`; the server's `positionResolver.ts` and `itemPositionScope.ts` only re-export the types, the generated types come from the schemas built on the tuples, and the client's `PositionScope` and `MoveItemInput` derive from them. `generationBoundary.test.ts` already checked server/client agreement. |
+| Client `DropSide` | **Removed as redundant:** a second spelling of `'before' \| 'after'` whose own comment says it is what a move request carries. It now derives from the generated `Side`. A test-local `Anchor` literal in `itemWriteReconciliation.test.ts` is left (test-only). |
+| Server `ReindexedPosition`, the wire `ReindexedPosition` schema, the client's derived type | **Intentionally different, now independently checked:** the server's arithmetic type stays off the HTTP schemas (root `AGENTS.md`), so the pair gets a compile-time equality check against the generated declaration. The client's is derived. |
+| `HierarchyInput` (wire, `anchorId` and `side` unknown) and `HierarchyRequest` (domain, a string and a `Side`) | Intentionally different; `toHierarchyRequest` is the one place one becomes the other, with the one narrow cast. |
+| Client `Project` and `Item` view models | Hand-written on purpose. A compile-time check now says the client `Project` equals the wire `Project`, and that a wire `Item` is a valid client `Item` (the client leaves `depth` and `positionScope` optional where a response always carries them). |
+| `namesARow` (`domain/references.ts`) and `isNamed` (`projectPosition.ts`) | Different meanings, kept: the first is "not null and not undefined" after a shape check; the second is "a string, empty included". |
+| The twin `itemMove` and `projectMove` case builders in `compatibilityCases.ts` | Left: they belong to the frozen characterization, differ in path and default target, and merging them gains nothing a snapshot would see. |
+| The MCP text-result shape split between `mcpItemTools.ts` and `mcp.ts` | Left for M4 with the other tools' adapter checks. |
+
+Two smaller cleanups from the Batch 2 and 3 reviews: `parseField` now takes its message as a required argument and reference fields use `parseReferenceField`, so a non-reference field can't get a reference message; and `createAttachedFlag` puts the create's `isAttached` truthiness read beside its schema, pinned by the corpus's `OQ1` cases.
+
+### Reconciler handoff
+
+Over the whole M2 range (`61053a95` to the working tree):
+
+- **No existing snapshot entry changed.** `apiCompatibility.test.ts.snap` has no diff. The two new snapshots (`apiItemWrites`, `apiProjects`) carry no case IDs and claim no coverage; `server/tests/contracts/` is not a counting surface.
+- **No ID-bearing line of an existing test was touched**, and no product route test, client test or Playwright spec changed. The existing test files that changed are contract and migration tests (`apiContracts`, `parseParity`, `conversionEdges`, `generationBoundary`, `routeDiscovery`), the corpus harness and its case types (type and fixture additions only), and one comment in `positionResolver.test.ts`.
+- **No ID-only metadata correction is owed, and no case's status is touched.** The Reconciler has nothing to write for M2 beyond confirming this.
+
+### Living-docs handoff
+
+- **Behavior decisions:** none shipped. Every legacy behavior found is preserved and listed as OQ1–OQ17 for the PO, after M5.
+- **Planned wiki passages now built:** none.
+- **Docs I don't own that my changes made wrong:** none found. Root `AGENTS.md` had one statement made false, the pointer to `referenceShapeError`, fixed in Batch 1 and listed there. `.claude/guides/error-handling-patterns.md`'s worked example still matches `routes/projects.ts`.
+- **For the Architect, at close:** (1) the root `AGENTS.md` row-references bullet: a schema's shape check gets its message from `domain/references.ts` (through `parseReferenceField` and `firstFieldError`) as a route's check does; consider adding to its conventions that a create's or an edit's typed field is read one at a time and `requestEnforcement.test.ts` is what proves the route reads it. (2) The roadmap's D6 outcome (above). (3) The roadmap status and M3's receiving list: item and project component names, the status associations in `schemas/contract/{items,projects}.ts`, the client's derived aliases and their recorded relaxations, and the explicit legacy exceptions (OQ1–OQ17).
+- **For M3/M4 as receivers:** the pattern to follow is `schemas/contract/<resource>.ts` plus a corpus captured before the handler changes; the Bruno table, `scopeOf` and the conformance loop pick a new resource up without editing; and `requestEnforcement.test.ts`'s `requests` list takes each new request schema.
+- **Audit:** the range for the story audit is `epic-3-5-merge-audited` to the working tree, per the roadmap. The Auditor runs it; nothing here claims a sign-off.
+
+### Evidence
+
+- **Full gate:** `npm run check` passed: **server 807 tests in 33 files** (802 before: +4 enforcement, +1 D6), **client 1,110**, scripts 0 failures, docs 0 hits. `contracts:check`: both artifacts current.
+- **Unchanged Playwright:** `npm run test:e2e` on the final source tree, on mains power with the machine awake: **524 passed, 23 skipped, 0 failed, 0 flaky** (`tests/output/results.json` stats), exit 0. Two earlier full runs the same day, on battery, failed 4 and 2 timing-sensitive drag specs (DRAG-7.10, 7.16, 2.17 and DRAG-8 variants); the same specs failed identically at the committed Batch 3 tree with this batch stashed, and passed in this run, so the cause was the machine's power state, not a change here. No spec, helper or Playwright configuration changed.
+- **`/code-review` at medium:** seven findings. Acted on: the D6 check now reads request forms for requests and output forms for responses and names an unregistered schema; the enforcement test requires the 400 to name the field; a helper sat between imports. By design: `DropSide` importing the generated `Side` (the same direction `client/src/types.ts` already takes, and the meaning is the request's), and the drill's single-match edit (the update schema's name is `projectNameSchema.optional()`, which the pattern doesn't match).
+
+## Still open after Batch 4
+
+- **M4:** the MCP adapter checks for `create_item`, `update_item` and `add_item_comment`, and the MCP text-result shape split between `mcpItemTools.ts` and `mcp.ts`.
+- **Test tooling:** Vitest's runner lookup fails under Git Bash's `/c/…` working directory (`Vitest failed to find the runner`, before any test). Run the server and client suites from PowerShell, or through `npm run check`. Playwright's drag specs are timing-sensitive: run the full suite on mains power, with the machine awake.

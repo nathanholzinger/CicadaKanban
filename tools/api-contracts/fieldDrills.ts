@@ -10,9 +10,12 @@ import { artifactTargets } from './artifacts.js';
 
 const server = fileURLToPath(new URL('../../server/', import.meta.url));
 const source = new URL('../../server/src/schemas/items.ts', import.meta.url);
+const projectSource = new URL('../../server/src/schemas/projects.ts', import.meta.url);
 const temporary = new URL('../../server/tests/contracts/.field-drill.test.ts', import.meta.url);
 const saved = await Promise.all(
-  [source, ...Object.values(artifactTargets)].map(async file => [file, await readFile(file, 'utf8')] as const),
+  [source, projectSource, ...Object.values(artifactTargets)].map(
+    async file => [file, await readFile(file, 'utf8')] as const,
+  ),
 );
 const original = await readFile(source, 'utf8');
 const baselineTypes = await readFile(artifactTargets.types, 'utf8');
@@ -34,9 +37,9 @@ function fail(message: string, evidence: Record<string, unknown>): never {
   throw new Error(`${message}\n${JSON.stringify(evidence, null, 2)}`);
 }
 
-async function regenerate(changed: string) {
-  if (changed === original) throw new Error('Field edit did not match its source');
-  await writeFile(source, changed);
+async function regenerate(changed: string, target = source, base = original) {
+  if (changed === base) throw new Error('Field edit did not match its source');
+  await writeFile(target, changed);
   const result = run(fileURLToPath(new URL('../../server/node_modules/tsx/dist/cli.mjs', import.meta.url)), [
     fileURLToPath(new URL('./generate.ts', import.meta.url)),
   ]);
@@ -163,6 +166,35 @@ try {
     fail('Nullability drift went undetected', {
       newDiagnostics: nonNullNew,
       vitestOutput: nonNull.output,
+    });
+
+  // A create and an edit read their fields one at a time, so a typed field added to their schema reaches
+  // the document and the types whether or not the route reads it. The enforcement test is what notices.
+  await writeFile(source, original);
+  const enforcement = 'tests/contracts/requestEnforcement.test.ts';
+  const enforcementBaseline = test(enforcement);
+  if (enforcementBaseline.status !== 0 || !/\b[1-9]\d* passed\b/.test(enforcementBaseline.output))
+    fail('Enforcement drill baseline is not clean: the unedited schemas must pass their routes', {
+      vitestOutput: enforcementBaseline.output,
+    });
+  const projectOriginal = await readFile(projectSource, 'utf8');
+  const unreadTypes = await regenerate(
+    // The source's line endings may be either, so the edit keeps whichever it finds.
+    projectOriginal.replace(/( {2}name: projectNameSchema,)(\r?\n)/, '$1$2  clientNote: z.string().optional(),$2'),
+    projectSource,
+    projectOriginal,
+  );
+  const unread = test(enforcement);
+  report.unreadTypedField = {
+    authoredShapeEdits: 1,
+    typeGainedField: unreadTypes.includes('clientNote'),
+    runtimeStatus: unread.status,
+    unreadFieldReported: unread.output.includes('clientNote'),
+  };
+  if (!unreadTypes.includes('clientNote') || unread.status === 0 || !unread.output.includes('clientNote'))
+    fail('A typed create field the route never reads went undetected', {
+      typeGainedField: unreadTypes.includes('clientNote'),
+      vitestOutput: unread.output,
     });
 } finally {
   // Each restore has its own try, so one failed write cannot leave the rest of the tree edited.

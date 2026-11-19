@@ -6,9 +6,13 @@ import * as ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { positionScopes, sides } from '../../src/domain/positioning.js';
 import { positionScopeSchema, sideSchema } from '../../src/schemas/common.js';
-import type { Side } from '../../src/lib/positionResolver.js';
+import type { ReindexedPosition, Side } from '../../src/lib/positionResolver.js';
 import type { PositionScope } from '../../src/lib/itemPositionScope.js';
-import type { PositionScope as ClientPositionScope } from '../../../client/src/types.js';
+import type {
+  Item as ClientItem,
+  PositionScope as ClientPositionScope,
+  Project as ClientProject,
+} from '../../../client/src/types.js';
 import type { components } from '../../../client/src/api/generated.js';
 import type {
   CreateItemInput,
@@ -18,10 +22,17 @@ import type {
 } from '../../../client/src/api/transportTypes.js';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
-const vocabularyAgreement: [Equal<Side, components['schemas']['Side']>, Equal<PositionScope, ClientPositionScope>] = [
-  true,
-  true,
-];
+// The server's position arithmetic keeps its own neutral `ReindexedPosition` rather than take the wire
+// schema's, so the pair is checked to agree here. The client's view-model rows are hand-written, so a
+// wire row must be a valid client row (the client leaves `depth` and `positionScope` optional where a
+// response always carries them), and a project is the same shape both ways.
+const vocabularyAgreement: [
+  Equal<Side, components['schemas']['Side']>,
+  Equal<PositionScope, ClientPositionScope>,
+  Equal<ReindexedPosition, components['schemas']['ReindexedPosition']>,
+  Equal<ClientProject, components['schemas']['Project']>,
+  [components['schemas']['Item']] extends [ClientItem] ? true : false,
+] = [true, true, true, true, true];
 // The client's request aliases name narrower fields than the schemas (a string where the route reads a
 // truthy value), so each alias must be a valid wire request: everything the UI can build is accepted.
 type Assignable<From, To> = [From] extends [To] ? true : false;
@@ -37,7 +48,7 @@ describe('database-free contract generation and vocabulary', () => {
   it('derives server schemas/domain types and client vocabulary from the same values', () => {
     expect(sideSchema.options).toEqual(sides);
     expect(positionScopeSchema.options).toEqual(positionScopes);
-    expect(vocabularyAgreement).toEqual([true, true]);
+    expect(vocabularyAgreement).toEqual([true, true, true, true, true]);
     expect(clientRequestSubsets).toEqual([true, true, true, true]);
   });
 

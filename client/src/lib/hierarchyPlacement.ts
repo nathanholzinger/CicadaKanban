@@ -10,6 +10,8 @@
 // (`hierarchy.ts::isWithinDepthCap`). It also holds what a drag carries: the
 // branch of descendants that goes with the item picked up (`carriedBranchOf`).
 
+import type { components } from '../api/generated';
+
 // depth 0 = the root's direct children — the root itself is never a row.
 // `parentId` mirrors `rootId`'s own type: null at depth 0 when the caller's
 // root is the sidebar's virtual top (real top-level projects already carry
@@ -21,8 +23,8 @@ export interface Row {
   depth: number;
 }
 
-// Which side of a row an item lands on.
-export type DropSide = 'before' | 'after';
+// Which side of a row an item lands on: the `side` a move request carries.
+export type DropSide = components['schemas']['Side'];
 
 // "Before/after this row" — the relation a drop names, a ghost is drawn at,
 // and a move request carries. The one spelling for the board and the sidebar.

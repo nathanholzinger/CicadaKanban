@@ -2,7 +2,7 @@
 // serialized API values: ids, timestamps, the position scope and side enums, the reindexed
 // pair, the error envelope, the id path parameters, the forbidden-position guard and the
 // message helpers for a schema's failure: schemaErrorMessage, forbiddenPositionError,
-// firstFieldError and parseField.
+// firstFieldError, parseField and parseReferenceField.
 
 import * as z from 'zod';
 import { positionScopes, sides } from '../domain/positioning.js';
@@ -53,19 +53,27 @@ export function firstFieldError(
 }
 
 /**
- * One field of an object schema, parsed on its own value: the typed value, or the 400's message.
- * A handler whose 400s interleave with its row lookups asks at the stage each has always come at,
- * so the order of a request's refusals stays what it was while the field's shape has the one
- * source the contract document is generated from. A reference field's message is
- * `domain/references.ts`'s; `messages` names the ones that read otherwise.
+ * One field of an object schema, parsed on its own value: the typed value, or the 400's message,
+ * which the caller names since only it knows what the field must be. A handler whose 400s interleave
+ * with its row lookups asks at the stage each has always come at, so the order of a request's
+ * refusals stays what it was while the field's shape has the one source the contract document is
+ * generated from.
  */
 export function parseField<S extends z.ZodObject, K extends keyof S['shape'] & string>(
   schema: S,
   field: K,
   value: unknown,
-  messages: Record<string, string> = {},
+  message: string,
 ): { error: string } | { value: S['shape'][K] extends z.ZodType ? z.output<S['shape'][K]> : never } {
   const result = (schema.shape[field] as z.ZodType).safeParse(value);
-  if (result.success) return { value: result.data as never };
-  return { error: messages[field] ?? referenceShapeMessage(field, true) };
+  return result.success ? { value: result.data as never } : { error: message };
+}
+
+/** A reference field of an object schema, a string or null (wiki row-references §1): its message is `domain/references.ts`'s. */
+export function parseReferenceField<S extends z.ZodObject, K extends keyof S['shape'] & string>(
+  schema: S,
+  field: K,
+  value: unknown,
+) {
+  return parseField(schema, field, value, referenceShapeMessage(field, true));
 }

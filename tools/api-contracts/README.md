@@ -19,8 +19,10 @@ The generator's TypeScript 5 peer stays in this developer workspace. Application
 uses TypeScript 6; virtual consumer probes explicitly load the server's compiler. Zod remains
 owned by the server; this package declares no additional Zod or alternative framework dependency.
 
-`npm run contracts:drill` temporarily edits the actual item schema, regenerates artifacts,
-tests real handlers and restores the source/output in `finally`. Run it alone with a clean
+`npm run contracts:drill` temporarily edits the actual item and project schemas, regenerates
+artifacts, tests real handlers and restores the source/output in `finally`. Its four experiments:
+an optional request field, a required response field, a field made non-null, and a typed create
+field the route never reads. Run it alone with a clean
 working tree and inspect the diff afterward. Server tests share a SQLite fixture database;
 never overlap server test invocations. Keep the full gate and Playwright sequential.
 

@@ -6,7 +6,7 @@ import * as z from 'zod';
 import { version as applicationCompilerVersion } from 'typescript';
 import { Ajv2020, generateTypes, documentValidator } from '../../../tools/api-contracts/document.js';
 import { basicConsumer, compileConsumer, consumerCompilerVersion } from '../../../tools/api-contracts/appCompiler.js';
-import { contractSchemas, createContractDocument } from '../../src/schemas/openapi.js';
+import { contractOperations, contractSchemas, createContractDocument } from '../../src/schemas/openapi.js';
 
 describe('native conversion boundaries', () => {
   it('distinguishes defaulted input from output', () => {
@@ -60,6 +60,48 @@ describe('native conversion boundaries', () => {
     // The item move's intent branches rest on it: an empty body has no intent, a null value has.
     expect(contractSchemas.ItemMove.safeParse({}).success).toBe(false);
     expect(contractSchemas.ItemMove.safeParse({ workphaseId: null }).success).toBe(true);
+  });
+
+  // Roadmap D6: a shared component that needs one form as a request and another as a response is the
+  // trigger for a comparable zod-openapi trial. None does today. A component whose input and output forms
+  // differ must stay on one side; `Id`, the one component used both ways, converts identically.
+  it('no shared component needs different input and output forms', () => {
+    const registry = z.registry<{ id: string }>();
+    for (const [name, schema] of Object.entries(contractSchemas)) registry.add(schema, { id: name });
+    const options = { uri: (id: string) => `#/components/schemas/${id}` };
+    const forms = (io: 'input' | 'output') =>
+      z.toJSONSchema(registry, { ...options, io }).schemas as Record<string, unknown>;
+    const input = forms('input');
+    const output = forms('output');
+    // The components a set of roots reaches, read in the form those roots are used in.
+    const closure = (roots: (string | undefined)[], form: Record<string, unknown>) => {
+      const names = new Set<string>();
+      const visit = (name: string) => {
+        if (names.has(name)) return;
+        if (!(name in form)) throw new Error(`Unregistered contract schema: ${name}`);
+        names.add(name);
+        for (const match of JSON.stringify(form[name]).matchAll(/#\/components\/schemas\/(\w+)/g)) visit(match[1]);
+      };
+      for (const root of roots) if (root) visit(root);
+      return names;
+    };
+    const requests = closure(
+      contractOperations.flatMap(op => [op.body, op.query, ...op.parameters.map(parameter => parameter.schema)]),
+      input,
+    );
+    const responses = closure(
+      contractOperations.flatMap(op => Object.values(op.responses).map(r => r.schema)),
+      output,
+    );
+    const both = [...requests].filter(name => responses.has(name));
+    expect(both).toEqual(['Id']);
+    expect(both.filter(name => JSON.stringify(input[name]) !== JSON.stringify(output[name]))).toEqual([]);
+    // The one component whose forms differ is a path-parameter object no operation names.
+    const differing = Object.keys(contractSchemas).filter(
+      name => JSON.stringify(input[name]) !== JSON.stringify(output[name]),
+    );
+    expect(differing).toEqual(['IdParams']);
+    expect(requests.has('IdParams') || responses.has('IdParams')).toBe(false);
   });
 
   it('validation preserves unknown fields and input values', () => {
