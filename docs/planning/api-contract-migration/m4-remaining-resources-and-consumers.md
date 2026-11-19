@@ -10,12 +10,12 @@ M2/M3 own their resource schemas; this story completes cross-resource consumer a
 
 ## Inbound deferrals and decisions
 
-- M1's [source inventory](m1-api-inventory.md), I32–I54, supplies current variants/callers and all eight MCP/26 Bruno mappings. CF7's attachment and label missing-reference outcomes require HTTP/no-write characterization before replacement; preserve resource-specific statuses and defer policy changes until after migration.
+- M1's [source inventory](../../archive/m1-api-inventory.md), I32–I54, supplies current variants/callers and all eight MCP/26 Bruno mappings. CF7's attachment and label missing-reference outcomes require HTTP/no-write characterization before replacement; preserve resource-specific statuses and defer policy changes until after migration.
 - Round table Architect #8 and Auditor #4/#7: expand independent registration, shared-field MCP and authored Bruno checks without confusing schema compatibility with business correctness.
 - Test Planner: bounded stdio evidence must cover tool listing, existing get/move success and error/result delivery, including a representative raw/malformed argument. HTTP-backed helper tests alone do not prove SDK dispatch.
 - CF5/Q6: no runtime MCP argument validation, SDK registration migration, generic snake-case converter, new tools or expanded inputs. Reuse primitive/field contracts only where interfaces mean the same thing; requiredness and exposure can intentionally differ.
 - No label consolidation, attachment UI, chat API, auth or polling redesign. No new field is introduced simply to make schemas uniform.
-- [M1 story audit](../../audits/code-quality-audit-m1-foundation.md) #16 (optional): `apiContracts.test.ts` covers both the HTTP contract and `lib/mcpItemTools.ts`. Move the MCP describe to `mcpItemTools.test.ts` when MCP checks expand. OQ7 in [the M1 open-questions catalog](m1-catalog-open-questions.md) (`urlPart` lets `.` and `..` through) stays preserved with CF5.
+- [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) #16 (optional): `apiContracts.test.ts` covers both the HTTP contract and `lib/mcpItemTools.ts`. Move the MCP describe to `mcpItemTools.test.ts` when MCP checks expand. OQ7 in [the M1 open-questions catalog](m1-catalog-open-questions.md) (`urlPart` lets `.` and `..` through) stays preserved with CF5.
 - Preserve product tests. Technical shape/scenario checks are additions; a fresh generated schema is not an independent expected business outcome.
 
 ## Work, in batches

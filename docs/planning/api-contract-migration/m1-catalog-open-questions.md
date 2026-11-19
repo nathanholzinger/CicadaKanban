@@ -1,6 +1,6 @@
 # M1 — Catalog of Open Questions Found by the Audit
 
-**Prepared:** 2026-11-07 by the Auditor, at Nathan's direction; extended 2026-11-08 by the Architect · **Source:** the [M1 story audit](../../audits/code-quality-audit-m1-foundation.md) and the [M1 Reconciler run](../../audits/m1-reconciler-report.md): findings that would change an app behavior or an existing test's expectation · **Status:** deferred until the migration is complete; nothing here is decided or scheduled
+**Prepared:** 2026-11-07 by the Auditor, at Nathan's direction; extended 2026-11-08 by the Architect · **Source:** the [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) and the [M1 Reconciler run](../../archive/m1-reconciler-report.md): findings that would change an app behavior or an existing test's expectation · **Status:** deferred until the migration is complete; nothing here is decided or scheduled
 
 ## Purpose and boundary
 

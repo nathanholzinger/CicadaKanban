@@ -64,7 +64,7 @@ This planning story changes no implementation. Evidence lives in `server/tests/c
 ## Handoff
 
 - **API migration:** preserve these observed outcomes through regression-free acceptance. CF4's technical vocabulary/transport work is explicitly assigned to M1–M4; do not report its product optionality decision as settled by technical consolidation.
-- **Positioning:** retains move-shape symmetry, dual positions, create/edit placement and its existing `positionScope` optionality decision. The spike is not a prerequisite to redesigning them and does not choose their answers.
+- **Positioning:** retains move-shape symmetry, create/edit placement and its existing `positionScope` optionality decision. The spike is not a prerequisite to redesigning them and does not choose their answers. (epic-4-roadmap.md) owns the dual positions decision.
 - **Optional consistency/capability work:** depth-cap delivery symmetry and new MCP tools/inputs are separate proposed scopes if Nathan wants them. They were inherited proposals, not defects established by this evaluation.
 - **PO/Test Planner/document owners:** receive approved rulings/corrections only; no living wiki, test plan or guide is edited by this queue.
 

@@ -12,7 +12,7 @@ Rule/catalog areas: [boards, columns and Unsorted](../../wiki/boards-columns-uns
 
 ## Inbound deferrals and decisions
 
-- M1's [source inventory](m1-api-inventory.md), I14–I31, supplies current variants and callers. Capture 409 conflicts, reorder `missingIds`, enriched range errors and workphase deletion's 200 report/204 alternative before replacement. CF7's board/column missing-reference statuses remain unchanged; this story records actual HTTP outcomes and no-write effects for the post-migration ruling.
+- M1's [source inventory](../../archive/m1-api-inventory.md), I14–I31, supplies current variants and callers. Capture 409 conflicts, reorder `missingIds`, enriched range errors and workphase deletion's 200 report/204 alternative before replacement. CF7's board/column missing-reference statuses remain unchanged; this story records actual HTTP outcomes and no-write effects for the post-migration ruling.
 - Reuse M2's item/depth/scope/reindex shapes by reference; do not duplicate decorated item definitions inside each collection.
 - Round table Coder #3 / Auditor #4: metadata must associate real methods, status codes and schema variants correctly. In particular, the current workphase edit can return `400 { error, conflictingColumnId }`; do not force it into the strict generic error envelope or discard the additional field.
 - Raw `projectId`/`workflowId` query values are represented before their existing truthiness and `String()` handling. Do not introduce coercion/defaults or UUID requirements as a convenience.
