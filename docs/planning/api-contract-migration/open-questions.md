@@ -21,7 +21,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 ## OQ1 — `POST /items` reads `isAttached` by truthiness
 
 - **Observed:** a create with a parent stores `Boolean(isAttached)` when the field is present, so any truthy value attaches the child. `"false"` stores an attached child (`is_attached = 1`) and `"true"` attaches by the same accident. `null` with a parent stores a detached child. Without a parent, any truthy value is refused as "attached with no parent".
-- **Where:** `server/src/lib/itemHierarchy.ts:230-231` (`resolveCreate`: `!parent && req.isAttached`, then `Boolean(req.isAttached)`); reached from `server/src/routes/items.ts` (POST `/`).
+- **Where:** `server/src/lib/itemHierarchy.ts:232-233` (`resolveCreate`: `!parent && req.isAttached`, then `Boolean(req.isAttached)`); reached from `server/src/routes/items.ts` (POST `/`).
 - **Reachability:** nothing in the repo sends a string. The client types the field as `boolean` (`client/src/api/items.ts`). MCP advertises `is_attached` as `type: 'boolean'` (`server/src/mcp.ts`), but its dispatcher forwards raw arguments without validating them (CF5), so an agent that ignores the advertised type reaches this. A raw REST caller can too.
 - **The inconsistency:** `PUT /items/:id` and `PATCH /items/:id/move` refuse any non-boolean with 400 "isAttached must be a boolean" (`server/src/schemas/items.ts`). The code says a create and a move can't disagree (`itemHierarchy.ts`, above `resolveCreate`; wiki item-attachment §14), yet they disagree here.
 - **Nathan's expectation:** `"false"` should be detached and `"true"` should be attached.
@@ -34,7 +34,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 ## OQ2 — A rename and a move in one `PUT` write the old title into the notification
 
 - **Observed:** the notification text is `"<title>" moved to "<workphase>"`, stored as a string and shown as stored (`client/src/components/NotificationsBell.tsx`). When one `PUT /items/:id` both changes the title and changes attachment or parent so that the item lands in a workphase that triggers a notification, the stored text uses the title from before the rename. The item is then called by a name it no longer has, and the text stays that way. The text doesn't say the old name is the new one; it names a title the board no longer shows.
-- **Where:** the route writes the new title inside its transaction, then calls `applyHierarchyRequest(tx, item, …)` with the `item` row read before that write (`server/src/routes/items.ts`, the PUT handler); the notification message is built from `item.title` at `server/src/lib/itemHierarchy.ts:464`.
+- **Where:** the route writes the new title inside its transaction, then calls `applyHierarchyRequest(tx, item, …)` with the `item` row read before that write (`server/src/routes/items.ts`, the PUT handler); the notification message is built from `item.title` at `server/src/lib/itemHierarchy.ts:466`.
 - **Example:** MCP `update_item {title: "New", is_attached: true}` on a detached child whose parent sits in a workphase with `triggersNotification` stores `"Old" moved to "Review"`.
 - **Reach:** narrow. The UI's attach and detach gestures use `PATCH /items/:id/move`, which carries no title, so in practice only a caller sending both fields to PUT gets here (an agent, through MCP). The other `item.title` uses in `itemHierarchy.ts` are in error messages built before the update, so they are correct.
 - **Decision needed (PO):** the wiki is silent on notification text. The fix is small (pass the title being written into `applyHierarchyRequest`, or re-read the row inside the transaction), but whether the text should show the new title, both, or something else is a ruling.
@@ -43,7 +43,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 ## OQ3 — A move to no workphase is logged as `to "unknown"`
 
 - **Observed:** moving an item to no workphase (`PATCH /items/:id/move {workphaseId: null}`, filing it into Unsorted) records the activity entry `Moved from "Todo" to "unknown"`. The "from" side already writes `"none"` for no workphase. The code can't tell a deliberate move to nothing from a workphase id whose row doesn't resolve, and writes `"unknown"` for both.
-- **Where:** `server/src/lib/itemHierarchy.ts:454` (`newWorkphase?.name || 'unknown'`); the matching "from" side is `oldWorkphase?.name || 'none'` on the same line.
+- **Where:** `server/src/lib/itemHierarchy.ts:456` (`newWorkphase?.name || 'unknown'`); the matching "from" side is `oldWorkphase?.name || 'none'` on the same line.
 - **Nathan's expectation:** `"unknown"` may be acceptable, but a deliberate move to no workphase should read as `"none"` or `"no workphase"` or similar.
 - **Decision needed (PO):** the wording. The Auditor suggests `none` for a deliberate `null` to match the "from" side, keeping `unknown` only for an id with no row; `no workphase` or `Unsorted` are the alternatives.
 - **Migration boundary:** preserve. This one is pinned: the ATT-9.11 snapshot freezes the string (`apiCompatibility.test.ts.snap`, the `"Moved from "Todo" to "unknown""` entry), so the fix story updates that snapshot entry on purpose and nothing in the migration touches it.
@@ -68,8 +68,8 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 
 ## OQ6 — Non-string input values reach a 500
 
-- **Observed:** a non-string comment `content`, and an object `title`, `parentId` or `workphaseId` passed through to better-sqlite3, end at the global handler's 500 instead of a 400.
-- **Where:** `server/src/routes/items.ts:100, 237, 339-340`.
+- **Observed:** a non-string comment `content`, and an object `title` passed through to better-sqlite3, end at the global handler's 500 instead of a 400. An object `parentId` or `workphaseId` on `POST /items` did too, until `main`'s merge brought a 400 for it (`<field> must be a string or null`, wiki row-references §1).
+- **Where:** `server/src/routes/items.ts:100, 295, 367-373`.
 - **Source:** audit #31.
 - **Decision needed:** the same class as CF2 (malformed input reaching 500), so decide with CF2.
 - **Migration boundary:** preserve. M2 Batch 1 captures the create and comment routes with these outcomes.
@@ -127,4 +127,4 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 
 ## Amendments
 
-- **2026-11-19:** Renamed from `m1-catalog-open-questions.md` and made a living list that M2–M5 add to (Nathan). Answering or deferring its entries is folded into the post-migration decisions story's triage.
+- **2026-11-19:** Renamed from `m1-catalog-open-questions.md` and made a living list that M2–M5 add to (Nathan). Answering or deferring its entries is folded into the post-migration decisions story's triage. Refreshed OQ1–OQ3's and OQ6's line numbers after the merge, and OQ6's observation: `POST /items` now refuses an object `parentId` or `workphaseId` with a 400.
