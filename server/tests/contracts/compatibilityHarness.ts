@@ -4,12 +4,16 @@
 import { expect, vi } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
+import { app } from '../../src/index.js';
 import { sqlite } from '../../src/db/index.js';
 import {
+  createAgent,
   createItem,
+  createItemType,
   createProject,
   createWorkflow,
   createWorkphase,
+  move,
   setItemPosition,
   setItemWorkphase,
   setProjectPosition,
@@ -118,7 +122,12 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
     workphaseId: foreignPhase.id,
     title: 'Foreign item',
   });
+  // Rows an item create or edit can name. Neither is an item, so no position scope sees them.
+  const agent = await createAgent({ name: 'Fixture agent' });
+  const itemType = await createItemType({ name: 'Fixture type' });
   const refs = {
+    agent,
+    itemType,
     project,
     foreignProject,
     movingProject,
@@ -147,6 +156,19 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   if (variant === 'project-reindex') setProjectPosition(nextProject.id, 1600);
   if (variant === 'project-null-anchor') setProjectPosition(prevProject.id, null);
   if (variant === 'foreign-item') setItemWorkphase(movingItem.id, foreignPhase.id);
+  // Through the routes, so the cascade to the parent's attached child is the real one: a state a
+  // write can produce, with a workphase that notifies.
+  if (variant === 'parent-in-active') await move(parentItem.id, { workphaseId: active.id }).expect(200);
+  if (variant === 'item-dependents') {
+    // A notification, a label, an attachment and activity entries on the item and its subtree.
+    await move(movingItem.id, { workphaseId: active.id }).expect(200);
+    const label = await request(app).post('/api/labels').send({ name: 'Fixture label', color: '#336699' }).expect(201);
+    await request(app).post(`/api/labels/item/${movingItem.id}`).send({ labelId: label.body.id }).expect(201);
+    await request(app)
+      .post(`/api/attachments/item/${movingItem.id}`)
+      .send({ type: 'link', label: 'Fixture link', externalUrl: 'https://example.test' })
+      .expect(201);
+  }
   const labels = new Map(Object.entries(ids).map(([name, id]) => [id, `<${name}>`]));
   const before = databaseState();
   labelGeneratedIds(before, labels, 'seed');

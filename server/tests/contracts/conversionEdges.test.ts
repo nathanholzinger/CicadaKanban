@@ -50,6 +50,18 @@ describe('native conversion boundaries', () => {
     expect(stringValue).toEqual({ value: 7 });
   });
 
+  it('an unoptional z.unknown() key is required but accepts null, and the emitted schema says so', () => {
+    const schema = z.looseObject({ field: z.unknown() });
+    expect(schema.safeParse({}).success).toBe(false);
+    expect(schema.safeParse({ field: null }).success).toBe(true);
+    // In memory only: JSON can't carry an undefined value, so no request tells it from a missing key.
+    expect(schema.safeParse({ field: undefined }).success).toBe(true);
+    expect(z.toJSONSchema(schema, { io: 'input' }).required).toEqual(['field']);
+    // The item move's intent branches rest on it: an empty body has no intent, a null value has.
+    expect(contractSchemas.ItemMove.safeParse({}).success).toBe(false);
+    expect(contractSchemas.ItemMove.safeParse({ workphaseId: null }).success).toBe(true);
+  });
+
   it('validation preserves unknown fields and input values', () => {
     const value = { workphaseId: null, side: 'ignored', surprise: { kept: true } };
     const before = structuredClone(value);

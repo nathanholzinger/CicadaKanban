@@ -7,7 +7,7 @@ import type { SQLiteColumn, SQLiteTable, SQLiteUpdateSetSource } from 'drizzle-o
 import { db } from '../db/index.js';
 import { items, projects } from '../db/schema.js';
 import { resetTestDb } from '../db/resetTestDb.js';
-import { referenceShapeError } from '../lib/getOrNotFound.js';
+import { referenceShapeError } from '../domain/references.js';
 
 const router = Router();
 

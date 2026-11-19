@@ -29,7 +29,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
   - **Coerce the strings** on create, as Nathan expects. Unlike refusing, this accepts `"true"`/`"false"` on POST while PUT and PATCH refuse them, unless coercion is extended there too. Existing tests pin the PATCH refusal (`server/tests/routes/items.hierarchy.test.ts:168` sends `isAttached: 'yes'` and expects a refusal), so extending it to PATCH would change a test on purpose.
   - **Refuse any non-boolean** on create with the same 400 as PUT and PATCH, so all three entry points agree and an agent that sends `"false"` gets an error it can act on, not a silently wrong item. The Auditor leans this way; it is a smaller change, but it isn't what Nathan described.
   - Either way, decide `null` with a parent (today: detached; PATCH refuses it) and `0`/`1`, `"yes"`.
-- **Migration boundary:** preserve today's outcome. M2 Batch 1's characterization of `POST /items` should record `"false"` → attached and `null` → detached as current behavior. The compatibility corpus has no POST case yet, and no existing test pins either value.
+- **Migration boundary:** preserve today's outcome. M2 Batch 1's characterization of `POST /items` records `"false"` → attached and `null` → detached as current behavior (`apiItemWrites.test.ts`, the cases named `OQ1:`), so a fix is a deliberate change to those snapshots. Before it, no test pinned either value.
 
 ## OQ2 — A rename and a move in one `PUT` write the old title into the notification
 
@@ -72,7 +72,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 - **Where:** `server/src/routes/items.ts:100, 295, 367-373`.
 - **Source:** audit #31.
 - **Decision needed:** the same class as CF2 (malformed input reaching 500), so decide with CF2.
-- **Migration boundary:** preserve. M2 Batch 1 captures the create and comment routes with these outcomes.
+- **Migration boundary:** preserve. M2 Batch 1 captured the create, edit and comment routes with these outcomes (`apiItemWrites.test.ts`, the cases named `OQ6:`).
 
 ## OQ7 — MCP `urlPart` lets `.` and `..` through
 
@@ -116,11 +116,43 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 - **Why deferred:** it adds an assertion to an existing product test that the migration doesn't need, and the file is shared with `main`. ATT-7.1 stays `Automated` either way.
 - **Owner:** Reconciler and Test Planner, after the main merge (M5's post-merge list names it).
 
+## OQ12 — A non-string `title` that SQLite can bind is stored changed
+
+- **Observed:** `POST /items` and `PUT /items/:id` pass `title` to the insert or update after checking only that it is truthy. A number is stored as text with a decimal point (`7` becomes `"7.0"`, since better-sqlite3 binds a JS number as REAL and the TEXT column converts it), and an array of one string is stored as that string (`["a"]` becomes `"a"`). Both answer 2xx. An object, or an array of more than one value, still reaches the binding and ends as OQ6's 500.
+- **Where:** `server/src/routes/items.ts:221` (create) and `:292` (edit).
+- **Source:** M2 Batch 1's characterization of the create and edit routes (`apiItemWrites.test.ts`: "numeric title is stored as text", "one-element array title is stored as its element").
+- **Decision needed (PO):** the same class as OQ6 and CF2 (a field of the wrong type should be refused with a 400, not stored changed), so decide with them. The array case is the same flattening wiki row-references §1 describes for a reference.
+- **Migration boundary:** preserve both outcomes. The captures freeze them.
+
+## OQ13 — "A item cannot be its own parent"
+
+- **Observed:** a reparent of an item to itself is refused with "A item cannot be its own parent". The message builds its article in front of the label, so it reads wrong for "item" (a project's reads "A project").
+- **Where:** `server/src/lib/itemTree.ts:51` (`A ${selfLabel} cannot be its own parent`).
+- **Pinned by:** the "edit: parentId is the item itself" snapshot in `apiItemWrites.test.ts.snap`. No other test or wiki page quotes the text.
+- **Decision needed (PO):** the wording, "An item" or a rewrite that needs no article. A text change, with the snapshot updated on purpose.
+- **Migration boundary:** preserve the exact message.
+
+## OQ14 — An agent assignment is logged as "Assigned to unassigned"
+
+- **Observed:** `PUT /items/:id` with only `agentId` set logs `Assigned to unassigned`, because the text reads `assigneeType` alone and that is still null. The metadata carries the agent id. An `assigneeType` of `""` logs the same text.
+- **Where:** `server/src/routes/items.ts:310`.
+- **Source:** M2 Batch 1's characterization ("edit: agent logs an assignment").
+- **Decision needed (PO):** the wiki is silent on the text. Whether an agent assignment should name the agent, or the type that goes with it, is a ruling.
+- **Migration boundary:** preserve.
+
+## OQ15 — An empty `description` or `assigneeType` is stored as `""` by an edit and as null by a create
+
+- **Observed:** `POST /items` stores `description || null` and `assigneeType || null`, so an empty string becomes null. `PUT /items/:id` stores whatever it was sent, so an empty string stays `""`, and the response and later reads show `""` where a create would show null. `description: null` and `assigneeType: null` are stored as null by both.
+- **Where:** `server/src/routes/items.ts:222, 225` (create) and `:293-294` (edit).
+- **Source:** M2 Batch 1's characterization ("edit: description empty is kept as empty", "edit: assignee type empty is kept as empty").
+- **Decision needed (PO):** whether an empty value means none on both routes. The Sheet's edit sends what the field holds, so this decides what it shows after clearing a field.
+- **Migration boundary:** preserve.
+
 ## Handoff
 
-- **PO:** rulings on OQ1 (coerce or refuse, and the `null`/other-value cases), OQ2 (what the notification should say), OQ3 (the wording), OQ4 (one `null`-neighbor meaning, with CF1), OQ5 (whether `null` is "none"), OQ6 (with CF2), OQ7 (with CF5), OQ8 (`updatedAt`'s meaning) and OQ9 (the tiebreak), after the migration is accepted. None blocks M1–M5.
+- **PO:** rulings on OQ1 (coerce or refuse, and the `null`/other-value cases), OQ2 (what the notification should say), OQ3 (the wording), OQ4 (one `null`-neighbor meaning, with CF1), OQ5 (whether `null` is "none"), OQ6 (with CF2), OQ7 (with CF5), OQ8 (`updatedAt`'s meaning) OQ9 (the tiebreak), OQ12 (with OQ6 and CF2), OQ13 (the wording), OQ14 (the log text) and OQ15 (what an empty value means), after the migration is accepted. None blocks M1–M5.
 - **Test Planner:** a ruling adds or changes test-plan cases. The wiki and catalog are the owners' to edit, and are not edited here.
-- **M2:** characterize `POST /items` and `PUT /items/:id`, and the comment route, with OQ1, OQ2 and OQ6's outcomes captured as current behavior, not corrected.
+- **M2:** characterize `POST /items` and `PUT /items/:id`, and the comment route, with OQ1, OQ2 and OQ6's outcomes captured as current behavior, not corrected. Batch 1 did, and added OQ12–OQ15 from the same captures.
 - **Receiving story:** a fix for any entry gets its own plan through the normal workflow, and carries the entry's ID.
 - **Triage:** the post-migration decisions story's batch 1 closes each entry, takes it on inside the epic, or defers it to a named destination, alongside CF1–CF7.
 - **M2–M5:** add what they find (Adding an entry).
@@ -128,3 +160,4 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 ## Amendments
 
 - **2026-11-19:** Renamed from `m1-catalog-open-questions.md` and made a living list that M2–M5 add to (Nathan). Answering or deferring its entries is folded into the post-migration decisions story's triage. Refreshed OQ1–OQ3's and OQ6's line numbers after the merge, and OQ6's observation: `POST /items` now refuses an object `parentId` or `workphaseId` with a 400.
+- **2026-11-19:** M2 Batch 1 characterized the item create, edit, comment and delete routes and added OQ12–OQ15 from what it captured. It also froze OQ1, OQ2 and OQ6's outcomes in `apiItemWrites.test.ts`.

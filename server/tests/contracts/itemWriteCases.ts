@@ -1,0 +1,467 @@
+// Characterizes the item create, edit, comment and delete routes as they behaved before their
+// request checks moved to schemas (M2 Batch 1). Like `compatibilityCases.ts` it records exact
+// outcomes, refusals included, without turning them into product rules: a name that starts with
+// `OQn` is behavior that looks wrong, kept as it is until a later story rules on it, and
+// changing its snapshot is that story's deliberate act. These cases carry no test-plan IDs, so
+// none claims coverage of a case.
+
+import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
+
+type Body = (ids: FixtureIds) => Record<string, unknown> | unknown[];
+
+const create = (name: string, body: Body, status = 400, fixture: FixtureVariant = 'ordinary'): CompatibilityCase => ({
+  name: `create: ${name}`,
+  method: 'post',
+  path: () => '/api/items',
+  body,
+  status,
+  fixture,
+});
+
+const edit = (
+  name: string,
+  body: Body,
+  status = 400,
+  target: FixtureName | 'missing' = 'movingItem',
+  fixture: FixtureVariant = 'ordinary',
+): CompatibilityCase => ({
+  name: `edit: ${name}`,
+  method: 'put',
+  path: ids => `/api/items/${target === 'missing' ? 'missing' : ids[target]}`,
+  body,
+  status,
+  fixture,
+});
+
+const comment = (
+  name: string,
+  body: Body,
+  status = 400,
+  target: FixtureName | 'missing' = 'movingItem',
+): CompatibilityCase => ({
+  name: `comment: ${name}`,
+  method: 'post',
+  path: ids => `/api/items/${target === 'missing' ? 'missing' : ids[target]}/comments`,
+  body,
+  status,
+});
+
+const remove = (
+  name: string,
+  target: FixtureName | 'missing',
+  status = 204,
+  fixture: FixtureVariant = 'ordinary',
+): CompatibilityCase => ({
+  name: `delete: ${name}`,
+  method: 'delete',
+  path: ids => `/api/items/${target === 'missing' ? 'missing' : ids[target]}`,
+  status,
+  fixture,
+});
+
+// Request bodies the harness sends as they are, for a body Express parses differently.
+const rawCreate = (name: string, rawBody: string, status: number): CompatibilityCase => ({
+  name: `create: ${name}`,
+  method: 'post',
+  path: () => '/api/items',
+  rawBody,
+  status,
+});
+
+export const itemWriteCases: CompatibilityCase[] = [
+  // ── Create: what it stores ──
+  create('root item in a workphase', f => ({ projectId: f.project, title: 'New', workphaseId: f.todo }), 201),
+  create('root item without a workphase is Unsorted', f => ({ projectId: f.project, title: 'New' }), 201),
+  create(
+    'root item in a terminal workphase takes completion and no position',
+    f => ({ projectId: f.project, title: 'New', workphaseId: f.done }),
+    201,
+  ),
+  create(
+    'root item naming null for its workphase and its flag',
+    f => ({ projectId: f.project, title: 'New', workphaseId: null, isAttached: false }),
+    201,
+  ),
+  create(
+    'child attaches by default and takes its parent project and workphase',
+    f => ({ parentId: f.parentItem, title: 'New' }),
+    201,
+  ),
+  create(
+    'child with a null project inherits its parent project',
+    f => ({ parentId: f.parentItem, projectId: null, title: 'New' }),
+    201,
+  ),
+  create('child naming its parent project', f => ({ parentId: f.parentItem, projectId: f.project, title: 'New' }), 201),
+  create(
+    'detached child takes the workphase its parent is shown in',
+    f => ({ parentId: f.movingItem, isAttached: false, title: 'New' }),
+    201,
+  ),
+  create(
+    'detached child naming another workphase of the workflow',
+    f => ({ parentId: f.parentItem, isAttached: false, workphaseId: f.active, title: 'New' }),
+    201,
+  ),
+  create(
+    'attached child naming its parent workphase',
+    f => ({ parentId: f.parentItem, workphaseId: f.todo, title: 'New' }),
+    201,
+  ),
+  create('attached child under a parent with no workphase', f => ({ parentId: f.unsortedItem, title: 'New' }), 201),
+  create(
+    'attached child naming null under a parent with no workphase',
+    f => ({ parentId: f.unsortedItem, workphaseId: null, title: 'New' }),
+    201,
+  ),
+  create(
+    'type, agent, description and assignee are stored',
+    f => ({
+      projectId: f.project,
+      title: 'New',
+      workphaseId: f.todo,
+      type: f.itemType,
+      agentId: f.agent,
+      description: 'Some text',
+      assigneeType: 'agent',
+    }),
+    201,
+  ),
+  create(
+    'empty description and assignee store null, null type and agent store null',
+    f => ({
+      projectId: f.project,
+      title: 'New',
+      description: '',
+      assigneeType: '',
+      type: null,
+      agentId: null,
+    }),
+    201,
+  ),
+  create(
+    'a position, anchor, side, legacy scope, id, timestamp and unknown field are ignored',
+    f => ({
+      projectId: f.project,
+      title: 'New',
+      workphaseId: f.todo,
+      position: 5,
+      anchorId: f.nextItem,
+      side: 'after',
+      scopeWorkphaseIds: [f.todo],
+      id: 'chosen-id',
+      createdAt: 1,
+      surprise: true,
+    }),
+    201,
+  ),
+  create(
+    'append past a large position discloses its reindex',
+    f => ({ projectId: f.project, title: 'New', workphaseId: f.todo }),
+    201,
+    'item-reindex',
+  ),
+  create('numeric title is stored as text', f => ({ projectId: f.project, title: 7 }), 201),
+
+  // ── Create: the attachment flag (OQ1) ──
+  create(
+    'OQ1: string "false" attaches a child',
+    f => ({ parentId: f.parentItem, isAttached: 'false', title: 'New' }),
+    201,
+  ),
+  create(
+    'OQ1: string "true" attaches a child',
+    f => ({ parentId: f.parentItem, isAttached: 'true', title: 'New' }),
+    201,
+  ),
+  create('OQ1: null flag detaches a child', f => ({ parentId: f.parentItem, isAttached: null, title: 'New' }), 201),
+  create('OQ1: zero detaches a child', f => ({ parentId: f.parentItem, isAttached: 0, title: 'New' }), 201),
+  create('OQ1: one attaches a child', f => ({ parentId: f.parentItem, isAttached: 1, title: 'New' }), 201),
+  create('OQ1: string flag with no parent is refused', f => ({
+    projectId: f.project,
+    isAttached: 'false',
+    title: 'New',
+  })),
+  create(
+    'OQ1: empty string flag with no parent is stored clear',
+    f => ({ projectId: f.project, isAttached: '', title: 'New' }),
+    201,
+  ),
+  create('OQ1: true flag with no parent is refused', f => ({ projectId: f.project, isAttached: true, title: 'New' })),
+  create(
+    'OQ1: false flag with no parent is stored clear',
+    f => ({ projectId: f.project, isAttached: false, title: 'New' }),
+    201,
+  ),
+
+  // ── Create: refusals, one field at a time ──
+  create('title missing', f => ({ projectId: f.project })),
+  create('title empty', f => ({ projectId: f.project, title: '' })),
+  create('title null', f => ({ projectId: f.project, title: null })),
+  create('title zero', f => ({ projectId: f.project, title: 0 })),
+  create('OQ6: object title reaches the database binding', f => ({ projectId: f.project, title: {} }), 500),
+  create('OQ6: one-element array title is stored as its element', f => ({ projectId: f.project, title: ['a'] }), 201),
+  create(
+    'OQ6: longer array title reaches the database binding',
+    f => ({ projectId: f.project, title: ['a', 'b'] }),
+    500,
+  ),
+  create('array body has no title', () => []),
+  create('parentId is a number', f => ({ projectId: f.project, title: 'New', parentId: 4 })),
+  create('parentId is an object', f => ({ projectId: f.project, title: 'New', parentId: {} })),
+  create('parentId is an array holding an id', f => ({ projectId: f.project, title: 'New', parentId: [f.parentItem] })),
+  create('parentId is empty', f => ({ projectId: f.project, title: 'New', parentId: '' })),
+  create('parentId names no row', f => ({ projectId: f.project, title: 'New', parentId: 'missing' })),
+  create('no project and no parent', () => ({ title: 'New' })),
+  create('null project and no parent', () => ({ title: 'New', projectId: null })),
+  create('projectId names no row', () => ({ title: 'New', projectId: 'missing' })),
+  create('projectId is empty', () => ({ title: 'New', projectId: '' })),
+  create('projectId is a number', () => ({ title: 'New', projectId: 7 })),
+  create('projectId is an object', () => ({ title: 'New', projectId: {} })),
+  create('projectId disagrees with the parent', f => ({
+    parentId: f.parentItem,
+    projectId: f.foreignProject,
+    title: 'New',
+  })),
+  create('type names no row', f => ({ projectId: f.project, title: 'New', type: 'missing' })),
+  create('type is a number', f => ({ projectId: f.project, title: 'New', type: 7 })),
+  create('type is empty', f => ({ projectId: f.project, title: 'New', type: '' })),
+  create('agentId names no row', f => ({ projectId: f.project, title: 'New', agentId: 'missing' })),
+  create('agentId is a number', f => ({ projectId: f.project, title: 'New', agentId: 7 })),
+  create('agentId is empty', f => ({ projectId: f.project, title: 'New', agentId: '' })),
+  create('workphaseId names no row', f => ({ projectId: f.project, title: 'New', workphaseId: 'missing' })),
+  create('workphaseId is a number', f => ({ projectId: f.project, title: 'New', workphaseId: 7 })),
+  create('workphaseId is an object', f => ({ projectId: f.project, title: 'New', workphaseId: {} })),
+  create('workphaseId is empty', f => ({ projectId: f.project, title: 'New', workphaseId: '' })),
+  create('workphaseId belongs to another workflow', f => ({
+    projectId: f.project,
+    title: 'New',
+    workphaseId: f.foreignPhase,
+  })),
+  create(
+    'workphaseId of another project workflow, in that project',
+    f => ({ projectId: f.foreignProject, title: 'New', workphaseId: f.foreignPhase }),
+    201,
+  ),
+  create('attached child naming another workphase', f => ({
+    parentId: f.parentItem,
+    workphaseId: f.active,
+    title: 'New',
+  })),
+  create('attached child naming null under a parent in a workphase', f => ({
+    parentId: f.parentItem,
+    workphaseId: null,
+    title: 'New',
+  })),
+  create('detached child under a parent with no workphase', f => ({
+    parentId: f.unsortedItem,
+    isAttached: false,
+    title: 'New',
+  })),
+  create('detached child naming a foreign workphase', f => ({
+    parentId: f.parentItem,
+    isAttached: false,
+    workphaseId: f.foreignPhase,
+    title: 'New',
+  })),
+
+  // ── Create: which refusal wins ──
+  create('title wins over a parent shape', () => ({ parentId: 4, projectId: 5 })),
+  create('parent shape wins over a project shape', () => ({ title: 'New', parentId: 4, projectId: 5 })),
+  create('missing parent wins over a missing project', () => ({
+    title: 'New',
+    parentId: 'missing',
+    projectId: 'missing',
+  })),
+  create('missing project row wins over the project shape of a type', () => ({
+    title: 'New',
+    projectId: 'missing',
+    type: 7,
+  })),
+  create('project mismatch wins over a type shape', f => ({
+    parentId: f.parentItem,
+    projectId: f.foreignProject,
+    title: 'New',
+    type: 7,
+  })),
+  create('type shape wins over an agent shape', f => ({ projectId: f.project, title: 'New', type: 7, agentId: 7 })),
+  create('agent shape wins over a missing type row', f => ({
+    projectId: f.project,
+    title: 'New',
+    type: 'missing',
+    agentId: 7,
+  })),
+  create('missing type row wins over a missing agent row', f => ({
+    projectId: f.project,
+    title: 'New',
+    type: 'missing',
+    agentId: 'missing',
+  })),
+  create('missing agent row wins over a workphase shape', f => ({
+    projectId: f.project,
+    title: 'New',
+    agentId: 'missing',
+    workphaseId: 7,
+  })),
+  create('workphase shape wins over a parentless attach', f => ({
+    projectId: f.project,
+    title: 'New',
+    workphaseId: 7,
+    isAttached: true,
+  })),
+  create('missing workphase row wins over a parentless attach', f => ({
+    projectId: f.project,
+    title: 'New',
+    workphaseId: 'missing',
+    isAttached: true,
+  })),
+  create('parentless attach wins over a foreign workphase', f => ({
+    projectId: f.project,
+    title: 'New',
+    workphaseId: f.foreignPhase,
+    isAttached: true,
+  })),
+
+  // ── Create: the body itself ──
+  {
+    name: 'create: missing body reaches the global error handler',
+    method: 'post',
+    path: () => '/api/items',
+    status: 500,
+  },
+  rawCreate('JSON null rejected by the body parser', 'null', 500),
+  rawCreate('malformed JSON rejected by the body parser', '{', 500),
+
+  // ── Edit: what it stores ──
+  edit('title alone', () => ({ title: 'Renamed' }), 200),
+  edit('description alone', () => ({ description: 'Some text' }), 200),
+  edit('description null', () => ({ description: null }), 200),
+  edit('description empty is kept as empty', () => ({ description: '' }), 200),
+  edit('assignee type logs an assignment', () => ({ assigneeType: 'agent' }), 200),
+  edit('assignee type null logs unassigned', () => ({ assigneeType: null }), 200),
+  edit('assignee type empty is kept as empty', () => ({ assigneeType: '' }), 200),
+  edit('agent logs an assignment', f => ({ agentId: f.agent }), 200),
+  edit('agent null', () => ({ agentId: null }), 200),
+  edit('agent and assignee together log once', f => ({ agentId: f.agent, assigneeType: 'agent' }), 200),
+  edit('empty body only touches updatedAt', () => ({}), 200),
+  edit('array body only touches updatedAt', () => [], 200),
+  edit(
+    'unknown fields, a workphase, an anchor, a position and a project are ignored',
+    f => ({
+      title: 'Renamed',
+      workphaseId: f.active,
+      anchorId: f.nextItem,
+      side: 'after',
+      position: 9,
+      projectId: f.foreignProject,
+      surprise: true,
+    }),
+    200,
+  ),
+  edit('numeric title is stored as text', () => ({ title: 7 }), 200),
+
+  // ── Edit: the hierarchy fields, through the one primitive ──
+  edit('detach keeps the parent and takes the shown workphase', () => ({ isAttached: false }), 200, 'attachedChild'),
+  edit('attach a detached child', () => ({ isAttached: true }), 200, 'detachedChild'),
+  edit('a null parent makes the item top-level', () => ({ parentId: null }), 200, 'attachedChild'),
+  edit('a parent without the flag stays free', f => ({ parentId: f.parentItem }), 200),
+  edit('reparent and attach', f => ({ parentId: f.parentItem, isAttached: true }), 200, 'detachedChild'),
+  edit(
+    'detach appends past a large position and discloses its reindex',
+    () => ({ isAttached: false }),
+    200,
+    'attachedChild',
+    'item-reindex',
+  ),
+  edit(
+    'a workphase and an anchor are not part of an edit',
+    f => ({ parentId: f.parentItem, workphaseId: 'missing', anchorId: 'missing' }),
+    200,
+  ),
+  edit(
+    'OQ2: a rename and a move into a notifying workphase name the old title',
+    f => ({ title: 'Renamed', parentId: f.parentItem, isAttached: true }),
+    200,
+    'detachedChild',
+    'parent-in-active',
+  ),
+  edit('parentId is a number', () => ({ parentId: 4 })),
+  edit('parentId is an object', () => ({ parentId: {} })),
+  edit('parentId names no row', () => ({ parentId: 'missing' })),
+  edit('parentId is empty', () => ({ parentId: '' })),
+  edit('parentId is the item itself', f => ({ parentId: f.movingItem })),
+  edit('parentId is a descendant', f => ({ parentId: f.attachedChild })),
+  edit('isAttached is a string', () => ({ isAttached: 'yes' })),
+  edit('isAttached is null', () => ({ isAttached: null })),
+  edit('isAttached with no parent', () => ({ isAttached: true })),
+  edit('a reparent that crosses workflows with a free item in the subtree', f => ({ parentId: f.foreignItem })),
+
+  // ── Edit: refusals and which wins ──
+  edit('title empty', () => ({ title: '' })),
+  edit('title null', () => ({ title: null })),
+  edit('title zero', () => ({ title: 0 })),
+  edit('OQ6: object title reaches the database binding', () => ({ title: {} }), 500),
+  edit('agentId names no row', () => ({ agentId: 'missing' })),
+  edit('agentId is a number', () => ({ agentId: 7 })),
+  edit('agentId is empty', () => ({ agentId: '' })),
+  edit('title wins over a parent shape', () => ({ title: '', parentId: 4 })),
+  edit('parent shape wins over a flag shape', () => ({ parentId: 4, isAttached: 'yes' })),
+  edit('hierarchy refusal wins over an agent refusal', () => ({ isAttached: 'yes', agentId: 7 })),
+  edit('a refused hierarchy change writes no field edit', () => ({
+    title: 'Renamed',
+    description: 'Text',
+    parentId: 'missing',
+  })),
+  edit('a refused agent writes no hierarchy change', f => ({ parentId: f.parentItem, agentId: 'missing' })),
+  edit('missing target wins over malformed fields', () => ({ title: '', parentId: 4, agentId: 7 }), 404, 'missing'),
+  {
+    name: 'edit: missing body reaches the global error handler',
+    method: 'put',
+    path: f => `/api/items/${f.movingItem}`,
+    status: 500,
+  },
+  {
+    name: 'edit: JSON null rejected by the body parser',
+    method: 'put',
+    path: f => `/api/items/${f.movingItem}`,
+    rawBody: 'null',
+    status: 500,
+  },
+
+  // ── Comments ──
+  comment('content is stored trimmed', () => ({ content: '  Looks good  ' }), 201),
+  comment('unknown fields are ignored', f => ({ content: 'Note', type: 'status_change', itemId: f.parentItem }), 201),
+  comment('comment on a child', () => ({ content: 'Note' }), 201, 'attachedChild'),
+  comment('content missing', () => ({})),
+  comment('content empty', () => ({ content: '' })),
+  comment('content only whitespace', () => ({ content: '   ' })),
+  comment('content null', () => ({ content: null })),
+  comment('OQ6: numeric content has no trim', () => ({ content: 7 }), 500),
+  comment('OQ6: zero content has no trim', () => ({ content: 0 }), 500),
+  comment('OQ6: false content has no trim', () => ({ content: false }), 500),
+  comment('OQ6: object content has no trim', () => ({ content: {} }), 500),
+  comment('OQ6: array content has no trim', () => ({ content: ['a'] }), 500),
+  comment('array body has no content', () => []),
+  comment('missing target wins over malformed content', () => ({ content: 7 }), 404, 'missing'),
+  {
+    name: 'comment: missing body reaches the global error handler',
+    method: 'post',
+    path: f => `/api/items/${f.movingItem}/comments`,
+    status: 500,
+  },
+  {
+    name: 'comment: JSON null rejected by the body parser',
+    method: 'post',
+    path: f => `/api/items/${f.movingItem}/comments`,
+    rawBody: 'null',
+    status: 500,
+  },
+
+  // ── Delete ──
+  remove('a leaf item', 'unsortedItem'),
+  remove('an item and its attached and detached descendants', 'movingItem'),
+  remove('a done item', 'doneItem'),
+  remove('an item with a notification, a label, an attachment and activity', 'movingItem', 204, 'item-dependents'),
+  remove('a child leaves its parent in place', 'attachedChild'),
+  remove('a missing item', 'missing', 404),
+];

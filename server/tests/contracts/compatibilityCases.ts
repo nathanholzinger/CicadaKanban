@@ -24,15 +24,24 @@ export type FixtureName =
   | 'anchorChild'
   | 'unsortedItem'
   | 'doneItem'
-  | 'foreignItem';
+  | 'foreignItem'
+  | 'agent'
+  | 'itemType';
 
 export type FixtureIds = Record<FixtureName, string>;
-export type FixtureVariant = 'ordinary' | 'item-reindex' | 'project-reindex' | 'project-null-anchor' | 'foreign-item';
+export type FixtureVariant =
+  | 'ordinary'
+  | 'item-reindex'
+  | 'project-reindex'
+  | 'project-null-anchor'
+  | 'foreign-item'
+  | 'parent-in-active'
+  | 'item-dependents';
 type JsonBody = Record<string, unknown> | unknown[];
 
 export interface CompatibilityCase {
   name: string;
-  method: 'get' | 'patch';
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: (ids: FixtureIds) => string;
   body?: (ids: FixtureIds) => JsonBody;
   rawBody?: string;

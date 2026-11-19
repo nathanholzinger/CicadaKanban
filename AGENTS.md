@@ -135,8 +135,8 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   compare registrations plus `server/tests/contracts/pendingOperations.json`;
   remove an operation from that pending list as its contract lands.
 - **A reference in a request is checked in one order: present, a string, names a row**
-  (wiki row-references §1). The shape is `getOrNotFound.ts::referenceShapeError`'s, and
-  the row is `existsById`'s; never write the string check inline. Without it, a value
+  (wiki row-references §1). The shape is `domain/references.ts::referenceShapeError`'s, and
+  the row is `getOrNotFound.ts::existsById`'s; never write the string check inline. Without it, a value
   that isn't a string is a 500, and an array holding an id gets through.
 - **Never hand-write an Item or Project literal in a client test** — use
   `client/src/test/itemFixture.ts::makeItem` or `projectFixture.ts::makeProject`.

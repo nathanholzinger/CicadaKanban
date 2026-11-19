@@ -3,12 +3,13 @@
 
 import * as z from 'zod';
 import {
+  firstFieldError,
+  forbiddenPositionError,
   forbiddenPositionSchema,
   idSchema,
   optionalReferenceSchema,
   reindexedPositionSchema,
   timestampSchema,
-  schemaErrorMessage,
 } from './common.js';
 
 export const projectMoveFieldsSchema = z.looseObject({
@@ -20,19 +21,14 @@ export const projectMoveFieldsSchema = z.looseObject({
 export const projectMoveSchema = z.union([projectMoveFieldsSchema, z.array(z.unknown())]);
 
 export function parseProjectMove(input: unknown) {
-  const { position } = input as Record<string, unknown>;
-  if (!forbiddenPositionSchema.safeParse(position).success) {
-    return { error: 'position is not accepted: name a prevId or nextId to place the project instead' };
-  }
+  const positionError = forbiddenPositionError(
+    input,
+    'position is not accepted: name a prevId or nextId to place the project instead',
+  );
+  if (positionError) return { error: positionError };
   const normalized = Array.isArray(input) ? {} : input;
   const result = projectMoveFieldsSchema.safeParse(normalized);
-  if (!result.success) {
-    for (const field of ['prevId', 'nextId', 'parentId'] as const) {
-      if (result.error.issues.some(issue => issue.path[0] === field))
-        return { error: `${field} must be a string or null` };
-    }
-    return { error: schemaErrorMessage(result.error) };
-  }
+  if (!result.success) return { error: firstFieldError(result.error, ['prevId', 'nextId', 'parentId']) };
   return { data: result.data };
 }
 

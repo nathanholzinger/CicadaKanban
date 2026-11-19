@@ -8,7 +8,8 @@ import { and, eq, inArray, type SQL } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { db, type Tx } from '../db/index.js';
 import { items, workphases, notifications } from '../db/schema.js';
-import { existsById, referenceShapeError } from './getOrNotFound.js';
+import { existsById } from './getOrNotFound.js';
+import { referenceShapeError } from '../domain/references.js';
 import { ancestorsOf, parentRefusal, walkItemDescendants } from './itemTree.js';
 import { cascadeWorkphaseToAttachedDescendants } from './attachedCascade.js';
 import { positionScopeFor, workflowIdForWorkphase } from './itemPositionScope.js';
@@ -242,8 +243,8 @@ export function resolveCreate(
 }
 
 // Request validation. Returns the first 400 message, or null
-// when the request is legal. Order: shape → parent legality → resulting-state
-// invariants → anchor.
+// when the request is legal. Order: shape → the named workphase exists → parent
+// legality → resulting-state invariants → anchor.
 export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): string | null {
   const shape = parseHierarchyShape(req);
   if (shape.error) return shape.error;

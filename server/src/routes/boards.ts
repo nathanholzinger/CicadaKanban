@@ -7,7 +7,8 @@ import { isColumnBroken, getCoveredWorkphases, computeUnsorted } from '../lib/co
 import { getOrderedWorkphases, workphasesInOrder } from '../lib/workphaseOrder.js';
 import { getBoardScopeItems } from '../lib/workflowItems.js';
 import { deleteBoardsById } from '../lib/boardCascade.js';
-import { getByIdOrNotFound, referenceShapeError } from '../lib/getOrNotFound.js';
+import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { referenceShapeError } from '../domain/references.js';
 import { ITEM_DEPTH_CAP } from '../lib/itemTree.js';
 import { isTerminalLookup, type PositionScope, withPositionScope } from '../lib/itemPositionScope.js';
 

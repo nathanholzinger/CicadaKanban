@@ -5,7 +5,8 @@ import { eq } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { validateColumnRange } from '../lib/columnRanges.js';
 import { getOrderedWorkphases } from '../lib/workphaseOrder.js';
-import { getByIdOrNotFound, referenceShapeError } from '../lib/getOrNotFound.js';
+import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { referenceShapeError } from '../domain/references.js';
 import { applyReorderEntries, validateReorder } from '../lib/reorder.js';
 import { nextPosition } from '../lib/positionResolver.js';
 

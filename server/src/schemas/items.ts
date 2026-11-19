@@ -3,6 +3,8 @@
 
 import * as z from 'zod';
 import {
+  firstFieldError,
+  forbiddenPositionError,
   forbiddenPositionSchema,
   idSchema,
   optionalReferenceSchema,
@@ -29,6 +31,10 @@ export const itemMoveFieldsSchema = hierarchyFieldsSchema.extend({
   position: forbiddenPositionSchema,
   scopeWorkphaseIds: z.unknown().optional(),
 });
+// An intent branch needs its key present, whatever the value: `z.unknown()` without `.optional()`
+// fails a missing key and passes `null`, and in memory an `undefined` value. JSON can't carry the
+// last, so no request tells it from a missing key. `conversionEdges.test.ts` pins that behavior,
+// so a Zod change that alters it fails there.
 const intentFields = ['workphaseId', 'anchorId', 'parentId', 'isAttached'] as const;
 export const itemMoveIntentSchema = z.union([
   ...intentFields.map(field => z.looseObject({ [field]: z.unknown() })),
@@ -46,12 +52,11 @@ export const itemMoveSchema = z.intersection(
 export function parseHierarchyShape(input: unknown) {
   const result = hierarchyFieldsSchema.safeParse(input);
   if (!result.success) {
-    for (const field of ['parentId', 'isAttached', 'workphaseId'] as const) {
-      if (result.error.issues.some(issue => issue.path[0] === field)) {
-        return { error: field === 'isAttached' ? 'isAttached must be a boolean' : `${field} must be a string or null` };
-      }
-    }
-    throw result.error;
+    return {
+      error: firstFieldError(result.error, ['parentId', 'isAttached', 'workphaseId'], {
+        isAttached: 'isAttached must be a boolean',
+      }),
+    };
   }
   if (result.data.anchorId !== undefined && !sideSchema.safeParse(result.data.side).success) {
     return { error: "side must be 'before' or 'after' when anchorId is given" };
@@ -60,12 +65,13 @@ export function parseHierarchyShape(input: unknown) {
 }
 
 export function parseItemMove(input: unknown) {
-  // Destructuring preserves the missing-body exception after target lookup. JSON syntax and
-  // primitive-body errors belong to Express's existing parser/error pipeline.
-  const { position } = input as Record<string, unknown>;
-  if (!forbiddenPositionSchema.safeParse(position).success) {
-    return { error: 'position is not accepted: name an anchorId and side to place the item instead' };
-  }
+  // A missing body throws here, after the target lookup. JSON syntax and primitive-body errors
+  // belong to Express's existing parser/error pipeline.
+  const positionError = forbiddenPositionError(
+    input,
+    'position is not accepted: name an anchorId and side to place the item instead',
+  );
+  if (positionError) return { error: positionError };
   if (!itemMoveIntentSchema.safeParse(input).success) {
     return { error: 'workphaseId, parentId, isAttached, and/or anchorId+side required' };
   }

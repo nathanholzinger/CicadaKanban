@@ -3,7 +3,8 @@ import { db } from '../db/index.js';
 import { items, workphases, activityLog, projects, itemTypes, agents } from '../db/schema.js';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
-import { existsById, getByIdOrNotFound, namesARow, referenceShapeError } from '../lib/getOrNotFound.js';
+import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { namesARow, referenceShapeError } from '../domain/references.js';
 import { hierarchyDepth, parentRefusal, walkItemDescendants } from '../lib/itemTree.js';
 import { resolveAppendPosition, withReindexDisclosure, type ReindexedPosition } from '../lib/positionResolver.js';
 import { isTerminalLookup, positionScopeFor, withPositionScope } from '../lib/itemPositionScope.js';
@@ -17,8 +18,6 @@ import {
 } from '../lib/itemHierarchy.js';
 import { effectiveWorkflowIdForProject } from '../lib/workflowItems.js';
 import { logActivity } from '../lib/activityLog.js';
-import { parseRequest } from '../lib/parseRequest.js';
-import { idParamsSchema } from '../schemas/common.js';
 import { parseItemMove, hasExplicitItemIntent } from '../schemas/items.js';
 
 const router = Router();
@@ -50,15 +49,13 @@ function respondWithItem(res: Response, id: string, reindexed: ReindexedPosition
 
 // Get a single item with its children and activity log
 router.get('/:id', (req, res) => {
-  const params = parseRequest(idParamsSchema, req.params, res);
-  if (!params) return;
-  const item = getByIdOrNotFound(items, params.id, res, 'Item not found');
+  const item = getByIdOrNotFound(items, req.params.id, res, 'Item not found');
   if (!item) return;
 
   // The API's `depth` is 0-based (root = 0); hierarchyDepth counts from 1.
-  const depth = hierarchyDepth(params.id) - 1;
+  const depth = hierarchyDepth(req.params.id) - 1;
 
-  const rawChildren = db.select().from(items).where(eq(items.parentId, params.id)).all();
+  const rawChildren = db.select().from(items).where(eq(items.parentId, req.params.id)).all();
 
   // One batched lookup covering the item's own workphase and every child's,
   // instead of a query per row — also folds in the workflowId derivation
@@ -83,7 +80,7 @@ router.get('/:id', (req, res) => {
   const activity = db
     .select()
     .from(activityLog)
-    .where(eq(activityLog.itemId, params.id))
+    .where(eq(activityLog.itemId, req.params.id))
     .orderBy(activityLog.createdAt)
     .all();
 
@@ -331,9 +328,7 @@ router.put('/:id', (req, res) => {
 // `projectId` is never sent: a cross-project reparent derives it from the
 // new parent and cascades it to the subtree (wiki item-attachment §9).
 router.patch('/:id/move', (req, res) => {
-  const params = parseRequest(idParamsSchema, req.params, res);
-  if (!params) return;
-  const item = getByIdOrNotFound(items, params.id, res, 'Item not found');
+  const item = getByIdOrNotFound(items, req.params.id, res, 'Item not found');
   if (!item) return;
 
   const parsed = parseItemMove(req.body);
