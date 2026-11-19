@@ -2,7 +2,7 @@
 
 **Written:** 2026-10-30 by the Architect · **Story:** `api-contract-framework-spike.md` · **Status:** evaluation evidence complete; foundation selected after round-table input
 
-**Decision update:** the [round table](../round-tables/api-contract-framework-decision) records Nathan's compatibility/deferral answers and accepted reuse/integration sequence. The [migration roadmap and story plans](../api-contract-migration/README.md) now receive the work. The Batch 1–4 recommendations and measurements below describe their original checkpoints; they do not supersede the later decision or certify compatibility with unfinished Epic 3.5.
+**Decision update:** the [round table](api-contract-framework-decision) records Nathan's compatibility/deferral answers and accepted reuse/integration sequence. The [migration roadmap and story plans](../planning/api-contract-migration/README.md) now receive the work. The Batch 1–4 recommendations and measurements below describe their original checkpoints; they do not supersede the later decision or certify compatibility with unfinished Epic 3.5.
 
 This is the evidence record for the comparison, not a product specification. Observed behavior is captured for compatibility; it is not a ruling that every observation is correct. Candidate tools remain in an isolated test package pending M1 cleanup. Native Zod conversion is implemented on the pilot branch and selected for migration planning; no API-wide rollout has been performed.
 
@@ -467,7 +467,7 @@ Inspection of `server/src`, `client/src/api`, and the application TypeScript con
 
 ### Revised epic proposal and earlier decisions
 
-The proposed remaining sequence and gates are recorded in [the deferred epic](api-contract-zod-openapi.md). Reuse the pilot; do not repeat its implementation as another foundation story. Re-inventory remaining routes instead of inheriting the old count of 53 endpoints. Move symmetry and create/edit positioning are independent behavior work, not prerequisites for describing today's API.
+The proposed remaining sequence and gates are recorded in [the deferred epic](../planning/tech-debt-stories/api-contract-zod-openapi.md). Reuse the pilot; do not repeat its implementation as another foundation story. Re-inventory remaining routes instead of inheriting the old count of 53 endpoints. Move symmetry and create/edit positioning are independent behavior work, not prerequisites for describing today's API.
 
 | Earlier epic item | Proposed disposition |
 |---|---|
@@ -488,7 +488,7 @@ One-time costs still ahead: route inventory, normal generator packaging/install 
 
 ### Findings, review packet, and decision checkpoint
 
-All observed disagreements and policy questions are routed with expected/observed behavior, evidence, and a decision owner in [API contract compatibility follow-ups](api-contract-compatibility-follow-ups.md). They include project-neighbor/wiki/Bruno semantics, generic 500 validation paths, permissive inputs, incomplete client declarations, MCP advertisement versus runtime acceptance, and the stale error-guide example. None is fixed or declared a confirmed product defect in this spike. Positioning receives the move-shape/dual-position deferral; no wiki or test-plan passage is changed.
+All observed disagreements and policy questions are routed with expected/observed behavior, evidence, and a decision owner in [API contract compatibility follow-ups](../planning/tech-debt-stories/api-contract-compatibility-follow-ups.md). They include project-neighbor/wiki/Bruno semantics, generic 500 validation paths, permissive inputs, incomplete client declarations, MCP advertisement versus runtime acceptance, and the stale error-guide example. None is fixed or declared a confirmed product defect in this spike. Positioning receives the move-shape/dual-position deferral; no wiki or test-plan passage is changed.
 
 [The review packet](api-contract-framework-spike-review.md) gives the exact commits/diff ranges, reproduction order, compatibility limits, retained artifacts, and questions for later Coder, PO, Test Planner, and Auditor input. It has been prepared, not sent; those roles have not been invoked. Nathan decides when to request their input and whether to adopt, extend a specified comparison, or stop. No merge, publication, broad rollout, or story sign-off follows automatically.
 

@@ -2,7 +2,7 @@
 
 **Prepared:** 2026-10-30 by the Architect · **Status:** historical decision packet; role responses received in the round table and foundation selected for migration planning · **Implementation:** `7410110be18f59263a3682e6843186e29c136ee3` on `api-contract-framework-pilot`
 
-**Planning update:** Nathan's answers and accepted reuse/integration strategy are recorded in the [round table](../round-tables/api-contract-framework-decision). The [migration roadmap and M1–M5 plans](../api-contract-migration/README.md) are current. The questions below describe the earlier review request, not pending prerequisites to migration.
+**Planning update:** Nathan's answers and accepted reuse/integration strategy are recorded in the [round table](api-contract-framework-decision). The [migration roadmap and M1–M5 plans](../planning/api-contract-migration/README.md) are current. The questions below describe the earlier review request, not pending prerequisites to migration.
 
 ## Decision requested
 
@@ -13,8 +13,8 @@ The integrated pilot passed all 77 frozen compatibility cases, the full gate (78
 ## Read and inspect
 
 - [Results, Batch 4](api-contract-framework-spike-results.md#batch-4--final-recommendation): criterion-by-criterion comparison, actual declaration counts, costs, limitations and retained-file inventory. Earlier batches hold versions, primary references and raw measurements.
-- [Migration roadmap](../api-contract-migration/README.md): reuse the pilot; preserve behavior/tests; migrate remaining resource slices; complete repository reference before any separately approved external delivery.
-- [Compatibility follow-up queue](api-contract-compatibility-follow-ups.md): CF1–CF6 expected versus observed behavior, evidence, owner and disposition. No correctness change has been bundled into the refactor.
+- [Migration roadmap](../planning/api-contract-migration/README.md): reuse the pilot; preserve behavior/tests; migrate remaining resource slices; complete repository reference before any separately approved external delivery.
+- [Compatibility follow-up queue](../planning/tech-debt-stories/api-contract-compatibility-follow-ups.md): CF1–CF6 expected versus observed behavior, evidence, owner and disposition. No correctness change has been bundled into the refactor.
 
 From the repository root:
 

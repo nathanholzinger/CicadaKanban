@@ -1,10 +1,10 @@
 # Epic 3.5 Merge — the Post-Merge Audit
 
-**Type:** audit story: the post-merge audit that the Epic 3.5 audit's Handoff proposed, in a plan of its own · **Written:** 2026-11-18 by the Architect, from a conversation with Nathan · **Sequenced:** before M2 starts, so its fix batches and M2's first batch don't edit the same files at once; Nathan authorized the plan and results to share a commit · **Status:** review complete over the frozen code at `d670ee0b`; #1 deferred, and #2's fix batch is planned for a Coder session
+**Type:** audit story: the post-merge audit that the Epic 3.5 audit's Handoff proposed, in a plan of its own · **Written:** 2026-11-18 by the Architect, from a conversation with Nathan · **Sequenced:** before M2 starts, so its fix batches and M2's first batch don't edit the same files at once; Nathan authorized the plan and results to share a commit · **Status:** closed 2026-11-19: reviewed at `d670ee0b`, #1 deferred, #2 fixed in `564625f3`
 
 ## Goal
 
-One audit over the code no audit has read since `main` and `api-contract-migration` split on 2026-10-29 (`c1aa1de9`) and merged on 2026-11-18 (`565a5b72`, [README step 4](README.md)):
+One audit over the code no audit has read since `main` and `api-contract-migration` split on 2026-10-29 (`c1aa1de9`) and merged on 2026-11-18 (`565a5b72`, [README step 4](../planning/api-contract-migration/README.md)):
 - **`main`'s fixes after Story 10's audit:** Story 10's batches A to C and its close, and the Epic 3.5 audit's fix batch;
 - **the branch's fixes after M1's audit:** M1's Batches 4 and 5 and its close;
 - **what the merge changed or joined:** its conflict resolutions, the files both sides changed, and the seams where one side's code depends on what the other changed.
@@ -15,7 +15,7 @@ The gates already passed on the merge (README step 4): the type-check, 550 serve
 
 ## Decisions
 
-From the Epic 3.5 audit's Handoff ([archived plan](../../archive/epic-3-5-audit.md#handoff)) and its 2026-11-18 amendment, both Nathan's, and his additions on 2026-11-18. The Auditor follows them unless it has a strong objection, which goes to Nathan in Open questions before any instance runs.
+From the Epic 3.5 audit's Handoff ([archived plan](epic-3-5-audit.md#handoff)) and its 2026-11-18 amendment, both Nathan's, and his additions on 2026-11-18. The Auditor follows them unless it has a strong objection, which goes to Nathan in Open questions before any instance runs.
 
 - **D1. Three parts, each from its own commits.**
 
@@ -37,7 +37,7 @@ From the Epic 3.5 audit's Handoff ([archived plan](../../archive/epic-3-5-audit.
 - **D4. All four passes, under the standard rules** (Nathan, 2026-11-18). Parts A and B take the script's pass selection and read-whole marks. Part C reads D2.2's files whole with all four lenses, root `AGENTS.md` with Drift only, and D2.1's hunks and D2.3's use sites at their lines with Correctness, Drift and Duplication. Each of those three seam readers gets both sides: the relevant schema and contract definitions, generated declarations, API aliases and wrappers, alongside the route or client use sites that consume them. List those definitions explicitly in each scope. Part C's Duplication reader also takes `server/src/schemas/common.ts`, `items.ts` and `projects.ts`, and `getOrNotFound.ts`, so the route checks and the schema checks sit in one reader.
 - **D5. Names and the tag** (Nathan). The scope is `epic-3-5-merge`. The report is `docs/audits/code-quality-audit-epic-3-5-merge.md`. The scope folder is `docs/audits/epic-3-5-merge-scopes/`, with `main/`, `branch/` and `merge/` inside, since each run of the script clears the `scope-*.md` files in its own folder. Nathan tags `epic-3-5-merge-audited` on the commit that closes the review, before the fix batches. That tag is M2's audit base (README step 4), so M2's audit reads this audit's fix batches.
 - **D6. Fixes land on the migration branch** (Nathan). Work stays on the branch until the migration is complete, and `main` stays at `93cffa09` until the branch merges back (README step 5), so a fix to code from either side reaches `main` with that merge. The Architect writes the fix batches into this plan, and Coder sessions work them (audit-workflow §8). A batch that changes the drag layer's code runs `npm run test:e2e` as well as the gate.
-- **D7. What the merge step reads.** This plan; the [migration README](README.md); the open M2 to M5 plans; the [M1 open-questions catalog](m1-catalog-open-questions.md); [MVP Deferrals](../mvp-deferrals.md); and from the archive, the Epic 3.5 audit's plan and report and M1's audit report.
+- **D7. What the merge step reads.** This plan; the [migration README](../planning/api-contract-migration/README.md); the open M2 to M5 plans; the [M1 open-questions catalog](../planning/api-contract-migration/m1-catalog-open-questions.md); [MVP Deferrals](../planning/mvp-deferrals.md); and from the archive, the Epic 3.5 audit's plan and report and M1's audit report.
   - **Already routed:** `firstFieldError` taking its message from `referenceShapeError` (M2's #12), root `AGENTS.md`'s row-references bullet (M2's handoff), and `transportTypes.ts`'s `ItemDetailResponse` beside `types.ts`'s `ItemDetail` (M5's #28). A pass that finds one again is reported at most as Informational, citing the route (audit-workflow §5).
   - **Not taken:** the Epic 3.5 audit's Watch List, #16 to #20, which Nathan declined. An unchanged suggestion stays declined, and the report records the repeat. Materially new evidence from the merge can justify a finding; it must identify what changed and why the earlier disposition no longer answers it.
   - **No coverage review** runs with this audit.
@@ -65,26 +65,28 @@ That's 16 instances: five for A, seven for B and four for C. The split is the Au
 
 ## Audit results
 
-The [report](../../audits/code-quality-audit-epic-3-5-merge.md) records **two required correctness fixes**: #1, the client omits the server's descendant project cascade after a cross-project reparent; #2, compatibility captures retain preceding requests' console errors. Both were independently retraced. There is **one optional structural suggestion**, #3, to extract workflow row-set depth annotation if it grows. The Architect owns fix planning here; the Auditor has not authored fix batches or changed source/tests.
+The [report](code-quality-audit-epic-3-5-merge.md) records **two required correctness fixes**: #1, the client omits the server's descendant project cascade after a cross-project reparent; #2, compatibility captures retain preceding requests' console errors. Both were independently retraced. There is **one optional structural suggestion**, #3, to extract workflow row-set depth annotation if it grows. The Architect owns fix planning here; the Auditor has not authored fix batches or changed source/tests.
 
-All **16 cold instances completed** at frozen revision `d670ee0b79ee5831b644762fc52a4f41c62afd20`, including two resumed after usage-limit interruptions. Parts A and B contain 11 and 3 commits respectively. Their scopes transfer the four distinct files D3 names into C, with root `AGENTS.md` transferred from both sides. The verified manifest assigns 85 distinct review targets; both package files received all four lenses. All post-merge commits and pending working-tree changes at the start were docs only. The [scope packet](../../audits/epic-3-5-merge-scopes/README.md) retains the manifest, scopes, raw results and `execution.json` with source/scope hashes.
+All **16 cold instances completed** at frozen revision `d670ee0b79ee5831b644762fc52a4f41c62afd20`, including two resumed after usage-limit interruptions. Parts A and B contain 11 and 3 commits respectively. Their scopes transfer the four distinct files D3 names into C, with root `AGENTS.md` transferred from both sides. The verified manifest assigns 85 distinct review targets; both package files received all four lenses. All post-merge commits and pending working-tree changes at the start were docs only. The scope packet, deleted at close, held the manifest, scopes, raw results and `execution.json` with source/scope hashes.
 
 Reconciliation kept the row-reference instructions and other received cleanup with M2/M5. Description clearing and a child-list refresh race remain Informational under wiki item-sheet's existing Open questions; no new PO question, case or coverage review is requested. The two required findings remain open until their fixes, routes or reasoned rejections are recorded. Nathan's plan/results commit and audit tag precede the fix batches, as authorized above.
 
 ## Audit fix batch
 
 The Architect writes the batch (`.claude/guides/audit-workflow.md`, "Working Fix Now"), and a Coder session works it. Nathan's dispositions (2026-11-19):
-- **#1, deferred** to [cross-project item moves](../tech-debt-stories/deferrals/cross-project-item-moves.md), which holds the finding whole: its scenario, the probe's output and the fix's constraints.
+- **#1, deferred** to [cross-project item moves](../planning/tech-debt-stories/deferrals/cross-project-item-moves.md), which holds the finding whole: its scenario, the probe's output and the fix's constraints.
 - **#2, fixed** in batch 1 below.
 - **#3, not taken.** It's an optional Watch List suggestion, so it needs no Close-out row. `addDepths` has one caller and is small. M3 reopens `routes/workflows.ts`, and a second caller or growth there is the trigger the report names.
 
 **Batch 1 — a Coder session: #2.** One file, `server/tests/contracts/compatibilityHarness.ts::runCompatibilityCase`, a few lines. Test tooling only: no route, schema or client code changes.
-- **The defect:** `vi.spyOn(console, 'error')` returns the existing spy when one is already installed, with its recorded calls. The integrated loop in `apiContracts.test.ts` reuses one fixture across refused requests and restores mocks only when it rebuilds, so a capture's `unhandledErrorLogged` and its status-failure message include earlier requests' errors. The [report's #2](../../audits/code-quality-audit-epic-3-5-merge.md#2-compatibility-captures-retain-console-errors-from-preceding-requests-correctness--security) has the corpus sequence.
+- **The defect:** `vi.spyOn(console, 'error')` returns the existing spy when one is already installed, with its recorded calls. The integrated loop in `apiContracts.test.ts` reuses one fixture across refused requests and restores mocks only when it rebuilds, so a capture's `unhandledErrorLogged` and its status-failure message include earlier requests' errors. The [report's #2](code-quality-audit-epic-3-5-merge.md#2-compatibility-captures-retain-console-errors-from-preceding-requests-correctness--security) has the corpus sequence.
 - **The fix:** scope the spy to the one request. Wrap the body after the `spyOn` in `try`, and call `errors.mockRestore()` in `finally`. Both callers stay correct: `tests/setup.ts` already restores all mocks around each test, so the snapshot suite gets a fresh spy per case either way; and restoring this spy leaves the fixture's `Date.now` mock alone, which the loop's own `vi.restoreAllMocks()` still handles at a rebuild.
 - **Show it:** a throwaway probe before the fix. Run the object-anchor case, then the self-anchor case, on one ordinary fixture, and assert the second capture's `unhandledErrorLogged` is `false`. It fails before the fix and passes after. Delete it afterwards (audit-workflow §8).
 - **Check:** `/code-review`, then `npm run check`. No snapshot changes: `git diff --stat` lists no `__snapshots__` file. Git may still show `apiCompatibility.test.ts.snap` as modified for line endings only, as it does after any server test run; `git diff` on it prints nothing. No E2E run, since nothing changes behavior. No catalog case is affected, so there's no Test Reviewer pass and no Reconciler write.
 - **Stop** for Nathan's review and commit.
 - **Done** when #2 is fixed. Then the report's Close-out table records #1's deferral and #2's fix, and Work step 6 closes the audit.
+
+**Result:** batch 1 landed in `564625f3`. At close the Architect read the fix in the current code and reran the seven contract suites: 106 tests pass, and no snapshot changed.
 
 ## Acceptance
 
@@ -105,3 +107,4 @@ No new ruling request from this review. The existing Sheet behavior questions, m
 - **2026-11-18 — Audit execution authorized (Nathan).** Start with the plan uncommitted. The plan and audit results can share the later commit that Nathan tags as the next audit's base; no separate plan commit is required. The reviewed code is frozen at `d670ee0b`, and the first wave has started.
 - **2026-11-18 — Audit review complete (Auditor).** All 16 instances completed over 85 distinct targets, with two instances resumed after a usage limit. The reconciled report has two required correctness fixes and one optional extraction suggestion. Existing M2/M5 routes and undesigned Sheet behavior remain with their current owners. Source/tests and product-rule ownership surfaces are unchanged; Architect fix planning is next, and required dispositions remain open.
 - **2026-11-19 — Fix batch planned (Architect).** Nathan deferred #1 to its own file in the tech-debt deferrals folder, took #2, and didn't take the optional #3. Batch 1 scopes the harness's error spy to one request.
+- **2026-11-19 — Closed (Architect).** Batch 1 landed in `564625f3`. The report's Close-out table records both dispositions, and the plan and report moved to `docs/archive/`. The scope folder was already gone.

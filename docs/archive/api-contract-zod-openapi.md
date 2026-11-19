@@ -1,25 +1,25 @@
 # API Contract — Zod/OpenAPI Migration
 
-**Type:** tech-debt epic · **Written:** 2026-09-26 by the Architect · **Replanned:** 2026-10-30 after the framework spike and round table · **Status:** M1 Batches 1–3 committed and reviewed; audit fix Batches 4–5 planned; remaining migration proceeds alongside Epic 3.5 · **Sequenced:** completed-main integration/revalidation is required before the final merge, not before M1–M5 development
+**Type:** tech-debt epic · **Written:** 2026-09-26 by the Architect · **Replanned:** 2026-10-30 after the framework spike and round table · **Status:** superseded 2026-11-19 by the [migration README](../planning/api-contract-migration/README.md), the epic's entry point; archived · **Sequenced:** completed-main integration/revalidation is required before the final merge, not before M1–M5 development
 
 ## Goal and current plans
 
 Migrate current API functionality onto Zod 4 native conversion, small OpenAPI 3.1 assembly and generated client declarations. A field has one authoritative technical shape, generated consumers update mechanically, and checks expose remaining disagreements. The wiki owns business rules and observable behavior; generated reference owns exhaustive technical shapes. Checks, owner review and drift audits cover remaining authored relationships.
 
-[The migration roadmap](../api-contract-migration/README.md) holds the current shared decisions, compatibility policy, test evidence, integration order and gates. The [round-table checkpoint](../round-tables/api-contract-framework-decision) records Nathan's answers. This entry point replaces the earlier conflicting proposal; its C1–C9/OD1–OD3 history and dispositions remain in [the spike results](api-contract-framework-spike-results.md#revised-epic-proposal-and-earlier-decisions) and git revision `d703e6a`.
+[The migration roadmap](../planning/api-contract-migration/README.md) holds the current shared decisions, compatibility policy, test evidence, integration order and gates. The [round-table checkpoint](api-contract-framework-decision) records Nathan's answers. This entry point replaces the earlier conflicting proposal; its C1–C9/OD1–OD3 history and dispositions remain in [the spike results](api-contract-framework-spike-results.md#revised-epic-proposal-and-earlier-decisions) and git revision `d703e6a`.
 
 | Story | Deliverable |
 |---|---|
-| [M1 — Foundation and development baseline](../api-contract-migration/m1-foundation-and-baseline.md) | Preserve evidence, record current-base tests/inventory, normalize tooling/install, retire comparison-only experiments and establish stable checks/vocabulary |
-| [M2 — Items and projects](../api-contract-migration/m2-items-and-projects.md) | Remaining request/response/client contracts; preserve hierarchy/position primitives and legacy outcomes |
-| [M3 — Workflows, workphases, boards and columns](../api-contract-migration/m3-workflows-and-boards.md) | Query/decorated response contracts, ordinary status variants and enriched errors; retain domain effects |
-| [M4 — Remaining resources and consumers](../api-contract-migration/m4-remaining-resources-and-consumers.md) | Remaining routes, transport types, existing MCP agreement/stdio checks and authored Bruno checks |
-| [M5 — Completeness and acceptance](../api-contract-migration/m5-completeness-and-closeout.md) | Independent coverage proof, maintained repository reference, owner handoffs, final regression evidence and merge readiness |
-| [Post-migration decisions and corrections](api-contract-compatibility-follow-ups.md) | Resolve deferred product/optional scope after migration acceptance; implement only separately approved changes |
+| [M1 — Foundation and development baseline](m1-foundation-and-baseline.md) | Preserve evidence, record current-base tests/inventory, normalize tooling/install, retire comparison-only experiments and establish stable checks/vocabulary |
+| [M2 — Items and projects](../planning/api-contract-migration/m2-items-and-projects.md) | Remaining request/response/client contracts; preserve hierarchy/position primitives and legacy outcomes |
+| [M3 — Workflows, workphases, boards and columns](../planning/api-contract-migration/m3-workflows-and-boards.md) | Query/decorated response contracts, ordinary status variants and enriched errors; retain domain effects |
+| [M4 — Remaining resources and consumers](../planning/api-contract-migration/m4-remaining-resources-and-consumers.md) | Remaining routes, transport types, existing MCP agreement/stdio checks and authored Bruno checks |
+| [M5 — Completeness and acceptance](../planning/api-contract-migration/m5-completeness-and-closeout.md) | Independent coverage proof, maintained repository reference, owner handoffs, final regression evidence and merge readiness |
+| [Post-migration decisions and corrections](../planning/tech-debt-stories/api-contract-compatibility-follow-ups.md) | Resolve deferred product/optional scope after migration acceptance; implement only separately approved changes |
 
 ## Confirmed boundaries
 
-- Reuse the pilot lineage with forward cleanup. Nathan preserved `api-contract-framework-spike-completed` at `5408bdb` and created `api-contract-migration`; [M1 progress](../api-contract-migration/m1-progress.md) records subsequent implementation and verification. Do not unwind or reconstruct the pilot by partial cherry-picks.
+- Reuse the pilot lineage with forward cleanup. Nathan preserved `api-contract-framework-spike-completed` at `5408bdb` and created `api-contract-migration`; [M1 progress](m1-progress.md) records subsequent implementation and verification. Do not unwind or reconstruct the pilot by partial cherry-picks.
 - All M1–M5 work can proceed alongside Epic 3.5 using current-branch baseline/characterization. Before final merge: finish Epic 3.5 → merge `main` into migration, resolve conflicts and refresh/revalidate affected contracts/tests → merge accepted migration back into `main`. Old spike results do not certify the later combined branches.
 - Preserve external behavior and tests, including exact existing errors/precedence and untested forms discovered during characterization. Internal unit tests directly broken or made irrelevant by the replacement require a documented coverage account before changing/removal. Comparison-only retirement is explicitly bounded in M1.
 - Q3–Q6's outcomes stay unchanged through migration without being declared permanently intentional. Defer correctness, deprecation/retirement, MCP validation/capabilities and hypothetical new-field wording. Return only a concrete unavoidable implementation decision for earlier deliberation.
@@ -33,7 +33,7 @@ Baseline `0565cde`, comparison `843f132`, integrated pilot `7410110`, completed 
 
 The roadmap's D6 retains the trial trigger: a concrete need for general conversion, shared input/output component management or repeated library-provided workarounds adds a comparable `zod-openapi` trial while preserving native. Routine metadata, literal parameters and ordinary method/status growth do not trigger it alone.
 
-[Positioning work](positioning-on-create-and-edit.md) owns move symmetry, create/edit placement and UI `positionScope` requiredness. [Post-migration follow-ups](api-contract-compatibility-follow-ups.md) own CF1–CF7 and optional policy/delivery decisions. Storage/API schema generation and wholesale view-model removal are not assumed. (epic-4-roadmap.md) owns the dual positions decision.
+[Positioning work](../planning/tech-debt-stories/positioning-on-create-and-edit.md) owns move symmetry, create/edit placement and UI `positionScope` requiredness. [Post-migration follow-ups](../planning/tech-debt-stories/api-contract-compatibility-follow-ups.md) own CF1–CF7 and optional policy/delivery decisions. Storage/API schema generation and wholesale view-model removal are not assumed. (epic-4-roadmap.md) owns the dual positions decision.
 
 ## Handoff
 

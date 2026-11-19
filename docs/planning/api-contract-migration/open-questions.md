@@ -1,10 +1,10 @@
-# M1 — Catalog of Open Questions Found by the Audit
+# API Contract Migration — Open Questions
 
-**Prepared:** 2026-11-07 by the Auditor, at Nathan's direction; extended 2026-11-08 by the Architect · **Source:** the [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) and the [M1 Reconciler run](../../archive/m1-reconciler-report.md): findings that would change an app behavior or an existing test's expectation · **Status:** deferred until the migration is complete; nothing here is decided or scheduled
+**Type:** living list · **Started:** 2026-11-07 by the Auditor, at Nathan's direction, from the [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) and the [M1 Reconciler run](../../archive/m1-reconciler-report.md); extended 2026-11-08 by the Architect · **Holds:** current behavior, found while building the migration, whose fix would change an app behavior or an existing test's expectation · **Status:** open through M5, and grows as each M story finds more; nothing here is decided or scheduled · **Answered in:** [the post-migration decisions story](api-contract-compatibility-follow-ups.md)'s triage, after M5
 
 ## Purpose and boundary
 
-The Zod migration changes as little as possible in tests and API behavior. The existing suite is what proves the migration caused no regressions, so a behavior fix made along the way would blur that proof. Nathan's direction: record these, don't tackle them now, and work through the catalog after the migration finishes.
+The Zod migration changes as little as possible in tests and API behavior. The existing suite is what proves the migration caused no regressions, so a behavior fix made along the way would blur that proof. Nathan's direction: record these, don't tackle them now, and work through the list after the migration finishes.
 
 Each entry is current behavior that looks like a bug or an enhancement. The wiki says nothing about any of them, so each needs a PO ruling before a fix lands. Until then:
 
@@ -12,7 +12,11 @@ Each entry is current behavior that looks like a bug or an enhancement. The wiki
 - **Capture it where a receiving batch characterizes the route** (M2 for items), so the frozen outcome is visible and a later fix is a deliberate, reviewed change to a test.
 - **A fix is its own story** through the normal PO / Test Planner / Coder / audit workflow, with its own expectations updated on purpose.
 
-These sit beside CF1–CF7 in [the post-migration decisions queue](../tech-debt-stories/api-contract-compatibility-follow-ups.md). They are numbered OQ here so they don't collide with those. Where an entry is the same class as a CF, it's decided with that CF. OQ1–OQ9 are behavior questions for the PO; OQ10–OQ11 are test-suite changes the migration doesn't need.
+These sit beside CF1–CF7 in [the post-migration decisions story](api-contract-compatibility-follow-ups.md), whose triage closes, takes on or defers every entry here. They're numbered OQ so they don't collide with those, and an entry of the same class as a CF is decided with that CF. Most entries are behavior questions for the PO; a few, such as OQ10 and OQ11, are test-suite changes the migration doesn't need.
+
+## Adding an entry
+
+An M story that finds such behavior, in its build, its audit or its Reconciler run, adds it here with the next OQ number. Give it the fields the entries below use: what's observed, where, the source, the decision needed and whose it is, and the migration boundary. The M story's plan names the entry, and its characterization captures the current outcome where it covers that route. Don't fix it in the M story.
 
 ## OQ1 — `POST /items` reads `isAttached` by truthiness
 
@@ -118,3 +122,9 @@ These sit beside CF1–CF7 in [the post-migration decisions queue](../tech-debt-
 - **Test Planner:** a ruling adds or changes test-plan cases. The wiki and catalog are the owners' to edit, and are not edited here.
 - **M2:** characterize `POST /items` and `PUT /items/:id`, and the comment route, with OQ1, OQ2 and OQ6's outcomes captured as current behavior, not corrected.
 - **Receiving story:** a fix for any entry gets its own plan through the normal workflow, and carries the entry's ID.
+- **Triage:** the post-migration decisions story's batch 1 closes each entry, takes it on inside the epic, or defers it to a named destination, alongside CF1–CF7.
+- **M2–M5:** add what they find (Adding an entry).
+
+## Amendments
+
+- **2026-11-19:** Renamed from `m1-catalog-open-questions.md` and made a living list that M2–M5 add to (Nathan). Answering or deferring its entries is folded into the post-migration decisions story's triage.

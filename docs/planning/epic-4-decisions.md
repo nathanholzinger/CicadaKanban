@@ -3,8 +3,8 @@
 Open questions and leanings for Epic 4.
 
 Sections 1–8 (API schema, validation and documentation conventions) moved on
-2026-09-26 to `docs/planning/tech-debt-stories/api-contract-zod-openapi.md`,
-when that work became its own epic ahead of Epic 4. The sections below keep
+2026-09-26 to the API contract epic, when that work became its own epic ahead
+of Epic 4. Its plans are in `docs/planning/api-contract-migration/README.md`. The sections below keep
 their numbers so existing references to §9–§11 still resolve.
 
 ---

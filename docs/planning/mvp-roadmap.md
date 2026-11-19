@@ -94,9 +94,8 @@ A drag gesture to attach/detach directly on the board: dropping a card onto anot
   generated client transport declarations and maintained technical reference. Existing MCP/Bruno interfaces retain
   their behavior with shared definitions and agreement checks. New validation/capabilities and external reference
   delivery are post-migration decisions. Reuse the pilot; integrate completed Epic 3.5 main into the feature branch,
-  verify it, then merge the accepted migration back into main. Roadmap:
-  `docs/planning/api-contract-migration/README.md`. Entry point:
-  `docs/planning/tech-debt-stories/api-contract-zod-openapi.md`.
+  verify it, then merge the accepted migration back into main. Roadmap and entry point:
+  `docs/planning/api-contract-migration/README.md`.
 
 ---
 

@@ -24,7 +24,7 @@ Decide how a create and an edit treat an item's position, then state that in the
 
 ## Inbound deferrals
 
-From the API contract framework spike, Batch 4 (2026-10-30): this story retains move-shape symmetry, dual-position design and create/edit placement decisions. The pilot preserved `anchorId`/`side` for items and `prevId`/`nextId` for projects; it did not choose a unified shape. The API migration is no longer required to wait for this redesign. [Compatibility follow-ups CF1 and CF4](api-contract-compatibility-follow-ups.md) distinguish the unused-neighbor ruling and existing `positionScope` optionality from technical schema adoption. Preserve Nathan's existing optionality decision until this story intentionally revisits it.
+From the API contract framework spike, Batch 4 (2026-10-30): this story retains move-shape symmetry, dual-position design and create/edit placement decisions. The pilot preserved `anchorId`/`side` for items and `prevId`/`nextId` for projects; it did not choose a unified shape. The API migration is no longer required to wait for this redesign. [Compatibility follow-ups CF1 and CF4](../api-contract-migration/api-contract-compatibility-follow-ups.md) distinguish the unused-neighbor ruling and existing `positionScope` optionality from technical schema adoption. Preserve Nathan's existing optionality decision until this story intentionally revisits it.
 
 Carried in from A6's plan (`a6-audit-guidance-and-first-run.md`, Open questions) on 2026-10-22, at Nathan's direction. Each is a question this story's answers change, so answering it before them would mean answering it twice.
 

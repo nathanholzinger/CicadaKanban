@@ -1,6 +1,6 @@
 # Code Quality Audit — Epic 3.5 merge
 
-**Reviewed code:** `d670ee0b79ee5831b644762fc52a4f41c62afd20` · **Status:** review complete; two required fixes open · **Result:** two correctness findings, one optional structural suggestion
+**Reviewed code:** `d670ee0b79ee5831b644762fc52a4f41c62afd20` · **Status:** closed 2026-11-19: #1 deferred, #2 fixed · **Result:** two correctness findings, one optional structural suggestion
 
 ## Scope and execution
 
@@ -14,7 +14,7 @@ The audit combines three sources:
 
 Part C's contextual line count includes definitions and test context; it is not a count of new merge changes. Files shared between parts are counted once in the overall **85-target manifest**. Nothing under `docs/` was a code quality review target. The code-governing instruction targets are outside that folder.
 
-The [scope packet](epic-3-5-merge-scopes/README.md) contains both generator configs, original scan metadata, final scopes, the file-by-lens manifest, transfers, raw results and `execution.json`. The generator ran with each side's explicit base/end. Historical files that differed from the frozen tree were transferred to C: root `AGENTS.md`, `itemPositionScope.ts`, `positionResolver.ts` and `routes/projects.ts` from A, and root `AGENTS.md` from B. Those files were reviewed in C only, using current locations. All 14 removal sites remain assigned; neither generated range had deleted or renamed targets.
+The scope packet, deleted at close, held both generator configs, original scan metadata, final scopes, the file-by-lens manifest, transfers, raw results and `execution.json`. The generator ran with each side's explicit base/end. Historical files that differed from the frozen tree were transferred to C: root `AGENTS.md`, `itemPositionScope.ts`, `positionResolver.ts` and `routes/projects.ts` from A, and root `AGENTS.md` from B. Those files were reviewed in C only, using current locations. All 14 removal sites remain assigned; neither generated range had deleted or renamed targets.
 
 Whole-file targets under the standard rules were A's `tests/ui/drag-preview-pending.spec.ts`; B's `tools/api-contracts/fieldDrills.ts` and `server/tests/contracts/generationBoundary.test.ts`; and C's `server/src/lib/{itemHierarchy,itemPositionScope,positionResolver}.ts`, `server/src/routes/{items,projects,workflows}.ts`, `package.json` and `server/package.json`. C also read root `AGENTS.md` whole through Drift. Each whole code/config target received all four lenses.
 
@@ -86,7 +86,7 @@ The same reconciliation retains M2's inbound #17 for item-create placement/lifec
 
 ### 6. Skipped pending-drag cases already have a receiving plan
 
-The test Drift reader's note about skipped DRAG-6.23/DRAG-6.24 is already received in [Drag Automation Deferrals](../planning/tech-debt-stories/drag-automation-deferrals.md), including the pending-ghost/drop-line entries and Story 10 close slice 4 rows. No additional coverage review, QA request or automation variant is needed for this audit.
+The test Drift reader's note about skipped DRAG-6.23/DRAG-6.24 is already received in [Drag Automation Deferrals](../planning/tech-debt-stories/deferrals/drag-automation-deferrals.md), including the pending-ghost/drop-line entries and Story 10 close slice 4 rows. No additional coverage review, QA request or automation variant is needed for this audit.
 
 ### 7. Existing shared helpers and cohesive modules remain appropriate [Duplication & Abstraction + File Responsibility]
 
@@ -100,11 +100,11 @@ All 16 scope hashes match their raw reports; all assigned paths appear in their 
 
 The focused probes were in memory. The orchestrator's first attempt to load the project-cascade probe through tsx failed at the environment's `os.userInfo`; the in-memory TypeScript/VM probe above then completed successfully. No application stack, database-resetting suite or mutating field drill ran. The full gate and E2E results recorded at merge remain prior evidence, not new runs from this audit.
 
-The Architect owns fix planning in [the audit story](../planning/api-contract-migration/epic-3-5-merge-audit.md), followed by Coder/review/gates and Nathan's commits. No fix batches were authored by the Auditor. Nathan can commit this report with the plan and tag `epic-3-5-merge-audited` before fixes; that later docs-only commit is the next audit's base. The audit remains open until the required findings have dispositions.
+The Architect owns fix planning in [the audit story](epic-3-5-merge-audit.md), followed by Coder/review/gates and Nathan's commits. No fix batches were authored by the Auditor. Nathan can commit this report with the plan and tag `epic-3-5-merge-audited` before fixes; that later docs-only commit is the next audit's base. The audit remains open until the required findings have dispositions.
 
 ## Close-out
 
-| Finding                                                           | Required disposition                                       | Status                       |
-| ----------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------- |
-| 1 — Descendant project cascade missing from client reconciliation | Fix, route to a named destination, or reject with evidence | Open; Architect fix planning |
-| 2 — Compatibility error history leaks between requests            | Fix, route to a named destination, or reject with evidence | Open; Architect fix planning |
+| Finding | Disposition | Where |
+| --- | --- | --- |
+| 1 — Descendant project cascade missing from client reconciliation | Deferred (Nathan) | [Cross-project item moves](../planning/tech-debt-stories/deferrals/cross-project-item-moves.md), which holds the finding whole |
+| 2 — Compatibility error history leaks between requests | Fixed | `564625f3`: `runCompatibilityCase` restores its `console.error` spy in `finally`; the seven contract suites pass |
