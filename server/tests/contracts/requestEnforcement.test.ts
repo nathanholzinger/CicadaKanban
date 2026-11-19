@@ -1,10 +1,7 @@
-// A create and an edit read their fields one at a time, so a field added to a request schema changes the
-// contract document whether or not its route reads it. This closes that gap from the schema's side: every
-// field a request schema holds to a type must be refused by the real route when it is mistyped. A typed
-// field the route never reads answers 2xx or 500 here instead of 400, or a 400 that doesn't name it, and
-// fails with its name.
-// A field the schema leaves `z.unknown()` (read by truthiness, or stored as it comes) has no type to
-// hold and is skipped.
+// Checks that routes refuse the number 7 for fields whose request schemas reject it, with a 400 naming
+// the field. This probes every currently constrained field in the listed create and edit schemas.
+// Fields accepting 7, including `z.unknown()` fields and numeric fields, are skipped; the probe must
+// be extended to cover a constrained field that accepts 7.
 
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';

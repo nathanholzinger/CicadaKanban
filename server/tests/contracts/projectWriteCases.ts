@@ -146,7 +146,7 @@ export const projectWriteCases: CompatibilityCase[] = [
   // ── Edit: what it stores ──
   edit('a name alone', () => ({ name: 'Renamed' }), 200),
   edit('a description alone', () => ({ description: 'Some text' }), 200),
-  edit('a null description clears it', () => ({ description: null }), 200, 'project'),
+  edit('a null description remains null', () => ({ description: null }), 200, 'project'),
   edit('an empty description is kept as empty', () => ({ description: '' }), 200),
   edit('a name is stored as it came, spaces included', () => ({ name: '  Padded  ' }), 200),
   edit('an empty body only touches updatedAt', () => ({}), 200),

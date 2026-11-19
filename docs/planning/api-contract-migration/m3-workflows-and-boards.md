@@ -14,6 +14,13 @@ Rule/catalog areas: [boards, columns and Unsorted](../../wiki/boards-columns-uns
 
 - M1's [source inventory](../../archive/m1-api-inventory.md), I14–I31, supplies current variants and callers. Capture 409 conflicts, reorder `missingIds`, enriched range errors and workphase deletion's 200 report/204 alternative before replacement. CF7's board/column missing-reference statuses remain unchanged; this story records actual HTTP outcomes and no-write effects for the post-migration ruling.
 - Reuse M2's item/depth/scope/reindex shapes by reference; do not duplicate decorated item definitions inside each collection.
+- **M2's pattern, to follow:**
+  - **Where things go:** a resource's schemas and operations go in `schemas/contract/<resource>.ts`, and each handler's corpus is captured before that handler changes.
+  - **What needs no edit:** `apiContracts.test.ts`'s Bruno table, `scopeOf` and its conformance loop pick a new resource up as they stand.
+  - **What does:** a request parsed one field at a time joins `requestEnforcement.test.ts`'s list (root `AGENTS.md`).
+  - **What to reuse:** M2's item and project components, `ReindexedPosition` and the error envelope, with its status associations in `schemas/contract/{items,projects}.ts` as the model.
+  - **The client side:** derived request aliases live in `client/src/api/transportTypes.ts`. A narrower alias is recorded as a relaxation and checked assignable to its wire request in `generationBoundary.test.ts`.
+  - **Legacy behavior:** OQ1–OQ17 in [the migration's open questions](open-questions.md) stay preserved.
 - Round table Coder #3 / Auditor #4: metadata must associate real methods, status codes and schema variants correctly. In particular, the current workphase edit can return `400 { error, conflictingColumnId }`; do not force it into the strict generic error envelope or discard the additional field.
 - Raw `projectId`/`workflowId` query values are represented before their existing truthiness and `String()` handling. Do not introduce coercion/defaults or UUID requirements as a convenience.
 - Retain current board/workflow ownership and API payloads while adding no new dependency on that ownership beyond what a project-based future design needs. URL routing, project-owned boards, terminal-flag redesign and depth-cap delivery symmetry are out of scope.

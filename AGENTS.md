@@ -125,19 +125,28 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   compatibility aliases live in `client/src/api/transportTypes.ts`. Root `npm ci`
   installs the isolated generator workspace in `tools/api-contracts/`; consumers
   still compile with the application's TypeScript version.
-- **Contract import direction:** neutral tuples/types live in
-  `server/src/domain/positioning.ts`, which imports neither Zod nor the database.
-  Schemas may import neutral domain modules and Zod; position arithmetic uses
-  neutral types rather than HTTP schemas. Client `PositionScope` derives from
-  generated declarations;
-  existing UI optionality remains explicit. Generation and response validation
-  tooling stay developer-only. Contract tests discover actual mounted routes and
-  compare registrations plus `server/tests/contracts/pendingOperations.json`;
-  remove an operation from that pending list as its contract lands.
+- **Contract import direction:** `server/src/domain/` is neutral: it imports neither Zod
+  nor the database, and the shared tuples live there (`positioning.ts`). `schemas/`
+  imports only its own modules, `domain/` and Zod; `generationBoundary.test.ts` enforces
+  both. Position arithmetic and the hierarchy primitive take neutral types rather than
+  HTTP schemas. Client `PositionScope` derives from generated declarations; existing UI
+  optionality remains explicit. Generation and response validation tooling stay
+  developer-only. Contract tests discover actual mounted routes and compare registrations
+  plus `server/tests/contracts/pendingOperations.json`; remove an operation from that
+  pending list as its contract lands.
 - **A reference in a request is checked in one order: present, a string, names a row**
-  (wiki row-references §1). The shape is `domain/references.ts::referenceShapeError`'s, and
-  the row is `getOrNotFound.ts::existsById`'s; never write the string check inline. Without it, a value
-  that isn't a string is a 500, and an array holding an id gets through.
+  (wiki row-references §1). The shape is checked by `domain/references.ts::referenceShapeError`
+  in a route, or by the field's schema through `schemas/common.ts::parseReferenceField` or
+  `firstFieldError`, which take the message from the same file; the row is
+  `getOrNotFound.ts::existsById`'s. Never write the string check or its message inline.
+  Without it, a value that isn't a string is a 500, and an array holding an id gets through.
+- **A route that parses its request one field at a time** (`schemas/common.ts::parseField`,
+  so each 400 keeps its place among the route's row lookups) has its request schema in
+  `server/tests/contracts/requestEnforcement.test.ts`'s list. The contract document and the
+  generated types gain a typed field whether or not the route reads it. That test checks
+  fields whose schemas reject the number `7`, covering every currently constrained field
+  in its list. Extend the probe when adding a constrained field that accepts `7`;
+  such a field is otherwise skipped.
 - **Never hand-write an Item or Project literal in a client test** — use
   `client/src/test/itemFixture.ts::makeItem` or `projectFixture.ts::makeProject`.
 - **Never hand-roll a drag or read `boundingBox()` in an E2E spec** — use

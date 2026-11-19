@@ -1825,7 +1825,7 @@ exports[`project compatibility corpus > edit: a new parent places it after its n
 }
 `;
 
-exports[`project compatibility corpus > edit: a null description clears it 1`] = `
+exports[`project compatibility corpus > edit: a null description remains null 1`] = `
 {
   "changes": {
     "projects": {

@@ -1,6 +1,6 @@
 # M2 Progress and Retained Evidence
 
-**Status:** Batches 1–3 (committed) and 4 (uncommitted) implemented and verified · **Plan:** [m2-items-and-projects.md](m2-items-and-projects.md) · **Written:** 2026-11-19 by the Coder
+**Status:** complete; M2 closed 2026-11-19 · **Plan:** [m2-items-and-projects.md](m2-items-and-projects.md) · **Written:** 2026-11-19 by the Coder
 
 ## Baseline
 
@@ -34,7 +34,7 @@ What they cover:
 
 ### Accepted legacy findings
 
-Captured as current behavior and not corrected. Each is an entry in [the migration's open questions](open-questions.md):
+Captured as current behavior and not corrected. Each is an entry in [the migration's open questions](../planning/api-contract-migration/open-questions.md):
 
 - **OQ1** (`POST` flag by truthiness): `"false"`, `"true"`, `1` attach a child; `null`, `0` detach one; any truthy value with no parent is refused; `""` with no parent stores clear.
 - **OQ2** (`PUT` rename plus move): the notification reads `"Detached child" moved to "Active"` for an item renamed to `Renamed` in the same write.
@@ -206,7 +206,7 @@ Over the whole M2 range (`61053a95` to the working tree):
 
 ## Audit fixes
 
-Source: [the M2 story audit](../../audits/code-quality-audit-api-contract-migration-m2.md), findings #1–3. All three are in `server/tests/contracts/`; no application code, product test or Playwright spec changed. The close-out rows are the Auditor's to check against the code.
+Source: [the M2 story audit](code-quality-audit-api-contract-migration-m2.md), findings #1–3. All three are in `server/tests/contracts/`; no application code, product test or Playwright spec changed. The close-out rows are the Auditor's to check against the code.
 
 Baseline: `d7d0eb8b` plus the audit commit, with a clean tree. Tree id at the start: `8d84512df91323acf7c37f94c8e7cdbc03d5776d`; at the end: `e29fcb6c545da59ca18455725f06bc2d89b87ea0` (the audit's untracked scope folder left out of both).
 

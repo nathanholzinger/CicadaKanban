@@ -16,6 +16,10 @@ M2/M3 own their resource schemas; this story completes cross-resource consumer a
 - CF5/Q6: no runtime MCP argument validation, SDK registration migration, generic snake-case converter, new tools or expanded inputs. Reuse primitive/field contracts only where interfaces mean the same thing; requiredness and exposure can intentionally differ.
 - No label consolidation, attachment UI, chat API, auth or polling redesign. No new field is introduced simply to make schemas uniform.
 - [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) #16 (optional): `apiContracts.test.ts` covers both the HTTP contract and `lib/mcpItemTools.ts`. Move the MCP describe to `mcpItemTools.test.ts` when MCP checks expand. OQ7 in [the migration's open questions](open-questions.md) (`urlPart` lets `.` and `..` through) stays preserved with CF5.
+- **From M2:**
+  - **MCP adapter checks** for `create_item`, `update_item` and `add_item_comment`. Their mappings are unchanged, and only `get_item` and `move_item` are checked.
+  - **The MCP text-result shape,** which `lib/mcpItemTools.ts` and `mcp.ts` each write.
+  - **Already checked:** all ten item and project Bruno requests run in `apiContracts.test.ts`'s Bruno table, so Batch 4 owes them no disposition.
 - Preserve product tests. Technical shape/scenario checks are additions; a fresh generated schema is not an independent expected business outcome.
 
 ## Work, in batches

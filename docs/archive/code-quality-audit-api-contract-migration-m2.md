@@ -1,6 +1,6 @@
 # Code Quality Audit — API Contract Migration M2
 
-**Type:** story audit · **Written:** 2026-11-19 by the Auditor · **Status:** review complete; two Fix Now dispositions remain
+**Type:** story audit · **Written:** 2026-11-19 by the Auditor · **Status:** closed; both Fix Now findings fixed in `95bd3a1c`
 
 ## Range and method
 
@@ -19,7 +19,7 @@ The scope files enumerate all 31 read-whole files and their reasons. These inclu
 
 All four passes ran cold, using the persona, their definitions and guides, and their scope files. Three ran concurrently; File Responsibility followed when a slot became available. The orchestrator independently retraced both required drift findings, the duplicated Bruno paths, and the assignment-log scenario. The structural pass also noticed finding #1; its primary lens remains Drift.
 
-Reconciliation read the [M2 plan](../planning/api-contract-migration/m2-items-and-projects.md), [progress/handoff](../planning/api-contract-migration/m2-progress.md), [migration decisions](../planning/api-contract-migration/README.md), [open questions](../planning/api-contract-migration/open-questions.md), [post-migration receiving story](../planning/api-contract-migration/api-contract-compatibility-follow-ups.md), [M4's inbound deferrals](../planning/api-contract-migration/m4-remaining-resources-and-consumers.md), and [MVP deferrals](../planning/mvp-deferrals.md). No M2 coverage review or Reconciler report was present; the plan still calls for Reconciler confirmation. No findings were merged into a coverage review.
+Reconciliation read the [M2 plan](m2-items-and-projects.md), [progress/handoff](m2-progress.md), [migration decisions](../planning/api-contract-migration/README.md), [open questions](../planning/api-contract-migration/open-questions.md), [post-migration receiving story](../planning/api-contract-migration/api-contract-compatibility-follow-ups.md), [M4's inbound deferrals](../planning/api-contract-migration/m4-remaining-resources-and-consumers.md), and [MVP deferrals](../planning/mvp-deferrals.md). No M2 coverage review or Reconciler report was present; the plan still calls for Reconciler confirmation. No findings were merged into a coverage review.
 
 M2's inbound required parser/message consolidation is present in `schemas/common.ts` and `domain/references.ts`; the no-op path parsing is removed, hierarchy parsing occurs at the route boundary, and domain positioning stays behind the existing primitives. The handoff reports no Planned wiki passages built. Existing MCP adapter work remains with M4. No inbound item silently disappeared.
 
@@ -96,9 +96,9 @@ The correctness pass supplied two observations for the QA Engineer/Test Reviewer
 
 ## Close-out
 
-The audit remains open for the two required drift corrections. Application code is unchanged. Optional findings require no close-out row. Reconciler confirmation and Architect handoffs remain the story's existing close work.
+Both required drift corrections are fixed in `95bd3a1c`, and the audit is closed. Application code is unchanged. Optional #3 was fixed in the same commit; optional findings need no close-out row. Rows checked against the code by the Architect, at Nathan's direction.
 
 | Finding | Disposition | Evidence |
 |---|---|---|
-| #1 | Open — comment correction | Current header still claims integration is pending |
-| #2 | Open — case title and matching snapshot-key correction | Current title says null; body sends false |
+| #1 | Fixed (`95bd3a1c`) | `apiItemWrites.test.ts:4` now says `apiContracts.test.ts` checks the same cases against the response contracts |
+| #2 | Fixed (`95bd3a1c`) | `itemWriteCases.ts:81` and its snapshot key (`apiItemWrites.test.ts.snap:2896`) name a null workphase and a false attachment flag; the request and the captured payload are unchanged |
