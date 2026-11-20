@@ -13,8 +13,9 @@ All Claude usage stays within the native claude.ai interface — no Anthropic AP
 - **Frontend:** React 19 + Vite + TypeScript + Tailwind CSS v4 (`client/`)
 - **Database:** SQLite via Drizzle ORM (`server/data/kanban.db`), foreign keys enabled
 - **Drag and drop:** @dnd-kit/core + @dnd-kit/sortable
-- **MCP:** Model Context Protocol server (`server/src/mcp.ts`) — tools wrapping the
-  REST API, used by external Claude agents
+- **MCP:** Model Context Protocol server (`server/src/mcp.ts`, the stdio transport) —
+  tools wrapping the REST API (`server/src/lib/mcpTools.ts`), used by external Claude
+  agents
 
 ---
 

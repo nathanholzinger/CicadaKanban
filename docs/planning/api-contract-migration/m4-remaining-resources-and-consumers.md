@@ -1,6 +1,6 @@
 # API Contract M4 — Remaining Resources and Consumers
 
-**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** planned; not started · **Depends on:** M3, closed (`api-contract-migration-m3-audited`), after M1, M2 and the merge of `main` into the branch (README, step 4)
+**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** Batches 1–4 committed; end-of-story audit reviewed, four comment corrections and close handoffs remain · **Depends on:** M3, closed (`api-contract-migration-m3-audited`), after M1, M2 and the merge of `main` into the branch (README, step 4)
 
 ## Goal and scope
 
@@ -93,7 +93,7 @@ Retain authored assertions and scenario intent. Known CF1 prose/behavior disagre
 | `server/src/routes/agents.ts`, `attachments.ts`, `labels.ts`, `itemTypes.ts`, `notifications.ts`, `workflowTemplates.ts`; health in `server/src/index.ts` | Technical contracts and actual status associations; no new surface |
 | New `schemas/` and `schemas/contract/` modules for those resources; `schemas/contract/types.ts` (path parameters other than `id`) | Requests, responses and per-status associations |
 | `client/src/api/agents.ts`, `attachments.ts`, `labels.ts`, `itemTypes.ts`, `notifications.ts`, `workflowTemplates.ts`, `transportTypes.ts`, generated declarations | Complete transport derivation with explicit UI boundaries |
-| `server/src/mcp.ts`, `lib/mcpItemTools.ts` and a test-only stdio harness | Derived common shapes, preserved low-level dispatch and bounded stdio evidence |
+| `server/src/mcp.ts`, `lib/mcpTools.ts` (replaced `lib/mcpItemTools.ts` in Batch 3) and a test-only stdio harness | Derived common shapes, preserved low-level dispatch and bounded stdio evidence |
 | `server/tests/contracts/`: new corpora and snapshots, `contractCorpora.ts`, `scopeOf` in `compatibilityHarness.ts`, `brunoRequests.test.ts`, `requestEnforcement.test.ts`, `operationInventory.test.ts`, `pendingOperations.json` and `routeDiscovery.test.ts` | Captures before each handler changes; real response, refusal/no-write and explicit scenario coverage/dispositions |
 | `bruno/workflow-templates/` (2 requests) | Rows in the Bruno table; no collection codegen |
 
@@ -106,6 +106,16 @@ Retain authored assertions and scenario intent. Known CF1 prose/behavior disagre
 - All shared gates and normal audit/Reconciler handoffs pass; known behavioral findings remain routed after migration.
 
 ## Open questions and handoff
+
+**End-of-story audit (2026-11-20):** [report](../../audits/code-quality-audit-api-contract-migration-m4.md), range `api-contract-migration-m3-audited..0663b132` (six commits, including M3's audit fixes and close handoffs). Four Fix Now comment corrections remain: the fixture's route-reachability claim (#1), its clock postcondition (#2), the path-normalization header (#3), and the corpus export description (#4). Keep implementation, fixture state and assertions unchanged. The corpus-runner consolidation and MCP test split are optional. No new runtime regression was confirmed; the audit remains open for the required dispositions.
+
+**The migration's open questions, audit addition:** OQ24 records the pre-existing MCP type name/ID ambiguity: an earlier name match can shadow another row's exact ID. The same search existed before extraction. Preserve it through M5 and decide it in post-migration triage with CF5; no immediate PO ruling, correction or new behavioral variant is requested.
+
+**QA Engineer / Test Reviewer, audit handoff:** the null repo-path/notes captures (`agentCases.ts:108–109`) and null-color “clearing” capture (`itemTypeCases.ts:89`) start from null. Review those claims; they do not demonstrate clearing a populated field. The “surface alone” capture (`agentCases.ts:107`) sends the existing surface. These are observations, not requests for additional variants; follow MVP deferrals if a review proposes one.
+
+**Reconciler, audit handoff:** confirm M4's no-catalog-change account over the actual range, including the MCP suite extraction. New corpora and MCP suites claim no catalog coverage. No M4 coverage review was present when the audit ran.
+
+**M5, audit handoff:** its Inbound deferrals now names the detailed inventory/exceptions from [M4's progress](m4-progress.md), the remaining view-model review, and Nathan's Bruno manual setup limitation. The current scans cover 54 operations, 49 client calls, 26 Bruno requests and eight MCP tools. Registration completeness does not replace M5's independent acceptance review.
 
 **Coder/Architect, in Batch 3/4:** choose the smallest isolated stdio seam and useful variable-resolution/check mechanism. Escalate only a concrete compatibility or scope issue. No Q5/Q6 product ruling is needed to preserve current behavior.
 
@@ -135,3 +145,4 @@ Retain authored assertions and scenario intent. Known CF1 prose/behavior disagre
 - **2026-11-20:** Batch 2 done. The twelve label, notification, workflow template and health operations are registered from a 46-case capture, which empties the pending list: all 54 operations are registered and the file is `{}`. No route changed, since none of them parses a typed field. The two workflow-template Bruno requests are rows in the table, so all 26 authored requests run. The capture added OQ22 (a label assignment doesn't shape-check `labelId`) and extended OQ6, OQ12, OQ16 and OQ18 to the label routes. The fixture now pins the templates' creation times, which the migration seeds with the real time at every reset. Record: [m4-progress.md](m4-progress.md).
 - **2026-11-20:** Batch 3 done. The eight MCP tools are captured over their real stdio transport (the advertised list and 34 calls, success and error delivery and raw arguments) against the unchanged `mcp.ts`, through a test-only preload that sends the production API address to a test backend and refuses every other address, so `mcp.ts` itself is untouched. The adapters then moved into `lib/mcpTools.ts` (replacing `mcpItemTools.ts`) with the same output, and the five inline adapter checks and the shared text-result shape are in `mcpTools.test.ts`, which also checks each argument against its REST field and names the requiredness, nullability and exposure differences. The MCP checks left `apiContracts.test.ts`. It added OQ23 (the advertisements' missing nulls). The harness split is not taken here. Record: [m4-progress.md](m4-progress.md).
 - **2026-11-20:** Batch 4 done. The 26 authored Bruno requests are confirmed against the files on disk, each tied to its operation, status, body and request schema, with every variable supplied and used and drift shown to fail; four variables (`anchorId`, `parentItemId`, `prevProjectId`, `nextProjectId`) are declared in no environment, so three requests need them set by hand, which is the collection author's to close. A new independent scan of the client's 49 API calls ties each to its operation and declared answer, with five listed hand-typed exceptions and five operations no client call reaches; it found `fetchWorkflows` undeclared, now `OkBody<'listWorkflows'>`. The compatibility harness is split (the carried Watch List item): `compatibilityFixture.ts` builds the fixture, and the harness captures. No handler or schema changed. The handoff to M5 is in the record. Record: [m4-progress.md](m4-progress.md).
+- **2026-11-20:** The Architect took the batches' handoffs while the audit ran. The code map names `lib/mcpTools.ts`. Root `AGENTS.md`'s MCP line names it beside `mcp.ts`, and the follow-ups story's CF5 and CF7 evidence names M4's captures. `GET /api/workflows`' unprovoked 400 stays registered, by the M3 ruling. The Bruno environment's four undeclared variables are Nathan's.

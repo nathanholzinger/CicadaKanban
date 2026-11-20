@@ -214,6 +214,14 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 - **Decision needed (Nathan/Architect, PO if a tool's behavior changes):** whether the advertisements should say `null` for these fields. It changes what a validating client sends, not what the server accepts, so decide with CF5 (whether MCP should enforce its advertisements) and OQ7.
 - **Migration boundary:** preserve the advertisements exactly (the stdio snapshot holds them).
 
+## OQ24 — An item type's name can shadow another type's exact ID in MCP
+
+- **Observed:** `create_item` resolves its `type` by scanning the item types once for either a case-insensitive name match or an exact ID match. If type A appears before type B and A's name is B's ID, a call naming B's exact ID resolves A instead. The item-type API can create or rename these rows; no duplicate name is needed.
+- **Where:** `server/src/lib/mcpTools.ts:38–45` (`resolveItemType`), called by `create_item`. The same name-or-ID search existed inline in `mcp.ts` before M4's extraction.
+- **Source:** M4's end-of-story correctness audit, traced against the prior implementation and reproduced by extracting and transpiling the actual resolver without opening a database: `[{id:A, name:B}, {id:B, name:'Task'}]` with input B returns A. This is a resolver probe, not an HTTP/stdio corpus capture or a catalog coverage claim.
+- **Decision needed (Nathan/PO):** whether an exact ID takes precedence over a name, or whether an ambiguous value is refused. The wiki has no item-type lookup rule. Decide alongside CF5's MCP behavior questions; changing precedence changes an existing tool outcome.
+- **Migration boundary:** preserve the current first-match result through M5. No implementation or new behavioral test variant is added by this audit.
+
 ## Handoff
 
 - **PO:** rulings on OQ1 (coerce or refuse, and the `null`/other-value cases), OQ2 (what the notification should say), OQ3 (the wording), OQ4 (one `null`-neighbor meaning, with CF1), OQ5 (whether `null` is "none"), OQ6 (with CF2), OQ7 (with CF5), OQ8 (`updatedAt`'s meaning) OQ9 (the tiebreak), OQ12 (with OQ6 and CF2), OQ13 (the wording), OQ14 (the log text) and OQ15 (what an empty value means), OQ16 (an array body, with CF2), OQ17 (padding), OQ18 (what a workflow's name is) and OQ19 (what a reorder may contain) and OQ20 (a column edit's references) and OQ22 (a label assignment's `labelId`) and OQ23 (the MCP advertisements' nulls, with CF5), after the migration is accepted. None blocks M1–M5. OQ21 is a test-suite change and needs no ruling.
@@ -222,6 +230,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 - **Receiving story:** a fix for any entry gets its own plan through the normal workflow, and carries the entry's ID.
 - **Triage:** the post-migration decisions story's batch 1 closes each entry, takes it on inside the epic, or defers it to a named destination, alongside CF1–CF7.
 - **M2–M5:** add what they find (Adding an entry).
+- **M4 audit:** OQ24's type name/ID ambiguity goes to the post-migration triage with CF5; no M4 correction or immediate PO ruling is requested.
 
 ## Amendments
 
