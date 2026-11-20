@@ -1,6 +1,6 @@
 # M4 Progress and Retained Evidence
 
-**Status:** in progress; Batches 1 and 2 done · **Plan:** [m4-remaining-resources-and-consumers.md](m4-remaining-resources-and-consumers.md) · **Written:** 2026-11-20 by the Coder
+**Status:** in progress; Batches 1–3 done · **Plan:** [m4-remaining-resources-and-consumers.md](m4-remaining-resources-and-consumers.md) · **Written:** 2026-11-20 by the Coder
 
 ## Baseline
 
@@ -156,3 +156,66 @@ All preserved, none corrected, and each is in [the migration's open questions](o
 - **Reconciler (over this batch):** no existing snapshot entry changed; the existing corpora pass in CI mode after the fixture additions. The three new snapshots carry no case IDs and claim no coverage. No ID-bearing line of an existing test was touched, and no product route test, client test or Playwright spec changed. No ID-only correction is owed.
 - **Architect:** OQ22 is the plan's `labelId` finding. The pending list is empty, so Batch 3's `routeDiscovery` expectation no longer names `M4`. CF7's 204 and `[]` outcomes for ids that name nothing are captured for attachments and labels (an extension of what CF7 lists, which names the missing-reference 404s and 500).
 - **Batches 3–4 receive:** all 54 operations registered and all 26 Bruno requests as rows; `contractCorpora.ts` with every corpus; and the fixture's `labels`, `notifications` and attachment variants, if the MCP adapters need rows to read.
+
+## Batch 3 — Existing MCP schema and transport agreement
+
+Baseline: `b8cfe62f` (Batch 2, committed), with a clean tree. Tree id at the start: `8e83f7dd96736278087651a318c3dbd29dec4fd5` (HEAD's tree); at the end: `9b380ede6b068db3d51cc2ba0fcc9a8ffd5101da` (taken before this line was filled in).
+
+### The advertised tools
+
+Eight, as the plan and M1's inventory say: `list_projects`, `list_workflows`, `get_workflow`, `get_item`, `create_item`, `update_item`, `move_item` and `add_item_comment`. No tool was added, removed or renamed, and none gained an input.
+
+### The stdio harness and its seam
+
+**The seam is a preload, not a change to `mcp.ts`.** `mcpStdio.test.ts` spawns the real `src/mcp.ts` as a child process (`node --import tsx --import mcpStdioPreload.mjs src/mcp.ts`) and talks to it with the SDK's own client over its pipes. `mcpStdioPreload.mjs` wraps the child's `fetch`: a request for the production address, `http://localhost:3001/api`, goes to the test backend's port, and any other request is refused with an error naming the address (a `Request` object is refused too, since it carries a method and body the rewrite would drop). So `mcp.ts`'s default address is untouched, and if it changes the stdio tests fail naming it. No environment variable or production code was added for the test.
+
+**Isolation.** The backend is this test process's own Express application, listening on a port of its own, over the Vitest database (`data/vitest-test.db`) that every server test already uses; each scenario builds the compatibility fixture, which the setup resets before it. The child opens no database and gets only the SDK's default environment plus the backend's port, and the preload refuses every address but the production one, so the development server and its database can't be reached. The seam's guard is shown, not assumed: a second test spawns a process with the preload and checks that `localhost:3001/api-other`, `localhost:3002` and an outside host are refused before any request, and that the production address is sent on (to port 1, where nothing listens).
+
+### Pre-replacement capture
+
+**35 snapshots** (`mcpStdio.test.ts`, its own snapshot): the advertised list as the SDK client receives it (names in order, descriptions, input schemas), and 34 calls, each with its arguments, its result and, for a move and a comment, the item read back through `get_item`. They were captured against the unchanged `mcp.ts` (its adapters still inline), while the only changes under `server/` were the new test files; `git status` at that point listed no file under `server/src`. They passed unchanged after the adapters moved, in CI mode, so the advertisements and every result are as they were.
+
+What they cover, per the plan's bounded list:
+
+- **Listing:** all eight tools, exact.
+- **Success:** each tool's success once or more (a project filter, an empty filter and an escaped filter on `list_workflows`; a type looked up by name in another case and by ID on `create_item`; a detached child; each field of `update_item`, a null parent, and no fields at all; a move and a comment, each read back).
+- **Error delivery:** an id that names nothing on each tool that takes one (`Error: Item not found`, `Error: Workflow not found`), a workphase that names none, a missing title and a missing comment body (the REST 400's message), an unknown type (naming the available ones), and a tool that isn't advertised (`Error: Unknown tool: …`), each as an error result.
+- **Raw arguments:** a `get_item` with no arguments (the TypeError's message, delivered), an id with a slash (escaped, not a path), a number as an id, `workflow_id: "."` (OQ7: lists every workflow), and a `null` workphase on `move_item` (forwarded; files the item in Unsorted).
+
+### Changes
+
+- **The adapters moved out of `mcp.ts`** into `server/src/lib/mcpTools.ts`, which replaces `lib/mcpItemTools.ts` (the module held two of the eight; it would have been the wrong name for all of them). `mcp.ts` is the transport and the API address, and its two handlers each make one call: `advertisedTools()` and `deliverMcpCall(name, args, api)`. `callMcpTool` is the throwing core, as `callMcpItemTool` was; `deliverMcpCall` is it inside the one `try/catch` that was in `mcp.ts`. The module opens no transport and imports no database, so a test can load it.
+- **Each tool is one entry:** its name, its description (word for word), an advertised input built from the API's value kinds (`idSchema` for every id, `z.string()` and `z.boolean()` for the rest, the descriptions as they were) and its adapter. An input still advertises no unknown-property policy, and an empty required list is still advertised (`required: []`), as the hand-written schemas had it.
+- **The shared result shape** is `textResult` and `errorResult`, one place for what `mcp.ts` and `mcpItemTools.ts` each wrote.
+- **The type lookup is an explicit adapter** (`resolveItemType`): by name in any case or by ID, among the item types, with the same error. It isn't a casing or mapping convention. The five inline adapters (`create_item`, `update_item`, `add_item_comment`, `list_workflows`, `get_workflow`) are as they were, statement for statement, so the same call reads the same argument first and throws the same TypeError.
+- **No runtime validation was added.** An advertised kind doesn't refuse anything: the adapters read raw arguments, as before (CF5).
+- **The MCP checks left `apiContracts.test.ts`** (M1 audit #16) for `mcpTools.test.ts`. Their before/after account: the advertised `get_item`/`move_item` schemas are asserted as before, with `mcpInputSchema(tool)` for the old helper; the run of `get_item` and `move_item` against the integrated routes is now a run of all eight, with every answer checked against the contract; and the raw-forwarding and TypeError checks are as before, with more edges. Nothing was weakened.
+
+### Agreement with the REST contract
+
+`mcpTools.test.ts` (25 tests) compares the tools to the REST requests they map to, three ways:
+
+- **Where each argument lands.** A table gives each tool's REST operation and, for each argument, its path parameter, query field or body field (the type lookup is its own kind). Each tool is called with a distinct value per argument and the request it makes must carry that value where the table says, with an id escaped into its path segment. The paths are the contract's own templates. An argument left out isn't sent, and a null is.
+- **The REST field exists and accepts the kind advertised.** Every mapped field must be in the contract's request schema or operation, and accept a value of the kind its argument advertises. A field the route reads by truthiness (`z.unknown()`) claims no kind, so it is skipped for kind and nullability.
+- **Differences are named, with their reasons**, and the test fails when either side moves from them: **requiredness** (`move_item.workphase_id` is required by the tool and optional in the request, which can name an anchor or a parent instead); **nullability** (the REST request takes null for `create_item`'s project, workphase, parent and type, `update_item`'s parent and `move_item`'s workphase, which the tools advertise as strings; OQ23); and **exposure** (the REST fields no tool exposes: an item's agent and assignee type on create and edit, and a move's anchor, side, parent, attach flag, position and scope).
+
+Drift is shown to fail usefully. Positive controls change the REST side and check what the comparison says: a field's kind narrowed to a number (`update_item.is_attached: ItemUpdate.isAttached refuses a boolean`), a mapped field dropped (`move_item.workphase_id: ItemMoveFields has no field workphaseId`), a field made required or nullable, a new REST field (listed as exposure), and a path parameter renamed. The bodies the four writes send also meet their REST request schemas.
+
+### Accepted legacy findings
+
+Preserved, and in [the migration's open questions](open-questions.md):
+
+- **OQ7:** `get_workflow {workflow_id: "."}` lists every workflow, now in a stdio snapshot.
+- **New: OQ23.** The advertisements don't allow the nulls the tools forward (a null parent, a null workphase), so a client that validates against them can't reach those outcomes. A `create_item` with an empty `type` skips the lookup by truthiness. Preserved exactly; decided with CF5.
+
+### Evidence
+
+- **Full gate:** `npm run check` passed (exit 0). `tests/contracts` in CI mode: **25 files, 914 tests** (855 after Batch 2; +37 in `mcpStdio.test.ts`, +25 in `mcpTools.test.ts`, and the three MCP tests that left `apiContracts.test.ts`), nothing written or obsolete. `npm run typecheck` passes, and the generated files are unchanged (nothing in the contract changed).
+- **Unchanged Playwright:** `npm run test:e2e` on the final source tree: **524 passed, 23 skipped, 0 failed, 0 flaky** (`tests/output/results.json` stats), exit 0. No Playwright spec, helper or configuration changed. The two files changed after that run (a `Request` guard in the preload and one more assertion) are tests, which Playwright doesn't load; the contract suites ran on them after.
+- **`/code-review` at medium:** seven findings, none a defect in what ships. Two were taken: the preload now refuses a `Request`, and the empty-`type` edge is asserted. The two advertisement findings (the missing nulls) are OQ23. The rest are by design or misread: the REST answers *are* checked against the contract (every call in the integrated test goes through `assertResponse`), the snapshots are of fixture rows, as every corpus's are, and the `void` omits are the old helper's.
+
+### Handoffs
+
+- **Reconciler (over this batch):** no existing snapshot entry changed, and no product route test, client test or Playwright spec changed. The MCP tests carry no case IDs. No ID-only correction is owed.
+- **Architect:** the plan's code map and Inbound deferrals name `lib/mcpItemTools.ts` and `mcpItemTools.test.ts`; the module is `lib/mcpTools.ts` now and its test `mcpTools.test.ts`, for the reason above. The post-migration decisions story (CF5's evidence line) and root `AGENTS.md`'s MCP line name the old module or `mcp.ts` alone, and are the owners' to touch. OQ23 is new. **The carried Watch List item (the compatibility harness's split) is not taken in this batch:** it adds no fixture, and Batch 4 is the place to decide it, since the harness now holds seventeen variants and 373 lines.
+- **Batch 4 receives:** all 26 Bruno requests as rows (the inventory to confirm); the stdio seam, if a Bruno or MCP drift fault wants a real process; and the table of MCP-to-REST differences, for the handoff to M5.

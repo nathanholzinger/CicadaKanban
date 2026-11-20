@@ -3,7 +3,6 @@ import express from 'express';
 import { describe, expect, it, vi } from 'vitest';
 import { app } from '../../src/index.js';
 import { resetTestDb } from '../../src/db/resetTestDb.js';
-import { callMcpItemTool, mcpItemInputSchema } from '../../src/lib/mcpItemTools.js';
 import { contractSchemas } from '../../src/schemas/openapi.js';
 import { compatibilityCases } from './compatibilityCases.js';
 import { itemWriteCases } from './itemWriteCases.js';
@@ -197,50 +196,5 @@ describe('integrated HTTP contract', () => {
         text: response.text,
       }),
     ).toThrow(/Response mismatch:.*ProjectWrite/);
-  });
-});
-
-describe('existing MCP item tools', () => {
-  it('keeps the advertised names, requiredness, descriptions and open unknown-field policy', () => {
-    const item_id = { type: 'string', description: 'The item ID' };
-    expect(mcpItemInputSchema('get_item')).toEqual({ type: 'object', properties: { item_id }, required: ['item_id'] });
-    expect(mcpItemInputSchema('move_item')).toEqual({
-      type: 'object',
-      properties: { item_id, workphase_id: { type: 'string', description: 'Target workphase ID' } },
-      required: ['item_id', 'workphase_id'],
-    });
-  });
-
-  it('runs the original get/move argument mapping against the integrated endpoints', async () => {
-    const fixture = await createCompatibilityFixture();
-    const api = async (path: string, options?: RequestInit) => {
-      const response =
-        options?.method === 'PATCH'
-          ? await connect(app)
-              .patch(`/api${path}`)
-              .send(JSON.parse(String(options.body)))
-          : await connect(app).get(`/api${path}`);
-      expect(response.status).toBe(200);
-      assertResponse(options?.method ?? 'get', `/api${path}`, response.status, response.body, response.text);
-      return response.body;
-    };
-    expect(
-      await callMcpItemTool('move_item', { item_id: fixture.ids.movingItem, workphase_id: fixture.ids.active }, api),
-    ).toEqual({
-      content: [{ type: 'text', text: `Moved item ${fixture.ids.movingItem} to workphase ${fixture.ids.active}` }],
-    });
-    const result = await callMcpItemTool('get_item', { item_id: fixture.ids.movingItem }, api);
-    expect(JSON.parse(result.content[0].text).workphaseId).toBe(fixture.ids.active);
-  });
-
-  it('keeps raw argument forwarding and exceptions rather than adding runtime validation', async () => {
-    const calls: unknown[] = [];
-    const api = async (path: string, options?: RequestInit) => {
-      calls.push([path, options]);
-      return {};
-    };
-    await callMcpItemTool('move_item', { item_id: 'a/b', workphase_id: null }, api);
-    expect(calls).toEqual([['/items/a%2Fb/move', { method: 'PATCH', body: '{"workphaseId":null}' }]]);
-    await expect(callMcpItemTool('get_item', undefined, api)).rejects.toThrow(TypeError);
   });
 });

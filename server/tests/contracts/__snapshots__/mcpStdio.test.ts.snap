@@ -1,0 +1,1605 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the MCP server over stdio > a tool that is not advertised is an error result 1`] = `
+{
+  "args": {},
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Unknown tool: delete_everything",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "delete_everything",
+}
+`;
+
+exports[`the MCP server over stdio > add_item_comment: a comment, then the activity it joins 1`] = `
+{
+  "args": {
+    "content": "A note",
+    "item_id": "<movingItem>",
+  },
+  "followed": [
+    {
+      "args": {
+        "item_id": "<movingItem>",
+      },
+      "result": {
+        "content": [
+          {
+            "text": "{
+  "id": "<movingItem>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": "<todo>",
+  "title": "Moving",
+  "description": null,
+  "position": 2,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000000000,
+  "completedAt": null,
+  "positionScope": "workflow",
+  "workflowId": "<workflow>",
+  "depth": 0,
+  "children": [
+    {
+      "id": "<attachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Attached child",
+      "description": null,
+      "position": 1,
+      "isAttached": 1,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "attached-siblings",
+      "depth": 1
+    },
+    {
+      "id": "<detachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Detached child",
+      "description": null,
+      "position": 5,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "workflow",
+      "depth": 1
+    }
+  ],
+  "activity": [
+    {
+      "id": "<activity_log:seed:2>",
+      "itemId": "<movingItem>",
+      "type": "status_change",
+      "content": "Created",
+      "metadata": "{\\"workphaseId\\":\\"<todo>\\"}",
+      "createdAt": 1800000000000
+    },
+    {
+      "id": "<uuid:1>",
+      "itemId": "<movingItem>",
+      "type": "comment",
+      "content": "A note",
+      "metadata": null,
+      "createdAt": 1800000060000
+    }
+  ]
+}",
+            "type": "text",
+          },
+        ],
+      },
+      "tool": "get_item",
+    },
+  ],
+  "result": {
+    "content": [
+      {
+        "text": "Comment added to item <movingItem>",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "add_item_comment",
+}
+`;
+
+exports[`the MCP server over stdio > add_item_comment: an item that names none is an error result 1`] = `
+{
+  "args": {
+    "content": "A note",
+    "item_id": "missing",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Item not found",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "add_item_comment",
+}
+`;
+
+exports[`the MCP server over stdio > add_item_comment: no content is an error result 1`] = `
+{
+  "args": {
+    "item_id": "<movingItem>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: content is required",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "add_item_comment",
+}
+`;
+
+exports[`the MCP server over stdio > create_item: a detached child of a parent 1`] = `
+{
+  "args": {
+    "is_attached": false,
+    "parent_id": "<parentItem>",
+    "title": "New",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Created item: {
+  "id": "<uuid:1>",
+  "type": null,
+  "parentId": "<parentItem>",
+  "projectId": "<project>",
+  "workphaseId": "<todo>",
+  "title": "New",
+  "description": null,
+  "position": 6,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000060000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "workflow"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "create_item",
+}
+`;
+
+exports[`the MCP server over stdio > create_item: a title and a project 1`] = `
+{
+  "args": {
+    "project_id": "<project>",
+    "title": "New",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Created item: {
+  "id": "<uuid:1>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": null,
+  "title": "New",
+  "description": null,
+  "position": null,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000060000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "none"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "create_item",
+}
+`;
+
+exports[`the MCP server over stdio > create_item: a type named by its id is looked up 1`] = `
+{
+  "args": {
+    "project_id": "<project>",
+    "title": "New",
+    "type": "<itemType>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Created item: {
+  "id": "<uuid:1>",
+  "type": "<itemType>",
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": null,
+  "title": "New",
+  "description": null,
+  "position": null,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000060000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "none"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "create_item",
+}
+`;
+
+exports[`the MCP server over stdio > create_item: a type named in another case is looked up 1`] = `
+{
+  "args": {
+    "project_id": "<project>",
+    "title": "New",
+    "type": "FIXTURE type",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Created item: {
+  "id": "<uuid:1>",
+  "type": "<itemType>",
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": null,
+  "title": "New",
+  "description": null,
+  "position": null,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000060000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "none"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "create_item",
+}
+`;
+
+exports[`the MCP server over stdio > create_item: a type that names none lists the available ones 1`] = `
+{
+  "args": {
+    "project_id": "<project>",
+    "title": "New",
+    "type": "Nope",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Unknown item type: "Nope". Available: Epic, Story, Task, Fixture type",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "create_item",
+}
+`;
+
+exports[`the MCP server over stdio > create_item: a workphase and a description 1`] = `
+{
+  "args": {
+    "description": "Notes",
+    "project_id": "<project>",
+    "title": "New",
+    "workphase_id": "<todo>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Created item: {
+  "id": "<uuid:1>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": "<todo>",
+  "title": "New",
+  "description": "Notes",
+  "position": 6,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000060000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "workflow"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "create_item",
+}
+`;
+
+exports[`the MCP server over stdio > create_item: no title is an error result 1`] = `
+{
+  "args": {
+    "project_id": "<project>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: title is required",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "create_item",
+}
+`;
+
+exports[`the MCP server over stdio > get_item: a number is forwarded as text 1`] = `
+{
+  "args": {
+    "item_id": 7,
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Item not found",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "get_item",
+}
+`;
+
+exports[`the MCP server over stdio > get_item: an id that names no item is an error result 1`] = `
+{
+  "args": {
+    "item_id": "missing",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Item not found",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "get_item",
+}
+`;
+
+exports[`the MCP server over stdio > get_item: an id with a slash is escaped, not a path 1`] = `
+{
+  "args": {
+    "item_id": "a/b",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Item not found",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "get_item",
+}
+`;
+
+exports[`the MCP server over stdio > get_item: an item with its children and activity 1`] = `
+{
+  "args": {
+    "item_id": "<movingItem>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "{
+  "id": "<movingItem>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": "<todo>",
+  "title": "Moving",
+  "description": null,
+  "position": 2,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000000000,
+  "completedAt": null,
+  "positionScope": "workflow",
+  "workflowId": "<workflow>",
+  "depth": 0,
+  "children": [
+    {
+      "id": "<attachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Attached child",
+      "description": null,
+      "position": 1,
+      "isAttached": 1,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "attached-siblings",
+      "depth": 1
+    },
+    {
+      "id": "<detachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Detached child",
+      "description": null,
+      "position": 5,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "workflow",
+      "depth": 1
+    }
+  ],
+  "activity": [
+    {
+      "id": "<activity_log:seed:2>",
+      "itemId": "<movingItem>",
+      "type": "status_change",
+      "content": "Created",
+      "metadata": "{\\"workphaseId\\":\\"<todo>\\"}",
+      "createdAt": 1800000000000
+    }
+  ]
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "get_item",
+}
+`;
+
+exports[`the MCP server over stdio > get_item: no arguments at all is an error result 1`] = `
+{
+  "args": null,
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Cannot read properties of undefined (reading 'item_id')",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "get_item",
+}
+`;
+
+exports[`the MCP server over stdio > get_workflow: OQ7: a dot is forwarded and lists every workflow 1`] = `
+{
+  "args": {
+    "workflow_id": ".",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "[
+  {
+    "id": "<workflow>",
+    "projectId": "<project>",
+    "name": "Main workflow",
+    "description": null,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  },
+  {
+    "id": "<foreignWorkflow>",
+    "projectId": "<foreignProject>",
+    "name": "Foreign workflow",
+    "description": null,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  }
+]",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "get_workflow",
+}
+`;
+
+exports[`the MCP server over stdio > get_workflow: a workflow with its workphases and items 1`] = `
+{
+  "args": {
+    "workflow_id": "<workflow>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "{
+  "id": "<workflow>",
+  "projectId": "<project>",
+  "name": "Main workflow",
+  "description": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000000000,
+  "workphases": [
+    {
+      "id": "<todo>",
+      "workflowId": "<workflow>",
+      "name": "Todo",
+      "position": 1,
+      "triggersNotification": 0,
+      "isTerminal": 0,
+      "createdAt": 1800000000000
+    },
+    {
+      "id": "<active>",
+      "workflowId": "<workflow>",
+      "name": "Active",
+      "position": 2,
+      "triggersNotification": 1,
+      "isTerminal": 0,
+      "createdAt": 1800000000000
+    },
+    {
+      "id": "<done>",
+      "workflowId": "<workflow>",
+      "name": "Done",
+      "position": 3,
+      "triggersNotification": 0,
+      "isTerminal": 1,
+      "createdAt": 1800000000000
+    }
+  ],
+  "items": [
+    {
+      "id": "<prevItem>",
+      "type": null,
+      "parentId": null,
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Previous",
+      "description": null,
+      "position": 1,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "workflow",
+      "depth": 0
+    },
+    {
+      "id": "<movingItem>",
+      "type": null,
+      "parentId": null,
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Moving",
+      "description": null,
+      "position": 2,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "workflow",
+      "depth": 0
+    },
+    {
+      "id": "<nextItem>",
+      "type": null,
+      "parentId": null,
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Next",
+      "description": null,
+      "position": 3,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "workflow",
+      "depth": 0
+    },
+    {
+      "id": "<parentItem>",
+      "type": null,
+      "parentId": null,
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Parent",
+      "description": null,
+      "position": 4,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "workflow",
+      "depth": 0
+    },
+    {
+      "id": "<attachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Attached child",
+      "description": null,
+      "position": 1,
+      "isAttached": 1,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "attached-siblings",
+      "depth": 1
+    },
+    {
+      "id": "<detachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Detached child",
+      "description": null,
+      "position": 5,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "workflow",
+      "depth": 1
+    },
+    {
+      "id": "<anchorChild>",
+      "type": null,
+      "parentId": "<parentItem>",
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Anchor child",
+      "description": null,
+      "position": 1,
+      "isAttached": 1,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "attached-siblings",
+      "depth": 1
+    },
+    {
+      "id": "<doneItem>",
+      "type": null,
+      "parentId": null,
+      "projectId": "<project>",
+      "workphaseId": "<done>",
+      "title": "Completed",
+      "description": null,
+      "position": null,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": 1800000000000,
+      "positionScope": "none",
+      "depth": 0
+    }
+  ]
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "get_workflow",
+}
+`;
+
+exports[`the MCP server over stdio > get_workflow: an id that names no workflow is an error result 1`] = `
+{
+  "args": {
+    "workflow_id": "missing",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Workflow not found",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "get_workflow",
+}
+`;
+
+exports[`the MCP server over stdio > list_projects: every project 1`] = `
+{
+  "args": null,
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "[
+  {
+    "id": "<project>",
+    "parentId": null,
+    "name": "Main",
+    "description": null,
+    "position": 1,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  },
+  {
+    "id": "<childProject>",
+    "parentId": "<project>",
+    "name": "Child project",
+    "description": null,
+    "position": 1,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  },
+  {
+    "id": "<foreignProject>",
+    "parentId": null,
+    "name": "Foreign",
+    "description": null,
+    "position": 2,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  },
+  {
+    "id": "<movingProject>",
+    "parentId": null,
+    "name": "Moving project",
+    "description": null,
+    "position": 3,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  },
+  {
+    "id": "<prevProject>",
+    "parentId": null,
+    "name": "Previous project",
+    "description": null,
+    "position": 4,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  },
+  {
+    "id": "<nextProject>",
+    "parentId": null,
+    "name": "Next project",
+    "description": null,
+    "position": 5,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  }
+]",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "list_projects",
+}
+`;
+
+exports[`the MCP server over stdio > list_workflows: a project filter 1`] = `
+{
+  "args": {
+    "project_id": "<project>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "[
+  {
+    "id": "<workflow>",
+    "projectId": "<project>",
+    "name": "Main workflow",
+    "description": null,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  }
+]",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "list_workflows",
+}
+`;
+
+exports[`the MCP server over stdio > list_workflows: a project filter is escaped into the query 1`] = `
+{
+  "args": {
+    "project_id": "a&b=c#d",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "[]",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "list_workflows",
+}
+`;
+
+exports[`the MCP server over stdio > list_workflows: an empty project filter is no filter 1`] = `
+{
+  "args": {
+    "project_id": "",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "[
+  {
+    "id": "<workflow>",
+    "projectId": "<project>",
+    "name": "Main workflow",
+    "description": null,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  },
+  {
+    "id": "<foreignWorkflow>",
+    "projectId": "<foreignProject>",
+    "name": "Foreign workflow",
+    "description": null,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  }
+]",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "list_workflows",
+}
+`;
+
+exports[`the MCP server over stdio > list_workflows: every workflow 1`] = `
+{
+  "args": {},
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "[
+  {
+    "id": "<workflow>",
+    "projectId": "<project>",
+    "name": "Main workflow",
+    "description": null,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  },
+  {
+    "id": "<foreignWorkflow>",
+    "projectId": "<foreignProject>",
+    "name": "Foreign workflow",
+    "description": null,
+    "createdAt": 1800000000000,
+    "updatedAt": 1800000000000
+  }
+]",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "list_workflows",
+}
+`;
+
+exports[`the MCP server over stdio > lists the eight tools with their exact names, descriptions and input schemas 1`] = `
+[
+  {
+    "description": "List all projects (flat list; use parentId to reconstruct the hierarchy)",
+    "inputSchema": {
+      "properties": {},
+      "required": [],
+      "type": "object",
+    },
+    "name": "list_projects",
+  },
+  {
+    "description": "List all workflows, optionally filtered by project",
+    "inputSchema": {
+      "properties": {
+        "project_id": {
+          "description": "Optional — filter to workflows belonging to this project",
+          "type": "string",
+        },
+      },
+      "required": [],
+      "type": "object",
+    },
+    "name": "list_workflows",
+  },
+  {
+    "description": "Get a workflow with all its workphases and items",
+    "inputSchema": {
+      "properties": {
+        "workflow_id": {
+          "description": "The workflow ID",
+          "type": "string",
+        },
+      },
+      "required": [
+        "workflow_id",
+      ],
+      "type": "object",
+    },
+    "name": "get_workflow",
+  },
+  {
+    "description": "Get full details of an item including description, children, activity log, and which workflow it belongs to",
+    "inputSchema": {
+      "properties": {
+        "item_id": {
+          "description": "The item ID",
+          "type": "string",
+        },
+      },
+      "required": [
+        "item_id",
+      ],
+      "type": "object",
+    },
+    "name": "get_item",
+  },
+  {
+    "description": "Create a new item, optionally placing it in a workflow workphase",
+    "inputSchema": {
+      "properties": {
+        "description": {
+          "description": "Optional item description",
+          "type": "string",
+        },
+        "is_attached": {
+          "description": "Whether this item moves with its parent between workphases. Only a child can be attached: with parent_id it defaults to true, and without parent_id true is refused. An attached child is placed in the parent's current workphase.",
+          "type": "boolean",
+        },
+        "parent_id": {
+          "description": "Optional parent item ID",
+          "type": "string",
+        },
+        "project_id": {
+          "description": "Project this item belongs to. Optional if parent_id is given (the parent's project is inherited).",
+          "type": "string",
+        },
+        "title": {
+          "description": "Item title",
+          "type": "string",
+        },
+        "type": {
+          "description": "Item type name (e.g. "Epic", "Story", "Task") or UUID. Optional.",
+          "type": "string",
+        },
+        "workphase_id": {
+          "description": "Workphase to place the item in. Optional — omit to leave a top-level item unsorted. An attached child takes its parent's workphase, so omit this or name the parent's: any other is refused. A detached child (is_attached false) that omits it takes the workphase its parent is shown in; if that has none, the create is refused. A workphase of a workflow the project doesn't use is refused.",
+          "type": "string",
+        },
+      },
+      "required": [
+        "title",
+      ],
+      "type": "object",
+    },
+    "name": "create_item",
+  },
+  {
+    "description": "Update an item's title, description, parent, and/or attach state. Reparenting or attaching an item that ends up attached to its parent moves it (and its own attached descendants) into the parent's current workphase. A reparent that omits is_attached keeps the item's state, so a top-level item becomes a detached child; pass is_attached true to attach it. Detaching an attached item, or making it top-level, leaves it in the workphase it was shown in; if the Free ancestor it is shown with has none, file that ancestor into a workphase first (move_item). A reparent into a project on a different workflow is refused when the moved subtree would hold a Free item (a detached item, or the item itself left detached): attach the item to its new parent, with no detached descendants, or reparent within its own workflow.",
+    "inputSchema": {
+      "properties": {
+        "description": {
+          "description": "New description",
+          "type": "string",
+        },
+        "is_attached": {
+          "description": "Whether this item moves with its parent between workphases. Only a child can be attached: true on an item with no parent, and no parent_id in the same call, is refused.",
+          "type": "boolean",
+        },
+        "item_id": {
+          "description": "The item ID",
+          "type": "string",
+        },
+        "parent_id": {
+          "description": "New parent item ID, or null to make it top-level. Rejected if it would create a cycle.",
+          "type": "string",
+        },
+        "title": {
+          "description": "New title",
+          "type": "string",
+        },
+      },
+      "required": [
+        "item_id",
+      ],
+      "type": "object",
+    },
+    "name": "update_item",
+  },
+  {
+    "description": "Move an item to a different workphase in its workflow. The workphase must belong to the workflow its project uses. An attached item takes its parent's workphase, so move its parent instead.",
+    "inputSchema": {
+      "properties": {
+        "item_id": {
+          "description": "The item ID",
+          "type": "string",
+        },
+        "workphase_id": {
+          "description": "Target workphase ID",
+          "type": "string",
+        },
+      },
+      "required": [
+        "item_id",
+        "workphase_id",
+      ],
+      "type": "object",
+    },
+    "name": "move_item",
+  },
+  {
+    "description": "Add a comment or note to an item's activity log",
+    "inputSchema": {
+      "properties": {
+        "content": {
+          "description": "Comment text",
+          "type": "string",
+        },
+        "item_id": {
+          "description": "The item ID",
+          "type": "string",
+        },
+      },
+      "required": [
+        "item_id",
+        "content",
+      ],
+      "type": "object",
+    },
+    "name": "add_item_comment",
+  },
+]
+`;
+
+exports[`the MCP server over stdio > move_item: a null workphase is forwarded and files the item in Unsorted 1`] = `
+{
+  "args": {
+    "item_id": "<movingItem>",
+    "workphase_id": null,
+  },
+  "followed": [
+    {
+      "args": {
+        "item_id": "<movingItem>",
+      },
+      "result": {
+        "content": [
+          {
+            "text": "{
+  "id": "<movingItem>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": null,
+  "title": "Moving",
+  "description": null,
+  "position": 2,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "none",
+  "workflowId": null,
+  "depth": 0,
+  "children": [
+    {
+      "id": "<attachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": null,
+      "title": "Attached child",
+      "description": null,
+      "position": 1,
+      "isAttached": 1,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000060000,
+      "completedAt": null,
+      "positionScope": "attached-siblings",
+      "depth": 1
+    },
+    {
+      "id": "<detachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Detached child",
+      "description": null,
+      "position": 5,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "workflow",
+      "depth": 1
+    }
+  ],
+  "activity": [
+    {
+      "id": "<activity_log:seed:2>",
+      "itemId": "<movingItem>",
+      "type": "status_change",
+      "content": "Created",
+      "metadata": "{\\"workphaseId\\":\\"<todo>\\"}",
+      "createdAt": 1800000000000
+    },
+    {
+      "id": "<uuid:1>",
+      "itemId": "<movingItem>",
+      "type": "status_change",
+      "content": "Moved from \\"Todo\\" to \\"unknown\\"",
+      "metadata": "{\\"fromWorkphaseId\\":\\"<todo>\\",\\"toWorkphaseId\\":null}",
+      "createdAt": 1800000060000
+    }
+  ]
+}",
+            "type": "text",
+          },
+        ],
+      },
+      "tool": "get_item",
+    },
+  ],
+  "result": {
+    "content": [
+      {
+        "text": "Moved item <movingItem> to workphase null",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "move_item",
+}
+`;
+
+exports[`the MCP server over stdio > move_item: a workphase 1`] = `
+{
+  "args": {
+    "item_id": "<movingItem>",
+    "workphase_id": "<active>",
+  },
+  "followed": [
+    {
+      "args": {
+        "item_id": "<movingItem>",
+      },
+      "result": {
+        "content": [
+          {
+            "text": "{
+  "id": "<movingItem>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": "<active>",
+  "title": "Moving",
+  "description": null,
+  "position": 2,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "workflow",
+  "workflowId": "<workflow>",
+  "depth": 0,
+  "children": [
+    {
+      "id": "<attachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": "<active>",
+      "title": "Attached child",
+      "description": null,
+      "position": 1,
+      "isAttached": 1,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000060000,
+      "completedAt": null,
+      "positionScope": "attached-siblings",
+      "depth": 1
+    },
+    {
+      "id": "<detachedChild>",
+      "type": null,
+      "parentId": "<movingItem>",
+      "projectId": "<project>",
+      "workphaseId": "<todo>",
+      "title": "Detached child",
+      "description": null,
+      "position": 5,
+      "isAttached": 0,
+      "assigneeType": null,
+      "agentId": null,
+      "createdAt": 1800000000000,
+      "updatedAt": 1800000000000,
+      "completedAt": null,
+      "positionScope": "workflow",
+      "depth": 1
+    }
+  ],
+  "activity": [
+    {
+      "id": "<activity_log:seed:2>",
+      "itemId": "<movingItem>",
+      "type": "status_change",
+      "content": "Created",
+      "metadata": "{\\"workphaseId\\":\\"<todo>\\"}",
+      "createdAt": 1800000000000
+    },
+    {
+      "id": "<uuid:1>",
+      "itemId": "<movingItem>",
+      "type": "status_change",
+      "content": "Moved from \\"Todo\\" to \\"Active\\"",
+      "metadata": "{\\"fromWorkphaseId\\":\\"<todo>\\",\\"toWorkphaseId\\":\\"<active>\\"}",
+      "createdAt": 1800000060000
+    }
+  ]
+}",
+            "type": "text",
+          },
+        ],
+      },
+      "tool": "get_item",
+    },
+  ],
+  "result": {
+    "content": [
+      {
+        "text": "Moved item <movingItem> to workphase <active>",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "move_item",
+}
+`;
+
+exports[`the MCP server over stdio > move_item: a workphase that names none is an error result 1`] = `
+{
+  "args": {
+    "item_id": "<movingItem>",
+    "workphase_id": "missing",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: workphaseId does not reference an existing workphase",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "move_item",
+}
+`;
+
+exports[`the MCP server over stdio > move_item: an item that names none is an error result 1`] = `
+{
+  "args": {
+    "item_id": "missing",
+    "workphase_id": "<active>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Item not found",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "move_item",
+}
+`;
+
+exports[`the MCP server over stdio > update_item: a description 1`] = `
+{
+  "args": {
+    "description": "Notes",
+    "item_id": "<movingItem>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Updated item: {
+  "id": "<movingItem>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": "<todo>",
+  "title": "Moving",
+  "description": "Notes",
+  "position": 2,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "workflow"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "update_item",
+}
+`;
+
+exports[`the MCP server over stdio > update_item: a null parent makes the item top-level 1`] = `
+{
+  "args": {
+    "item_id": "<attachedChild>",
+    "parent_id": null,
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Updated item: {
+  "id": "<attachedChild>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": "<todo>",
+  "title": "Attached child",
+  "description": null,
+  "position": 6,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "workflow"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "update_item",
+}
+`;
+
+exports[`the MCP server over stdio > update_item: a title 1`] = `
+{
+  "args": {
+    "item_id": "<movingItem>",
+    "title": "Renamed",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Updated item: {
+  "id": "<movingItem>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": "<todo>",
+  "title": "Renamed",
+  "description": null,
+  "position": 2,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "workflow"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "update_item",
+}
+`;
+
+exports[`the MCP server over stdio > update_item: an id that names no item is an error result 1`] = `
+{
+  "args": {
+    "item_id": "missing",
+    "title": "Renamed",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Item not found",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "update_item",
+}
+`;
+
+exports[`the MCP server over stdio > update_item: detaching a child 1`] = `
+{
+  "args": {
+    "is_attached": false,
+    "item_id": "<attachedChild>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Updated item: {
+  "id": "<attachedChild>",
+  "type": null,
+  "parentId": "<movingItem>",
+  "projectId": "<project>",
+  "workphaseId": "<todo>",
+  "title": "Attached child",
+  "description": null,
+  "position": 6,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "workflow"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "update_item",
+}
+`;
+
+exports[`the MCP server over stdio > update_item: no fields only touches the item 1`] = `
+{
+  "args": {
+    "item_id": "<movingItem>",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Updated item: {
+  "id": "<movingItem>",
+  "type": null,
+  "parentId": null,
+  "projectId": "<project>",
+  "workphaseId": "<todo>",
+  "title": "Moving",
+  "description": null,
+  "position": 2,
+  "isAttached": 0,
+  "assigneeType": null,
+  "agentId": null,
+  "createdAt": 1800000000000,
+  "updatedAt": 1800000060000,
+  "completedAt": null,
+  "positionScope": "workflow"
+}",
+        "type": "text",
+      },
+    ],
+  },
+  "tool": "update_item",
+}
+`;
