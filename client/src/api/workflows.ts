@@ -4,7 +4,7 @@ import { apiJson, apiVoid, type OkBody } from './shared';
 export type { CreateWorkflowInput } from './transportTypes';
 
 export function fetchWorkflows(): Promise<WorkflowListResponse> {
-  return apiJson('/workflows', undefined, 'Failed to fetch workflows');
+  return apiJson<OkBody<'listWorkflows'>>('/workflows', undefined, 'Failed to fetch workflows');
 }
 
 export function fetchWorkflow(id: string): Promise<WorkflowWithDetails> {
