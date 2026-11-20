@@ -264,6 +264,17 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   return { ids, labels, before };
 }
 
+// The registration a request path stands for, worked out from the fixture's own ids and the spellings
+// the cases use for a missing row, so it never reads the document it checks and names no resource.
+export function scopeOf(path: string, ids: FixtureIds) {
+  const rowIds = new Set<string>([...Object.values(ids), 'missing', 'not-a-uuid']);
+  return path
+    .split('?')[0]
+    .split('/')
+    .map(segment => (rowIds.has(segment) ? '{id}' : segment))
+    .join('/');
+}
+
 /** The snapshot capture plus the raw response text, which the snapshot omits. */
 export async function runCompatibilityCase(
   targetApp: Express,

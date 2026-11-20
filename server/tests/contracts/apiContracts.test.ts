@@ -5,14 +5,14 @@ import { app } from '../../src/index.js';
 import { resetTestDb } from '../../src/db/resetTestDb.js';
 import { callMcpItemTool, mcpItemInputSchema } from '../../src/lib/mcpItemTools.js';
 import { contractSchemas } from '../../src/schemas/openapi.js';
-import { compatibilityCases, type FixtureIds } from './compatibilityCases.js';
+import { compatibilityCases } from './compatibilityCases.js';
 import { itemWriteCases } from './itemWriteCases.js';
 import { projectWriteCases } from './projectWriteCases.js';
 import { workflowCases } from './workflowCases.js';
 import { workphaseCases } from './workphaseCases.js';
 import { boardCases } from './boardCases.js';
 import { columnCases } from './columnCases.js';
-import { createCompatibilityFixture, runCompatibilityCase } from './compatibilityHarness.js';
+import { createCompatibilityFixture, runCompatibilityCase, scopeOf } from './compatibilityHarness.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 import { assertCurrentArtifact, renderContractArtifacts } from '../../../tools/api-contracts/artifacts.js';
 import { responseAssertion } from '../../../tools/api-contracts/responses.js';
@@ -29,17 +29,6 @@ const writeCases = [
   ...columnCases,
 ];
 const allCases = [...compatibilityCases, ...writeCases];
-
-// The registration a request path stands for, worked out from the fixture's own ids and the spellings
-// the cases use for a missing row, so it never reads the document it checks and names no resource.
-function scopeOf(path: string, ids: FixtureIds) {
-  const rowIds = new Set<string>([...Object.values(ids), 'missing', 'not-a-uuid']);
-  return path
-    .split('?')[0]
-    .split('/')
-    .map(segment => (rowIds.has(segment) ? '{id}' : segment))
-    .join('/');
-}
 
 function assertContractRegistration(paths: typeof document.paths, scope: Set<string>) {
   for (const entry of scope) {

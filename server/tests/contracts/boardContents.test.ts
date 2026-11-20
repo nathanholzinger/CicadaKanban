@@ -2,7 +2,7 @@
 // workphases a column covers and in what order, which items fill each sub-row, what falls into Unsorted
 // and why, and the board's membership by project, not by where an item is stored. The snapshots
 // record what the routes answer; a shape-valid board with the wrong items or order would pass them
-// and the response schemas alike, so these checks stand beside them (M3 Batch 3).
+// and the response schemas alike, so these checks stand beside them.
 
 import { describe, expect, it } from 'vitest';
 import { app } from '../../src/index.js';

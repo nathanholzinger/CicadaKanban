@@ -118,6 +118,20 @@ describe('operation metadata and real response associations', () => {
     query.parameters[0].schema = 'WorkflowProjectFilter';
     query.parameters[0].required = true;
     expect(() => createContractDocument([query])).toThrow(/requiredness disagreement/);
+    // Each query-bearing operation holds its parameters to its schema's keys.
+    for (const registered of contractOperations.filter(op => op.parameters.some(p => p.in === 'query'))) {
+      const operation = structuredClone(registered);
+      const parameter = operation.parameters.find(p => p.in === 'query')!;
+      const key = parameter.name;
+      parameter.name = 'renamed';
+      expect(() => createContractDocument([operation])).toThrow(/Query parameter disagreement/);
+      parameter.name = key;
+      parameter.required = true;
+      expect(() => createContractDocument([operation])).toThrow(/requiredness disagreement/);
+      parameter.required = false;
+      operation.parameters.push({ name: 'extra', in: 'query', required: false, schema: 'Id' });
+      expect(() => createContractDocument([operation])).toThrow(/Query parameter disagreement/);
+    }
     const path = structuredClone(operations[0]);
     path.parameters[0].name = 'id';
     expect(() => createContractDocument([path], catalog)).toThrow(/Path parameter disagreement/);

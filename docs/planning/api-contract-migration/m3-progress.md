@@ -1,6 +1,6 @@
 # M3 Progress and Retained Evidence
 
-**Status:** Batches 1–2 (committed) and 3 (uncommitted) implemented and verified; Batch 4 not started · **Plan:** [m3-workflows-and-boards.md](m3-workflows-and-boards.md) · **Written:** 2026-11-19 by the Coder
+**Status:** Batches 1–3 (committed) and 4 (uncommitted) implemented and verified; M3 awaits its audit and handoffs · **Plan:** [m3-workflows-and-boards.md](m3-workflows-and-boards.md) · **Written:** 2026-11-19 by the Coder
 
 ## Baseline
 
@@ -254,8 +254,53 @@ All preserved, none corrected. Each is in [the migration's open questions](open-
 - **Batch 4 receives:** the full M3 operation list is registered, with the statuses and the five enriched or distinct bodies (`WorkphaseConflict`, `MissingIdsError`, `ColumnRangeError`, `WorkphaseDeleteReport`, the 409); the component names to inventory (`Board*`, `Column*`, `ResolvedColumn`, `ColumnSubRow`, `Workphase*`, `Workflow*`, the shared `Reorder*`); the query descriptors for `GET /boards` and `GET /workflows`; the `list_workflows` and `get_workflow` adapters, whose checks are M4's; and the open-questions list through OQ20.
 - **Architect:** the plan's Batch 3 text expected "columns added to the ordinary fixture would change existing delete snapshots", and the variants are how that was avoided. The open-questions list is OQ1–OQ20, where the plan's Inbound names OQ1–OQ17.
 
+## Batch 4 — Shared component and inventory review
+
+Tree id at the start: `695e254863ecb029bb9d74fec133c625aaf21f2d` (HEAD's tree at `89933e94`, clean; Nathan's uncommitted note on M4's capture calibration was added to `m4-remaining-resources-and-consumers.md` during the batch and is in the end tree); at the end: `bfdcd6b035bb6cf7591d0b7082827f78d8c98e6e` (taken before this line was filled in).
+
+The batch changed no route, schema, client file or snapshot: it adds checks and finds one registration to hand off.
+
+### Inventory
+
+- **Operations:** the document registers **31 operations with 104 statuses**; M3's are 18 of them with 62. Route discovery still finds the 54 mounted business operations, 31 registered and 23 pending, all M4's, and `routeDiscovery.test.ts` fails on a route with neither.
+- **Statuses (new, `operationInventory.test.ts`):** every registered status is answered by a corpus case, or is named in the test with its reason. **89 of the 104 are answered** (53 of M3's 62), and 15 are named: fourteen 500s, which are the error middleware's backstop on routes that only read rows or delete one (no input provokes them; M3's are the reads and deletes of workflows, workphases, boards and columns), and `GET /workflows`' 400. A reason that names a status a case now answers fails as stale. The opposite direction, a case answering a status the document doesn't register, was already `apiContracts.test.ts`'s "Undocumented response status".
+- **`GET /workflows`' 400:** the pilot registered it. The route parses the query with `workflowQuerySchema`, which accepts a string or an array of strings, and Express's query parser gives nothing else (`projectId[x]=…` is a key of its own, a 200 in the capture), so **no request is refused**. The registration describes a status the server can't answer. Nothing is changed here; see the handoff.
+- **Query parameters (new):** `GET /workflows` (`projectId`) and `GET /boards` (`workflowId`) are the only two operations with a query, and a case sends each one. `createContractDocument` already throws when an operation's parameters and its query schema's keys disagree, in the name, the requiredness or the component; `operationMetadata.test.ts` held `listWorkflows` to it, and now holds every query-bearing operation (the board list's key was unguarded), including an extra, undocumented parameter.
+- **Errors:** the distinct bodies (`WorkphaseConflict`, `MissingIdsError`, `ColumnRangeError`, `WorkphaseDeleteReport`, the strict `Error`) each have a case per registered status, checked against their schema in the conformance loop.
+
+### Shared component contexts (roadmap D6)
+
+`conversionEdges.test.ts`'s check passes unchanged, over all 31 operations: the components used as a request and as a response are `Id` alone, and it converts identically in both forms. The only component whose forms differ is `IdParams`, a path-parameter object no operation names. The M3 contracts added no component read both ways: the requests (`BoardCreate`, `ColumnCreate`, the reorders…) are read as input only, and the rows as output only. **D6 has not triggered**, and no conversion probe was added or removed by M3: there is none to restore.
+
+### Decorated item fields
+
+`operationInventory.test.ts` reads the generated document: a workflow's items are `ItemChild`, a board's sub-row items and its invalid items are `Item`, `ItemChild` is `Item`'s properties and `depth`, field for field, and the position scope is carried by the item resource's own four schemas (`Item`, `ItemChild`, `ItemDetail`, `ItemWrite`) and no other. No M3 component restates an item's fields.
+
+### UI optionality
+
+M3's client changes touched `types.ts` once (`ColumnDisplayMode` derives from the generated declaration) and `transportTypes.ts` (request aliases). No view model's optionality changed. The `generationBoundary.test.ts` assignments, which `npm run typecheck` checks, hold each wire row valid as the client's own: `Item`, `WorkflowDetail`, `WorkflowCreated`, `ColumnRow`, `BoardDetail` (assignable to the client's, which keeps `depth` and `positionScope` optional where the response always carries them), and `Board` equal both ways. The thirteen request aliases are each a valid wire request.
+
+### Changes
+
+- `server/tests/contracts/operationInventory.test.ts` (new, 3 tests): the status inventory, the query parameters, the item composition.
+- `operationMetadata.test.ts`: the query probe covers every query-bearing operation, by listing them.
+- `compatibilityHarness.ts` exports `scopeOf`, moved out of `apiContracts.test.ts`, which now imports it, so the inventory maps a case's path to its registration the way the registration tripwire does.
+- `boardContents.test.ts`: a comment loses its batch name.
+
+### Evidence
+
+- **Full gate:** `npm run check` passed: **server 1,135 tests in 40 files** (1,132 before, 39 files), client 1,110, scripts 328, docs 0 hits (523 files). `contracts:check`: both artifacts current.
+- **Unchanged Playwright:** `npm run test:e2e` on the final source tree, on mains power: **524 passed, 23 skipped, 0 failed, 0 flaky** (`tests/output/results.json` stats), exit 0. No Playwright spec, helper or configuration changed, and no application file did either.
+- **`/code-review` at medium:** six findings, no defect in what ships. Four were fixed in the tests: a hard-coded list of the two query parameters (dropped, the next assertion is the invariant), a third inventory test that compared the document with its own source (dropped; route-to-registration is `routeDiscovery.test.ts`'s), the single-entry loop in the metadata probe (now derived from the operations), and batch names in two comments. Not changed: `scopeOf`'s spelling lists (moved unchanged, and a case with another spelling fails the inventory's "unexplained" check loudly), the fixture's reset in each inventory test (as `apiContracts.test.ts` does), and a note on Nathan's M4 plan edit, which isn't mine.
+
+### Handoffs
+
+- **Architect:** `GET /workflows` registers a 400 no request provokes (above). Dropping it is a one-line change to `schemas/contract/workflows.ts`, with the generated artifacts regenerated. It is a registration of the pilot's, not a behavior to preserve or fix, so I left it. The roadmap's D6 note says "through M2"; through M3 it still hasn't triggered. The open-questions list is OQ1–OQ20.
+- **Reconciler:** no snapshot entry, test ID or ID-bearing line changed in this batch, and no existing test changed beyond `apiContracts.test.ts`'s import and `operationMetadata.test.ts`'s probe. M3 as a whole: the four new corpora's snapshots (workflows, workphases, boards, columns) carry no case ID and claim no coverage, and `boardContents.test.ts` carries none either.
+- **Auditor:** the story's range is `2dd7ab18` to the Batch 4 commit. The test transport (`tests/http.ts`, Batch 2) is the largest cross-cutting change, and `boardContents.test.ts` (Batch 3) is the independent assertion of what a board shows.
+
 ## Still open
 
 - **Tooling:** run the server and client suites from PowerShell, or through `npm run check` (Vitest's runner lookup fails under Git Bash's `/c/…` working directory). `tsc --noEmit` in `server/` doesn't cover the test configuration: `npm run typecheck` does, and is what found the one error above. Playwright's drag specs are timing-sensitive: run the full suite on mains power, with the machine awake.
-- **Batch 4:** the shared component and inventory review, per the plan.
+- **After Batch 4:** the story's audit, the Reconciler's handoff and the Architect's two items above (the `GET /workflows` 400 and D6's wording), which are the normal closeout.
 - **Test transport:** the contract tests and the shared fixture helper send through `tests/http.ts::connect`; a new contract test or helper does the same, where a bare `request(app)` opens a connection per request and brings the port problem back. The route tests still use `request(app)` and account for the roughly 850 ports a run holds.
