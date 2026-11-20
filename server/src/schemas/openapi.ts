@@ -7,10 +7,14 @@ import {
   errorSchema,
   idParamsSchema,
   idSchema,
+  missingIdsErrorSchema,
   positionScopeSchema,
   reindexedPositionSchema,
+  reorderEntrySchema,
+  reorderedSchema,
   sideSchema,
 } from './common.js';
+import { columnContract } from './contract/columns.js';
 import { itemContract } from './contract/items.js';
 import { projectContract } from './contract/projects.js';
 import type { ContractModule, Operation } from './contract/types.js';
@@ -19,7 +23,13 @@ import { workphaseContract } from './contract/workphases.js';
 
 export type { HttpMethod, Operation } from './contract/types.js';
 
-const resources: ContractModule[] = [itemContract, projectContract, workflowContract, workphaseContract];
+const resources: ContractModule[] = [
+  itemContract,
+  projectContract,
+  workflowContract,
+  workphaseContract,
+  columnContract,
+];
 
 // The wire primitives every resource shares come first, then each resource's own.
 export const contractSchemas = {
@@ -29,15 +39,19 @@ export const contractSchemas = {
   PositionScope: positionScopeSchema,
   ReindexedPosition: reindexedPositionSchema,
   Error: errorSchema,
+  ReorderEntry: reorderEntrySchema,
+  Reordered: reorderedSchema,
+  MissingIdsError: missingIdsErrorSchema,
   ...itemContract.schemas,
   ...projectContract.schemas,
   ...workflowContract.schemas,
   ...workphaseContract.schemas,
+  ...columnContract.schemas,
 };
 export const contractOperations: Operation[] = resources.flatMap(resource => resource.operations);
 // Schemas that are only ever read as a request's input, though no operation names them: a request
 // schema or a path parameter object another schema is built from.
-const inputOnlySchemas = ['IdParams', ...resources.flatMap(resource => resource.inputOnly)];
+const inputOnlySchemas = ['IdParams', 'ReorderEntry', ...resources.flatMap(resource => resource.inputOnly)];
 
 export function createContractDocument(
   operations: readonly Operation[] = contractOperations,

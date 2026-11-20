@@ -420,6 +420,107 @@
           }
         }
       }
+    },
+    "/api/workphases": {
+      "post": {
+        "operationId": "createWorkphase",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkphaseCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Workphase" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/workphases/{id}": {
+      "put": {
+        "operationId": "updateWorkphase",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkphaseUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Workphase" } } }
+          },
+          "400": {
+            "description": "The flip would leave a column spanning both kinds",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkphaseConflict" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWorkphase",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workphase is deleted, and columns were changed",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkphaseDeleteReport" } } }
+          },
+          "204": { "description": "The workphase is deleted, and no column changed" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/workphases/reorder": {
+      "patch": {
+        "operationId": "reorderWorkphases",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkphaseReorder" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Reordered" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "One or more workphases not found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MissingIdsError" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -442,6 +543,27 @@
         "type": "object",
         "properties": { "error": { "type": "string" } },
         "required": ["error"],
+        "additionalProperties": false
+      },
+      "ReorderEntry": {
+        "type": "object",
+        "properties": { "id": { "$ref": "#/components/schemas/Id" }, "position": { "type": "number" } },
+        "required": ["id", "position"],
+        "additionalProperties": {}
+      },
+      "Reordered": {
+        "type": "object",
+        "properties": { "success": { "type": "boolean", "const": true } },
+        "required": ["success"],
+        "additionalProperties": false
+      },
+      "MissingIdsError": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "missingIds": { "type": "array", "items": { "$ref": "#/components/schemas/Id" } }
+        },
+        "required": ["error", "missingIds"],
         "additionalProperties": false
       },
       "ItemMoveFields": {
@@ -910,6 +1032,44 @@
         "required": ["id", "projectId", "name", "description", "createdAt", "updatedAt", "workphases", "items"],
         "additionalProperties": false
       },
+      "WorkphaseCreate": {
+        "type": "object",
+        "properties": {
+          "workflowId": { "description": "Required: an existing workflow.", "$ref": "#/components/schemas/Id" },
+          "name": { "description": "Required: a missing or empty name is refused. A string." },
+          "triggersNotification": {
+            "description": "Any truthy value turns it on, anything else (null included) off. Left out, it is off."
+          },
+          "isTerminal": {
+            "description": "Any truthy value turns it on, anything else (null included) off. Left out, it is off."
+          }
+        },
+        "required": ["workflowId", "name"],
+        "additionalProperties": {}
+      },
+      "WorkphaseUpdate": {
+        "type": "object",
+        "properties": {
+          "name": { "description": "A string. Null keeps the name; an empty one is stored." },
+          "triggersNotification": { "description": "Any truthy value turns it on, anything else (null included) off." },
+          "isTerminal": {
+            "description": "Any truthy value turns it on, anything else (null included) off. A change of status re-files the workphase's items as done or active, and is refused when a column would then span a terminal and a non-terminal workphase."
+          }
+        },
+        "additionalProperties": {}
+      },
+      "WorkphaseReorder": {
+        "type": "object",
+        "properties": {
+          "workphaseOrders": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ReorderEntry" },
+            "description": "Each workphase and the position it takes."
+          }
+        },
+        "required": ["workphaseOrders"],
+        "additionalProperties": {}
+      },
       "Workphase": {
         "type": "object",
         "properties": {
@@ -922,6 +1082,46 @@
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
         },
         "required": ["id", "workflowId", "name", "position", "triggersNotification", "isTerminal", "createdAt"],
+        "additionalProperties": false
+      },
+      "WorkphaseConflict": {
+        "type": "object",
+        "properties": { "error": { "type": "string" }, "conflictingColumnId": { "$ref": "#/components/schemas/Id" } },
+        "required": ["error", "conflictingColumnId"],
+        "additionalProperties": false
+      },
+      "WorkphaseDeleteReport": {
+        "type": "object",
+        "properties": {
+          "shrunkColumns": { "type": "array", "items": { "$ref": "#/components/schemas/ColumnRow" } },
+          "deletedColumns": { "type": "array", "items": { "$ref": "#/components/schemas/ColumnRow" } }
+        },
+        "required": ["shrunkColumns", "deletedColumns"],
+        "additionalProperties": false
+      },
+      "ColumnDisplayMode": { "type": "string", "enum": ["merged", "expanded"] },
+      "ColumnRow": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "boardId": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": ["string", "null"] },
+          "startWorkphaseId": { "$ref": "#/components/schemas/Id" },
+          "endWorkphaseId": { "$ref": "#/components/schemas/Id" },
+          "displayMode": { "$ref": "#/components/schemas/ColumnDisplayMode" },
+          "position": { "type": "number" },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": [
+          "id",
+          "boardId",
+          "name",
+          "startWorkphaseId",
+          "endWorkphaseId",
+          "displayMode",
+          "position",
+          "createdAt"
+        ],
         "additionalProperties": false
       }
     }

@@ -3,20 +3,28 @@
 // Fields accepting 7, including `z.unknown()` fields and numeric fields, are skipped; the probe must
 // be extended to cover a constrained field that accepts 7.
 
-import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { app } from '../../src/index.js';
 import { contractSchemas } from '../../src/schemas/openapi.js';
 import { itemCreateSchema, itemUpdateSchema } from '../../src/schemas/items.js';
 import { projectCreateSchema, projectUpdateSchema } from '../../src/schemas/projects.js';
 import { workflowCreateSchema } from '../../src/schemas/workflows.js';
+import { workphaseCreateSchema, workphaseReorderSchema } from '../../src/schemas/workphases.js';
 import type { FixtureIds } from './compatibilityCases.js';
 import { createCompatibilityFixture } from './compatibilityHarness.js';
+import { connect } from '../http.js';
 
 type Requests = {
-  schemaName: 'ItemCreate' | 'ItemUpdate' | 'ProjectCreate' | 'ProjectUpdate' | 'WorkflowCreate';
+  schemaName:
+    | 'ItemCreate'
+    | 'ItemUpdate'
+    | 'ProjectCreate'
+    | 'ProjectUpdate'
+    | 'WorkflowCreate'
+    | 'WorkphaseCreate'
+    | 'WorkphaseReorder';
   fields: string[];
-  method: 'post' | 'put';
+  method: 'post' | 'put' | 'patch';
   path: (ids: FixtureIds) => string;
   /** A body the route accepts, to put the mistyped field in. */
   base: (ids: FixtureIds) => Record<string, unknown>;
@@ -57,6 +65,20 @@ const requests: Requests[] = [
     path: () => '/api/workflows',
     base: ids => ({ name: 'New', projectId: ids.movingProject }),
   },
+  {
+    schemaName: 'WorkphaseCreate',
+    fields: Object.keys(workphaseCreateSchema.shape),
+    method: 'post',
+    path: () => '/api/workphases',
+    base: ids => ({ name: 'New', workflowId: ids.workflow }),
+  },
+  {
+    schemaName: 'WorkphaseReorder',
+    fields: Object.keys(workphaseReorderSchema.shape),
+    method: 'patch',
+    path: () => '/api/workphases/reorder',
+    base: () => ({ workphaseOrders: [] }),
+  },
 ];
 
 describe('request schemas and their routes', () => {
@@ -69,7 +91,7 @@ describe('request schemas and their routes', () => {
       );
       expect(typed.length, `${schemaName} has typed fields to check`).toBeGreaterThan(0);
       for (const field of typed) {
-        const call = request(app)[method](path(ids));
+        const call = connect(app)[method](path(ids));
         const response = await call.send({ ...base(ids), [field]: 7 });
         const where = `${schemaName}.${field} mistyped as a number: ${JSON.stringify(response.body)}`;
         expect(response.status, where).toBe(400);

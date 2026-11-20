@@ -5,32 +5,33 @@ import { and, asc, eq, isNull, or } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { findColumnsMixingTerminalAfterFlip, shrinkColumnsForDeletedWorkphase } from '../lib/columnRanges.js';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
-import { referenceShapeError } from '../domain/references.js';
+import { referenceShapeMessage } from '../domain/references.js';
 import { workphasesInOrder } from '../lib/workphaseOrder.js';
 import { applyReorderEntries, validateReorder } from '../lib/reorder.js';
 import { nextPosition, resolveAppendPosition } from '../lib/positionResolver.js';
 import { positionScopeFor } from '../lib/itemPositionScope.js';
+import { refuse } from '../lib/parseRequest.js';
+import { parseField } from '../schemas/common.js';
+import { workphaseCreateSchema } from '../schemas/workphases.js';
 
 const router = Router();
 
 // Create a workphase on a workflow
 router.post('/', (req, res) => {
-  const { workflowId, name, triggersNotification, isTerminal } = req.body;
+  const { workflowId: workflowInput, name, triggersNotification, isTerminal } = req.body;
 
-  if (!workflowId || !name) {
-    res.status(400).json({ error: 'workflowId and name are required' });
-    return;
-  }
-  const shapeError = referenceShapeError('workflowId', workflowId);
-  if (shapeError) {
-    res.status(400).json({ error: shapeError });
-    return;
-  }
+  if (!workflowInput || !name) return refuse(res, 'workflowId and name are required');
+  // The workflow's shape is its schema's, asked where its 400 has always come.
+  const workflow = parseField(
+    workphaseCreateSchema,
+    'workflowId',
+    workflowInput,
+    referenceShapeMessage('workflowId', false),
+  );
+  if ('error' in workflow) return refuse(res, workflow.error);
+  const workflowId = workflow.value;
   // A bogus workflowId would otherwise surface as an opaque FK-violation 500.
-  if (!existsById(workflows, workflowId)) {
-    res.status(400).json({ error: 'workflowId does not reference an existing workflow' });
-    return;
-  }
+  if (!existsById(workflows, workflowId)) return refuse(res, 'workflowId does not reference an existing workflow');
 
   const existing = workphasesInOrder(workflowId);
 

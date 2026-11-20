@@ -1,9 +1,5 @@
 {
   "M3": [
-    "post /api/workphases",
-    "put /api/workphases/{id}",
-    "patch /api/workphases/reorder",
-    "delete /api/workphases/{id}",
     "get /api/boards",
     "get /api/boards/{id}",
     "post /api/boards",

@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import express from 'express';
-import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { app } from '../../src/index.js';
 import { resetTestDb } from '../../src/db/resetTestDb.js';
@@ -10,11 +9,13 @@ import { compatibilityCases, type FixtureIds } from './compatibilityCases.js';
 import { itemWriteCases } from './itemWriteCases.js';
 import { projectWriteCases } from './projectWriteCases.js';
 import { workflowCases } from './workflowCases.js';
+import { workphaseCases } from './workphaseCases.js';
 import { createCompatibilityFixture, runCompatibilityCase } from './compatibilityHarness.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 import { assertCurrentArtifact, renderContractArtifacts } from '../../../tools/api-contracts/artifacts.js';
 import { responseAssertion } from '../../../tools/api-contracts/responses.js';
 import { assertResponse, document } from './contractResponses.js';
+import { connect } from '../http.js';
 
 // The registration a request path stands for, worked out from the fixture's own ids and the spellings
 // the cases use for a missing row, so it never reads the document it checks and names no resource.
@@ -60,14 +61,21 @@ describe('integrated HTTP contract', () => {
       ProjectUpdate: documentValidator(document, 'ProjectUpdate'),
       WorkflowCreate: documentValidator(document, 'WorkflowCreate'),
       WorkflowUpdate: documentValidator(document, 'WorkflowUpdate'),
+      WorkphaseCreate: documentValidator(document, 'WorkphaseCreate'),
+      WorkphaseUpdate: documentValidator(document, 'WorkphaseUpdate'),
+      WorkphaseReorder: documentValidator(document, 'WorkphaseReorder'),
     };
     const requestSchema = (path: string, method: string) => {
       if (path.startsWith('/api/projects')) return method === 'put' ? 'ProjectUpdate' : 'ProjectCreate';
       if (path.startsWith('/api/workflows')) return method === 'put' ? 'WorkflowUpdate' : 'WorkflowCreate';
+      if (path.endsWith('/workphases/reorder')) return 'WorkphaseReorder';
+      if (path.startsWith('/api/workphases')) return method === 'put' ? 'WorkphaseUpdate' : 'WorkphaseCreate';
       if (path.endsWith('/comments')) return 'CommentCreate';
       return method === 'put' ? 'ItemUpdate' : 'ItemCreate';
     };
-    for (const example of [...itemWriteCases, ...projectWriteCases, ...workflowCases].filter(example => example.body)) {
+    for (const example of [...itemWriteCases, ...projectWriteCases, ...workflowCases, ...workphaseCases].filter(
+      example => example.body,
+    )) {
       const name = requestSchema(example.path(fixture.ids), example.method);
       const body = example.body!(fixture.ids);
       expect(writes[name](body), example.name).toBe(contractSchemas[name].safeParse(body).success);
@@ -83,7 +91,13 @@ describe('integrated HTTP contract', () => {
     let fixture: Awaited<ReturnType<typeof createCompatibilityFixture>> | undefined;
     let variant: string | undefined;
     const disclosed = { items: [] as string[], projects: [] as string[] };
-    for (const example of [...compatibilityCases, ...itemWriteCases, ...projectWriteCases, ...workflowCases]) {
+    for (const example of [
+      ...compatibilityCases,
+      ...itemWriteCases,
+      ...projectWriteCases,
+      ...workflowCases,
+      ...workphaseCases,
+    ]) {
       const nextVariant = example.fixture ?? 'ordinary';
       if (!fixture || variant !== nextVariant) {
         vi.restoreAllMocks();
@@ -138,11 +152,11 @@ describe('integrated HTTP contract', () => {
   it('every characterized endpoint is registered and deleting a registration fails', async () => {
     const fixture = await createCompatibilityFixture();
     const scope = new Set(
-      [...compatibilityCases, ...itemWriteCases, ...projectWriteCases, ...workflowCases].map(
+      [...compatibilityCases, ...itemWriteCases, ...projectWriteCases, ...workflowCases, ...workphaseCases].map(
         example => `${example.method} ${scopeOf(example.path(fixture.ids), fixture.ids)}`,
       ),
     );
-    expect(scope.size).toBe(18);
+    expect(scope.size).toBe(22);
     assertContractRegistration(document.paths, scope);
     const missing = structuredClone(document.paths);
     delete missing['/api/items/{id}'];
@@ -163,7 +177,7 @@ describe('integrated HTTP contract', () => {
       next();
     });
     faulty.use(app);
-    const response = await request(faulty).get(`/api/items/${fixture.ids.movingItem}`).expect(200);
+    const response = await connect(faulty).get(`/api/items/${fixture.ids.movingItem}`).expect(200);
     expect(contractSchemas.ItemDetail.safeParse(response.body).success).toBe(false);
     expect(() =>
       assertResponse('get', `/api/items/${fixture.ids.movingItem}`, response.status, response.body, response.text),
@@ -199,10 +213,10 @@ describe('existing MCP item tools', () => {
     const api = async (path: string, options?: RequestInit) => {
       const response =
         options?.method === 'PATCH'
-          ? await request(app)
+          ? await connect(app)
               .patch(`/api${path}`)
               .send(JSON.parse(String(options.body)))
-          : await request(app).get(`/api${path}`);
+          : await connect(app).get(`/api${path}`);
       expect(response.status).toBe(200);
       assertResponse(options?.method ?? 'get', `/api${path}`, response.status, response.body, response.text);
       return response.body;

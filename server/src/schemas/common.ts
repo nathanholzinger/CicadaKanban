@@ -2,7 +2,8 @@
 // serialized API values: ids, timestamps, the position scope and side enums, the reindexed
 // pair, the error envelope, the id path parameters, the forbidden-position guard and the
 // message helpers for a schema's failure: schemaErrorMessage, forbiddenPositionError,
-// firstFieldError, parseField and parseReferenceField.
+// firstFieldError, parseField and parseReferenceField, and the reorder list the workphase and column
+// routes share: its entry, its answers and parseReorderOrders.
 
 import * as z from 'zod';
 import { positionScopes, sides } from '../domain/positioning.js';
@@ -17,6 +18,10 @@ export const reindexedPositionSchema = z.strictObject({ id: idSchema, position: 
 export const errorSchema = z.strictObject({ error: z.string() });
 export const idParamsSchema = z.object({ id: idSchema });
 export const forbiddenPositionSchema = z.never().optional();
+// An entry of a reorder list: the row and the position it takes. Unknown keys are ignored.
+export const reorderEntrySchema = z.looseObject({ id: idSchema, position: z.number() });
+export const reorderedSchema = z.strictObject({ success: z.literal(true) });
+export const missingIdsErrorSchema = z.strictObject({ error: z.string(), missingIds: z.array(idSchema) });
 
 export function schemaErrorMessage(error: z.ZodError): string {
   return error.issues.map(issue => issue.message).join('; ');
@@ -76,4 +81,22 @@ export function parseReferenceField<S extends z.ZodObject, K extends keyof S['sh
   value: unknown,
 ) {
   return parseField(schema, field, value, referenceShapeMessage(field, true));
+}
+
+/**
+ * A reorder list's shape: the entries, or the 400's message. The list must be an array, and each entry
+ * a string id with a finite number as its position (a JSON number always is one, except one past the
+ * range, which parses as Infinity); the two refusals have messages of their own, the first naming the
+ * list `<entityLabel>Orders`. The entries are `reorderEntrySchema`'s, so the document and the route
+ * read them one way. Whether each id names a row is the route's lookup.
+ */
+export function parseReorderOrders(
+  orders: unknown,
+  entityLabel: string,
+): { error: string } | { entries: z.output<typeof reorderEntrySchema>[] } {
+  if (!Array.isArray(orders)) return { error: `${entityLabel}Orders array is required` };
+  const result = z.array(reorderEntrySchema).safeParse(orders);
+  return result.success
+    ? { entries: result.data }
+    : { error: 'Each entry must have a string id and a finite numeric position' };
 }

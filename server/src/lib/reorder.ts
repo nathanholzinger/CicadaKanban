@@ -4,6 +4,7 @@
 import { eq, inArray } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { db, type Tx } from '../db/index.js';
+import { parseReorderOrders } from '../schemas/common.js';
 
 interface ReorderEntry {
   id: string;
@@ -16,9 +17,8 @@ export type ReorderValidation =
   { ok: true; entries: ReorderEntry[] } | { ok: false; status: number; body: { error: string; missingIds?: string[] } };
 
 // Shared validation step for the two `PATCH /reorder` endpoints (workphases,
-// columns). Validates the array shape, each entry's id/position
-// types, and that every id exists — against plain `db`, deliberately *not*
-// a transaction.
+// columns). Reads the list's shape through `schemas/common.ts::parseReorderOrders`, and checks that
+// every id exists — against plain `db`, deliberately *not* a transaction.
 //
 // A db.transaction callback in better-sqlite3 only rolls back on *throw*,
 // so a bail-out after a write had already run would still commit it.
@@ -29,22 +29,10 @@ export type ReorderValidation =
 // synchronous better-sqlite3 — nothing else can interleave a write in
 // between).
 export function validateReorder(table: ReorderableTable, orders: unknown, entityLabel: string): ReorderValidation {
-  if (!Array.isArray(orders)) {
-    return { ok: false, status: 400, body: { error: `${entityLabel}Orders array is required` } };
-  }
+  const parsed = parseReorderOrders(orders, entityLabel);
+  if ('error' in parsed) return { ok: false, status: 400, body: { error: parsed.error } };
 
-  const hasInvalid = orders.some(
-    o => typeof o?.id !== 'string' || typeof o?.position !== 'number' || !Number.isFinite(o.position),
-  );
-  if (hasInvalid) {
-    return {
-      ok: false,
-      status: 400,
-      body: { error: 'Each entry must have a string id and a finite numeric position' },
-    };
-  }
-
-  const entries = orders as ReorderEntry[];
+  const entries: ReorderEntry[] = parsed.entries;
   const existingIds = new Set(
     db
       .select({ id: table.id })

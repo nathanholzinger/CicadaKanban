@@ -12,6 +12,7 @@ import type {
   Item as ClientItem,
   PositionScope as ClientPositionScope,
   Project as ClientProject,
+  ColumnRow as ClientColumnRow,
   CreatedWorkflow as ClientCreatedWorkflow,
   WorkflowWithDetails as ClientWorkflowWithDetails,
 } from '../../../client/src/types.js';
@@ -20,8 +21,11 @@ import type {
   CreateItemInput,
   CreateProjectInput,
   CreateWorkflowInput,
+  CreateWorkphaseInput,
   UpdateItemInput,
   UpdateProjectInput,
+  UpdateWorkphaseInput,
+  WorkphaseOrder,
 } from '../../../client/src/api/transportTypes.js';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
@@ -29,7 +33,7 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ?
 // schema's, so the pair is checked to agree here. The client's view-model rows are hand-written, so a
 // wire row must be a valid client row (the client leaves `depth` and `positionScope` optional where a
 // response always carries them), and a project is the same shape both ways. A workflow's detail and its
-// create's answer are valid client workflows for the same reason.
+// create's answer are valid client workflows for the same reason, and a column row is a valid client one.
 const vocabularyAgreement: [
   Equal<Side, components['schemas']['Side']>,
   Equal<PositionScope, ClientPositionScope>,
@@ -38,7 +42,8 @@ const vocabularyAgreement: [
   [components['schemas']['Item']] extends [ClientItem] ? true : false,
   [components['schemas']['WorkflowDetail']] extends [ClientWorkflowWithDetails] ? true : false,
   [components['schemas']['WorkflowCreated']] extends [ClientCreatedWorkflow] ? true : false,
-] = [true, true, true, true, true, true, true];
+  [components['schemas']['ColumnRow']] extends [ClientColumnRow] ? true : false,
+] = [true, true, true, true, true, true, true, true];
 // The client's request aliases name narrower fields than the schemas (a string where the route reads a
 // truthy value), so each alias must be a valid wire request: everything the UI can build is accepted.
 type Assignable<From, To> = [From] extends [To] ? true : false;
@@ -48,15 +53,18 @@ const clientRequestSubsets: [
   Assignable<CreateProjectInput, components['schemas']['ProjectCreate']>,
   Assignable<UpdateProjectInput, components['schemas']['ProjectUpdate']>,
   Assignable<CreateWorkflowInput, components['schemas']['WorkflowCreate']>,
-] = [true, true, true, true, true];
+  Assignable<CreateWorkphaseInput, components['schemas']['WorkphaseCreate']>,
+  Assignable<UpdateWorkphaseInput, components['schemas']['WorkphaseUpdate']>,
+  Assignable<WorkphaseOrder, components['schemas']['ReorderEntry']>,
+] = [true, true, true, true, true, true, true, true];
 const serverRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 describe('database-free contract generation and vocabulary', () => {
   it('derives server schemas/domain types and client vocabulary from the same values', () => {
     expect(sideSchema.options).toEqual(sides);
     expect(positionScopeSchema.options).toEqual(positionScopes);
-    expect(vocabularyAgreement).toEqual([true, true, true, true, true, true, true]);
-    expect(clientRequestSubsets).toEqual([true, true, true, true, true]);
+    expect(vocabularyAgreement).toEqual([true, true, true, true, true, true, true, true]);
+    expect(clientRequestSubsets).toEqual([true, true, true, true, true, true, true, true]);
   });
 
   it('keeps schemas and neutral domain modules within their import boundary', () => {

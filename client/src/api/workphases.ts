@@ -1,17 +1,21 @@
 import type { Workphase, ColumnRow } from '../types';
-import { apiJson, apiRequest, apiVoid } from './shared';
+import type { CreateWorkphaseInput, UpdateWorkphaseInput, WorkphaseOrder } from './transportTypes';
+import { apiJson, apiRequest, apiVoid, type OkBody } from './shared';
 
-export function createWorkphase(data: {
-  workflowId: string;
-  name: string;
-  triggersNotification?: boolean;
-  isTerminal?: boolean;
-}): Promise<Workphase> {
-  return apiJson('/workphases', { method: 'POST', body: data }, 'Failed to create workphase');
+export function createWorkphase(data: CreateWorkphaseInput): Promise<Workphase> {
+  return apiJson<OkBody<'createWorkphase', 201>>(
+    '/workphases',
+    { method: 'POST', body: data },
+    'Failed to create workphase',
+  );
 }
 
-export function updateWorkphase(id: string, data: { name?: string }): Promise<Workphase> {
-  return apiJson(`/workphases/${id}`, { method: 'PUT', body: data }, 'Failed to update workphase');
+export function updateWorkphase(id: string, data: UpdateWorkphaseInput): Promise<Workphase> {
+  return apiJson<OkBody<'updateWorkphase'>>(
+    `/workphases/${id}`,
+    { method: 'PUT', body: data },
+    'Failed to update workphase',
+  );
 }
 
 export type WorkphaseDeleteReport = {
@@ -26,9 +30,10 @@ export type WorkphaseDeleteReport = {
 export async function deleteWorkphase(id: string): Promise<WorkphaseDeleteReport | null> {
   const res = await apiRequest(`/workphases/${id}`, { method: 'DELETE' }, 'Failed to delete workphase');
   if (res.status === 204) return null;
-  return res.json();
+  const report: OkBody<'deleteWorkphase'> = await res.json();
+  return report;
 }
 
-export function reorderWorkphases(workphaseOrders: { id: string; position: number }[]): Promise<void> {
+export function reorderWorkphases(workphaseOrders: WorkphaseOrder[]): Promise<void> {
   return apiVoid('/workphases/reorder', { method: 'PATCH', body: { workphaseOrders } }, 'Failed to reorder workphases');
 }

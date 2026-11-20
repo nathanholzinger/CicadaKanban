@@ -57,3 +57,13 @@ export type CreateWorkflowInput = Pick<WorkflowCreateFields, 'projectId'> & {
   templateId?: NonNullable<WorkflowCreateFields['templateId']>;
   sourceWorkflowId?: NonNullable<WorkflowCreateFields['sourceWorkflowId']>;
 };
+type WorkphaseCreateFields = Schemas['WorkphaseCreate'];
+// A workphase's request aliases. The schema leaves a name and the flags open (`unknown`: the route reads
+// them by truthiness), so these name what this client sends: a string and booleans.
+export type CreateWorkphaseInput = Pick<WorkphaseCreateFields, 'workflowId'> & {
+  name: string;
+  triggersNotification?: boolean;
+  isTerminal?: boolean;
+};
+export type UpdateWorkphaseInput = { name?: string };
+export type WorkphaseOrder = Pick<Schemas['ReorderEntry'], 'id' | 'position'>;

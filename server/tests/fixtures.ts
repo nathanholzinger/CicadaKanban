@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { app } from '../src/index.js';
 import { db, sqlite } from '../src/db/index.js';
 import { columns, items, projects } from '../src/db/schema.js';
+import { connect } from './http.js';
 
 // The body of a setup request whose status is asserted. A refused create that handed back its
 // `{ error }` body would show up steps later as an id that is undefined, so a setup step that
@@ -14,28 +15,28 @@ function created(res: request.Response, what: string) {
 }
 
 export async function createProject(overrides: Record<string, unknown> = {}) {
-  const res = await request(app)
+  const res = await connect(app)
     .post('/api/projects')
     .send({ name: 'Test Project', ...overrides });
   return created(res, 'POST /projects');
 }
 
 export async function createWorkflow(projectId: string, overrides: Record<string, unknown> = {}) {
-  const res = await request(app)
+  const res = await connect(app)
     .post('/api/workflows')
     .send({ name: 'Test Workflow', projectId, ...overrides });
   return created(res, 'POST /workflows');
 }
 
 export async function createWorkphase(workflowId: string, overrides: Record<string, unknown> = {}) {
-  const res = await request(app)
+  const res = await connect(app)
     .post('/api/workphases')
     .send({ workflowId, name: 'Test Phase', ...overrides });
   return created(res, 'POST /workphases');
 }
 
 export async function createBoard(workflowId: string, overrides: Record<string, unknown> = {}) {
-  const res = await request(app)
+  const res = await connect(app)
     .post('/api/boards')
     .send({ workflowId, name: 'Test Board', ...overrides });
   return created(res, 'POST /boards');
@@ -47,35 +48,35 @@ export async function createColumn(
   endWorkphaseId: string,
   overrides: Record<string, unknown> = {},
 ) {
-  const res = await request(app)
+  const res = await connect(app)
     .post('/api/columns')
     .send({ boardId, startWorkphaseId, endWorkphaseId, ...overrides });
   return created(res, 'POST /columns');
 }
 
 export async function createItem(overrides: Record<string, unknown> = {}) {
-  const res = await request(app)
+  const res = await connect(app)
     .post('/api/items')
     .send({ title: 'Test Item', ...overrides });
   return created(res, 'POST /items');
 }
 
 export async function createAgent(overrides: Record<string, unknown> = {}) {
-  const res = await request(app)
+  const res = await connect(app)
     .post('/api/agents')
     .send({ name: 'Claude', claudeProjectId: 'p1', surface: 'code', ...overrides });
   return created(res, 'POST /agents');
 }
 
 export async function createItemType(overrides: Record<string, unknown> = {}) {
-  const res = await request(app)
+  const res = await connect(app)
     .post('/api/item-types')
     .send({ name: 'Bug', ...overrides });
   return created(res, 'POST /item-types');
 }
 
 export async function findTemplateByName(name: 'quick' | 'flow') {
-  const res = await request(app).get('/api/workflow-templates');
+  const res = await connect(app).get('/api/workflow-templates');
   return res.body.find((t: { name: string }) => t.name === name);
 }
 
@@ -150,11 +151,11 @@ export function itemIdsOn(board: BoardBody): Set<string> {
 }
 
 export async function readBoard(boardId: string) {
-  return (await request(app).get(`/api/boards/${boardId}`)).body as BoardBody;
+  return (await connect(app).get(`/api/boards/${boardId}`)).body as BoardBody;
 }
 
 export async function boardsOf(workflowId: string) {
-  return (await request(app).get(`/api/boards?workflowId=${workflowId}`)).body as { id: string }[];
+  return (await connect(app).get(`/api/boards?workflowId=${workflowId}`)).body as { id: string }[];
 }
 
 export async function columnOn(boardId: string, columnId: string) {
@@ -166,15 +167,15 @@ export const covers = (column: ResolvedColumn) => column.subRows.map(r => r.work
 
 // Reorders a workflow's workphases to `order`, first to last.
 export function reorderWorkphases(order: { id: string }[]) {
-  return request(app)
+  return connect(app)
     .patch('/api/workphases/reorder')
     .send({ workphaseOrders: order.map((p, i) => ({ id: p.id, position: i + 1 })) });
 }
 
 // An item's move and its edit, sent through the routes.
 export const move = (id: string, body: Record<string, unknown>) =>
-  request(app).patch(`/api/items/${id}/move`).send(body);
-export const put = (id: string, body: Record<string, unknown>) => request(app).put(`/api/items/${id}`).send(body);
+  connect(app).patch(`/api/items/${id}/move`).send(body);
+export const put = (id: string, body: Record<string, unknown>) => connect(app).put(`/api/items/${id}`).send(body);
 
 type ItemRow = typeof items.$inferSelect;
 

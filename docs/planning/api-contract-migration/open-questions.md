@@ -29,7 +29,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
   - **Coerce the strings** on create, as Nathan expects. Unlike refusing, this accepts `"true"`/`"false"` on POST while PUT and PATCH refuse them, unless coercion is extended there too. Existing tests pin the PATCH refusal (`server/tests/routes/items.hierarchy.test.ts:168` sends `isAttached: 'yes'` and expects a refusal), so extending it to PATCH would change a test on purpose.
   - **Refuse any non-boolean** on create with the same 400 as PUT and PATCH, so all three entry points agree and an agent that sends `"false"` gets an error it can act on, not a silently wrong item. The Auditor leans this way; it is a smaller change, but it isn't what Nathan described.
   - Either way, decide `null` with a parent (today: detached; PATCH refuses it) and `0`/`1`, `"yes"`.
-- **Migration boundary:** preserve today's outcome. M2 Batch 1's characterization of `POST /items` records `"false"` → attached and `null` → detached as current behavior (`apiItemWrites.test.ts`, the cases named `OQ1:`), so a fix is a deliberate change to those snapshots. Before it, no test pinned either value.
+- **Migration boundary:** preserve today's outcome. M2 Batch 1's characterization of `POST /items` records `"false"` → attached and `null` → detached as current behavior (`apiItemWrites.test.ts`, the cases named `OQ1:`), so a fix is a deliberate change to those snapshots. Before it, no test pinned either value. The workphase routes read their two flags, `triggersNotification` and `isTerminal`, the same way: on `POST /workphases` and `PUT /workphases/:id` any truthy value, `"false"` included, turns one on, and on an edit `null` turns it off, since only `undefined` leaves it alone (`apiWorkphases.test.ts`, the cases named `OQ1:`; the edit's `isTerminal` also decides whether the status changed, by the same truthiness).
 
 ## OQ2 — A rename and a move in one `PUT` write the old title into the notification
 
@@ -72,7 +72,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 - **Where:** `server/src/routes/items.ts:100, 295, 367-373`. A project's `description` does the same on `POST /projects` and `PUT /projects/:id` (an object, or an array of more than one value), and so does a missing body (`server/src/routes/projects.ts`). A workflow's `name` and `description` do the same on `POST /workflows` and `PUT /workflows/:id`: an object, a `true`, or an array of more than one value, and an edit's `false` description (`server/src/routes/workflows.ts`).
 - **Source:** audit #31.
 - **Decision needed:** the same class as CF2 (malformed input reaching 500), so decide with CF2.
-- **Migration boundary:** preserve. M2 Batch 1 captured the create, edit and comment routes with these outcomes (`apiItemWrites.test.ts`, the cases named `OQ6:`), and Batch 3 the project create and edit (`apiProjects.test.ts`, the same names). M3 Batch 1 captured the workflow create and edit (`apiWorkflows.test.ts`, the same names).
+- **Migration boundary:** preserve. M2 Batch 1 captured the create, edit and comment routes with these outcomes (`apiItemWrites.test.ts`, the cases named `OQ6:`), and Batch 3 the project create and edit (`apiProjects.test.ts`, the same names). M3 Batch 1 captured the workflow create and edit (`apiWorkflows.test.ts`, the same names), and Batch 2 the workphase create and edit (`apiWorkphases.test.ts`: an object `name`, and a missing body).
 
 ## OQ7 — MCP `urlPart` lets `.` and `..` through
 
@@ -119,7 +119,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 ## OQ12 — A non-string `title` that SQLite can bind is stored changed
 
 - **Observed:** `POST /items` and `PUT /items/:id` pass `title` to the insert or update after checking only that it is truthy. A number is stored as text with a decimal point (`7` becomes `"7.0"`, since better-sqlite3 binds a JS number as REAL and the TEXT column converts it), and an array of one string is stored as that string (`["a"]` becomes `"a"`). Both answer 2xx. An object, or an array of more than one value, still reaches the binding and ends as OQ6's 500.
-- **Where:** `server/src/routes/items.ts:221` (create) and `:292` (edit). A project's `description` is stored the same way on create and edit (`7` becomes `"7.0"`, `["a"]` becomes `"a"`), in `server/src/routes/projects.ts`; its `name` is not, since that is checked for a string. A workflow's `name` and `description` are both stored this way, on create and edit (`server/src/routes/workflows.ts`).
+- **Where:** `server/src/routes/items.ts:221` (create) and `:292` (edit). A project's `description` is stored the same way on create and edit (`7` becomes `"7.0"`, `["a"]` becomes `"a"`), in `server/src/routes/projects.ts`; its `name` is not, since that is checked for a string. A workflow's `name` and `description` are both stored this way, on create and edit (`server/src/routes/workflows.ts`), and so is a workphase's `name` (`server/src/routes/workphases.ts`).
 - **Source:** M2 Batch 1's characterization of the create and edit routes (`apiItemWrites.test.ts`: "numeric title is stored as text", "one-element array title is stored as its element").
 - **Decision needed (PO):** the same class as OQ6 and CF2 (a field of the wrong type should be refused with a 400, not stored changed), so decide with them. The array case is the same flattening wiki row-references §1 describes for a reference.
 - **Migration boundary:** preserve both outcomes. The captures freeze them.
@@ -152,7 +152,7 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 ## OQ16 — An array body is a successful empty edit
 
 - **Observed:** `PUT /items/:id` with `[]` as its body answers 200 and only bumps `updatedAt`, the same as `{}`, because the handler reads its fields off whatever body it gets and an array has none. `POST /items` and the comment route refuse an array body for a missing title or content, and the item move refuses it for having no intent. The contract document describes each request as an object, so it rejects the array the edit route accepts.
-- **Where:** `server/src/routes/items.ts`, the PUT handler's destructure of `req.body`. `PUT /projects/:id` does the same with `[]` (200, only `updatedAt` bumped), while `POST /projects` refuses it for a missing name. `PUT /workflows/:id` does too, and `POST /workflows` refuses it for a missing name.
+- **Where:** `server/src/routes/items.ts`, the PUT handler's destructure of `req.body`. `PUT /projects/:id` does the same with `[]` (200, only `updatedAt` bumped), while `POST /projects` refuses it for a missing name. `PUT /workflows/:id` does too, and `POST /workflows` refuses it for a missing name. `PUT /workphases/:id` does as well (200, nothing changed, where `POST /workphases` and `PATCH /workphases/reorder` refuse it).
 - **Source:** M2 Batch 2, registering `PUT /items/:id` (the Batch 1 capture "edit: array body only touches updatedAt").
 - **Decision needed (PO):** the same class as CF2 (a malformed body), so decide with it. Whether a body that isn't an object is refused on every route, or an edit with nothing in it is a legal no-op, is a ruling.
 - **Migration boundary:** preserve. M5's request-agreement accounting lists it as a form the document and the route disagree on.
@@ -170,13 +170,21 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 - **Observed:** `POST /workflows` refuses a name that is missing, empty or null ("name is required") and checks nothing else, so a name of only spaces is stored as it came, where a project's name must have something in it (wiki project-tree §8). `PUT /workflows/:id` stores `name ?? stored`: a null or missing name keeps the stored one, but an empty string is stored. An edit can leave a workflow with no name, which a create refuses.
 - **Where:** `server/src/routes/workflows.ts`, the create's `!name` and the edit's `name ?? workflow.name`.
 - **Pinned by:** the `OQ18:` cases in `apiWorkflows.test.ts`: a create whose name is only spaces, and an edit whose name is empty or only spaces.
-- **Source:** M3 Batch 1's characterization. The plan expected the same of the workphase and board edits, which Batches 2 and 3 characterize; where it shows there, this entry is extended.
+- **Source:** M3 Batch 1's characterization. The plan expected the same of the workphase and board edits. Batch 2 found it in the workphase edit (`PUT /workphases/:id` stores `name ?? stored`, so an empty name is stored; its create refuses an empty one: `apiWorkphases.test.ts`, the `OQ18:` case); Batch 3 checks the board's.
 - **Decision needed (PO):** what a workflow's name is (the wiki defines a project's, and is silent on a workflow's), and whether an edit refuses what a create refuses. Decide with OQ17, which is about padding.
 - **Migration boundary:** preserve both outcomes.
 
+## OQ19 — A workphase reorder takes any workphase, in any workflow, at any position
+
+- **Observed:** `PATCH /workphases/reorder` writes each entry's position to the workphase it names. It checks that the list is an array, that each entry has a string id and a finite number, and that every id names a row, and nothing else: an id of another workflow is reordered along with the rest, a list may leave out some of a workflow's workphases, name one twice (the later position wins, in list order) or give two the same position, and an empty list answers 200 and writes nothing. A reorder isn't checked against a board's columns either, so one can leave a column broken (wiki boards-columns-unsorted, BCU-4.7, says so).
+- **Where:** `server/src/lib/reorder.ts` (`validateReorder`, `applyReorderEntries`), shared with `PATCH /columns/reorder`.
+- **Pinned by:** the `reorder:` cases in `apiWorkphases.test.ts`: a workphase of another workflow, a repeated id, an empty list, and a reorder that breaks a column.
+- **Decision needed (PO):** whether a reorder must name one workflow's workphases, and all of them, with distinct positions. The wiki says what a column covers after a reorder and is silent on what a reorder may contain. Decide the columns' reorder with it, once Batch 3 characterizes it.
+- **Migration boundary:** preserve.
+
 ## Handoff
 
-- **PO:** rulings on OQ1 (coerce or refuse, and the `null`/other-value cases), OQ2 (what the notification should say), OQ3 (the wording), OQ4 (one `null`-neighbor meaning, with CF1), OQ5 (whether `null` is "none"), OQ6 (with CF2), OQ7 (with CF5), OQ8 (`updatedAt`'s meaning) OQ9 (the tiebreak), OQ12 (with OQ6 and CF2), OQ13 (the wording), OQ14 (the log text) and OQ15 (what an empty value means), OQ16 (an array body, with CF2), OQ17 (padding) and OQ18 (what a workflow's name is), after the migration is accepted. None blocks M1–M5.
+- **PO:** rulings on OQ1 (coerce or refuse, and the `null`/other-value cases), OQ2 (what the notification should say), OQ3 (the wording), OQ4 (one `null`-neighbor meaning, with CF1), OQ5 (whether `null` is "none"), OQ6 (with CF2), OQ7 (with CF5), OQ8 (`updatedAt`'s meaning) OQ9 (the tiebreak), OQ12 (with OQ6 and CF2), OQ13 (the wording), OQ14 (the log text) and OQ15 (what an empty value means), OQ16 (an array body, with CF2), OQ17 (padding), OQ18 (what a workflow's name is) and OQ19 (what a reorder may contain), after the migration is accepted. None blocks M1–M5.
 - **Test Planner:** a ruling adds or changes test-plan cases. The wiki and catalog are the owners' to edit, and are not edited here.
 - **M2:** characterize `POST /items` and `PUT /items/:id`, and the comment route, with OQ1, OQ2 and OQ6's outcomes captured as current behavior, not corrected. Batch 1 did, and added OQ12–OQ15 from the same captures; Batch 2 added OQ16.
 - **Receiving story:** a fix for any entry gets its own plan through the normal workflow, and carries the entry's ID.
@@ -190,3 +198,4 @@ An M story that finds such behavior, in its build, its audit or its Reconciler r
 - **2026-11-19:** M2 Batch 2 registered the item create, edit, comment and delete operations and added OQ16, the array body that the edit accepts and the contract document rejects.
 - **2026-11-19:** M2 Batch 3 captured the project collection, detail, depth-cap, create, edit and delete routes extended OQ6, OQ12, OQ15 and OQ16 to the project routes, where the same behavior shows, and added OQ17.
 - **2026-11-19:** M3 Batch 1 characterized the workflow detail, create, edit and delete routes (`apiWorkflows.test.ts`). It extended OQ6, OQ12, OQ15, OQ16 and OQ17 to the workflow routes, where the same behavior shows, and added OQ18, a workflow's name checked by truthiness.
+- **2026-11-19:** M3 Batch 2 characterized the workphase create, edit, reorder and delete routes (`apiWorkphases.test.ts`). It extended OQ1, OQ6, OQ12, OQ16 and OQ18 to the workphase routes, where the same behavior shows, and added OQ19, what a reorder may contain.

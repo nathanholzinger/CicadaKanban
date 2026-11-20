@@ -1,0 +1,2260 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`workphase compatibility corpus > create: JSON null rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "post",
+    "path": "/api/workphases",
+    "rawBody": "null",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`workphase compatibility corpus > create: OQ1: a string "false" turns a flag on 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<workphases:new:1>",
+          "is_terminal": 0,
+          "name": "New",
+          "position": 4,
+          "triggers_notification": 1,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "triggersNotification": "false",
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "id": "<workphases:new:1>",
+    "isTerminal": 0,
+    "name": "New",
+    "position": 4,
+    "triggersNotification": 1,
+    "workflowId": "<workflow>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: OQ6: an object name reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`workphase compatibility corpus > create: OQ12: a numeric name is stored as text 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<workphases:new:1>",
+          "is_terminal": 0,
+          "name": "7.0",
+          "position": 4,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": 7,
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "id": "<workphases:new:1>",
+    "isTerminal": 0,
+    "name": "7.0",
+    "position": 4,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: OQ16: an array body has no workflowId 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId and name are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: a name alone is appended after the last workphase, with both flags off 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<workphases:new:1>",
+          "is_terminal": 0,
+          "name": "New",
+          "position": 4,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "id": "<workphases:new:1>",
+    "isTerminal": 0,
+    "name": "New",
+    "position": 4,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: an id, a position, a timestamp and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<workphases:new:1>",
+          "is_terminal": 0,
+          "name": "New",
+          "position": 4,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "New",
+      "position": 5,
+      "surprise": true,
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "id": "<workphases:new:1>",
+    "isTerminal": 0,
+    "name": "New",
+    "position": 4,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: both flags on 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<workphases:new:1>",
+          "is_terminal": 1,
+          "name": "New",
+          "position": 4,
+          "triggers_notification": 1,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "isTerminal": true,
+      "name": "New",
+      "triggersNotification": true,
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "id": "<workphases:new:1>",
+    "isTerminal": 1,
+    "name": "New",
+    "position": 4,
+    "triggersNotification": 1,
+    "workflowId": "<workflow>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`workphase compatibility corpus > create: name missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId and name are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: name wins over a workflowId shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workflowId": 4,
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId and name are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: no column covers a new workphase 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<workphases:new:1>",
+          "is_terminal": 0,
+          "name": "New",
+          "position": 4,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "id": "<workphases:new:1>",
+    "isTerminal": 0,
+    "name": "New",
+    "position": 4,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: workflowId a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "workflowId": 4,
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: workflowId an array holding an id 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "workflowId": [
+        "<workflow>",
+      ],
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: workflowId an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "workflowId": {},
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: workflowId empty 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "workflowId": "",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId and name are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: workflowId missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId and name are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: workflowId names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "workflowId": "missing",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId does not reference an existing workflow",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: workflowId true 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "workflowId": true,
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > delete: a boundary workphase shrinks the column that covered it, and answers with it 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [
+        {
+          "board_id": "<boards:seed:3>",
+          "created_at": 1800000000000,
+          "display_mode": "merged",
+          "end_workphase_id": "<todo>",
+          "id": "<columns:seed:3>",
+          "name": null,
+          "position": 1,
+          "start_workphase_id": "<todo>",
+        },
+      ],
+      "updated": [
+        {
+          "after": {
+            "start_workphase_id": "<active>",
+          },
+          "before": {
+            "start_workphase_id": "<todo>",
+          },
+          "id": "<columns:seed:1>",
+        },
+      ],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<prevItem>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<movingItem>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<nextItem>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<parentItem>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<attachedChild>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<detachedChild>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<anchorChild>",
+        },
+      ],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<todo>",
+          "is_terminal": 0,
+          "name": "Todo",
+          "position": 1,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "deletedColumns": [
+      {
+        "boardId": "<boards:seed:3>",
+        "createdAt": 1800000000000,
+        "displayMode": "merged",
+        "endWorkphaseId": "<todo>",
+        "id": "<columns:seed:3>",
+        "name": null,
+        "position": 1,
+        "startWorkphaseId": "<todo>",
+      },
+    ],
+    "shrunkColumns": [
+      {
+        "boardId": "<boards:seed:1>",
+        "createdAt": 1800000000000,
+        "displayMode": "merged",
+        "endWorkphaseId": "<active>",
+        "id": "<columns:seed:1>",
+        "name": "Work",
+        "position": 1,
+        "startWorkphaseId": "<active>",
+      },
+    ],
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > delete: a column's only workphase deletes that column, and answers with it 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [
+        {
+          "board_id": "<boards:seed:1>",
+          "created_at": 1800000000000,
+          "display_mode": "merged",
+          "end_workphase_id": "<done>",
+          "id": "<columns:seed:2>",
+          "name": null,
+          "position": 2,
+          "start_workphase_id": "<done>",
+        },
+        {
+          "board_id": "<boards:seed:3>",
+          "created_at": 1800000000000,
+          "display_mode": "merged",
+          "end_workphase_id": "<done>",
+          "id": "<columns:seed:5>",
+          "name": null,
+          "position": 3,
+          "start_workphase_id": "<done>",
+        },
+      ],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<done>",
+          },
+          "id": "<doneItem>",
+        },
+      ],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<done>",
+          "is_terminal": 1,
+          "name": "Done",
+          "position": 3,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/workphases/<done>",
+  },
+  "response": {
+    "deletedColumns": [
+      {
+        "boardId": "<boards:seed:1>",
+        "createdAt": 1800000000000,
+        "displayMode": "merged",
+        "endWorkphaseId": "<done>",
+        "id": "<columns:seed:2>",
+        "name": null,
+        "position": 2,
+        "startWorkphaseId": "<done>",
+      },
+      {
+        "boardId": "<boards:seed:3>",
+        "createdAt": 1800000000000,
+        "displayMode": "merged",
+        "endWorkphaseId": "<done>",
+        "id": "<columns:seed:5>",
+        "name": null,
+        "position": 3,
+        "startWorkphaseId": "<done>",
+      },
+    ],
+    "shrunkColumns": [],
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > delete: a missing workphase 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/workphases/missing",
+  },
+  "response": {
+    "error": "Workphase not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > delete: a terminal workphase: its done items lose it and keep their completion 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<done>",
+          },
+          "id": "<doneItem>",
+        },
+      ],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<done>",
+          "is_terminal": 1,
+          "name": "Done",
+          "position": 3,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/workphases/<done>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > delete: a workphase shrinks one column and deletes another 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [
+        {
+          "board_id": "<boards:seed:3>",
+          "created_at": 1800000000000,
+          "display_mode": "merged",
+          "end_workphase_id": "<active>",
+          "id": "<columns:seed:4>",
+          "name": null,
+          "position": 2,
+          "start_workphase_id": "<active>",
+        },
+      ],
+      "updated": [
+        {
+          "after": {
+            "end_workphase_id": "<todo>",
+          },
+          "before": {
+            "end_workphase_id": "<active>",
+          },
+          "id": "<columns:seed:1>",
+        },
+      ],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<active>",
+          "is_terminal": 0,
+          "name": "Active",
+          "position": 2,
+          "triggers_notification": 1,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/workphases/<active>",
+  },
+  "response": {
+    "deletedColumns": [
+      {
+        "boardId": "<boards:seed:3>",
+        "createdAt": 1800000000000,
+        "displayMode": "merged",
+        "endWorkphaseId": "<active>",
+        "id": "<columns:seed:4>",
+        "name": null,
+        "position": 2,
+        "startWorkphaseId": "<active>",
+      },
+    ],
+    "shrunkColumns": [
+      {
+        "boardId": "<boards:seed:1>",
+        "createdAt": 1800000000000,
+        "displayMode": "merged",
+        "endWorkphaseId": "<todo>",
+        "id": "<columns:seed:1>",
+        "name": "Work",
+        "position": 1,
+        "startWorkphaseId": "<todo>",
+      },
+    ],
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > delete: a workphase with items: they lose it 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<prevItem>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<movingItem>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<nextItem>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<parentItem>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<attachedChild>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<detachedChild>",
+        },
+        {
+          "after": {
+            "workphase_id": null,
+          },
+          "before": {
+            "workphase_id": "<todo>",
+          },
+          "id": "<anchorChild>",
+        },
+      ],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<todo>",
+          "is_terminal": 0,
+          "name": "Todo",
+          "position": 1,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: JSON null rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+    "rawBody": "null",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: OQ1: a string "false" is a truthy flag 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "triggers_notification": 1,
+          },
+          "before": {
+            "triggers_notification": 0,
+          },
+          "id": "<todo>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "triggersNotification": "false",
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<todo>",
+    "isTerminal": 0,
+    "name": "Todo",
+    "position": 1,
+    "triggersNotification": 1,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: OQ1: null clears a flag 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "triggers_notification": 0,
+          },
+          "before": {
+            "triggers_notification": 1,
+          },
+          "id": "<active>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "triggersNotification": null,
+    },
+    "method": "put",
+    "path": "/api/workphases/<active>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<active>",
+    "isTerminal": 0,
+    "name": "Active",
+    "position": 2,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: OQ6: an object name reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: OQ12: a numeric name is stored as text 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "7.0",
+          },
+          "before": {
+            "name": "Todo",
+          },
+          "id": "<todo>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<todo>",
+    "isTerminal": 0,
+    "name": "7.0",
+    "position": 1,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: OQ16: an array body changes nothing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<todo>",
+    "isTerminal": 0,
+    "name": "Todo",
+    "position": 1,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: OQ18: an empty name is kept as empty 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "",
+          },
+          "before": {
+            "name": "Todo",
+          },
+          "id": "<todo>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "",
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<todo>",
+    "isTerminal": 0,
+    "name": "",
+    "position": 1,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a flag set to its current value is not a flip 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isTerminal": true,
+    },
+    "method": "put",
+    "path": "/api/workphases/<done>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<done>",
+    "isTerminal": 1,
+    "name": "Done",
+    "position": 3,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a flip that no column spans across is allowed 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "completed_at": null,
+            "position": 6,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "completed_at": 1800000000000,
+            "position": null,
+            "updated_at": 1800000000000,
+          },
+          "id": "<doneItem>",
+        },
+      ],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "is_terminal": 0,
+          },
+          "before": {
+            "is_terminal": 1,
+          },
+          "id": "<done>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "isTerminal": false,
+    },
+    "method": "put",
+    "path": "/api/workphases/<done>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<done>",
+    "isTerminal": 0,
+    "name": "Done",
+    "position": 3,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a flip that would leave a column spanning a terminal and a non-terminal workphase writes nothing, a name included 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isTerminal": true,
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/workphases/<active>",
+  },
+  "response": {
+    "conflictingColumnId": "<columns:seed:1>",
+    "error": "Would leave column "Work" spanning both a terminal (done) and a non-terminal workphase",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a flip to active appends each done item, in completion order 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "completed_at": null,
+            "position": 6,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "completed_at": 1800000000000,
+            "position": null,
+            "updated_at": 1800000000000,
+          },
+          "id": "<doneItem>",
+        },
+      ],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "is_terminal": 0,
+          },
+          "before": {
+            "is_terminal": 1,
+          },
+          "id": "<done>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "isTerminal": false,
+    },
+    "method": "put",
+    "path": "/api/workphases/<done>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<done>",
+    "isTerminal": 0,
+    "name": "Done",
+    "position": 3,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a flip to terminal gives its items a completion, in position order, and clears their position 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "completed_at": 1800000060000,
+            "position": null,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "completed_at": null,
+            "position": 1,
+            "updated_at": 1800000000000,
+          },
+          "id": "<prevItem>",
+        },
+        {
+          "after": {
+            "completed_at": 1800000060001,
+            "position": null,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "completed_at": null,
+            "position": 2,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+        {
+          "after": {
+            "completed_at": 1800000060002,
+            "position": null,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "completed_at": null,
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<nextItem>",
+        },
+        {
+          "after": {
+            "completed_at": 1800000060003,
+            "position": null,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "completed_at": null,
+            "position": 4,
+            "updated_at": 1800000000000,
+          },
+          "id": "<parentItem>",
+        },
+        {
+          "after": {
+            "completed_at": 1800000060004,
+            "position": null,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "completed_at": null,
+            "position": 5,
+            "updated_at": 1800000000000,
+          },
+          "id": "<detachedChild>",
+        },
+      ],
+    },
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "is_terminal": 1,
+          },
+          "before": {
+            "is_terminal": 0,
+          },
+          "id": "<todo>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "isTerminal": true,
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<todo>",
+    "isTerminal": 1,
+    "name": "Todo",
+    "position": 1,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/workphases/missing",
+  },
+  "response": {
+    "error": "Workphase not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a missing target wins over a body that would fail 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+    },
+    "method": "put",
+    "path": "/api/workphases/missing",
+  },
+  "response": {
+    "error": "Workphase not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a name alone keeps the flags 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+          },
+          "before": {
+            "name": "Active",
+          },
+          "id": "<active>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/workphases/<active>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<active>",
+    "isTerminal": 0,
+    "name": "Renamed",
+    "position": 2,
+    "triggersNotification": 1,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a notification flag alone 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "triggers_notification": 1,
+          },
+          "before": {
+            "triggers_notification": 0,
+          },
+          "id": "<todo>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "triggersNotification": true,
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<todo>",
+    "isTerminal": 0,
+    "name": "Todo",
+    "position": 1,
+    "triggersNotification": 1,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a null name keeps the name 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": null,
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<todo>",
+    "isTerminal": 0,
+    "name": "Todo",
+    "position": 1,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: an id, a workflow, a position, a timestamp and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+          },
+          "before": {
+            "name": "Todo",
+          },
+          "id": "<todo>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "Renamed",
+      "position": 5,
+      "surprise": true,
+      "workflowId": "<foreignWorkflow>",
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "id": "<todo>",
+    "isTerminal": 0,
+    "name": "Renamed",
+    "position": 1,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: JSON null rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+    "rawBody": "null",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: OQ16: an array body has no workphaseOrders 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "workphaseOrders array is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: a column is not checked against the new order 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 9,
+          },
+          "before": {
+            "position": 1,
+          },
+          "id": "<todo>",
+        },
+        {
+          "after": {
+            "position": 1,
+          },
+          "before": {
+            "position": 2,
+          },
+          "id": "<active>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": "<todo>",
+          "position": 9,
+        },
+        {
+          "id": "<active>",
+          "position": 1,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: a list ignores unknown keys, and applies a repeated id in order 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 7,
+          },
+          "before": {
+            "position": 1,
+          },
+          "id": "<todo>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "surprise": true,
+      "workphaseOrders": [
+        {
+          "id": "<todo>",
+          "position": 5,
+          "surprise": true,
+        },
+        {
+          "id": "<todo>",
+          "position": 7,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: a malformed entry wins over an id that names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": "missing",
+          "position": 1,
+        },
+        {
+          "id": "<todo>",
+          "position": "x",
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: a position beyond the number range is not finite 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+    "rawBody": "{"workphaseOrders":[{"id":"x","position":1e999}]}",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: a workphase of another workflow is reordered too 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 9,
+          },
+          "before": {
+            "position": 1,
+          },
+          "id": "<foreignPhase>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": "<foreignPhase>",
+          "position": 9,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: an empty list is a successful no-op 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: an entry that is a bare id 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        "<todo>",
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: an entry that is null 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        null,
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: an entry with a null position 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": "<todo>",
+          "position": null,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: an entry with a position that is a string 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": "<todo>",
+          "position": "1",
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: an entry with an id that is a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": 4,
+          "position": 1,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: an entry with no id 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "position": 1,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: an entry with no position 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": "<todo>",
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: one id names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": "<todo>",
+          "position": 3,
+        },
+        {
+          "id": "missing",
+          "position": 1,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "One or more workphases not found",
+    "missingIds": [
+      "missing",
+    ],
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: the ids that name no row are listed in request order, a repeat included 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": "b",
+          "position": 1,
+        },
+        {
+          "id": "<todo>",
+          "position": 2,
+        },
+        {
+          "id": "a",
+          "position": 3,
+        },
+        {
+          "id": "b",
+          "position": 4,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "One or more workphases not found",
+    "missingIds": [
+      "b",
+      "a",
+      "b",
+    ],
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: two workphases swap positions 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 3,
+          },
+          "before": {
+            "position": 1,
+          },
+          "id": "<todo>",
+        },
+        {
+          "after": {
+            "position": 1,
+          },
+          "before": {
+            "position": 3,
+          },
+          "id": "<done>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "workphaseOrders": [
+        {
+          "id": "<todo>",
+          "position": 3,
+        },
+        {
+          "id": "<done>",
+          "position": 1,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: workphaseOrders a string 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": "todo",
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "workphaseOrders array is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: workphaseOrders an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": {
+        "id": "<todo>",
+        "position": 1,
+      },
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "workphaseOrders array is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: workphaseOrders missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "workphaseOrders array is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: workphaseOrders null 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseOrders": null,
+    },
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "workphaseOrders array is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;

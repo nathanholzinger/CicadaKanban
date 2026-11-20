@@ -1,5 +1,4 @@
 import express from 'express';
-import request from 'supertest';
 import * as z from 'zod';
 import { describe, expect, it } from 'vitest';
 import {
@@ -10,6 +9,7 @@ import {
 } from '../../src/schemas/openapi.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 import { responseAssertion } from '../../../tools/api-contracts/responses.js';
+import { connect } from '../http.js';
 
 const catalog = {
   ...contractSchemas,
@@ -72,7 +72,7 @@ describe('operation metadata and real response associations', () => {
       ['delete', 'empty', 204, undefined],
     ] as const) {
       const path = `/api/example/item/${id}`;
-      const response = await request(app)[method](path).expect(status);
+      const response = await connect(app)[method](path).expect(status);
       expect(assertResponse({ method, path, status: response.status, body: response.body, text: response.text })).toBe(
         schema,
       );

@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, vi } from 'vitest';
 import { resetTestDb } from '../src/db/resetTestDb.js';
+import { closeHttp } from './http.js';
 
 beforeEach(() => {
   resetTestDb();
@@ -8,3 +9,5 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+afterAll(closeHttp);

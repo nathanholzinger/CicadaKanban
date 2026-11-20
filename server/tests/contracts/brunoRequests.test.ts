@@ -3,13 +3,13 @@
 // request that no longer fits the contract fails here, with the file named.
 
 import { readFile } from 'node:fs/promises';
-import request from 'supertest';
 import { describe, it, expect } from 'vitest';
 import { app } from '../../src/index.js';
 import type { FixtureIds } from './compatibilityCases.js';
 import { createCompatibilityFixture } from './compatibilityHarness.js';
 import { assertResponse, document } from './contractResponses.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
+import { connect } from '../http.js';
 
 const brunoRequests: {
   file: string;
@@ -64,6 +64,13 @@ const brunoRequests: {
     request: 'WorkflowCreate',
     status: 201,
   },
+  {
+    file: 'workphases/create-workphase.bru',
+    variables: f => ({ workflowId: f.workflow }),
+    request: 'WorkphaseCreate',
+    status: 201,
+  },
+  { file: 'workphases/delete-workphase.bru', variables: f => ({ workphaseId: f.todo }), status: 204 },
 ];
 
 describe('authored Bruno requests', () => {
@@ -80,7 +87,7 @@ describe('authored Bruno requests', () => {
       const bodyText = resolved.match(/body:json \{\s*([\s\S]*?)\n\}/)?.[1];
       const body = bodyText ? JSON.parse(bodyText) : undefined;
       if (scenario.request) expect(documentValidator(document, scenario.request)(body)).toBe(true);
-      const call = request(app)[method as 'get' | 'post' | 'put' | 'patch' | 'delete'](path.trim());
+      const call = connect(app)[method as 'get' | 'post' | 'put' | 'patch' | 'delete'](path.trim());
       const response = await (body ? call.send(body) : call).expect(scenario.status);
       assertResponse(method, path.trim(), response.status, response.body, response.text);
     });

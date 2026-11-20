@@ -2,13 +2,15 @@
 // database deltas. Only generated IDs are relabeled; response arrays, positions and timestamps stay intact.
 
 import { expect, vi } from 'vitest';
-import request from 'supertest';
 import type { Express } from 'express';
 import { app } from '../../src/index.js';
 import { PROJECT_DEPTH_CAP } from '../../src/lib/itemTree.js';
 import { sqlite } from '../../src/db/index.js';
 import {
+  boardsOf,
   createAgent,
+  createBoard,
+  createColumn,
   createItem,
   createItemType,
   createProject,
@@ -21,6 +23,7 @@ import {
   setProjectPosition,
 } from '../fixtures.js';
 import type { CompatibilityCase, FixtureIds, FixtureVariant } from './compatibilityCases.js';
+import { connect } from '../http.js';
 
 const SEED_TIME = 1800000000000;
 const WRITE_TIME = SEED_TIME + 60000;
@@ -193,12 +196,21 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
       await createWorkflow(movingProject.id, { name: 'Templated workflow', templateId: flowTemplate.id })
     ).id;
   }
+  if (variant === 'workflow-columns') {
+    // Columns over the main workflow's phases, which the ordinary fixture has none of: the default board
+    // gets one over Todo and Active (named) and one over Done, and a second board, made once the phases
+    // exist, gets one for each phase. So deleting Active shrinks one column and deletes another.
+    const [board] = await boardsOf(workflow.id);
+    await createColumn(board.id, todo.id, active.id, { name: 'Work' });
+    await createColumn(board.id, done.id, done.id);
+    await createBoard(workflow.id, { name: 'Second board' });
+  }
   if (variant === 'item-dependents') {
     // A notification, a label, an attachment and activity entries on the item and its subtree.
     await move(movingItem.id, { workphaseId: active.id }).expect(200);
-    const label = await request(app).post('/api/labels').send({ name: 'Fixture label', color: '#336699' }).expect(201);
-    await request(app).post(`/api/labels/item/${movingItem.id}`).send({ labelId: label.body.id }).expect(201);
-    await request(app)
+    const label = await connect(app).post('/api/labels').send({ name: 'Fixture label', color: '#336699' }).expect(201);
+    await connect(app).post(`/api/labels/item/${movingItem.id}`).send({ labelId: label.body.id }).expect(201);
+    await connect(app)
       .post(`/api/attachments/item/${movingItem.id}`)
       .send({ type: 'link', label: 'Fixture link', externalUrl: 'https://example.test' })
       .expect(201);
@@ -222,7 +234,7 @@ export async function runCompatibilityCase(
   try {
     const path = example.path(fixture.ids);
     const body = example.body?.(fixture.ids);
-    let call = request(targetApp)[example.method](path);
+    let call = connect(targetApp)[example.method](path);
     if (example.rawBody !== undefined) call = call.set('Content-Type', 'application/json').send(example.rawBody);
     else if (body !== undefined) call = call.send(body);
     const response = await call;

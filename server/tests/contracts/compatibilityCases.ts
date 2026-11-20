@@ -43,7 +43,8 @@ export type FixtureVariant =
   | 'parent-in-active'
   | 'item-dependents'
   | 'project-depth-cap'
-  | 'workflow-templated';
+  | 'workflow-templated'
+  | 'workflow-columns';
 type JsonBody = Record<string, unknown> | unknown[];
 
 export interface CompatibilityCase {
