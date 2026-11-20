@@ -1,0 +1,1790 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`column compatibility corpus > create: JSON null rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "post",
+    "path": "/api/columns",
+    "rawBody": "null",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`column compatibility corpus > create: OQ6: an object name reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<todo>",
+      "name": {},
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`column compatibility corpus > create: OQ12: a numeric name is stored as text 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [
+        {
+          "board_id": "<emptyBoard>",
+          "created_at": 1800000060000,
+          "display_mode": "merged",
+          "end_workphase_id": "<todo>",
+          "id": "<columns:new:1>",
+          "name": "7.0",
+          "position": 1,
+          "start_workphase_id": "<todo>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<todo>",
+      "name": 7,
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "boardId": "<emptyBoard>",
+    "createdAt": 1800000060000,
+    "displayMode": "merged",
+    "endWorkphaseId": "<todo>",
+    "id": "<columns:new:1>",
+    "name": "7.0",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: OQ16: an array body has no boardId 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "boardId, startWorkphaseId and endWorkphaseId are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a board that names no row wins over a range that would fail 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "missing",
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<foreignPhase>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "Board not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a column on a board with columns takes the next position 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [
+        {
+          "board_id": "<board>",
+          "created_at": 1800000060000,
+          "display_mode": "merged",
+          "end_workphase_id": "<done>",
+          "id": "<columns:new:1>",
+          "name": null,
+          "position": 2,
+          "start_workphase_id": "<done>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<board>",
+      "endWorkphaseId": "<done>",
+      "startWorkphaseId": "<done>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000060000,
+    "displayMode": "merged",
+    "endWorkphaseId": "<done>",
+    "id": "<columns:new:1>",
+    "name": null,
+    "position": 2,
+    "startWorkphaseId": "<done>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a range of one workphase, on a board with none, is the first column 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [
+        {
+          "board_id": "<emptyBoard>",
+          "created_at": 1800000060000,
+          "display_mode": "merged",
+          "end_workphase_id": "<todo>",
+          "id": "<columns:new:1>",
+          "name": null,
+          "position": 1,
+          "start_workphase_id": "<todo>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "boardId": "<emptyBoard>",
+    "createdAt": 1800000060000,
+    "displayMode": "merged",
+    "endWorkphaseId": "<todo>",
+    "id": "<columns:new:1>",
+    "name": null,
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a range over several workphases 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [
+        {
+          "board_id": "<emptyBoard>",
+          "created_at": 1800000060000,
+          "display_mode": "merged",
+          "end_workphase_id": "<active>",
+          "id": "<columns:new:1>",
+          "name": null,
+          "position": 1,
+          "start_workphase_id": "<todo>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<active>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "boardId": "<emptyBoard>",
+    "createdAt": 1800000060000,
+    "displayMode": "merged",
+    "endWorkphaseId": "<active>",
+    "id": "<columns:new:1>",
+    "name": null,
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a range spanning a non-terminal and a terminal workphase 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<done>",
+      "startWorkphaseId": "<active>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "A column cannot span both a terminal (done) and a non-terminal workphase",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a range that overlaps a named column 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<board>",
+      "endWorkphaseId": "<active>",
+      "startWorkphaseId": "<active>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "conflictingColumnId": "<workColumn>",
+    "error": "Range overlaps existing column "Work"",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a range that overlaps an unnamed column 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<secondBoard>",
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "conflictingColumnId": "<secondTodoColumn>",
+    "error": "Range overlaps existing column "<secondTodoColumn>"",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a shape wins over a board that names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "missing",
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": 4,
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "startWorkphaseId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a start after the end 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<active>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "startWorkphaseId must not come after endWorkphaseId",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: a workphase of another workflow 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<foreignPhase>",
+      "startWorkphaseId": "<foreignPhase>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "startWorkphaseId and endWorkphaseId must belong to this board's workflow",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: an empty name is stored as null 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [
+        {
+          "board_id": "<emptyBoard>",
+          "created_at": 1800000060000,
+          "display_mode": "merged",
+          "end_workphase_id": "<todo>",
+          "id": "<columns:new:1>",
+          "name": null,
+          "position": 1,
+          "start_workphase_id": "<todo>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<todo>",
+      "name": "",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "boardId": "<emptyBoard>",
+    "createdAt": 1800000060000,
+    "displayMode": "merged",
+    "endWorkphaseId": "<todo>",
+    "id": "<columns:new:1>",
+    "name": null,
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: an expanded column with a name 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [
+        {
+          "board_id": "<emptyBoard>",
+          "created_at": 1800000060000,
+          "display_mode": "expanded",
+          "end_workphase_id": "<done>",
+          "id": "<columns:new:1>",
+          "name": "Finished",
+          "position": 1,
+          "start_workphase_id": "<done>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "displayMode": "expanded",
+      "endWorkphaseId": "<done>",
+      "name": "Finished",
+      "startWorkphaseId": "<done>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "boardId": "<emptyBoard>",
+    "createdAt": 1800000060000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<done>",
+    "id": "<columns:new:1>",
+    "name": "Finished",
+    "position": 1,
+    "startWorkphaseId": "<done>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: an id, a position, a timestamp and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [
+        {
+          "board_id": "<emptyBoard>",
+          "created_at": 1800000060000,
+          "display_mode": "merged",
+          "end_workphase_id": "<todo>",
+          "id": "<columns:new:1>",
+          "name": null,
+          "position": 1,
+          "start_workphase_id": "<todo>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "createdAt": 1,
+      "endWorkphaseId": "<todo>",
+      "id": "chosen-id",
+      "position": 5,
+      "startWorkphaseId": "<todo>",
+      "surprise": true,
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "boardId": "<emptyBoard>",
+    "createdAt": 1800000060000,
+    "displayMode": "merged",
+    "endWorkphaseId": "<todo>",
+    "id": "<columns:new:1>",
+    "name": null,
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: any other display mode is merged 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [
+        {
+          "board_id": "<emptyBoard>",
+          "created_at": 1800000060000,
+          "display_mode": "merged",
+          "end_workphase_id": "<todo>",
+          "id": "<columns:new:1>",
+          "name": null,
+          "position": 1,
+          "start_workphase_id": "<todo>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "displayMode": "wide",
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "boardId": "<emptyBoard>",
+    "createdAt": 1800000060000,
+    "displayMode": "merged",
+    "endWorkphaseId": "<todo>",
+    "id": "<columns:new:1>",
+    "name": null,
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: boardId a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": 4,
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "boardId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: boardId an array holding an id 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": [
+        "<emptyBoard>",
+      ],
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "boardId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: boardId an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": {},
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "boardId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: boardId missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "boardId, startWorkphaseId and endWorkphaseId are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: boardId names no row, a 404 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "missing",
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "Board not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: boardId true 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": true,
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "boardId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: endWorkphaseId a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": 4,
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "endWorkphaseId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: endWorkphaseId an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": {},
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "endWorkphaseId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: endWorkphaseId empty 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "",
+      "startWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "boardId, startWorkphaseId and endWorkphaseId are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`column compatibility corpus > create: startWorkphaseId a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": 4,
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "startWorkphaseId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: startWorkphaseId an array holding an id 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": [
+        "<todo>",
+      ],
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "startWorkphaseId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: startWorkphaseId missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "boardId, startWorkphaseId and endWorkphaseId are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: the board shape wins over the start shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": 4,
+      "endWorkphaseId": 4,
+      "startWorkphaseId": 4,
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "boardId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > create: the start shape wins over the end shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": 4,
+      "startWorkphaseId": 4,
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "error": "startWorkphaseId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > delete: a board's only column leaves it with none 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [
+        {
+          "board_id": "<board>",
+          "created_at": 1800000000000,
+          "display_mode": "expanded",
+          "end_workphase_id": "<active>",
+          "id": "<workColumn>",
+          "name": "Work",
+          "position": 1,
+          "start_workphase_id": "<todo>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > delete: a column, leaving the board and the others 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [
+        {
+          "board_id": "<secondBoard>",
+          "created_at": 1800000000000,
+          "display_mode": "merged",
+          "end_workphase_id": "<active>",
+          "id": "<secondActiveColumn>",
+          "name": null,
+          "position": 2,
+          "start_workphase_id": "<active>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/columns/<secondActiveColumn>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > delete: a missing column 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/columns/missing",
+  },
+  "response": {
+    "error": "Column not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: JSON null rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+    "rawBody": "null",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`column compatibility corpus > edit: OQ6: an object name reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`column compatibility corpus > edit: OQ12: a numeric name is stored as text 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "7.0",
+          },
+          "before": {
+            "name": "Work",
+          },
+          "id": "<workColumn>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": "7.0",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: OQ15: an empty name is kept as empty 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "",
+          },
+          "before": {
+            "name": "Work",
+          },
+          "id": "<workColumn>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "",
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": "",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: OQ16: an array body changes nothing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": "Work",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a display mode of merged 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "display_mode": "merged",
+          },
+          "before": {
+            "display_mode": "expanded",
+          },
+          "id": "<workColumn>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "displayMode": "merged",
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "merged",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": "Work",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/columns/missing",
+  },
+  "response": {
+    "error": "Column not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a missing target wins over a body that would fail 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "startWorkphaseId": 4,
+    },
+    "method": "put",
+    "path": "/api/columns/missing",
+  },
+  "response": {
+    "error": "Column not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a name alone 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+          },
+          "before": {
+            "name": "Work",
+          },
+          "id": "<workColumn>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": "Renamed",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a narrower range 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "end_workphase_id": "<todo>",
+          },
+          "before": {
+            "end_workphase_id": "<active>",
+          },
+          "id": "<workColumn>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "endWorkphaseId": "<todo>",
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<todo>",
+    "id": "<workColumn>",
+    "name": "Work",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a null end keeps the end 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "endWorkphaseId": null,
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": "Work",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a null name clears it 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": null,
+          },
+          "before": {
+            "name": "Work",
+          },
+          "id": "<workColumn>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": null,
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": null,
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a range spanning a non-terminal and a terminal workphase 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "endWorkphaseId": "<done>",
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "error": "A column cannot span both a terminal (done) and a non-terminal workphase",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a range that overlaps a sibling 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "endWorkphaseId": "<active>",
+    },
+    "method": "put",
+    "path": "/api/columns/<secondTodoColumn>",
+  },
+  "response": {
+    "conflictingColumnId": "<secondActiveColumn>",
+    "error": "Range overlaps existing column "<secondActiveColumn>"",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a start after the end 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "endWorkphaseId": "<todo>",
+      "startWorkphaseId": "<active>",
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "error": "startWorkphaseId must not come after endWorkphaseId",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a start in another workflow 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "startWorkphaseId": "<foreignPhase>",
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "error": "startWorkphaseId and endWorkphaseId must belong to this board's workflow",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a start that is a number is no workphase of the board, with no shape check 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "startWorkphaseId": 4,
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "error": "startWorkphaseId and endWorkphaseId must belong to this board's workflow",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: a start that is an array holding an id is no workphase of the board 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "startWorkphaseId": [
+        "<todo>",
+      ],
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "error": "startWorkphaseId and endWorkphaseId must belong to this board's workflow",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: an empty body changes nothing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": "Work",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: an id, a board, a position, a timestamp and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+          },
+          "before": {
+            "name": "Work",
+          },
+          "id": "<workColumn>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<secondBoard>",
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "Renamed",
+      "position": 5,
+      "surprise": true,
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": "Renamed",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: any other display mode keeps the mode 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "displayMode": "wide",
+    },
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<active>",
+    "id": "<workColumn>",
+    "name": "Work",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > edit: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/columns/<workColumn>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`column compatibility corpus > reorder: JSON null rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "patch",
+    "path": "/api/columns/reorder",
+    "rawBody": "null",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`column compatibility corpus > reorder: a column of another board is reordered too 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 9,
+          },
+          "before": {
+            "position": 1,
+          },
+          "id": "<workColumn>",
+        },
+        {
+          "after": {
+            "position": 8,
+          },
+          "before": {
+            "position": 1,
+          },
+          "id": "<secondTodoColumn>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "columnOrders": [
+        {
+          "id": "<workColumn>",
+          "position": 9,
+        },
+        {
+          "id": "<secondTodoColumn>",
+          "position": 8,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/columns/reorder",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > reorder: a malformed entry wins over an id that names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "columnOrders": [
+        {
+          "id": "missing",
+          "position": 1,
+        },
+        {
+          "id": "<workColumn>",
+          "position": "x",
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/columns/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > reorder: an empty list is a successful no-op 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "columnOrders": [],
+    },
+    "method": "patch",
+    "path": "/api/columns/reorder",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > reorder: an entry with a position that is a string 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "columnOrders": [
+        {
+          "id": "<workColumn>",
+          "position": "1",
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/columns/reorder",
+  },
+  "response": {
+    "error": "Each entry must have a string id and a finite numeric position",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > reorder: columnOrders an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "columnOrders": {
+        "id": "<workColumn>",
+        "position": 1,
+      },
+    },
+    "method": "patch",
+    "path": "/api/columns/reorder",
+  },
+  "response": {
+    "error": "columnOrders array is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > reorder: columnOrders missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "patch",
+    "path": "/api/columns/reorder",
+  },
+  "response": {
+    "error": "columnOrders array is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > reorder: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/columns/reorder",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`column compatibility corpus > reorder: one id names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "columnOrders": [
+        {
+          "id": "<workColumn>",
+          "position": 3,
+        },
+        {
+          "id": "missing",
+          "position": 1,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/columns/reorder",
+  },
+  "response": {
+    "error": "One or more columns not found",
+    "missingIds": [
+      "missing",
+    ],
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`column compatibility corpus > reorder: two columns swap positions 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 3,
+          },
+          "before": {
+            "position": 1,
+          },
+          "id": "<secondTodoColumn>",
+        },
+        {
+          "after": {
+            "position": 1,
+          },
+          "before": {
+            "position": 3,
+          },
+          "id": "<secondDoneColumn>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "columnOrders": [
+        {
+          "id": "<secondTodoColumn>",
+          "position": 3,
+        },
+        {
+          "id": "<secondDoneColumn>",
+          "position": 1,
+        },
+      ],
+    },
+    "method": "patch",
+    "path": "/api/columns/reorder",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;

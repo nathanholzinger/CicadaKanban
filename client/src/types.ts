@@ -92,7 +92,7 @@ export interface Board {
   updatedAt: number;
 }
 
-export type ColumnDisplayMode = 'merged' | 'expanded';
+export type ColumnDisplayMode = components['schemas']['ColumnDisplayMode'];
 
 export interface ColumnSubRow {
   workphase: Workphase;

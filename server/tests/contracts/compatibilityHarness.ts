@@ -167,6 +167,14 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   const ids = {
     ...Object.fromEntries(Object.entries(refs).map(([name, row]) => [name, row.id])),
     templatedWorkflow: 'not-in-this-variant',
+    board: 'not-in-this-variant',
+    secondBoard: 'not-in-this-variant',
+    emptyBoard: 'not-in-this-variant',
+    foreignBoard: 'not-in-this-variant',
+    workColumn: 'not-in-this-variant',
+    secondTodoColumn: 'not-in-this-variant',
+    secondActiveColumn: 'not-in-this-variant',
+    secondDoneColumn: 'not-in-this-variant',
     cappedProject: 'not-in-this-variant',
     belowCapProject: 'not-in-this-variant',
   } as FixtureIds;
@@ -204,6 +212,40 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
     await createColumn(board.id, todo.id, active.id, { name: 'Work' });
     await createColumn(board.id, done.id, done.id);
     await createBoard(workflow.id, { name: 'Second board' });
+  }
+  if (variant === 'board-columns' || variant === 'board-broken') {
+    // Boards and columns to read and write, none of which the ordinary fixture has. The main workflow's
+    // default board gets one expanded column named Work over Todo and Active, so Done is uncovered; a
+    // second board, made once the phases exist, gets one column for each; a third has none. The foreign
+    // workflow's default board is its only one. One item is filed in the foreign workflow's phase, so it
+    // shows as an invalid item on the main workflow's boards, beside the one with no workphase.
+    const [defaultBoard] = await boardsOf(workflow.id);
+    const work = await createColumn(defaultBoard.id, todo.id, active.id, { name: 'Work', displayMode: 'expanded' });
+    const second = await createBoard(workflow.id, { name: 'Second board' });
+    const empty = await createBoard(workflow.id, { name: 'Empty board' });
+    const columnsOf = async (boardId: string) =>
+      (await connect(app).get(`/api/boards/${boardId}`)).body.columns as { id: string }[];
+    const secondColumns = await columnsOf(second.id);
+    for (const column of await columnsOf(empty.id)) await connect(app).delete(`/api/columns/${column.id}`).expect(204);
+    const [foreignDefault] = await boardsOf(foreignWorkflow.id);
+    setItemWorkphase(movingItem.id, foreignPhase.id);
+    if (variant === 'board-broken') {
+      // Active now comes before Todo, so the Work column's start comes after its end.
+      await connect(app)
+        .patch('/api/workphases/reorder')
+        .send({ workphaseOrders: [{ id: active.id, position: 0.5 }] })
+        .expect(200);
+    }
+    Object.assign(ids, {
+      board: defaultBoard.id,
+      secondBoard: second.id,
+      emptyBoard: empty.id,
+      foreignBoard: foreignDefault.id,
+      workColumn: work.id,
+      secondTodoColumn: secondColumns[0].id,
+      secondActiveColumn: secondColumns[1].id,
+      secondDoneColumn: secondColumns[2].id,
+    });
   }
   if (variant === 'item-dependents') {
     // A notification, a label, an attachment and activity entries on the item and its subtree.

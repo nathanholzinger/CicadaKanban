@@ -1,15 +1,4 @@
 {
-  "M3": [
-    "get /api/boards",
-    "get /api/boards/{id}",
-    "post /api/boards",
-    "put /api/boards/{id}",
-    "delete /api/boards/{id}",
-    "post /api/columns",
-    "put /api/columns/{id}",
-    "patch /api/columns/reorder",
-    "delete /api/columns/{id}"
-  ],
   "M4": [
     "get /api/agents",
     "post /api/agents",

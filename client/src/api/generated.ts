@@ -208,6 +208,86 @@ export interface paths {
     patch: operations['reorderWorkphases'];
     trace?: never;
   };
+  '/api/columns': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['createColumn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/columns/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['updateColumn'];
+    post?: never;
+    delete: operations['deleteColumn'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/columns/reorder': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['reorderColumns'];
+    trace?: never;
+  };
+  '/api/boards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listBoards'];
+    put?: never;
+    post: operations['createBoard'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/boards/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getBoard'];
+    put: operations['updateBoard'];
+    post?: never;
+    delete: operations['deleteBoard'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -576,6 +656,38 @@ export interface components {
     };
     /** @enum {string} */
     ColumnDisplayMode: 'merged' | 'expanded';
+    ColumnCreate: {
+      /** @description Required: an existing board. */
+      boardId: components['schemas']['Id'];
+      /** @description Required: a workphase of the board's workflow. */
+      startWorkphaseId: components['schemas']['Id'];
+      /** @description Required: a workphase of the board's workflow, not before the start. */
+      endWorkphaseId: components['schemas']['Id'];
+      /** @description 'expanded' for an expanded column; anything else is merged. */
+      displayMode?: unknown;
+      /** @description A string; an empty one is stored as null. */
+      name?: unknown;
+    } & {
+      [key: string]: unknown;
+    };
+    ColumnUpdate: {
+      /** @description A workphase of the board's workflow. Null keeps it. */
+      startWorkphaseId?: unknown;
+      /** @description A workphase of the board's workflow. Null keeps it. */
+      endWorkphaseId?: unknown;
+      /** @description 'expanded' or 'merged'; anything else keeps the mode. */
+      displayMode?: unknown;
+      /** @description A string or null; an empty one is stored as it is. */
+      name?: unknown;
+    } & {
+      [key: string]: unknown;
+    };
+    ColumnReorder: {
+      /** @description Each column and the position it takes. */
+      columnOrders: components['schemas']['ReorderEntry'][];
+    } & {
+      [key: string]: unknown;
+    };
     ColumnRow: {
       id: components['schemas']['Id'];
       boardId: components['schemas']['Id'];
@@ -585,6 +697,77 @@ export interface components {
       displayMode: components['schemas']['ColumnDisplayMode'];
       position: number;
       createdAt: number;
+    };
+    ColumnRangeError: {
+      error: string;
+      conflictingColumnId?: components['schemas']['Id'];
+    };
+    BoardWorkflowFilter: string | string[];
+    BoardQuery: {
+      workflowId?: components['schemas']['BoardWorkflowFilter'];
+    } & {
+      [key: string]: unknown;
+    };
+    BoardCreate: {
+      /** @description Required: an existing workflow. */
+      workflowId: components['schemas']['Id'];
+      /** @description Required: a missing or empty name is refused. A string. */
+      name: unknown;
+    } & {
+      [key: string]: unknown;
+    };
+    BoardUpdate: {
+      /** @description A string. Null keeps the name; an empty one is stored. */
+      name?: unknown;
+      /** @description Left out keeps it; otherwise any truthy value turns it on and anything else, null included, off. */
+      showAttachedChildren?: unknown;
+    } & {
+      [key: string]: unknown;
+    };
+    Board: {
+      id: components['schemas']['Id'];
+      workflowId: components['schemas']['Id'];
+      name: string;
+      position: number;
+      showAttachedChildren: number;
+      createdAt: number;
+      updatedAt: number;
+    };
+    BoardList: components['schemas']['Board'][];
+    ColumnSubRow: {
+      workphase: components['schemas']['Workphase'];
+      items: components['schemas']['Item'][];
+    };
+    ResolvedColumn: {
+      id: components['schemas']['Id'];
+      boardId: components['schemas']['Id'];
+      name: string | null;
+      startWorkphaseId: components['schemas']['Id'];
+      endWorkphaseId: components['schemas']['Id'];
+      displayMode: components['schemas']['ColumnDisplayMode'];
+      position: number;
+      createdAt: number;
+      displayName: string;
+      broken: boolean;
+      entryWorkphaseId: components['schemas']['Id'];
+      subRows: components['schemas']['ColumnSubRow'][];
+    };
+    BoardUnsorted: {
+      uncovered: components['schemas']['ColumnSubRow'][];
+      invalidItems: components['schemas']['Item'][];
+      needsAttention: boolean;
+    };
+    BoardDetail: {
+      id: components['schemas']['Id'];
+      workflowId: components['schemas']['Id'];
+      name: string;
+      position: number;
+      showAttachedChildren: number;
+      createdAt: number;
+      updatedAt: number;
+      columns: components['schemas']['ResolvedColumn'][];
+      unsorted: components['schemas']['BoardUnsorted'];
+      itemDepthCap: number;
     };
   };
   responses: never;
@@ -1551,6 +1734,412 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MissingIdsError'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  createColumn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ColumnCreate'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ColumnRow'];
+        };
+      };
+      /** @description The range is refused, or a field is missing or mistyped */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ColumnRangeError'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  updateColumn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ColumnUpdate'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ColumnRow'];
+        };
+      };
+      /** @description The range is refused, or a field is missing or mistyped */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ColumnRangeError'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  deleteColumn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The column is deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  reorderColumns: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ColumnReorder'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Reordered'];
+        };
+      };
+      /** @description Existing error response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description One or more columns not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MissingIdsError'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listBoards: {
+    parameters: {
+      query?: {
+        workflowId?: components['schemas']['BoardWorkflowFilter'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BoardList'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  createBoard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BoardCreate'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Board'];
+        };
+      };
+      /** @description Existing error response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getBoard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BoardDetail'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  updateBoard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BoardUpdate'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Board'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  deleteBoard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The board and its columns are deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
         };
       };
       /** @description Existing error response */

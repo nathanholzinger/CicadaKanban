@@ -31,7 +31,15 @@ export type FixtureName =
   | 'belowCapProject'
   | 'quickTemplate'
   | 'flowTemplate'
-  | 'templatedWorkflow';
+  | 'templatedWorkflow'
+  | 'board'
+  | 'secondBoard'
+  | 'emptyBoard'
+  | 'foreignBoard'
+  | 'workColumn'
+  | 'secondTodoColumn'
+  | 'secondActiveColumn'
+  | 'secondDoneColumn';
 
 export type FixtureIds = Record<FixtureName, string>;
 export type FixtureVariant =
@@ -44,7 +52,9 @@ export type FixtureVariant =
   | 'item-dependents'
   | 'project-depth-cap'
   | 'workflow-templated'
-  | 'workflow-columns';
+  | 'workflow-columns'
+  | 'board-columns'
+  | 'board-broken';
 type JsonBody = Record<string, unknown> | unknown[];
 
 export interface CompatibilityCase {

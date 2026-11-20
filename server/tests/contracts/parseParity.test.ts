@@ -10,6 +10,8 @@ import { parseProjectMove, projectCreateSchema, projectUpdateSchema } from '../.
 import { workflowCreateSchema } from '../../src/schemas/workflows.js';
 import { parseReorderOrders } from '../../src/schemas/common.js';
 import { workphaseCreateSchema } from '../../src/schemas/workphases.js';
+import { boardCreateSchema } from '../../src/schemas/boards.js';
+import { columnCreateSchema } from '../../src/schemas/columns.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 
 const accepts = (schema: z.ZodObject, field: string, value: unknown) =>
@@ -215,5 +217,41 @@ describe('bounded structural parse parity', () => {
       expect(emitted(body), JSON.stringify(body)).toBe(accepted);
       expect(body).toEqual(before);
     }
+  });
+
+  // A board's and a column's create read their references through their schemas, so each field's own parse
+  // is compared with the aggregate and the document. A column's name and display mode are open.
+  it('board and column create fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
+    const stages = [
+      {
+        name: 'BoardCreate' as const,
+        schema: boardCreateSchema,
+        base: { name: 'row', workflowId: 'row' },
+      },
+      {
+        name: 'ColumnCreate' as const,
+        schema: columnCreateSchema,
+        base: { boardId: 'row', startWorkphaseId: 'row', endWorkphaseId: 'row' },
+      },
+    ];
+    const counts: number[] = [];
+    for (const { name, schema, base } of stages) {
+      const fields = Object.keys(schema.shape);
+      const bodies = probes([...fields, 'surprise'], [base]).filter(body => !Array.isArray(body)) as Record<
+        string,
+        unknown
+      >[];
+      counts.push(bodies.length);
+      const emitted = documentValidator(createContractDocument(), name);
+      for (const body of bodies) {
+        const before = structuredClone(body);
+        const accepted = contractSchemas[name].safeParse(body).success;
+        const staged = fields.every(field => accepts(schema, field, body[field]));
+        expect(staged, `${name} ${JSON.stringify(body)}`).toBe(accepted);
+        expect(emitted(body), `${name} ${JSON.stringify(body)}`).toBe(accepted);
+        expect(body).toEqual(before);
+      }
+    }
+    expect(counts).toEqual([37, 82]);
   });
 });

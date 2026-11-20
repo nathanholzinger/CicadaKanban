@@ -8,7 +8,10 @@ import { getOrderedWorkphases, workphasesInOrder } from '../lib/workphaseOrder.j
 import { getBoardScopeItems } from '../lib/workflowItems.js';
 import { deleteBoardsById } from '../lib/boardCascade.js';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
-import { referenceShapeError } from '../domain/references.js';
+import { refuse } from '../lib/parseRequest.js';
+import { parseField } from '../schemas/common.js';
+import { boardCreateSchema } from '../schemas/boards.js';
+import { referenceShapeMessage } from '../domain/references.js';
 import { ITEM_DEPTH_CAP } from '../lib/itemTree.js';
 import { isTerminalLookup, type PositionScope, withPositionScope } from '../lib/itemPositionScope.js';
 
@@ -106,18 +109,13 @@ router.get('/:id', (req, res) => {
 
 // Create a board — bootstrapped with 1:1 columns from the workflow's current workphases
 router.post('/', (req, res) => {
-  const { workflowId, name } = req.body;
+  const { workflowId: workflowInput, name } = req.body;
 
-  if (!workflowId || !name) {
-    res.status(400).json({ error: 'workflowId and name are required' });
-    return;
-  }
-
-  const shapeError = referenceShapeError('workflowId', workflowId);
-  if (shapeError) {
-    res.status(400).json({ error: shapeError });
-    return;
-  }
+  if (!workflowInput || !name) return refuse(res, 'workflowId and name are required');
+  // The workflow's shape is its schema's, asked where its 400 has always come.
+  const parsed = parseField(boardCreateSchema, 'workflowId', workflowInput, referenceShapeMessage('workflowId', false));
+  if ('error' in parsed) return refuse(res, parsed.error);
+  const workflowId = parsed.value;
 
   const workflow = getByIdOrNotFound(workflows, workflowId, res, 'Workflow not found');
   if (!workflow) return;

@@ -521,6 +521,224 @@
           }
         }
       }
+    },
+    "/api/columns": {
+      "post": {
+        "operationId": "createColumn",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ColumnCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ColumnRow" } } }
+          },
+          "400": {
+            "description": "The range is refused, or a field is missing or mistyped",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ColumnRangeError" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/columns/{id}": {
+      "put": {
+        "operationId": "updateColumn",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ColumnUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ColumnRow" } } }
+          },
+          "400": {
+            "description": "The range is refused, or a field is missing or mistyped",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ColumnRangeError" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteColumn",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The column is deleted" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/columns/reorder": {
+      "patch": {
+        "operationId": "reorderColumns",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ColumnReorder" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Reordered" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "One or more columns not found",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MissingIdsError" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/boards": {
+      "get": {
+        "operationId": "listBoards",
+        "parameters": [
+          {
+            "name": "workflowId",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": { "$ref": "#/components/schemas/BoardWorkflowFilter" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BoardList" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createBoard",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BoardCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Board" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/boards/{id}": {
+      "get": {
+        "operationId": "getBoard",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BoardDetail" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateBoard",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BoardUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Board" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBoard",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The board and its columns are deleted" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "409": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1100,6 +1318,46 @@
         "additionalProperties": false
       },
       "ColumnDisplayMode": { "type": "string", "enum": ["merged", "expanded"] },
+      "ColumnCreate": {
+        "type": "object",
+        "properties": {
+          "boardId": { "description": "Required: an existing board.", "$ref": "#/components/schemas/Id" },
+          "startWorkphaseId": {
+            "description": "Required: a workphase of the board's workflow.",
+            "$ref": "#/components/schemas/Id"
+          },
+          "endWorkphaseId": {
+            "description": "Required: a workphase of the board's workflow, not before the start.",
+            "$ref": "#/components/schemas/Id"
+          },
+          "displayMode": { "description": "'expanded' for an expanded column; anything else is merged." },
+          "name": { "description": "A string; an empty one is stored as null." }
+        },
+        "required": ["boardId", "startWorkphaseId", "endWorkphaseId"],
+        "additionalProperties": {}
+      },
+      "ColumnUpdate": {
+        "type": "object",
+        "properties": {
+          "startWorkphaseId": { "description": "A workphase of the board's workflow. Null keeps it." },
+          "endWorkphaseId": { "description": "A workphase of the board's workflow. Null keeps it." },
+          "displayMode": { "description": "'expanded' or 'merged'; anything else keeps the mode." },
+          "name": { "description": "A string or null; an empty one is stored as it is." }
+        },
+        "additionalProperties": {}
+      },
+      "ColumnReorder": {
+        "type": "object",
+        "properties": {
+          "columnOrders": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ReorderEntry" },
+            "description": "Each column and the position it takes."
+          }
+        },
+        "required": ["columnOrders"],
+        "additionalProperties": {}
+      },
       "ColumnRow": {
         "type": "object",
         "properties": {
@@ -1121,6 +1379,131 @@
           "displayMode",
           "position",
           "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ColumnRangeError": {
+        "type": "object",
+        "properties": { "error": { "type": "string" }, "conflictingColumnId": { "$ref": "#/components/schemas/Id" } },
+        "required": ["error"],
+        "additionalProperties": false
+      },
+      "BoardWorkflowFilter": { "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+      "BoardQuery": {
+        "type": "object",
+        "properties": { "workflowId": { "$ref": "#/components/schemas/BoardWorkflowFilter" } },
+        "additionalProperties": {}
+      },
+      "BoardCreate": {
+        "type": "object",
+        "properties": {
+          "workflowId": { "description": "Required: an existing workflow.", "$ref": "#/components/schemas/Id" },
+          "name": { "description": "Required: a missing or empty name is refused. A string." }
+        },
+        "required": ["workflowId", "name"],
+        "additionalProperties": {}
+      },
+      "BoardUpdate": {
+        "type": "object",
+        "properties": {
+          "name": { "description": "A string. Null keeps the name; an empty one is stored." },
+          "showAttachedChildren": {
+            "description": "Left out keeps it; otherwise any truthy value turns it on and anything else, null included, off."
+          }
+        },
+        "additionalProperties": {}
+      },
+      "Board": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "workflowId": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": "string" },
+          "position": { "type": "number" },
+          "showAttachedChildren": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["id", "workflowId", "name", "position", "showAttachedChildren", "createdAt", "updatedAt"],
+        "additionalProperties": false
+      },
+      "BoardList": { "type": "array", "items": { "$ref": "#/components/schemas/Board" } },
+      "ColumnSubRow": {
+        "type": "object",
+        "properties": {
+          "workphase": { "$ref": "#/components/schemas/Workphase" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } }
+        },
+        "required": ["workphase", "items"],
+        "additionalProperties": false
+      },
+      "ResolvedColumn": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "boardId": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": ["string", "null"] },
+          "startWorkphaseId": { "$ref": "#/components/schemas/Id" },
+          "endWorkphaseId": { "$ref": "#/components/schemas/Id" },
+          "displayMode": { "$ref": "#/components/schemas/ColumnDisplayMode" },
+          "position": { "type": "number" },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "displayName": { "type": "string" },
+          "broken": { "type": "boolean" },
+          "entryWorkphaseId": { "$ref": "#/components/schemas/Id" },
+          "subRows": { "type": "array", "items": { "$ref": "#/components/schemas/ColumnSubRow" } }
+        },
+        "required": [
+          "id",
+          "boardId",
+          "name",
+          "startWorkphaseId",
+          "endWorkphaseId",
+          "displayMode",
+          "position",
+          "createdAt",
+          "displayName",
+          "broken",
+          "entryWorkphaseId",
+          "subRows"
+        ],
+        "additionalProperties": false
+      },
+      "BoardUnsorted": {
+        "type": "object",
+        "properties": {
+          "uncovered": { "type": "array", "items": { "$ref": "#/components/schemas/ColumnSubRow" } },
+          "invalidItems": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "needsAttention": { "type": "boolean" }
+        },
+        "required": ["uncovered", "invalidItems", "needsAttention"],
+        "additionalProperties": false
+      },
+      "BoardDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "workflowId": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": "string" },
+          "position": { "type": "number" },
+          "showAttachedChildren": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "columns": { "type": "array", "items": { "$ref": "#/components/schemas/ResolvedColumn" } },
+          "unsorted": { "$ref": "#/components/schemas/BoardUnsorted" },
+          "itemDepthCap": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": [
+          "id",
+          "workflowId",
+          "name",
+          "position",
+          "showAttachedChildren",
+          "createdAt",
+          "updatedAt",
+          "columns",
+          "unsorted",
+          "itemDepthCap"
         ],
         "additionalProperties": false
       }

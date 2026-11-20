@@ -14,6 +14,7 @@ import {
   reorderedSchema,
   sideSchema,
 } from './common.js';
+import { boardContract } from './contract/boards.js';
 import { columnContract } from './contract/columns.js';
 import { itemContract } from './contract/items.js';
 import { projectContract } from './contract/projects.js';
@@ -29,6 +30,7 @@ const resources: ContractModule[] = [
   workflowContract,
   workphaseContract,
   columnContract,
+  boardContract,
 ];
 
 // The wire primitives every resource shares come first, then each resource's own.
@@ -47,6 +49,7 @@ export const contractSchemas = {
   ...workflowContract.schemas,
   ...workphaseContract.schemas,
   ...columnContract.schemas,
+  ...boardContract.schemas,
 };
 export const contractOperations: Operation[] = resources.flatMap(resource => resource.operations);
 // Schemas that are only ever read as a request's input, though no operation names them: a request

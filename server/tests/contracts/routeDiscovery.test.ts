@@ -47,7 +47,7 @@ describe('independent mounted-route coverage', () => {
     expect(testRoutes).toEqual(enabled ? excluded : []);
     const business = routes.filter(key => !testRoutes.includes(key));
     expect(business).toHaveLength(54);
-    expect(Object.keys(pendingByOwner)).toEqual(['M3', 'M4']);
+    expect(Object.keys(pendingByOwner)).toEqual(['M4']);
     const paths = createContractDocument().paths;
     assertRouteCoverage(business, registered(paths), pending);
     const missing = structuredClone(paths);

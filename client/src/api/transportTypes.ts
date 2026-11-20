@@ -67,3 +67,22 @@ export type CreateWorkphaseInput = Pick<WorkphaseCreateFields, 'workflowId'> & {
 };
 export type UpdateWorkphaseInput = { name?: string };
 export type WorkphaseOrder = Pick<Schemas['ReorderEntry'], 'id' | 'position'>;
+type BoardCreateFields = Schemas['BoardCreate'];
+type ColumnCreateFields = Schemas['ColumnCreate'];
+// A board's and a column's request aliases. The schema leaves a name, a flag and a display mode open
+// (`unknown`: the routes read them by truthiness or equality), so these name what this client sends. A
+// column edit's range ends are strings here, where the schema leaves them open: the range check is what
+// refuses one that isn't a workphase of the board.
+export type CreateBoardInput = Pick<BoardCreateFields, 'workflowId'> & { name: string };
+export type UpdateBoardInput = { name?: string; showAttachedChildren?: boolean };
+export type CreateColumnInput = Pick<ColumnCreateFields, 'boardId' | 'startWorkphaseId' | 'endWorkphaseId'> & {
+  displayMode?: Schemas['ColumnDisplayMode'];
+  name?: string | null;
+};
+export type UpdateColumnInput = {
+  startWorkphaseId?: string;
+  endWorkphaseId?: string;
+  displayMode?: Schemas['ColumnDisplayMode'];
+  name?: string | null;
+};
+export type ColumnOrder = Pick<Schemas['ReorderEntry'], 'id' | 'position'>;

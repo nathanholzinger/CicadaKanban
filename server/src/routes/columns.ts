@@ -6,31 +6,36 @@ import { randomUUID } from 'crypto';
 import { validateColumnRange } from '../lib/columnRanges.js';
 import { getOrderedWorkphases } from '../lib/workphaseOrder.js';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
-import { referenceShapeError } from '../domain/references.js';
+import { referenceShapeMessage } from '../domain/references.js';
 import { applyReorderEntries, validateReorder } from '../lib/reorder.js';
 import { nextPosition } from '../lib/positionResolver.js';
+import { refuse } from '../lib/parseRequest.js';
+import { parseField } from '../schemas/common.js';
+import { columnCreateSchema } from '../schemas/columns.js';
 
 const router = Router();
 
+// A create's reference, read through its schema: the typed id, or the 400's message.
+const referenceOf = (field: 'boardId' | 'startWorkphaseId' | 'endWorkphaseId', value: unknown) =>
+  parseField(columnCreateSchema, field, value, referenceShapeMessage(field, false));
+
 // Create a column on a board — start/end define a contiguous workphase range
 router.post('/', (req, res) => {
-  const { boardId, startWorkphaseId, endWorkphaseId, displayMode, name } = req.body;
+  const { boardId: boardInput, startWorkphaseId: startInput, endWorkphaseId: endInput, displayMode, name } = req.body;
 
-  if (!boardId || !startWorkphaseId || !endWorkphaseId) {
-    res.status(400).json({ error: 'boardId, startWorkphaseId and endWorkphaseId are required' });
-    return;
+  if (!boardInput || !startInput || !endInput) {
+    return refuse(res, 'boardId, startWorkphaseId and endWorkphaseId are required');
   }
-  for (const [field, value] of [
-    ['boardId', boardId],
-    ['startWorkphaseId', startWorkphaseId],
-    ['endWorkphaseId', endWorkphaseId],
-  ]) {
-    const shapeError = referenceShapeError(field, value);
-    if (shapeError) {
-      res.status(400).json({ error: shapeError });
-      return;
-    }
-  }
+  // Each reference's shape is its schema's, asked in the order its 400 has always come.
+  const boardRef = referenceOf('boardId', boardInput);
+  if ('error' in boardRef) return refuse(res, boardRef.error);
+  const startRef = referenceOf('startWorkphaseId', startInput);
+  if ('error' in startRef) return refuse(res, startRef.error);
+  const endRef = referenceOf('endWorkphaseId', endInput);
+  if ('error' in endRef) return refuse(res, endRef.error);
+  const boardId = boardRef.value;
+  const startWorkphaseId = startRef.value;
+  const endWorkphaseId = endRef.value;
 
   const board = getByIdOrNotFound(boards, boardId, res, 'Board not found');
   if (!board) return;

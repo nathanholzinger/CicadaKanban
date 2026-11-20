@@ -10,6 +10,8 @@ import { itemCreateSchema, itemUpdateSchema } from '../../src/schemas/items.js';
 import { projectCreateSchema, projectUpdateSchema } from '../../src/schemas/projects.js';
 import { workflowCreateSchema } from '../../src/schemas/workflows.js';
 import { workphaseCreateSchema, workphaseReorderSchema } from '../../src/schemas/workphases.js';
+import { boardCreateSchema } from '../../src/schemas/boards.js';
+import { columnCreateSchema, columnReorderSchema } from '../../src/schemas/columns.js';
 import type { FixtureIds } from './compatibilityCases.js';
 import { createCompatibilityFixture } from './compatibilityHarness.js';
 import { connect } from '../http.js';
@@ -22,7 +24,10 @@ type Requests = {
     | 'ProjectUpdate'
     | 'WorkflowCreate'
     | 'WorkphaseCreate'
-    | 'WorkphaseReorder';
+    | 'WorkphaseReorder'
+    | 'BoardCreate'
+    | 'ColumnCreate'
+    | 'ColumnReorder';
   fields: string[];
   method: 'post' | 'put' | 'patch';
   path: (ids: FixtureIds) => string;
@@ -78,6 +83,28 @@ const requests: Requests[] = [
     method: 'patch',
     path: () => '/api/workphases/reorder',
     base: () => ({ workphaseOrders: [] }),
+  },
+  {
+    schemaName: 'BoardCreate',
+    fields: Object.keys(boardCreateSchema.shape),
+    method: 'post',
+    path: () => '/api/boards',
+    base: ids => ({ name: 'New', workflowId: ids.workflow }),
+  },
+  {
+    // Every reference's shape is read before any lookup, so ids that name no row stand in for the rest.
+    schemaName: 'ColumnCreate',
+    fields: Object.keys(columnCreateSchema.shape),
+    method: 'post',
+    path: () => '/api/columns',
+    base: () => ({ boardId: 'a', startWorkphaseId: 'b', endWorkphaseId: 'c' }),
+  },
+  {
+    schemaName: 'ColumnReorder',
+    fields: Object.keys(columnReorderSchema.shape),
+    method: 'patch',
+    path: () => '/api/columns/reorder',
+    base: () => ({ columnOrders: [] }),
   },
 ];
 

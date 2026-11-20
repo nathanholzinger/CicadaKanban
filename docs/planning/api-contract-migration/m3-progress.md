@@ -1,6 +1,6 @@
 # M3 Progress and Retained Evidence
 
-**Status:** Batches 1 (committed) and 2 (uncommitted) implemented and verified; Batches 3–4 not started · **Plan:** [m3-workflows-and-boards.md](m3-workflows-and-boards.md) · **Written:** 2026-11-19 by the Coder
+**Status:** Batches 1–2 (committed) and 3 (uncommitted) implemented and verified; Batch 4 not started · **Plan:** [m3-workflows-and-boards.md](m3-workflows-and-boards.md) · **Written:** 2026-11-19 by the Coder
 
 ## Baseline
 
@@ -175,8 +175,87 @@ All preserved, none corrected. Each is in [the migration's open questions](open-
 - **Architect:** `.claude/guides/testing-strategy.md` says server route tests use supertest against the exported app, and the prettier guide's chain example uses `request(app)`. Both stay true for the route tests, which still send their own requests that way; the contract tests and the shared fixture helper now send through `tests/http.ts`. A note there may help the next person who writes a contract test. The open-questions list is OQ1–OQ19.
 - **Batch 3 receives:** `schemas/columns.ts` and `contract/columns.ts` (the raw row, with no operations yet), `domain/columns.ts`, the shared reorder pieces and `PATCH /columns/reorder`, which already reads its list through them; the `workflow-columns` variant, which has columns and a second board for the board and column cases; and OQ18's note that the board's edit is still to be checked.
 
+## Batch 3 — Board and column contracts
+
+Baseline: `8c923943` (Batch 2, committed), with a clean tree. Tree id at the start: `909c50870abc40562cd3397e5bcc87bf8b0d7df8`; at the end: `00f4df42ae3c453e91f5101d36f1c24e2d67fe98` (taken before this line was filled in).
+
+### Pre-replacement capture
+
+**111 cases** (`apiBoards.test.ts` and `apiColumns.test.ts`, cases in `boardCases.ts` and `columnCases.ts`, a snapshot each) were written and their snapshots captured while the only changes under `server/` were the fixture additions below and the new test files: `git status` at that point listed no file under `server/src`. None carries a test-plan ID, so none claims catalog coverage. Per Batch 2's calibration, they cover each success variant and distinct refusal once, the input forms of the references whose checks move (the board create's workflow, the column create's three), the order pairs a parse change could flip, one case per status of a handler this batch only registers, and one probe of each open-questions class per route.
+
+| Operation | Cases | Statuses captured |
+|---|---|---|
+| `GET /api/boards` | 3 | 200 (3) |
+| `GET /api/boards/{id}` | 6 | 200 (5), 404 (1) |
+| `POST /api/boards` | 17 | 201 (4), 400 (9), 404 (1), 500 (3) |
+| `PUT /api/boards/{id}` | 13 | 200 (8), 404 (2), 500 (3) |
+| `DELETE /api/boards/{id}` | 4 | 204 (2), 404 (1), 409 (1) |
+| `POST /api/columns` | 33 | 201 (8), 400 (20), 404 (2), 500 (3) |
+| `PUT /api/columns/{id}` | 22 | 200 (11), 400 (6), 404 (2), 500 (3) |
+| `PATCH /api/columns/reorder` | 10 | 200 (3), 400 (4), 404 (1), 500 (2) |
+| `DELETE /api/columns/{id}` | 3 | 204 (2), 404 (1) |
+
+What they cover:
+
+- **Two fixture variants,** `board-columns` and `board-broken`. The ordinary fixture is unchanged, so every existing snapshot entry is (the five existing corpora pass in CI mode, 496 tests). The variants give the main workflow its default board with one expanded column named `Work` over Todo and Active, so Done is uncovered; a second board with a column for each phase; a third with none; and the foreign workflow's single board. One item is filed in the foreign workflow's phase, so it shows as invalid beside the one with no workphase. `board-broken` also moves Active before Todo, so `Work`'s start comes after its end. Their ids (`board`, `secondBoard`, `emptyBoard`, `foreignBoard`, `workColumn` and the second board's three) exist only there, so no label in an existing snapshot changed.
+- **Board reads:** the collection by position then creation, filtered, and with an empty filter; the detail with an expanded column, an uncovered phase and invalid items; a column for each phase; no column; another workflow's board; a broken column; a missing id with no format check.
+- **Board writes:** a create's column for each phase, one phase, the ignored fields; the workflow's forms in the order they fire; a missing workflow's **404**; an edit's name and flag forms; the ignored fields; a delete that takes its columns, and the 409 for a workflow's only board.
+- **Column writes:** a create's ranges (one phase, several, the next position on a board with columns), display modes, name forms; the three references' presence and shape in order, a missing board's 404 before the range checks, and each range refusal (another workflow's phase, start after end, overlap with a named and an unnamed column, a terminal and a non-terminal workphase) with its `conflictingColumnId` where it has one; an edit's names, narrower range, `null` end and display modes, and the same refusals, including a number or an array as a range end, which is refused as no workphase of the board; a reorder's swap, empty list, other board's column, and refusals; a delete.
+- **Body edges:** a missing body and JSON `null` on every write.
+
+### Independent assertions
+
+`boardContents.test.ts` (9 tests) asserts what a board shows from what the fixture put where, not from a captured response, so a shape-valid board with the wrong items or order can't pass. It checks, for the variants above: which workphases a column covers, in the workflow's order; which items fill each sub-row (the Todo row holds the six items of the project filed there, attached and detached children included); which phases are uncovered and why; that the invalid items are exactly the one with no workphase and the one filed outside the workflow; each item's position scope (a free item, an attached child, a done item, an invalid one); an unnamed column named `Todo – Active` for its range and a named one by its own name; that a broken column covers by its bounds and enters at the earlier workphase; that an inheriting project's item is on the board and a foreign project's is not; that deleting a workphase shrinks the column and makes its items invalid ones; that the board list keeps creation order and a column reorder is what the next read shows. All nine agreed with the routes at their first run.
+
+### Accepted legacy findings
+
+All preserved, none corrected. Each is in [the migration's open questions](open-questions.md):
+
+- **OQ1:** a board's `showAttachedChildren` is read by truthiness (`null` turns it off). A column's display mode is read by equality, a different class of behavior but noted there.
+- **OQ6, OQ12:** an object `name` on a board or column create or edit is the 500, and a numeric `name` is stored as text.
+- **OQ15:** a column create stores `name: ""` as null and the edit keeps `""`.
+- **OQ16:** an array body is a successful no-op on `PUT /boards/{id}` (which only touches `updatedAt`) and `PUT /columns/{id}`, and refused by the creates and the reorder.
+- **OQ18 (extended):** `PUT /boards/{id}` stores `name ?? stored`, so an empty name is stored that the create refuses.
+- **OQ19 (extended):** `PATCH /columns/reorder` takes a column of another board, as the workphase reorder does another workflow's.
+- **New: OQ20.** `PUT /columns/{id}` doesn't shape-check its range ends (a number or an array holding an id is "no workphase of the board", a 400, and `null` keeps the end), where the create does, and the create answers a missing board with a 404 (CF7's half).
+
+### Changes
+
+- **`POST /boards` and `POST /columns` read their references through their schemas,** `BoardCreate` and `ColumnCreate`, each at the stage its 400 has always come at: the column's `boardId`, `startWorkphaseId` and `endWorkphaseId` in that order, after the presence check by truthiness and before the board's lookup. Every message, status and the order are as before. The routes return `refuse(res, …)`. The edits, the reads, the deletes, `validateColumnRange`, `computeUnsorted` and the cascades are untouched.
+- **`PATCH /columns/reorder`** reads its list through the shared `parseReorderOrders`, as Batch 2 moved `validateReorder` onto it. The route itself is unchanged, and the new captures now pin its outcomes.
+- **`domain/columns.ts`'s display modes** are the one vocabulary: the schema's `ColumnDisplayMode` is built on them, and the client's `ColumnDisplayMode` derives from the generated declaration (it was a second spelling). The routes still compare against the two literals, and `components/workflow/dragStructure.ts` has its own `'merged' | 'expanded'`; both are left, the second because it is in the drag directory and the change would be type-only.
+- **`routeDiscovery.test.ts`** expects the pending list's keys to be `M4` only: the M3 list is empty and its key is gone from `pendingOperations.json`.
+
+### Contract
+
+- **Registered:** `GET /api/boards` (the raw `workflowId` query, 200 `BoardList`, 500), `GET /api/boards/{id}` (200 `BoardDetail`, 404, 500), `POST /api/boards` (201, 400, **404**, 500), `PUT /api/boards/{id}` (200, 404, 500), `DELETE /api/boards/{id}` (bodyless 204, 404, **409**, 500), `POST /api/columns` and `PUT /api/columns/{id}` (200 or 201 `ColumnRow`, **400 `ColumnRangeError`**, 404, 500), `PATCH /api/columns/reorder` (200 `Reordered`, 400, **404 `MissingIdsError`**, 500) and `DELETE /api/columns/{id}` (bodyless 204, 404, 500). The columns' 400 is one schema, `{ error, conflictingColumnId? }`, strict, with the column an overlap names optional because the route's other 400s (a missing field, a shape, a range outside the workflow) have none. These nine left `pendingOperations.json`: **the M3 list is empty and its key is gone, and the 23 operations still pending are all M4's.**
+- **Schemas:** `BoardDetail` is a `Board` with its `ResolvedColumn`s (a `ColumnRow` and its display name, broken flag, entry workphase and `ColumnSubRow`s), its `BoardUnsorted` (uncovered sub-rows, invalid items, `needsAttention`) and the depth cap. Its items are `Item`s and its sub-rows' workphases are `Workphase`s, referenced, not copied, so a decorated item field still comes from the one authoritative schema. `BoardCreate`, `BoardUpdate`, `ColumnCreate` (the three references typed, the name and display mode open), `ColumnUpdate` (all open) and `ColumnReorder` are the requests, and `BoardQuery` and `BoardWorkflowFilter` describe the raw query as the workflow list's do.
+- **Response association, both ways:** the conformance loop runs all **603** cases (492 + 111) through the real routes against their status's schema, including the detail's items, columns and unsorted bucket, the 400's `conflictingColumnId`, the 404's `missingIds`, the 409 and the bodyless 204s.
+- **Request agreement:** every board and column body in the corpus gets the same verdict from the Zod schema and the emitted document, and so does the list's query in its raw forms. `parseParity.test.ts` compares the two creates' fields (37 and 82 bodies) with the aggregate schema and the document. `requestEnforcement.test.ts` lists `BoardCreate` (its workflow), `ColumnCreate` (its three references, which are read before any lookup, so ids that name no row stand in) and `ColumnReorder`. `BoardUpdate` and `ColumnUpdate` have no typed field.
+- **Registration tripwire:** `scope.size` is 31 (22 plus the nine paths). The case lists the three loops read are one constant now (`writeCases`, `allCases`) rather than repeated.
+- **Bruno:** all nine board and column requests are rows in `brunoRequests.test.ts`, which takes a `fixture` for a request that needs the variants' boards and columns. With the three workflow and two workphase requests, **all 14 of M3's Bruno requests run unedited** against the real routes, and M4's Batch 4 owes them nothing.
+- **Known disagreement:** the document describes each request as an object, so it rejects the array body that the two edits accept as a no-op (OQ16).
+
+### Client
+
+- `CreateBoardInput`, `UpdateBoardInput`, `CreateColumnInput`, `UpdateColumnInput` and `ColumnOrder` are derived in `transportTypes.ts` (the references from the schemas; the names, the flag and the display mode as this client sends them), replacing the inline types. `fetchBoards`, `fetchBoard`, `createBoard`, `updateBoard`, `createColumn` and `updateColumn` take their responses through `OkBody`, and still answer the hand-written `Board`, `BoardWithDetails` and `ColumnRow` view models, so a divergence is a compile error. `generationBoundary.test.ts` checks the client `Board` equals the wire one, a wire `BoardDetail` is a valid `BoardWithDetails`, and the five aliases are valid wire requests. No board interaction code or file in the drag directory changed.
+- **Relaxation record:** names are strings, the flag a boolean, a display mode the two literals, and a column edit's range ends strings, where the schema leaves them open.
+
+### Evidence
+
+- **Full gate:** `npm run check` passed: **server 1,132 tests in 39 files** (997 before: +113 in `apiBoards.test.ts` and `apiColumns.test.ts`, +9 in `boardContents.test.ts`, +9 Bruno rows, +1 parity, +3 enforcement), **client 1,110**, scripts 328, docs 0 hits. `contracts:check`: both artifacts current.
+- **Transport:** on this tree, two back-to-back `npm run test:server` runs peaked at **853** and 854 TIME_WAIT (the first from a cooled-down 110) and both passed 1,132 tests. The run takes about 190 s now.
+- **Unchanged Playwright:** `npm run test:e2e` on the final source tree, on mains power: **524 passed, 23 skipped, 0 failed, 0 flaky** (`tests/output/results.json` stats), exit 0. No Playwright spec, helper or configuration changed.
+- **`/code-review` at medium:** seven findings, no defect in what ships. By design or already recorded: the column edit's unchecked range ends (OQ20, and a number is a 400 by the range check, which the capture shows, not the 500 the note feared), the open `name` fields that are a 500 or stored changed (OQ6, OQ12), the reorder schema that the route reads through the shared parse (as in Batch 2, and `requestEnforcement.test.ts` checks it), the create route's temporaries (one helper for three references, kept so each 400 stays at its own stage), and the client edit aliases, which are narrower on purpose and checked assignable.
+
+### Handoffs
+
+- **Reconciler (over this batch):** no existing snapshot entry changed. The two new snapshots carry no case IDs and claim no coverage; `boardContents.test.ts` carries none either. No ID-bearing line of an existing test was touched. The existing test files that changed are contract tests, the corpus harness and its case types (variant and id additions), and one expectation in `routeDiscovery.test.ts` (the pending list's keys). No ID-only correction is owed.
+- **Batch 4 receives:** the full M3 operation list is registered, with the statuses and the five enriched or distinct bodies (`WorkphaseConflict`, `MissingIdsError`, `ColumnRangeError`, `WorkphaseDeleteReport`, the 409); the component names to inventory (`Board*`, `Column*`, `ResolvedColumn`, `ColumnSubRow`, `Workphase*`, `Workflow*`, the shared `Reorder*`); the query descriptors for `GET /boards` and `GET /workflows`; the `list_workflows` and `get_workflow` adapters, whose checks are M4's; and the open-questions list through OQ20.
+- **Architect:** the plan's Batch 3 text expected "columns added to the ordinary fixture would change existing delete snapshots", and the variants are how that was avoided. The open-questions list is OQ1–OQ20, where the plan's Inbound names OQ1–OQ17.
+
 ## Still open
 
 - **Tooling:** run the server and client suites from PowerShell, or through `npm run check` (Vitest's runner lookup fails under Git Bash's `/c/…` working directory). `tsc --noEmit` in `server/` doesn't cover the test configuration: `npm run typecheck` does, and is what found the one error above. Playwright's drag specs are timing-sensitive: run the full suite on mains power, with the machine awake.
-- **Batches 3–4:** boards and columns, and the shared component and inventory review, per the plan.
-- **Test transport:** the contract tests and the shared fixture helper send through `tests/http.ts::connect`; a new contract test or helper does the same, where a bare `request(app)` opens a connection per request and brings the port problem back. The route tests still use `request(app)` and account for the roughly 850 ports a run now holds.
+- **Batch 4:** the shared component and inventory review, per the plan.
+- **Test transport:** the contract tests and the shared fixture helper send through `tests/http.ts::connect`; a new contract test or helper does the same, where a bare `request(app)` opens a connection per request and brings the port problem back. The route tests still use `request(app)` and account for the roughly 850 ports a run holds.

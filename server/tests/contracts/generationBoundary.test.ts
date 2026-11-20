@@ -12,6 +12,8 @@ import type {
   Item as ClientItem,
   PositionScope as ClientPositionScope,
   Project as ClientProject,
+  BoardWithDetails as ClientBoardWithDetails,
+  Board as ClientBoard,
   ColumnRow as ClientColumnRow,
   CreatedWorkflow as ClientCreatedWorkflow,
   WorkflowWithDetails as ClientWorkflowWithDetails,
@@ -19,9 +21,14 @@ import type {
 import type { components } from '../../../client/src/api/generated.js';
 import type {
   CreateItemInput,
+  CreateBoardInput,
+  CreateColumnInput,
   CreateProjectInput,
   CreateWorkflowInput,
   CreateWorkphaseInput,
+  ColumnOrder,
+  UpdateBoardInput,
+  UpdateColumnInput,
   UpdateItemInput,
   UpdateProjectInput,
   UpdateWorkphaseInput,
@@ -43,7 +50,9 @@ const vocabularyAgreement: [
   [components['schemas']['WorkflowDetail']] extends [ClientWorkflowWithDetails] ? true : false,
   [components['schemas']['WorkflowCreated']] extends [ClientCreatedWorkflow] ? true : false,
   [components['schemas']['ColumnRow']] extends [ClientColumnRow] ? true : false,
-] = [true, true, true, true, true, true, true, true];
+  Equal<ClientBoard, components['schemas']['Board']>,
+  [components['schemas']['BoardDetail']] extends [ClientBoardWithDetails] ? true : false,
+] = [true, true, true, true, true, true, true, true, true, true];
 // The client's request aliases name narrower fields than the schemas (a string where the route reads a
 // truthy value), so each alias must be a valid wire request: everything the UI can build is accepted.
 type Assignable<From, To> = [From] extends [To] ? true : false;
@@ -56,15 +65,34 @@ const clientRequestSubsets: [
   Assignable<CreateWorkphaseInput, components['schemas']['WorkphaseCreate']>,
   Assignable<UpdateWorkphaseInput, components['schemas']['WorkphaseUpdate']>,
   Assignable<WorkphaseOrder, components['schemas']['ReorderEntry']>,
-] = [true, true, true, true, true, true, true, true];
+  Assignable<CreateBoardInput, components['schemas']['BoardCreate']>,
+  Assignable<UpdateBoardInput, components['schemas']['BoardUpdate']>,
+  Assignable<CreateColumnInput, components['schemas']['ColumnCreate']>,
+  Assignable<UpdateColumnInput, components['schemas']['ColumnUpdate']>,
+  Assignable<ColumnOrder, components['schemas']['ReorderEntry']>,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true];
 const serverRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 describe('database-free contract generation and vocabulary', () => {
   it('derives server schemas/domain types and client vocabulary from the same values', () => {
     expect(sideSchema.options).toEqual(sides);
     expect(positionScopeSchema.options).toEqual(positionScopes);
-    expect(vocabularyAgreement).toEqual([true, true, true, true, true, true, true, true]);
-    expect(clientRequestSubsets).toEqual([true, true, true, true, true, true, true, true]);
+    expect(vocabularyAgreement).toEqual([true, true, true, true, true, true, true, true, true, true]);
+    expect(clientRequestSubsets).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
   });
 
   it('keeps schemas and neutral domain modules within their import boundary', () => {

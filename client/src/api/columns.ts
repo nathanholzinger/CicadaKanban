@@ -1,29 +1,16 @@
-import type { ColumnDisplayMode, ColumnRow } from '../types';
-import { apiJson, apiVoid } from './shared';
+import type { ColumnRow } from '../types';
+import type { ColumnOrder, CreateColumnInput, UpdateColumnInput } from './transportTypes';
+import { apiJson, apiVoid, type OkBody } from './shared';
 
-export function createColumn(data: {
-  boardId: string;
-  startWorkphaseId: string;
-  endWorkphaseId: string;
-  displayMode?: ColumnDisplayMode;
-  name?: string | null;
-}): Promise<ColumnRow> {
-  return apiJson('/columns', { method: 'POST', body: data }, 'Failed to create column');
+export function createColumn(data: CreateColumnInput): Promise<ColumnRow> {
+  return apiJson<OkBody<'createColumn', 201>>('/columns', { method: 'POST', body: data }, 'Failed to create column');
 }
 
-export function updateColumn(
-  id: string,
-  data: {
-    startWorkphaseId?: string;
-    endWorkphaseId?: string;
-    displayMode?: ColumnDisplayMode;
-    name?: string | null;
-  },
-): Promise<ColumnRow> {
-  return apiJson(`/columns/${id}`, { method: 'PUT', body: data }, 'Failed to update column');
+export function updateColumn(id: string, data: UpdateColumnInput): Promise<ColumnRow> {
+  return apiJson<OkBody<'updateColumn'>>(`/columns/${id}`, { method: 'PUT', body: data }, 'Failed to update column');
 }
 
-export function reorderColumns(columnOrders: { id: string; position: number }[]): Promise<void> {
+export function reorderColumns(columnOrders: ColumnOrder[]): Promise<void> {
   return apiVoid('/columns/reorder', { method: 'PATCH', body: { columnOrders } }, 'Failed to reorder columns');
 }
 
