@@ -1,6 +1,6 @@
 # M3 Progress and Retained Evidence
 
-**Status:** Batches 1–3 (committed) and 4 (uncommitted) implemented and verified; M3 awaits its audit and handoffs · **Plan:** [m3-workflows-and-boards.md](m3-workflows-and-boards.md) · **Written:** 2026-11-19 by the Coder
+**Status:** complete; M3 closed 2026-11-20, with the audit's fixes in `a4e52499` and the Architect's handoffs applied (the plan's Open questions and handoff) · **Plan:** [m3-workflows-and-boards.md](m3-workflows-and-boards.md) · **Written:** 2026-11-19 by the Coder
 
 ## Baseline
 
@@ -34,7 +34,7 @@ What they cover:
 
 ### Accepted legacy findings
 
-All preserved, none corrected, and each is in [the migration's open questions](open-questions.md):
+All preserved, none corrected, and each is in [the migration's open questions](../planning/api-contract-migration/open-questions.md):
 
 - **OQ6** (non-string values reach a 500): an object, a `true` or a longer array as a workflow's `name` or `description` on create and edit, an edit's `false` description, and a missing body. The wrong-typed *reference* fields are 400s.
 - **OQ12** (stored changed): a number or one-element array `name` or `description`, on create and edit (`7` → `"7.0"`, `["a"]` → `"a"`).
@@ -133,7 +133,7 @@ What they cover:
 
 ### Accepted legacy findings
 
-All preserved, none corrected. Each is in [the migration's open questions](open-questions.md):
+All preserved, none corrected. Each is in [the migration's open questions](../planning/api-contract-migration/open-questions.md):
 
 - **OQ1** (a flag by truthiness): `"false"` turns a flag on, and on an edit `null` turns one off, on both flags. The edit's `isTerminal` also decides whether the status changed by that truthiness.
 - **OQ6**: an object `name` on create and edit, and a missing body, end at the 500.
@@ -209,7 +209,7 @@ What they cover:
 
 ### Accepted legacy findings
 
-All preserved, none corrected. Each is in [the migration's open questions](open-questions.md):
+All preserved, none corrected. Each is in [the migration's open questions](../planning/api-contract-migration/open-questions.md):
 
 - **OQ1:** a board's `showAttachedChildren` is read by truthiness (`null` turns it off). A column's display mode is read by equality, a different class of behavior but noted there.
 - **OQ6, OQ12:** an object `name` on a board or column create or edit is the 500, and a numeric `name` is stored as text.

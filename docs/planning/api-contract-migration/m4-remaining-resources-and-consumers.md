@@ -1,25 +1,38 @@
 # API Contract M4 — Remaining Resources and Consumers
 
-**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** planned; not started · **Depends on:** M3 and M1's independent inventory/tooling
+**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** planned; not started · **Depends on:** M3, closed (`api-contract-migration-m3-audited`), after M1, M2 and the merge of `main` into the branch (README, step 4)
 
 ## Goal and scope
 
-Complete the remaining non-test API contracts and client/MCP/Bruno agreement work under the [roadmap's compatibility policy and gate](README.md). Initial scope is 23 operations: agents (4), attachments (3), labels (6), item types (4), notifications (3), workflow templates (2) and health (1). M1 confirms the current-branch inventory and actual routes; final integration later accounts for incoming changes. Tables with no API create no new endpoints, and M4 does not wait for Epic 3.5 completion.
+Complete the remaining non-test API contracts and client/MCP/Bruno agreement work under the [roadmap's compatibility policy and gate](README.md). The scope is the 23 operations in `pendingOperations.json`'s `M4` list: agents (4), attachments (3), labels (6), item types (4), notifications (3), workflow templates (2) and health (1). None of their routes, client modules, MCP tools or Bruno requests has changed since M1's inventory, the step-4 merge included, so that inventory still describes them. Tables with no API create no new endpoints.
 
 M2/M3 own their resource schemas; this story completes cross-resource consumer agreement instead of recreating those shapes. Preserve provisional labels, current tool capabilities, authored scenarios, and exact existing response/error/normalization behavior.
 
 ## Inbound deferrals and decisions
 
-- M1's [source inventory](../../archive/m1-api-inventory.md), I32–I54, supplies current variants/callers and all eight MCP/26 Bruno mappings. CF7's attachment and label missing-reference outcomes require HTTP/no-write characterization before replacement; preserve resource-specific statuses and defer policy changes until after migration.
+- M1's [source inventory](../../archive/m1-api-inventory.md), I32–I54, supplies current variants and callers, the eight MCP tools (still eight) and the 26 Bruno requests. M2 and M3 already run 24 of those requests; M4's are the two workflow-template ones. CF7's attachment and label missing-reference outcomes require HTTP/no-write characterization before replacement; preserve resource-specific statuses and defer policy changes until after migration. The code still matches CF7's source reading: `POST /attachments/item/{itemId}` has no item guard, so an absent item ends at the foreign key and the global 500, and label assignment answers a missing item or label with 404.
 - Round table Architect #8 and Auditor #4/#7: expand independent registration, shared-field MCP and authored Bruno checks without confusing schema compatibility with business correctness.
 - Test Planner: bounded stdio evidence must cover tool listing, existing get/move success and error/result delivery, including a representative raw/malformed argument. HTTP-backed helper tests alone do not prove SDK dispatch.
 - CF5/Q6: no runtime MCP argument validation, SDK registration migration, generic snake-case converter, new tools or expanded inputs. Reuse primitive/field contracts only where interfaces mean the same thing; requiredness and exposure can intentionally differ.
 - No label consolidation, attachment UI, chat API, auth or polling redesign. No new field is introduced simply to make schemas uniform.
-- [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) #16 (optional): `apiContracts.test.ts` covers both the HTTP contract and `lib/mcpItemTools.ts`. Move the MCP describe to `mcpItemTools.test.ts` when MCP checks expand. OQ7 in [the migration's open questions](open-questions.md) (`urlPart` lets `.` and `..` through) stays preserved with CF5.
+- [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) #16 (optional): `apiContracts.test.ts` covers both the HTTP contract and `lib/mcpItemTools.ts`. Move the MCP describe to `mcpItemTools.test.ts` when MCP checks expand (Batch 3). OQ7 in [the migration's open questions](open-questions.md) (`urlPart` lets `.` and `..` through) stays preserved with CF5.
 - **From M2 and M3:**
   - **MCP adapter checks** for `create_item`, `update_item` and `add_item_comment`, and M3's `list_workflows` and `get_workflow` (Nathan, 2026-11-19). All five are written inline in `mcp.ts`, with unchanged mappings. Only `get_item` and `move_item` are checked.
   - **The MCP text-result shape,** which `lib/mcpItemTools.ts` and `mcp.ts` each write.
-  - **Already checked:** all ten item and project Bruno requests run in the Bruno table, so Batch 4 owes them no disposition. M3 Batch 1 moves that table out of `apiContracts.test.ts` into its own test module and adds M3's 14 requests to it.
+  - **Already checked:** the ten item and project Bruno requests and M3's fourteen run in `brunoRequests.test.ts`'s table, so Batch 4 owes them no disposition. M4's two workflow-template requests become rows there (Batch 2).
+  - **M3's pattern, to follow:**
+    - **Test transport:** a new contract test or shared helper sends through `server/tests/http.ts::connect` (root `AGENTS.md`).
+    - **A new corpus** is added once, to `server/tests/contracts/contractCorpora.ts`, which response conformance and the operation inventory both read. `apiContracts.test.ts`'s `requestSchema` picks a request schema by path, so it learns M4's request names.
+    - **The status inventory:** `operationInventory.test.ts` fails on a registered status that no case answers, unless the test names it with its reason. M3 named the 500 backstops on routes that only read or delete.
+    - **Fixture state:** M3 added its boards and columns in fixture variants, so no existing snapshot entry changed. M4's resources can do the same. The fixture already has an agent and an item type, and the `item-dependents` variant a notification, a label and an attachment.
+    - **The pending list:** `routeDiscovery.test.ts` expects `pendingOperations.json`'s only key to be `M4`. Emptying it removes the key and changes that expectation.
+  - **Parsing order:** unlike M2's and M3's creates, no M4 route checks a row before a later field's shape. Label assignment checks `labelId`'s presence before its two lookups. So where a route parses at all, an aggregate parse keeps today's order, as long as it reproduces the joined messages (`name, claudeProjectId, and surface are required`). A request parsed one field at a time still joins `requestEnforcement.test.ts`'s list.
+  - **Legacy behavior:** OQ1–OQ20 stay preserved. Check these routes for the classes M2 and M3 found, one probe per class per route (the calibration below), and extend an entry where one shows:
+    - required fields read by truthiness (OQ18): agents, attachments, labels;
+    - non-string values that reach a 500 or are stored changed (OQ6, OQ12);
+    - an edit that keeps an empty value the create refuses or stores as null (OQ15, OQ18): `PUT /agents/{id}` reads `surface` by truthiness, then stores `surface ?? stored`.
+
+    Behavior of a new kind gets its own entry. For one, label assignment's `labelId` has no shape check, which wiki row-references §1 asks for.
 - **Carried Watch List item, M4's call (Nathan, 2026-11-20):** the M3 story audit's #9. `server/tests/contracts/compatibilityHarness.ts` holds both the fixture's resource seeding (twelve variants after M3) and the generic capture machinery (database comparison, id normalization, HTTP capture). When M4's resources add fixtures, consider moving fixture construction into its own module, passing its ids and recording state through an explicit interface, and keeping capture and database comparison together.
 - Preserve product tests. Technical shape/scenario checks are additions; a fresh generated schema is not an independent expected business outcome.
 - **Capture calibration (Nathan, 2026-11-20),** as in M3's Batches 2 and 3. Each batch captures what it changes:
@@ -36,13 +49,18 @@ M2/M3 own their resource schemas; this story completes cross-resource consumer a
 
 Characterize current create/edit/list/delete and nested attachment forms, reference ordering, null/omission, defaults/normalization, status codes, errors and dependent effects. Add resource schemas/operation associations and derive the corresponding client transport declarations. Preserve raw paths and arbitrary string IDs, including nested `itemId` paths; operation metadata must not assume every parameter is named `id`.
 
+**Path parameters.** M4's nested paths are the first not named `id`:
+- `/attachments/item/{itemId}`, `/labels/item/{itemId}` and `/labels/item/{itemId}/{labelId}`, named as route discovery names them;
+- `schemas/contract/types.ts::idPathParameter` describes `id` only, so these need parameters of their own;
+- `scopeOf` (`compatibilityHarness.ts`) writes every id segment as `{id}`, and the registration check and the operation inventory look its result up exactly, so a nested path fails both until `scopeOf` learns these names. Teach it from the discovered routes or the paths themselves, not from the document it checks (M1 audit #27).
+
 Use shared reference/error vocabulary where accurate. Keep type-name/ID resolution in existing MCP create behavior; it is domain adaptation, not automatic casing. Check real response variants and refusal/no-write outcomes.
 
 **Gate:** assigned batch operations, request/document acceptance, status/response associations and the shared gate pass.
 
 ### Batch 2 — Labels, notifications, templates and health
 
-Migrate existing label CRUD/item association, notification list/read/read-all, read-only template list/detail and health. Preserve empty collection/absent-body behavior, idempotency/refusal details, numeric flags and JSON shape. Templates remain read-only; chat schema tables remain without APIs. Test-helper routes remain explicitly excluded from the document.
+Migrate existing label CRUD/item association, notification list/read/read-all, read-only template list/detail and health. Preserve empty collection/absent-body behavior, idempotency/refusal details, numeric flags and JSON shape. Templates remain read-only; chat schema tables remain without APIs. Test-helper routes remain explicitly excluded from the document. Add the two workflow-template Bruno requests (`bruno/workflow-templates/`) as rows in `brunoRequests.test.ts`.
 
 Finish corresponding client transport aliases. Keep deliberate UI models distinct from wire rows. Remove now-redundant manual transport declarations where all relevant consumers are migrated, but do not delete `types.ts` view/domain types wholesale or require optional UI fields as cleanup.
 
@@ -52,6 +70,8 @@ Finish corresponding client transport aliases. Keep deliberate UI models distinc
 
 Inventory the actual advertised tools after integration; do not assume an old tool count. Map curated snake_case arguments to their existing REST path/query/body fields. Derive common value kinds where useful and test agreement, explicitly documenting differences in requiredness, nullability and exposed fields. A field-specific REST change must flag the adapter for review; common ID reuse alone is not a complete agreement check.
 
+This batch takes the five inline adapter checks and the text-result shape from M2 and M3 (Inbound deferrals). Move the MCP checks out of `apiContracts.test.ts` as they grow (M1 audit #16).
+
 Retain exact advertised schemas, names, descriptions, URL escaping, mapping/defaults, result text and errors unless a documented internal refactor proves identical output. Use explicit adapters for domain transformations such as type lookup. Do not let schema reuse begin rejecting inputs the dispatcher previously forwarded.
 
 Add a bounded real stdio harness using isolated test data and an isolated backend or test-only seam. Preserve production API address defaults and avoid the user's development database/server. Exercise listing and existing `get_item`/`move_item` success, missing-target/error delivery and a raw-argument edge; add other transport cases only where mapping complexity warrants them. Keep protocol results and business assertions distinct.
@@ -60,7 +80,7 @@ Add a bounded real stdio harness using isolated test data and an isolated backen
 
 ### Batch 4 — Bruno and remaining declaration audit
 
-Inventory authored requests, operation associations, JSON body templates and variables. Expand external checks to bodies that can be resolved reproducibly with known fixtures; validate against the correct operation without regenerating collections, erasing variables or coercing values merely to fit. Keep intended-invalid scenarios identified as such. Where automation has poor cost/value or variables cannot be resolved safely, record the concrete limitation, manual check and owner instead of silently skipping or claiming coverage.
+Once Batch 2's rows are in, all 26 authored requests run as written in `brunoRequests.test.ts`, each validated against its operation. Confirm that inventory: every request associated with its operation, no variable left unresolved, and none regenerated, coerced or stripped of its variables to fit. If a request is intended to be invalid or can't be resolved reproducibly, record the limitation, the manual check and its owner rather than skipping it or claiming coverage.
 
 Retain authored assertions and scenario intent. Known CF1 prose/behavior disagreement remains a named post-migration correction, not a reason to tighten the handler or rewrite a business rule. Finish transport declaration/vocabulary accounting across client APIs and MCP, then hand M5 the independent inventory, all explicit exceptions and remaining authored-review responsibilities.
 
@@ -70,11 +90,12 @@ Retain authored assertions and scenario intent. Known CF1 prose/behavior disagre
 
 | Area | Change |
 |---|---|
-| Remaining resource routes/schemas; health registration in `server/src/index.ts` | Technical contracts and actual status associations; no new surface |
-| Corresponding client API modules/generated declarations/view aliases | Complete transport derivation with explicit UI boundaries |
-| `server/src/mcp.ts`, existing adapters and test-only transport harness | Derived common shapes, preserved low-level dispatch and bounded stdio evidence |
-| Bruno collection plus external validation tooling | Checks against authored variables/scenarios; no collection codegen |
-| Resource/consumer tests and independent inventory | Real response, refusal/no-write and explicit scenario coverage/dispositions |
+| `server/src/routes/agents.ts`, `attachments.ts`, `labels.ts`, `itemTypes.ts`, `notifications.ts`, `workflowTemplates.ts`; health in `server/src/index.ts` | Technical contracts and actual status associations; no new surface |
+| New `schemas/` and `schemas/contract/` modules for those resources; `schemas/contract/types.ts` (path parameters other than `id`) | Requests, responses and per-status associations |
+| `client/src/api/agents.ts`, `attachments.ts`, `labels.ts`, `itemTypes.ts`, `notifications.ts`, `workflowTemplates.ts`, `transportTypes.ts`, generated declarations | Complete transport derivation with explicit UI boundaries |
+| `server/src/mcp.ts`, `lib/mcpItemTools.ts` and a test-only stdio harness | Derived common shapes, preserved low-level dispatch and bounded stdio evidence |
+| `server/tests/contracts/`: new corpora and snapshots, `contractCorpora.ts`, `scopeOf` in `compatibilityHarness.ts`, `brunoRequests.test.ts`, `requestEnforcement.test.ts`, `operationInventory.test.ts`, `pendingOperations.json` and `routeDiscovery.test.ts` | Captures before each handler changes; real response, refusal/no-write and explicit scenario coverage/dispositions |
+| `bruno/workflow-templates/` (2 requests) | Rows in the Bruno table; no collection codegen |
 
 ## Acceptance
 
@@ -90,6 +111,8 @@ Retain authored assertions and scenario intent. Known CF1 prose/behavior disagre
 
 **PO/Test Planner:** use existing rules where present; do not invent wiki business cases solely for type-generation or transport plumbing. Reconciler verifies any claimed case coverage. No Planned product passage is built here.
 
+**The migration's open questions:** current behavior M4 finds that looks wrong extends the entry of its class or gets a new one (the list's "Adding an entry"), and the batch's capture pins it. M4 doesn't fix it.
+
 **M5:** receive the full inventory and response/consumer matrix, command/install instructions, generated/reference boundaries, manual scenario dispositions, and all known deferred findings. Normal story closeout applies.
 
 ## Amendments
@@ -98,3 +121,13 @@ Retain authored assertions and scenario intent. Known CF1 prose/behavior disagre
 - **2026-10-30:** Received M1 Batch 1's current-base resource/consumer inventory and CF7 characterization handoff. No operation or consumer has changed in this planning update.
 - **2026-11-19:** M2 closed, and its leftovers are in the Inbound deferrals: the item tools' MCP adapter checks and the shared text-result shape. Its ten Bruno requests are already checked. Nathan also ruled that M3's two workflow tools get their adapter checks here, with the item tools'.
 - **2026-11-20:** Nathan ruled that M4's captures follow M3's calibration (Inbound deferrals). It held M3 Batch 2 to 67 cases, against Batch 1's 110. The M3 audit's #9 (splitting the compatibility harness) is carried here as M4's call.
+- **2026-11-20:** M3 closed. Its leftovers are in the Inbound deferrals: its Bruno requests already checked, and its pattern (the test transport, the shared corpus list, the status inventory, fixture variants and the pending list's last key).
+- **2026-11-20:** Swept against the merged code and M1–M3's close before Batch 1. Scope, decisions and batches stand. M4's routes, client modules, MCP tools and Bruno requests are unchanged since M1's inventory. Updated:
+  - the header and goal, which still expected Epic 3.5's merge;
+  - CF7, checked against the code;
+  - the parsing order these routes need, and the OQ classes to check;
+  - Batch 1's path parameters, with `scopeOf`, which needs teaching M4's nested names;
+  - the two template Bruno rows, now in Batch 2;
+  - Batch 3, which takes M2's and M3's five MCP adapter checks;
+  - Batch 4, whose Bruno work shrank to confirming the inventory, since M2 and M3 run 24 of the 26 requests;
+  - the code map's files.

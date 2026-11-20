@@ -1,6 +1,6 @@
 # Code Quality Audit — API Contract Migration M3
 
-**Written:** 2026-11-20 by the Auditor · **Status:** reviewed; six Fix Now drift findings remain open
+**Written:** 2026-11-20 by the Auditor · **Status:** closed; all six Fix Now findings fixed in `a4e52499`
 
 ## Scope and method
 
@@ -147,15 +147,15 @@ These handoffs are also recorded in the M3 plan so they survive archival.
 
 ## Close-out
 
-The review is complete; the audit remains open pending the six required drift corrections and the story's normal handoffs. Optional findings require no disposition.
+The audit is closed. The six required drift corrections are fixed, and the story's handoffs are applied (the M3 plan's Open questions and handoff). Of the optional findings, Nathan took #7, left #8, and carried #9 to M4's Inbound deferrals as M4's call.
 
 | Finding | Disposition | Evidence / destination |
 |---|---|---|
-| #1 | Open — correct titles and snapshot keys | M3 remaining audit work |
-| #2 | Open — correct workphase comments | M3 remaining audit work |
-| #3 | Open — correct board ordering comment | M3 remaining audit work |
-| #4 | Open — correct collection title and key | M3 remaining audit work |
-| #5 | Open — correct validation-order header | M3 remaining audit work |
-| #6 | Open — correct setup comments | M3 remaining audit work |
+| #1 | Fixed (`a4e52499`) | `workflowCases.ts`: "a source workflow with one phase copies that phase", "a missing name wins over a project shape", "a missing template row wins over a null source workflow"; their snapshot keys renamed, payloads unchanged |
+| #2 | Fixed (`a4e52499`) | `routes/workphases.ts`: the update comment names no agent; the backfill comment says the flag was updated within the same transaction |
+| #3 | Fixed (`a4e52499`) | `boardContents.test.ts`: the other board's columns "keep their own order and are not broken" |
+| #4 | Fixed (`a4e52499`) | `boardCases.ts`: "the whole collection", with its snapshot key; no sort is claimed |
+| #5 | Fixed (`a4e52499`) | `schemas/columns.ts`: "all three shape checks come before the board lookup" |
+| #6 | Fixed (`a4e52499`) | `compatibilityHarness.ts`: the variant adds columns and extra boards; `requestEnforcement.test.ts`: the base reaches the field's shape check |
 
-Keep the scope folder while this audit is open. At Nathan's story sign-off, archive this report and delete the scope folder under the normal audit close-out workflow.
+Archived at Nathan's story sign-off; the scope folder is deleted.

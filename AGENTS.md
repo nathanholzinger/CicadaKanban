@@ -126,9 +126,9 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   installs the isolated generator workspace in `tools/api-contracts/`; consumers
   still compile with the application's TypeScript version.
 - **Contract import direction:** `server/src/domain/` is neutral: it imports neither Zod
-  nor the database, and the shared tuples live there (`positioning.ts`). `schemas/`
-  imports only its own modules, `domain/` and Zod; `generationBoundary.test.ts` enforces
-  both. Position arithmetic and the hierarchy primitive take neutral types rather than
+  nor the database, and the shared tuples live there (`positioning.ts`, `columns.ts`).
+  `schemas/` imports only its own modules, `domain/` and Zod; `generationBoundary.test.ts`
+  enforces both. Position arithmetic and the hierarchy primitive take neutral types rather than
   HTTP schemas. Client `PositionScope` derives from generated declarations; existing UI
   optionality remains explicit. Generation and response validation tooling stay
   developer-only. Contract tests discover actual mounted routes and compare registrations
@@ -147,6 +147,11 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   fields whose schemas reject the number `7`, covering every currently constrained field
   in its list. Extend the probe when adding a constrained field that accepts `7`;
   such a field is otherwise skipped.
+- **A contract test or a shared server test helper sends its requests through
+  `server/tests/http.ts::connect`,** never a bare `request(app)`. `connect` reuses one
+  listening server and its connections. A bare `request(app)` opens a new server and
+  connection for every request, and the contract suites send enough to use up Windows'
+  dynamic ports (`connect EADDRINUSE`). A route test's own requests may use `request(app)`.
 - **Never hand-write an Item or Project literal in a client test** — use
   `client/src/test/itemFixture.ts::makeItem` or `projectFixture.ts::makeProject`.
 - **Never hand-roll a drag or read `boundingBox()` in an E2E spec** — use
