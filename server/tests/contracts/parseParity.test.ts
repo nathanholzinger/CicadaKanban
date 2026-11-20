@@ -7,6 +7,7 @@ import { contractSchemas, createContractDocument } from '../../src/schemas/opena
 import { parseField } from '../../src/schemas/common.js';
 import { itemCreateSchema, itemUpdateSchema, parseHierarchyShape, parseItemMove } from '../../src/schemas/items.js';
 import { parseProjectMove, projectCreateSchema, projectUpdateSchema } from '../../src/schemas/projects.js';
+import { workflowCreateSchema } from '../../src/schemas/workflows.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 
 const accepts = (schema: z.ZodObject, field: string, value: unknown) =>
@@ -138,6 +139,28 @@ describe('bounded structural parse parity', () => {
     // The staged read agrees with the `trim()` check it replaced, on the whitespace the probes name.
     for (const name of ['', ...blank]) {
       expect(accepts(projectCreateSchema, 'name', name), name).toBe(name.trim() !== '');
+    }
+  });
+
+  // A workflow's create reads its references one at a time, so each field's own parse is compared with
+  // the aggregate schema and the emitted document. A name and a description are open, so only the three
+  // references can fail; the project is the one a create must name.
+  it('workflow create fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
+    const fields = Object.keys(workflowCreateSchema.shape);
+    const bodies = probes([...fields, 'surprise'], [{ name: 'row', projectId: 'row' }]).filter(
+      body => !Array.isArray(body),
+    ) as Record<string, unknown>[];
+    expect(bodies).toHaveLength(82);
+    const emitted = documentValidator(createContractDocument(), 'WorkflowCreate');
+    for (const body of bodies) {
+      const before = structuredClone(body);
+      const accepted = contractSchemas.WorkflowCreate.safeParse(body).success;
+      const staged = (fields as (keyof typeof workflowCreateSchema.shape)[]).every(field =>
+        accepts(workflowCreateSchema, field, body[field]),
+      );
+      expect(staged, JSON.stringify(body)).toBe(accepted);
+      expect(emitted(body), JSON.stringify(body)).toBe(accepted);
+      expect(body).toEqual(before);
     }
   });
 });

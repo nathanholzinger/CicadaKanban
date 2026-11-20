@@ -28,7 +28,10 @@ export type FixtureName =
   | 'agent'
   | 'itemType'
   | 'cappedProject'
-  | 'belowCapProject';
+  | 'belowCapProject'
+  | 'quickTemplate'
+  | 'flowTemplate'
+  | 'templatedWorkflow';
 
 export type FixtureIds = Record<FixtureName, string>;
 export type FixtureVariant =
@@ -39,7 +42,8 @@ export type FixtureVariant =
   | 'foreign-item'
   | 'parent-in-active'
   | 'item-dependents'
-  | 'project-depth-cap';
+  | 'project-depth-cap'
+  | 'workflow-templated';
 type JsonBody = Record<string, unknown> | unknown[];
 
 export interface CompatibilityCase {

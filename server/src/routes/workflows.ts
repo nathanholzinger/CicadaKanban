@@ -9,10 +9,11 @@ import { copyWorkphases } from '../lib/workflowWorkphases.js';
 import { getProjectsUsingWorkflow, getWorkflowItems } from '../lib/workflowItems.js';
 import { deleteWorkflowsById } from '../lib/workflowCascade.js';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
-import { namesARow, referenceShapeError } from '../domain/references.js';
+import { namesARow, referenceShapeMessage } from '../domain/references.js';
 import { isTerminalLookup, withPositionScope } from '../lib/itemPositionScope.js';
-import { parseRequest } from '../lib/parseRequest.js';
-import { workflowQuerySchema } from '../schemas/workflows.js';
+import { parseRequest, refuse } from '../lib/parseRequest.js';
+import { parseField, parseReferenceField } from '../schemas/common.js';
+import { workflowCreateSchema, workflowQuerySchema } from '../schemas/workflows.js';
 
 type ItemRow = typeof items.$inferSelect;
 
@@ -106,26 +107,27 @@ router.get('/:id', (req, res) => {
 
 // Create a workflow
 router.post('/', (req, res) => {
-  const { name, description, projectId, templateId, sourceWorkflowId } = req.body;
+  const {
+    name,
+    description,
+    projectId: projectInput,
+    templateId: templateInput,
+    sourceWorkflowId: sourceInput,
+  } = req.body;
 
-  if (!name) {
-    res.status(400).json({ error: 'name is required' });
-    return;
-  }
-  if (!projectId) {
-    res.status(400).json({ error: 'projectId is required' });
-    return;
-  }
-  const projectShapeError = referenceShapeError('projectId', projectId);
-  if (projectShapeError) {
-    res.status(400).json({ error: projectShapeError });
-    return;
-  }
+  if (!name) return refuse(res, 'name is required');
+  if (!projectInput) return refuse(res, 'projectId is required');
+  // Each reference's shape is its schema's, asked where its 400 has always come.
+  const project = parseField(
+    workflowCreateSchema,
+    'projectId',
+    projectInput,
+    referenceShapeMessage('projectId', false),
+  );
+  if ('error' in project) return refuse(res, project.error);
+  const projectId = project.value;
   // A bogus projectId would otherwise surface as an opaque FK-violation 500.
-  if (!existsById(projects, projectId)) {
-    res.status(400).json({ error: 'projectId does not reference an existing project' });
-    return;
-  }
+  if (!existsById(projects, projectId)) return refuse(res, 'projectId does not reference an existing project');
   // A project has at most one workflow of its own (wiki project-tree §10).
   const owned = db.select({ name: workflows.name }).from(workflows).where(eq(workflows.projectId, projectId)).get();
   if (owned) {
@@ -133,21 +135,16 @@ router.post('/', (req, res) => {
     return;
   }
   // A reference is a string, or `null` for none (wiki row-references §1).
-  for (const [field, value] of [
-    ['templateId', templateId],
-    ['sourceWorkflowId', sourceWorkflowId],
-  ]) {
-    const shapeError = referenceShapeError(field, value, { nullable: true, optional: true });
-    if (shapeError) {
-      res.status(400).json({ error: shapeError });
-      return;
-    }
-  }
+  const template = parseReferenceField(workflowCreateSchema, 'templateId', templateInput);
+  if ('error' in template) return refuse(res, template.error);
+  const source = parseReferenceField(workflowCreateSchema, 'sourceWorkflowId', sourceInput);
+  if ('error' in source) return refuse(res, source.error);
+  const templateId = template.value;
+  const sourceWorkflowId = source.value;
   // A workflow starts from a template or from another workflow, not both: taking either would
   // drop the other without a sign (wiki project-tree §10).
   if (namesARow(templateId) && namesARow(sourceWorkflowId)) {
-    res.status(400).json({ error: 'templateId and sourceWorkflowId cannot both be given' });
-    return;
+    return refuse(res, 'templateId and sourceWorkflowId cannot both be given');
   }
   // Neither is an FK, so a bogus id here wouldn't crash — it would just
   // silently produce a zero-workphase workflow, which is just as confusing.
@@ -156,12 +153,10 @@ router.post('/', (req, res) => {
   // querying — eq() against an omitted, undefined id would otherwise reach
   // better-sqlite3 as an invalid bind parameter.
   if (namesARow(templateId) && !existsById(workflowTemplates, templateId)) {
-    res.status(400).json({ error: 'templateId does not reference an existing template' });
-    return;
+    return refuse(res, 'templateId does not reference an existing template');
   }
   if (namesARow(sourceWorkflowId) && !existsById(workflows, sourceWorkflowId)) {
-    res.status(400).json({ error: 'sourceWorkflowId does not reference an existing workflow' });
-    return;
+    return refuse(res, 'sourceWorkflowId does not reference an existing workflow');
   }
 
   const now = Date.now();

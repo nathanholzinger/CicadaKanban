@@ -1,24 +1,22 @@
 import type { CreatedWorkflow, WorkflowWithDetails } from '../types';
-import type { WorkflowListResponse } from './transportTypes';
-import { apiJson, apiVoid } from './shared';
+import type { CreateWorkflowInput, WorkflowListResponse } from './transportTypes';
+import { apiJson, apiVoid, type OkBody } from './shared';
+export type { CreateWorkflowInput } from './transportTypes';
 
 export function fetchWorkflows(): Promise<WorkflowListResponse> {
   return apiJson('/workflows', undefined, 'Failed to fetch workflows');
 }
 
 export function fetchWorkflow(id: string): Promise<WorkflowWithDetails> {
-  return apiJson(`/workflows/${id}`, undefined, 'Failed to fetch workflow');
+  return apiJson<OkBody<'getWorkflow'>>(`/workflows/${id}`, undefined, 'Failed to fetch workflow');
 }
 
-export type CreateWorkflowInput = {
-  projectId: string;
-  name: string;
-  templateId?: string;
-  sourceWorkflowId?: string;
-};
-
 export function createWorkflow(data: CreateWorkflowInput): Promise<CreatedWorkflow> {
-  return apiJson('/workflows', { method: 'POST', body: data }, 'Failed to create workflow');
+  return apiJson<OkBody<'createWorkflow', 201>>(
+    '/workflows',
+    { method: 'POST', body: data },
+    'Failed to create workflow',
+  );
 }
 
 export function deleteWorkflow(id: string): Promise<void> {

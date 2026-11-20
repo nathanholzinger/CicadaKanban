@@ -16,10 +16,10 @@ M2/M3 own their resource schemas; this story completes cross-resource consumer a
 - CF5/Q6: no runtime MCP argument validation, SDK registration migration, generic snake-case converter, new tools or expanded inputs. Reuse primitive/field contracts only where interfaces mean the same thing; requiredness and exposure can intentionally differ.
 - No label consolidation, attachment UI, chat API, auth or polling redesign. No new field is introduced simply to make schemas uniform.
 - [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) #16 (optional): `apiContracts.test.ts` covers both the HTTP contract and `lib/mcpItemTools.ts`. Move the MCP describe to `mcpItemTools.test.ts` when MCP checks expand. OQ7 in [the migration's open questions](open-questions.md) (`urlPart` lets `.` and `..` through) stays preserved with CF5.
-- **From M2:**
-  - **MCP adapter checks** for `create_item`, `update_item` and `add_item_comment`. Their mappings are unchanged, and only `get_item` and `move_item` are checked.
+- **From M2 and M3:**
+  - **MCP adapter checks** for `create_item`, `update_item` and `add_item_comment`, and M3's `list_workflows` and `get_workflow` (Nathan, 2026-11-19). All five are written inline in `mcp.ts`, with unchanged mappings. Only `get_item` and `move_item` are checked.
   - **The MCP text-result shape,** which `lib/mcpItemTools.ts` and `mcp.ts` each write.
-  - **Already checked:** all ten item and project Bruno requests run in `apiContracts.test.ts`'s Bruno table, so Batch 4 owes them no disposition.
+  - **Already checked:** all ten item and project Bruno requests run in the Bruno table, so Batch 4 owes them no disposition. M3 Batch 1 moves that table out of `apiContracts.test.ts` into its own test module and adds M3's 14 requests to it.
 - Preserve product tests. Technical shape/scenario checks are additions; a fresh generated schema is not an independent expected business outcome.
 
 ## Work, in batches
@@ -88,3 +88,4 @@ Retain authored assertions and scenario intent. Known CF1 prose/behavior disagre
 
 - **2026-10-30:** Drafted after consensus on the foundation and Nathan's instruction to defer optional behavior decisions until migration is regression-free. No tool/collection changes are authorized by drafting this plan.
 - **2026-10-30:** Received M1 Batch 1's current-base resource/consumer inventory and CF7 characterization handoff. No operation or consumer has changed in this planning update.
+- **2026-11-19:** M2 closed, and its leftovers are in the Inbound deferrals: the item tools' MCP adapter checks and the shared text-result shape. Its ten Bruno requests are already checked. Nathan also ruled that M3's two workflow tools get their adapter checks here, with the item tools'.

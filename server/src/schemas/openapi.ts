@@ -15,10 +15,11 @@ import { itemContract } from './contract/items.js';
 import { projectContract } from './contract/projects.js';
 import type { ContractModule, Operation } from './contract/types.js';
 import { workflowContract } from './contract/workflows.js';
+import { workphaseContract } from './contract/workphases.js';
 
 export type { HttpMethod, Operation } from './contract/types.js';
 
-const resources: ContractModule[] = [itemContract, projectContract, workflowContract];
+const resources: ContractModule[] = [itemContract, projectContract, workflowContract, workphaseContract];
 
 // The wire primitives every resource shares come first, then each resource's own.
 export const contractSchemas = {
@@ -31,6 +32,7 @@ export const contractSchemas = {
   ...itemContract.schemas,
   ...projectContract.schemas,
   ...workflowContract.schemas,
+  ...workphaseContract.schemas,
 };
 export const contractOperations: Operation[] = resources.flatMap(resource => resource.operations);
 // Schemas that are only ever read as a request's input, though no operation names them: a request

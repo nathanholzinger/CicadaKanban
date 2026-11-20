@@ -14,6 +14,7 @@ import {
   createProject,
   createWorkflow,
   createWorkphase,
+  findTemplateByName,
   move,
   setItemPosition,
   setItemWorkphase,
@@ -126,9 +127,15 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   // Rows an item create or edit can name. Neither is an item, so no position scope sees them.
   const agent = await createAgent({ name: 'Fixture agent' });
   const itemType = await createItemType({ name: 'Fixture type' });
+  // The system's two templates, which a workflow create can start from. Seeded with every database, and
+  // given new ids each time one is built.
+  const quickTemplate = await findTemplateByName('quick');
+  const flowTemplate = await findTemplateByName('flow');
   const refs = {
     agent,
     itemType,
+    quickTemplate,
+    flowTemplate,
     project,
     foreignProject,
     movingProject,
@@ -156,6 +163,7 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   // with an id no row has, so a case that reaches for one outside its variant fails on a missing row.
   const ids = {
     ...Object.fromEntries(Object.entries(refs).map(([name, row]) => [name, row.id])),
+    templatedWorkflow: 'not-in-this-variant',
     cappedProject: 'not-in-this-variant',
     belowCapProject: 'not-in-this-variant',
   } as FixtureIds;
@@ -177,6 +185,13 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
     }
     ids.cappedProject = parentId;
     ids.belowCapProject = belowCap;
+  }
+  if (variant === 'workflow-templated') {
+    // A workflow made from a template, so its default board has a column for each phase. Its project owns
+    // it, so a later create for that project is refused.
+    ids.templatedWorkflow = (
+      await createWorkflow(movingProject.id, { name: 'Templated workflow', templateId: flowTemplate.id })
+    ).id;
   }
   if (variant === 'item-dependents') {
     // A notification, a label, an attachment and activity entries on the item and its subtree.

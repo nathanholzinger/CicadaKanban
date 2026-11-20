@@ -48,3 +48,12 @@ export type UpdateProjectInput = Pick<ProjectUpdateFields, 'name' | 'parentId'> 
 export type ProjectWriteResponse = PositionedWriteResponse<Omit<Schemas['ProjectWrite'], 'reindexed'>>;
 export type MoveProjectInput = Pick<Schemas['ProjectMoveFields'], 'parentId' | 'prevId' | 'nextId'>;
 export type WorkflowListResponse = Schemas['WorkflowList'];
+type WorkflowCreateFields = Schemas['WorkflowCreate'];
+// A workflow create's request alias. The schema leaves a name open (`unknown`: the route reads it by
+// truthiness), so this names what the client sends, a string. A template or a source workflow is a
+// string, or left out when the workflow starts with neither, never null.
+export type CreateWorkflowInput = Pick<WorkflowCreateFields, 'projectId'> & {
+  name: string;
+  templateId?: NonNullable<WorkflowCreateFields['templateId']>;
+  sourceWorkflowId?: NonNullable<WorkflowCreateFields['sourceWorkflowId']>;
+};

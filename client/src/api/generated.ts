@@ -137,8 +137,24 @@ export interface paths {
     };
     get: operations['listWorkflows'];
     put?: never;
-    post?: never;
+    post: operations['createWorkflow'];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/workflows/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getWorkflow'];
+    put: operations['updateWorkflow'];
+    post?: never;
+    delete: operations['deleteWorkflow'];
     options?: never;
     head?: never;
     patch?: never;
@@ -401,6 +417,28 @@ export interface components {
     } & {
       [key: string]: unknown;
     };
+    WorkflowCreate: {
+      /** @description Required: a missing or empty name is refused. A string. */
+      name: unknown;
+      /** @description A string; an empty one is stored as null. */
+      description?: unknown;
+      /** @description Required: an existing project that owns no workflow yet. */
+      projectId: components['schemas']['Id'];
+      /** @description A template whose workphases the workflow starts with; null names none. */
+      templateId?: components['schemas']['Id'] | null;
+      /** @description A workflow whose workphases the workflow starts with; null names none. Naming a template as well is refused. */
+      sourceWorkflowId?: components['schemas']['Id'] | null;
+    } & {
+      [key: string]: unknown;
+    };
+    WorkflowUpdate: {
+      /** @description A string. Null keeps the name; an empty one is stored. */
+      name?: unknown;
+      /** @description A string or null. */
+      description?: unknown;
+    } & {
+      [key: string]: unknown;
+    };
     Workflow: {
       id: components['schemas']['Id'];
       projectId: components['schemas']['Id'] | null;
@@ -410,6 +448,34 @@ export interface components {
       updatedAt: number;
     };
     WorkflowList: components['schemas']['Workflow'][];
+    WorkflowCreated: {
+      id: components['schemas']['Id'];
+      projectId: components['schemas']['Id'] | null;
+      name: string;
+      description: string | null;
+      createdAt: number;
+      updatedAt: number;
+      workphases: components['schemas']['Workphase'][];
+    };
+    WorkflowDetail: {
+      id: components['schemas']['Id'];
+      projectId: components['schemas']['Id'] | null;
+      name: string;
+      description: string | null;
+      createdAt: number;
+      updatedAt: number;
+      workphases: components['schemas']['Workphase'][];
+      items: components['schemas']['ItemChild'][];
+    };
+    Workphase: {
+      id: components['schemas']['Id'];
+      workflowId: components['schemas']['Id'];
+      name: string;
+      position: number;
+      triggersNotification: number;
+      isTerminal: number;
+      createdAt: number;
+    };
   };
   responses: never;
   parameters: never;
@@ -1004,6 +1070,179 @@ export interface operations {
       };
       /** @description Existing error response */
       400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  createWorkflow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkflowCreate'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkflowCreated'];
+        };
+      };
+      /** @description Existing error response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getWorkflow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkflowDetail'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  updateWorkflow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WorkflowUpdate'];
+      };
+    };
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Workflow'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  deleteWorkflow: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The workflow, its boards, columns and workphases are deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Existing error response */
+      404: {
         headers: {
           [name: string]: unknown;
         };

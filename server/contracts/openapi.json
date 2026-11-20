@@ -331,6 +331,94 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           }
         }
+      },
+      "post": {
+        "operationId": "createWorkflow",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowCreated" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "409": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/workflows/{id}": {
+      "get": {
+        "operationId": "getWorkflow",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowDetail" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateWorkflow",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Workflow" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWorkflow",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The workflow, its boards, columns and workphases are deleted" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
       }
     }
   },
@@ -750,6 +838,35 @@
         "properties": { "projectId": { "$ref": "#/components/schemas/WorkflowProjectFilter" } },
         "additionalProperties": {}
       },
+      "WorkflowCreate": {
+        "type": "object",
+        "properties": {
+          "name": { "description": "Required: a missing or empty name is refused. A string." },
+          "description": { "description": "A string; an empty one is stored as null." },
+          "projectId": {
+            "description": "Required: an existing project that owns no workflow yet.",
+            "$ref": "#/components/schemas/Id"
+          },
+          "templateId": {
+            "description": "A template whose workphases the workflow starts with; null names none.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          },
+          "sourceWorkflowId": {
+            "description": "A workflow whose workphases the workflow starts with; null names none. Naming a template as well is refused.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          }
+        },
+        "required": ["name", "projectId"],
+        "additionalProperties": {}
+      },
+      "WorkflowUpdate": {
+        "type": "object",
+        "properties": {
+          "name": { "description": "A string. Null keeps the name; an empty one is stored." },
+          "description": { "description": "A string or null." }
+        },
+        "additionalProperties": {}
+      },
       "Workflow": {
         "type": "object",
         "properties": {
@@ -763,7 +880,50 @@
         "required": ["id", "projectId", "name", "description", "createdAt", "updatedAt"],
         "additionalProperties": false
       },
-      "WorkflowList": { "type": "array", "items": { "$ref": "#/components/schemas/Workflow" } }
+      "WorkflowList": { "type": "array", "items": { "$ref": "#/components/schemas/Workflow" } },
+      "WorkflowCreated": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "projectId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "name": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "workphases": { "type": "array", "items": { "$ref": "#/components/schemas/Workphase" } }
+        },
+        "required": ["id", "projectId", "name", "description", "createdAt", "updatedAt", "workphases"],
+        "additionalProperties": false
+      },
+      "WorkflowDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "projectId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "name": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "workphases": { "type": "array", "items": { "$ref": "#/components/schemas/Workphase" } },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ItemChild" } }
+        },
+        "required": ["id", "projectId", "name", "description", "createdAt", "updatedAt", "workphases", "items"],
+        "additionalProperties": false
+      },
+      "Workphase": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "workflowId": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": "string" },
+          "position": { "type": "number" },
+          "triggersNotification": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "isTerminal": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["id", "workflowId", "name", "position", "triggersNotification", "isTerminal", "createdAt"],
+        "additionalProperties": false
+      }
     }
   }
 }

@@ -9,11 +9,12 @@ import { app } from '../../src/index.js';
 import { contractSchemas } from '../../src/schemas/openapi.js';
 import { itemCreateSchema, itemUpdateSchema } from '../../src/schemas/items.js';
 import { projectCreateSchema, projectUpdateSchema } from '../../src/schemas/projects.js';
+import { workflowCreateSchema } from '../../src/schemas/workflows.js';
 import type { FixtureIds } from './compatibilityCases.js';
 import { createCompatibilityFixture } from './compatibilityHarness.js';
 
 type Requests = {
-  schemaName: 'ItemCreate' | 'ItemUpdate' | 'ProjectCreate' | 'ProjectUpdate';
+  schemaName: 'ItemCreate' | 'ItemUpdate' | 'ProjectCreate' | 'ProjectUpdate' | 'WorkflowCreate';
   fields: string[];
   method: 'post' | 'put';
   path: (ids: FixtureIds) => string;
@@ -48,6 +49,13 @@ const requests: Requests[] = [
     method: 'put',
     path: ids => `/api/projects/${ids.movingProject}`,
     base: () => ({}),
+  },
+  {
+    schemaName: 'WorkflowCreate',
+    fields: Object.keys(workflowCreateSchema.shape),
+    method: 'post',
+    path: () => '/api/workflows',
+    base: ids => ({ name: 'New', projectId: ids.movingProject }),
   },
 ];
 

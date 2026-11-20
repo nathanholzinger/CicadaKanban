@@ -1,7 +1,16 @@
 // The workflow resource's contract: its schemas and the operations that carry them.
 
-import { workflowListSchema, workflowProjectFilterSchema, workflowQuerySchema, workflowSchema } from '../workflows.js';
-import { errorResponse, okResponse, type ContractModule, type Operation } from './types.js';
+import {
+  workflowCreatedSchema,
+  workflowCreateSchema,
+  workflowDetailSchema,
+  workflowListSchema,
+  workflowProjectFilterSchema,
+  workflowQuerySchema,
+  workflowSchema,
+  workflowUpdateSchema,
+} from '../workflows.js';
+import { errorResponse, idPathParameter, okResponse, type ContractModule, type Operation } from './types.js';
 
 const operations: Operation[] = [
   {
@@ -21,14 +30,57 @@ const operations: Operation[] = [
     ],
     responses: { 200: okResponse('WorkflowList'), 400: errorResponse, 500: errorResponse },
   },
+  {
+    method: 'get',
+    path: '/api/workflows/{id}',
+    operationId: 'getWorkflow',
+    parameters: [idPathParameter],
+    responses: { 200: okResponse('WorkflowDetail'), 404: errorResponse, 500: errorResponse },
+  },
+  {
+    method: 'post',
+    path: '/api/workflows',
+    operationId: 'createWorkflow',
+    body: 'WorkflowCreate',
+    parameters: [],
+    responses: {
+      201: okResponse('WorkflowCreated'),
+      400: errorResponse,
+      409: errorResponse,
+      500: errorResponse,
+    },
+  },
+  {
+    method: 'put',
+    path: '/api/workflows/{id}',
+    operationId: 'updateWorkflow',
+    body: 'WorkflowUpdate',
+    parameters: [idPathParameter],
+    responses: { 200: okResponse('Workflow'), 404: errorResponse, 500: errorResponse },
+  },
+  {
+    method: 'delete',
+    path: '/api/workflows/{id}',
+    operationId: 'deleteWorkflow',
+    parameters: [idPathParameter],
+    responses: {
+      204: { description: 'The workflow, its boards, columns and workphases are deleted' },
+      404: errorResponse,
+      500: errorResponse,
+    },
+  },
 ];
 
 export const workflowContract = {
   schemas: {
     WorkflowProjectFilter: workflowProjectFilterSchema,
     WorkflowQuery: workflowQuerySchema,
+    WorkflowCreate: workflowCreateSchema,
+    WorkflowUpdate: workflowUpdateSchema,
     Workflow: workflowSchema,
     WorkflowList: workflowListSchema,
+    WorkflowCreated: workflowCreatedSchema,
+    WorkflowDetail: workflowDetailSchema,
   },
   inputOnly: ['WorkflowQuery'],
   operations,
