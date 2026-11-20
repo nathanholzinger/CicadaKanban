@@ -1,10 +1,10 @@
 // Column wire contracts: the serialized row and the routes' requests and answers.
 //
 // A create reads its three references through its schema, each at the stage its 400 has always come
-// at: those 400s interleave with a lookup. An edit reads none: a range end that isn't a workphase of the
-// board is refused by the range check, not by a shape. A name and a display mode are `z.unknown()`: the
-// routes read them by truthiness or equality and store a name as it comes, so the document claims no
-// type they don't enforce.
+// at: all three shape checks come before the board lookup. An edit reads none: a range end that isn't
+// a workphase of the board is refused by the range check, not by a shape. A name and a display mode
+// are `z.unknown()`: the routes read them by truthiness or equality and store a name as it comes, so
+// the document claims no type they don't enforce.
 
 import * as z from 'zod';
 import { displayModes } from '../domain/columns.js';

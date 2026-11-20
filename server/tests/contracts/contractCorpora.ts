@@ -1,0 +1,24 @@
+// The characterization corpora the contract suites run over, in one place so response conformance
+// (`apiContracts.test.ts`) and the operation inventory (`operationInventory.test.ts`) always see the
+// same examples. A resource's corpus is added here once.
+
+import { compatibilityCases } from './compatibilityCases.js';
+import { itemWriteCases } from './itemWriteCases.js';
+import { projectWriteCases } from './projectWriteCases.js';
+import { workflowCases } from './workflowCases.js';
+import { workphaseCases } from './workphaseCases.js';
+import { boardCases } from './boardCases.js';
+import { columnCases } from './columnCases.js';
+
+/** The corpora of the writes whose request bodies the document describes. */
+export const writeCases = [
+  ...itemWriteCases,
+  ...projectWriteCases,
+  ...workflowCases,
+  ...workphaseCases,
+  ...boardCases,
+  ...columnCases,
+];
+
+/** Every corpus whose routes the document registers. */
+export const allCases = [...compatibilityCases, ...writeCases];

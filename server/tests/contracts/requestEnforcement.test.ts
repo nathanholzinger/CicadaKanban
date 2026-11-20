@@ -31,7 +31,7 @@ type Requests = {
   fields: string[];
   method: 'post' | 'put' | 'patch';
   path: (ids: FixtureIds) => string;
-  /** A body the route accepts, to put the mistyped field in. */
+  /** A body that reaches the shape check of the field under test, to put the mistyped field in. */
   base: (ids: FixtureIds) => Record<string, unknown>;
 };
 const requests: Requests[] = [

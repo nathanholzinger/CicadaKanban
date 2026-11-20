@@ -109,7 +109,7 @@ export const workflowCases: CompatibilityCase[] = [
     201,
   ),
   create(
-    'a source workflow with no phases copies none',
+    'a source workflow with one phase copies that phase',
     f => ({ ...named(f), sourceWorkflowId: f.foreignWorkflow }),
     201,
   ),
@@ -183,7 +183,7 @@ export const workflowCases: CompatibilityCase[] = [
     sourceWorkflowId: 'missing',
   })),
   create('name wins over a project', () => ({ name: '', projectId: 4 })),
-  create('a missing project wins over a project shape', () => ({ projectId: 4 })),
+  create('a missing name wins over a project shape', () => ({ projectId: 4 })),
   create('a project shape wins over a missing project row', () => ({ name: 'New', projectId: 4 })),
   create('a missing project row wins over a template shape', () => ({
     name: 'New',
@@ -215,7 +215,7 @@ export const workflowCases: CompatibilityCase[] = [
     templateId: f.flowTemplate,
     sourceWorkflowId: 7,
   })),
-  create('a missing template row wins over a missing source workflow row', f => ({
+  create('a missing template row wins over a null source workflow', f => ({
     ...named(f),
     templateId: 'missing',
     sourceWorkflowId: null,
@@ -243,7 +243,7 @@ export const workflowCases: CompatibilityCase[] = [
   // ── Edit: what it stores ──
   edit('a name alone', () => ({ name: 'Renamed' }), 200),
   edit('a description alone', () => ({ description: 'Some text' }), 200),
-  edit('a null description clears it', () => ({ description: null }), 200),
+  edit('a null description is stored as null', () => ({ description: null }), 200),
   edit('an empty description is kept as empty', () => ({ description: '' }), 200),
   edit('a null name keeps the name', () => ({ name: null }), 200),
   edit('OQ18: an empty name is kept as empty', () => ({ name: '' }), 200),

@@ -20,6 +20,7 @@ M2/M3 own their resource schemas; this story completes cross-resource consumer a
   - **MCP adapter checks** for `create_item`, `update_item` and `add_item_comment`, and M3's `list_workflows` and `get_workflow` (Nathan, 2026-11-19). All five are written inline in `mcp.ts`, with unchanged mappings. Only `get_item` and `move_item` are checked.
   - **The MCP text-result shape,** which `lib/mcpItemTools.ts` and `mcp.ts` each write.
   - **Already checked:** all ten item and project Bruno requests run in the Bruno table, so Batch 4 owes them no disposition. M3 Batch 1 moves that table out of `apiContracts.test.ts` into its own test module and adds M3's 14 requests to it.
+- **Carried Watch List item, M4's call (Nathan, 2026-11-20):** the M3 story audit's #9. `server/tests/contracts/compatibilityHarness.ts` holds both the fixture's resource seeding (twelve variants after M3) and the generic capture machinery (database comparison, id normalization, HTTP capture). When M4's resources add fixtures, consider moving fixture construction into its own module, passing its ids and recording state through an explicit interface, and keeping capture and database comparison together.
 - Preserve product tests. Technical shape/scenario checks are additions; a fresh generated schema is not an independent expected business outcome.
 - **Capture calibration (Nathan, 2026-11-20),** as in M3's Batches 2 and 3. Each batch captures what it changes:
   - each success variant and each distinct refusal once, plus each refusal-order pair that a parse change could flip;
@@ -96,4 +97,4 @@ Retain authored assertions and scenario intent. Known CF1 prose/behavior disagre
 - **2026-10-30:** Drafted after consensus on the foundation and Nathan's instruction to defer optional behavior decisions until migration is regression-free. No tool/collection changes are authorized by drafting this plan.
 - **2026-10-30:** Received M1 Batch 1's current-base resource/consumer inventory and CF7 characterization handoff. No operation or consumer has changed in this planning update.
 - **2026-11-19:** M2 closed, and its leftovers are in the Inbound deferrals: the item tools' MCP adapter checks and the shared text-result shape. Its ten Bruno requests are already checked. Nathan also ruled that M3's two workflow tools get their adapter checks here, with the item tools'.
-- **2026-11-20:** Nathan ruled that M4's captures follow M3's calibration (Inbound deferrals). It held M3 Batch 2 to 67 cases, against Batch 1's 110.
+- **2026-11-20:** Nathan ruled that M4's captures follow M3's calibration (Inbound deferrals). It held M3 Batch 2 to 67 cases, against Batch 1's 110. The M3 audit's #9 (splitting the compatibility harness) is carried here as M4's call.

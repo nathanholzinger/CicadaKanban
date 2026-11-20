@@ -115,7 +115,7 @@ describe('what a board shows, from the fixture', () => {
     expect(work.broken).toBe(true);
     expect(workphasesOf(work.subRows)).toEqual([ids.active, ids.todo]);
     expect(work.entryWorkphaseId).toBe(ids.active);
-    // The other board's columns follow the new order and are not broken.
+    // The other board's columns keep their own order and are not broken.
     const second = await readBoard(ids.secondBoard);
     expect(second.columns.map(column => column.broken)).toEqual([false, false, false]);
     expect(second.columns.map(column => workphasesOf(column.subRows)[0])).toEqual([ids.todo, ids.active, ids.done]);

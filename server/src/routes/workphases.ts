@@ -54,7 +54,7 @@ router.post('/', (req, res) => {
   res.status(201).json(created);
 });
 
-// Update a workphase (name, agent, notification/terminal flags)
+// Update a workphase (name, notification/terminal flags)
 router.put('/:id', (req, res) => {
   const workphase = getByIdOrNotFound(workphases, req.params.id, res, 'Workphase not found');
   if (!workphase) return;
@@ -104,8 +104,8 @@ router.put('/:id', (req, res) => {
 
 // See the PUT handler above. Keeps the active/done split true when a
 // workphase's own terminal flag flips (wiki item-positioning §6).
-// `newIsTerminal` is the workphase's new status, already committed by the
-// time this runs.
+// `newIsTerminal` is the workphase's new status, already updated within the
+// same transaction this runs in.
 function backfillItemsForTerminalFlip(tx: Tx, workphaseId: string, newIsTerminal: boolean): void {
   const notAttachedWithParent = or(eq(items.isAttached, 0), isNull(items.parentId))!;
 

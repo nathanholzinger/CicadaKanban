@@ -8,27 +8,13 @@ import { contractSchemas } from '../../src/schemas/openapi.js';
 import { compatibilityCases } from './compatibilityCases.js';
 import { itemWriteCases } from './itemWriteCases.js';
 import { projectWriteCases } from './projectWriteCases.js';
-import { workflowCases } from './workflowCases.js';
-import { workphaseCases } from './workphaseCases.js';
-import { boardCases } from './boardCases.js';
-import { columnCases } from './columnCases.js';
+import { allCases, writeCases } from './contractCorpora.js';
 import { createCompatibilityFixture, runCompatibilityCase, scopeOf } from './compatibilityHarness.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 import { assertCurrentArtifact, renderContractArtifacts } from '../../../tools/api-contracts/artifacts.js';
 import { responseAssertion } from '../../../tools/api-contracts/responses.js';
 import { assertResponse, document } from './contractResponses.js';
 import { connect } from '../http.js';
-
-// The corpora of the writes whose request bodies the document describes, and every corpus whose routes it registers.
-const writeCases = [
-  ...itemWriteCases,
-  ...projectWriteCases,
-  ...workflowCases,
-  ...workphaseCases,
-  ...boardCases,
-  ...columnCases,
-];
-const allCases = [...compatibilityCases, ...writeCases];
 
 function assertContractRegistration(paths: typeof document.paths, scope: Set<string>) {
   for (const entry of scope) {

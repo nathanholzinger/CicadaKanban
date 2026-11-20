@@ -214,11 +214,12 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
     await createBoard(workflow.id, { name: 'Second board' });
   }
   if (variant === 'board-columns' || variant === 'board-broken') {
-    // Boards and columns to read and write, none of which the ordinary fixture has. The main workflow's
-    // default board gets one expanded column named Work over Todo and Active, so Done is uncovered; a
-    // second board, made once the phases exist, gets one column for each; a third has none. The foreign
-    // workflow's default board is its only one. One item is filed in the foreign workflow's phase, so it
-    // shows as an invalid item on the main workflow's boards, beside the one with no workphase.
+    // Columns and extra boards to read and write; the ordinary fixture's workflows have only their default
+    // boards. The main workflow's default board gets one expanded column named Work over Todo and Active,
+    // so Done is uncovered; a second board, made once the phases exist, gets one column for each; a third
+    // has none. The foreign workflow's default board is its only one. One item is filed in the foreign
+    // workflow's phase, so it shows as an invalid item on the main workflow's boards, beside the one with
+    // no workphase.
     const [defaultBoard] = await boardsOf(workflow.id);
     const work = await createColumn(defaultBoard.id, todo.id, active.id, { name: 'Work', displayMode: 'expanded' });
     const second = await createBoard(workflow.id, { name: 'Second board' });

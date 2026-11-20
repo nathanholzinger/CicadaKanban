@@ -6,24 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { contractOperations, createContractDocument } from '../../src/schemas/openapi.js';
-import { compatibilityCases } from './compatibilityCases.js';
-import { itemWriteCases } from './itemWriteCases.js';
-import { projectWriteCases } from './projectWriteCases.js';
-import { workflowCases } from './workflowCases.js';
-import { workphaseCases } from './workphaseCases.js';
-import { boardCases } from './boardCases.js';
-import { columnCases } from './columnCases.js';
+import { allCases as cases } from './contractCorpora.js';
 import { createCompatibilityFixture, scopeOf } from './compatibilityHarness.js';
-
-const cases = [
-  ...compatibilityCases,
-  ...itemWriteCases,
-  ...projectWriteCases,
-  ...workflowCases,
-  ...workphaseCases,
-  ...boardCases,
-  ...columnCases,
-];
 
 // Registered answers no case reaches. A 500 on a route that only reads rows, or deletes one, is the error
 // middleware's backstop for a failure no input provokes: a case would have to break the database to see

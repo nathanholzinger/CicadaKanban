@@ -2228,7 +2228,7 @@ exports[`board compatibility corpus > read: the collection filtered to a workflo
 }
 `;
 
-exports[`board compatibility corpus > read: the collection, by position then creation 1`] = `
+exports[`board compatibility corpus > read: the whole collection 1`] = `
 {
   "changes": {},
   "request": {

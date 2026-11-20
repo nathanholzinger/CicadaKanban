@@ -532,6 +532,24 @@ exports[`workflow compatibility corpus > create: a flag-like description of fals
 }
 `;
 
+exports[`workflow compatibility corpus > create: a missing name wins over a project shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": 4,
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workflow compatibility corpus > create: a missing project row wins over a template shape 1`] = `
 {
   "changes": {},
@@ -552,25 +570,7 @@ exports[`workflow compatibility corpus > create: a missing project row wins over
 }
 `;
 
-exports[`workflow compatibility corpus > create: a missing project wins over a project shape 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "projectId": 4,
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "name is required",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > create: a missing template row wins over a missing source workflow row 1`] = `
+exports[`workflow compatibility corpus > create: a missing template row wins over a null source workflow 1`] = `
 {
   "changes": {},
   "request": {
@@ -1329,7 +1329,7 @@ exports[`workflow compatibility corpus > create: a source workflow with a null t
 }
 `;
 
-exports[`workflow compatibility corpus > create: a source workflow with no phases copies none 1`] = `
+exports[`workflow compatibility corpus > create: a source workflow with one phase copies that phase 1`] = `
 {
   "changes": {
     "boards": {
@@ -3918,7 +3918,7 @@ exports[`workflow compatibility corpus > edit: a name is stored as it came, spac
 }
 `;
 
-exports[`workflow compatibility corpus > edit: a null description clears it 1`] = `
+exports[`workflow compatibility corpus > edit: a null description is stored as null 1`] = `
 {
   "changes": {
     "workflows": {

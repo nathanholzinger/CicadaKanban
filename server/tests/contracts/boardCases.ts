@@ -75,7 +75,7 @@ const raw = (
 
 export const boardCases: CompatibilityCase[] = [
   // ── Reads: the collection ──
-  read('the collection, by position then creation', () => '/api/boards'),
+  read('the whole collection', () => '/api/boards'),
   read('the collection filtered to a workflow', f => `/api/boards?workflowId=${f.workflow}`),
   read('an empty filter means no filter', () => '/api/boards?workflowId='),
 
