@@ -1,6 +1,6 @@
 # Code Quality Audit — API Contract Migration M4
 
-**Written:** 2026-11-20 by the Auditor · **Status:** reviewed; four required comment corrections remain open
+**Written:** 2026-11-20 by the Auditor · **Status:** closed; all four Fix Now findings fixed in `07e9da40`
 
 ## Scope and method
 
@@ -124,13 +124,13 @@ The M4 plan records the audit handoffs, including OQ24, so they survive archival
 
 ## Close-out
 
-The audit remains open for the four required comment corrections. Optional findings need no disposition.
+All four required findings are fixed, in comments only; no code, fixture state or assertion changed. Optional findings need no disposition (#5 and #6 were not taken, Nathan).
 
 | Finding | Disposition | Evidence / destination |
 |---|---|---|
-| #1 | Open — correct fixture reachability claim | M4 remaining audit work |
-| #2 | Open — correct clock postcondition | M4 remaining audit work |
-| #3 | Open — correct path-normalization header | M4 remaining audit work |
-| #4 | Open — correct corpus export description | M4 remaining audit work |
+| #1 | Fixed (`07e9da40`) | `compatibilityFixture.ts`'s header says ordinary setup is what writes produce, and names the direct writes: another workflow's workphase, a pinned position, the pinned seed timestamps |
+| #2 | Fixed (`07e9da40`) | `seedCompatibilityFixture`'s comment says the notifications variant advances the clock and leaves it at the last, and that the caller sets it for the write |
+| #3 | Fixed (`07e9da40`) | `scopeOf.ts`'s header says each row id becomes `{id}`, except under the two named nested paths |
+| #4 | Fixed (`07e9da40`) | `writeCases`' comment describes the resource corpora with their reads and bodyless operations |
 
 Keep the scope folder while the audit is open. At Nathan's story sign-off, archive this report and delete the scope folder under the normal audit close-out workflow.

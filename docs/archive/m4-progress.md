@@ -1,6 +1,6 @@
 # M4 Progress and Retained Evidence
 
-**Status:** Batches 1–4 done; the story audit is next · **Plan:** [m4-remaining-resources-and-consumers.md](m4-remaining-resources-and-consumers.md) · **Written:** 2026-11-20 by the Coder
+**Status:** complete; M4 closed 2026-11-20, with the audit's fixes in `07e9da40` and the Architect's handoffs applied (the plan's Amendments) · **Plan:** [m4-remaining-resources-and-consumers.md](m4-remaining-resources-and-consumers.md) · **Written:** 2026-11-20 by the Coder
 
 ## Baseline
 
@@ -37,7 +37,7 @@ What they cover:
 
 ### Accepted legacy findings
 
-All preserved, none corrected, and each is in [the migration's open questions](open-questions.md):
+All preserved, none corrected, and each is in [the migration's open questions](../planning/api-contract-migration/open-questions.md):
 
 - **OQ6** (non-string values reach a 500): an object `name` on an agent create, a `surface` of `false` on an agent edit, an object `label` on an attachment create, a numeric `name` on an item type create (a number has no `trim`), an object `color` on an item type create and edit, and a missing body on each write.
 - **OQ12** (stored changed): a numeric agent `name`, an edit's `surface` of `0` (stored as `"0.0"`), a numeric attachment `label` and a numeric item type `color`.
@@ -114,7 +114,7 @@ What they cover:
 
 ### Accepted legacy findings
 
-All preserved, none corrected, and each is in [the migration's open questions](open-questions.md):
+All preserved, none corrected, and each is in [the migration's open questions](../planning/api-contract-migration/open-questions.md):
 
 - **OQ6:** an object `name` on a label create, an object `labelId` on an assignment, and a missing body on both.
 - **OQ12:** a numeric label `name` is stored as text.
@@ -203,7 +203,7 @@ Drift is shown to fail usefully. Positive controls change the REST side and chec
 
 ### Accepted legacy findings
 
-Preserved, and in [the migration's open questions](open-questions.md):
+Preserved, and in [the migration's open questions](../planning/api-contract-migration/open-questions.md):
 
 - **OQ7:** `get_workflow {workflow_id: "."}` lists every workflow, now in a stdio snapshot.
 - **New: OQ23.** The advertisements don't allow the nulls the tools forward (a null parent, a null workphase), so a client that validates against them can't reach those outcomes. A `create_item` with an empty `type` skips the lookup by truthiness. Preserved exactly; decided with CF5.
@@ -271,7 +271,7 @@ Taken. The harness held both the fixture's resource seeding (seventeen variants)
 
 - **Request bodies the document and a route disagree on.** The document describes each request as an object, so it rejects the array body that every edit route accepts as an empty edit: items, projects, workflows, workphases, boards, columns, agents and item types (OQ16). `AgentUpdate.surface` is the enum or null, so the document rejects the empty string and `0` the route stores (OQ18). A label assignment's `labelId` is open, so the document accepts the number, array and object the route handles three ways (OQ22).
 - **Request fields the document leaves open (`z.unknown()`),** because a route reads them by truthiness or stores them as they come, so the document claims no type it doesn't enforce (OQ1, OQ6, OQ12, OQ15, OQ18): `AgentCreate` and `AgentUpdate` (name, claudeProjectId, repoPath, notes); `AttachmentCreate` (type, label, externalUrl, filePath, metadata); `BoardCreate` (name) and `BoardUpdate` (name, showAttachedChildren); `ColumnCreate` (displayMode, name) and `ColumnUpdate` (both range ends, displayMode, name); `CommentCreate` (content); `ItemCreate` (title, description, assigneeType, isAttached) and `ItemUpdate` (title, description, assigneeType); `ItemTypeCreate` (name, color) and `ItemTypeUpdate` (color); `LabelAssign` (labelId) and `LabelCreate` (name, color); `ProjectCreate` and `ProjectUpdate` (description); `WorkflowCreate` and `WorkflowUpdate` (name, description); `WorkphaseCreate` and `WorkphaseUpdate` (name, both flags).
-- **Statuses no case answers**, the allowlist in `operationInventory.test.ts`: the 500 backstops on routes that only read or delete, and `GET /api/workflows`' 400, which no request provokes (the pilot registered it; the Architect's to drop or keep). `GET /api/health` registers only its 200.
+- **Statuses no case answers**, the allowlist in `operationInventory.test.ts`: the 500 backstops on routes that only read or delete, and `GET /api/workflows`' 400, which no request provokes (the pilot registered it, and the Architect's M3 ruling keeps it, since the route's code can send it). `GET /api/health` registers only its 200.
 - **Client declarations kept by hand**, with the check that holds each to the wire (`generationBoundary.test.ts`): `Agent` and `Attachment` (the UI's narrower surface and type; the other fields equal), `Item` (optional UI fields; the wire row is a valid one), `Workflow`/`CreatedWorkflow`/`WorkflowWithDetails`, `Board`, `BoardWithDetails`, `ColumnRow`, `Project`, `ItemType`, `Label`, `Notification` and `WorkflowTemplate` (equal, or the wire row a valid one). Not checked against the wire, and M5's: `ItemDetail`/`ActivityLogEntry` (M1 audit #28, after the main merge), and `ColumnSubRow` and `Column`, which `ColumnRow` and `BoardWithDetails` cover through the board's rows.
 - **Client request aliases that are narrower than the schema** (a string where the schema leaves a field open; `surface` a string in `CreateAgentInput`/`UpdateAgentInput`), each checked assignable to its schema (`generationBoundary.test.ts`).
 - **MCP differences from REST**, named with reasons in `mcpTools.test.ts`: `move_item.workphase_id` is required by the tool and optional in the request; the REST nulls the tools advertise as strings (OQ23); the REST fields no tool exposes (an item's agent and assignee type; a move's anchor, side, parent, attach flag, position and scope).
