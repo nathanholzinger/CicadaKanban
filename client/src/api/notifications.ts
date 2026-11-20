@@ -1,8 +1,8 @@
 import type { Notification } from '../types';
-import { apiJson, apiVoid } from './shared';
+import { apiJson, apiVoid, type OkBody } from './shared';
 
 export function fetchNotifications(): Promise<Notification[]> {
-  return apiJson('/notifications', undefined, 'Failed to fetch notifications');
+  return apiJson<OkBody<'listNotifications'>>('/notifications', undefined, 'Failed to fetch notifications');
 }
 
 export function markNotificationRead(id: string): Promise<void> {

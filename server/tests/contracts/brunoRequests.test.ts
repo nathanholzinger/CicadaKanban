@@ -120,6 +120,8 @@ const brunoRequests: {
     fixture: 'board-columns',
     status: 200,
   },
+  { file: 'workflow-templates/list-templates.bru', status: 200 },
+  { file: 'workflow-templates/get-template.bru', variables: f => ({ templateId: f.quickTemplate }), status: 200 },
   {
     file: 'columns/delete-column.bru',
     variables: f => ({ columnId: f.secondActiveColumn }),

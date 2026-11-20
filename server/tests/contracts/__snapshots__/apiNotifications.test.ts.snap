@@ -1,0 +1,169 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`notification compatibility corpus > list: no notifications is an empty list 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/notifications",
+  },
+  "response": [],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`notification compatibility corpus > list: the unread ones, newest first, and not the read one 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/notifications",
+  },
+  "response": [
+    {
+      "createdAt": 1800000002000,
+      "id": "<notification>",
+      "isRead": 0,
+      "itemId": "<nextItem>",
+      "message": ""Next" moved to "Active"",
+      "type": "item_in_workphase",
+      "workflowId": "<workflow>",
+    },
+    {
+      "createdAt": 1800000001000,
+      "id": "<olderNotification>",
+      "isRead": 0,
+      "itemId": "<prevItem>",
+      "message": ""Previous" moved to "Active"",
+      "type": "item_in_workphase",
+      "workflowId": "<workflow>",
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`notification compatibility corpus > read all: every notification, the read one too 1`] = `
+{
+  "changes": {
+    "notifications": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "is_read": 1,
+          },
+          "before": {
+            "is_read": 0,
+          },
+          "id": "<olderNotification>",
+        },
+        {
+          "after": {
+            "is_read": 1,
+          },
+          "before": {
+            "is_read": 0,
+          },
+          "id": "<notification>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/notifications/read-all",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`notification compatibility corpus > read all: no notifications is a success that writes nothing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/notifications/read-all",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`notification compatibility corpus > read: a notification already read is a success 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/notifications/<readNotification>/read",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`notification compatibility corpus > read: an id that names no notification 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/notifications/missing/read",
+  },
+  "response": {
+    "error": "Notification not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`notification compatibility corpus > read: an unread notification 1`] = `
+{
+  "changes": {
+    "notifications": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "is_read": 1,
+          },
+          "before": {
+            "is_read": 0,
+          },
+          "id": "<notification>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/notifications/<notification>/read",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;

@@ -12,6 +12,9 @@ import { columnCases } from './columnCases.js';
 import { agentCases } from './agentCases.js';
 import { attachmentCases } from './attachmentCases.js';
 import { itemTypeCases } from './itemTypeCases.js';
+import { labelCases } from './labelCases.js';
+import { notificationCases } from './notificationCases.js';
+import { templateCases } from './templateCases.js';
 
 /** The corpora of the writes whose request bodies the document describes. */
 export const writeCases = [
@@ -24,6 +27,9 @@ export const writeCases = [
   ...agentCases,
   ...attachmentCases,
   ...itemTypeCases,
+  ...labelCases,
+  ...notificationCases,
+  ...templateCases,
 ];
 
 /** Every corpus whose routes the document registers. */

@@ -28,6 +28,11 @@ export type FixtureName =
   | 'agent'
   | 'itemType'
   | 'attachment'
+  | 'label'
+  | 'secondLabel'
+  | 'notification'
+  | 'olderNotification'
+  | 'readNotification'
   | 'cappedProject'
   | 'belowCapProject'
   | 'quickTemplate'
@@ -58,7 +63,9 @@ export type FixtureVariant =
   | 'board-broken'
   | 'agent-assigned'
   | 'item-typed'
-  | 'item-attachments';
+  | 'item-attachments'
+  | 'labels'
+  | 'notifications';
 type JsonBody = Record<string, unknown> | unknown[];
 
 export interface CompatibilityCase {

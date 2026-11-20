@@ -13,16 +13,21 @@ import {
   reorderEntrySchema,
   reorderedSchema,
   sideSchema,
+  successSchema,
 } from './common.js';
 import { agentContract } from './contract/agents.js';
 import { attachmentContract } from './contract/attachments.js';
 import { boardContract } from './contract/boards.js';
 import { columnContract } from './contract/columns.js';
+import { healthContract } from './contract/health.js';
 import { itemContract } from './contract/items.js';
 import { itemTypeContract } from './contract/itemTypes.js';
+import { labelContract } from './contract/labels.js';
+import { notificationContract } from './contract/notifications.js';
 import { projectContract } from './contract/projects.js';
 import type { ContractModule, Operation } from './contract/types.js';
 import { workflowContract } from './contract/workflows.js';
+import { workflowTemplateContract } from './contract/workflowTemplates.js';
 import { workphaseContract } from './contract/workphases.js';
 
 export type { HttpMethod, Operation } from './contract/types.js';
@@ -37,6 +42,10 @@ const resources: ContractModule[] = [
   agentContract,
   attachmentContract,
   itemTypeContract,
+  labelContract,
+  notificationContract,
+  workflowTemplateContract,
+  healthContract,
 ];
 
 // The wire primitives every resource shares come first, then each resource's own.
@@ -49,6 +58,7 @@ export const contractSchemas = {
   Error: errorSchema,
   ReorderEntry: reorderEntrySchema,
   Reordered: reorderedSchema,
+  Success: successSchema,
   MissingIdsError: missingIdsErrorSchema,
   ...itemContract.schemas,
   ...projectContract.schemas,
@@ -59,6 +69,10 @@ export const contractSchemas = {
   ...agentContract.schemas,
   ...attachmentContract.schemas,
   ...itemTypeContract.schemas,
+  ...labelContract.schemas,
+  ...notificationContract.schemas,
+  ...workflowTemplateContract.schemas,
+  ...healthContract.schemas,
 };
 export const contractOperations: Operation[] = resources.flatMap(resource => resource.operations);
 // Schemas that are only ever read as a request's input, though no operation names them: a request

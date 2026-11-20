@@ -21,6 +21,8 @@ export const forbiddenPositionSchema = z.never().optional();
 // An entry of a reorder list: the row and the position it takes. Unknown keys are ignored.
 export const reorderEntrySchema = z.looseObject({ id: idSchema, position: z.number() });
 export const reorderedSchema = z.strictObject({ success: z.literal(true) });
+// The answer of a write that returns nothing but that it happened.
+export const successSchema = z.strictObject({ success: z.literal(true) });
 export const missingIdsErrorSchema = z.strictObject({ error: z.string(), missingIds: z.array(idSchema) });
 
 export function schemaErrorMessage(error: z.ZodError): string {

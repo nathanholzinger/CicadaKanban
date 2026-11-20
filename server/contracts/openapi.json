@@ -962,6 +962,219 @@
           }
         }
       }
+    },
+    "/api/labels": {
+      "get": {
+        "operationId": "listLabels",
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LabelList" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLabel",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LabelCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Label" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/labels/{id}": {
+      "delete": {
+        "operationId": "deleteLabel",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The label is deleted, and so are its assignments, or none had the id" },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/labels/item/{itemId}": {
+      "get": {
+        "operationId": "listItemLabels",
+        "parameters": [
+          { "name": "itemId", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LabelList" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "assignItemLabel",
+        "parameters": [
+          { "name": "itemId", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LabelAssign" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "The label is assigned, or the item already had it",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Success" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/labels/item/{itemId}/{labelId}": {
+      "delete": {
+        "operationId": "unassignItemLabel",
+        "parameters": [
+          { "name": "itemId", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } },
+          { "name": "labelId", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The label is unassigned, or the item lacked it" },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "responses": {
+          "200": {
+            "description": "The unread notifications, newest first",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationList" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/notifications/read-all": {
+      "patch": {
+        "operationId": "readAllNotifications",
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Success" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "patch": {
+        "operationId": "readNotification",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Success" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/workflow-templates": {
+      "get": {
+        "operationId": "listWorkflowTemplates",
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowTemplateList" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/workflow-templates/{id}": {
+      "get": {
+        "operationId": "getWorkflowTemplate",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowTemplate" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -993,6 +1206,12 @@
         "additionalProperties": {}
       },
       "Reordered": {
+        "type": "object",
+        "properties": { "success": { "type": "boolean", "const": true } },
+        "required": ["success"],
+        "additionalProperties": false
+      },
+      "Success": {
         "type": "object",
         "properties": { "success": { "type": "boolean", "const": true } },
         "required": ["success"],
@@ -1834,7 +2053,89 @@
         "required": ["id", "name", "color", "createdAt"],
         "additionalProperties": false
       },
-      "ItemTypeList": { "type": "array", "items": { "$ref": "#/components/schemas/ItemType" } }
+      "ItemTypeList": { "type": "array", "items": { "$ref": "#/components/schemas/ItemType" } },
+      "LabelCreate": {
+        "type": "object",
+        "properties": {
+          "name": { "description": "Required: a missing or empty name is refused. A string." },
+          "color": { "description": "Required: a missing or empty color is refused. A string." }
+        },
+        "required": ["name", "color"],
+        "additionalProperties": {}
+      },
+      "LabelAssign": {
+        "type": "object",
+        "properties": {
+          "labelId": {
+            "description": "Required: an existing label. A missing or empty one is refused; its type is not checked."
+          }
+        },
+        "required": ["labelId"],
+        "additionalProperties": {}
+      },
+      "Label": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": "string" },
+          "color": { "type": "string" },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["id", "name", "color", "createdAt"],
+        "additionalProperties": false
+      },
+      "LabelList": { "type": "array", "items": { "$ref": "#/components/schemas/Label" } },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "itemId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "workflowId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "message": { "type": "string" },
+          "type": { "type": "string" },
+          "isRead": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["id", "itemId", "workflowId", "message", "type", "isRead", "createdAt"],
+        "additionalProperties": false
+      },
+      "NotificationList": { "type": "array", "items": { "$ref": "#/components/schemas/Notification" } },
+      "WorkflowTemplatePhase": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "templateId": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": "string" },
+          "position": { "type": "number" },
+          "triggersNotification": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "isTerminal": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["id", "templateId", "name", "position", "triggersNotification", "isTerminal", "createdAt"],
+        "additionalProperties": false
+      },
+      "WorkflowTemplate": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": "string" },
+          "description": { "type": ["string", "null"] },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "workphases": { "type": "array", "items": { "$ref": "#/components/schemas/WorkflowTemplatePhase" } }
+        },
+        "required": ["id", "name", "description", "createdAt", "workphases"],
+        "additionalProperties": false
+      },
+      "WorkflowTemplateList": { "type": "array", "items": { "$ref": "#/components/schemas/WorkflowTemplate" } },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "const": "ok" },
+          "timestamp": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["status", "timestamp"],
+        "additionalProperties": false
+      }
     }
   }
 }

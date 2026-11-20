@@ -1,0 +1,215 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`workflow template and health compatibility corpus > detail: an id that names no template 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/workflow-templates/missing",
+  },
+  "response": {
+    "error": "Workflow template not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow template and health compatibility corpus > detail: the flow template 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/workflow-templates/<flowTemplate>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": "Standard development workflow",
+    "id": "<flowTemplate>",
+    "name": "flow",
+    "workphases": [
+      {
+        "createdAt": 1800000000000,
+        "id": "<workflow_template_phases:seed:3>",
+        "isTerminal": 0,
+        "name": "Todo",
+        "position": 1,
+        "templateId": "<flowTemplate>",
+        "triggersNotification": 0,
+      },
+      {
+        "createdAt": 1800000000000,
+        "id": "<workflow_template_phases:seed:4>",
+        "isTerminal": 0,
+        "name": "In Progress",
+        "position": 2,
+        "templateId": "<flowTemplate>",
+        "triggersNotification": 0,
+      },
+      {
+        "createdAt": 1800000000000,
+        "id": "<workflow_template_phases:seed:5>",
+        "isTerminal": 0,
+        "name": "Review",
+        "position": 3,
+        "templateId": "<flowTemplate>",
+        "triggersNotification": 1,
+      },
+      {
+        "createdAt": 1800000000000,
+        "id": "<workflow_template_phases:seed:6>",
+        "isTerminal": 1,
+        "name": "Done",
+        "position": 4,
+        "templateId": "<flowTemplate>",
+        "triggersNotification": 0,
+      },
+    ],
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow template and health compatibility corpus > detail: the quick template 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/workflow-templates/<quickTemplate>",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": "Simple two-step workflow for quick tasks",
+    "id": "<quickTemplate>",
+    "name": "quick",
+    "workphases": [
+      {
+        "createdAt": 1800000000000,
+        "id": "<workflow_template_phases:seed:1>",
+        "isTerminal": 0,
+        "name": "Todo",
+        "position": 1,
+        "templateId": "<quickTemplate>",
+        "triggersNotification": 0,
+      },
+      {
+        "createdAt": 1800000000000,
+        "id": "<workflow_template_phases:seed:2>",
+        "isTerminal": 1,
+        "name": "Done",
+        "position": 2,
+        "templateId": "<quickTemplate>",
+        "triggersNotification": 0,
+      },
+    ],
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow template and health compatibility corpus > health: the status and the time 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/health",
+  },
+  "response": {
+    "status": "ok",
+    "timestamp": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow template and health compatibility corpus > list: both templates, each with its workphases in order 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/workflow-templates",
+  },
+  "response": [
+    {
+      "createdAt": 1800000000000,
+      "description": "Simple two-step workflow for quick tasks",
+      "id": "<quickTemplate>",
+      "name": "quick",
+      "workphases": [
+        {
+          "createdAt": 1800000000000,
+          "id": "<workflow_template_phases:seed:1>",
+          "isTerminal": 0,
+          "name": "Todo",
+          "position": 1,
+          "templateId": "<quickTemplate>",
+          "triggersNotification": 0,
+        },
+        {
+          "createdAt": 1800000000000,
+          "id": "<workflow_template_phases:seed:2>",
+          "isTerminal": 1,
+          "name": "Done",
+          "position": 2,
+          "templateId": "<quickTemplate>",
+          "triggersNotification": 0,
+        },
+      ],
+    },
+    {
+      "createdAt": 1800000000000,
+      "description": "Standard development workflow",
+      "id": "<flowTemplate>",
+      "name": "flow",
+      "workphases": [
+        {
+          "createdAt": 1800000000000,
+          "id": "<workflow_template_phases:seed:3>",
+          "isTerminal": 0,
+          "name": "Todo",
+          "position": 1,
+          "templateId": "<flowTemplate>",
+          "triggersNotification": 0,
+        },
+        {
+          "createdAt": 1800000000000,
+          "id": "<workflow_template_phases:seed:4>",
+          "isTerminal": 0,
+          "name": "In Progress",
+          "position": 2,
+          "templateId": "<flowTemplate>",
+          "triggersNotification": 0,
+        },
+        {
+          "createdAt": 1800000000000,
+          "id": "<workflow_template_phases:seed:5>",
+          "isTerminal": 0,
+          "name": "Review",
+          "position": 3,
+          "templateId": "<flowTemplate>",
+          "triggersNotification": 1,
+        },
+        {
+          "createdAt": 1800000000000,
+          "id": "<workflow_template_phases:seed:6>",
+          "isTerminal": 1,
+          "name": "Done",
+          "position": 4,
+          "templateId": "<flowTemplate>",
+          "triggersNotification": 0,
+        },
+      ],
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;

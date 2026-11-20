@@ -103,6 +103,10 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   // The reset keeps the item types a test created (only the migration's three are seeded), so without this a list
   // would show every earlier fixture's.
   sqlite.prepare("DELETE FROM item_types WHERE id NOT LIKE '00000000-%'").run();
+  // The migration seeds the two templates with the real time at every reset, so a list of them would differ
+  // on every run. Pinned to the seed time, they read the same.
+  sqlite.prepare('UPDATE workflow_templates SET created_at = ?').run(SEED_TIME);
+  sqlite.prepare('UPDATE workflow_template_phases SET created_at = ?').run(SEED_TIME);
   const project = await createProject({ name: 'Main' });
   const foreignProject = await createProject({ name: 'Foreign' });
   const movingProject = await createProject({ name: 'Moving project' });
@@ -171,6 +175,11 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
     ...Object.fromEntries(Object.entries(refs).map(([name, row]) => [name, row.id])),
     templatedWorkflow: 'not-in-this-variant',
     attachment: 'not-in-this-variant',
+    label: 'not-in-this-variant',
+    secondLabel: 'not-in-this-variant',
+    notification: 'not-in-this-variant',
+    olderNotification: 'not-in-this-variant',
+    readNotification: 'not-in-this-variant',
     board: 'not-in-this-variant',
     secondBoard: 'not-in-this-variant',
     emptyBoard: 'not-in-this-variant',
@@ -277,6 +286,30 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
     ids.attachment = await attach({ type: 'link', label: 'Fixture link', externalUrl: 'https://example.test' });
     await attach({ type: 'local_file', label: 'Fixture file', filePath: 'C:\\Docs\\notes.md' });
     await attach({ type: 'export', label: 'Fixture export', metadata: { pages: 3 } });
+  }
+  if (variant === 'labels') {
+    // Two labels, the first on the moving item.
+    const create = async (name: string) =>
+      (await connect(app).post('/api/labels').send({ name, color: '#336699' }).expect(201)).body.id as string;
+    ids.label = await create('Fixture label');
+    ids.secondLabel = await create('Second label');
+    await connect(app).post(`/api/labels/item/${movingItem.id}`).send({ labelId: ids.label }).expect(201);
+  }
+  if (variant === 'notifications') {
+    // Three notifications, each from an item moved into the notifying workphase at its own time, so the
+    // list's order is not a tie: the previous item's, the next item's, and the completed item's, which is
+    // then read.
+    const notified: Record<string, string> = {};
+    for (const [step, item] of [prevItem, nextItem, doneItem].entries()) {
+      vi.mocked(Date.now).mockReturnValue(SEED_TIME + 1000 * (step + 1));
+      await move(item.id, { workphaseId: active.id }).expect(200);
+    }
+    const unread = (await connect(app).get('/api/notifications').expect(200)).body as { id: string; message: string }[];
+    for (const row of unread) notified[row.message.split('"')[1]] = row.id;
+    ids.olderNotification = notified.Previous;
+    ids.notification = notified.Next;
+    ids.readNotification = notified.Completed;
+    await connect(app).patch(`/api/notifications/${ids.readNotification}/read`).expect(200);
   }
   const labels = new Map(Object.entries(ids).map(([name, id]) => [id, `<${name}>`]));
   const before = databaseState();

@@ -104,3 +104,7 @@ export type CreateAttachmentInput = { type: string; label: string; externalUrl?:
 // An item type's request aliases: a name is a string, and an edit's color is a string or null to clear it.
 export type CreateItemTypeInput = { name: string; color?: string };
 export type UpdateItemTypeInput = Pick<ItemTypeUpdateFields, 'name'> & { color?: string | null };
+// A label's request aliases. The schema leaves a name, a color and an assignment's label open (`unknown`: the
+// routes read them by truthiness), so these name what this client sends: strings.
+export type CreateLabelInput = { name: string; color: string };
+export type AssignLabelInput = { labelId: string };

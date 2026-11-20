@@ -21,10 +21,15 @@ import type {
   Agent as ClientAgent,
   Attachment as ClientAttachment,
   ItemType as ClientItemType,
+  Label as ClientLabel,
+  Notification as ClientNotification,
+  WorkflowTemplate as ClientWorkflowTemplate,
 } from '../../../client/src/types.js';
 import type { components } from '../../../client/src/api/generated.js';
 import type {
+  AssignLabelInput,
   CreateAgentInput,
+  CreateLabelInput,
   CreateAttachmentInput,
   CreateItemTypeInput,
   CreateItemInput,
@@ -70,7 +75,11 @@ const vocabularyAgreement: [
   Equal<ClientAgent['surface'], AgentSurface>,
   Equal<Omit<ClientAttachment, 'type'>, Omit<components['schemas']['Attachment'], 'type'>>,
   [ClientAttachment['type']] extends [components['schemas']['Attachment']['type']] ? true : false,
-] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+  Equal<ClientLabel, components['schemas']['Label']>,
+  Equal<ClientNotification, components['schemas']['Notification']>,
+  // The template's rows carry a creation time the UI leaves out.
+  [components['schemas']['WorkflowTemplate']] extends [ClientWorkflowTemplate] ? true : false,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 // The client's request aliases name narrower fields than the schemas (a string where the route reads a
 // truthy value), so each alias must be a valid wire request: everything the UI can build is accepted.
 type Assignable<From, To> = [From] extends [To] ? true : false;
@@ -98,7 +107,11 @@ const clientRequestSubsets: [
   Assignable<CreateAttachmentInput, components['schemas']['AttachmentCreate']>,
   Assignable<CreateItemTypeInput, components['schemas']['ItemTypeCreate']>,
   Assignable<UpdateItemTypeInput, components['schemas']['ItemTypeUpdate']>,
+  Assignable<CreateLabelInput, components['schemas']['LabelCreate']>,
+  Assignable<AssignLabelInput, components['schemas']['LabelAssign']>,
 ] = [
+  true,
+  true,
   true,
   true,
   true,
@@ -127,8 +140,8 @@ describe('database-free contract generation and vocabulary', () => {
     expect(sideSchema.options).toEqual(sides);
     expect(positionScopeSchema.options).toEqual(positionScopes);
     expect(agentSurfaces).toEqual(['chat', 'code', 'cowork']);
-    expect(vocabularyAgreement).toEqual(Array(16).fill(true));
-    expect(clientRequestSubsets).toEqual(Array(20).fill(true));
+    expect(vocabularyAgreement).toEqual(Array(19).fill(true));
+    expect(clientRequestSubsets).toEqual(Array(22).fill(true));
   });
 
   it('keeps schemas and neutral domain modules within their import boundary', () => {

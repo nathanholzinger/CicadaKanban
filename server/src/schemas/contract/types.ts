@@ -31,6 +31,8 @@ export type ContractModule = {
 
 /** The `{id}` of every `/{resource}/{id}` path. */
 export const idPathParameter: Parameter = { name: 'id', in: 'path', required: true, schema: 'Id' };
+/** The `{labelId}` of an item's label assignment path, after its `{itemId}`. */
+export const labelIdPathParameter: Parameter = { name: 'labelId', in: 'path', required: true, schema: 'Id' };
 /** The `{itemId}` of a nested `/{resource}/item/{itemId}` path, which names the item the resource's rows belong to. */
 export const itemIdPathParameter: Parameter = { name: 'itemId', in: 'path', required: true, schema: 'Id' };
 export const errorResponse = { schema: 'Error', description: 'Existing error response' };

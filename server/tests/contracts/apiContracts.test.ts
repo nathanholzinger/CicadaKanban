@@ -62,6 +62,8 @@ describe('integrated HTTP contract', () => {
       AttachmentCreate: documentValidator(document, 'AttachmentCreate'),
       ItemTypeCreate: documentValidator(document, 'ItemTypeCreate'),
       ItemTypeUpdate: documentValidator(document, 'ItemTypeUpdate'),
+      LabelCreate: documentValidator(document, 'LabelCreate'),
+      LabelAssign: documentValidator(document, 'LabelAssign'),
     };
     const requestSchema = (path: string, method: string) => {
       if (path.startsWith('/api/projects')) return method === 'put' ? 'ProjectUpdate' : 'ProjectCreate';
@@ -71,6 +73,8 @@ describe('integrated HTTP contract', () => {
       if (path.startsWith('/api/boards')) return method === 'put' ? 'BoardUpdate' : 'BoardCreate';
       if (path.endsWith('/columns/reorder')) return 'ColumnReorder';
       if (path.startsWith('/api/columns')) return method === 'put' ? 'ColumnUpdate' : 'ColumnCreate';
+      if (path.startsWith('/api/labels/item')) return 'LabelAssign';
+      if (path.startsWith('/api/labels')) return 'LabelCreate';
       if (path.startsWith('/api/agents')) return method === 'put' ? 'AgentUpdate' : 'AgentCreate';
       if (path.startsWith('/api/attachments')) return 'AttachmentCreate';
       if (path.startsWith('/api/item-types')) return method === 'put' ? 'ItemTypeUpdate' : 'ItemTypeCreate';
@@ -155,7 +159,7 @@ describe('integrated HTTP contract', () => {
     const scope = new Set(
       allCases.map(example => `${example.method} ${scopeOf(example.path(fixture.ids), fixture.ids)}`),
     );
-    expect(scope.size).toBe(42);
+    expect(scope.size).toBe(54);
     assertContractRegistration(document.paths, scope);
     const missing = structuredClone(document.paths);
     delete missing['/api/items/{id}'];

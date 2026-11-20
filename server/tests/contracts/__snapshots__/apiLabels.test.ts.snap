@@ -1,0 +1,714 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`label compatibility corpus > assign: OQ6: a labelId that is an object reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "labelId": {},
+    },
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`label compatibility corpus > assign: OQ16: an array body has no labelId 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "error": "labelId is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: OQ18: an empty labelId is as good as none 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "labelId": "",
+    },
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "error": "labelId is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a label 1`] = `
+{
+  "changes": {
+    "item_labels": {
+      "added": [
+        {
+          "item_id": "<movingItem>",
+          "label_id": "<secondLabel>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "labelId": "<secondLabel>",
+    },
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a label the item already has is a success that writes nothing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "labelId": "<label>",
+    },
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a labelId that is a number names no label 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "labelId": 7,
+    },
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "error": "Label not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a labelId that is an array holding a label 1`] = `
+{
+  "changes": {
+    "item_labels": {
+      "added": [
+        {
+          "item_id": "<movingItem>",
+          "label_id": "<secondLabel>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "labelId": [
+        "<secondLabel>",
+      ],
+    },
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a missing item 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "labelId": "<label>",
+    },
+    "method": "post",
+    "path": "/api/labels/item/missing",
+  },
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a missing item wins over a missing label 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "labelId": "missing",
+    },
+    "method": "post",
+    "path": "/api/labels/item/missing",
+  },
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a missing label 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "labelId": "missing",
+    },
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "error": "Label not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a missing labelId wins over a missing item 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "post",
+    "path": "/api/labels/item/missing",
+  },
+  "response": {
+    "error": "labelId is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: an unknown field is ignored 1`] = `
+{
+  "changes": {
+    "item_labels": {
+      "added": [
+        {
+          "item_id": "<movingItem>",
+          "label_id": "<secondLabel>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "labelId": "<secondLabel>",
+      "surprise": true,
+    },
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "success": true,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: labelId missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "error": "labelId is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`label compatibility corpus > create: OQ6: an object name reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": "#112233",
+      "name": {},
+    },
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`label compatibility corpus > create: OQ12: a numeric name is stored as text 1`] = `
+{
+  "changes": {
+    "labels": {
+      "added": [
+        {
+          "color": "#112233",
+          "created_at": 1800000060000,
+          "id": "<labels:new:1>",
+          "name": "7.0",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "color": "#112233",
+      "name": 7,
+    },
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "color": "#112233",
+    "createdAt": 1800000060000,
+    "id": "<labels:new:1>",
+    "name": "7.0",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: OQ16: an array body names neither 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "name and color are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: OQ18: an empty name is as good as none 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": "#112233",
+      "name": "",
+    },
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "name and color are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: a color missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New label",
+    },
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "name and color are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: a name and a color 1`] = `
+{
+  "changes": {
+    "labels": {
+      "added": [
+        {
+          "color": "#112233",
+          "created_at": 1800000060000,
+          "id": "<labels:new:1>",
+          "name": "New label",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "color": "#112233",
+      "name": "New label",
+    },
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "color": "#112233",
+    "createdAt": 1800000060000,
+    "id": "<labels:new:1>",
+    "name": "New label",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: an empty body names both fields 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "name and color are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: an id, a timestamp and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "labels": {
+      "added": [
+        {
+          "color": "#112233",
+          "created_at": 1800000060000,
+          "id": "<labels:new:1>",
+          "name": "New label",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "color": "#112233",
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "New label",
+      "surprise": true,
+    },
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "color": "#112233",
+    "createdAt": 1800000060000,
+    "id": "<labels:new:1>",
+    "name": "New label",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`label compatibility corpus > delete: a label an item has: its assignment goes with it 1`] = `
+{
+  "changes": {
+    "item_labels": {
+      "added": [],
+      "removed": [
+        {
+          "item_id": "<movingItem>",
+          "label_id": "<label>",
+        },
+      ],
+      "updated": [],
+    },
+    "labels": {
+      "added": [],
+      "removed": [
+        {
+          "color": "#336699",
+          "created_at": 1800000000000,
+          "id": "<label>",
+          "name": "Fixture label",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/labels/<label>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > delete: a label no item has 1`] = `
+{
+  "changes": {
+    "labels": {
+      "added": [],
+      "removed": [
+        {
+          "color": "#336699",
+          "created_at": 1800000000000,
+          "id": "<secondLabel>",
+          "name": "Second label",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/labels/<secondLabel>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > delete: an id that names no label is as good as one that does 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/labels/missing",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > item list: an id that names no item is an empty list 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/labels/item/missing",
+  },
+  "response": [],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > item list: an item with a label 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": [
+    {
+      "color": "#336699",
+      "createdAt": 1800000000000,
+      "id": "<label>",
+      "name": "Fixture label",
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > item list: an item with none is an empty list 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/labels/item/<parentItem>",
+  },
+  "response": [],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > list: every label 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/labels",
+  },
+  "response": [
+    {
+      "color": "#336699",
+      "createdAt": 1800000000000,
+      "id": "<label>",
+      "name": "Fixture label",
+    },
+    {
+      "color": "#336699",
+      "createdAt": 1800000000000,
+      "id": "<secondLabel>",
+      "name": "Second label",
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > list: no labels is an empty list 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/labels",
+  },
+  "response": [],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > unassign: a label the item has 1`] = `
+{
+  "changes": {
+    "item_labels": {
+      "added": [],
+      "removed": [
+        {
+          "item_id": "<movingItem>",
+          "label_id": "<label>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/labels/item/<movingItem>/<label>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > unassign: a label the item lacks is as good as one it has 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/labels/item/<movingItem>/<secondLabel>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > unassign: ids that name no rows are as good as ones that do 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/labels/item/missing/missing",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
