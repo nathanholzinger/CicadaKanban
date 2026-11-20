@@ -1,5 +1,6 @@
 // The registration a request path stands for, worked out from the fixture's own ids and the spellings
-// the cases use for a missing row, so it never reads the document it checks and names no resource.
+// the cases use for a missing row, so it never reads the document it checks. Each row id becomes `{id}`,
+// except under the two nested paths named below, which keep their routes' own parameter names.
 // Kept apart from the harness, which opens the application, so the route-discovery test can check
 // it against the real routes without one.
 

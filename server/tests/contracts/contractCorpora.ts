@@ -16,7 +16,10 @@ import { labelCases } from './labelCases.js';
 import { notificationCases } from './notificationCases.js';
 import { templateCases } from './templateCases.js';
 
-/** The corpora of the writes whose request bodies the document describes. */
+/**
+ * The resource corpora that accompany `compatibilityCases`: each resource's writes, and the reads and
+ * operations without a body (a template list, health, a notification read) that its routes also register.
+ */
 export const writeCases = [
   ...itemWriteCases,
   ...projectWriteCases,

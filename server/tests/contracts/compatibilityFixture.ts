@@ -1,8 +1,10 @@
 // Builds the characterization fixture: the rows every corpus case starts from, and the variants that
 // add a state some cases need (a reindex, an agent assigned, labels, notifications...). It goes through the
-// routes and the shared server fixtures, so every state is one a write can produce, and it knows nothing
-// of how a case is captured: it hands back the ids it made, and `compatibilityHarness.ts` records the
-// database as it stands and captures each case against it.
+// routes and the shared server fixtures, so its ordinary setup is what writes produce. A variant that needs
+// a state no write produces (an item filed in another workflow's workphase, a pinned position), and the
+// pinned seed timestamps, write the rows directly through the shared setters or SQL. It knows nothing of how
+// a case is captured: it hands back the ids it made, and `compatibilityHarness.ts` records the database as
+// it stands and captures each case against it.
 
 import { vi } from 'vitest';
 import { app } from '../../src/index.js';
@@ -32,7 +34,11 @@ import { connect } from '../http.js';
 export const SEED_TIME = 1800000000000;
 export const WRITE_TIME = SEED_TIME + 60000;
 
-/** Builds the fixture's rows for a variant and answers their ids, by name. The clock is left at `SEED_TIME`. */
+/**
+ * Builds the fixture's rows for a variant and answers their ids, by name. The clock is set to `SEED_TIME`
+ * for the build; the notifications variant advances it, a second apart, for each notification it makes, and
+ * leaves it at the last. The caller sets the clock for the write that follows.
+ */
 export async function seedCompatibilityFixture(variant: FixtureVariant = 'ordinary'): Promise<FixtureIds> {
   vi.spyOn(Date, 'now').mockReturnValue(SEED_TIME);
   // The reset keeps the item types a test created (only the migration's three are seeded), so without this a list
