@@ -12,6 +12,8 @@ import { parseReorderOrders } from '../../src/schemas/common.js';
 import { workphaseCreateSchema } from '../../src/schemas/workphases.js';
 import { boardCreateSchema } from '../../src/schemas/boards.js';
 import { columnCreateSchema } from '../../src/schemas/columns.js';
+import { agentCreateSchema, agentUpdateSchema } from '../../src/schemas/agents.js';
+import { itemTypeUpdateSchema } from '../../src/schemas/itemTypes.js';
 import { documentValidator } from '../../../tools/api-contracts/document.js';
 
 const accepts = (schema: z.ZodObject, field: string, value: unknown) =>
@@ -253,5 +255,46 @@ describe('bounded structural parse parity', () => {
       }
     }
     expect(counts).toEqual([37, 82]);
+  });
+
+  // An agent's surface and an item type's edited name are the fields these routes read through their
+  // schemas, so each stage's field parse is compared with the aggregate and the document. The surface
+  // is probed with the three it names and a near miss; the name with the whitespace its `trim()` read.
+  it('agent and item type fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
+    const blank = [' ', ' \t\n', '\u00a0', '\ufeff', ' a '];
+    const surfaces = ['chat', 'code', 'cowork', 'Chat', 'chat '];
+    const stages = [
+      {
+        name: 'AgentCreate' as const,
+        schema: agentCreateSchema,
+        base: { name: 'row', claudeProjectId: 'row', surface: 'chat' },
+        extra: surfaces,
+      },
+      { name: 'AgentUpdate' as const, schema: agentUpdateSchema, base: {}, extra: surfaces },
+      { name: 'ItemTypeUpdate' as const, schema: itemTypeUpdateSchema, base: {}, extra: blank },
+    ];
+    const counts: number[] = [];
+    for (const { name, schema, base, extra } of stages) {
+      const fields = Object.keys(schema.shape);
+      const bodies = probes([...fields, 'surprise'], [base], extra).filter(body => !Array.isArray(body)) as Record<
+        string,
+        unknown
+      >[];
+      counts.push(bodies.length);
+      const emitted = documentValidator(createContractDocument(), name);
+      for (const body of bodies) {
+        const before = structuredClone(body);
+        const accepted = contractSchemas[name].safeParse(body).success;
+        const staged = fields.every(field => accepts(schema, field, body[field]));
+        expect(staged, `${name} ${JSON.stringify(body)}`).toBe(accepted);
+        expect(emitted(body), `${name} ${JSON.stringify(body)}`).toBe(accepted);
+        expect(body).toEqual(before);
+      }
+    }
+    expect(counts).toEqual([112, 112, 52]);
+    // The staged read agrees with the `trim()` check it replaced, on the whitespace the probes name.
+    for (const name of ['', ...blank]) {
+      expect(accepts(itemTypeUpdateSchema, 'name', name), name).toBe(name.trim() !== '');
+    }
   });
 });

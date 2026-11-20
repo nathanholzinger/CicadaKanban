@@ -131,3 +131,4 @@ Retain authored assertions and scenario intent. Known CF1 prose/behavior disagre
   - Batch 3, which takes M2's and M3's five MCP adapter checks;
   - Batch 4, whose Bruno work shrank to confirming the inventory, since M2 and M3 run 24 of the 26 requests;
   - the code map's files.
+- **2026-11-20:** Batch 1 done. The eleven agent, attachment and item type operations are registered from a 105-case capture taken before `POST /agents` and the two edits changed, and the pending list is down to Batch 2's twelve. `scopeOf` now names the nested paths' ids (`{itemId}`, and `{labelId}` for Batch 2), checked against the mounted routes. The capture extended OQ6, OQ12, OQ16 and OQ18 to these routes and added OQ21 (the test reset leaves item types behind). The client takes item types through `OkBody`, and the agent and attachment rows stay hand-written, since the UI's surface and type are narrower than the wire's. Record: [m4-progress.md](m4-progress.md).

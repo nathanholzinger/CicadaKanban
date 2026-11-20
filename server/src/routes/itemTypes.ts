@@ -4,6 +4,9 @@ import { itemTypes } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { refuse } from '../lib/parseRequest.js';
+import { parseField } from '../schemas/common.js';
+import { itemTypeUpdateSchema } from '../schemas/itemTypes.js';
 
 const router = Router();
 
@@ -48,10 +51,8 @@ router.put('/:id', (req, res) => {
   // `name` (or `null`) too, which `name.trim()` would otherwise throw on as
   // a 500.
   if (name !== undefined) {
-    if (typeof name !== 'string' || !name.trim()) {
-      res.status(400).json({ error: 'name must be a non-empty string' });
-      return;
-    }
+    const nameField = parseField(itemTypeUpdateSchema, 'name', name, 'name must be a non-empty string');
+    if ('error' in nameField) return refuse(res, nameField.error);
     updates.name = name.trim();
   }
   if (color !== undefined) updates.color = color ?? null;

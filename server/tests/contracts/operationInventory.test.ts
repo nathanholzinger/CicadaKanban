@@ -30,6 +30,12 @@ const unexercised: Record<string, string> = {
     'get /api/boards/{id}',
     'delete /api/boards/{id}',
     'delete /api/columns/{id}',
+    'get /api/agents',
+    'delete /api/agents/{id}',
+    'get /api/attachments/item/{itemId}',
+    'delete /api/attachments/{id}',
+    'get /api/item-types',
+    'delete /api/item-types/{id}',
   ),
   // The query schema could refuse a value, but Express's query parser gives a string or an array of
   // strings for every key, and the schema accepts both, so no request reaches the 400.

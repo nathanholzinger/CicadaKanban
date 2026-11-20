@@ -31,5 +31,7 @@ export type ContractModule = {
 
 /** The `{id}` of every `/{resource}/{id}` path. */
 export const idPathParameter: Parameter = { name: 'id', in: 'path', required: true, schema: 'Id' };
+/** The `{itemId}` of a nested `/{resource}/item/{itemId}` path, which names the item the resource's rows belong to. */
+export const itemIdPathParameter: Parameter = { name: 'itemId', in: 'path', required: true, schema: 'Id' };
 export const errorResponse = { schema: 'Error', description: 'Existing error response' };
 export const okResponse = (schema: string) => ({ schema, description: 'Existing success response' });

@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import express from 'express';
 import { describe, expect, it, vi } from 'vitest';
 import { createContractDocument } from '../../src/schemas/openapi.js';
+import type { FixtureIds } from './compatibilityCases.js';
 import { assertRouteCoverage, discoverRoutes, type Mount } from './routeDiscovery.js';
+import { scopeOf } from './scopeOf.js';
 
 const pendingByOwner = JSON.parse(readFileSync(new URL('./pendingOperations.json', import.meta.url), 'utf8')) as Record<
   string,
@@ -65,6 +67,22 @@ describe('independent mounted-route coverage', () => {
     expect(() => assertRouteCoverage(business, registered(paths), [...pending, 'get /api/removed'])).toThrow(
       /stale: get \/api\/removed/,
     );
+  });
+
+  // `scopeOf` names the row ids of a request path, and the registration check and the operation inventory look
+  // its result up exactly, so a name it gives that the route doesn't fails them. Here it is read against the
+  // mounted routes, with a made-up id in each parameter's place.
+  it('scopeOf names the row ids of every mounted path as the route does', async () => {
+    for (const route of await applicationRoutes(false)) {
+      const [method, template] = route.split(' ');
+      const used: string[] = [];
+      const path = template.replace(/{[^}]+}/g, () => {
+        used.push(`row-${used.length + 1}`);
+        return used[used.length - 1];
+      });
+      const ids = Object.fromEntries(used.map(id => [id, id])) as FixtureIds;
+      expect(scopeOf(path, ids), `${method} ${path}`).toBe(template);
+    }
   });
 
   it('preserves parameter names and excludes implicit HEAD/OPTIONS without hiding explicit declarations', () => {

@@ -27,6 +27,7 @@ export type FixtureName =
   | 'foreignItem'
   | 'agent'
   | 'itemType'
+  | 'attachment'
   | 'cappedProject'
   | 'belowCapProject'
   | 'quickTemplate'
@@ -54,7 +55,10 @@ export type FixtureVariant =
   | 'workflow-templated'
   | 'workflow-columns'
   | 'board-columns'
-  | 'board-broken';
+  | 'board-broken'
+  | 'agent-assigned'
+  | 'item-typed'
+  | 'item-attachments';
 type JsonBody = Record<string, unknown> | unknown[];
 
 export interface CompatibilityCase {

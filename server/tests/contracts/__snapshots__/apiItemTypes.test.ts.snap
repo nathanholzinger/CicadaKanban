@@ -1,0 +1,1014 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`item type compatibility corpus > create: OQ6: a numeric name has no trim to call 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`item type compatibility corpus > create: OQ6: an object color reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": {},
+      "name": "Bug",
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`item type compatibility corpus > create: OQ12: a numeric color is stored as text 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [
+        {
+          "color": "7.0",
+          "created_at": 1800000060000,
+          "id": "<item_types:new:1>",
+          "name": "Bug",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "color": 7,
+      "name": "Bug",
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "color": "7.0",
+    "createdAt": 1800000060000,
+    "id": "<item_types:new:1>",
+    "name": "Bug",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: OQ16: an array body has no name 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: a name alone has no color 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [
+        {
+          "color": null,
+          "created_at": 1800000060000,
+          "id": "<item_types:new:1>",
+          "name": "Bug",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "Bug",
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000060000,
+    "id": "<item_types:new:1>",
+    "name": "Bug",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: a name and a color 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [
+        {
+          "color": "#ff0000",
+          "created_at": 1800000060000,
+          "id": "<item_types:new:1>",
+          "name": "Bug",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "color": "#ff0000",
+      "name": "Bug",
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "color": "#ff0000",
+    "createdAt": 1800000060000,
+    "id": "<item_types:new:1>",
+    "name": "Bug",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: a name is trimmed 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [
+        {
+          "color": null,
+          "created_at": 1800000060000,
+          "id": "<item_types:new:1>",
+          "name": "Padded",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "  Padded  ",
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000060000,
+    "id": "<item_types:new:1>",
+    "name": "Padded",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: a name of only spaces 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "   ",
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: a null color is stored as null 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [
+        {
+          "color": null,
+          "created_at": 1800000060000,
+          "id": "<item_types:new:1>",
+          "name": "Bug",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "color": null,
+      "name": "Bug",
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000060000,
+    "id": "<item_types:new:1>",
+    "name": "Bug",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: a null name 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": null,
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: an empty body 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "name is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: an empty color is stored as it came 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [
+        {
+          "color": "",
+          "created_at": 1800000060000,
+          "id": "<item_types:new:1>",
+          "name": "Bug",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "color": "",
+      "name": "Bug",
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "color": "",
+    "createdAt": 1800000060000,
+    "id": "<item_types:new:1>",
+    "name": "Bug",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: an id, a timestamp and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [
+        {
+          "color": null,
+          "created_at": 1800000060000,
+          "id": "<item_types:new:1>",
+          "name": "Bug",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "Bug",
+      "surprise": true,
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000060000,
+    "id": "<item_types:new:1>",
+    "name": "Bug",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`item type compatibility corpus > delete: a missing type 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/item-types/missing",
+  },
+  "response": {
+    "error": "Item type not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > delete: a type an item names: the item is left with none 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [],
+      "removed": [
+        {
+          "color": null,
+          "created_at": 1800000000000,
+          "id": "<itemType>",
+          "name": "Fixture type",
+        },
+      ],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "type": null,
+          },
+          "before": {
+            "type": "<itemType>",
+          },
+          "id": "<items:seed:1>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > delete: a type no item names 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [],
+      "removed": [
+        {
+          "color": null,
+          "created_at": 1800000000000,
+          "id": "<itemType>",
+          "name": "Fixture type",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: OQ6: an object color reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": {},
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`item type compatibility corpus > edit: OQ12: a numeric color is stored as text 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "color": "7.0",
+          },
+          "before": {
+            "color": null,
+          },
+          "id": "<itemType>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "color": 7,
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": "7.0",
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Fixture type",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: OQ16: an array body writes nothing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Fixture type",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a color alone keeps the name 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "color": "#0000ff",
+          },
+          "before": {
+            "color": null,
+          },
+          "id": "<itemType>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "color": "#0000ff",
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": "#0000ff",
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Fixture type",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/item-types/missing",
+  },
+  "response": {
+    "error": "Item type not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a missing target wins over a name that would fail 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "",
+    },
+    "method": "put",
+    "path": "/api/item-types/missing",
+  },
+  "response": {
+    "error": "Item type not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a name alone keeps the color 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+          },
+          "before": {
+            "name": "Fixture type",
+          },
+          "id": "<itemType>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Renamed",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a name and a color 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "color": "#0000ff",
+            "name": "Renamed",
+          },
+          "before": {
+            "color": null,
+            "name": "Fixture type",
+          },
+          "id": "<itemType>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "color": "#0000ff",
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": "#0000ff",
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Renamed",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a name is trimmed 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Padded",
+          },
+          "before": {
+            "name": "Fixture type",
+          },
+          "id": "<itemType>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "  Padded  ",
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Padded",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a name of only spaces 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "   ",
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "name must be a non-empty string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a null color clears it 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": null,
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Fixture type",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a null name 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": null,
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "name must be a non-empty string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a numeric name 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "name must be a non-empty string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a refused name writes nothing, a color included 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": "#0000ff",
+      "name": "",
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "name must be a non-empty string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: an array name holding a name 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": [
+        "Renamed",
+      ],
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "name must be a non-empty string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: an empty body writes nothing and answers the type as it is 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Fixture type",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: an empty color is stored as it came 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "color": "",
+          },
+          "before": {
+            "color": null,
+          },
+          "id": "<itemType>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "color": "",
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": "",
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Fixture type",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: an empty name 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "",
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "name must be a non-empty string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: an id, a timestamp and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "item_types": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+          },
+          "before": {
+            "name": "Fixture type",
+          },
+          "id": "<itemType>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "Renamed",
+      "surprise": true,
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "color": null,
+    "createdAt": 1800000000000,
+    "id": "<itemType>",
+    "name": "Renamed",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: an object name 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "name must be a non-empty string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`item type compatibility corpus > list: the seeded types and the fixture one 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/item-types",
+  },
+  "response": [
+    {
+      "color": null,
+      "createdAt": 0,
+      "id": "<item_types:seed:1>",
+      "name": "Epic",
+    },
+    {
+      "color": null,
+      "createdAt": 0,
+      "id": "<item_types:seed:2>",
+      "name": "Story",
+    },
+    {
+      "color": null,
+      "createdAt": 0,
+      "id": "<item_types:seed:3>",
+      "name": "Task",
+    },
+    {
+      "color": null,
+      "createdAt": 1800000000000,
+      "id": "<itemType>",
+      "name": "Fixture type",
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;

@@ -8,6 +8,7 @@ import { positionScopes, sides } from '../../src/domain/positioning.js';
 import { positionScopeSchema, sideSchema } from '../../src/schemas/common.js';
 import type { ReindexedPosition, Side } from '../../src/lib/positionResolver.js';
 import type { PositionScope } from '../../src/lib/itemPositionScope.js';
+import { agentSurfaces, type AgentSurface } from '../../src/domain/agents.js';
 import type {
   Item as ClientItem,
   PositionScope as ClientPositionScope,
@@ -17,9 +18,15 @@ import type {
   ColumnRow as ClientColumnRow,
   CreatedWorkflow as ClientCreatedWorkflow,
   WorkflowWithDetails as ClientWorkflowWithDetails,
+  Agent as ClientAgent,
+  Attachment as ClientAttachment,
+  ItemType as ClientItemType,
 } from '../../../client/src/types.js';
 import type { components } from '../../../client/src/api/generated.js';
 import type {
+  CreateAgentInput,
+  CreateAttachmentInput,
+  CreateItemTypeInput,
   CreateItemInput,
   CreateBoardInput,
   CreateColumnInput,
@@ -27,8 +34,10 @@ import type {
   CreateWorkflowInput,
   CreateWorkphaseInput,
   ColumnOrder,
+  UpdateAgentInput,
   UpdateBoardInput,
   UpdateColumnInput,
+  UpdateItemTypeInput,
   UpdateItemInput,
   UpdateProjectInput,
   UpdateWorkphaseInput,
@@ -52,7 +61,16 @@ const vocabularyAgreement: [
   [components['schemas']['ColumnRow']] extends [ClientColumnRow] ? true : false,
   Equal<ClientBoard, components['schemas']['Board']>,
   [components['schemas']['BoardDetail']] extends [ClientBoardWithDetails] ? true : false,
-] = [true, true, true, true, true, true, true, true, true, true];
+  Equal<ClientItemType, components['schemas']['ItemType']>,
+  // An agent's surface and an attachment's type are the few values the UI names, where the wire's are strings
+  // (an edit stores an empty surface, and any type is stored), so the rows agree on every other field and the
+  // UI's narrower value is a wire value. The surface the UI names is the server's tuple.
+  Equal<Omit<ClientAgent, 'surface'>, Omit<components['schemas']['Agent'], 'surface'>>,
+  [ClientAgent['surface']] extends [components['schemas']['Agent']['surface']] ? true : false,
+  Equal<ClientAgent['surface'], AgentSurface>,
+  Equal<Omit<ClientAttachment, 'type'>, Omit<components['schemas']['Attachment'], 'type'>>,
+  [ClientAttachment['type']] extends [components['schemas']['Attachment']['type']] ? true : false,
+] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 // The client's request aliases name narrower fields than the schemas (a string where the route reads a
 // truthy value), so each alias must be a valid wire request: everything the UI can build is accepted.
 type Assignable<From, To> = [From] extends [To] ? true : false;
@@ -70,29 +88,47 @@ const clientRequestSubsets: [
   Assignable<CreateColumnInput, components['schemas']['ColumnCreate']>,
   Assignable<UpdateColumnInput, components['schemas']['ColumnUpdate']>,
   Assignable<ColumnOrder, components['schemas']['ReorderEntry']>,
-] = [true, true, true, true, true, true, true, true, true, true, true, true, true];
+  // An agent's surface is a string in the alias (the form holds the select's value as one), so it is checked
+  // apart from the rest: the alias's other fields are valid wire fields, and every surface the schema names is
+  // one the alias can hold.
+  Assignable<Omit<CreateAgentInput, 'surface'>, Omit<components['schemas']['AgentCreate'], 'surface'>>,
+  Assignable<components['schemas']['AgentCreate']['surface'], CreateAgentInput['surface']>,
+  Assignable<Omit<UpdateAgentInput, 'surface'>, Omit<components['schemas']['AgentUpdate'], 'surface'>>,
+  Assignable<components['schemas']['AgentUpdate']['surface'], UpdateAgentInput['surface'] | null>,
+  Assignable<CreateAttachmentInput, components['schemas']['AttachmentCreate']>,
+  Assignable<CreateItemTypeInput, components['schemas']['ItemTypeCreate']>,
+  Assignable<UpdateItemTypeInput, components['schemas']['ItemTypeUpdate']>,
+] = [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+];
 const serverRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 describe('database-free contract generation and vocabulary', () => {
   it('derives server schemas/domain types and client vocabulary from the same values', () => {
     expect(sideSchema.options).toEqual(sides);
     expect(positionScopeSchema.options).toEqual(positionScopes);
-    expect(vocabularyAgreement).toEqual([true, true, true, true, true, true, true, true, true, true]);
-    expect(clientRequestSubsets).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-    ]);
+    expect(agentSurfaces).toEqual(['chat', 'code', 'cowork']);
+    expect(vocabularyAgreement).toEqual(Array(16).fill(true));
+    expect(clientRequestSubsets).toEqual(Array(20).fill(true));
   });
 
   it('keeps schemas and neutral domain modules within their import boundary', () => {

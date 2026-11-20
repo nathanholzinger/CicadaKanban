@@ -100,6 +100,9 @@ function relabel(value: unknown, labels: Map<string, string>): unknown {
 
 export async function createCompatibilityFixture(variant: FixtureVariant = 'ordinary') {
   vi.spyOn(Date, 'now').mockReturnValue(SEED_TIME);
+  // The reset keeps the item types a test created (only the migration's three are seeded), so without this a list
+  // would show every earlier fixture's.
+  sqlite.prepare("DELETE FROM item_types WHERE id NOT LIKE '00000000-%'").run();
   const project = await createProject({ name: 'Main' });
   const foreignProject = await createProject({ name: 'Foreign' });
   const movingProject = await createProject({ name: 'Moving project' });
@@ -167,6 +170,7 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   const ids = {
     ...Object.fromEntries(Object.entries(refs).map(([name, row]) => [name, row.id])),
     templatedWorkflow: 'not-in-this-variant',
+    attachment: 'not-in-this-variant',
     board: 'not-in-this-variant',
     secondBoard: 'not-in-this-variant',
     emptyBoard: 'not-in-this-variant',
@@ -258,6 +262,22 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
       .send({ type: 'link', label: 'Fixture link', externalUrl: 'https://example.test' })
       .expect(201);
   }
+  if (variant === 'agent-assigned') {
+    // An item the agent is assigned to, which a delete of the agent leaves unassigned.
+    await connect(app).put(`/api/items/${movingItem.id}`).send({ agentId: agent.id }).expect(200);
+  }
+  if (variant === 'item-typed') {
+    // An item of the fixture type, which a delete of the type leaves with none.
+    await createItem({ ...itemInput, title: 'Typed', type: itemType.id });
+  }
+  if (variant === 'item-attachments') {
+    // Three attachments on the moving item: a link, a file and one with metadata.
+    const attach = async (body: Record<string, unknown>) =>
+      (await connect(app).post(`/api/attachments/item/${movingItem.id}`).send(body).expect(201)).body.id as string;
+    ids.attachment = await attach({ type: 'link', label: 'Fixture link', externalUrl: 'https://example.test' });
+    await attach({ type: 'local_file', label: 'Fixture file', filePath: 'C:\\Docs\\notes.md' });
+    await attach({ type: 'export', label: 'Fixture export', metadata: { pages: 3 } });
+  }
   const labels = new Map(Object.entries(ids).map(([name, id]) => [id, `<${name}>`]));
   const before = databaseState();
   labelGeneratedIds(before, labels, 'seed');
@@ -265,16 +285,7 @@ export async function createCompatibilityFixture(variant: FixtureVariant = 'ordi
   return { ids, labels, before };
 }
 
-// The registration a request path stands for, worked out from the fixture's own ids and the spellings
-// the cases use for a missing row, so it never reads the document it checks and names no resource.
-export function scopeOf(path: string, ids: FixtureIds) {
-  const rowIds = new Set<string>([...Object.values(ids), 'missing', 'not-a-uuid']);
-  return path
-    .split('?')[0]
-    .split('/')
-    .map(segment => (rowIds.has(segment) ? '{id}' : segment))
-    .join('/');
-}
+export { scopeOf } from './scopeOf.js';
 
 /** The snapshot capture plus the raw response text, which the snapshot omits. */
 export async function runCompatibilityCase(

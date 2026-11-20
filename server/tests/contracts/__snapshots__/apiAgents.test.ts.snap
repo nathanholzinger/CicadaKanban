@@ -1,0 +1,1383 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`agent compatibility corpus > create: OQ6: an object name reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": {},
+      "surface": "chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`agent compatibility corpus > create: OQ12: a numeric name is stored as text 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [
+        {
+          "claude_project_id": "project-1",
+          "created_at": 1800000060000,
+          "id": "<agents:new:1>",
+          "name": "7.0",
+          "notes": null,
+          "repo_path": null,
+          "surface": "chat",
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": 7,
+      "surface": "chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "claudeProjectId": "project-1",
+    "createdAt": 1800000060000,
+    "id": "<agents:new:1>",
+    "name": "7.0",
+    "notes": null,
+    "repoPath": null,
+    "surface": "chat",
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: OQ16: an array body names none of the three 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "name, claudeProjectId, and surface are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: OQ18: an empty name is as good as none 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "",
+      "surface": "chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "name, claudeProjectId, and surface are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a missing name wins over a surface that is not one of the three 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "surface": "other",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "name, claudeProjectId, and surface are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a name, a project and a surface; the rest is null 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [
+        {
+          "claude_project_id": "project-1",
+          "created_at": 1800000060000,
+          "id": "<agents:new:1>",
+          "name": "New agent",
+          "notes": null,
+          "repo_path": null,
+          "surface": "chat",
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "surface": "chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "claudeProjectId": "project-1",
+    "createdAt": 1800000060000,
+    "id": "<agents:new:1>",
+    "name": "New agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "chat",
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a project missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New agent",
+      "surface": "chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "name, claudeProjectId, and surface are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a repo path and notes are stored 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [
+        {
+          "claude_project_id": "project-1",
+          "created_at": 1800000060000,
+          "id": "<agents:new:1>",
+          "name": "New agent",
+          "notes": "Works on the backend",
+          "repo_path": "C:\\Dev\\Repo",
+          "surface": "code",
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "notes": "Works on the backend",
+      "repoPath": "C:\\Dev\\Repo",
+      "surface": "code",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "claudeProjectId": "project-1",
+    "createdAt": 1800000060000,
+    "id": "<agents:new:1>",
+    "name": "New agent",
+    "notes": "Works on the backend",
+    "repoPath": "C:\\Dev\\Repo",
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a surface in another case 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "surface": "Chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a surface missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "name, claudeProjectId, and surface are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a surface that is a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "surface": 7,
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a surface that is an array holding a surface 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "surface": [
+        "chat",
+      ],
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a surface that is an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "surface": {},
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a surface that is not one of the three 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "surface": "other",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: an empty body names all three required fields 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "name, claudeProjectId, and surface are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: an empty repo path and empty notes are stored as null 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [
+        {
+          "claude_project_id": "project-1",
+          "created_at": 1800000060000,
+          "id": "<agents:new:1>",
+          "name": "New agent",
+          "notes": null,
+          "repo_path": null,
+          "surface": "chat",
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "notes": "",
+      "repoPath": "",
+      "surface": "chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "claudeProjectId": "project-1",
+    "createdAt": 1800000060000,
+    "id": "<agents:new:1>",
+    "name": "New agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "chat",
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: an empty surface is as good as none 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "surface": "",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "name, claudeProjectId, and surface are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: an id, a timestamp and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [
+        {
+          "claude_project_id": "project-1",
+          "created_at": 1800000060000,
+          "id": "<agents:new:1>",
+          "name": "New agent",
+          "notes": null,
+          "repo_path": null,
+          "surface": "chat",
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "New agent",
+      "surface": "chat",
+      "surprise": true,
+      "updatedAt": 1,
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "claudeProjectId": "project-1",
+    "createdAt": 1800000060000,
+    "id": "<agents:new:1>",
+    "name": "New agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "chat",
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`agent compatibility corpus > create: the cowork surface 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [
+        {
+          "claude_project_id": "project-1",
+          "created_at": 1800000060000,
+          "id": "<agents:new:1>",
+          "name": "New agent",
+          "notes": null,
+          "repo_path": null,
+          "surface": "cowork",
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "surface": "cowork",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "claudeProjectId": "project-1",
+    "createdAt": 1800000060000,
+    "id": "<agents:new:1>",
+    "name": "New agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "cowork",
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > delete: a missing agent 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/agents/missing",
+  },
+  "response": {
+    "error": "Agent not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > delete: an agent an item names: the item is left unassigned 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [
+        {
+          "claude_project_id": "p1",
+          "created_at": 1800000000000,
+          "id": "<agent>",
+          "name": "Fixture agent",
+          "notes": null,
+          "repo_path": null,
+          "surface": "code",
+          "updated_at": 1800000000000,
+        },
+      ],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "agent_id": null,
+          },
+          "before": {
+            "agent_id": "<agent>",
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > delete: an agent no item names 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [
+        {
+          "claude_project_id": "p1",
+          "created_at": 1800000000000,
+          "id": "<agent>",
+          "name": "Fixture agent",
+          "notes": null,
+          "repo_path": null,
+          "surface": "code",
+          "updated_at": 1800000000000,
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: OQ6: a surface of false reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "surface": false,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`agent compatibility corpus > edit: OQ12: a numeric name is stored as text 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "7.0",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "name": "Fixture agent",
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "7.0",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: OQ16: an array body changes nothing but the timestamp 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Fixture agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: OQ18: an empty name is stored 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "name": "Fixture agent",
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "",
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: OQ18: an empty surface is stored, where a create refuses it 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "surface": "",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "surface": "code",
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "surface": "",
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Fixture agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/agents/missing",
+  },
+  "response": {
+    "error": "Agent not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a missing target wins over a surface that is not one of the three 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "surface": "other",
+    },
+    "method": "put",
+    "path": "/api/agents/missing",
+  },
+  "response": {
+    "error": "Agent not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a name alone keeps the rest 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "name": "Fixture agent",
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Renamed",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a null name, project and surface keep their values 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "claudeProjectId": null,
+      "name": null,
+      "surface": null,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Fixture agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a surface alone 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "surface": "code",
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Fixture agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a surface of 0 is stored as text 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "surface": "0.0",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "surface": "code",
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "surface": 0,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Fixture agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "0.0",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a surface that is a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "surface": 7,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a surface that is an array holding a surface 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "surface": [
+        "chat",
+      ],
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a surface that is an empty array 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "surface": [],
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a surface that is an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "surface": {},
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a surface that is not one of the three 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "surface": "other",
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: an empty body only touches the timestamp 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {},
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Fixture agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: an empty repo path and empty notes are stored as null 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "notes": "",
+      "repoPath": "",
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Fixture agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: an id, a timestamp and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "name": "Renamed",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "name": "Fixture agent",
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "createdAt": 1,
+      "id": "chosen-id",
+      "name": "Renamed",
+      "surprise": true,
+      "updatedAt": 1,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Renamed",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: every field 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "claude_project_id": "project-2",
+            "name": "Renamed",
+            "notes": "New notes",
+            "repo_path": "C:\\Dev\\Other",
+            "surface": "cowork",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "claude_project_id": "p1",
+            "name": "Fixture agent",
+            "notes": null,
+            "repo_path": null,
+            "surface": "code",
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "claudeProjectId": "project-2",
+      "name": "Renamed",
+      "notes": "New notes",
+      "repoPath": "C:\\Dev\\Other",
+      "surface": "cowork",
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "project-2",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Renamed",
+    "notes": "New notes",
+    "repoPath": "C:\\Dev\\Other",
+    "surface": "cowork",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`agent compatibility corpus > edit: null clears the repo path and the notes 1`] = `
+{
+  "changes": {
+    "agents": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<agent>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "notes": null,
+      "repoPath": null,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "claudeProjectId": "p1",
+    "createdAt": 1800000000000,
+    "id": "<agent>",
+    "name": "Fixture agent",
+    "notes": null,
+    "repoPath": null,
+    "surface": "code",
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > list: every agent, oldest first 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/agents",
+  },
+  "response": [
+    {
+      "claudeProjectId": "p1",
+      "createdAt": 1800000000000,
+      "id": "<agent>",
+      "name": "Fixture agent",
+      "notes": null,
+      "repoPath": null,
+      "surface": "code",
+      "updatedAt": 1800000000000,
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;

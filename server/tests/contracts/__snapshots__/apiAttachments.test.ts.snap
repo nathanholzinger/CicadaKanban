@@ -1,0 +1,580 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`attachment compatibility corpus > create: CF7: an id that names no item ends at the foreign key 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "externalUrl": "https://example.test/doc",
+      "label": "A link",
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/missing",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`attachment compatibility corpus > create: OQ6: an object label reaches the database binding 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "label": {},
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`attachment compatibility corpus > create: OQ12: a numeric label is stored as text 1`] = `
+{
+  "changes": {
+    "attachments": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "external_url": null,
+          "file_path": null,
+          "id": "<attachments:new:1>",
+          "item_id": "<movingItem>",
+          "label": "7.0",
+          "metadata": null,
+          "type": "link",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "label": 7,
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "externalUrl": null,
+    "filePath": null,
+    "id": "<attachments:new:1>",
+    "itemId": "<movingItem>",
+    "label": "7.0",
+    "metadata": null,
+    "type": "link",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: OQ16: an array body names neither 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "type and label are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: OQ18: an empty type is as good as none 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "externalUrl": "https://example.test/doc",
+      "label": "A link",
+      "type": "",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "type and label are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a file path 1`] = `
+{
+  "changes": {
+    "attachments": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "external_url": null,
+          "file_path": "C:\\Docs\\notes.md",
+          "id": "<attachments:new:1>",
+          "item_id": "<movingItem>",
+          "label": "A file",
+          "metadata": null,
+          "type": "local_file",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "filePath": "C:\\Docs\\notes.md",
+      "label": "A file",
+      "type": "local_file",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "externalUrl": null,
+    "filePath": "C:\\Docs\\notes.md",
+    "id": "<attachments:new:1>",
+    "itemId": "<movingItem>",
+    "label": "A file",
+    "metadata": null,
+    "type": "local_file",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a label missing 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "type and label are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a missing type wins over an id that names no item 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "label": "A label",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/missing",
+  },
+  "response": {
+    "error": "type and label are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a type that is not one the UI offers is stored 1`] = `
+{
+  "changes": {
+    "attachments": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "external_url": null,
+          "file_path": null,
+          "id": "<attachments:new:1>",
+          "item_id": "<movingItem>",
+          "label": "A label",
+          "metadata": null,
+          "type": "anything",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "label": "A label",
+      "type": "anything",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "externalUrl": null,
+    "filePath": null,
+    "id": "<attachments:new:1>",
+    "itemId": "<movingItem>",
+    "label": "A label",
+    "metadata": null,
+    "type": "anything",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a type, a label and a link 1`] = `
+{
+  "changes": {
+    "attachments": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "external_url": "https://example.test/doc",
+          "file_path": null,
+          "id": "<attachments:new:1>",
+          "item_id": "<movingItem>",
+          "label": "A link",
+          "metadata": null,
+          "type": "link",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "externalUrl": "https://example.test/doc",
+      "label": "A link",
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "externalUrl": "https://example.test/doc",
+    "filePath": null,
+    "id": "<attachments:new:1>",
+    "itemId": "<movingItem>",
+    "label": "A link",
+    "metadata": null,
+    "type": "link",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: an empty body names both required fields 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "type and label are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: an id, a timestamp, an item and an unknown field are ignored 1`] = `
+{
+  "changes": {
+    "attachments": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "external_url": "https://example.test/doc",
+          "file_path": null,
+          "id": "<attachments:new:1>",
+          "item_id": "<movingItem>",
+          "label": "A link",
+          "metadata": null,
+          "type": "link",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "createdAt": 1,
+      "externalUrl": "https://example.test/doc",
+      "id": "chosen-id",
+      "itemId": "<foreignItem>",
+      "label": "A link",
+      "surprise": true,
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "externalUrl": "https://example.test/doc",
+    "filePath": null,
+    "id": "<attachments:new:1>",
+    "itemId": "<movingItem>",
+    "label": "A link",
+    "metadata": null,
+    "type": "link",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: empty metadata, an empty link and an empty file path are stored as null 1`] = `
+{
+  "changes": {
+    "attachments": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "external_url": null,
+          "file_path": null,
+          "id": "<attachments:new:1>",
+          "item_id": "<movingItem>",
+          "label": "A label",
+          "metadata": null,
+          "type": "link",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "externalUrl": "",
+      "filePath": "",
+      "label": "A label",
+      "metadata": "",
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "externalUrl": null,
+    "filePath": null,
+    "id": "<attachments:new:1>",
+    "itemId": "<movingItem>",
+    "label": "A label",
+    "metadata": null,
+    "type": "link",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: metadata is stored as a JSON string 1`] = `
+{
+  "changes": {
+    "attachments": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "external_url": "https://example.test/doc",
+          "file_path": null,
+          "id": "<attachments:new:1>",
+          "item_id": "<movingItem>",
+          "label": "A link",
+          "metadata": "{"pages":3,"tags":["a"]}",
+          "type": "link",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "externalUrl": "https://example.test/doc",
+      "label": "A link",
+      "metadata": {
+        "pages": 3,
+        "tags": [
+          "a",
+        ],
+      },
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "externalUrl": "https://example.test/doc",
+    "filePath": null,
+    "id": "<attachments:new:1>",
+    "itemId": "<movingItem>",
+    "label": "A link",
+    "metadata": "{"pages":3,"tags":["a"]}",
+    "type": "link",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: missing body reaches the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
+exports[`attachment compatibility corpus > delete: an attachment 1`] = `
+{
+  "changes": {
+    "attachments": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "external_url": "https://example.test",
+          "file_path": null,
+          "id": "<attachment>",
+          "item_id": "<movingItem>",
+          "label": "Fixture link",
+          "metadata": null,
+          "type": "link",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/attachments/<attachment>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > delete: an id that names no attachment is as good as one that does 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/attachments/missing",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > list: an id that names no item is an empty list 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/attachments/item/missing",
+  },
+  "response": [],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > list: an item with attachments, in the order they were added 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": [
+    {
+      "createdAt": 1800000000000,
+      "externalUrl": "https://example.test",
+      "filePath": null,
+      "id": "<attachment>",
+      "itemId": "<movingItem>",
+      "label": "Fixture link",
+      "metadata": null,
+      "type": "link",
+    },
+    {
+      "createdAt": 1800000000000,
+      "externalUrl": null,
+      "filePath": "C:\\Docs\\notes.md",
+      "id": "<attachments:seed:1>",
+      "itemId": "<movingItem>",
+      "label": "Fixture file",
+      "metadata": null,
+      "type": "local_file",
+    },
+    {
+      "createdAt": 1800000000000,
+      "externalUrl": null,
+      "filePath": null,
+      "id": "<attachments:seed:2>",
+      "itemId": "<movingItem>",
+      "label": "Fixture export",
+      "metadata": "{"pages":3}",
+      "type": "export",
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > list: an item with none is an empty list 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": [],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;

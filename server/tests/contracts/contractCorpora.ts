@@ -9,6 +9,9 @@ import { workflowCases } from './workflowCases.js';
 import { workphaseCases } from './workphaseCases.js';
 import { boardCases } from './boardCases.js';
 import { columnCases } from './columnCases.js';
+import { agentCases } from './agentCases.js';
+import { attachmentCases } from './attachmentCases.js';
+import { itemTypeCases } from './itemTypeCases.js';
 
 /** The corpora of the writes whose request bodies the document describes. */
 export const writeCases = [
@@ -18,6 +21,9 @@ export const writeCases = [
   ...workphaseCases,
   ...boardCases,
   ...columnCases,
+  ...agentCases,
+  ...attachmentCases,
+  ...itemTypeCases,
 ];
 
 /** Every corpus whose routes the document registers. */

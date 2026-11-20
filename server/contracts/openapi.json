@@ -739,6 +739,229 @@
           }
         }
       }
+    },
+    "/api/agents": {
+      "get": {
+        "operationId": "listAgents",
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AgentList" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAgent",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AgentCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Agent" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/agents/{id}": {
+      "put": {
+        "operationId": "updateAgent",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AgentUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Agent" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAgent",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The agent is deleted, and the items assigned to it are left unassigned" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/attachments/item/{itemId}": {
+      "get": {
+        "operationId": "listItemAttachments",
+        "parameters": [
+          { "name": "itemId", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AttachmentList" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createItemAttachment",
+        "parameters": [
+          { "name": "itemId", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AttachmentCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Attachment" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/attachments/{id}": {
+      "delete": {
+        "operationId": "deleteAttachment",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The attachment is deleted, or none had the id" },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/item-types": {
+      "get": {
+        "operationId": "listItemTypes",
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemTypeList" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createItemType",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemTypeCreate" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemType" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/item-types/{id}": {
+      "put": {
+        "operationId": "updateItemType",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemTypeUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ItemType" } } }
+          },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteItemType",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "204": { "description": "The item type is deleted, and the items of that type are left with none" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1506,7 +1729,112 @@
           "itemDepthCap"
         ],
         "additionalProperties": false
-      }
+      },
+      "AgentCreate": {
+        "type": "object",
+        "properties": {
+          "name": { "description": "Required: a missing or empty name is refused. A string." },
+          "claudeProjectId": { "description": "Required: a missing or empty project is refused. A string." },
+          "surface": {
+            "type": "string",
+            "enum": ["chat", "code", "cowork"],
+            "description": "Required: chat, code or cowork."
+          },
+          "repoPath": { "description": "A string; an empty one is stored as null." },
+          "notes": { "description": "A string; an empty one is stored as null." }
+        },
+        "required": ["name", "claudeProjectId", "surface"],
+        "additionalProperties": {}
+      },
+      "AgentUpdate": {
+        "type": "object",
+        "properties": {
+          "name": { "description": "A string. Null keeps the name; an empty one is stored." },
+          "claudeProjectId": { "description": "A string. Null keeps the project; an empty one is stored." },
+          "surface": {
+            "description": "Chat, code or cowork. Null keeps the surface; an empty one is stored.",
+            "anyOf": [{ "type": "string", "enum": ["chat", "code", "cowork"] }, { "type": "null" }]
+          },
+          "repoPath": { "description": "A string; an empty one is stored as null. Null clears it." },
+          "notes": { "description": "A string; an empty one is stored as null. Null clears it." }
+        },
+        "additionalProperties": {}
+      },
+      "Agent": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": "string" },
+          "notes": { "type": ["string", "null"] },
+          "claudeProjectId": { "type": "string" },
+          "surface": { "type": "string" },
+          "repoPath": { "type": ["string", "null"] },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["id", "name", "notes", "claudeProjectId", "surface", "repoPath", "createdAt", "updatedAt"],
+        "additionalProperties": false
+      },
+      "AgentList": { "type": "array", "items": { "$ref": "#/components/schemas/Agent" } },
+      "AttachmentCreate": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "description": "Required: a missing or empty type is refused. A string; any is stored, though the UI offers four."
+          },
+          "label": { "description": "Required: a missing or empty label is refused. A string." },
+          "externalUrl": { "description": "A string; an empty one is stored as null." },
+          "filePath": { "description": "A string; an empty one is stored as null." },
+          "metadata": { "description": "Any JSON value; stored as its JSON text, or as null when empty." }
+        },
+        "required": ["type", "label"],
+        "additionalProperties": {}
+      },
+      "Attachment": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "itemId": { "$ref": "#/components/schemas/Id" },
+          "type": { "type": "string" },
+          "label": { "type": "string" },
+          "externalUrl": { "type": ["string", "null"] },
+          "filePath": { "type": ["string", "null"] },
+          "metadata": { "type": ["string", "null"] },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["id", "itemId", "type", "label", "externalUrl", "filePath", "metadata", "createdAt"],
+        "additionalProperties": false
+      },
+      "AttachmentList": { "type": "array", "items": { "$ref": "#/components/schemas/Attachment" } },
+      "ItemTypeCreate": {
+        "type": "object",
+        "properties": {
+          "name": { "description": "Required: a missing, empty or blank name is refused. A string." },
+          "color": { "description": "A string or null; left out is null." }
+        },
+        "required": ["name"],
+        "additionalProperties": {}
+      },
+      "ItemTypeUpdate": {
+        "type": "object",
+        "properties": {
+          "name": { "description": "A string with something in it.", "type": "string", "pattern": "\\S" },
+          "color": { "description": "A string; null clears it." }
+        },
+        "additionalProperties": {}
+      },
+      "ItemType": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "name": { "type": "string" },
+          "color": { "type": ["string", "null"] },
+          "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
+        },
+        "required": ["id", "name", "color", "createdAt"],
+        "additionalProperties": false
+      },
+      "ItemTypeList": { "type": "array", "items": { "$ref": "#/components/schemas/ItemType" } }
     }
   }
 }

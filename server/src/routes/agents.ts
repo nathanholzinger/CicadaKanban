@@ -4,6 +4,11 @@ import { agents } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { refuse } from '../lib/parseRequest.js';
+import { agentCreateSchema, agentUpdateSchema } from '../schemas/agents.js';
+import { parseField } from '../schemas/common.js';
+
+const surfaceMessage = 'surface must be chat, code, or cowork';
 
 const router = Router();
 
@@ -19,10 +24,8 @@ router.post('/', (req, res) => {
     res.status(400).json({ error: 'name, claudeProjectId, and surface are required' });
     return;
   }
-  if (!['chat', 'code', 'cowork'].includes(surface)) {
-    res.status(400).json({ error: 'surface must be chat, code, or cowork' });
-    return;
-  }
+  const surfaceField = parseField(agentCreateSchema, 'surface', surface, surfaceMessage);
+  if ('error' in surfaceField) return refuse(res, surfaceField.error);
 
   const now = Date.now();
   const id = randomUUID();
@@ -50,9 +53,10 @@ router.put('/:id', (req, res) => {
 
   const { name, claudeProjectId, surface, repoPath, notes } = req.body;
 
-  if (surface && !['chat', 'code', 'cowork'].includes(surface)) {
-    res.status(400).json({ error: 'surface must be chat, code, or cowork' });
-    return;
+  // An edit that leaves the surface out, or names an empty one, skips the check: the empty one is stored.
+  if (surface) {
+    const surfaceField = parseField(agentUpdateSchema, 'surface', surface, surfaceMessage);
+    if ('error' in surfaceField) return refuse(res, surfaceField.error);
   }
 
   db.update(agents)

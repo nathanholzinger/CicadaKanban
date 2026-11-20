@@ -9,6 +9,8 @@ import { contractSchemas } from '../../src/schemas/openapi.js';
 import { itemCreateSchema, itemUpdateSchema } from '../../src/schemas/items.js';
 import { projectCreateSchema, projectUpdateSchema } from '../../src/schemas/projects.js';
 import { workflowCreateSchema } from '../../src/schemas/workflows.js';
+import { agentCreateSchema, agentUpdateSchema } from '../../src/schemas/agents.js';
+import { itemTypeUpdateSchema } from '../../src/schemas/itemTypes.js';
 import { workphaseCreateSchema, workphaseReorderSchema } from '../../src/schemas/workphases.js';
 import { boardCreateSchema } from '../../src/schemas/boards.js';
 import { columnCreateSchema, columnReorderSchema } from '../../src/schemas/columns.js';
@@ -27,7 +29,10 @@ type Requests = {
     | 'WorkphaseReorder'
     | 'BoardCreate'
     | 'ColumnCreate'
-    | 'ColumnReorder';
+    | 'ColumnReorder'
+    | 'AgentCreate'
+    | 'AgentUpdate'
+    | 'ItemTypeUpdate';
   fields: string[];
   method: 'post' | 'put' | 'patch';
   path: (ids: FixtureIds) => string;
@@ -105,6 +110,28 @@ const requests: Requests[] = [
     method: 'patch',
     path: () => '/api/columns/reorder',
     base: () => ({ columnOrders: [] }),
+  },
+  {
+    // A body that names the three required fields, since they are checked before the surface.
+    schemaName: 'AgentCreate',
+    fields: Object.keys(agentCreateSchema.shape),
+    method: 'post',
+    path: () => '/api/agents',
+    base: () => ({ name: 'New', claudeProjectId: 'project-1', surface: 'chat' }),
+  },
+  {
+    schemaName: 'AgentUpdate',
+    fields: Object.keys(agentUpdateSchema.shape),
+    method: 'put',
+    path: ids => `/api/agents/${ids.agent}`,
+    base: () => ({}),
+  },
+  {
+    schemaName: 'ItemTypeUpdate',
+    fields: Object.keys(itemTypeUpdateSchema.shape),
+    method: 'put',
+    path: ids => `/api/item-types/${ids.itemType}`,
+    base: () => ({}),
   },
 ];
 

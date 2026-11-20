@@ -86,3 +86,21 @@ export type UpdateColumnInput = {
   name?: string | null;
 };
 export type ColumnOrder = Pick<Schemas['ReorderEntry'], 'id' | 'position'>;
+type ItemTypeUpdateFields = Schemas['ItemTypeUpdate'];
+// An agent's request aliases. The schema leaves a name, a project and the two texts open (`unknown`: the
+// routes read them by truthiness and store them as they come), so these name what this client sends: strings.
+// A surface is a string here, where the schema holds a create's to the three the UI offers: the form keeps the
+// select's value as a string, and the server refuses another with a 400.
+export type CreateAgentInput = {
+  name: string;
+  claudeProjectId: string;
+  surface: string;
+  repoPath?: string;
+  notes?: string;
+};
+export type UpdateAgentInput = Partial<CreateAgentInput>;
+// An attachment's create alias. The schema leaves every field open; the UI offers four types and sends a link.
+export type CreateAttachmentInput = { type: string; label: string; externalUrl?: string; filePath?: string };
+// An item type's request aliases: a name is a string, and an edit's color is a string or null to clear it.
+export type CreateItemTypeInput = { name: string; color?: string };
+export type UpdateItemTypeInput = Pick<ItemTypeUpdateFields, 'name'> & { color?: string | null };
