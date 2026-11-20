@@ -1,6 +1,6 @@
 # API Contract M3 — Workflows, Workphases, Boards and Columns
 
-**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** Batches 1–4 done, Batch 4 uncommitted; awaiting audit and handoffs ([progress](m3-progress.md)) · **Depends on:** M2, closed (`api-contract-migration-m2-audited`), after M1 and the merge of `main` into the branch (README, step 4)
+**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** Batches 1–4 committed; end-of-story audit reviewed, six drift corrections and close handoffs remain ([progress](m3-progress.md)) · **Depends on:** M2, closed (`api-contract-migration-m2-audited`), after M1 and the merge of `main` into the branch (README, step 4)
 
 ## Goal and scope
 
@@ -19,7 +19,7 @@ Rule/catalog areas: [boards, columns and Unsorted](../../wiki/boards-columns-uns
   - **Parsing order:** where a route checks a row before a later field's shape, parse one field at a time (`schemas/common.ts::parseField`, `parseReferenceField`) at the stage each 400 comes today. `POST /workflows` checks the project's row and its 409 before `templateId`'s and `sourceWorkflowId`'s shapes, so an aggregate parse would reorder its refusals, as it would have M2's. Such a request joins `requestEnforcement.test.ts`'s list (root `AGENTS.md`). A reference's shape message stays `domain/references.ts::referenceShapeError`'s, through `parseReferenceField` or `firstFieldError`.
   - **What a new corpus joins:** `apiContracts.test.ts` names each case module in three loops: request agreement, response conformance, and the registration tripwire, whose `scope.size` (14 after M2) rises with each path M3's corpus reaches. Its `requestSchema` picks a request schema by path, so it learns the new resources' names. Each authored Bruno request gets a row in the Bruno table, with its variables from the fixture's ids. `scopeOf` and the Bruno runner need no edit. Remove each operation from `pendingOperations.json` as its contract lands, and the `M3` key when it's empty.
   - **The client side:** derived request aliases live in `client/src/api/transportTypes.ts`. A narrower alias is recorded as a relaxation and checked assignable to its wire request in `generationBoundary.test.ts`.
-  - **Legacy behavior:** OQ1–OQ17 in [the migration's open questions](open-questions.md) stay preserved. Check these routes for the classes M2 found, and where one shows, extend its entry, as M2 Batch 3 did for projects:
+  - **Legacy behavior:** OQ1–OQ20 in [the migration's open questions](open-questions.md) stay preserved; M3 added OQ18–OQ20. Check these routes for the classes M2 found, and where one shows, extend its entry, as M2 Batch 3 did for projects:
     - flag truthiness (OQ1): `triggersNotification`, `isTerminal`, `showAttachedChildren`;
     - non-string values that reach a 500 or are stored changed (OQ6, OQ12);
     - an empty value an edit keeps where a create stores null (OQ15): a column's `name`, a workflow's `description`;
@@ -106,7 +106,17 @@ Resolve new regressions, route pre-existing disagreements to receiving work, com
 
 ## Open questions and handoff
 
+**End-of-story audit (2026-11-20):** [report](../../audits/code-quality-audit-api-contract-migration-m3.md), range `api-contract-migration-m2-audited..124f40dc` (six commits, including M2's audit corrections and close handoffs). The review found no new application correctness or security defect. Six Fix Now drift groups remain: workflow corpus titles/keys (#1), workphase comments (#2), a board ordering comment (#3), a board collection title/key (#4), the column validation-order header (#5), and setup comments (#6). Fix wording and metadata while preserving requests, snapshot payloads, assertions and runtime behavior. The report's helper/catalog/harness cleanups are optional. The audit remains open until the required findings have dispositions.
+
+**QA Engineer / Test Reviewer, audit handoff:** `workflowCases.ts:249` calls a null-description update “clears it”, although the fixture starts at null and the snapshot changes only `updatedAt`. Review the claim, as with M2's analogous metadata correction. This is an observation, not a request for a new behavioral variant; apply MVP deferrals if the review proposes one.
+
+**Reconciler, audit handoff:** confirm M3's no-catalog-change account over the actual range. The four new corpora and `boardContents.test.ts` claim no catalog coverage. Audit #1 and #4 ask only for non-ID titles and snapshot keys to be renamed, keeping payloads unchanged. No M3 coverage review was present when the audit ran.
+
+**Architect, audit reconciliation:** the recorded workflow-list 400 ruling below and README's D6 update are received. `addDepths` still has one caller and its row-set boundary; the carried optional extraction threshold is unmet. The Bruno extraction and all 14 M3 authored requests are complete; the five inline MCP adapter checks and optional MCP suite extraction remain named in M4's Inbound deferrals.
+
 **Coder/Architect:** select compatible representations for existing normalization when its wire domain is broader than its stored value. M2's precedent is `z.unknown()` with a `.describe()` of what the route does, as `itemCreateSchema`'s `title` and `isAttached` are. Preserve and probe the input/output distinction; do not choose new product semantics. A concrete unrepresentable constraint triggers an explicit comparison, not silent widening.
+
+**`GET /workflows`' registered 400 (Architect ruling, 2026-11-20): kept.** The route parses its query with `workflowQuerySchema` and sends a 400 when that fails. Express's query parser gives only strings and arrays, which the schema accepts, so no request reaches it today. The contract registers each status a route's code can send, as it does the fourteen backstop 500s that no input provokes. `operationInventory.test.ts` names all fifteen with their reasons. Dropping the 400 would leave that guard able to send an unregistered status if the query parser ever changed.
 
 **PO/Test Planner/Reconciler:** no Planned passages are built. Identify and verify relevant range/inheritance/refusal cases by actual assertions. Capture a known disagreement without changing the rule or crediting a schema test with unrelated business effects.
 
