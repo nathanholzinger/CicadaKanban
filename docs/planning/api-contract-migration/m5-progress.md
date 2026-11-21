@@ -1,6 +1,6 @@
 # M5 Progress and Retained Evidence
 
-**Status:** Batches 1–2 done; Batch 3 next · **Plan:** [m5-completeness-and-closeout.md](m5-completeness-and-closeout.md) · **Written:** 2026-11-20 by the Architect
+**Status:** Batches 1–3 done; M5 awaits sign-off · **Plan:** [m5-completeness-and-closeout.md](m5-completeness-and-closeout.md) · **Written:** 2026-11-20 by the Architect
 
 ## Baseline
 
@@ -161,3 +161,66 @@ A scan of `docs/wiki/` found 17 mentions of a method and a route. After two norm
 - **Full gate:** `npm run check` passed (exit 0): lint with `check:docs`, typecheck, format and unit tests, scripts 328 tests, 0 failed.
 - **Playwright:** not rerun. The batch changed no product code, test helper or spec, and Batch 3 runs the unchanged suite on the final tree.
 - **`/code-review`:** not run, as in Batch 1. The batch changes a description string, a test-only parameter and docs.
+
+## Batch 3 — Migration-branch regression and integration readiness
+
+The Coder ran this batch on the tree Batch 2's commit left. It changed no code and no test: it ran the checks and wrote this record.
+
+### Revision and ancestry
+
+| Reference | Value |
+|---|---|
+| Branch | `api-contract-migration` at `46d51cfa92a1d1278e5e1a890599391d44df7d01` ("Batch 2 — Reference and owner handoffs"); tree `f47aecbaa2d8d988d24542ba56373dace2394c74`; the working tree was clean for every run |
+| `main` ancestry | `main` and `origin/main` are both `93cffa096d8eada6571eb53d4d98f9f973ba4fcf` (Epic 3.5's close), which is also the merge base. `main` was merged into the branch as `565a5b72` on 2026-11-18 and **hasn't moved since**, so the final gate has no second merge to make |
+| Distance from `main` | 192 files, +48,810 / −1,118 (`git diff main...HEAD --stat`) |
+
+### What differs from `main`'s tests
+
+The recorded baseline is `main`'s own close (`93cffa09`), the code this branch was merged with: full E2E **524 passed, 23 skipped, 0 failed, 0 flaky**. The branch's differences from `main` in test code are these, and no other:
+
+- **Playwright:** no spec, helper or configuration differs (`git diff main..HEAD -- tests playwright.config.ts` is empty).
+- **Client tests:** no test file, fixture or helper differs. The client's runtime code differs only by the generated declarations and type aliases (`api/generated.ts`, `api/transportTypes.ts`, `types.ts`, and the consumers' imports).
+- **Server product tests:** no route test differs. Four files outside `tests/contracts/` changed: `tests/http.ts` (new, the shared `connect` transport), `tests/fixtures.ts` and `tests/setup.ts` (the shared helpers), and `tests/lib/positionResolver.test.ts` (a comment's pointer only).
+- **Retired by approval:** M1's cleanup retired 255 comparison-only checks of the spike (the drop from 780 to 525 in [M1's baseline record](../../archive/m1-baseline-and-exclusions.md)). No product case was removed, and none was excluded.
+
+### Results
+
+| Check | Result |
+|---|---|
+| `npm run check` | exit 0: server **1,397 tests / 49 files**, client **1,110 / 50**, scripts **328**, lint with `check:docs` 0 hits (556 files), typecheck and format clean |
+| `npm run contracts:check` | both artifacts current |
+| Contract suites | `tests/contracts`, inside the gate above: 26 files, 953 tests |
+| `npm run test:e2e`, run alone on the same tree | **524 passed, 23 skipped, 0 unexpected, 0 flaky**, exit 0, 318 s, starting `2026-11-21T00:28:29Z` (`tests/output/m5-batch3-results.json`) |
+
+**Against the baseline.** The E2E result equals `main`'s close, count for count, on specs that are identical to `main`'s, so the 23 skips are the same inherited `test.skip`s and not a regression. The client (1,110) and scripts (328) totals equal the step-4 merge check's. Server tests are 1,397 against that check's 550, because M2–M4 added the characterization corpora (the contract suites); the product route tests are the same files.
+
+**Existing exclusions, not regressions.** The 23 skipped E2E tests belong to Epic 3.5's Story 10 and Story 8 close-out, as [M1's exclusion record](../../archive/m1-baseline-and-exclusions.md) lists (18 then; `main`'s own work since brought it to 23). The migration neither unskipped nor deleted one.
+
+### Operation and variant coverage
+
+- **Operations:** 54, all registered, none pending. The five test helper routes (`ENABLE_TEST_ROUTES` only) are in neither the document nor the corpora.
+- **Associations:** 164 operation-and-status pairs. The corpora answer **134**; the other **30** are named in `operationInventory.test.ts` with their reasons (the backstop 500s on routes that only read or delete, and `GET /api/workflows`' 400, which the query schema can't provoke).
+- **Components:** 81 schemas.
+- **Consumers:** the client's 49 API calls (five hand-typed exceptions, five operations no call reaches), the 26 authored Bruno requests, and the eight MCP tools, each with a scan that fails on drift.
+- **Manual:** the four Bruno variables no environment declares (`anchorId`, `parentItemId`, `prevProjectId`, `nextProjectId`), Nathan's, left for now. Nothing else is manual.
+- **Human maintenance** the migration leaves: regenerate the artifacts after a schema change (`npm run contracts:generate`; `contracts:check` fails on a stale one), register a new route with its corpus (`routeDiscovery.test.ts` fails without it), and keep the client's hand-typed exceptions and the Bruno variables in step.
+
+### Catalog dispositions
+
+No catalog write is owed (Batches 1 and 2). The corpora stay supplementary: a case ID in one is not catalog coverage. OQ11 (ATT-7.1's stamp) still waits on Nathan's approval, with the Reconciler and Test Planner as its owners.
+
+### Structural-refactor review
+
+The migration's code has been audited at each story's close: M1's story audit, the post-merge audit (`epic-3-5-merge-audited`), and M2, M3 and M4's. M5 added no handler, route or runtime behavior. Its commits since `api-contract-migration-m4-audited` are Batch 1's health registration and capture, two type aliases, and Batch 2's description string, the retired pending list and docs. Under audit-workflow §1, a tech-debt story gets its own audit only when it restructures code or changes what the app does, and M5 does neither; its commits fall in the next audit's range. **Whether the epic-wide audit runs before the merge or after the post-migration story is Nathan's call** (checklist item 3).
+
+### Final-integration checklist, for Nathan
+
+Nothing here has been done, and the merged result has not been verified.
+
+1. **Sign off M5** (`.claude/guides/story-done-checklist.md`): archive its plan and this record to `docs/archive/` with the usual links. Preserve the comparison evidence as written.
+2. **Check `main` hasn't moved:** `git fetch`, then `git rev-parse origin/main` against `93cffa09`. If it moved, merge it into the branch, resolve conflicts keeping the incoming changes, and refresh the inventory, the corpora and the consumer scans. Reopen completeness if `main` added or changed API surface. Then rerun the gate, `contracts:check` and the E2E suite on the combined code, and say which differences are `main`'s.
+3. **Decide the audit question:** whether the epic-wide audit (`.claude/guides/epic-done-checklist.md`) runs before the merge, or with the post-migration decisions story, which closes the epic.
+4. **Approvals still open:** OQ11's ATT-7.1 stamp, and the Bruno variables (not blocking).
+5. **Merge** `api-contract-migration` into `main` with `--no-ff` (README, step 5), when you authorize it.
+6. **Verify the resulting `main`, one run at a time:** `npm run check`, `npm run contracts:check`, `npm run test:e2e`. Expect the figures above (server 1,397 / client 1,110 / scripts 328; E2E 524 passed, 23 skipped). Record the merge commit and the results here. Release acceptance that depends on the merge stays **pending** until then.
+7. **Open the post-migration decisions story** ([follow-ups](api-contract-compatibility-follow-ups.md)): it takes Q3–Q6, CF1–CF7 and OQ1–OQ24 (OQ24 with CF5), against this accepted baseline. The epic closes with it.
