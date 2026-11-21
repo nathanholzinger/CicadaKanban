@@ -159,19 +159,11 @@ export interface Agent {
   updatedAt: number;
 }
 
-export interface ActivityLogEntry {
-  id: string;
-  itemId: string;
-  type: string;
-  content: string;
-  metadata: string | null;
-  createdAt: number;
-}
+export type ActivityLogEntry = components['schemas']['Activity'];
 
-export interface ItemDetail extends Item {
-  children: Item[];
-  activity: ActivityLogEntry[];
-}
+// What `GET /items/:id` answers, as the Sheet holds it: the one declaration `api/items.ts::fetchItem`
+// returns, with the UI row's optional fields.
+export type { ItemDetailResponse as ItemDetail } from './api/transportTypes';
 
 export interface Attachment {
   id: string;

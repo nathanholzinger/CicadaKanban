@@ -11,6 +11,8 @@ import type { PositionScope } from '../../src/lib/itemPositionScope.js';
 import { agentSurfaces, type AgentSurface } from '../../src/domain/agents.js';
 import type {
   Item as ClientItem,
+  ItemDetail as ClientItemDetail,
+  ActivityLogEntry as ClientActivityLogEntry,
   PositionScope as ClientPositionScope,
   Project as ClientProject,
   BoardWithDetails as ClientBoardWithDetails,
@@ -61,6 +63,9 @@ const vocabularyAgreement: [
   Equal<ReindexedPosition, components['schemas']['ReindexedPosition']>,
   Equal<ClientProject, components['schemas']['Project']>,
   [components['schemas']['Item']] extends [ClientItem] ? true : false,
+  // An item's detail, as the Sheet holds it, leaves its children's and its own UI fields optional too.
+  [components['schemas']['ItemDetail']] extends [ClientItemDetail] ? true : false,
+  Equal<ClientActivityLogEntry, components['schemas']['Activity']>,
   [components['schemas']['WorkflowDetail']] extends [ClientWorkflowWithDetails] ? true : false,
   [components['schemas']['WorkflowCreated']] extends [ClientCreatedWorkflow] ? true : false,
   [components['schemas']['ColumnRow']] extends [ClientColumnRow] ? true : false,
@@ -79,7 +84,29 @@ const vocabularyAgreement: [
   Equal<ClientNotification, components['schemas']['Notification']>,
   // The template's rows carry a creation time the UI leaves out.
   [components['schemas']['WorkflowTemplate']] extends [ClientWorkflowTemplate] ? true : false,
-] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+] = [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+];
 // The client's request aliases name narrower fields than the schemas (a string where the route reads a
 // truthy value), so each alias must be a valid wire request: everything the UI can build is accepted.
 type Assignable<From, To> = [From] extends [To] ? true : false;
@@ -140,7 +167,7 @@ describe('database-free contract generation and vocabulary', () => {
     expect(sideSchema.options).toEqual(sides);
     expect(positionScopeSchema.options).toEqual(positionScopes);
     expect(agentSurfaces).toEqual(['chat', 'code', 'cowork']);
-    expect(vocabularyAgreement).toEqual(Array(19).fill(true));
+    expect(vocabularyAgreement).toEqual(Array(21).fill(true));
     expect(clientRequestSubsets).toEqual(Array(22).fill(true));
   });
 

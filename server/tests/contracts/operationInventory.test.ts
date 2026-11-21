@@ -10,10 +10,14 @@ import { allCases as cases } from './contractCorpora.js';
 import { createCompatibilityFixture, scopeOf } from './compatibilityHarness.js';
 
 // Registered answers no case reaches. A 500 on a route that only reads rows, or deletes one, is the error
-// middleware's backstop for a failure no input provokes: a case would have to break the database to see
-// it. The writes whose 500s an input does provoke (a name that isn't a string, OQ6 and OQ12) have a case.
+// middleware's backstop: nothing the route reads provokes it, and a case would have to break the database to
+// see the route fail. A body the JSON parser can't read reaches the same 500 before any route runs (CF2); the
+// item move's and the health check's cases show it once for all. The writes whose 500s an input does provoke
+// (a name that isn't a string, OQ6 and OQ12) have a case.
 const backstop = (...routes: string[]) =>
-  Object.fromEntries(routes.map(route => [`${route} 500`, "the error middleware's backstop; no input provokes it"]));
+  Object.fromEntries(
+    routes.map(route => [`${route} 500`, "the error middleware's backstop; nothing the route reads provokes it"]),
+  );
 const unexercised: Record<string, string> = {
   ...backstop(
     'get /api/projects',

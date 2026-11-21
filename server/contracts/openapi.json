@@ -1172,6 +1172,10 @@
           "200": {
             "description": "Existing success response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           }
         }
       }

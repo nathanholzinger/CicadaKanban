@@ -112,6 +112,22 @@ exports[`workflow template and health compatibility corpus > detail: the quick t
 }
 `;
 
+exports[`workflow template and health compatibility corpus > health: a malformed JSON body ends at the global error handler 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "get",
+    "path": "/api/health",
+    "rawBody": "{",
+  },
+  "response": {
+    "error": "Internal server error",
+  },
+  "status": 500,
+  "unhandledErrorLogged": true,
+}
+`;
+
 exports[`workflow template and health compatibility corpus > health: the status and the time 1`] = `
 {
   "changes": {},

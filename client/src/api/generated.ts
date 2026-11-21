@@ -3383,6 +3383,15 @@ export interface operations {
           'application/json': components['schemas']['Health'];
         };
       };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
 }

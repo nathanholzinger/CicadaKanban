@@ -1,6 +1,6 @@
 # API Contract M5 — Completeness and Migration Acceptance
 
-**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** planned; not started · **Depends on:** M4, closed (`api-contract-migration-m4-audited`), and evidence from M1–M4. Epic 3.5 closed and `main` was merged into the branch before M2 (README, step 4)
+**Type:** tech-debt story · **Written:** 2026-10-30 by the Architect · **Status:** Batch 1 done; Batch 2 next ([progress](m5-progress.md)) · **Depends on:** M4, closed (`api-contract-migration-m4-audited`), and evidence from M1–M4. Epic 3.5 closed and `main` was merged into the branch before M2 (README, step 4)
 
 ## Goal
 
@@ -101,3 +101,4 @@ Then prepare the branch-to-`main` merge for Nathan (README, step 5) and verify t
   - Batch 1, which starts from M1–M4's scans and takes M1 audit #28's alias;
   - Batch 2, which retires the empty pending list, changes `schemas/openapi.ts`'s "Partial" description and takes the testing-strategy guide's contract row;
   - the code map's files, and M4's links, now in `docs/archive/`.
+- **2026-11-20:** Batch 1 done, by the Architect. An independent source scan agrees with the document on all 54 operations, their parameters, query fields and request bodies, and on every status a handler can send. It found one gap: `GET /api/health` can answer 500 for a body the JSON parser can't read (CF2's class), so that 500 is now registered and captured, and the document holds 164 associations. The corpora answer 134 of them, and the other 30 are named with their reasons. The four named faults were already shown failing, so none was added. No schema uses a default, transform or coercion, so D6 hasn't triggered. M1 audit #28 is closed: `types.ts`'s `ItemDetail` and `ActivityLogEntry` are now the contract's declarations. `ColumnSubRow` and `Column` need nothing, since the board check covers them. Record: [m5-progress.md](m5-progress.md).
