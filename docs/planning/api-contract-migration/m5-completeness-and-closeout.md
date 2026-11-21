@@ -85,6 +85,8 @@ Then prepare the branch-to-`main` merge for Nathan (README, step 5) and verify t
 
 ## Open questions and handoff
 
+**End-of-story audit:** [M5 report](../../audits/code-quality-audit-api-contract-migration-m5.md), range `api-contract-migration-m4-audited..6591f510` (five commits, including M4's audit corrections and close). All four cold passes returned no findings; no correction batch or new role handoff is required. Existing post-migration decisions and the final merged-main verification retain their recorded destinations. The epic-wide audit remains a separate checklist decision.
+
 **Migration owners:** implementation/coverage defects discovered here are fixed in the appropriate migration batch and rechecked. Concrete unavoidable compatibility changes go to Nathan; no new universal policy is inferred from a library limitation.
 
 **Post-migration decision story:** receive Q3–Q6/CF findings and the future-wording, optional deprecation/MCP/publication/Q8 proposals, with the accepted baseline and evidence. Product correctness decisions may then change contracts, wiki, test plans and captures deliberately in separately authorized stories.
