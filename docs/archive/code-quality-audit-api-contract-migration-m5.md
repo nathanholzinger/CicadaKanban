@@ -1,6 +1,6 @@
 # Code Quality Audit — API Contract Migration M5
 
-**Status:** reviewed; no required findings. Nathan's story sign-off and final integration remain pending.
+**Status:** closed at Nathan's story sign-off, 2026-11-20; no required findings.
 
 ## Scope and method
 

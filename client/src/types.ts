@@ -1,5 +1,6 @@
-// UI/domain models and unmigrated row interfaces. Shared transport vocabulary derives
-// from generated declarations; remaining row fields are manually synced with storage.
+// UI/domain models. Each row written out here is held to the contract's declaration by
+// `server/tests/contracts/generationBoundary.test.ts`: equal to it, or narrower where the UI names fewer
+// values or leaves a field optional. Shared vocabulary derives from the generated declarations.
 
 import type { components } from './api/generated';
 

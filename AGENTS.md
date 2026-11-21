@@ -119,13 +119,16 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   one the cascade moved, and cascades nothing from it.
 - **Routes import from `lib/`, never from each other.** Shared domain logic lives in
   `server/src/lib/`; route files stay thin.
-- **`types.ts` is manually synced with `schema.ts`.** Update both for unmigrated
-  consumers. Migrated API consumers use server-owned Zod schemas and
-  generated API declarations (`client/src/api/generated.ts`); regenerate with
-  `npm run contracts:generate` and verify with `npm run contracts:check`. Its UI
-  compatibility aliases live in `client/src/api/transportTypes.ts`. Root `npm ci`
-  installs the isolated generator workspace in `tools/api-contracts/`; consumers
-  still compile with the application's TypeScript version.
+- **Client API types come from the server's contract.** The server's Zod schemas
+  generate `client/src/api/generated.ts`; regenerate with `npm run contracts:generate`
+  and verify with `npm run contracts:check`, never by editing the artifact. The UI's
+  aliases and request inputs live in `client/src/api/transportTypes.ts`. A row
+  `types.ts` still writes by hand is held to its wire declaration by
+  `server/tests/contracts/generationBoundary.test.ts`: equal to it, or narrower where
+  the UI names fewer values or leaves a field optional. The test fails when the wire
+  drops or retypes a field the row has. Root `npm ci` installs the isolated generator
+  workspace in `tools/api-contracts/`; consumers still compile with the application's
+  TypeScript version.
 - **Contract import direction:** `server/src/domain/` is neutral: it imports neither Zod
   nor the database, and the shared tuples live there (`positioning.ts`, `columns.ts`).
   `schemas/` imports only its own modules, `domain/` and Zod; `generationBoundary.test.ts`

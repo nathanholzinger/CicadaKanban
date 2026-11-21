@@ -1,6 +1,6 @@
 # M5 Progress and Retained Evidence
 
-**Status:** Batches 1–3 done; M5 awaits sign-off · **Plan:** [m5-completeness-and-closeout.md](m5-completeness-and-closeout.md) · **Written:** 2026-11-20 by the Architect
+**Status:** complete; M5 closed 2026-11-20 at Nathan's sign-off, with a clean audit. The final-integration checklist's open steps moved to the migration README's step 5, where the merge and its checks are recorded · **Plan:** [m5-completeness-and-closeout.md](m5-completeness-and-closeout.md) · **Written:** 2026-11-20 by the Architect
 
 ## Baseline
 
@@ -181,7 +181,7 @@ The recorded baseline is `main`'s own close (`93cffa09`), the code this branch w
 - **Playwright:** no spec, helper or configuration differs (`git diff main..HEAD -- tests playwright.config.ts` is empty).
 - **Client tests:** no test file, fixture or helper differs. The client's runtime code differs only by the generated declarations and type aliases (`api/generated.ts`, `api/transportTypes.ts`, `types.ts`, and the consumers' imports).
 - **Server product tests:** no route test differs. Four files outside `tests/contracts/` changed: `tests/http.ts` (new, the shared `connect` transport), `tests/fixtures.ts` and `tests/setup.ts` (the shared helpers), and `tests/lib/positionResolver.test.ts` (a comment's pointer only).
-- **Retired by approval:** M1's cleanup retired 255 comparison-only checks of the spike (the drop from 780 to 525 in [M1's baseline record](../../archive/m1-baseline-and-exclusions.md)). No product case was removed, and none was excluded.
+- **Retired by approval:** M1's cleanup retired 255 comparison-only checks of the spike (the drop from 780 to 525 in [M1's baseline record](m1-baseline-and-exclusions.md)). No product case was removed, and none was excluded.
 
 ### Results
 
@@ -194,7 +194,7 @@ The recorded baseline is `main`'s own close (`93cffa09`), the code this branch w
 
 **Against the baseline.** The E2E result equals `main`'s close, count for count, on specs that are identical to `main`'s, so the 23 skips are the same inherited `test.skip`s and not a regression. The client (1,110) and scripts (328) totals equal the step-4 merge check's. Server tests are 1,397 against that check's 550, because M2–M4 added the characterization corpora (the contract suites); the product route tests are the same files.
 
-**Existing exclusions, not regressions.** The 23 skipped E2E tests belong to Epic 3.5's Story 10 and Story 8 close-out, as [M1's exclusion record](../../archive/m1-baseline-and-exclusions.md) lists (18 then; `main`'s own work since brought it to 23). The migration neither unskipped nor deleted one.
+**Existing exclusions, not regressions.** The 23 skipped E2E tests belong to Epic 3.5's Story 10 and Story 8 close-out, as [M1's exclusion record](m1-baseline-and-exclusions.md) lists (18 then; `main`'s own work since brought it to 23). The migration neither unskipped nor deleted one.
 
 ### Operation and variant coverage
 
@@ -223,4 +223,4 @@ Nothing here has been done, and the merged result has not been verified.
 4. **Approvals still open:** OQ11's ATT-7.1 stamp, and the Bruno variables (not blocking).
 5. **Merge** `api-contract-migration` into `main` with `--no-ff` (README, step 5), when you authorize it.
 6. **Verify the resulting `main`, one run at a time:** `npm run check`, `npm run contracts:check`, `npm run test:e2e`. Expect the figures above (server 1,397 / client 1,110 / scripts 328; E2E 524 passed, 23 skipped). Record the merge commit and the results here. Release acceptance that depends on the merge stays **pending** until then.
-7. **Open the post-migration decisions story** ([follow-ups](api-contract-compatibility-follow-ups.md)): it takes Q3–Q6, CF1–CF7 and OQ1–OQ24 (OQ24 with CF5), against this accepted baseline. The epic closes with it.
+7. **Open the post-migration decisions story** ([follow-ups](../planning/api-contract-migration/api-contract-compatibility-follow-ups.md)): it takes Q3–Q6, CF1–CF7 and OQ1–OQ24 (OQ24 with CF5), against this accepted baseline. The epic closes with it.
