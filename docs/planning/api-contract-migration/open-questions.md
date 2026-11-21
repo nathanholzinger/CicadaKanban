@@ -1,6 +1,6 @@
 # API Contract Migration — Open Questions
 
-**Type:** living list · **Started:** 2026-11-07 by the Auditor, at Nathan's direction, from the [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) and the [M1 Reconciler run](../../archive/m1-reconciler-report.md); extended 2026-11-08 by the Architect · **Holds:** current behavior, found while building the migration, whose fix would change an app behavior or an existing test's expectation · **Status:** open through M5, and grows as each M story finds more; nothing here is decided or scheduled · **Answered in:** [the post-migration decisions story](api-contract-compatibility-follow-ups.md)'s triage, after M5
+**Type:** living list · **Started:** 2026-11-07 by the Auditor, at Nathan's direction, from the [M1 story audit](../../archive/code-quality-audit-m1-foundation.md) and the [M1 Reconciler run](../../archive/m1-reconciler-report.md); extended 2026-11-08 by the Architect · **Holds:** current behavior, found while building the migration, whose fix would change an app behavior or an existing test's expectation · **Status:** complete at M5's close (OQ1–OQ24), and triaged on 2026-11-20. The [post-migration decisions story](api-contract-compatibility-follow-ups.md)'s Triage gives each entry's outcome: taken there, deferred to a plan that carries its evidence, or closed. This file stays the evidence until that story closes · **Answered in:** [the post-migration decisions story](api-contract-compatibility-follow-ups.md)'s triage, after M5
 
 ## Purpose and boundary
 

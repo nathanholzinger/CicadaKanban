@@ -1,6 +1,6 @@
 # API Contract — Post-migration Decisions and Corrections
 
-**Type:** tech-debt story, the migration epic's last · **Written:** 2026-10-30 by the Architect · **Status:** not started; next, after the merge back into `main` (README step 5). M5 closed on 2026-11-20 · **Sequenced:** after M5's regression-free acceptance and the merge back into `main` (README step 5), so that merge carries the behavior-preserving migration alone. The epic closes with this story. No Q3–Q6 ruling is a prerequisite of M2–M5 without a concrete unavoidable implementation blocker
+**Type:** tech-debt story, the migration epic's last · **Written:** 2026-10-30 by the Architect · **Status:** triage decided (2026-11-20); Batches 2–5 next, with the rulings each needs in Open questions · **Sequenced:** after M5's regression-free acceptance. Its triage, and the items it takes now, come before the epic-wide audit and the merge back into `main` (README step 5; Nathan, 2026-11-20). M5's acceptance evidence stays pinned to `6591f510`. The epic closes with this story. No Q3–Q6 ruling is a prerequisite of M2–M5 without a concrete unavoidable implementation blocker
 
 ## Goal
 
@@ -42,20 +42,82 @@ The expected/observed distinctions above are requests for decisions, not new wik
 | Q8 / Architect #8 | Whether broad test-only response interception during Playwright offers enough value | M1–M5 retain explicit response contract checks and unchanged external test configuration; this extension is optional |
 | Publication delivery | Whether complete repository artifacts need a public endpoint/viewer and which path/delivery | M5 completes the maintained repository reference. New external delivery is not necessary to prove migration complete |
 
+## Triage (decided 2026-11-20)
+
+Nathan decided every row on 2026-11-20, from the Architect's proposal. This story holds the triage, and [the open questions](open-questions.md) stay the evidence each OQ row draws on; both are archived when this story closes. A deferred item's evidence went with it to its destination.
+
+- **Rating:** 1 is high priority and 5 is deferrable. No item rated 1.
+- **Reach,** who can produce it today. **UI:** the app's own interface. **MCP:** an agent, through a tool. **REST:** only a raw API caller. **Tests:** the suite only. **Docs:** a doc only.
+- **Cost:** **S** is one small change with a snapshot or two updated on purpose. **M** is several routes, or many captures changed on purpose.
+
+### Taken now, before the epic-wide audit and the merge
+
+| Item | What | Reach | Rating | Cost | Batch |
+|---|---|---|---|---|---|
+| CF6 | The error-handling guide's worked example says there's no global error middleware; `index.ts` registers one | Docs | 2 | S | 2 |
+| OQ23 | The MCP advertisements say a plain string where the tools accept and forward null, so an agent that follows the schema can't make an item top-level (`update_item`) or file it in Unsorted (`move_item`) | MCP | 2 | S | 3 |
+| OQ24 | `create_item`'s type lookup lets a type whose name is another type's id win | MCP | 4 | S | 3 |
+| OQ7 | MCP's `urlPart` lets `.` and `..` through, so `get_workflow "."` lists every workflow | MCP | 4 | S | 3 |
+| CF2 | Malformed JSON, a missing body and a non-string anchor end at the generic 500 | REST | 3 | M | 4 |
+| OQ6 | Non-string values reach a 500 on most writes | REST | 3 | M | 4 |
+| OQ12 | A number or a one-item array is stored changed (`7` becomes `"7.0"`) | REST | 3 | M | 4 |
+| CF7 | A body reference naming no row answers 404 on some creates, where the wiki says 400; an attachment for a missing item ends at the foreign key's 500 | REST | 3 | S | 4 |
+| OQ9 | The Sheet's activity list sorts by time alone, and a reparent that changes workphase logs two entries in the same millisecond | UI | 3 | S | 5 |
+| OQ21 | The test reset keeps every item type a test created | Tests | 3 | S | 5 |
+| OQ13 | "A item cannot be its own parent" | MCP, REST | 4 | S | 5 |
+
+### Deferred
+
+| Items | Ratings | Destination |
+|---|---|---|
+| OQ1, OQ2, OQ3, Q2, OQ5, OQ10 | 2, 3, 3, 3, 4, 4 | [Epic 4 Story 1](../epic-4-stories/story-1-status-model.md)'s Inbound deferrals: the code each sits in is rewritten there |
+| Q5, OQ8 | 4, 4 | [Epic 4 Story 3](../epic-4-stories/story-3-two-position-values.md), a placeholder plan written for them |
+| CF1, OQ4, CF3's unknown fields | 3, 3, 4 | [Positioning on create and edit](../tech-debt-stories/positioning-on-create-and-edit.md)'s Inbound deferrals |
+| OQ14, OQ16, OQ17, OQ18, OQ19, OQ20 | 4 each | [API Request Hardening](../tech-debt-stories/deferrals/api-request-hardening.md), a new deferred story |
+| OQ22 | 4 | The Tags & Type System epic, [`epic-5-decisions.md`](../epic-5-decisions.md): labels are being replaced |
+
+### Closed
+
+| Item | Rating | Reason |
+|---|---|---|
+| CF5 / Q6 | 3 | Intended: the tools keep forwarding raw arguments, and the REST route refuses what it can't take, with a message the agent sees. No runtime validation and no new tools. Batch 3's OQ23 makes the advertisements match what's accepted |
+| CF3's query filters | 4 | Intended: a repeated `projectId` on `GET /workflows` is comma-joined, and an unknown query key is ignored |
+| CF4 | 5 | M1–M5 did the technical half. `positionScope`'s requiredness is Epic 4 Story 3's, in the roadmap's Inbound for it |
+| OQ11 | 5 | ATT-7.1 stays `Automated` either way (the MVP test-process trim) |
+| OQ15 | 5 | No visible effect: the Sheet sends a cleared description as null, and shows `""` and null alike |
+| Q8 | 5 | The contract suites already check every response's shape |
+| Publication | 5 | Single-user and local; the repository artifact serves |
+| Proposals | 5 | Depth-cap delivery symmetry and new MCP tools such as `move_project` aren't defects; proposed separately if wanted |
+
 ## Work, in batches
 
-1. **Triage, with Nathan and the relevant owners.** Give every CF, every additional decision above and every open-questions entry one outcome:
-   - **Close** it as intended behavior, with the reason and no change.
-   - **Take it now:** this plan adds a batch for it after triage.
-   - **Defer** it to a destination that names it: another story's Inbound deferrals, [MVP Deferrals](../mvp-deferrals.md), or a plan in the tech-debt deferrals folder. The item's evidence goes with it.
+Batches 2, 3 and 5 can run as soon as their rulings are in; Batch 4 waits for the PO's. Each code batch runs `/code-review`, the full gate and the unchanged Playwright suite, and ends with a stop for review and commit. A capture that changes is changed on purpose, and one whose snapshot key carries a case ID goes past the Reconciler before it's committed.
 
-   Start with CF1's interpretation and CF7's characterized resource differences, which need the PO. CF4's technical consolidation is received from M1–M4; its product optionality stays with positioning. An OQ of the same class as a CF takes that CF's outcome. No correction is inserted before M5 merely because it might reduce adapter code.
-2. **Apply authorized documentation corrections** taken now. The request owner addresses CF1 after the PO's ruling; the Architect drafts CF6 for Nathan. Run documentation checks. Do not treat these queued corrections as already applied.
-3. **Work the items taken now,** in the batches triage adds. Each states target behavior, wiki/test-plan handoffs, affected consumers, and its compatibility exception. Use the normal workflow, full gate and Playwright; no implementation begins before triage takes the item.
+1. **Triage.** Done, above.
+2. **CF6, the error-handling guide** (Architect, then Nathan). The Architect drafts the corrected worked example against `server/src/index.ts`'s backstop and a representative exception path. Nathan approves the guide edit; the docs check runs.
+3. **The MCP tools** (Coder). In `server/src/lib/mcpTools.ts` and `lib/urlPart.ts`:
+   - **OQ23:** each tool input whose REST field takes null advertises it: `update_item`'s `parent_id`, `move_item`'s `workphase_id` (still required) and `create_item`'s `project_id`, `workphase_id`, `parent_id` and `type`. Nothing the server accepts changes. The stdio snapshot's advertisements and `mcpTools.test.ts`'s named nullability differences change on purpose.
+   - **OQ24:** `create_item`'s type lookup takes an exact id before a name match, with a test for the shadowing case.
+   - **OQ7:** an id of `.` or `..` is refused before any request, delivered as the tool's error, with a test.
+4. **Request type checks** (PO, then Test Planner, then Coder): CF2, OQ6, OQ12 and CF7.
+   - **The PO rules first** (Open questions): what an unreadable, missing or non-object body answers (CF2); that a field of the wrong type is a 400 naming the field, on every write that reads it, and where that check sits among the row lookups (OQ6, OQ12); and how wiki row-references §1 applies to a body reference against an id in the URL (CF7). Then the PO writes the rules, and the Test Planner adds or updates the cases.
+   - **The Coder** tightens the request schemas the migration left open (`z.unknown()`) for the fields these cover and parses those writes through them; turns an unreadable body into the ruled answer in one place, the error handler, so every operation registers it; and applies CF7's ruling (an attachment for a missing item stops reaching the foreign key's 500). The corpora's `OQ6:`, `OQ12`, `CF7:` and malformed-body cases change on purpose, and the contract document and generated declarations are regenerated.
+   - **Cost M:** the most captures of any batch. The deferred [API Request Hardening](../tech-debt-stories/deferrals/api-request-hardening.md) story follows this pattern later.
+5. **Small fixes** (Coder):
+   - **OQ9:** the item detail's activity sorts by time, then by insertion order. TC-2.13's snapshot may reorder, on purpose.
+   - **OQ13:** the self-parent refusal reads "An item cannot be its own parent" (`lib/itemTree.ts`), with its snapshot.
+   - **OQ21:** `resetTestDb` deletes the item types that aren't seeded, and the contract fixture's own clean-up goes. Test-only; no ruling.
 
 ## Code map
 
-Until triage takes an item, this story changes no implementation. Evidence lives in `server/tests/contracts/`: the characterization corpora (the case modules `contractCorpora.ts` lists, and their frozen snapshots), `operationInventory.test.ts`, `mcpTools.test.ts` and `mcpStdio.test.ts`, and `brunoRequests.test.ts`. The rest is in selected routes/schemas, `server/src/lib/mcpTools.ts`, client type modules, the project Bruno request, and the named guide. The [spike results](../../archive/api-contract-framework-spike-results.md) distinguish measured behavior from intended rules.
+Evidence lives in `server/tests/contracts/`: the characterization corpora (the case modules `contractCorpora.ts` lists, and their frozen snapshots), `operationInventory.test.ts`, `mcpTools.test.ts` and `mcpStdio.test.ts`, and `brunoRequests.test.ts`. The [spike results](../../archive/api-contract-framework-spike-results.md) distinguish measured behavior from intended rules.
+
+| Batch | Files |
+|---|---|
+| 2 | `.claude/guides/error-handling-patterns.md` |
+| 3 | `server/src/lib/mcpTools.ts`, `server/src/lib/urlPart.ts`, `server/tests/contracts/mcpTools.test.ts`, the stdio snapshot |
+| 4 | the routes and `server/src/schemas/` modules for the fields CF2, OQ6, OQ12 and CF7 cover; `server/src/index.ts`'s error handler; the corpora and snapshots; the generated artifacts |
+| 5 | `server/src/routes/items.ts` (the activity order), `server/src/lib/itemTree.ts`, `server/src/db/resetTestDb.ts`, `server/tests/contracts/compatibilityFixture.ts` |
 
 ## Acceptance
 
@@ -65,14 +127,18 @@ Until triage takes an item, this story changes no implementation. Evidence lives
 
 ## Open questions
 
-- **Nathan, at triage:** which items to close, take now or defer, and where each deferral goes. No priority or implementation authorization is assumed.
-- **PO/Nathan, after migration:** receive the PO's reading that CF1's unused neighbor is still a reference under wiki row-references §1, and decide the final correction/clarification scope along with CF2's intended malformed-request behavior. These are not open blockers of M1–M5.
+- **For the PO, before Batch 4:**
+  - **CF2:** what a body the JSON parser can't read, a missing body, and a body that isn't an object (JSON `null`, an array) answer, and the message. Today each is the generic 500, except that an edit takes an array as an empty edit (OQ16, deferred).
+  - **OQ6 and OQ12:** that a field of the wrong type is a 400 naming the field, on every write that reads it, rather than a 500 or a value stored changed; and where that check sits among the write's row lookups.
+  - **CF7:** how wiki row-references §1 applies to a reference in the body against an id in the URL. Today a body reference naming no row is a 404 on the board, column and label-assignment writes, and an attachment for an item id in the URL that names no row ends at the foreign key's 500. A list under such an id answers `[]` and a delete answers 204.
+- **For the PO, before Batch 5:** OQ9's tiebreak (insertion order is proposed), and OQ13's wording ("An item cannot be its own parent").
+- **For Nathan, before Batch 3:** OQ24, an exact id before a name (proposed), and OQ7, refuse `.` and `..` (proposed).
+- **For Nathan:** whether this story gets its own audit, or the epic-wide audit, which runs right after it and covers its range, stands in for it.
 
 ## Handoff
 
 - **API migration:** preserve these observed outcomes through regression-free acceptance. CF4's technical vocabulary/transport work is explicitly assigned to M1–M4; do not report its product optionality decision as settled by technical consolidation.
-- **Positioning:** retains move-shape symmetry, create/edit placement and its existing `positionScope` optionality decision. The spike is not a prerequisite to redesigning them and does not choose their answers. (epic-4-roadmap.md) owns the dual positions decision.
-- **Optional consistency/capability work:** depth-cap delivery symmetry and new MCP tools/inputs are separate proposed scopes if Nathan wants them. They were inherited proposals, not defects established by this evaluation.
+- **Positioning:** retains move-shape symmetry, create/edit placement and its existing `positionScope` optionality decision, and now CF1, OQ4 and CF3's unknown fields (Triage). The spike is not a prerequisite to redesigning them and does not choose their answers. `epic-4-roadmap.md` owns the dual positions decision.
 - **PO/Test Planner/document owners:** receive approved rulings/corrections only; no living wiki, test plan or guide is edited by this queue.
 
 ## Amendments
@@ -83,3 +149,5 @@ Until triage takes an item, this story changes no implementation. Evidence lives
 - **2026-11-19:** Moved into the migration folder as the epic's last story (Nathan). Triage now gives each item one of three outcomes: close, take now inside the epic, or defer to a named destination. Items taken now get batches here instead of separate stories.
 - **2026-11-20:** M4's handoffs. CF5's evidence now names M4's stdio capture and the tool-to-REST differences, with OQ23 decided alongside. CF7's source observations are now HTTP captures, with M4's extra finding: an id in a URL that names no row is answered `[]` by a list and 204 by a delete. The code map names the current evidence files: `lib/mcpTools.ts` replaced `mcpItemTools.ts`, and the MCP checks left `apiContracts.test.ts`. At M4's close, CF5 also took the M4 audit's OQ24.
 - **2026-11-20:** M5 closed, so this story is next, after the merge back into `main` (README step 5). The open questions it receives are OQ1–OQ24. CF2 notes that malformed JSON is a 500 on every operation, which M5 registered and captured on the health check. CF4 notes that the item detail now has one declaration.
+- **2026-11-20:** Nathan moved the triage, and the items it takes now, ahead of the epic-wide audit and the merge back into `main`. The Architect proposed the triage: every CF, additional decision and OQ, rated 1–5 and grouped by proposed destination (do now, Epic 4's Stories 1 and 3, positioning on create and edit, a new API request hardening deferral, the Tags & Type System epic, or close). This story holds the triage, and `open-questions.md` stays its evidence. Nothing is decided or moved until the walk-through.
+- **2026-11-20:** Nathan decided the triage. The Epic 4 Story 1 items went into that plan's Inbound, and Story 3's into a new placeholder plan. CF1, OQ4 and CF3's unknown fields went to positioning on create and edit. The rated-4 hardening items went into a new deferred story, API Request Hardening, while its rated-3 items (CF2, OQ6, OQ12, CF7) were taken now. OQ22 went to the Tags & Type System epic, and the rated-5 items closed. The taken-now items are Batches 2–5, and the rulings they need are in Open questions.

@@ -487,7 +487,9 @@ to Q2, Q6 and Q17.
 - §12's ATT-1.15, revised or retired with the cascade (G10);
 - the A6 audit's #44 and #45, with the re-run's #24 and #25: the
   workflow-membership rule written four ways, and the active/done split's
-  three homes.
+  three homes;
+- the API contract migration's triage (2026-11-20): OQ1, OQ2, OQ3, OQ5,
+  OQ10 and Q2, with their evidence in the plan's Inbound.
 
 **Depends on:** the API contract epic. **Unblocks:** every story here.
 **Verified by:** API tests, and the board's Playwright tests it breaks,
@@ -520,6 +522,10 @@ column; this story finishes the board's side of the status model.
 **Depends on:** Story 1.
 
 ### Story 3 — Two position values
+**Plan:** [`story-3-two-position-values.md`](story-3-two-position-values.md)
+(a placeholder; it holds the API contract migration's Q5 and OQ8, and
+takes the Inbound below when it's groomed).
+
 **Goal:** an item holds two stored positions, one among all its
 siblings and one among its fellow Free items. Every write says which it
 sets, and every surface says which it reads.
