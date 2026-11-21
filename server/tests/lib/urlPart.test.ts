@@ -25,4 +25,18 @@ describe('urlPart', () => {
   it('leaves an ordinary id unchanged', () => {
     expect(urlPart('a1b2c3-d4e5f6')).toBe('a1b2c3-d4e5f6');
   });
+
+  // Encoding leaves a dot alone, so `.` and `..` would name the collection or its parent in a request path
+  // (OQ7). They are refused; a value that only contains dots is an ordinary one.
+  it('refuses "." and ".." and anything that stringifies to them', () => {
+    for (const value of ['.', '..', ['.']]) {
+      expect(() => urlPart(value), String(value)).toThrow(/^Invalid id "\.\.?": an id can't be "\." or "\.\."$/);
+    }
+  });
+
+  it('leaves a value that merely contains dots unchanged', () => {
+    for (const value of ['...', 'a.b', '.a', 'a..', '%2e']) {
+      expect(urlPart(value)).toBe(encodeURIComponent(value));
+    }
+  });
 });

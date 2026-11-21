@@ -5,7 +5,12 @@
 // into a request path is untrusted tool input; without this, an id
 // containing `/`, `?`, or `#` would silently retarget the request to a
 // different endpoint. Not a SQL-injection vector (Drizzle parameterizes
-// everywhere) — a URL-shape one.
+// everywhere) — a URL-shape one. A `.` or `..` segment is the same kind of
+// retargeting, since encoding leaves it alone and the request path then names the
+// collection or its parent (`/workflows/.` lists every workflow), so it is refused
+// before any request is made.
 export function urlPart(value: unknown): string {
-  return encodeURIComponent(String(value));
+  const text = String(value);
+  if (text === '.' || text === '..') throw new Error(`Invalid id "${text}": an id can't be "." or ".."`);
+  return encodeURIComponent(text);
 }

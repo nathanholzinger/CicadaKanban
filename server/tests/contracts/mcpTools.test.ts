@@ -90,16 +90,9 @@ const documented = {
     'move_item.workphase_id':
       'The tool always names a workphase; the REST move may name an anchor or a parent instead, so each field is optional there.',
   } as Record<string, string>,
-  nullability: {
-    'create_item.project_id': 'REST: null is a top-level item with no project. The tool advertises a string.',
-    'create_item.workphase_id': 'REST: null leaves the item unsorted. The tool says to omit it.',
-    'create_item.type': 'REST: null is no type, which the adapter sends itself when the call names none.',
-    'create_item.parent_id': 'REST: null is a top-level item. The tool says to omit it.',
-    'update_item.parent_id':
-      'REST: null makes the item top-level, and the description says so, but advertises a string.',
-    'move_item.workphase_id':
-      'REST: null files the item in Unsorted. The tool advertises a string, and forwards a null.',
-  } as Record<string, string>,
+  // None stands: every field whose REST request takes null advertises it (OQ23), so a tool that disagrees fails
+  // here until its difference is named.
+  nullability: {} as Record<string, string>,
   exposure: {
     ItemCreate: ['agentId', 'assigneeType'],
     ItemUpdate: ['agentId', 'assigneeType'],
@@ -340,14 +333,44 @@ describe('the adapters forward raw arguments and keep their exceptions', () => {
     expect(await sent('list_workflows', { project_id: 0 })).toEqual([{ path: '/workflows', method: 'GET' }]);
   });
 
-  it('an id is escaped into its path segment or query, and a dot is not (OQ7)', async () => {
+  it('an id is escaped into its path segment or query', async () => {
     expect(await sent('get_workflow', { workflow_id: 'a/b?c#d' })).toEqual([
       { path: '/workflows/a%2Fb%3Fc%23d', method: 'GET' },
     ]);
-    expect(await sent('get_workflow', { workflow_id: '.' })).toEqual([{ path: '/workflows/.', method: 'GET' }]);
     expect(await sent('list_workflows', { project_id: 'a&b=c' })).toEqual([
       { path: '/workflows?projectId=a%26b%3Dc', method: 'GET' },
     ]);
+    // A name that only contains dots is an ordinary id.
+    expect(await sent('get_workflow', { workflow_id: '...' })).toEqual([{ path: '/workflows/...', method: 'GET' }]);
+    expect(await sent('get_workflow', { workflow_id: 'a.b' })).toEqual([{ path: '/workflows/a.b', method: 'GET' }]);
+  });
+
+  // OQ7: a `.` or `..` would be the collection or its parent in the request path, so the call throws before any
+  // request is made, and delivery turns the throw into the tool's error result.
+  it('an id of "." or ".." is refused before any request (OQ7)', async () => {
+    const calls: Array<[string, Record<string, unknown>]> = [
+      ['get_workflow', { workflow_id: '.' }],
+      ['get_workflow', { workflow_id: '..' }],
+      ['get_item', { item_id: '.' }],
+      ['update_item', { item_id: '..', title: 'T' }],
+      ['move_item', { item_id: '.', workphase_id: 'x' }],
+      ['add_item_comment', { item_id: '..', content: 'C' }],
+      ['list_workflows', { project_id: '.' }],
+    ];
+    for (const [name, args] of calls) {
+      const { requests, api } = recorder();
+      const id = String(Object.values(args)[0]);
+      await expect(callMcpTool(name, args, api), name).rejects.toThrow(
+        `Invalid id "${id}": an id can't be "." or ".."`,
+      );
+      expect(requests, name).toEqual([]);
+    }
+    const { requests, api } = recorder();
+    expect(await deliverMcpCall('get_workflow', { workflow_id: '.' }, api)).toEqual({
+      content: [{ type: 'text', text: 'Error: Invalid id ".": an id can\'t be "." or ".."' }],
+      isError: true,
+    });
+    expect(requests).toEqual([]);
   });
 
   it('a type is looked up by name in any case or by ID, and the item types are listed for it', async () => {
@@ -359,6 +382,28 @@ describe('the adapters forward raw arguments and keep their exceptions', () => {
     await expect(sent('create_item', { title: 'T', type: 'Nope' })).rejects.toThrow(
       'Unknown item type: "Nope". Available: Sentinel Type',
     );
+  });
+
+  // OQ24: an exact ID is matched before any name, wherever the two sit in the list, and names still match in any case.
+  it('an exact ID wins over a type whose name is that ID', async () => {
+    const itemTypes = [
+      { id: 'type-a', name: 'type-b' },
+      { id: 'type-b', name: 'Task' },
+    ];
+    const typeSent = async (type: string) => {
+      const requests: Array<Record<string, unknown> | undefined> = [];
+      const api: ApiCaller = async (requestPath, options) => {
+        if (requestPath === '/item-types') return itemTypes;
+        requests.push(options?.body === undefined ? undefined : JSON.parse(String(options.body)));
+        return {};
+      };
+      await callMcpTool('create_item', { title: 'T', type }, api);
+      return requests[0]?.type;
+    };
+    expect(await typeSent('type-b')).toBe('type-b');
+    expect(await typeSent('type-a')).toBe('type-a');
+    expect(await typeSent('TYPE-B')).toBe('type-a');
+    expect(await typeSent('TASK')).toBe('type-b');
   });
 
   it('a call without arguments throws the TypeError of the first one it reads', async () => {
@@ -407,7 +452,8 @@ describe('the advertisements and the result shape', () => {
     });
     expect(mcpInputSchema(toolNamed('move_item'))).toEqual({
       type: 'object',
-      properties: { item_id, workphase_id: { type: 'string', description: 'Target workphase ID' } },
+      // Required, and a null is allowed: it files the item in Unsorted (OQ23).
+      properties: { item_id, workphase_id: { type: ['string', 'null'], description: 'Target workphase ID' } },
       required: ['item_id', 'workphase_id'],
     });
     // A tool with nothing required still advertises an empty list, and none allows no unknown property.

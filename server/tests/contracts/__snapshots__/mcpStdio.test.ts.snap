@@ -384,6 +384,25 @@ exports[`the MCP server over stdio > create_item: no title is an error result 1`
 }
 `;
 
+exports[`the MCP server over stdio > get_item: OQ7: a double dot is refused before any request 1`] = `
+{
+  "args": {
+    "item_id": "..",
+  },
+  "followed": [],
+  "result": {
+    "content": [
+      {
+        "text": "Error: Invalid id "..": an id can't be "." or ".."",
+        "type": "text",
+      },
+    ],
+    "isError": true,
+  },
+  "tool": "get_item",
+}
+`;
+
 exports[`the MCP server over stdio > get_item: a number is forwarded as text 1`] = `
 {
   "args": {
@@ -542,7 +561,7 @@ exports[`the MCP server over stdio > get_item: no arguments at all is an error r
 }
 `;
 
-exports[`the MCP server over stdio > get_workflow: OQ7: a dot is forwarded and lists every workflow 1`] = `
+exports[`the MCP server over stdio > get_workflow: OQ7: a dot is refused before any request 1`] = `
 {
   "args": {
     "workflow_id": ".",
@@ -551,27 +570,11 @@ exports[`the MCP server over stdio > get_workflow: OQ7: a dot is forwarded and l
   "result": {
     "content": [
       {
-        "text": "[
-  {
-    "id": "<workflow>",
-    "projectId": "<project>",
-    "name": "Main workflow",
-    "description": null,
-    "createdAt": 1800000000000,
-    "updatedAt": 1800000000000
-  },
-  {
-    "id": "<foreignWorkflow>",
-    "projectId": "<foreignProject>",
-    "name": "Foreign workflow",
-    "description": null,
-    "createdAt": 1800000000000,
-    "updatedAt": 1800000000000
-  }
-]",
+        "text": "Error: Invalid id ".": an id can't be "." or ".."",
         "type": "text",
       },
     ],
+    "isError": true,
   },
   "tool": "get_workflow",
 }
@@ -1051,11 +1054,17 @@ exports[`the MCP server over stdio > lists the eight tools with their exact name
         },
         "parent_id": {
           "description": "Optional parent item ID",
-          "type": "string",
+          "type": [
+            "string",
+            "null",
+          ],
         },
         "project_id": {
           "description": "Project this item belongs to. Optional if parent_id is given (the parent's project is inherited).",
-          "type": "string",
+          "type": [
+            "string",
+            "null",
+          ],
         },
         "title": {
           "description": "Item title",
@@ -1063,11 +1072,17 @@ exports[`the MCP server over stdio > lists the eight tools with their exact name
         },
         "type": {
           "description": "Item type name (e.g. "Epic", "Story", "Task") or UUID. Optional.",
-          "type": "string",
+          "type": [
+            "string",
+            "null",
+          ],
         },
         "workphase_id": {
           "description": "Workphase to place the item in. Optional — omit to leave a top-level item unsorted. An attached child takes its parent's workphase, so omit this or name the parent's: any other is refused. A detached child (is_attached false) that omits it takes the workphase its parent is shown in; if that has none, the create is refused. A workphase of a workflow the project doesn't use is refused.",
-          "type": "string",
+          "type": [
+            "string",
+            "null",
+          ],
         },
       },
       "required": [
@@ -1095,7 +1110,10 @@ exports[`the MCP server over stdio > lists the eight tools with their exact name
         },
         "parent_id": {
           "description": "New parent item ID, or null to make it top-level. Rejected if it would create a cycle.",
-          "type": "string",
+          "type": [
+            "string",
+            "null",
+          ],
         },
         "title": {
           "description": "New title",
@@ -1119,7 +1137,10 @@ exports[`the MCP server over stdio > lists the eight tools with their exact name
         },
         "workphase_id": {
           "description": "Target workphase ID",
-          "type": "string",
+          "type": [
+            "string",
+            "null",
+          ],
         },
       },
       "required": [

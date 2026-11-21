@@ -1,6 +1,6 @@
 # API Contract — Post-migration Decisions and Corrections
 
-**Type:** tech-debt story, the migration epic's last · **Written:** 2026-10-30 by the Architect · **Status:** triage decided (2026-11-20); Batches 2–5 next, with the rulings each needs in Open questions · **Sequenced:** after M5's regression-free acceptance. Its triage, and the items it takes now, come before the epic-wide audit and the merge back into `main` (README step 5; Nathan, 2026-11-20). M5's acceptance evidence stays pinned to `6591f510`. The epic closes with this story. No Q3–Q6 ruling is a prerequisite of M2–M5 without a concrete unavoidable implementation blocker
+**Type:** tech-debt story, the migration epic's last · **Written:** 2026-10-30 by the Architect · **Status:** triage decided, Batches 2 and 3 done (2026-11-20); Batches 4–5 next, with the rulings each needs in Open questions · **Sequenced:** after M5's regression-free acceptance. Its triage, and the items it takes now, come before the epic-wide audit and the merge back into `main` (README step 5; Nathan, 2026-11-20). M5's acceptance evidence stays pinned to `6591f510`. The epic closes with this story. No Q3–Q6 ruling is a prerequisite of M2–M5 without a concrete unavoidable implementation blocker
 
 ## Goal
 
@@ -94,14 +94,21 @@ Nathan decided every row on 2026-11-20, from the Architect's proposal. This stor
 Batches 2, 3 and 5 can run as soon as their rulings are in; Batch 4 waits for the PO's. Each code batch runs `/code-review`, the full gate and the unchanged Playwright suite, and ends with a stop for review and commit. A capture that changes is changed on purpose, and one whose snapshot key carries a case ID goes past the Reconciler before it's committed.
 
 1. **Triage.** Done, above.
-2. **CF6, the error-handling guide** (Architect, then Nathan). The Architect drafts the corrected worked example against `server/src/index.ts`'s backstop and a representative exception path. Nathan approves the guide edit; the docs check runs.
-3. **The MCP tools** (Coder). In `server/src/lib/mcpTools.ts` and `lib/urlPart.ts`:
+2. **CF6, the error-handling guide** (Architect, then Nathan). **Done 2026-11-20.** The "gap" example, which said `index.ts` has no global error middleware, is now a worked example of the backstop, quoting it, with the two routes that keep their own try/catch and why: `projects.ts`'s delete and `labels.ts`'s assignment. The "flag it once as a Fix Now" check became a check that the backstop stays last and logs. Nathan approved the edit, and the docs check passes.
+3. **The MCP tools** (Coder). **Done 2026-11-20.** Nathan ruled OQ24 and OQ7 as proposed. In `server/src/lib/mcpTools.ts` and `lib/urlPart.ts`:
    - **OQ23:** each tool input whose REST field takes null advertises it: `update_item`'s `parent_id`, `move_item`'s `workphase_id` (still required) and `create_item`'s `project_id`, `workphase_id`, `parent_id` and `type`. Nothing the server accepts changes. The stdio snapshot's advertisements and `mcpTools.test.ts`'s named nullability differences change on purpose.
    - **OQ24:** `create_item`'s type lookup takes an exact id before a name match, with a test for the shadowing case.
    - **OQ7:** an id of `.` or `..` is refused before any request, delivered as the tool's error, with a test.
+  - **As built:**
+    - **OQ23:** the six fields advertise `["string", "null"]` (`optionalReferenceSchema` where the field is optional), and `mcpTools.test.ts`'s named nullability differences are now empty, so a tool that stops agreeing with its REST field fails until it is named. The descriptions are unchanged.
+    - **OQ24:** an exact id is found first, then a name in any case. `mcpTools.test.ts` pins the shadowing case: with `type-a` named `type-b` and `type-b` named `Task`, `type-b` resolves `type-b`, and `TYPE-B` still resolves `type-a` by its name.
+    - **OQ7:** the refusal is in `urlPart`, so it covers every id a tool interpolates, the `list_workflows` filter included (`Error: Invalid id ".": an id can't be "." or ".."`). The stdio snapshot's dot scenario now answers that error, and a `..` scenario joins it.
+    - **Snapshot changes, all on purpose:** the six advertisements, the dot scenario (renamed from "a dot is forwarded and lists every workflow") and the new double-dot one. No other entry moved.
+    - **Left as they are, noted:** `create_item` still reads an empty `type`, and `list_workflows` an empty or `0` `project_id`, by truthiness, so each silently drops out (pinned in the tests; part of OQ23's and CF5's raw-forwarding class). `move_item`'s `workphase_id` description doesn't say that null files the item in Unsorted.
 4. **Request type checks** (PO, then Test Planner, then Coder): CF2, OQ6, OQ12 and CF7.
    - **The PO rules first** (Open questions): what an unreadable, missing or non-object body answers (CF2); that a field of the wrong type is a 400 naming the field, on every write that reads it, and where that check sits among the row lookups (OQ6, OQ12); and how wiki row-references §1 applies to a body reference against an id in the URL (CF7). Then the PO writes the rules, and the Test Planner adds or updates the cases.
    - **The Coder** tightens the request schemas the migration left open (`z.unknown()`) for the fields these cover and parses those writes through them; turns an unreadable body into the ruled answer in one place, the error handler, so every operation registers it; and applies CF7's ruling (an attachment for a missing item stops reaching the foreign key's 500). The corpora's `OQ6:`, `OQ12`, `CF7:` and malformed-body cases change on purpose, and the contract document and generated declarations are regenerated.
+   - **The error-handling guide follows the handler:** its backstop example (Batch 2) quotes the handler, so the Architect drafts the matching change and Nathan approves it.
    - **Cost M:** the most captures of any batch. The deferred [API Request Hardening](../tech-debt-stories/deferrals/api-request-hardening.md) story follows this pattern later.
 5. **Small fixes** (Coder):
    - **OQ9:** the item detail's activity sorts by time, then by insertion order. TC-2.13's snapshot may reorder, on purpose.
@@ -115,7 +122,7 @@ Evidence lives in `server/tests/contracts/`: the characterization corpora (the c
 | Batch | Files |
 |---|---|
 | 2 | `.claude/guides/error-handling-patterns.md` |
-| 3 | `server/src/lib/mcpTools.ts`, `server/src/lib/urlPart.ts`, `server/tests/contracts/mcpTools.test.ts`, the stdio snapshot |
+| 3 | `server/src/lib/mcpTools.ts`, `server/src/lib/urlPart.ts`, `server/tests/contracts/mcpTools.test.ts`, `server/tests/lib/urlPart.test.ts`, `mcpStdio.test.ts` and its snapshot |
 | 4 | the routes and `server/src/schemas/` modules for the fields CF2, OQ6, OQ12 and CF7 cover; `server/src/index.ts`'s error handler; the corpora and snapshots; the generated artifacts |
 | 5 | `server/src/routes/items.ts` (the activity order), `server/src/lib/itemTree.ts`, `server/src/db/resetTestDb.ts`, `server/tests/contracts/compatibilityFixture.ts` |
 
@@ -132,7 +139,7 @@ Evidence lives in `server/tests/contracts/`: the characterization corpora (the c
   - **OQ6 and OQ12:** that a field of the wrong type is a 400 naming the field, on every write that reads it, rather than a 500 or a value stored changed; and where that check sits among the write's row lookups.
   - **CF7:** how wiki row-references §1 applies to a reference in the body against an id in the URL. Today a body reference naming no row is a 404 on the board, column and label-assignment writes, and an attachment for an item id in the URL that names no row ends at the foreign key's 500. A list under such an id answers `[]` and a delete answers 204.
 - **For the PO, before Batch 5:** OQ9's tiebreak (insertion order is proposed), and OQ13's wording ("An item cannot be its own parent").
-- **For Nathan, before Batch 3:** OQ24, an exact id before a name (proposed), and OQ7, refuse `.` and `..` (proposed).
+- **Answered (Nathan, 2026-11-20):** OQ24, an exact id is matched before a name, and OQ7, `.` and `..` are refused. Batch 3 built both.
 - **For Nathan:** whether this story gets its own audit, or the epic-wide audit, which runs right after it and covers its range, stands in for it.
 
 ## Handoff
@@ -151,3 +158,6 @@ Evidence lives in `server/tests/contracts/`: the characterization corpora (the c
 - **2026-11-20:** M5 closed, so this story is next, after the merge back into `main` (README step 5). The open questions it receives are OQ1–OQ24. CF2 notes that malformed JSON is a 500 on every operation, which M5 registered and captured on the health check. CF4 notes that the item detail now has one declaration.
 - **2026-11-20:** Nathan moved the triage, and the items it takes now, ahead of the epic-wide audit and the merge back into `main`. The Architect proposed the triage: every CF, additional decision and OQ, rated 1–5 and grouped by proposed destination (do now, Epic 4's Stories 1 and 3, positioning on create and edit, a new API request hardening deferral, the Tags & Type System epic, or close). This story holds the triage, and `open-questions.md` stays its evidence. Nothing is decided or moved until the walk-through.
 - **2026-11-20:** Nathan decided the triage. The Epic 4 Story 1 items went into that plan's Inbound, and Story 3's into a new placeholder plan. CF1, OQ4 and CF3's unknown fields went to positioning on create and edit. The rated-4 hardening items went into a new deferred story, API Request Hardening, while its rated-3 items (CF2, OQ6, OQ12, CF7) were taken now. OQ22 went to the Tags & Type System epic, and the rated-5 items closed. The taken-now items are Batches 2–5, and the rulings they need are in Open questions.
+- **2026-11-20:** Batch 2 done. CF6's correction to the error-handling guide is applied, with Nathan's approval. Batch 4 now notes that the guide's backstop example follows the error handler's change.
+- **2026-11-20:** Nathan ruled OQ24 (an exact id before a name) and OQ7 (refuse `.` and `..`) as proposed, so Batch 3 is ready for the Coder.
+- **2026-11-20:** Batch 3 done, by the Coder. The six `null`-accepting tool inputs advertise it (OQ23), `create_item`'s type lookup matches an exact id before a name (OQ24), and `urlPart` refuses `.` and `..` before any request (OQ7). Each has a test, and the stdio snapshot changed on purpose in the advertisements and the dot scenario only. `npm run check` passes (server 1,402, client 1,110, scripts 328), `contracts:check` is current, and the unchanged Playwright suite is clean. Batch 3's notes, including two truthiness reads left as they are, are in its "As built". Batches 4 and 5 wait for the PO's rulings and Nathan's go-ahead.

@@ -24,13 +24,21 @@ logs the real error and returns a specific message:
 }
 ```
 
-**Worked example — the gap:** `server/src/index.ts` has no global
-error-handling middleware. Express 5 auto-forwards rejected promises from
-async route handlers to the error pipeline, but with no handler registered,
-failures fall through to Express's default — no consistent logging, no
-consistent client payload. `projects.ts`'s delete route is the only place
-that manually covers this today; every other route relies on the framework
-default.
+**Worked example — the backstop:** `server/src/index.ts` registers one
+error-handling middleware, after every router. Express 5 forwards a rejected
+promise from an async handler to it, and a synchronous throw lands there too,
+so a failure no route handles is logged with its cause and answered with the
+same payload on every route:
+```typescript
+app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('Unhandled error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
+```
+Two routes keep a try/catch of their own, because each adds what the backstop
+can't: `projects.ts`'s delete names what failed (above), and `labels.ts`'s
+label assignment answers a duplicate key as the idempotent success it is, and
+logs and answers 500 for anything else.
 
 ---
 
@@ -39,16 +47,16 @@ default.
 - [ ] A single Express error-handling middleware (`(err, req, res, next) =>
   {...}`, registered last in `index.ts`) exists as the backstop — not every
   route re-implementing its own try/catch
-- [ ] If no global handler exists yet, flag it once as a **Fix Now** at the
-  `index.ts` level rather than repeating the same finding on every route that
-  lacks its own try/catch
+- [ ] The backstop stays the last `app.use` in `index.ts`, and logs the error
+  before it answers. Error middleware only sees errors from what's registered
+  before it, so a router mounted after it escapes it.
 
 ---
 
 ## Route Error Responses
 
-- [ ] Error responses use a consistent payload shape across routes (e.g.
-  `{ error: string }`, matching the shape `projects.ts` already uses) —
+- [ ] Error responses use a consistent payload shape across routes
+  (`{ error: string }`, the shape the backstop and the routes use) —
   consistency of shape, not a specific status code, is the concern
 - [ ] A route-level try/catch is worth keeping when it adds a message more
   specific than the global handler could produce (e.g. "Failed to delete

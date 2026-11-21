@@ -92,9 +92,14 @@ const scenarios: Scenario[] = [
     args: () => ({ workflow_id: 'missing' }),
   },
   {
-    name: 'get_workflow: OQ7: a dot is forwarded and lists every workflow',
+    name: 'get_workflow: OQ7: a dot is refused before any request',
     tool: 'get_workflow',
     args: () => ({ workflow_id: '.' }),
+  },
+  {
+    name: 'get_item: OQ7: a double dot is refused before any request',
+    tool: 'get_item',
+    args: () => ({ item_id: '..' }),
   },
   { name: 'get_item: an item with its children and activity', ...getItem('movingItem') },
   {

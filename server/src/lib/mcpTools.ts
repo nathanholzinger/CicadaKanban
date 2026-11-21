@@ -9,7 +9,7 @@
 // requires, allows null or exposes, `server/tests/contracts/mcpTools.test.ts` names the difference.
 
 import * as z from 'zod';
-import { idSchema } from '../schemas/common.js';
+import { idSchema, optionalReferenceSchema } from '../schemas/common.js';
 import { urlPart } from './urlPart.js';
 
 export type ApiCaller = (path: string, options?: RequestInit) => Promise<unknown>;
@@ -34,10 +34,12 @@ type McpTool = {
 };
 
 // A type given by name (in any case) or by ID is looked up among the item types, since the REST request
-// takes only the ID. This is a domain adaptation, not a casing or a mapping convention.
+// takes only the ID. An exact ID wins over a name, so a type named another type's ID never shadows it. This
+// is a domain adaptation, not a casing or a mapping convention.
 async function resolveItemType(api: ApiCaller, type: unknown): Promise<string> {
   const itemTypes = (await api('/item-types')) as Array<{ id: string; name: string }>;
-  const match = itemTypes.find(t => t.name.toLowerCase() === String(type).toLowerCase() || t.id === type);
+  const match =
+    itemTypes.find(t => t.id === type) ?? itemTypes.find(t => t.name.toLowerCase() === String(type).toLowerCase());
   if (!match) {
     const availableNames = itemTypes.map(t => t.name).join(', ');
     throw new Error(`Unknown item type: "${type}". Available: ${availableNames}`);
@@ -83,17 +85,19 @@ export const mcpTools: McpTool[] = [
     description: 'Create a new item, optionally placing it in a workflow workphase',
     input: z.looseObject({
       title: z.string().describe('Item title'),
-      project_id: idSchema
+      project_id: optionalReferenceSchema.describe(
+        "Project this item belongs to. Optional if parent_id is given (the parent's project is inherited).",
+      ),
+      workphase_id: optionalReferenceSchema.describe(
+        "Workphase to place the item in. Optional — omit to leave a top-level item unsorted. An attached child takes its parent's workphase, so omit this or name the parent's: any other is refused. A detached child (is_attached false) that omits it takes the workphase its parent is shown in; if that has none, the create is refused. A workphase of a workflow the project doesn't use is refused.",
+      ),
+      type: z
+        .string()
+        .nullable()
         .optional()
-        .describe("Project this item belongs to. Optional if parent_id is given (the parent's project is inherited)."),
-      workphase_id: idSchema
-        .optional()
-        .describe(
-          "Workphase to place the item in. Optional — omit to leave a top-level item unsorted. An attached child takes its parent's workphase, so omit this or name the parent's: any other is refused. A detached child (is_attached false) that omits it takes the workphase its parent is shown in; if that has none, the create is refused. A workphase of a workflow the project doesn't use is refused.",
-        ),
-      type: z.string().optional().describe('Item type name (e.g. "Epic", "Story", "Task") or UUID. Optional.'),
+        .describe('Item type name (e.g. "Epic", "Story", "Task") or UUID. Optional.'),
       description: z.string().optional().describe('Optional item description'),
-      parent_id: idSchema.optional().describe('Optional parent item ID'),
+      parent_id: optionalReferenceSchema.describe('Optional parent item ID'),
       is_attached: z
         .boolean()
         .optional()
@@ -126,9 +130,9 @@ export const mcpTools: McpTool[] = [
       item_id: itemId,
       title: z.string().optional().describe('New title'),
       description: z.string().optional().describe('New description'),
-      parent_id: idSchema
-        .optional()
-        .describe('New parent item ID, or null to make it top-level. Rejected if it would create a cycle.'),
+      parent_id: optionalReferenceSchema.describe(
+        'New parent item ID, or null to make it top-level. Rejected if it would create a cycle.',
+      ),
       is_attached: z
         .boolean()
         .optional()
@@ -151,7 +155,7 @@ export const mcpTools: McpTool[] = [
     name: 'move_item',
     description:
       "Move an item to a different workphase in its workflow. The workphase must belong to the workflow its project uses. An attached item takes its parent's workphase, so move its parent instead.",
-    input: z.looseObject({ item_id: itemId, workphase_id: idSchema.describe('Target workphase ID') }),
+    input: z.looseObject({ item_id: itemId, workphase_id: idSchema.nullable().describe('Target workphase ID') }),
     call: async (args, api) => {
       await api(`/items/${urlPart(args!.item_id)}/move`, {
         method: 'PATCH',
