@@ -1,6 +1,6 @@
 # M5 Progress and Retained Evidence
 
-**Status:** Batch 1 done; Batch 2 next · **Plan:** [m5-completeness-and-closeout.md](m5-completeness-and-closeout.md) · **Written:** 2026-11-20 by the Architect
+**Status:** Batches 1–2 done; Batch 3 next · **Plan:** [m5-completeness-and-closeout.md](m5-completeness-and-closeout.md) · **Written:** 2026-11-20 by the Architect
 
 ## Baseline
 
@@ -124,3 +124,40 @@ The four faults the plan names already have a check that shows each one failing,
 - **Reconciler:** no existing snapshot entry changed. The new health case carries no case ID, and no ID-bearing test line was touched. No product route test, client behavior test or Playwright spec changed. No catalog write is owed.
 - **Batch 2 receives:** a complete document (54 operations, 164 associations, every reachable status registered), so `schemas/openapi.ts`'s "Partial development contract" description and `pendingOperations.json` can go. It also receives the testing-strategy guide's "Server contracts" row, for Nathan's approval.
 - **Post-migration decisions story:** nothing new. Health's 500 for a malformed body is CF2's class and stays preserved.
+
+## Batch 2 — Reference and owner handoffs
+
+The Coder ran this batch, on the tree Batch 1 left. It changed no handler, route, schema or runtime behavior: one description string in the generated document, the retired pending list and its reading, and two docs.
+
+### Changes
+
+- **The document is called complete.** `schemas/openapi.ts`'s `info.description` no longer says "Partial development contract". It now says the document holds every non-test operation with its parameters, request body and a schema for each response status, that it's generated from the server's Zod schemas, and that the wiki owns what a request or answer means (schema comments cite its sections). `contracts:generate` rewrote `server/contracts/openapi.json` (that line only); `client/src/api/generated.ts` is unchanged, and `contracts:check` reports both current.
+- **`pendingOperations.json` is retired,** and `routeDiscovery.test.ts` no longer reads it. `assertRouteCoverage` takes the discovered routes and the registered ones. A route with no registration and a registration no route answers still fail it. The "stale pending entry" demonstration became a stale registered entry (`get /api/removed`), the same check from the other side. `git rm` staged the file's deletion.
+- **`AGENTS.md`'s contract bullet** says the test fails a mounted route with no registration, and a registration no route answers.
+- **`tools/api-contracts/README.md`** drops "explicitly partial" and the pending-list paragraph. It keeps the generated-ownership and regeneration instructions and `contracts:check` as the fresh-check command, and says to edit the schemas, never the artifacts.
+
+### Wiki pointers
+
+The schemas cite five wiki sections, and each was read against its page: positioning §2 (a write names a neighbor and a side), row-references §1, item-attachment §2a (the workphase a write leaves an item in), §4 (omitting the flag keeps the state; no reparent attaches by default), §11 (detaching preserves the parent) and §14 (creating an item), and project-tree §8 (a project always has a name). All exist and say what the comment claims. No schema description duplicates wiki prose.
+
+### The wiki-route check, assessed
+
+A scan of `docs/wiki/` found 17 mentions of a method and a route. After two normalizations (`:id` to `{id}`, a missing `/api`), 16 are registered operations. The one miss is prose shorthand: "`POST` and `PUT /api/columns`" (boards-columns-unsorted §4, which names two operations in one phrase). **No check was added.** The wiki has three spellings (`/boards/:id`, `/api/boards/:id` and shorthand), and a check would either pin that notation or parse prose. It would then fail on wording, with the PO (who owns the wiki) the only person who can answer it, for no drift found. Rerun the scan above if the wiki gains route mentions; the registered operations are the ones in `server/contracts/openapi.json`.
+
+### Handoffs
+
+- **Nathan (Architect-drafted guide change; applied by Nathan, since `.claude/` isn't the Coder's):** the testing-strategy guide's "Server contracts" row named neither the client-call scan nor the MCP checks. Its first sentence now reads as below (checked against the guide's line 29):
+
+  > Checks that the API's contract matches the code: every mounted route is registered and every registration is answered by a route, real responses meet their schemas, request schemas agree with what the routes accept, the generated artifacts are current, and the other consumers agree with their operations: the client's API calls (`clientTransport.test.ts`), the authored `bruno/` requests and the MCP tools (`mcpTools.test.ts`, with `mcpStdio.test.ts` over the real stdio transport).
+
+  The rest of the row stays as it is.
+- **PO: reviewed 2026-11-20; no wiki changes.** The wiki holds no exhaustive or shape-only reference to remove. Its two shape statements are rules a caller acts on: `reindexed` as `{id, position}` pairs, with its absent-or-empty meaning (positioning §7), and `positionScope`'s three values and when each applies (item-positioning §2). Both agree with the domain vocabulary (`positionScopes`, `displayModes`). The status codes the wiki names (the 409s on `POST /workflows` and `DELETE /boards/:id`, `conflictingColumnId`) match their handlers. boards-columns-unsorted §4's "`POST` and `PUT /api/columns`" shorthand is accurate and stays; no single route notation is imposed on the wiki, and no wiki-route check is added. No Planned marker changed and no section was added, moved or removed, so nothing is owed to the Test Planner or Reconciler.
+- **Test Planner and Reconciler:** nothing to verify. No case mapping, corpus ID, snapshot or ID-bearing test line changed, and no product route test, client behavior test or Playwright spec was touched. No catalog write is owed.
+- **Post-migration decisions story:** nothing new.
+
+### Evidence
+
+- **Contract checks:** `tests/contracts` in CI mode, **26 files, 953 tests**, nothing written or obsolete. `contracts:check`: both artifacts current.
+- **Full gate:** `npm run check` passed (exit 0): lint with `check:docs`, typecheck, format and unit tests, scripts 328 tests, 0 failed.
+- **Playwright:** not rerun. The batch changed no product code, test helper or spec, and Batch 3 runs the unchanged suite on the final tree.
+- **`/code-review`:** not run, as in Batch 1. The batch changes a description string, a test-only parameter and docs.

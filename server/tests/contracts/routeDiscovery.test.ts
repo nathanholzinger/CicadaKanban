@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import express from 'express';
 import { describe, expect, it, vi } from 'vitest';
 import { createContractDocument } from '../../src/schemas/openapi.js';
@@ -6,11 +5,6 @@ import type { FixtureIds } from './compatibilityCases.js';
 import { assertRouteCoverage, discoverRoutes, type Mount } from './routeDiscovery.js';
 import { scopeOf } from './scopeOf.js';
 
-const pendingByOwner = JSON.parse(readFileSync(new URL('./pendingOperations.json', import.meta.url), 'utf8')) as Record<
-  string,
-  string[]
->;
-const pending = Object.values(pendingByOwner).flat();
 const registered = (paths: ReturnType<typeof createContractDocument>['paths']) =>
   Object.entries(paths).flatMap(([path, methods]) => Object.keys(methods).map(method => `${method} ${path}`));
 const excluded = [
@@ -49,22 +43,19 @@ describe('independent mounted-route coverage', () => {
     expect(testRoutes).toEqual(enabled ? excluded : []);
     const business = routes.filter(key => !testRoutes.includes(key));
     expect(business).toHaveLength(54);
-    expect(Object.keys(pendingByOwner)).toEqual([]);
     const paths = createContractDocument().paths;
-    assertRouteCoverage(business, registered(paths), pending);
+    assertRouteCoverage(business, registered(paths));
     const missing = structuredClone(paths);
     delete missing['/api/items/{id}'].get;
-    expect(() => assertRouteCoverage(business, registered(missing), pending)).toThrow(
-      /missing: get \/api\/items\/\{id\}/,
-    );
+    expect(() => assertRouteCoverage(business, registered(missing))).toThrow(/missing: get \/api\/items\/\{id\}/);
     const wrongMethod = registered(paths).map(key => (key === 'get /api/items/{id}' ? 'put /api/items/{id}' : key));
-    expect(() => assertRouteCoverage(business, wrongMethod, pending)).toThrow(/Duplicate|missing/);
+    expect(() => assertRouteCoverage(business, wrongMethod)).toThrow(/Duplicate|missing/);
     const wrongParameter = registered(paths).map(key => key.replace('/items/{id}', '/items/{itemId}'));
-    expect(() => assertRouteCoverage(business, wrongParameter, pending)).toThrow(/stale:/);
-    expect(() => assertRouteCoverage([...business, 'post /api/new-resource'], registered(paths), pending)).toThrow(
+    expect(() => assertRouteCoverage(business, wrongParameter)).toThrow(/stale:/);
+    expect(() => assertRouteCoverage([...business, 'post /api/new-resource'], registered(paths))).toThrow(
       /missing: post \/api\/new-resource/,
     );
-    expect(() => assertRouteCoverage(business, registered(paths), [...pending, 'get /api/removed'])).toThrow(
+    expect(() => assertRouteCoverage(business, [...registered(paths), 'get /api/removed'])).toThrow(
       /stale: get \/api\/removed/,
     );
   });

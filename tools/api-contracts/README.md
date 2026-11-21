@@ -11,8 +11,9 @@ npm run contracts:check
 ```
 
 Generation reads server-owned schemas without importing the app or opening a database. It
-writes `server/contracts/openapi.json` and `client/src/api/generated.ts`. The document remains
-explicitly partial until every non-test operation and response variant has been accounted for.
+writes `server/contracts/openapi.json` and `client/src/api/generated.ts`. The document holds
+every non-test operation and every response status a handler can send. Edit the schemas, never
+the artifacts: regenerate after a change, and `contracts:check` fails on a stale artifact.
 Freshness is also checked by the server contract tests in the normal gate.
 
 The generator's TypeScript 5 peer stays in this developer workspace. Application compilation
@@ -38,9 +39,8 @@ actual method, URL and status. Callers still assert expected status and business
 Contract tests capture real router mounts at app bootstrap and inspect declared route layers.
 Test-helper mounts are checked explicitly in both configurations; implicit HEAD/CORS OPTIONS
 do not create extra declared operations. Unsupported mount/path layouts fail for review.
-`server/tests/contracts/pendingOperations.json` names the remaining migration scope: remove
-each entry as its operation is registered. A missing registration, stale entry or newly
-discovered route fails the same completeness check; pending entries are not migrated coverage.
+A mounted route with no registration, or a registration no route answers, fails the same
+completeness check, so a new route lands with its contract.
 
 Neutral domain vocabulary has no external/database/schema imports. Schemas import only Zod
 and neutral/schema modules; tests check this boundary recursively. A subprocess also runs

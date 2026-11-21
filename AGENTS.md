@@ -134,7 +134,7 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   optionality remains explicit. Generation and response validation tooling stay
   developer-only. Contract tests discover actual mounted routes and compare them with the
   registrations, so a new route lands with its contract: `routeDiscovery.test.ts` fails a
-  mounted route with none, and `server/tests/contracts/pendingOperations.json` stays empty.
+  mounted route with none, and a registration no route answers.
 - **A reference in a request is checked in one order: present, a string, names a row**
   (wiki row-references §1). The shape is checked by `domain/references.ts::referenceShapeError`
   in a route, or by the field's schema through `schemas/common.ts::parseReferenceField` or

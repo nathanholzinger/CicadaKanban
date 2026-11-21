@@ -184,7 +184,8 @@ export function createContractDocument(
     info: {
       title: 'Kanban API contract',
       version: '0.0.0',
-      description: 'Partial development contract: the endpoints migrated so far.',
+      description:
+        "The Kanban server's HTTP contract: every non-test operation, with its parameters, request body and a schema for each response status. Generated from the server's Zod schemas. What a request or answer means, and when a write is refused, is in the wiki; schema comments cite its sections.",
     },
     paths,
     components: { schemas },

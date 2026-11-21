@@ -33,15 +33,10 @@ export function discoverRoutes(app: unknown, mounts: readonly Mount[]): string[]
   return routes.sort();
 }
 
-export function assertRouteCoverage(
-  discovered: readonly string[],
-  registered: readonly string[],
-  pending: readonly string[],
-) {
-  const promised = [...registered, ...pending];
-  if (new Set(promised).size !== promised.length) throw new Error('Duplicate registered/pending operation');
-  const absent = discovered.filter(key => !promised.includes(key));
-  const stale = promised.filter(key => !discovered.includes(key));
+export function assertRouteCoverage(discovered: readonly string[], registered: readonly string[]) {
+  if (new Set(registered).size !== registered.length) throw new Error('Duplicate registered operation');
+  const absent = discovered.filter(key => !registered.includes(key));
+  const stale = registered.filter(key => !discovered.includes(key));
   if (absent.length || stale.length)
     throw new Error(`Route coverage disagreement; missing: ${absent.join(', ')}; stale: ${stale.join(', ')}`);
 }
