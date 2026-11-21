@@ -243,28 +243,6 @@ triggers the write.
 - whether an attached item can have one, given it reads as at least its
   parent's status.
 
-## Deferred from the API contract migration: a label assignment's `labelId`
-
-Nathan deferred this here on 2026-11-20, from the migration's
-post-migration triage. It's OQ22 in
-[`api-contract-migration/open-questions.md`](api-contract-migration/open-questions.md).
-
-**The behavior:** `POST /labels/item/:itemId` checks that `labelId` is
-present, by truthiness, and looks the label up without checking that
-it's a string, where wiki row-references §1 asks for a 400 for a
-reference that isn't one:
-- a number names no row, so it's a 404, "Label not found";
-- an array holding a label's id is flattened by the lookup and assigns
-  that label (201);
-- an object reaches the database binding and ends at the global 500.
-
-`apiLabels.test.ts`'s assignment cases pin all three. The UI sends a
-string.
-
-**Why here:** labels are provisional (root `AGENTS.md`), and this epic
-replaces them with tags. The tag assignment's write follows wiki
-row-references §1 from the start: present, a string, names a row.
-
 ## Test-plan cases routed here by ID
 
 Nathan routed this here on 2026-11-06, from Epic 3.5's Story 10

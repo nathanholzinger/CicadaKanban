@@ -14,7 +14,9 @@ item's parent; a create's project) ·
 a workflow's project and source) ·
 [`../positioning/`](../positioning/) §2 (a neighbor) ·
 [`../boards-columns-unsorted/`](../boards-columns-unsorted/) §5 (a
-column's start and end)
+column's start and end) ·
+[`../api-standards/`](../api-standards/) §2.4, §3, §7 (a body reference
+against an id in the path, and which check runs first)
 
 This page answers "what does a write do with a field that names another
 row, and how does a write say it names none." Its rules are shared:
