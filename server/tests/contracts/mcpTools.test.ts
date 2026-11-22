@@ -310,6 +310,10 @@ describe('the adapters forward raw arguments and keep their exceptions', () => {
     expect(await sent('create_item', { title: 7, project_id: 8, is_attached: 'yes' })).toEqual([
       { path: '/items', method: 'POST', body: { title: 7, type: null, projectId: 8, isAttached: 'yes' } },
     ]);
+    // A type that isn't a string is not looked up, so there is no lookup request and the API refuses it.
+    expect(await sent('create_item', { title: 'T', type: 7 })).toEqual([
+      { path: '/items', method: 'POST', body: { title: 'T', type: 7 } },
+    ]);
     expect(await sent('move_item', { item_id: 'a/b', workphase_id: null })).toEqual([
       { path: '/items/a%2Fb/move', method: 'PATCH', body: { workphaseId: null } },
     ]);

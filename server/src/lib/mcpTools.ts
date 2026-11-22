@@ -36,10 +36,9 @@ type McpTool = {
 // A type given by name (in any case) or by ID is looked up among the item types, since the REST request
 // takes only the ID. An exact ID wins over a name, so a type named another type's ID never shadows it. This
 // is a domain adaptation, not a casing or a mapping convention.
-async function resolveItemType(api: ApiCaller, type: unknown): Promise<string> {
+async function resolveItemType(api: ApiCaller, type: string): Promise<string> {
   const itemTypes = (await api('/item-types')) as Array<{ id: string; name: string }>;
-  const match =
-    itemTypes.find(t => t.id === type) ?? itemTypes.find(t => t.name.toLowerCase() === String(type).toLowerCase());
+  const match = itemTypes.find(t => t.id === type) ?? itemTypes.find(t => t.name.toLowerCase() === type.toLowerCase());
   if (!match) {
     const availableNames = itemTypes.map(t => t.name).join(', ');
     throw new Error(`Unknown item type: "${type}". Available: ${availableNames}`);
@@ -109,10 +108,10 @@ export const mcpTools: McpTool[] = [
         ),
     }),
     call: async (args, api) => {
-      // A name or ID is looked up. An empty type is forwarded as it is, so the API's refusal reaches the agent.
+      // A name or ID is looked up. Anything else is forwarded as it is, so the API's refusal reaches the agent.
       const requested = args!.type;
-      const lookedUp = requested !== undefined && requested !== null && requested !== '';
-      const resolvedType = lookedUp ? await resolveItemType(api, requested) : (requested ?? null);
+      const resolvedType =
+        typeof requested === 'string' && requested !== '' ? await resolveItemType(api, requested) : (requested ?? null);
       const item = await api('/items', {
         method: 'POST',
         body: JSON.stringify({

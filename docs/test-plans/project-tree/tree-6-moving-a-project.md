@@ -13,7 +13,7 @@ What a move does to the workflow the project and its subtree use is [TREE-10.2](
 | TREE-6.5 | A move naming the project itself as its neighbor is refused | P2 | Automated |
 | TREE-6.6 | A move can't name a position | P1 | Automated |
 | TREE-6.7 | A neighbor given as an empty string names no project, and is refused | P2 | Automated |
-| TREE-6.8 | An unused next neighbor must still name a project | P1 | Open |
+| TREE-6.8 | An unused next neighbor must still name a project | P1 | Automated |
 
 ---
 
@@ -92,8 +92,8 @@ What a move does to the workflow the project and its subtree use is [TREE-10.2](
 
 ## TREE-6.8 — An unused next neighbor must still name a project
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki api-standards §2.4, wiki api-standards §1, wiki row-references §1
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki api-standards §2.4, wiki api-standards §1, wiki row-references §1
 
 *Given* top-level projects `A` and `X`, *when* a move of `X` names `prevId: A` and also names a `nextId` no project has, or `nextId: ""`, *then* each answers 400 with a JSON `error` naming `nextId`, and every stored row is unchanged, including `X`'s parent and position. The valid `prevId` does not let a supplied `nextId` name no row.
 
-**Automation test:** —
+**Automation test:** `tests/api/apiRequestReferences.spec.ts`

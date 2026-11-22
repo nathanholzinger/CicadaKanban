@@ -21,7 +21,9 @@ This page answers "what does the API's answer to a request say about
 what went wrong, and in what order does it find out." Its rules are
 shared: every operation applies them, and so does every surface that
 reaches the API, such as an MCP tool, which delivers the API's answer
-as it is. A feature's page says which of its fields and rules a refusal
+as it is, with one exception: it refuses an id of `.` or `..` before
+sending anything, a filter value such as `list_workflows`' `project_id`
+included. A feature's page says which of its fields and rules a refusal
 is about, and states any answer of its own; it names an exception to
 these rules only where it makes one.
 
@@ -211,10 +213,17 @@ answer:**
    anything else, whether or not the row the path names exists. An edit
    of a missing row with an array body is a 400, not a 404.
 2. **The row the path names** (§3).
-3. **Each body field, in the order the route reads it.** A field is
-   checked for being present, then for its type, then for its row
+3. **Each body field.** A field is checked for being present, then for
+   its type, then for its row
    ([`../row-references/`](../row-references/) §1). Every one of these
    failures is a 400.
+
+**The order between different fields isn't ruled.** When a request has
+several faulty fields, which one the answer names is the route's to
+choose, and a caller can't rely on it. A route may check every field's
+presence or type before it looks up any row, as a column create checks
+all three references' types before it looks up its board. Either order
+is correct, as long as each field's own order holds.
 
 **Why this order:** a body that can't be read as an object leaves
 nothing to check a field of, so it comes first. After that, a missing

@@ -126,12 +126,6 @@ router.post('/', requireObjectBody, (req, res) => {
   const projectId = project.value;
   // A bogus projectId would otherwise surface as an opaque FK-violation 500.
   if (!existsById(projects, projectId)) return refuse(res, 'projectId does not reference an existing project');
-  // A project has at most one workflow of its own (wiki project-tree §10).
-  const owned = db.select({ name: workflows.name }).from(workflows).where(eq(workflows.projectId, projectId)).get();
-  if (owned) {
-    res.status(409).json({ error: `Project already has a workflow: "${owned.name}"` });
-    return;
-  }
   // A reference is a string, or `null` for none (wiki row-references §1).
   const template = parseReferenceField(workflowCreateSchema, 'templateId', templateInput);
   if ('error' in template) return refuse(res, template.error);
@@ -159,6 +153,14 @@ router.post('/', requireObjectBody, (req, res) => {
 
   const descriptionField = parseTypedField(workflowCreateSchema, 'description', req.body.description);
   if ('error' in descriptionField) return refuse(res, descriptionField.error);
+
+  // A project has at most one workflow of its own (wiki project-tree §10). A conflict is only reported for
+  // a request that is otherwise well formed (wiki api-standards §4), so this comes after every field's check.
+  const owned = db.select({ name: workflows.name }).from(workflows).where(eq(workflows.projectId, projectId)).get();
+  if (owned) {
+    res.status(409).json({ error: `Project already has a workflow: "${owned.name}"` });
+    return;
+  }
 
   const now = Date.now();
   const workflowId = randomUUID();

@@ -141,7 +141,8 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
 - **A request is checked in wiki api-standards §7's order, with the shared helpers:** the body as
   a whole, then the row the path names, then each body field as the route reads it: present, its
   type, its row (a reference's rules are wiki row-references §1 and §2). The body is
-  `lib/requestBody.ts::requireObjectBody`'s, the first handler of every operation that takes one. A
+  `lib/requestBody.ts::requireObjectBody`'s, the first handler of every operation in the contract
+  that takes one. A
   path id is `getOrNotFound.ts::getByIdOrNotFound`'s 404; a body reference is `existsById`'s, a
   400. A field's type is its schema's (`schemas/common.ts`'s `stringField`, `nullableStringField`
   or `booleanField`, read with `parseTypedField`, `parseReferenceField` or `parseField`), and every

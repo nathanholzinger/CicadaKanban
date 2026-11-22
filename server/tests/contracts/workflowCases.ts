@@ -184,16 +184,18 @@ export const workflowCases: CompatibilityCase[] = [
     projectId: 'missing',
     templateId: 7,
   })),
-  create(
-    'an owned project wins over a template shape',
-    f => ({ name: 'New', projectId: f.project, templateId: 7 }),
-    409,
-  ),
-  create(
-    'an owned project wins over both references being named',
-    f => ({ name: 'New', projectId: f.project, templateId: f.flowTemplate, sourceWorkflowId: f.workflow }),
-    409,
-  ),
+  create('a template shape wins over an owned project', f => ({ name: 'New', projectId: f.project, templateId: 7 })),
+  create('a description shape wins over an owned project', f => ({
+    name: 'New',
+    projectId: f.project,
+    description: 7,
+  })),
+  create('naming both references wins over an owned project', f => ({
+    name: 'New',
+    projectId: f.project,
+    templateId: f.flowTemplate,
+    sourceWorkflowId: f.workflow,
+  })),
   create('a template shape wins over a source workflow shape', f => ({
     ...named(f),
     templateId: 7,

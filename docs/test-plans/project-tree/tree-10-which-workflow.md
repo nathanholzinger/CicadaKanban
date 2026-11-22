@@ -11,7 +11,7 @@ Which workflow a project uses is read through the boards: a board of that workfl
 | TREE-10.3 | After the workflow a project uses is deleted, it uses the nearest one left above it, or none | P2 | Automated |
 | TREE-10.4 | A project has at most one workflow of its own | P1 | Automated |
 | TREE-10.5 | A workflow created from a template starts with a copy of the template's workphases | P1 | Automated |
-| TREE-10.6 | A workflow created from another workflow starts with a copy of that workflow's workphases | P1 | Automated |
+| TREE-10.6 | A workflow created from another workflow starts with a copy of that workflow's workphases | P1 | Open |
 | TREE-10.7 | A workflow created from neither starts with no workphases | P2 | Automated |
 | TREE-10.8 | A template or a source workflow that doesn't exist is refused, and nothing is created | P2 | Automated |
 | TREE-10.9 | A template or a source workflow given as an empty string names no row, and is refused | P2 | Automated |
@@ -64,11 +64,11 @@ Which workflow a project uses is read through the boards: a board of that workfl
 
 ## TREE-10.6 — A workflow created from another workflow starts with a copy of that workflow's workphases
 
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki project-tree §10
+**Priority:** P1 · **Status:** Open · **Rule:** wiki project-tree §10
 
 *Given* top-level project `Q`, owning workflow `W1`, with workphases, and project `P`, with no workflow of its own, *when* workflow `W2` is created for `P` naming `W1` by `sourceWorkflowId`, *then* it's accepted, and `W2`'s workphases are a copy of `W1`'s: the same names, in `W1`'s order, each with its counterpart's settings, its terminal flag among them. They're `W2`'s own: `W1` still has its workphases, unchanged. *When* one of `W2`'s workphases is renamed, *then* its counterpart in `W1` keeps its name.
 
-**Automation test:** `server/tests/routes/workflows.test.ts`
+**Automation test:** —
 
 ## TREE-10.7 — A workflow created from neither starts with no workphases
 

@@ -127,6 +127,26 @@ exports[`workflow compatibility corpus > create: a description is stored 1`] = `
 }
 `;
 
+exports[`workflow compatibility corpus > create: a description shape wins over an owned project 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": 7,
+      "name": "New",
+      "projectId": "<project>",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workflow compatibility corpus > create: a false description is refused as mistyped 1`] = `
 {
   "changes": {},
@@ -1382,6 +1402,26 @@ exports[`workflow compatibility corpus > create: a template shape wins over a so
 }
 `;
 
+exports[`workflow compatibility corpus > create: a template shape wins over an owned project 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "projectId": "<project>",
+      "templateId": 7,
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "templateId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workflow compatibility corpus > create: a template shape wins over naming both 1`] = `
 {
   "changes": {},
@@ -1775,47 +1815,6 @@ exports[`workflow compatibility corpus > create: an object name is refused as mi
 }
 `;
 
-exports[`workflow compatibility corpus > create: an owned project wins over a template shape 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": "New",
-      "projectId": "<project>",
-      "templateId": 7,
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "Project already has a workflow: "Main workflow"",
-  },
-  "status": 409,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > create: an owned project wins over both references being named 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": "New",
-      "projectId": "<project>",
-      "sourceWorkflowId": "<workflow>",
-      "templateId": "<flowTemplate>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "Project already has a workflow: "Main workflow"",
-  },
-  "status": 409,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`workflow compatibility corpus > create: malformed JSON rejected by the body parser 1`] = `
 {
   "changes": {},
@@ -1939,6 +1938,27 @@ exports[`workflow compatibility corpus > create: name zero 1`] = `
   },
   "response": {
     "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > create: naming both references wins over an owned project 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "projectId": "<project>",
+      "sourceWorkflowId": "<workflow>",
+      "templateId": "<flowTemplate>",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "templateId and sourceWorkflowId cannot both be given",
   },
   "status": 400,
   "unhandledErrorLogged": false,
