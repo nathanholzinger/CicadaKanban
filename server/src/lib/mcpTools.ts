@@ -63,7 +63,10 @@ export const mcpTools: McpTool[] = [
       project_id: idSchema.optional().describe('Optional — filter to workflows belonging to this project'),
     }),
     call: async (args, api) => {
-      const qs = args?.project_id ? `?projectId=${urlPart(args.project_id)}` : '';
+      // Whatever is named is forwarded, `''` and `0` included, and the API decides what a filter matches: it
+      // reads an empty one as no filter, and `0` as a project that doesn't exist.
+      const filter = args?.project_id;
+      const qs = filter === undefined || filter === null ? '' : `?projectId=${urlPart(filter)}`;
       return textResult(jsonText(await api(`/workflows${qs}`)));
     },
   },
@@ -106,7 +109,10 @@ export const mcpTools: McpTool[] = [
         ),
     }),
     call: async (args, api) => {
-      const resolvedType = args!.type ? await resolveItemType(api, args!.type) : null;
+      // A name or ID is looked up. An empty type is forwarded as it is, so the API's refusal reaches the agent.
+      const requested = args!.type;
+      const lookedUp = requested !== undefined && requested !== null && requested !== '';
+      const resolvedType = lookedUp ? await resolveItemType(api, requested) : (requested ?? null);
       const item = await api('/items', {
         method: 'POST',
         body: JSON.stringify({

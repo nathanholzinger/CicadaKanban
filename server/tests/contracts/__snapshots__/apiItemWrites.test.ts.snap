@@ -5379,7 +5379,7 @@ exports[`item write compatibility corpus > edit: parentId is the item itself 1`]
     "path": "/api/items/<movingItem>",
   },
   "response": {
-    "error": "A item cannot be its own parent",
+    "error": "An item cannot be its own parent",
   },
   "status": 400,
   "unhandledErrorLogged": false,

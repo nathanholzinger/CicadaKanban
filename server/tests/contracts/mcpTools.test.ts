@@ -324,13 +324,22 @@ describe('the adapters forward raw arguments and keep their exceptions', () => {
     expect(await sent('create_item', { title: 'T' })).toEqual([
       { path: '/items', method: 'POST', body: { title: 'T', type: null } },
     ]);
-    // An empty type is no type, so there is no lookup and no unknown-type error (the adapter reads it by truthiness).
-    expect(await sent('create_item', { title: 'T', type: '' })).toEqual([
-      { path: '/items', method: 'POST', body: { title: 'T', type: null } },
-    ]);
     expect(await sent('list_workflows', {})).toEqual([{ path: '/workflows', method: 'GET' }]);
-    expect(await sent('list_workflows', { project_id: '' })).toEqual([{ path: '/workflows', method: 'GET' }]);
-    expect(await sent('list_workflows', { project_id: 0 })).toEqual([{ path: '/workflows', method: 'GET' }]);
+    expect(await sent('list_workflows', { project_id: null })).toEqual([{ path: '/workflows', method: 'GET' }]);
+  });
+
+  // An argument that is present is forwarded, whatever it holds, so the API's answer reaches the agent: an empty
+  // type is not looked up and not dropped, and a project filter of `''` or `0` is still a filter.
+  it('an empty or zero argument is forwarded, not dropped', async () => {
+    expect(await sent('create_item', { title: 'T', type: '' })).toEqual([
+      { path: '/items', method: 'POST', body: { title: 'T', type: '' } },
+    ]);
+    expect(await sent('list_workflows', { project_id: '' })).toEqual([
+      { path: '/workflows?projectId=', method: 'GET' },
+    ]);
+    expect(await sent('list_workflows', { project_id: 0 })).toEqual([
+      { path: '/workflows?projectId=0', method: 'GET' },
+    ]);
   });
 
   it('an id is escaped into its path segment or query', async () => {

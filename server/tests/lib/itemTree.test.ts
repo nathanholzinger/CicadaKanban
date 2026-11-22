@@ -50,6 +50,15 @@ describe('cycle guards', () => {
   });
 });
 
+describe('assertValidReparent', () => {
+  it('words a self-parent refusal with the right article for the row it names', async () => {
+    const project = await createProject();
+    const item = await createItem({ projectId: project.id });
+    expect(assertValidReparent(items, item.id, item.id, 'item')).toBe('An item cannot be its own parent');
+    expect(assertValidReparent(projects, project.id, project.id, 'project')).toBe('A project cannot be its own parent');
+  });
+});
+
 describe('ancestorsOf', () => {
   it('lists the rows above an item, nearest first, and none for a top-level one', async () => {
     const project = await createProject();

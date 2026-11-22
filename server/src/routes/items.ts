@@ -1,7 +1,7 @@
 import { Router, type Response } from 'express';
 import { db } from '../db/index.js';
 import { items, workphases, activityLog, projects, itemTypes, agents } from '../db/schema.js';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { namesARow } from '../domain/references.js';
@@ -93,7 +93,9 @@ router.get('/:id', (req, res) => {
     .select()
     .from(activityLog)
     .where(eq(activityLog.itemId, req.params.id))
-    .orderBy(activityLog.createdAt)
+    // Entries written in the same millisecond (a reparent that changes workphase logs two) keep the order they
+    // were inserted in: the table's rowid.
+    .orderBy(activityLog.createdAt, sql`rowid`)
     .all();
 
   // Derive workflowId from the item's workphase for MCP tool convenience

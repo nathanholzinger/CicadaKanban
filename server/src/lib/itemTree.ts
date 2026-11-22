@@ -48,7 +48,7 @@ export function assertValidReparent(
   selfLabel: string,
   tx?: Tx,
 ): string | null {
-  if (parentId === id) return `A ${selfLabel} cannot be its own parent`;
+  if (parentId === id) return `${/^[aeiou]/i.test(selfLabel) ? 'An' : 'A'} ${selfLabel} cannot be its own parent`;
   if (isSelfRefDescendant(table, id, parentId, tx)) return 'Cannot reparent to a descendant';
   return null;
 }

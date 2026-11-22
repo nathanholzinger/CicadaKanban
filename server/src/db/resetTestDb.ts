@@ -1,5 +1,7 @@
+import { notLike } from 'drizzle-orm';
 import { db, sqlite } from './index.js';
 import {
+  itemTypes,
   projects,
   workflows,
   workflowTemplates,
@@ -41,6 +43,8 @@ export function resetTestDb(): void {
   db.delete(workflowTemplatePhases).run();
   db.delete(workflowTemplates).run();
   db.delete(agents).run();
+  // The migration seeds three item types, with ids of zeros, and a test may create more.
+  db.delete(itemTypes).where(notLike(itemTypes.id, '00000000-%')).run();
 
   sqlite.pragma('foreign_keys = ON');
 

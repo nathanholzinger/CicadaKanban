@@ -351,6 +351,20 @@ describe('POST /api/items', () => {
   });
 });
 
+describe('GET /api/items/:id activity order', () => {
+  it('lists entries written in the same millisecond in the order they were inserted', async () => {
+    const project = await createProject();
+    const item = await createItem({ projectId: project.id });
+    db.delete(activityLog).run();
+    // Ids that sort against the insertion order, so only the insertion order can produce this answer.
+    for (const id of ['z', 'm', 'a']) {
+      db.insert(activityLog).values({ id, itemId: item.id, type: 'comment', content: id, createdAt: 1000 }).run();
+    }
+    const res = await request(app).get(`/api/items/${item.id}`);
+    expect(res.body.activity.map((a: { content: string }) => a.content)).toEqual(['z', 'm', 'a']);
+  });
+});
+
 describe('PUT /api/items/:id', () => {
   it('returns 404 for a non-existent id', async () => {
     const res = await request(app).put('/api/items/does-not-exist').send({ title: 'X' });

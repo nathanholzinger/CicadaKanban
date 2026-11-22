@@ -41,9 +41,6 @@ export const WRITE_TIME = SEED_TIME + 60000;
  */
 export async function seedCompatibilityFixture(variant: FixtureVariant = 'ordinary'): Promise<FixtureIds> {
   vi.spyOn(Date, 'now').mockReturnValue(SEED_TIME);
-  // The reset keeps the item types a test created (only the migration's three are seeded), so without this a list
-  // would show every earlier fixture's.
-  sqlite.prepare("DELETE FROM item_types WHERE id NOT LIKE '00000000-%'").run();
   // The migration seeds the two templates with the real time at every reset, so a list of them would differ
   // on every run. Pinned to the seed time, they read the same.
   sqlite.prepare('UPDATE workflow_templates SET created_at = ?').run(SEED_TIME);
