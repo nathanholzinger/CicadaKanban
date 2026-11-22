@@ -1,10 +1,9 @@
 // Label wire contracts: the serialized row and the routes' requests. A label is global, not scoped to a
-// workflow. Nothing checks a create's or an assignment's values beyond their presence, so each is
-// `z.unknown()`: the routes read them by truthiness and hand them to the database as they come, and the
-// document claims no type it doesn't enforce.
+// workflow. A create's name and color are strings, and an assignment's label is a reference (a string
+// naming a label), each refused when sent as anything else (wiki api-standards §2.2, §2.4).
 
 import * as z from 'zod';
-import { idSchema, timestampSchema } from './common.js';
+import { idSchema, stringField, timestampSchema } from './common.js';
 
 export const labelSchema = z.strictObject({
   id: idSchema,
@@ -15,14 +14,13 @@ export const labelSchema = z.strictObject({
 export const labelListSchema = z.array(labelSchema);
 
 // POST /labels.
+const nameAndColorMissing = 'name and color are required';
 export const labelCreateSchema = z.looseObject({
-  name: z.unknown().describe('Required: a missing or empty name is refused. A string.'),
-  color: z.unknown().describe('Required: a missing or empty color is refused. A string.'),
+  name: stringField('name', nameAndColorMissing).describe('Required: a missing or empty name is refused. A string.'),
+  color: stringField('color', nameAndColorMissing).describe('Required: a missing or empty color is refused. A string.'),
 });
 
 // POST /labels/item/:itemId. A label the item already has is a success that writes nothing.
 export const labelAssignSchema = z.looseObject({
-  labelId: z
-    .unknown()
-    .describe('Required: an existing label. A missing or empty one is refused; its type is not checked.'),
+  labelId: idSchema.describe('Required: an existing label. A missing or empty one is refused.'),
 });

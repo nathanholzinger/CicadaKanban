@@ -29,8 +29,9 @@ docs {
   *predecessor*/*successor* in the sibling sequence (not "the project I go
   before/after," which reads ambiguously either direction) — the one the
   move names is verified as a real, current sibling in the resulting scope
-  before its position is trusted. When both are named, `prevId` is used and
-  `nextId` is not checked. Omitting both appends to the end of the
+  before its position is trusted. When both are named, `prevId` is used, and
+  `nextId` is only checked to name a project (a 400 when it names none).
+  Omitting both appends to the end of the
   resulting scope. An empty string for `parentId`, `prevId` or `nextId` names no
   project, and is a 400, not none.
 }

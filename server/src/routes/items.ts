@@ -20,9 +20,10 @@ import {
 import { effectiveWorkflowIdForProject } from '../lib/workflowItems.js';
 import { logActivity } from '../lib/activityLog.js';
 import { refuse } from '../lib/parseRequest.js';
-import { parseReferenceField } from '../schemas/common.js';
+import { requireObjectBody } from '../lib/requestBody.js';
+import { parseReferenceField, parseTypedField } from '../schemas/common.js';
 import {
-  createAttachedFlag,
+  commentCreateSchema,
   hasExplicitItemIntent,
   itemCreateSchema,
   itemUpdateSchema,
@@ -104,10 +105,12 @@ router.get('/:id', (req, res) => {
 // Create an item, in the project it names or its parent's (wiki item-attachment §14). The
 // parent and the project are checked here; the flag and the workphase go through
 // `itemHierarchy.ts::resolveCreate`, so a create answers as a move does.
-router.post('/', (req, res) => {
-  const { type, parentId, projectId, workphaseId, title, description, assigneeType, agentId, isAttached } = req.body;
+router.post('/', requireObjectBody, (req, res) => {
+  const { type, parentId, projectId, workphaseId, agentId } = req.body;
 
-  if (!title) return refuse(res, 'title is required');
+  // A title is a string with something in it: a missing or empty one is refused as required.
+  const titleField = parseTypedField(itemCreateSchema, 'title', req.body.title);
+  if ('error' in titleField) return refuse(res, titleField.error);
 
   // A reference field is a string, or null or left out where it may be, before any row is looked up
   // (wiki row-references §1). Each is parsed where its 400 has always come, among the lookups.
@@ -156,15 +159,21 @@ router.post('/', (req, res) => {
 
   const workphaseField = parseReferenceField(itemCreateSchema, 'workphaseId', workphaseId);
   if ('error' in workphaseField) return refuse(res, workphaseField.error);
-  // The domain takes a boolean: the wire flag is read by truthiness (`createAttachedFlag`).
+  // The flag is a boolean, or left out for the create's own default (wiki api-standards §2.2).
+  const attachedField = parseTypedField(itemCreateSchema, 'isAttached', req.body.isAttached);
+  if ('error' in attachedField) return refuse(res, attachedField.error);
   const resolution = resolveCreate({
     parent,
     projectId: resolvedProjectId,
-    isAttached: createAttachedFlag(isAttached),
+    isAttached: attachedField.value,
     workphaseId: workphaseField.value,
   });
   if ('error' in resolution) return refuse(res, resolution.error);
   const { attached, workphaseId: resolvedWorkphaseId } = resolution;
+  const descriptionField = parseTypedField(itemCreateSchema, 'description', req.body.description);
+  if ('error' in descriptionField) return refuse(res, descriptionField.error);
+  const assigneeField = parseTypedField(itemCreateSchema, 'assigneeType', req.body.assigneeType);
+  if ('error' in assigneeField) return refuse(res, assigneeField.error);
 
   const now = Date.now();
   const id = randomUUID();
@@ -185,11 +194,11 @@ router.post('/', (req, res) => {
         parentId: parentRef,
         projectId: resolvedProjectId,
         workphaseId: resolvedWorkphaseId,
-        title,
-        description: description || null,
+        title: titleField.value,
+        description: descriptionField.value || null,
         position,
         completedAt,
-        assigneeType: assigneeType || null,
+        assigneeType: assigneeField.value || null,
         agentId: agentField.value ?? null,
         isAttached: attached ? 1 : 0,
         createdAt: now,
@@ -217,14 +226,15 @@ router.post('/', (req, res) => {
 // hierarchy change PATCH /:id/move performs, through the same primitive
 // (lib/itemHierarchy.ts) so the two can't drift. Workphase and anchor
 // placement aren't accepted here.
-router.put('/:id', (req, res) => {
+router.put('/:id', requireObjectBody, (req, res) => {
   const item = getByIdOrNotFound(items, req.params.id, res, 'Item not found');
   if (!item) return;
 
-  const { title, description, assigneeType, agentId, parentId, isAttached } = req.body;
+  const { agentId, parentId, isAttached } = req.body;
 
-  // Rejects an empty title, as POST does.
-  if (title !== undefined && !title) return refuse(res, 'title is required');
+  // A title that is named is a string with something in it, as POST requires.
+  const titleField = parseTypedField(itemUpdateSchema, 'title', req.body.title);
+  if ('error' in titleField) return refuse(res, titleField.error);
 
   // Only run the hierarchy primitive when the parent link or attach flag is
   // actually in the request. A title/description-only PUT must NOT: it
@@ -246,6 +256,14 @@ router.put('/:id', (req, res) => {
   if (namesARow(agentField.value) && !existsById(agents, agentField.value)) {
     return refuse(res, 'agentId does not reference an existing agent');
   }
+
+  const descriptionField = parseTypedField(itemUpdateSchema, 'description', req.body.description);
+  if ('error' in descriptionField) return refuse(res, descriptionField.error);
+  const assigneeField = parseTypedField(itemUpdateSchema, 'assigneeType', req.body.assigneeType);
+  if ('error' in assigneeField) return refuse(res, assigneeField.error);
+  const { value: title } = titleField;
+  const { value: description } = descriptionField;
+  const { value: assigneeType } = assigneeField;
 
   const updates: Record<string, unknown> = { updatedAt: Date.now() };
   if (title !== undefined) updates.title = title;
@@ -286,7 +304,7 @@ router.put('/:id', (req, res) => {
 // (wiki positioning §2).
 // `projectId` is never sent: a cross-project reparent derives it from the
 // new parent and cascades it to the subtree (wiki item-attachment §9).
-router.patch('/:id/move', (req, res) => {
+router.patch('/:id/move', requireObjectBody, (req, res) => {
   const item = getByIdOrNotFound(items, req.params.id, res, 'Item not found');
   if (!item) return;
 
@@ -313,17 +331,14 @@ router.patch('/:id/move', (req, res) => {
 });
 
 // Add a comment to an item's activity log
-router.post('/:id/comments', (req, res) => {
+router.post('/:id/comments', requireObjectBody, (req, res) => {
   const item = getByIdOrNotFound(items, req.params.id, res, 'Item not found');
   if (!item) return;
 
-  const { content } = req.body;
-  if (!content?.trim()) {
-    res.status(400).json({ error: 'content is required' });
-    return;
-  }
+  const contentField = parseTypedField(commentCreateSchema, 'content', req.body.content);
+  if ('error' in contentField) return refuse(res, contentField.error);
 
-  logActivity(req.params.id, 'comment', content.trim());
+  logActivity(req.params.id, 'comment', contentField.value.trim());
   res.status(201).json({ success: true });
 });
 

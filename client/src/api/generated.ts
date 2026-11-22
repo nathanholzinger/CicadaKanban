@@ -579,16 +579,15 @@ export interface components {
     };
     MissingIdsError: {
       error: string;
-      missingIds: components['schemas']['Id'][];
+      missingIds?: components['schemas']['Id'][];
     };
     ItemMoveFields: {
       parentId?: components['schemas']['Id'] | null;
       isAttached?: boolean;
       workphaseId?: components['schemas']['Id'] | null;
-      anchorId?: unknown;
+      anchorId?: components['schemas']['Id'];
       side?: unknown;
       position?: unknown;
-      scopeWorkphaseIds?: unknown;
     } & {
       [key: string]: unknown;
     };
@@ -614,11 +613,6 @@ export interface components {
           } & {
             [key: string]: unknown;
           })
-        | ({
-            scopeWorkphaseIds: unknown[];
-          } & {
-            [key: string]: unknown;
-          })
       ) &
       (
         | ({
@@ -635,28 +629,28 @@ export interface components {
       );
     ItemCreate: {
       /** @description Required: a missing or empty title is refused. A string. */
-      title: unknown;
-      /** @description A string; an empty one is stored as null. */
-      description?: unknown;
-      /** @description A string; an empty one is stored as null. */
-      assigneeType?: unknown;
+      title: string;
+      /** @description A string or null; an empty one is stored as null. */
+      description?: string | null;
+      /** @description A string or null; an empty one is stored as null. */
+      assigneeType?: string | null;
       type?: components['schemas']['Id'] | null;
       parentId?: components['schemas']['Id'] | null;
       projectId?: components['schemas']['Id'] | null;
       agentId?: components['schemas']['Id'] | null;
       workphaseId?: components['schemas']['Id'] | null;
-      /** @description A boolean. Any truthy value attaches a child; without a parent a truthy value is refused. */
-      isAttached?: unknown;
+      /** @description A boolean. True attaches a child; without a parent it is refused. */
+      isAttached?: boolean;
     } & {
       [key: string]: unknown;
     };
     ItemUpdate: {
       /** @description A string. When present, an empty title is refused. */
-      title?: unknown;
+      title?: string;
       /** @description A string or null. */
-      description?: unknown;
+      description?: string | null;
       /** @description A string or null. */
-      assigneeType?: unknown;
+      assigneeType?: string | null;
       agentId?: components['schemas']['Id'] | null;
       parentId?: components['schemas']['Id'] | null;
       isAttached?: boolean;
@@ -665,7 +659,7 @@ export interface components {
     };
     CommentCreate: {
       /** @description Required: a string with something in it. Whitespace alone is refused. */
-      content: unknown;
+      content: string;
     } & {
       [key: string]: unknown;
     };
@@ -755,7 +749,7 @@ export interface components {
       metadata: string | null;
       createdAt: number;
     };
-    ProjectMoveFields: {
+    ProjectMove: {
       parentId?: components['schemas']['Id'] | null;
       prevId?: components['schemas']['Id'] | null;
       nextId?: components['schemas']['Id'] | null;
@@ -763,11 +757,10 @@ export interface components {
     } & {
       [key: string]: unknown;
     };
-    ProjectMove: components['schemas']['ProjectMoveFields'] | unknown[];
     ProjectCreate: {
       name: string;
-      /** @description A string; an empty one is stored as null. */
-      description?: unknown;
+      /** @description A string or null; an empty one is stored as null. */
+      description?: string | null;
       parentId?: components['schemas']['Id'] | null;
     } & {
       [key: string]: unknown;
@@ -775,7 +768,7 @@ export interface components {
     ProjectUpdate: {
       name?: string;
       /** @description A string or null. */
-      description?: unknown;
+      description?: string | null;
       parentId?: components['schemas']['Id'] | null;
     } & {
       [key: string]: unknown;
@@ -821,9 +814,9 @@ export interface components {
     };
     WorkflowCreate: {
       /** @description Required: a missing or empty name is refused. A string. */
-      name: unknown;
-      /** @description A string; an empty one is stored as null. */
-      description?: unknown;
+      name: string;
+      /** @description A string or null; an empty one is stored as null. */
+      description?: string | null;
       /** @description Required: an existing project that owns no workflow yet. */
       projectId: components['schemas']['Id'];
       /** @description A template whose workphases the workflow starts with; null names none. */
@@ -834,10 +827,10 @@ export interface components {
       [key: string]: unknown;
     };
     WorkflowUpdate: {
-      /** @description A string. Null keeps the name; an empty one is stored. */
-      name?: unknown;
+      /** @description A string; an empty one is stored. */
+      name?: string;
       /** @description A string or null. */
-      description?: unknown;
+      description?: string | null;
     } & {
       [key: string]: unknown;
     };
@@ -873,21 +866,21 @@ export interface components {
       /** @description Required: an existing workflow. */
       workflowId: components['schemas']['Id'];
       /** @description Required: a missing or empty name is refused. A string. */
-      name: unknown;
-      /** @description Any truthy value turns it on, anything else (null included) off. Left out, it is off. */
-      triggersNotification?: unknown;
-      /** @description Any truthy value turns it on, anything else (null included) off. Left out, it is off. */
-      isTerminal?: unknown;
+      name: string;
+      /** @description A boolean. Left out, it is off. */
+      triggersNotification?: boolean;
+      /** @description A boolean. Left out, it is off. */
+      isTerminal?: boolean;
     } & {
       [key: string]: unknown;
     };
     WorkphaseUpdate: {
-      /** @description A string. Null keeps the name; an empty one is stored. */
-      name?: unknown;
-      /** @description Any truthy value turns it on, anything else (null included) off. */
-      triggersNotification?: unknown;
-      /** @description Any truthy value turns it on, anything else (null included) off. A change of status re-files the workphase's items as done or active, and is refused when a column would then span a terminal and a non-terminal workphase. */
-      isTerminal?: unknown;
+      /** @description A string; an empty one is stored. */
+      name?: string;
+      /** @description A boolean. */
+      triggersNotification?: boolean;
+      /** @description A boolean. A change of status re-files the workphase's items as done or active, and is refused when a column would then span a terminal and a non-terminal workphase. */
+      isTerminal?: boolean;
     } & {
       [key: string]: unknown;
     };
@@ -908,7 +901,7 @@ export interface components {
     };
     WorkphaseConflict: {
       error: string;
-      conflictingColumnId: components['schemas']['Id'];
+      conflictingColumnId?: components['schemas']['Id'];
     };
     WorkphaseDeleteReport: {
       shrunkColumns: components['schemas']['ColumnRow'][];
@@ -923,22 +916,22 @@ export interface components {
       startWorkphaseId: components['schemas']['Id'];
       /** @description Required: a workphase of the board's workflow, not before the start. */
       endWorkphaseId: components['schemas']['Id'];
-      /** @description 'expanded' for an expanded column; anything else is merged. */
-      displayMode?: unknown;
-      /** @description A string; an empty one is stored as null. */
-      name?: unknown;
+      /** @description A string: 'expanded' for an expanded column; anything else is merged. */
+      displayMode?: string;
+      /** @description A string or null; an empty one is stored as null. */
+      name?: string | null;
     } & {
       [key: string]: unknown;
     };
     ColumnUpdate: {
-      /** @description A workphase of the board's workflow. Null keeps it. */
-      startWorkphaseId?: unknown;
-      /** @description A workphase of the board's workflow. Null keeps it. */
-      endWorkphaseId?: unknown;
-      /** @description 'expanded' or 'merged'; anything else keeps the mode. */
-      displayMode?: unknown;
+      /** @description A workphase of the board's workflow. */
+      startWorkphaseId?: components['schemas']['Id'];
+      /** @description A workphase of the board's workflow. */
+      endWorkphaseId?: components['schemas']['Id'];
+      /** @description A string: 'expanded' or 'merged'; anything else keeps the mode. */
+      displayMode?: string;
       /** @description A string or null; an empty one is stored as it is. */
-      name?: unknown;
+      name?: string | null;
     } & {
       [key: string]: unknown;
     };
@@ -972,15 +965,15 @@ export interface components {
       /** @description Required: an existing workflow. */
       workflowId: components['schemas']['Id'];
       /** @description Required: a missing or empty name is refused. A string. */
-      name: unknown;
+      name: string;
     } & {
       [key: string]: unknown;
     };
     BoardUpdate: {
-      /** @description A string. Null keeps the name; an empty one is stored. */
-      name?: unknown;
-      /** @description Left out keeps it; otherwise any truthy value turns it on and anything else, null included, off. */
-      showAttachedChildren?: unknown;
+      /** @description A string; an empty one is stored. */
+      name?: string;
+      /** @description A boolean. Left out keeps it. */
+      showAttachedChildren?: boolean;
     } & {
       [key: string]: unknown;
     };
@@ -1031,32 +1024,35 @@ export interface components {
     };
     AgentCreate: {
       /** @description Required: a missing or empty name is refused. A string. */
-      name: unknown;
+      name: string;
       /** @description Required: a missing or empty project is refused. A string. */
-      claudeProjectId: unknown;
+      claudeProjectId: string;
       /**
        * @description Required: chat, code or cowork.
        * @enum {string}
        */
       surface: 'chat' | 'code' | 'cowork';
-      /** @description A string; an empty one is stored as null. */
-      repoPath?: unknown;
-      /** @description A string; an empty one is stored as null. */
-      notes?: unknown;
+      /** @description A string or null; an empty one is stored as null. */
+      repoPath?: string | null;
+      /** @description A string or null; an empty one is stored as null. */
+      notes?: string | null;
     } & {
       [key: string]: unknown;
     };
     AgentUpdate: {
-      /** @description A string. Null keeps the name; an empty one is stored. */
-      name?: unknown;
-      /** @description A string. Null keeps the project; an empty one is stored. */
-      claudeProjectId?: unknown;
-      /** @description Chat, code or cowork. Null keeps the surface; an empty one is stored. */
-      surface?: ('chat' | 'code' | 'cowork') | null;
-      /** @description A string; an empty one is stored as null. Null clears it. */
-      repoPath?: unknown;
-      /** @description A string; an empty one is stored as null. Null clears it. */
-      notes?: unknown;
+      /** @description A string; an empty one is stored. */
+      name?: string;
+      /** @description A string; an empty one is stored. */
+      claudeProjectId?: string;
+      /**
+       * @description Chat, code or cowork; an empty one is stored.
+       * @enum {string}
+       */
+      surface?: 'chat' | 'code' | 'cowork';
+      /** @description A string or null; an empty one is stored as null. Null clears it. */
+      repoPath?: string | null;
+      /** @description A string or null; an empty one is stored as null. Null clears it. */
+      notes?: string | null;
     } & {
       [key: string]: unknown;
     };
@@ -1073,13 +1069,13 @@ export interface components {
     AgentList: components['schemas']['Agent'][];
     AttachmentCreate: {
       /** @description Required: a missing or empty type is refused. A string; any is stored, though the UI offers four. */
-      type: unknown;
+      type: string;
       /** @description Required: a missing or empty label is refused. A string. */
-      label: unknown;
-      /** @description A string; an empty one is stored as null. */
-      externalUrl?: unknown;
-      /** @description A string; an empty one is stored as null. */
-      filePath?: unknown;
+      label: string;
+      /** @description A string or null; an empty one is stored as null. */
+      externalUrl?: string | null;
+      /** @description A string or null; an empty one is stored as null. */
+      filePath?: string | null;
       /** @description Any JSON value; stored as its JSON text, or as null when empty. */
       metadata?: unknown;
     } & {
@@ -1098,17 +1094,17 @@ export interface components {
     AttachmentList: components['schemas']['Attachment'][];
     ItemTypeCreate: {
       /** @description Required: a missing, empty or blank name is refused. A string. */
-      name: unknown;
+      name: string;
       /** @description A string or null; left out is null. */
-      color?: unknown;
+      color?: string | null;
     } & {
       [key: string]: unknown;
     };
     ItemTypeUpdate: {
       /** @description A string with something in it. */
       name?: string;
-      /** @description A string; null clears it. */
-      color?: unknown;
+      /** @description A string or null; null clears it. */
+      color?: string | null;
     } & {
       [key: string]: unknown;
     };
@@ -1121,15 +1117,15 @@ export interface components {
     ItemTypeList: components['schemas']['ItemType'][];
     LabelCreate: {
       /** @description Required: a missing or empty name is refused. A string. */
-      name: unknown;
+      name: string;
       /** @description Required: a missing or empty color is refused. A string. */
-      color: unknown;
+      color: string;
     } & {
       [key: string]: unknown;
     };
     LabelAssign: {
-      /** @description Required: an existing label. A missing or empty one is refused; its type is not checked. */
-      labelId: unknown;
+      /** @description Required: an existing label. A missing or empty one is refused. */
+      labelId: components['schemas']['Id'];
     } & {
       [key: string]: unknown;
     };
@@ -1263,6 +1259,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -1343,6 +1348,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -1396,6 +1410,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -1442,6 +1465,15 @@ export interface operations {
       };
       /** @description Existing error response */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -1513,6 +1545,15 @@ export interface operations {
       };
       /** @description Existing error response */
       400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -1642,6 +1683,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -1726,6 +1776,15 @@ export interface operations {
       };
       /** @description Existing error response */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -1824,6 +1883,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -1900,7 +1968,25 @@ export interface operations {
         };
       };
       /** @description Existing error response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -1988,6 +2074,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -2023,7 +2118,7 @@ export interface operations {
           'application/json': components['schemas']['Workphase'];
         };
       };
-      /** @description The flip would leave a column spanning both kinds */
+      /** @description The body is refused, or the flip would leave a column spanning both kinds, which it names */
       400: {
         headers: {
           [name: string]: unknown;
@@ -2034,6 +2129,15 @@ export interface operations {
       };
       /** @description Existing error response */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -2121,22 +2225,22 @@ export interface operations {
           'application/json': components['schemas']['Reordered'];
         };
       };
-      /** @description Existing error response */
+      /** @description The body or its list is refused, or one or more workphases name no row, which it lists */
       400: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['Error'];
+          'application/json': components['schemas']['MissingIdsError'];
         };
       };
-      /** @description One or more workphases not found */
-      404: {
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['MissingIdsError'];
+          'application/json': components['schemas']['Error'];
         };
       };
       /** @description Existing error response */
@@ -2181,8 +2285,8 @@ export interface operations {
           'application/json': components['schemas']['ColumnRangeError'];
         };
       };
-      /** @description Existing error response */
-      404: {
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -2236,6 +2340,15 @@ export interface operations {
       };
       /** @description Existing error response */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -2314,22 +2427,22 @@ export interface operations {
           'application/json': components['schemas']['Reordered'];
         };
       };
-      /** @description Existing error response */
+      /** @description The body or its list is refused, or one or more columns name no row, which it lists */
       400: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['Error'];
+          'application/json': components['schemas']['MissingIdsError'];
         };
       };
-      /** @description One or more columns not found */
-      404: {
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['MissingIdsError'];
+          'application/json': components['schemas']['Error'];
         };
       };
       /** @description Existing error response */
@@ -2405,8 +2518,8 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
-      /** @description Existing error response */
-      404: {
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -2490,7 +2603,25 @@ export interface operations {
         };
       };
       /** @description Existing error response */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -2616,6 +2747,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -2662,6 +2802,15 @@ export interface operations {
       };
       /** @description Existing error response */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -2739,6 +2888,15 @@ export interface operations {
         };
       };
       /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
       500: {
         headers: {
           [name: string]: unknown;
@@ -2783,6 +2941,24 @@ export interface operations {
         };
       };
       /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
       500: {
         headers: {
           [name: string]: unknown;
@@ -2804,12 +2980,21 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The attachment is deleted, or none had the id */
+      /** @description The attachment is deleted */
       204: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
       };
       /** @description Existing error response */
       500: {
@@ -2882,6 +3067,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -2928,6 +3122,15 @@ export interface operations {
       };
       /** @description Existing error response */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The body is over the server's size limit */
+      413: {
         headers: {
           [name: string]: unknown;
         };
@@ -3044,6 +3247,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -3066,12 +3278,21 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description The label is deleted, and so are its assignments, or none had the id */
+      /** @description The label is deleted, and so are its assignments */
       204: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
       };
       /** @description Existing error response */
       500: {
@@ -3102,6 +3323,15 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['LabelList'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
         };
       };
       /** @description Existing error response */
@@ -3157,6 +3387,15 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The body is over the server's size limit */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       /** @description Existing error response */
       500: {
         headers: {
@@ -3186,6 +3425,15 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
       };
       /** @description Existing error response */
       500: {
@@ -3384,7 +3632,7 @@ export interface operations {
         };
       };
       /** @description Existing error response */
-      500: {
+      400: {
         headers: {
           [name: string]: unknown;
         };

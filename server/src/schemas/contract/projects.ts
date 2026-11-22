@@ -5,13 +5,19 @@ import {
   projectDepthCapSchema,
   projectDetailSchema,
   projectListSchema,
-  projectMoveFieldsSchema,
   projectMoveSchema,
   projectSchema,
   projectUpdateSchema,
   projectWriteSchema,
 } from '../projects.js';
-import { errorResponse, idPathParameter, okResponse, type ContractModule, type Operation } from './types.js';
+import {
+  errorResponse,
+  idPathParameter,
+  okResponse,
+  sizeRefusal,
+  type ContractModule,
+  type Operation,
+} from './types.js';
 
 const operations: Operation[] = [
   {
@@ -41,7 +47,7 @@ const operations: Operation[] = [
     operationId: 'createProject',
     body: 'ProjectCreate',
     parameters: [],
-    responses: { 201: okResponse('ProjectWrite'), 400: errorResponse, 500: errorResponse },
+    responses: { 201: okResponse('ProjectWrite'), 400: errorResponse, 413: sizeRefusal, 500: errorResponse },
   },
   {
     method: 'put',
@@ -49,7 +55,13 @@ const operations: Operation[] = [
     operationId: 'updateProject',
     body: 'ProjectUpdate',
     parameters: [idPathParameter],
-    responses: { 200: okResponse('ProjectWrite'), 400: errorResponse, 404: errorResponse, 500: errorResponse },
+    responses: {
+      200: okResponse('ProjectWrite'),
+      400: errorResponse,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'patch',
@@ -57,7 +69,13 @@ const operations: Operation[] = [
     operationId: 'moveProject',
     body: 'ProjectMove',
     parameters: [idPathParameter],
-    responses: { 200: okResponse('ProjectWrite'), 400: errorResponse, 404: errorResponse, 500: errorResponse },
+    responses: {
+      200: okResponse('ProjectWrite'),
+      400: errorResponse,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'delete',
@@ -74,7 +92,6 @@ const operations: Operation[] = [
 
 export const projectContract = {
   schemas: {
-    ProjectMoveFields: projectMoveFieldsSchema,
     ProjectMove: projectMoveSchema,
     ProjectCreate: projectCreateSchema,
     ProjectUpdate: projectUpdateSchema,
@@ -84,6 +101,6 @@ export const projectContract = {
     ProjectDepthCap: projectDepthCapSchema,
     ProjectWrite: projectWriteSchema,
   },
-  inputOnly: ['ProjectMoveFields'],
+  inputOnly: [],
   operations,
 } satisfies ContractModule;

@@ -9,119 +9,23 @@ exports[`board compatibility corpus > create: JSON null rejected by the body par
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`board compatibility corpus > create: OQ6: an object name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": {},
-      "workflowId": "<workflow>",
-    },
-    "method": "post",
-    "path": "/api/boards",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`board compatibility corpus > create: OQ12: a numeric name is stored as text 1`] = `
-{
-  "changes": {
-    "boards": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<boards:new:1>",
-          "name": "7.0",
-          "position": 2,
-          "show_attached_children": 1,
-          "updated_at": 1800000060000,
-          "workflow_id": "<workflow>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "columns": {
-      "added": [
-        {
-          "board_id": "<boards:new:1>",
-          "created_at": 1800000060000,
-          "display_mode": "merged",
-          "end_workphase_id": "<todo>",
-          "id": "<columns:new:1>",
-          "name": null,
-          "position": 1,
-          "start_workphase_id": "<todo>",
-        },
-        {
-          "board_id": "<boards:new:1>",
-          "created_at": 1800000060000,
-          "display_mode": "merged",
-          "end_workphase_id": "<active>",
-          "id": "<columns:new:2>",
-          "name": null,
-          "position": 2,
-          "start_workphase_id": "<active>",
-        },
-        {
-          "board_id": "<boards:new:1>",
-          "created_at": 1800000060000,
-          "display_mode": "merged",
-          "end_workphase_id": "<done>",
-          "id": "<columns:new:3>",
-          "name": null,
-          "position": 3,
-          "start_workphase_id": "<done>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "name": 7,
-      "workflowId": "<workflow>",
-    },
-    "method": "post",
-    "path": "/api/boards",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "id": "<boards:new:1>",
-    "name": "7.0",
-    "position": 2,
-    "showAttachedChildren": 1,
-    "updatedAt": 1800000060000,
-    "workflowId": "<workflow>",
-  },
-  "status": 201,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`board compatibility corpus > create: OQ16: an array body has no workflowId 1`] = `
+exports[`board compatibility corpus > create: a missing body is a 400 1`] = `
 {
   "changes": {},
   "request": {
-    "body": [],
+    "body": undefined,
     "method": "post",
     "path": "/api/boards",
   },
   "response": {
-    "error": "workflowId and name are required",
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -205,6 +109,44 @@ exports[`board compatibility corpus > create: a name and a workflow make a board
 }
 `;
 
+exports[`board compatibility corpus > create: a null name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": null,
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/boards",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`board compatibility corpus > create: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/boards",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`board compatibility corpus > create: a workflow with one phase gets one column 1`] = `
 {
   "changes": {
@@ -258,6 +200,41 @@ exports[`board compatibility corpus > create: a workflow with one phase gets one
     "workflowId": "<foreignWorkflow>",
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`board compatibility corpus > create: a workflowId that names no row wins over a name that is mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+      "workflowId": "missing",
+    },
+    "method": "post",
+    "path": "/api/boards",
+  },
+  "response": {
+    "error": "workflowId does not reference an existing workflow",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`board compatibility corpus > create: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/boards",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -343,19 +320,38 @@ exports[`board compatibility corpus > create: an id, a position, a timestamp and
 }
 `;
 
-exports[`board compatibility corpus > create: missing body reaches the global error handler 1`] = `
+exports[`board compatibility corpus > create: an object name is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
-    "body": undefined,
+    "body": {
+      "name": {},
+      "workflowId": "<workflow>",
+    },
     "method": "post",
     "path": "/api/boards",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "name must be a string",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`board compatibility corpus > create: malformed JSON rejected by the body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "post",
+    "path": "/api/boards",
+    "rawBody": "{",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -491,7 +487,7 @@ exports[`board compatibility corpus > create: workflowId missing 1`] = `
 }
 `;
 
-exports[`board compatibility corpus > create: workflowId names no row, a 404 where the workphase create answers 400 1`] = `
+exports[`board compatibility corpus > create: workflowId names no row, a 400 as every body reference is 1`] = `
 {
   "changes": {},
   "request": {
@@ -503,9 +499,9 @@ exports[`board compatibility corpus > create: workflowId names no row, a 404 whe
     "path": "/api/boards",
   },
   "response": {
-    "error": "Workflow not found",
+    "error": "workflowId does not reference an existing workflow",
   },
-  "status": 404,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -682,149 +678,9 @@ exports[`board compatibility corpus > edit: JSON null rejected by the body parse
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`board compatibility corpus > edit: OQ1: null turns attached children off 1`] = `
-{
-  "changes": {
-    "boards": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "show_attached_children": 0,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "show_attached_children": 1,
-            "updated_at": 1800000000000,
-          },
-          "id": "<board>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "showAttachedChildren": null,
-    },
-    "method": "put",
-    "path": "/api/boards/<board>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "id": "<board>",
-    "name": "Default Board",
-    "position": 1,
-    "showAttachedChildren": 0,
-    "updatedAt": 1800000060000,
-    "workflowId": "<workflow>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`board compatibility corpus > edit: OQ6: an object name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": {},
-    },
-    "method": "put",
-    "path": "/api/boards/<board>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`board compatibility corpus > edit: OQ12: a numeric name is stored as text 1`] = `
-{
-  "changes": {
-    "boards": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "name": "7.0",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "name": "Default Board",
-            "updated_at": 1800000000000,
-          },
-          "id": "<board>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "name": 7,
-    },
-    "method": "put",
-    "path": "/api/boards/<board>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "id": "<board>",
-    "name": "7.0",
-    "position": 1,
-    "showAttachedChildren": 1,
-    "updatedAt": 1800000060000,
-    "workflowId": "<workflow>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`board compatibility corpus > edit: OQ16: an array body only touches updatedAt 1`] = `
-{
-  "changes": {
-    "boards": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<board>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": [],
-    "method": "put",
-    "path": "/api/boards/<board>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "id": "<board>",
-    "name": "Default Board",
-    "position": 1,
-    "showAttachedChildren": 1,
-    "updatedAt": 1800000060000,
-    "workflowId": "<workflow>",
-  },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -867,6 +723,38 @@ exports[`board compatibility corpus > edit: OQ18: an empty name is kept as empty
     "workflowId": "<workflow>",
   },
   "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`board compatibility corpus > edit: a body that is an array wins over a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/boards/missing",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`board compatibility corpus > edit: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/boards/<board>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -949,25 +837,9 @@ exports[`board compatibility corpus > edit: a name alone 1`] = `
 }
 `;
 
-exports[`board compatibility corpus > edit: a null name keeps the name 1`] = `
+exports[`board compatibility corpus > edit: a null name is refused as mistyped 1`] = `
 {
-  "changes": {
-    "boards": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<board>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
       "name": null,
@@ -976,15 +848,61 @@ exports[`board compatibility corpus > edit: a null name keeps the name 1`] = `
     "path": "/api/boards/<board>",
   },
   "response": {
-    "createdAt": 1800000000000,
-    "id": "<board>",
-    "name": "Default Board",
-    "position": 1,
-    "showAttachedChildren": 1,
-    "updatedAt": 1800000060000,
-    "workflowId": "<workflow>",
+    "error": "name must be a string",
   },
-  "status": 200,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`board compatibility corpus > edit: a number for attached children is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "showAttachedChildren": 1,
+    },
+    "method": "put",
+    "path": "/api/boards/<board>",
+  },
+  "response": {
+    "error": "showAttachedChildren must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`board compatibility corpus > edit: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "put",
+    "path": "/api/boards/<board>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`board compatibility corpus > edit: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/boards/<board>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1036,6 +954,24 @@ exports[`board compatibility corpus > edit: an id, a workflow, a position, a tim
 }
 `;
 
+exports[`board compatibility corpus > edit: an object name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+    },
+    "method": "put",
+    "path": "/api/boards/<board>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`board compatibility corpus > edit: false turns attached children off 1`] = `
 {
   "changes": {
@@ -1078,19 +1014,21 @@ exports[`board compatibility corpus > edit: false turns attached children off 1`
 }
 `;
 
-exports[`board compatibility corpus > edit: missing body reaches the global error handler 1`] = `
+exports[`board compatibility corpus > edit: null for attached children is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
-    "body": undefined,
+    "body": {
+      "showAttachedChildren": null,
+    },
     "method": "put",
     "path": "/api/boards/<board>",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "showAttachedChildren must be a boolean",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 

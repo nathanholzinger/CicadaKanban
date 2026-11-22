@@ -178,9 +178,10 @@ describe('POST /api/boards', () => {
     expect(res.status).toBe(400);
   });
 
-  it('returns 404 for a non-existent workflow', async () => {
+  // The workflow is a reference in the body, so one that names no row is a 400 (wiki api-standards §2.4).
+  it('returns 400 for a non-existent workflow', async () => {
     const res = await request(app).post('/api/boards').send({ workflowId: 'does-not-exist', name: 'X' });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(400);
   });
 
   // A workflowId that isn't a string can't name a workflow. better-sqlite3 throws on binding most of

@@ -4,6 +4,9 @@
 // `OQn` is behavior that looks wrong, kept as it is until a later story rules on it, and
 // changing its snapshot is that story's deliberate act. These cases carry no test-plan IDs, so
 // none claims coverage of a case.
+// Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
+// api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
+// characterizes now is the ruled one.
 
 import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
 
@@ -161,35 +164,44 @@ export const itemWriteCases: CompatibilityCase[] = [
     201,
     'item-reindex',
   ),
-  create('numeric title is stored as text', f => ({ projectId: f.project, title: 7 }), 201),
+  create('a numeric title is refused as mistyped', f => ({ projectId: f.project, title: 7 })),
+  create('a numeric-looking title is a string and stays one', f => ({ projectId: f.project, title: '7' }), 201),
+  create(
+    'a null description and a null assignee type are stored as null',
+    f => ({
+      projectId: f.project,
+      title: 'New',
+      description: null,
+      assigneeType: null,
+    }),
+    201,
+  ),
+  create('a description that is a number is refused as mistyped', f => ({
+    projectId: f.project,
+    title: 'New',
+    description: 7,
+  })),
+  create('an assignee type that is an object is refused as mistyped', f => ({
+    projectId: f.project,
+    title: 'New',
+    assigneeType: {},
+  })),
 
-  // ── Create: the attachment flag (OQ1) ──
-  create(
-    'OQ1: string "false" attaches a child',
-    f => ({ parentId: f.parentItem, isAttached: 'false', title: 'New' }),
-    201,
-  ),
-  create(
-    'OQ1: string "true" attaches a child',
-    f => ({ parentId: f.parentItem, isAttached: 'true', title: 'New' }),
-    201,
-  ),
-  create('OQ1: null flag detaches a child', f => ({ parentId: f.parentItem, isAttached: null, title: 'New' }), 201),
-  create('OQ1: zero detaches a child', f => ({ parentId: f.parentItem, isAttached: 0, title: 'New' }), 201),
-  create('OQ1: one attaches a child', f => ({ parentId: f.parentItem, isAttached: 1, title: 'New' }), 201),
-  create('OQ1: string flag with no parent is refused', f => ({
+  // ── Create: the attachment flag, a boolean (OQ1) ──
+  create('string "false" is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: 'false', title: 'New' })),
+  create('string "true" is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: 'true', title: 'New' })),
+  create('a null flag is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: null, title: 'New' })),
+  create('zero is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: 0, title: 'New' })),
+  create('one is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: 1, title: 'New' })),
+  create('a string flag with no parent is refused as mistyped', f => ({
     projectId: f.project,
     isAttached: 'false',
     title: 'New',
   })),
+  create('an empty string flag is refused as mistyped', f => ({ projectId: f.project, isAttached: '', title: 'New' })),
+  create('a true flag with no parent is refused', f => ({ projectId: f.project, isAttached: true, title: 'New' })),
   create(
-    'OQ1: empty string flag with no parent is stored clear',
-    f => ({ projectId: f.project, isAttached: '', title: 'New' }),
-    201,
-  ),
-  create('OQ1: true flag with no parent is refused', f => ({ projectId: f.project, isAttached: true, title: 'New' })),
-  create(
-    'OQ1: false flag with no parent is stored clear',
+    'a false flag with no parent is stored clear',
     f => ({ projectId: f.project, isAttached: false, title: 'New' }),
     201,
   ),
@@ -199,14 +211,10 @@ export const itemWriteCases: CompatibilityCase[] = [
   create('title empty', f => ({ projectId: f.project, title: '' })),
   create('title null', f => ({ projectId: f.project, title: null })),
   create('title zero', f => ({ projectId: f.project, title: 0 })),
-  create('OQ6: object title reaches the database binding', f => ({ projectId: f.project, title: {} }), 500),
-  create('OQ6: one-element array title is stored as its element', f => ({ projectId: f.project, title: ['a'] }), 201),
-  create(
-    'OQ6: longer array title reaches the database binding',
-    f => ({ projectId: f.project, title: ['a', 'b'] }),
-    500,
-  ),
-  create('array body has no title', () => []),
+  create('an object title is refused as mistyped', f => ({ projectId: f.project, title: {} })),
+  create('a one-element array title is refused as mistyped', f => ({ projectId: f.project, title: ['a'] })),
+  create('a longer array title is refused as mistyped', f => ({ projectId: f.project, title: ['a', 'b'] })),
+  create('an array body is refused as not an object', () => []),
   create('parentId is a number', f => ({ projectId: f.project, title: 'New', parentId: 4 })),
   create('parentId is an object', f => ({ projectId: f.project, title: 'New', parentId: {} })),
   create('parentId is an array holding an id', f => ({ projectId: f.project, title: 'New', parentId: [f.parentItem] })),
@@ -340,13 +348,13 @@ export const itemWriteCases: CompatibilityCase[] = [
 
   // ── Create: the body itself ──
   {
-    name: 'create: missing body reaches the global error handler',
+    name: 'create: a missing body is a 400',
     method: 'post',
     path: () => '/api/items',
-    status: 500,
+    status: 400,
   },
-  rawCreate('JSON null rejected by the body parser', 'null', 500),
-  rawCreate('malformed JSON rejected by the body parser', '{', 500),
+  rawCreate('JSON null rejected by the body parser', 'null', 400),
+  rawCreate('malformed JSON rejected by the body parser', '{', 400),
 
   // ── Edit: what it stores ──
   edit('title alone', () => ({ title: 'Renamed' }), 200),
@@ -360,7 +368,8 @@ export const itemWriteCases: CompatibilityCase[] = [
   edit('agent null', () => ({ agentId: null }), 200),
   edit('agent and assignee together log once', f => ({ agentId: f.agent, assigneeType: 'agent' }), 200),
   edit('empty body only touches updatedAt', () => ({}), 200),
-  edit('array body only touches updatedAt', () => [], 200),
+  edit('an array body is refused as not an object', () => [], 400),
+  edit('an array body wins over a missing target', () => [], 400, 'missing'),
   edit(
     'unknown fields, a workphase, an anchor, a position and a project are ignored',
     f => ({
@@ -374,7 +383,10 @@ export const itemWriteCases: CompatibilityCase[] = [
     }),
     200,
   ),
-  edit('numeric title is stored as text', () => ({ title: 7 }), 200),
+  edit('a numeric title is refused as mistyped', () => ({ title: 7 }), 400),
+  edit('a numeric-looking title is a string and stays one', () => ({ title: '7' }), 200),
+  edit('a description that is a number is refused as mistyped', () => ({ description: 7 })),
+  edit('an assignee type that is a number is refused as mistyped', () => ({ assigneeType: 7 })),
 
   // ── Edit: the hierarchy fields, through the one primitive ──
   edit('detach keeps the parent and takes the shown workphase', () => ({ isAttached: false }), 200, 'attachedChild'),
@@ -416,7 +428,7 @@ export const itemWriteCases: CompatibilityCase[] = [
   edit('title empty', () => ({ title: '' })),
   edit('title null', () => ({ title: null })),
   edit('title zero', () => ({ title: 0 })),
-  edit('OQ6: object title reaches the database binding', () => ({ title: {} }), 500),
+  edit('an object title is refused as mistyped', () => ({ title: {} })),
   edit('agentId names no row', () => ({ agentId: 'missing' })),
   edit('agentId is a number', () => ({ agentId: 7 })),
   edit('agentId is empty', () => ({ agentId: '' })),
@@ -435,17 +447,17 @@ export const itemWriteCases: CompatibilityCase[] = [
   edit('parentless attach wins over an agent shape', () => ({ isAttached: true, agentId: 7 })),
   edit('missing target wins over malformed fields', () => ({ title: '', parentId: 4, agentId: 7 }), 404, 'missing'),
   {
-    name: 'edit: missing body reaches the global error handler',
+    name: 'edit: a missing body is a 400',
     method: 'put',
     path: f => `/api/items/${f.movingItem}`,
-    status: 500,
+    status: 400,
   },
   {
     name: 'edit: JSON null rejected by the body parser',
     method: 'put',
     path: f => `/api/items/${f.movingItem}`,
     rawBody: 'null',
-    status: 500,
+    status: 400,
   },
 
   // ── Comments ──
@@ -456,25 +468,26 @@ export const itemWriteCases: CompatibilityCase[] = [
   comment('content empty', () => ({ content: '' })),
   comment('content only whitespace', () => ({ content: '   ' })),
   comment('content null', () => ({ content: null })),
-  comment('OQ6: numeric content has no trim', () => ({ content: 7 }), 500),
-  comment('OQ6: zero content has no trim', () => ({ content: 0 }), 500),
-  comment('OQ6: false content has no trim', () => ({ content: false }), 500),
-  comment('OQ6: object content has no trim', () => ({ content: {} }), 500),
-  comment('OQ6: array content has no trim', () => ({ content: ['a'] }), 500),
-  comment('array body has no content', () => []),
+  comment('numeric content is refused as mistyped', () => ({ content: 7 })),
+  comment('zero content is refused as mistyped', () => ({ content: 0 })),
+  comment('false content is refused as mistyped', () => ({ content: false })),
+  comment('object content is refused as mistyped', () => ({ content: {} })),
+  comment('array content is refused as mistyped', () => ({ content: ['a'] })),
+  comment('an array body is refused as not an object', () => []),
+  comment('an array body wins over a missing target', () => [], 400, 'missing'),
   comment('missing target wins over malformed content', () => ({ content: 7 }), 404, 'missing'),
   {
-    name: 'comment: missing body reaches the global error handler',
+    name: 'comment: a missing body is a 400',
     method: 'post',
     path: f => `/api/items/${f.movingItem}/comments`,
-    status: 500,
+    status: 400,
   },
   {
     name: 'comment: JSON null rejected by the body parser',
     method: 'post',
     path: f => `/api/items/${f.movingItem}/comments`,
     rawBody: 'null',
-    status: 500,
+    status: 400,
   },
 
   // ── Delete ──

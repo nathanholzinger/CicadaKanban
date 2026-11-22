@@ -35,9 +35,6 @@ export function updateItem(id: string, data: UpdateItemInput): Promise<ItemWrite
 // `isAttached` keeps the item's current state. `projectId` is never sent: a
 // cross-project parent derives and cascades it server-side
 // (wiki item-attachment §9).
-//
-// The server also accepts a `scopeWorkphaseIds` field, which has no effect
-// on scope; this type leaves it out.
 
 export function moveItem(id: string, data: MoveItemInput): Promise<ItemWriteResponse> {
   return apiJson<OkBody<'moveItem'>>(`/items/${id}/move`, { method: 'PATCH', body: data }, 'Failed to move item');

@@ -6,6 +6,9 @@
 // variant and refusal once, the input forms of the one field whose check moves (the surface), the
 // order pairs a parse change could flip, and one probe of each open question's class per route. These
 // cases carry no test-plan IDs, so none claims coverage of a case.
+// Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
+// api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
+// characterizes now is the ruled one.
 
 import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
 
@@ -68,7 +71,9 @@ export const agentCases: CompatibilityCase[] = [
     () => ({ ...base, id: 'chosen-id', createdAt: 1, updatedAt: 1, surprise: true }),
     201,
   ),
-  create('OQ12: a numeric name is stored as text', () => ({ ...base, name: 7 }), 201),
+  create('a numeric name is refused as mistyped', () => ({ ...base, name: 7 })),
+  create('a null name is refused as mistyped', () => ({ ...base, name: null })),
+  create('a repo path that is a number is refused as mistyped', () => ({ ...base, repoPath: 7 })),
 
   // ── Create: refusals ──
   create('an empty body names all three required fields', () => ({})),
@@ -85,13 +90,13 @@ export const agentCases: CompatibilityCase[] = [
     claudeProjectId: 'project-1',
     surface: 'other',
   })),
-  create('OQ16: an array body names none of the three', () => []),
-  create('OQ6: an object name reaches the database binding', () => ({ ...base, name: {} }), 500),
+  create('an array body is refused as not an object', () => []),
+  create('an object name is refused as mistyped', () => ({ ...base, name: {} })),
   {
-    name: 'create: missing body reaches the global error handler',
+    name: 'create: a missing body is a 400',
     method: 'post',
     path: () => '/api/agents',
-    status: 500,
+    status: 400,
   },
 
   // ── Edit: what it stores ──
@@ -107,11 +112,9 @@ export const agentCases: CompatibilityCase[] = [
   edit('a surface alone', () => ({ surface: 'code' })),
   edit('an empty repo path and empty notes are stored as null', () => ({ repoPath: '', notes: '' })),
   edit('null clears the repo path and the notes', () => ({ repoPath: null, notes: null })),
-  edit('a null name, project and surface keep their values', () => ({
-    name: null,
-    claudeProjectId: null,
-    surface: null,
-  })),
+  edit('a null name is refused as mistyped', () => ({ name: null }), 400),
+  edit('a null project is refused as mistyped', () => ({ claudeProjectId: null }), 400),
+  edit('a null surface is refused as mistyped', () => ({ surface: null }), 400),
   edit('an id, a timestamp and an unknown field are ignored', () => ({
     name: 'Renamed',
     id: 'chosen-id',
@@ -120,10 +123,9 @@ export const agentCases: CompatibilityCase[] = [
     surprise: true,
   })),
   edit('OQ18: an empty name is stored', () => ({ name: '' })),
-  edit('OQ12: a numeric name is stored as text', () => ({ name: 7 })),
-  edit('OQ16: an array body changes nothing but the timestamp', () => []),
+  edit('a numeric name is refused as mistyped', () => ({ name: 7 }), 400),
+  edit('an array body is refused as not an object', () => [], 400),
   edit('OQ18: an empty surface is stored, where a create refuses it', () => ({ surface: '' })),
-  edit('a surface of 0 is stored as text', () => ({ surface: 0 })),
 
   // ── Edit: refusals and failures ──
   edit('a surface that is not one of the three', () => ({ surface: 'other' }), 400),
@@ -138,12 +140,15 @@ export const agentCases: CompatibilityCase[] = [
     404,
     'missing',
   ),
-  edit('OQ6: a surface of false reaches the database binding', () => ({ surface: false }), 500),
+  edit('a surface of 0 is refused as mistyped', () => ({ surface: 0 }), 400),
+  edit('a surface of false is refused as mistyped', () => ({ surface: false }), 400),
+  edit('a notes value that is an object is refused as mistyped', () => ({ notes: {} }), 400),
+  edit('a body that is an array wins over a missing target', () => [], 400, 'missing'),
   {
-    name: 'edit: missing body reaches the global error handler',
+    name: 'edit: a missing body is a 400',
     method: 'put',
     path: f => `/api/agents/${f.agent}`,
-    status: 500,
+    status: 400,
   },
 
   // ── Delete ──

@@ -1,39 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`label compatibility corpus > assign: OQ6: a labelId that is an object reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "labelId": {},
-    },
-    "method": "post",
-    "path": "/api/labels/item/<movingItem>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`label compatibility corpus > assign: OQ16: an array body has no labelId 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/labels/item/<movingItem>",
-  },
-  "response": {
-    "error": "labelId is required",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`label compatibility corpus > assign: OQ18: an empty labelId is as good as none 1`] = `
 {
   "changes": {},
@@ -46,6 +12,22 @@ exports[`label compatibility corpus > assign: OQ18: an empty labelId is as good 
   },
   "response": {
     "error": "labelId is required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a body that is an array wins over a missing item 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/labels/item/missing",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -99,7 +81,7 @@ exports[`label compatibility corpus > assign: a label the item already has is a 
 }
 `;
 
-exports[`label compatibility corpus > assign: a labelId that is a number names no label 1`] = `
+exports[`label compatibility corpus > assign: a labelId that is a number is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
@@ -110,27 +92,16 @@ exports[`label compatibility corpus > assign: a labelId that is a number names n
     "path": "/api/labels/item/<movingItem>",
   },
   "response": {
-    "error": "Label not found",
+    "error": "labelId must be a string",
   },
-  "status": 404,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`label compatibility corpus > assign: a labelId that is an array holding a label 1`] = `
+exports[`label compatibility corpus > assign: a labelId that is an array holding a label is refused as mistyped 1`] = `
 {
-  "changes": {
-    "item_labels": {
-      "added": [
-        {
-          "item_id": "<movingItem>",
-          "label_id": "<secondLabel>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
       "labelId": [
@@ -141,9 +112,43 @@ exports[`label compatibility corpus > assign: a labelId that is an array holding
     "path": "/api/labels/item/<movingItem>",
   },
   "response": {
-    "success": true,
+    "error": "labelId must be a string",
   },
-  "status": 201,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a labelId that is an object is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "labelId": {},
+    },
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "error": "labelId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/labels/item/<movingItem>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -154,6 +159,24 @@ exports[`label compatibility corpus > assign: a missing item 1`] = `
   "request": {
     "body": {
       "labelId": "<label>",
+    },
+    "method": "post",
+    "path": "/api/labels/item/missing",
+  },
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a missing item wins over a labelId that is mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "labelId": 7,
     },
     "method": "post",
     "path": "/api/labels/item/missing",
@@ -184,7 +207,23 @@ exports[`label compatibility corpus > assign: a missing item wins over a missing
 }
 `;
 
-exports[`label compatibility corpus > assign: a missing label 1`] = `
+exports[`label compatibility corpus > assign: a missing item wins over a missing labelId 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "post",
+    "path": "/api/labels/item/missing",
+  },
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > assign: a missing label, in the body, is a 400 1`] = `
 {
   "changes": {},
   "request": {
@@ -195,23 +234,23 @@ exports[`label compatibility corpus > assign: a missing label 1`] = `
     "path": "/api/labels/item/<movingItem>",
   },
   "response": {
-    "error": "Label not found",
+    "error": "labelId does not reference an existing label",
   },
-  "status": 404,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`label compatibility corpus > assign: a missing labelId wins over a missing item 1`] = `
+exports[`label compatibility corpus > assign: an array body is refused as not an object 1`] = `
 {
   "changes": {},
   "request": {
-    "body": {},
+    "body": [],
     "method": "post",
-    "path": "/api/labels/item/missing",
+    "path": "/api/labels/item/<movingItem>",
   },
   "response": {
-    "error": "labelId is required",
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -264,92 +303,6 @@ exports[`label compatibility corpus > assign: labelId missing 1`] = `
 }
 `;
 
-exports[`label compatibility corpus > assign: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "post",
-    "path": "/api/labels/item/<movingItem>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`label compatibility corpus > create: OQ6: an object name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "color": "#112233",
-      "name": {},
-    },
-    "method": "post",
-    "path": "/api/labels",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`label compatibility corpus > create: OQ12: a numeric name is stored as text 1`] = `
-{
-  "changes": {
-    "labels": {
-      "added": [
-        {
-          "color": "#112233",
-          "created_at": 1800000060000,
-          "id": "<labels:new:1>",
-          "name": "7.0",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "color": "#112233",
-      "name": 7,
-    },
-    "method": "post",
-    "path": "/api/labels",
-  },
-  "response": {
-    "color": "#112233",
-    "createdAt": 1800000060000,
-    "id": "<labels:new:1>",
-    "name": "7.0",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`label compatibility corpus > create: OQ16: an array body names neither 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/labels",
-  },
-  "response": {
-    "error": "name and color are required",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`label compatibility corpus > create: OQ18: an empty name is as good as none 1`] = `
 {
   "changes": {},
@@ -387,6 +340,22 @@ exports[`label compatibility corpus > create: a color missing 1`] = `
 }
 `;
 
+exports[`label compatibility corpus > create: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`label compatibility corpus > create: a name and a color 1`] = `
 {
   "changes": {
@@ -418,6 +387,60 @@ exports[`label compatibility corpus > create: a name and a color 1`] = `
     "name": "New label",
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: a null color is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": null,
+      "name": "New label",
+    },
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "color must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": "#112233",
+      "name": 7,
+    },
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > create: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/labels",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -476,19 +499,22 @@ exports[`label compatibility corpus > create: an id, a timestamp and an unknown 
 }
 `;
 
-exports[`label compatibility corpus > create: missing body reaches the global error handler 1`] = `
+exports[`label compatibility corpus > create: an object name is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
-    "body": undefined,
+    "body": {
+      "color": "#112233",
+      "name": {},
+    },
     "method": "post",
     "path": "/api/labels",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "name must be a string",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -556,7 +582,7 @@ exports[`label compatibility corpus > delete: a label no item has 1`] = `
 }
 `;
 
-exports[`label compatibility corpus > delete: an id that names no label is as good as one that does 1`] = `
+exports[`label compatibility corpus > delete: an id that names no label is a 404 1`] = `
 {
   "changes": {},
   "request": {
@@ -564,13 +590,15 @@ exports[`label compatibility corpus > delete: an id that names no label is as go
     "method": "delete",
     "path": "/api/labels/missing",
   },
-  "response": {},
-  "status": 204,
+  "response": {
+    "error": "Label not found",
+  },
+  "status": 404,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`label compatibility corpus > item list: an id that names no item is an empty list 1`] = `
+exports[`label compatibility corpus > item list: an id that names no item is a 404 1`] = `
 {
   "changes": {},
   "request": {
@@ -578,8 +606,10 @@ exports[`label compatibility corpus > item list: an id that names no item is an 
     "method": "get",
     "path": "/api/labels/item/missing",
   },
-  "response": [],
-  "status": 200,
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
   "unhandledErrorLogged": false,
 }
 `;
@@ -660,6 +690,22 @@ exports[`label compatibility corpus > list: no labels is an empty list 1`] = `
 }
 `;
 
+exports[`label compatibility corpus > unassign: a label that names no row is a 404 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/labels/item/<movingItem>/missing",
+  },
+  "response": {
+    "error": "Label not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`label compatibility corpus > unassign: a label the item has 1`] = `
 {
   "changes": {
@@ -699,7 +745,23 @@ exports[`label compatibility corpus > unassign: a label the item lacks is as goo
 }
 `;
 
-exports[`label compatibility corpus > unassign: ids that name no rows are as good as ones that do 1`] = `
+exports[`label compatibility corpus > unassign: an item that names no row is a 404 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/labels/item/missing/<label>",
+  },
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`label compatibility corpus > unassign: ids that name no rows are a 404 for the item 1`] = `
 {
   "changes": {},
   "request": {
@@ -707,8 +769,10 @@ exports[`label compatibility corpus > unassign: ids that name no rows are as goo
     "method": "delete",
     "path": "/api/labels/item/missing/missing",
   },
-  "response": {},
-  "status": 204,
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
   "unhandledErrorLogged": false,
 }
 `;

@@ -6,10 +6,12 @@ The Test Planner owns the catalog. The Test Reconciler writes two fields on each
 
 ## Where cases come from
 
-- **Rules come from the wiki.** By the time a story closes, everything a case asserts traces to a wiki section.
+- **Rules come from the wiki.** A case never disagrees with the wiki. Its assertions apply what the sections in its Rule field state, follow from those sections, or add an expectation the PO explicitly allows the case to decide. By the time its story closes, anything it says beyond the wiki has a ruling.
 - **The story plan gives scope, and detail that is still settling.** The Test Planner reads it to decide which cases to add, change or delete, and lists the IDs of the cases in scope in the plan's Scope.
 - **The Test Planner reads no code, test code included, and writes no test code.** A case derived from code only proves that the code does what it does. The QA Engineer writes the Playwright suites from the cases and shares the Vitest suites with the Coder. It spawns the read-only Planner desk for reading questions, the Test Reviewer while tests are written and for the coverage review at a scope's close, and the Reconciler to write what the coverage review and Nathan settle. The Planner spawns none of them.
-- **Past the wiki's edges.** Thinking through what the wiki doesn't say, such as where two rules meet, is part of the job. When the wiki is silent, the case is still written, with status `Pending PO`, and its question goes to the PO in the story plan's Open questions. The answer lands in the wiki first; then the case is kept, changed or deleted. The Test Planner never edits the wiki to match a case.
+- **Past the wiki's edges.** Where the rules decide an outcome their words don't state, write it, cite every section it follows from, and add a Beyond the wiki note (Layout). Check back with the PO through the story plan's Open questions. The PO may write the outcome into the wiki, rule differently, or rule that the wiki already says enough. The case isn't held meanwhile: its status follows the normal rules for `Planned`, `Open` and `Manual`, with automation settled by the Reconciler.
+- **A detail a rule leaves open on purpose stays open.** The case states that freedom and expects nothing narrower. It needs no check-back. Silence alone doesn't mean a detail is deliberately open.
+- **`Pending PO` is for a necessary outcome no rule settles.** When the wiki and its implications don't settle an outcome needed to prove the rule, and don't deliberately leave it open, write the expected outcome with status `Pending PO` and put the question in Open questions. The PO may write the answer into the wiki or explicitly allow the case to decide it. Then the case is finalized with the normal status and, if it still says more than the wiki, a Beyond the wiki note. Outside a story, questions go in the report to Nathan. The Test Planner never edits the wiki to match a case.
 - **Everything the wiki states as settled gets a case, feel included.** Nothing in a page's Open questions does.
 - **One standing exclusion:** no case differs from another only in being made through an MCP tool. A rule the wiki states once holds on every surface.
 - **Cases go straight into the feature's catalog.** There is no separate test plan per story.
@@ -44,7 +46,8 @@ _Given_ … _when_ … _then_ …
 **Automation test:** `tests/ui/drag-5-stub-detach.spec.ts`
 ```
 
-- **`**Rule:**`** names the most specific wiki section the case derives from, as `wiki <page> §N`: `wiki board-drag-interaction §3.2` rather than `wiki board-drag-interaction §3`. A case that derives from several sections names each one in full. When a section changes, a search for it finds every case derived from it. A `Pending PO` case has no Rule field; the absence is its marker. The wiki's own in-page reference forms aren't used here.
+- **`**Rule:**`** names the most specific wiki section whose rule the case applies, as `wiki <page> §N`: `wiki board-drag-interaction §3.2` rather than `wiki board-drag-interaction §3`. A case that applies several sections names each one in full. When a section changes, a search for it finds every case that applies it. For an additional expectation the PO allows the case to decide, cite the governing rule without claiming the wiki states or implies that extra outcome. A `Pending PO` case has no Rule field; the absence is its marker. The wiki's own in-page reference forms aren't used here.
+- **`**Beyond the wiki:**`** is a paragraph after the Given/When/Then and before Automation test, on a case that says more than the wiki. It states precisely what the case adds and how it relates to the cited rules, so a later pass sees the addition is deliberate. The complete expected outcome stays in the Then; the note explains it. It names no person, date, story or approval history. The question and ruling stay in the story, or the report outside a story. Keep the note when the wiki already says enough or the case may decide the outcome; revise or remove it when the wiki explicitly incorporates the addition. The note does not replace the check-back.
 - **`**Automation test:**`** sits below the Given/When/Then, so the rule reads on its own first. The Reconciler writes it, with one exception: on a case the Test Planner makes `Manual`, the Test Planner writes its `none — manual: <reason>` line.
 - **A preamble** holds only what several cases need and the wiki doesn't give, such as a shared setup. It doesn't restate the wiki's rules or its model.
 
@@ -61,7 +64,7 @@ The report checks lost coverage, running tests that carry a Manual case, stale A
 
 ## Writing a case
 
-- **The _Then_ names concrete expected values,** so whoever writes the test doesn't choose what to assert, and the Test Reviewer can check that the test asserts what the case says.
+- **The _Then_ names concrete expected values** for outcomes the rules decide or the PO settles in the case, so whoever writes the test doesn't choose what to assert, and the Test Reviewer can check that the test asserts what the case says. A detail a rule deliberately leaves open is stated as open, such as "an `error` message", without choosing its exact words or expecting anything narrower.
 - **A title states the rule, never a bug.** A case that guards against a known mistake may say which mistake, in the present tense ("… so hovering over a covered member never moves it to the entry workphase"). It never says where or when the mistake was found.
 - **A value the wiki names goes by its name,** never as a literal: a tunable value, or a limit such as `CAP`. A test reads the configured value; a case never pins today's number.
 - **A `Manual` case is as specific as its rule allows.** Its _Then_ says what the person checking looks for, so two people checking it would judge the same thing.
@@ -83,7 +86,7 @@ The report checks lost coverage, running tests that carry a Manual case, stale A
 | ------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Planned`    | The wiki passage it derives from is marked `**Planned:**`. It can't be built yet.                | Test Planner                                                                                                                                                         |
 | `Open`       | The rule is live. The tests that carry its ID don't yet assert all of it, and it isn't `Manual`. | Test Planner: for a new case, or from `Planned`, `Pending PO`, or a `Manual` case whose reason no longer holds. Reconciler: from `Automated`, when coverage is lost. |
-| `Pending PO` | Written where the wiki is silent, and waiting on the PO.                                         | Test Planner                                                                                                                                                         |
+| `Pending PO` | A necessary outcome no rule settles or deliberately leaves open; awaiting the PO.             | Test Planner                                                                                                                                                         |
 | `Automated`  | The tests that carry the case's ID assert all of it, alone or together.                          | Reconciler                                                                                                                                                           |
 | `Manual`     | Checked by hand, for a present-tense reason.                                                     | Test Planner, or Reconciler once Nathan approves (see below)                                                                                                         |
 
@@ -156,6 +159,7 @@ Entries aren't rewritten. A changed Then visibly voids an earlier desk answer; i
   - `Planned` → `Open` for passages whose markers came off;
   - cases revised for changed rules, and deleted for removed ones;
   - `Pending PO` cases resolved from the PO's rulings;
+  - check-backs resolved for cases that say more than the wiki, with their Thens and Beyond the wiki notes following the rulings and any wiki changes;
   - any new or reopened case added to the story's Scope.
 
   `.claude/guides/story-done-checklist.md` sets the order of the steps and what must hold before sign-off.

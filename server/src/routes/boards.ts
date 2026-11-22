@@ -7,10 +7,12 @@ import { isColumnBroken, getCoveredWorkphases, computeUnsorted } from '../lib/co
 import { getOrderedWorkphases, workphasesInOrder } from '../lib/workphaseOrder.js';
 import { getBoardScopeItems } from '../lib/workflowItems.js';
 import { deleteBoardsById } from '../lib/boardCascade.js';
-import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { refuse } from '../lib/parseRequest.js';
-import { parseField } from '../schemas/common.js';
-import { boardCreateSchema } from '../schemas/boards.js';
+import { requireObjectBody } from '../lib/requestBody.js';
+import { parseField, parseTypedField } from '../schemas/common.js';
+import { boardCreateSchema, boardUpdateSchema } from '../schemas/boards.js';
+import { leftOut } from '../domain/fieldTypes.js';
 import { referenceShapeMessage } from '../domain/references.js';
 import { ITEM_DEPTH_CAP } from '../lib/itemTree.js';
 import { isTerminalLookup, type PositionScope, withPositionScope } from '../lib/itemPositionScope.js';
@@ -108,36 +110,41 @@ router.get('/:id', (req, res) => {
 });
 
 // Create a board — bootstrapped with 1:1 columns from the workflow's current workphases
-router.post('/', (req, res) => {
-  const { workflowId: workflowInput, name } = req.body;
+router.post('/', requireObjectBody, (req, res) => {
+  const { workflowId: workflowInput, name: nameInput } = req.body;
 
-  if (!workflowInput || !name) return refuse(res, 'workflowId and name are required');
-  // The workflow's shape is its schema's, asked where its 400 has always come.
+  if (leftOut(workflowInput) || leftOut(nameInput)) return refuse(res, 'workflowId and name are required');
+  // The workflow's shape is its schema's, asked where its 400 has always come. A workflow that names no
+  // row is a 400: it is in the body, not the path (wiki api-standards §2.4).
   const parsed = parseField(boardCreateSchema, 'workflowId', workflowInput, referenceShapeMessage('workflowId', false));
   if ('error' in parsed) return refuse(res, parsed.error);
   const workflowId = parsed.value;
+  if (!existsById(workflows, workflowId)) return refuse(res, 'workflowId does not reference an existing workflow');
 
-  const workflow = getByIdOrNotFound(workflows, workflowId, res, 'Workflow not found');
-  if (!workflow) return;
+  const nameField = parseTypedField(boardCreateSchema, 'name', nameInput);
+  if ('error' in nameField) return refuse(res, nameField.error);
 
   const workflowWorkphases = workphasesInOrder(workflowId);
-  const board = createDefaultBoard(workflowId, name, workflowWorkphases, Date.now());
+  const board = createDefaultBoard(workflowId, nameField.value, workflowWorkphases, Date.now());
   res.status(201).json(board);
 });
 
 // Rename a board and/or update its display settings
-router.put('/:id', (req, res) => {
+router.put('/:id', requireObjectBody, (req, res) => {
   const board = getByIdOrNotFound(boards, req.params.id, res, 'Board not found');
   if (!board) return;
 
-  const { name, showAttachedChildren } = req.body;
+  const nameField = parseTypedField(boardUpdateSchema, 'name', req.body.name);
+  if ('error' in nameField) return refuse(res, nameField.error);
+  const showField = parseTypedField(boardUpdateSchema, 'showAttachedChildren', req.body.showAttachedChildren);
+  if ('error' in showField) return refuse(res, showField.error);
 
   let nextShowAttachedChildren = board.showAttachedChildren;
-  if (showAttachedChildren !== undefined) nextShowAttachedChildren = showAttachedChildren ? 1 : 0;
+  if (showField.value !== undefined) nextShowAttachedChildren = showField.value ? 1 : 0;
 
   db.update(boards)
     .set({
-      name: name ?? board.name,
+      name: nameField.value ?? board.name,
       showAttachedChildren: nextShowAttachedChildren,
       updatedAt: Date.now(),
     })

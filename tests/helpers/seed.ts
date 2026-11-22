@@ -168,6 +168,10 @@ export async function moveItem(request: APIRequestContext, id: string, move: Rec
   );
 }
 
+export async function updateItem(request: APIRequestContext, id: string, data: Record<string, unknown>) {
+  return checkedJson(await request.put(`${API}/items/${id}`, { data }), `PUT /items/${id}`);
+}
+
 // Projects from `[name, parent name | null]` pairs, in sibling order, a parent
 // before its children, with every status asserted. Returns each project's id
 // by name.
@@ -319,6 +323,26 @@ export async function fetchItem(request: APIRequestContext, id: string) {
 
 export async function fetchItemTypes(request: APIRequestContext): Promise<Array<{ id: string; name: string }>> {
   return checkedJson(await request.get(`${API}/item-types`), 'GET /item-types');
+}
+
+export async function seedAgent(request: APIRequestContext, data: Record<string, unknown>): Promise<{ id: string }> {
+  return checkedJson(await request.post(`${API}/agents`, { data }), 'POST /agents');
+}
+
+export async function seedLabel(request: APIRequestContext, data: Record<string, unknown>): Promise<{ id: string }> {
+  return checkedJson(await request.post(`${API}/labels`, { data }), 'POST /labels');
+}
+
+export async function assignLabel(request: APIRequestContext, itemId: string, labelId: string): Promise<void> {
+  checkedOk(await request.post(`${API}/labels/item/${itemId}`, { data: { labelId } }), 'assign label');
+}
+
+export async function seedAttachment(
+  request: APIRequestContext,
+  itemId: string,
+  data: Record<string, unknown>,
+): Promise<{ id: string }> {
+  return checkedJson(await request.post(`${API}/attachments/item/${itemId}`, { data }), 'create attachment');
 }
 
 // The fields of a column that callers of `fetchDefaultBoard` read.

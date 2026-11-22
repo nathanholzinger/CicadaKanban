@@ -42,12 +42,14 @@ There's no CI; everything runs locally.
 - Logic whose correctness doesn't depend on the surface gets a unit test next to it.
 - A shape-only check (a required field, an enum) is cheapest as a route test.
 
-**How many tests a case gets.** One, by default.
+**How many tests a case gets.** One, until the E2E smoke suite is built and the limit lifts. It limits how many tests are written and how long the suite runs, not how far a case's variants are thought through: the QA Engineer works out the variants, gives the test the one that proves the most, and defers the rest.
 - **A variant the case's *Then* names is part of the *Then*,** such as each cause or each layer it lists. The test covers each one, usually as a loop over one setup.
-- **A variant the *Then* doesn't name gets no test,** such as another origin, position or form the rule would also hold for. The plan lists it as a suggested variant, and it goes where the MVP's deferrals catalog says:
+- **A variant the *Then* doesn't name gets no test for now,** such as another origin, position or form the rule would also hold for. The plan lists it as a suggested variant, and it goes where the MVP's deferrals catalog says:
   <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
   `docs/planning/mvp-deferrals.md`.
 - **A missing unnamed variant is never a gap.** A case is covered once its tests assert the whole *Then*.
+
+**How much a test asserts.** Each layer may say more than the one above it, and never disagrees with it: the wiki, then the case, then the surface test, then the internal test. A surface test needs to assert only what the case's *Then* states, and where the *Then* leaves a detail open, such as which message a 500 sends, the test can too. An internal test may pin what the code does, the exact message included, since the code is what it checks. A test that asserts more than its *Then* isn't a defect, as long as it doesn't contradict it.
 
 **When a surface test costs more than it proves.** The surface is the default layer, not a verdict on every clause. These are signals to weigh a test, not limits:
 - it runs for more than about 4 seconds on one worker, or waits out more than two of the app's clocks in a row;

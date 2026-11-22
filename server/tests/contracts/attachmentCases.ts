@@ -6,6 +6,9 @@
 // foreign key, a 500). It is captured to what the batch changes, which is no check: each success
 // variant and refusal once, the order pairs a change could flip, and one probe of each open question's
 // class per route. These cases carry no test-plan IDs, so none claims coverage of a case.
+// Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
+// api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
+// characterizes now is the ruled one.
 
 import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
 
@@ -17,11 +20,12 @@ const list = (
   name: string,
   target: FixtureName | 'missing',
   fixture: FixtureVariant = 'ordinary',
+  status = 200,
 ): CompatibilityCase => ({
   name: `list: ${name}`,
   method: 'get',
   path: ids => `/api/attachments/item/${target === 'missing' ? 'missing' : ids[target]}`,
-  status: 200,
+  status,
   fixture,
 });
 
@@ -44,11 +48,12 @@ const remove = (
   name: string,
   target: FixtureName | 'missing',
   fixture: FixtureVariant = 'ordinary',
+  status = 204,
 ): CompatibilityCase => ({
   name: `delete: ${name}`,
   method: 'delete',
   path: ids => `/api/attachments/${target === 'missing' ? 'missing' : ids[target]}`,
-  status: 204,
+  status,
   fixture,
 });
 
@@ -56,7 +61,7 @@ export const attachmentCases: CompatibilityCase[] = [
   // ── List ──
   list('an item with attachments, in the order they were added', 'movingItem', 'item-attachments'),
   list('an item with none is an empty list', 'movingItem'),
-  list('an id that names no item is an empty list', 'missing'),
+  list('an id that names no item is a 404', 'missing', 'ordinary', 404),
 
   // ── Create: what it stores ──
   create('a type, a label and a link', () => link, 201),
@@ -85,24 +90,32 @@ export const attachmentCases: CompatibilityCase[] = [
     }),
     201,
   ),
-  create('OQ12: a numeric label is stored as text', () => ({ type: 'link', label: 7 }), 201),
+  create('a numeric label is refused as mistyped', () => ({ type: 'link', label: 7 })),
+  create('a null label is refused as mistyped', () => ({ type: 'link', label: null })),
+  create('a link that is a number is refused as mistyped', () => ({ ...link, externalUrl: 7 })),
+  create(
+    'a null link and a null file path are stored as null',
+    () => ({ ...link, externalUrl: null, filePath: null }),
+    201,
+  ),
 
   // ── Create: refusals and failures ──
   create('an empty body names both required fields', () => ({})),
   create('OQ18: an empty type is as good as none', () => ({ ...link, type: '' })),
   create('a label missing', () => ({ type: 'link' })),
-  create('OQ16: an array body names neither', () => []),
-  create('OQ6: an object label reaches the database binding', () => ({ type: 'link', label: {} }), 500),
-  create('CF7: an id that names no item ends at the foreign key', () => link, 500, 'missing'),
-  create('a missing type wins over an id that names no item', () => ({ label: 'A label' }), 400, 'missing'),
+  create('an array body is refused as not an object', () => []),
+  create('an object label is refused as mistyped', () => ({ type: 'link', label: {} })),
+  create('an id that names no item is a 404', () => link, 404, 'missing'),
+  create('an id that names no item wins over a missing type', () => ({ label: 'A label' }), 404, 'missing'),
+  create('a body that is an array wins over an id that names no item', () => [], 400, 'missing'),
   {
-    name: 'create: missing body reaches the global error handler',
+    name: 'create: a missing body is a 400',
     method: 'post',
     path: f => `/api/attachments/item/${f.movingItem}`,
-    status: 500,
+    status: 400,
   },
 
   // ── Delete ──
   remove('an attachment', 'attachment', 'item-attachments'),
-  remove('an id that names no attachment is as good as one that does', 'missing'),
+  remove('an id that names no attachment is a 404', 'missing', 'ordinary', 404),
 ];

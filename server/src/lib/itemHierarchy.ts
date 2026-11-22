@@ -206,7 +206,7 @@ function resolveCreateWorkphase(
 export type CreateRequest = {
   parent: ParentRow | null;
   projectId: string;
-  /** undefined = attached when there is a parent (wiki item-attachment §14). The route reads the wire value by truthiness first. */
+  /** undefined = attached when there is a parent (wiki item-attachment §14). The wire value is a boolean or left out; the route has refused any other type. */
   isAttached?: boolean;
   /** undefined = the workphase the create's rules give; null = none, on purpose (wiki item-attachment §2a). */
   workphaseId?: string | null;

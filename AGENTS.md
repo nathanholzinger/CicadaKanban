@@ -138,19 +138,24 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   developer-only. Contract tests discover actual mounted routes and compare them with the
   registrations, so a new route lands with its contract: `routeDiscovery.test.ts` fails a
   mounted route with none, and a registration no route answers.
-- **A reference in a request is checked in one order: present, a string, names a row**
-  (wiki row-references §1). The shape is checked by `domain/references.ts::referenceShapeError`
-  in a route, or by the field's schema through `schemas/common.ts::parseReferenceField` or
-  `firstFieldError`, which take the message from the same file; the row is
-  `getOrNotFound.ts::existsById`'s. Never write the string check or its message inline.
-  Without it, a value that isn't a string is a 500, and an array holding an id gets through.
-- **A route that parses its request one field at a time** (`schemas/common.ts::parseField`,
-  so each 400 keeps its place among the route's row lookups) has its request schema in
-  `server/tests/contracts/requestEnforcement.test.ts`'s list. The contract document and the
-  generated types gain a typed field whether or not the route reads it. That test checks
-  fields whose schemas reject the number `7`, covering every currently constrained field
-  in its list. Extend the probe when adding a constrained field that accepts `7`;
-  such a field is otherwise skipped.
+- **A request is checked in wiki api-standards §7's order, with the shared helpers:** the body as
+  a whole, then the row the path names, then each body field as the route reads it: present, its
+  type, its row (a reference's rules are wiki row-references §1 and §2). The body is
+  `lib/requestBody.ts::requireObjectBody`'s, the first handler of every operation that takes one. A
+  path id is `getOrNotFound.ts::getByIdOrNotFound`'s 404; a body reference is `existsById`'s, a
+  400. A field's type is its schema's (`schemas/common.ts`'s `stringField`, `nullableStringField`
+  or `booleanField`, read with `parseTypedField`, `parseReferenceField` or `parseField`), and every
+  type message is `domain/fieldTypes.ts`'s. Never check a type or write its message inline, and
+  never hand `lib/` a field off `req.body`: a wrong type is stored converted (`7` as `"7.0"`) or
+  throws a 500. The checks in full: `.claude/guides/error-handling-patterns.md`.
+- **Every request schema of a write that takes a body is in
+  `server/tests/contracts/requestEnforcement.test.ts`'s list,** since the contract document and the
+  generated types gain a typed field whether or not the route reads it. The test sends `7`, and
+  `null`, to every field whose schema refuses it, and expects a 400 that names the field. A field
+  that takes both is skipped, so give one that shouldn't a probe of its own. The same test sends
+  every operation that takes a body, which it finds in the contract, a body that isn't an object,
+  an unreadable one and an oversize one, so a new such operation runs `requireObjectBody` first and
+  registers the 400 and 413.
 - **A contract test or a shared server test helper sends its requests through
   `server/tests/http.ts::connect`,** never a bare `request(app)`. `connect` reuses one
   listening server and its connections. A bare `request(app)` opens a new server and

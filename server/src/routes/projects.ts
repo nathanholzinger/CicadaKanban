@@ -8,7 +8,8 @@ import { parentRefusal, PROJECT_DEPTH_CAP } from '../lib/itemTree.js';
 import { deleteProjectById } from '../lib/projectCascade.js';
 import { projectNeighborRefusal, resolveProjectPosition } from '../lib/projectPosition.js';
 import { refuse } from '../lib/parseRequest.js';
-import { parseField, parseReferenceField } from '../schemas/common.js';
+import { requireObjectBody } from '../lib/requestBody.js';
+import { parseReferenceField, parseTypedField } from '../schemas/common.js';
 import { parseProjectMove, projectCreateSchema, projectUpdateSchema } from '../schemas/projects.js';
 import { withReindexDisclosure, type ReindexedPosition } from '../lib/positionResolver.js';
 
@@ -44,10 +45,10 @@ router.get('/:id', (req, res) => {
 
 // Create a project, top-level or under `parentId`, after its siblings' true last
 // (wiki project-tree §5).
-router.post('/', (req, res) => {
-  const { name, description, parentId } = req.body;
-  // A project always has a name (wiki project-tree §8).
-  const nameField = parseField(projectCreateSchema, 'name', name, 'name is required');
+router.post('/', requireObjectBody, (req, res) => {
+  const { parentId } = req.body;
+  // A project always has a name (wiki project-tree §8): a string with something in it.
+  const nameField = parseTypedField(projectCreateSchema, 'name', req.body.name);
   if ('error' in nameField) return refuse(res, nameField.error);
   // Left out or null is the top level; an empty string names no project (wiki row-references §1).
   const parentField = parseReferenceField(projectCreateSchema, 'parentId', parentId);
@@ -55,6 +56,8 @@ router.post('/', (req, res) => {
   const resolvedParentId = parentField.value ?? null;
   const createError = parentRefusal('project', null, resolvedParentId);
   if (createError) return refuse(res, createError);
+  const descriptionField = parseTypedField(projectCreateSchema, 'description', req.body.description);
+  if ('error' in descriptionField) return refuse(res, descriptionField.error);
 
   const now = Date.now();
   const id = randomUUID();
@@ -70,7 +73,7 @@ router.post('/', (req, res) => {
         id,
         parentId: resolvedParentId,
         name: nameField.value,
-        description: description || null,
+        description: descriptionField.value || null,
         position,
         createdAt: now,
         updatedAt: now,
@@ -85,14 +88,13 @@ router.post('/', (req, res) => {
 // changes the parent gives the project a position after its new siblings' true
 // last; one that keeps the parent keeps the position. A body's `position` is
 // never read.
-router.put('/:id', (req, res) => {
+router.put('/:id', requireObjectBody, (req, res) => {
   const project = getByIdOrNotFound(projects, req.params.id, res, 'Project not found');
   if (!project) return;
 
-  const { name, description } = req.body;
   // An edit that leaves the name out keeps it; naming one that isn't a name is
   // refused (wiki project-tree §8).
-  const nameField = parseField(projectUpdateSchema, 'name', name, 'name cannot be empty');
+  const nameField = parseTypedField(projectUpdateSchema, 'name', req.body.name);
   if ('error' in nameField) return refuse(res, nameField.error);
 
   // A parent left out keeps the parent; null is the top level, and an empty string names no project.
@@ -104,6 +106,9 @@ router.put('/:id', (req, res) => {
     const editError = parentRefusal('project', project, parentId);
     if (editError) return refuse(res, editError);
   }
+  const descriptionField = parseTypedField(projectUpdateSchema, 'description', req.body.description);
+  if ('error' in descriptionField) return refuse(res, descriptionField.error);
+  const { value: description } = descriptionField;
   const parentChanged = parentId !== project.parentId;
 
   const reindexed: ReindexedPosition[] = [];
@@ -135,13 +140,13 @@ router.put('/:id', (req, res) => {
 // end up immediately before/after the moved project (not "the project I go
 // before/after," which reads ambiguously either direction; prevId/nextId
 // describes a position in the sequence). Each field supplied is shape-checked first. When
-// both name a project, `prevId` is the neighbor: it alone is validated as a row and used
-// for placement, and `nextId` is not read further. Both
+// both name a project, `prevId` is the neighbor: it alone is validated as a sibling and used
+// for placement, and `nextId` only has to name a project (wiki api-standards §2.4). Both
 // omitted/null means "no positioning info, append to the true end of the
 // resulting scope," never "trust me, the scope is empty": the server always
 // re-derives the true current children, since a caller's view of them can be
 // stale or narrower than the real group.
-router.patch('/:id/move', (req, res) => {
+router.patch('/:id/move', requireObjectBody, (req, res) => {
   const project = getByIdOrNotFound(projects, req.params.id, res, 'Project not found');
   if (!project) return;
 

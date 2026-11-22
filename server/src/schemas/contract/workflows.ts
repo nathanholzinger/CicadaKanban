@@ -10,7 +10,14 @@ import {
   workflowSchema,
   workflowUpdateSchema,
 } from '../workflows.js';
-import { errorResponse, idPathParameter, okResponse, type ContractModule, type Operation } from './types.js';
+import {
+  errorResponse,
+  idPathParameter,
+  okResponse,
+  sizeRefusal,
+  type ContractModule,
+  type Operation,
+} from './types.js';
 
 const operations: Operation[] = [
   {
@@ -47,6 +54,7 @@ const operations: Operation[] = [
       201: okResponse('WorkflowCreated'),
       400: errorResponse,
       409: errorResponse,
+      413: sizeRefusal,
       500: errorResponse,
     },
   },
@@ -56,7 +64,13 @@ const operations: Operation[] = [
     operationId: 'updateWorkflow',
     body: 'WorkflowUpdate',
     parameters: [idPathParameter],
-    responses: { 200: okResponse('Workflow'), 404: errorResponse, 500: errorResponse },
+    responses: {
+      200: okResponse('Workflow'),
+      400: errorResponse,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'delete',

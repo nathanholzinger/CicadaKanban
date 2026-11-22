@@ -49,6 +49,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -89,6 +93,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -119,6 +127,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -147,6 +159,10 @@
           },
           "404": {
             "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -183,6 +199,10 @@
           },
           "400": {
             "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -250,6 +270,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -295,6 +319,10 @@
           },
           "404": {
             "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -351,6 +379,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -393,8 +425,16 @@
             "description": "Existing success response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Workflow" } } }
           },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "404": {
             "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -437,6 +477,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -460,11 +504,15 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Workphase" } } }
           },
           "400": {
-            "description": "The flip would leave a column spanning both kinds",
+            "description": "The body is refused, or the flip would leave a column spanning both kinds, which it names",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkphaseConflict" } } }
           },
           "404": {
             "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -508,12 +556,12 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Reordered" } } }
           },
           "400": {
-            "description": "Existing error response",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
-          },
-          "404": {
-            "description": "One or more workphases not found",
+            "description": "The body or its list is refused, or one or more workphases name no row, which it lists",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MissingIdsError" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
             "description": "Existing error response",
@@ -538,8 +586,8 @@
             "description": "The range is refused, or a field is missing or mistyped",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ColumnRangeError" } } }
           },
-          "404": {
-            "description": "Existing error response",
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -570,6 +618,10 @@
           },
           "404": {
             "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -609,12 +661,12 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Reordered" } } }
           },
           "400": {
-            "description": "Existing error response",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
-          },
-          "404": {
-            "description": "One or more columns not found",
+            "description": "The body or its list is refused, or one or more columns name no row, which it lists",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MissingIdsError" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
             "description": "Existing error response",
@@ -662,8 +714,8 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
-          "404": {
-            "description": "Existing error response",
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -708,8 +760,16 @@
             "description": "Existing success response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Board" } } }
           },
+          "400": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "404": {
             "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -769,6 +829,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -797,6 +861,10 @@
           },
           "404": {
             "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -834,6 +902,10 @@
             "description": "Existing success response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AttachmentList" } } }
           },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -858,6 +930,14 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -872,7 +952,11 @@
           { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
         ],
         "responses": {
-          "204": { "description": "The attachment is deleted, or none had the id" },
+          "204": { "description": "The attachment is deleted" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -909,6 +993,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -937,6 +1025,10 @@
           },
           "404": {
             "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "413": {
+            "description": "The body is over the server's size limit",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
@@ -992,6 +1084,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -1006,7 +1102,11 @@
           { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
         ],
         "responses": {
-          "204": { "description": "The label is deleted, and so are its assignments, or none had the id" },
+          "204": { "description": "The label is deleted, and so are its assignments" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -1024,6 +1124,10 @@
           "200": {
             "description": "Existing success response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LabelList" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "500": {
             "description": "Existing error response",
@@ -1053,6 +1157,10 @@
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": {
+            "description": "The body is over the server's size limit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -1069,6 +1177,10 @@
         ],
         "responses": {
           "204": { "description": "The label is unassigned, or the item lacked it" },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
           "500": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -1173,7 +1285,7 @@
             "description": "Existing success response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
           },
-          "500": {
+          "400": {
             "description": "Existing error response",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           }
@@ -1227,7 +1339,7 @@
           "error": { "type": "string" },
           "missingIds": { "type": "array", "items": { "$ref": "#/components/schemas/Id" } }
         },
-        "required": ["error", "missingIds"],
+        "required": ["error"],
         "additionalProperties": false
       },
       "ItemMoveFields": {
@@ -1236,10 +1348,9 @@
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "isAttached": { "type": "boolean" },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
-          "anchorId": {},
+          "anchorId": { "$ref": "#/components/schemas/Id" },
           "side": {},
-          "position": { "not": {} },
-          "scopeWorkphaseIds": {}
+          "position": { "not": {} }
         },
         "additionalProperties": {}
       },
@@ -1271,12 +1382,6 @@
                 "properties": { "isAttached": {} },
                 "required": ["isAttached"],
                 "additionalProperties": {}
-              },
-              {
-                "type": "object",
-                "properties": { "scopeWorkphaseIds": { "minItems": 1, "type": "array", "items": {} } },
-                "required": ["scopeWorkphaseIds"],
-                "additionalProperties": {}
               }
             ]
           },
@@ -1296,16 +1401,27 @@
       "ItemCreate": {
         "type": "object",
         "properties": {
-          "title": { "description": "Required: a missing or empty title is refused. A string." },
-          "description": { "description": "A string; an empty one is stored as null." },
-          "assigneeType": { "description": "A string; an empty one is stored as null." },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Required: a missing or empty title is refused. A string."
+          },
+          "description": {
+            "description": "A string or null; an empty one is stored as null.",
+            "type": ["string", "null"]
+          },
+          "assigneeType": {
+            "description": "A string or null; an empty one is stored as null.",
+            "type": ["string", "null"]
+          },
           "type": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "projectId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "isAttached": {
-            "description": "A boolean. Any truthy value attaches a child; without a parent a truthy value is refused."
+            "description": "A boolean. True attaches a child; without a parent it is refused.",
+            "type": "boolean"
           }
         },
         "required": ["title"],
@@ -1314,9 +1430,13 @@
       "ItemUpdate": {
         "type": "object",
         "properties": {
-          "title": { "description": "A string. When present, an empty title is refused." },
-          "description": { "description": "A string or null." },
-          "assigneeType": { "description": "A string or null." },
+          "title": {
+            "description": "A string. When present, an empty title is refused.",
+            "type": "string",
+            "minLength": 1
+          },
+          "description": { "description": "A string or null.", "type": ["string", "null"] },
+          "assigneeType": { "description": "A string or null.", "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "isAttached": { "type": "boolean" }
@@ -1326,7 +1446,11 @@
       "CommentCreate": {
         "type": "object",
         "properties": {
-          "content": { "description": "Required: a string with something in it. Whitespace alone is refused." }
+          "content": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Required: a string with something in it. Whitespace alone is refused."
+          }
         },
         "required": ["content"],
         "additionalProperties": {}
@@ -1533,7 +1657,7 @@
         "required": ["id", "itemId", "type", "content", "metadata", "createdAt"],
         "additionalProperties": false
       },
-      "ProjectMoveFields": {
+      "ProjectMove": {
         "type": "object",
         "properties": {
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
@@ -1543,14 +1667,14 @@
         },
         "additionalProperties": {}
       },
-      "ProjectMove": {
-        "anyOf": [{ "$ref": "#/components/schemas/ProjectMoveFields" }, { "type": "array", "items": {} }]
-      },
       "ProjectCreate": {
         "type": "object",
         "properties": {
           "name": { "type": "string", "pattern": "\\S" },
-          "description": { "description": "A string; an empty one is stored as null." },
+          "description": {
+            "description": "A string or null; an empty one is stored as null.",
+            "type": ["string", "null"]
+          },
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] }
         },
         "required": ["name"],
@@ -1560,7 +1684,7 @@
         "type": "object",
         "properties": {
           "name": { "type": "string", "pattern": "\\S" },
-          "description": { "description": "A string or null." },
+          "description": { "description": "A string or null.", "type": ["string", "null"] },
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] }
         },
         "additionalProperties": {}
@@ -1627,8 +1751,15 @@
       "WorkflowCreate": {
         "type": "object",
         "properties": {
-          "name": { "description": "Required: a missing or empty name is refused. A string." },
-          "description": { "description": "A string; an empty one is stored as null." },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Required: a missing or empty name is refused. A string."
+          },
+          "description": {
+            "description": "A string or null; an empty one is stored as null.",
+            "type": ["string", "null"]
+          },
           "projectId": {
             "description": "Required: an existing project that owns no workflow yet.",
             "$ref": "#/components/schemas/Id"
@@ -1648,8 +1779,8 @@
       "WorkflowUpdate": {
         "type": "object",
         "properties": {
-          "name": { "description": "A string. Null keeps the name; an empty one is stored." },
-          "description": { "description": "A string or null." }
+          "name": { "description": "A string; an empty one is stored.", "type": "string" },
+          "description": { "description": "A string or null.", "type": ["string", "null"] }
         },
         "additionalProperties": {}
       },
@@ -1700,13 +1831,9 @@
         "type": "object",
         "properties": {
           "workflowId": { "description": "Required: an existing workflow.", "$ref": "#/components/schemas/Id" },
-          "name": { "description": "Required: a missing or empty name is refused. A string." },
-          "triggersNotification": {
-            "description": "Any truthy value turns it on, anything else (null included) off. Left out, it is off."
-          },
-          "isTerminal": {
-            "description": "Any truthy value turns it on, anything else (null included) off. Left out, it is off."
-          }
+          "name": { "type": "string", "description": "Required: a missing or empty name is refused. A string." },
+          "triggersNotification": { "description": "A boolean. Left out, it is off.", "type": "boolean" },
+          "isTerminal": { "description": "A boolean. Left out, it is off.", "type": "boolean" }
         },
         "required": ["workflowId", "name"],
         "additionalProperties": {}
@@ -1714,10 +1841,11 @@
       "WorkphaseUpdate": {
         "type": "object",
         "properties": {
-          "name": { "description": "A string. Null keeps the name; an empty one is stored." },
-          "triggersNotification": { "description": "Any truthy value turns it on, anything else (null included) off." },
+          "name": { "description": "A string; an empty one is stored.", "type": "string" },
+          "triggersNotification": { "description": "A boolean.", "type": "boolean" },
           "isTerminal": {
-            "description": "Any truthy value turns it on, anything else (null included) off. A change of status re-files the workphase's items as done or active, and is refused when a column would then span a terminal and a non-terminal workphase."
+            "description": "A boolean. A change of status re-files the workphase's items as done or active, and is refused when a column would then span a terminal and a non-terminal workphase.",
+            "type": "boolean"
           }
         },
         "additionalProperties": {}
@@ -1751,7 +1879,7 @@
       "WorkphaseConflict": {
         "type": "object",
         "properties": { "error": { "type": "string" }, "conflictingColumnId": { "$ref": "#/components/schemas/Id" } },
-        "required": ["error", "conflictingColumnId"],
+        "required": ["error"],
         "additionalProperties": false
       },
       "WorkphaseDeleteReport": {
@@ -1776,8 +1904,11 @@
             "description": "Required: a workphase of the board's workflow, not before the start.",
             "$ref": "#/components/schemas/Id"
           },
-          "displayMode": { "description": "'expanded' for an expanded column; anything else is merged." },
-          "name": { "description": "A string; an empty one is stored as null." }
+          "displayMode": {
+            "description": "A string: 'expanded' for an expanded column; anything else is merged.",
+            "type": "string"
+          },
+          "name": { "description": "A string or null; an empty one is stored as null.", "type": ["string", "null"] }
         },
         "required": ["boardId", "startWorkphaseId", "endWorkphaseId"],
         "additionalProperties": {}
@@ -1785,10 +1916,19 @@
       "ColumnUpdate": {
         "type": "object",
         "properties": {
-          "startWorkphaseId": { "description": "A workphase of the board's workflow. Null keeps it." },
-          "endWorkphaseId": { "description": "A workphase of the board's workflow. Null keeps it." },
-          "displayMode": { "description": "'expanded' or 'merged'; anything else keeps the mode." },
-          "name": { "description": "A string or null; an empty one is stored as it is." }
+          "startWorkphaseId": {
+            "description": "A workphase of the board's workflow.",
+            "$ref": "#/components/schemas/Id"
+          },
+          "endWorkphaseId": {
+            "description": "A workphase of the board's workflow.",
+            "$ref": "#/components/schemas/Id"
+          },
+          "displayMode": {
+            "description": "A string: 'expanded' or 'merged'; anything else keeps the mode.",
+            "type": "string"
+          },
+          "name": { "description": "A string or null; an empty one is stored as it is.", "type": ["string", "null"] }
         },
         "additionalProperties": {}
       },
@@ -1844,7 +1984,7 @@
         "type": "object",
         "properties": {
           "workflowId": { "description": "Required: an existing workflow.", "$ref": "#/components/schemas/Id" },
-          "name": { "description": "Required: a missing or empty name is refused. A string." }
+          "name": { "type": "string", "description": "Required: a missing or empty name is refused. A string." }
         },
         "required": ["workflowId", "name"],
         "additionalProperties": {}
@@ -1852,10 +1992,8 @@
       "BoardUpdate": {
         "type": "object",
         "properties": {
-          "name": { "description": "A string. Null keeps the name; an empty one is stored." },
-          "showAttachedChildren": {
-            "description": "Left out keeps it; otherwise any truthy value turns it on and anything else, null included, off."
-          }
+          "name": { "description": "A string; an empty one is stored.", "type": "string" },
+          "showAttachedChildren": { "description": "A boolean. Left out keeps it.", "type": "boolean" }
         },
         "additionalProperties": {}
       },
@@ -1956,15 +2094,21 @@
       "AgentCreate": {
         "type": "object",
         "properties": {
-          "name": { "description": "Required: a missing or empty name is refused. A string." },
-          "claudeProjectId": { "description": "Required: a missing or empty project is refused. A string." },
+          "name": { "type": "string", "description": "Required: a missing or empty name is refused. A string." },
+          "claudeProjectId": {
+            "type": "string",
+            "description": "Required: a missing or empty project is refused. A string."
+          },
           "surface": {
             "type": "string",
             "enum": ["chat", "code", "cowork"],
             "description": "Required: chat, code or cowork."
           },
-          "repoPath": { "description": "A string; an empty one is stored as null." },
-          "notes": { "description": "A string; an empty one is stored as null." }
+          "repoPath": {
+            "description": "A string or null; an empty one is stored as null.",
+            "type": ["string", "null"]
+          },
+          "notes": { "description": "A string or null; an empty one is stored as null.", "type": ["string", "null"] }
         },
         "required": ["name", "claudeProjectId", "surface"],
         "additionalProperties": {}
@@ -1972,14 +2116,21 @@
       "AgentUpdate": {
         "type": "object",
         "properties": {
-          "name": { "description": "A string. Null keeps the name; an empty one is stored." },
-          "claudeProjectId": { "description": "A string. Null keeps the project; an empty one is stored." },
+          "name": { "description": "A string; an empty one is stored.", "type": "string" },
+          "claudeProjectId": { "description": "A string; an empty one is stored.", "type": "string" },
           "surface": {
-            "description": "Chat, code or cowork. Null keeps the surface; an empty one is stored.",
-            "anyOf": [{ "type": "string", "enum": ["chat", "code", "cowork"] }, { "type": "null" }]
+            "description": "Chat, code or cowork; an empty one is stored.",
+            "type": "string",
+            "enum": ["chat", "code", "cowork"]
           },
-          "repoPath": { "description": "A string; an empty one is stored as null. Null clears it." },
-          "notes": { "description": "A string; an empty one is stored as null. Null clears it." }
+          "repoPath": {
+            "description": "A string or null; an empty one is stored as null. Null clears it.",
+            "type": ["string", "null"]
+          },
+          "notes": {
+            "description": "A string or null; an empty one is stored as null. Null clears it.",
+            "type": ["string", "null"]
+          }
         },
         "additionalProperties": {}
       },
@@ -2003,11 +2154,18 @@
         "type": "object",
         "properties": {
           "type": {
+            "type": "string",
             "description": "Required: a missing or empty type is refused. A string; any is stored, though the UI offers four."
           },
-          "label": { "description": "Required: a missing or empty label is refused. A string." },
-          "externalUrl": { "description": "A string; an empty one is stored as null." },
-          "filePath": { "description": "A string; an empty one is stored as null." },
+          "label": { "type": "string", "description": "Required: a missing or empty label is refused. A string." },
+          "externalUrl": {
+            "description": "A string or null; an empty one is stored as null.",
+            "type": ["string", "null"]
+          },
+          "filePath": {
+            "description": "A string or null; an empty one is stored as null.",
+            "type": ["string", "null"]
+          },
           "metadata": { "description": "Any JSON value; stored as its JSON text, or as null when empty." }
         },
         "required": ["type", "label"],
@@ -2032,8 +2190,12 @@
       "ItemTypeCreate": {
         "type": "object",
         "properties": {
-          "name": { "description": "Required: a missing, empty or blank name is refused. A string." },
-          "color": { "description": "A string or null; left out is null." }
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Required: a missing, empty or blank name is refused. A string."
+          },
+          "color": { "description": "A string or null; left out is null.", "type": ["string", "null"] }
         },
         "required": ["name"],
         "additionalProperties": {}
@@ -2042,7 +2204,7 @@
         "type": "object",
         "properties": {
           "name": { "description": "A string with something in it.", "type": "string", "pattern": "\\S" },
-          "color": { "description": "A string; null clears it." }
+          "color": { "description": "A string or null; null clears it.", "type": ["string", "null"] }
         },
         "additionalProperties": {}
       },
@@ -2061,8 +2223,8 @@
       "LabelCreate": {
         "type": "object",
         "properties": {
-          "name": { "description": "Required: a missing or empty name is refused. A string." },
-          "color": { "description": "Required: a missing or empty color is refused. A string." }
+          "name": { "type": "string", "description": "Required: a missing or empty name is refused. A string." },
+          "color": { "type": "string", "description": "Required: a missing or empty color is refused. A string." }
         },
         "required": ["name", "color"],
         "additionalProperties": {}
@@ -2071,7 +2233,8 @@
         "type": "object",
         "properties": {
           "labelId": {
-            "description": "Required: an existing label. A missing or empty one is refused; its type is not checked."
+            "description": "Required: an existing label. A missing or empty one is refused.",
+            "$ref": "#/components/schemas/Id"
           }
         },
         "required": ["labelId"],

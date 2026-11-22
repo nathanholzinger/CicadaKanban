@@ -107,6 +107,7 @@ Not settled. Don't derive test cases from anything in this section. Everything o
 ```
 
 - **An undecided behavior, or a placeholder look, goes here,** not into a hedged rule in the body. The body may say "not a rule yet; see Open questions".
+- **A rule that leaves a detail open on purpose goes in the body,** stated as a rule that names what's open, such as "a 500's message may be the generic one or the cause's own". That isn't a hedged rule: the choice is ruled, and any answer within it is correct. Only a behavior still being decided goes here.
 - **It holds the question,** with enough context to see what's open. The deliberation happens in planning docs.
 - **It names no story and no date.** When the work will answer a question is the roadmap's business.
 - **A resolved question is deleted.** Its answer goes into the body as a rule, marked Planned if it isn't built yet.

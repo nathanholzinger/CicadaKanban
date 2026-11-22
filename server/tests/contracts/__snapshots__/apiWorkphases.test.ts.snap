@@ -9,125 +9,23 @@ exports[`workphase compatibility corpus > create: JSON null rejected by the body
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workphase compatibility corpus > create: OQ1: a string "false" turns a flag on 1`] = `
-{
-  "changes": {
-    "workphases": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<workphases:new:1>",
-          "is_terminal": 0,
-          "name": "New",
-          "position": 4,
-          "triggers_notification": 1,
-          "workflow_id": "<workflow>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "name": "New",
-      "triggersNotification": "false",
-      "workflowId": "<workflow>",
-    },
-    "method": "post",
-    "path": "/api/workphases",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "id": "<workphases:new:1>",
-    "isTerminal": 0,
-    "name": "New",
-    "position": 4,
-    "triggersNotification": 1,
-    "workflowId": "<workflow>",
-  },
-  "status": 201,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`workphase compatibility corpus > create: OQ6: an object name reaches the database binding 1`] = `
+exports[`workphase compatibility corpus > create: a missing body is a 400 1`] = `
 {
   "changes": {},
   "request": {
-    "body": {
-      "name": {},
-      "workflowId": "<workflow>",
-    },
+    "body": undefined,
     "method": "post",
     "path": "/api/workphases",
   },
   "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workphase compatibility corpus > create: OQ12: a numeric name is stored as text 1`] = `
-{
-  "changes": {
-    "workphases": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<workphases:new:1>",
-          "is_terminal": 0,
-          "name": "7.0",
-          "position": 4,
-          "triggers_notification": 0,
-          "workflow_id": "<workflow>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "name": 7,
-      "workflowId": "<workflow>",
-    },
-    "method": "post",
-    "path": "/api/workphases",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "id": "<workphases:new:1>",
-    "isTerminal": 0,
-    "name": "7.0",
-    "position": 4,
-    "triggersNotification": 0,
-    "workflowId": "<workflow>",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > create: OQ16: an array body has no workflowId 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/workphases",
-  },
-  "response": {
-    "error": "workflowId and name are required",
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -171,6 +69,120 @@ exports[`workphase compatibility corpus > create: a name alone is appended after
     "workflowId": "<workflow>",
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: a null flag is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isTerminal": null,
+      "name": "New",
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "isTerminal must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: a number for a flag is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isTerminal": 1,
+      "name": "New",
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "isTerminal must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: a string "false" is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "triggersNotification": "false",
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "triggersNotification must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: a workflowId that names no row wins over a name that is mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+      "workflowId": "missing",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "workflowId does not reference an existing workflow",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -220,6 +232,25 @@ exports[`workphase compatibility corpus > create: an id, a position, a timestamp
 }
 `;
 
+exports[`workphase compatibility corpus > create: an object name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workphase compatibility corpus > create: both flags on 1`] = `
 {
   "changes": {
@@ -260,22 +291,6 @@ exports[`workphase compatibility corpus > create: both flags on 1`] = `
   },
   "status": 201,
   "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > create: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "post",
-    "path": "/api/workphases",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
 }
 `;
 
@@ -985,169 +1000,9 @@ exports[`workphase compatibility corpus > edit: JSON null rejected by the body p
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workphase compatibility corpus > edit: OQ1: a string "false" is a truthy flag 1`] = `
-{
-  "changes": {
-    "workphases": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "triggers_notification": 1,
-          },
-          "before": {
-            "triggers_notification": 0,
-          },
-          "id": "<todo>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "triggersNotification": "false",
-    },
-    "method": "put",
-    "path": "/api/workphases/<todo>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "id": "<todo>",
-    "isTerminal": 0,
-    "name": "Todo",
-    "position": 1,
-    "triggersNotification": 1,
-    "workflowId": "<workflow>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > edit: OQ1: null clears a flag 1`] = `
-{
-  "changes": {
-    "workphases": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "triggers_notification": 0,
-          },
-          "before": {
-            "triggers_notification": 1,
-          },
-          "id": "<active>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "triggersNotification": null,
-    },
-    "method": "put",
-    "path": "/api/workphases/<active>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "id": "<active>",
-    "isTerminal": 0,
-    "name": "Active",
-    "position": 2,
-    "triggersNotification": 0,
-    "workflowId": "<workflow>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > edit: OQ6: an object name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": {},
-    },
-    "method": "put",
-    "path": "/api/workphases/<todo>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workphase compatibility corpus > edit: OQ12: a numeric name is stored as text 1`] = `
-{
-  "changes": {
-    "workphases": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "name": "7.0",
-          },
-          "before": {
-            "name": "Todo",
-          },
-          "id": "<todo>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "name": 7,
-    },
-    "method": "put",
-    "path": "/api/workphases/<todo>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "id": "<todo>",
-    "isTerminal": 0,
-    "name": "7.0",
-    "position": 1,
-    "triggersNotification": 0,
-    "workflowId": "<workflow>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > edit: OQ16: an array body changes nothing 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "put",
-    "path": "/api/workphases/<todo>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "id": "<todo>",
-    "isTerminal": 0,
-    "name": "Todo",
-    "position": 1,
-    "triggersNotification": 0,
-    "workflowId": "<workflow>",
-  },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1188,6 +1043,22 @@ exports[`workphase compatibility corpus > edit: OQ18: an empty name is kept as e
     "workflowId": "<workflow>",
   },
   "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a body that is an array wins over a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/workphases/missing",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1465,6 +1336,22 @@ exports[`workphase compatibility corpus > edit: a flip to terminal gives its ite
 }
 `;
 
+exports[`workphase compatibility corpus > edit: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workphase compatibility corpus > edit: a missing target 1`] = `
 {
   "changes": {},
@@ -1581,7 +1468,25 @@ exports[`workphase compatibility corpus > edit: a notification flag alone 1`] = 
 }
 `;
 
-exports[`workphase compatibility corpus > edit: a null name keeps the name 1`] = `
+exports[`workphase compatibility corpus > edit: a null flag is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "triggersNotification": null,
+    },
+    "method": "put",
+    "path": "/api/workphases/<active>",
+  },
+  "response": {
+    "error": "triggersNotification must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a null name is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
@@ -1592,15 +1497,61 @@ exports[`workphase compatibility corpus > edit: a null name keeps the name 1`] =
     "path": "/api/workphases/<todo>",
   },
   "response": {
-    "createdAt": 1800000000000,
-    "id": "<todo>",
-    "isTerminal": 0,
-    "name": "Todo",
-    "position": 1,
-    "triggersNotification": 0,
-    "workflowId": "<workflow>",
+    "error": "name must be a string",
   },
-  "status": 200,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: a string "false" is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "triggersNotification": "false",
+    },
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "error": "triggersNotification must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > edit: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/workphases/<todo>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1650,19 +1601,21 @@ exports[`workphase compatibility corpus > edit: an id, a workflow, a position, a
 }
 `;
 
-exports[`workphase compatibility corpus > edit: missing body reaches the global error handler 1`] = `
+exports[`workphase compatibility corpus > edit: an object name is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
-    "body": undefined,
+    "body": {
+      "name": {},
+    },
     "method": "put",
     "path": "/api/workphases/<todo>",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "name must be a string",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -1675,23 +1628,7 @@ exports[`workphase compatibility corpus > reorder: JSON null rejected by the bod
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workphase compatibility corpus > reorder: OQ16: an array body has no workphaseOrders 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "patch",
-    "path": "/api/workphases/reorder",
-  },
-  "response": {
-    "error": "workphaseOrders array is required",
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1822,6 +1759,22 @@ exports[`workphase compatibility corpus > reorder: a malformed entry wins over a
 }
 `;
 
+exports[`workphase compatibility corpus > reorder: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workphase compatibility corpus > reorder: a position beyond the number range is not finite 1`] = `
 {
   "changes": {},
@@ -1873,6 +1826,22 @@ exports[`workphase compatibility corpus > reorder: a workphase of another workfl
     "success": true,
   },
   "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > reorder: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "patch",
+    "path": "/api/workphases/reorder",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -2048,23 +2017,7 @@ exports[`workphase compatibility corpus > reorder: an entry with no position 1`]
 }
 `;
 
-exports[`workphase compatibility corpus > reorder: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "patch",
-    "path": "/api/workphases/reorder",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workphase compatibility corpus > reorder: one id names no row 1`] = `
+exports[`workphase compatibility corpus > reorder: one id names no row, a 400 as every body reference is 1`] = `
 {
   "changes": {},
   "request": {
@@ -2089,7 +2042,7 @@ exports[`workphase compatibility corpus > reorder: one id names no row 1`] = `
       "missing",
     ],
   },
-  "status": 404,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -2129,7 +2082,7 @@ exports[`workphase compatibility corpus > reorder: the ids that name no row are 
       "b",
     ],
   },
-  "status": 404,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;

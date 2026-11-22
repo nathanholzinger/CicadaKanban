@@ -52,14 +52,15 @@ describe('POST /api/columns', () => {
     expect(res.status).toBe(400);
   });
 
-  it('returns 404 for a non-existent board', async () => {
+  // The board is a reference in the body, so one that names no row is a 400 (wiki api-standards §2.4).
+  it('returns 400 for a non-existent board', async () => {
     const { todo, done } = await setupCleanBoard();
     const res = await request(app).post('/api/columns').send({
       boardId: 'does-not-exist',
       startWorkphaseId: todo.id,
       endWorkphaseId: done.id,
     });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(400);
   });
 
   // A reference that isn't a string can't name a row. better-sqlite3 throws on binding most of them
@@ -313,7 +314,7 @@ describe('PATCH /api/columns/reorder', () => {
     expect(res.status).toBe(400);
   });
 
-  it('returns 404 with missingIds when any column does not exist', async () => {
+  it('returns 400 with missingIds when any column does not exist', async () => {
     const { board, todo } = await setupCleanBoard();
     const col = await createColumn(board.id, todo.id, todo.id);
 
@@ -325,7 +326,7 @@ describe('PATCH /api/columns/reorder', () => {
           { id: 'ghost', position: 2 },
         ],
       });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(400);
     expect(res.body.missingIds).toEqual(['ghost']);
   });
 

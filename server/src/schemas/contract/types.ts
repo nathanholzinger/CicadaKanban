@@ -36,4 +36,6 @@ export const labelIdPathParameter: Parameter = { name: 'labelId', in: 'path', re
 /** The `{itemId}` of a nested `/{resource}/item/{itemId}` path, which names the item the resource's rows belong to. */
 export const itemIdPathParameter: Parameter = { name: 'itemId', in: 'path', required: true, schema: 'Id' };
 export const errorResponse = { schema: 'Error', description: 'Existing error response' };
+/** The parser's refusal of a body over the server's size limit (wiki api-standards §2.1), on every operation that takes a body. */
+export const sizeRefusal = { schema: 'Error', description: "The body is over the server's size limit" };
 export const okResponse = (schema: string) => ({ schema, description: 'Existing success response' });

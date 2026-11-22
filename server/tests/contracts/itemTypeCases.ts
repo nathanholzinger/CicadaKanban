@@ -6,6 +6,9 @@
 // variant and refusal once, the input forms of the one field whose check moves (an edit's name), the
 // order pairs a parse change could flip, and one probe of each open question's class per route. These
 // cases carry no test-plan IDs, so none claims coverage of a case.
+// Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
+// api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
+// characterizes now is the ruled one.
 
 import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
 
@@ -65,20 +68,20 @@ export const itemTypeCases: CompatibilityCase[] = [
     }),
     201,
   ),
-  create('OQ12: a numeric color is stored as text', () => ({ name: 'Bug', color: 7 }), 201),
+  create('a numeric color is refused as mistyped', () => ({ name: 'Bug', color: 7 })),
 
   // ── Create: refusals and failures ──
   create('an empty body', () => ({})),
   create('a name of only spaces', () => ({ name: '   ' })),
   create('a null name', () => ({ name: null })),
-  create('OQ16: an array body has no name', () => []),
-  create('OQ6: a numeric name has no trim to call', () => ({ name: 7 }), 500),
-  create('OQ6: an object color reaches the database binding', () => ({ name: 'Bug', color: {} }), 500),
+  create('an array body is refused as not an object', () => []),
+  create('a numeric name is refused as mistyped', () => ({ name: 7 })),
+  create('an object color is refused as mistyped', () => ({ name: 'Bug', color: {} })),
   {
-    name: 'create: missing body reaches the global error handler',
+    name: 'create: a missing body is a 400',
     method: 'post',
     path: () => '/api/item-types',
-    status: 500,
+    status: 400,
   },
 
   // ── Edit: what it stores ──
@@ -89,14 +92,14 @@ export const itemTypeCases: CompatibilityCase[] = [
   edit('a null color clears it', () => ({ color: null })),
   edit('an empty color is stored as it came', () => ({ color: '' })),
   edit('an empty body writes nothing and answers the type as it is', () => ({})),
-  edit('OQ16: an array body writes nothing', () => []),
+  edit('an array body is refused as not an object', () => [], 400),
   edit('an id, a timestamp and an unknown field are ignored', () => ({
     name: 'Renamed',
     id: 'chosen-id',
     createdAt: 1,
     surprise: true,
   })),
-  edit('OQ12: a numeric color is stored as text', () => ({ color: 7 })),
+  edit('a numeric color is refused as mistyped', () => ({ color: 7 }), 400),
 
   // ── Edit: refusals and failures ──
   edit('an empty name', () => ({ name: '' }), 400),
@@ -108,12 +111,13 @@ export const itemTypeCases: CompatibilityCase[] = [
   edit('a refused name writes nothing, a color included', () => ({ name: '', color: '#0000ff' }), 400),
   edit('a missing target', () => ({ name: 'Renamed' }), 404, 'missing'),
   edit('a missing target wins over a name that would fail', () => ({ name: '' }), 404, 'missing'),
-  edit('OQ6: an object color reaches the database binding', () => ({ color: {} }), 500),
+  edit('an object color is refused as mistyped', () => ({ color: {} }), 400),
+  edit('a body that is an array wins over a missing target', () => [], 400, 'missing'),
   {
-    name: 'edit: missing body reaches the global error handler',
+    name: 'edit: a missing body is a 400',
     method: 'put',
     path: f => `/api/item-types/${f.itemType}`,
-    status: 500,
+    status: 400,
   },
 
   // ── Delete ──

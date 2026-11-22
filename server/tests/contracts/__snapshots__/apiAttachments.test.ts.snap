@@ -1,103 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`attachment compatibility corpus > create: CF7: an id that names no item ends at the foreign key 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "externalUrl": "https://example.test/doc",
-      "label": "A link",
-      "type": "link",
-    },
-    "method": "post",
-    "path": "/api/attachments/item/missing",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`attachment compatibility corpus > create: OQ6: an object label reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "label": {},
-      "type": "link",
-    },
-    "method": "post",
-    "path": "/api/attachments/item/<movingItem>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`attachment compatibility corpus > create: OQ12: a numeric label is stored as text 1`] = `
-{
-  "changes": {
-    "attachments": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "external_url": null,
-          "file_path": null,
-          "id": "<attachments:new:1>",
-          "item_id": "<movingItem>",
-          "label": "7.0",
-          "metadata": null,
-          "type": "link",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "label": 7,
-      "type": "link",
-    },
-    "method": "post",
-    "path": "/api/attachments/item/<movingItem>",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "externalUrl": null,
-    "filePath": null,
-    "id": "<attachments:new:1>",
-    "itemId": "<movingItem>",
-    "label": "7.0",
-    "metadata": null,
-    "type": "link",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`attachment compatibility corpus > create: OQ16: an array body names neither 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/attachments/item/<movingItem>",
-  },
-  "response": {
-    "error": "type and label are required",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`attachment compatibility corpus > create: OQ18: an empty type is as good as none 1`] = `
 {
   "changes": {},
@@ -112,6 +14,22 @@ exports[`attachment compatibility corpus > create: OQ18: an empty type is as goo
   },
   "response": {
     "error": "type and label are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a body that is an array wins over an id that names no item 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/attachments/item/missing",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -180,18 +98,119 @@ exports[`attachment compatibility corpus > create: a label missing 1`] = `
 }
 `;
 
-exports[`attachment compatibility corpus > create: a missing type wins over an id that names no item 1`] = `
+exports[`attachment compatibility corpus > create: a link that is a number is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "label": "A label",
+      "externalUrl": 7,
+      "label": "A link",
+      "type": "link",
     },
     "method": "post",
-    "path": "/api/attachments/item/missing",
+    "path": "/api/attachments/item/<movingItem>",
   },
   "response": {
-    "error": "type and label are required",
+    "error": "externalUrl must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a null label is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "label": null,
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "label must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a null link and a null file path are stored as null 1`] = `
+{
+  "changes": {
+    "attachments": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "external_url": null,
+          "file_path": null,
+          "id": "<attachments:new:1>",
+          "item_id": "<movingItem>",
+          "label": "A link",
+          "metadata": null,
+          "type": "link",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "externalUrl": null,
+      "filePath": null,
+      "label": "A link",
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "externalUrl": null,
+    "filePath": null,
+    "id": "<attachments:new:1>",
+    "itemId": "<movingItem>",
+    "label": "A link",
+    "metadata": null,
+    "type": "link",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: a numeric label is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "label": 7,
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "label must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -285,6 +304,22 @@ exports[`attachment compatibility corpus > create: a type, a label and a link 1`
 }
 `;
 
+exports[`attachment compatibility corpus > create: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`attachment compatibility corpus > create: an empty body names both required fields 1`] = `
 {
   "changes": {},
@@ -297,6 +332,44 @@ exports[`attachment compatibility corpus > create: an empty body names both requ
     "error": "type and label are required",
   },
   "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: an id that names no item is a 404 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "externalUrl": "https://example.test/doc",
+      "label": "A link",
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/missing",
+  },
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: an id that names no item wins over a missing type 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "label": "A label",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/missing",
+  },
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
   "unhandledErrorLogged": false,
 }
 `;
@@ -345,6 +418,25 @@ exports[`attachment compatibility corpus > create: an id, a timestamp, an item a
     "type": "link",
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`attachment compatibility corpus > create: an object label is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "label": {},
+      "type": "link",
+    },
+    "method": "post",
+    "path": "/api/attachments/item/<movingItem>",
+  },
+  "response": {
+    "error": "label must be a string",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -445,22 +537,6 @@ exports[`attachment compatibility corpus > create: metadata is stored as a JSON 
 }
 `;
 
-exports[`attachment compatibility corpus > create: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "post",
-    "path": "/api/attachments/item/<movingItem>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
 exports[`attachment compatibility corpus > delete: an attachment 1`] = `
 {
   "changes": {
@@ -492,7 +568,7 @@ exports[`attachment compatibility corpus > delete: an attachment 1`] = `
 }
 `;
 
-exports[`attachment compatibility corpus > delete: an id that names no attachment is as good as one that does 1`] = `
+exports[`attachment compatibility corpus > delete: an id that names no attachment is a 404 1`] = `
 {
   "changes": {},
   "request": {
@@ -500,13 +576,15 @@ exports[`attachment compatibility corpus > delete: an id that names no attachmen
     "method": "delete",
     "path": "/api/attachments/missing",
   },
-  "response": {},
-  "status": 204,
+  "response": {
+    "error": "Attachment not found",
+  },
+  "status": 404,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`attachment compatibility corpus > list: an id that names no item is an empty list 1`] = `
+exports[`attachment compatibility corpus > list: an id that names no item is a 404 1`] = `
 {
   "changes": {},
   "request": {
@@ -514,8 +592,10 @@ exports[`attachment compatibility corpus > list: an id that names no item is an 
     "method": "get",
     "path": "/api/attachments/item/missing",
   },
-  "response": [],
-  "status": 200,
+  "response": {
+    "error": "Item not found",
+  },
+  "status": 404,
   "unhandledErrorLogged": false,
 }
 `;

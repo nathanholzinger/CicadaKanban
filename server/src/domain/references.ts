@@ -3,6 +3,8 @@
 // before any lookup (wiki row-references §1, §2), and the lookup itself,
 // `getOrNotFound.ts::existsById`, stays with the database.
 
+import { fieldTypeMessage } from './fieldTypes.js';
+
 // A reference field names a row unless it was left out or is `null` (wiki row-references §2).
 export const namesARow = <T>(value: T | null | undefined): value is T => value !== undefined && value !== null;
 
@@ -24,5 +26,5 @@ export function referenceShapeError(
 // The 400's text itself, for a caller that already knows the field failed its shape, such as a
 // schema's failure, so that the text has this one source.
 export function referenceShapeMessage(field: string, nullable: boolean): string {
-  return `${field} must be a string${nullable ? ' or null' : ''}`;
+  return fieldTypeMessage(field, 'string', nullable);
 }

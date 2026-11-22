@@ -7,7 +7,9 @@ item's position compares against) · [`../positioning/`](../positioning/)
 (how a position resolves) · [`../board-drag-interaction/`](../board-drag-interaction/)
 (the gesture that drives these rules from a board) ·
 [`../row-references/`](../row-references/) (a reference that names no
-row, and how a write names none)
+row, and how a write names none) ·
+[`../api-standards/`](../api-standards/) §2.4, §2.5, §3, §7 (what a
+refusal's status says, and which check runs first)
 
 This page answers "what does it mean for one item to be attached to
 another, and what is a legal parent," and what follows from those: which

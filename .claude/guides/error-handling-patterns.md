@@ -35,9 +35,17 @@ logs the real error and returns a specific message:
 error-handling middleware, after every router. Express 5 forwards a rejected
 promise from an async handler to it, and a synchronous throw lands there too,
 so a failure no route handles is logged with its cause and answered with the
-same payload on every route:
+same payload on every route. The one exception is a refusal from the JSON
+parser, which runs before every route: `lib/requestBody.ts::bodyParserRefusal`
+recognizes it, and the backstop answers it with the parser's own status,
+unlogged, since the fault is the caller's (wiki api-standards §2.1):
 ```typescript
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const refusal = bodyParserRefusal(err);
+  if (refusal) {
+    res.status(refusal.status).json({ error: refusal.error });
+    return;
+  }
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
@@ -54,18 +62,22 @@ logs and answers 500 for anything else.
 - [ ] A single Express error-handling middleware (`(err, req, res, next) =>
   {...}`, registered last in `index.ts`) exists as the backstop — not every
   route re-implementing its own try/catch
-- [ ] The backstop stays the last `app.use` in `index.ts`, and logs the error
-  before it answers. Error middleware only sees errors from what's registered
-  before it, so a router mounted after it escapes it.
-- [ ] The backstop passes on the status of an error the JSON parser raised:
-  400 for a body it can't read, 413 for one over its size limit
-  (wiki api-standards §2.1). Any other error is a 500, whatever status it
-  carries.
-- [ ] The backstop never sends an error's own message. An unreadable body
-  answers `Request body must be a JSON object` (wiki api-standards §2.1), and
-  a 500 answers `Internal server error` (wiki api-standards §5). The parser's
-  message can quote the request ("Unexpected token…"), and another error's can
-  expose the server's internals.
+- [ ] The backstop stays the last `app.use` in `index.ts`, and logs any error
+  it answers with a 500 before it answers. Error middleware only sees errors
+  from what's registered before it, so a router mounted after it escapes it.
+- [ ] The backstop passes on the status of a refusal the JSON parser raised,
+  through `lib/requestBody.ts::bodyParserRefusal`: 400 for a body it can't
+  read, 413 for one over its size limit (wiki api-standards §2.1), and 415 for
+  a charset or encoding it doesn't support. Any other error is a 500, whatever
+  status it carries.
+- [ ] The backstop answers a refusal with a message written for the caller.
+  Where the wiki gives the message, it's the wiki's: `Request body must be a
+  JSON object` for a body the parser can't read (wiki api-standards §2.1). An
+  oversize body answers `Request body is too large`. Any other refusal the
+  parser raises keeps the parser's own message, which is written for the
+  caller (http-errors marks every 4xx it creates as safe to send). Which
+  message a 500 sends, a generic one or the error's own, isn't settled, so an
+  audit flags neither. The backstop sends `Internal server error`.
 
 ---
 
@@ -77,19 +89,26 @@ A refusal is a 400, a 404 or a 409 with an `error` message
 - [ ] **Each refusal answers the status the wiki gives it**
   (wiki api-standards §2–§6). A feature's page names any exception of its own.
 - [ ] **The body is checked as a whole before anything else**
-  (wiki api-standards §2.1, §7). Express 5 leaves `req.body` `undefined` when
-  a request has no JSON body, so a route that destructures it first throws a
-  TypeError (a 500). A route that gets an array reads no fields off it, so an
-  edit becomes an empty one. A top-level JSON `null` never reaches a route:
-  the parser refuses it, and the backstop answers it.
+  (wiki api-standards §2.1, §7): `lib/requestBody.ts::requireObjectBody` is
+  the first handler of every operation that takes a body, ahead of the path's
+  row lookup. Express 5 leaves `req.body` `undefined` when a request has no
+  JSON body, so a route that destructures it first throws a TypeError (a 500).
+  A route that gets an array reads no fields off it, so an edit becomes an
+  empty one. Any other body that isn't an object (JSON `null`, a string, a
+  number or a boolean) never reaches a route: the parser's strict mode refuses
+  it, and the backstop answers it.
 - [ ] **Every body field a write reads has its type checked by the field's
   schema** (wiki api-standards §2.2), before it reaches a lookup or the
-  database: `lib/parseRequest.ts::parseRequest` for a body parsed whole, or
-  `schemas/common.ts::parseField` and `parseReferenceField` for one parsed a
-  field at a time. A field read straight off `req.body`, or whose schema is
+  database. The field is `schemas/common.ts`'s `stringField`,
+  `nullableStringField` or `booleanField`, or a reference schema, and the
+  route reads it with the same file's `parseTypedField`, with
+  `parseReferenceField` for a reference, or with `parseField` where the route
+  words the message itself (`lib/parseRequest.ts::parseRequest` parses an
+  input whole). A field read straight off `req.body`, or whose schema is
   `z.unknown()`, lets a wrong type through to better-sqlite3, which stores a
   number as text with a decimal point (`7` becomes `"7.0"`), flattens a
   one-item array to the value it holds, and throws on an object.
+  `attachments.metadata` takes any JSON value, so it stays open on purpose.
 - [ ] **A route hands `lib/` the parsed value, never a field off `req.body`.**
   A helper that reads the raw field skips the route's type check. It matters
   most where a field goes straight into shared logic, such as an attach flag
@@ -100,10 +119,15 @@ A refusal is a 400, a 404 or a 409 with an `error` message
 - [ ] **`null` is accepted only where the field takes it**
   (wiki api-standards §2.2). On an edit, `value ?? stored` quietly reads
   `null` as "left out". Where the field isn't nullable, `null` is a wrong type.
+  A required field that's left out keeps its route's "is required" message,
+  but `null` isn't left out, so it gets the type message
+  (`domain/fieldTypes.ts::leftOut` draws that line).
 - [ ] **A type refusal's message comes from one shared source,** never written
-  inline. A reference's is `domain/references.ts`'s (`<field> must be a
-  string`, or `… or null`), and every other type's takes the same form
-  (wiki api-standards §2.2).
+  inline: `domain/fieldTypes.ts::fieldTypeMessage` (`<field> must be a
+  string`, `… a boolean`, `… or null`), which the typed fields in
+  `schemas/common.ts` carry, and through which `domain/references.ts` words a
+  reference's. A body that isn't an object gets the same file's
+  `OBJECT_BODY_MESSAGE` (wiki api-standards §2.1, §2.2).
 - [ ] **A 404 is for an id in the path** (wiki api-standards §3).
   `lib/getOrNotFound.ts::getByIdOrNotFound` answers 404, so it looks up only
   the path's target or its owner. A reference in the body is looked up with

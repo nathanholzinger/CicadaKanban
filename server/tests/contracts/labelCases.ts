@@ -6,6 +6,9 @@
 // changes, which is no check: each success variant and refusal once, the order pairs a change could
 // flip, and one probe of each open question's class per route. These cases carry no test-plan IDs, so
 // none claims coverage of a case.
+// Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
+// api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
+// characterizes now is the ruled one.
 
 import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
 
@@ -22,19 +25,29 @@ const create = (name: string, body: Body, status = 400): CompatibilityCase => ({
   status,
 });
 
-const remove = (name: string, target: Target, fixture: FixtureVariant = 'ordinary'): CompatibilityCase => ({
+const remove = (
+  name: string,
+  target: Target,
+  fixture: FixtureVariant = 'ordinary',
+  status = 204,
+): CompatibilityCase => ({
   name: `delete: ${name}`,
   method: 'delete',
   path: ids => `/api/labels/${target === 'missing' ? 'missing' : ids[target]}`,
-  status: 204,
+  status,
   fixture,
 });
 
-const itemList = (name: string, item: Target, fixture: FixtureVariant = 'ordinary'): CompatibilityCase => ({
+const itemList = (
+  name: string,
+  item: Target,
+  fixture: FixtureVariant = 'ordinary',
+  status = 200,
+): CompatibilityCase => ({
   name: `item list: ${name}`,
   method: 'get',
   path: ids => `/api/labels/item/${item === 'missing' ? 'missing' : ids[item]}`,
-  status: 200,
+  status,
   fixture,
 });
 
@@ -58,12 +71,13 @@ const unassign = (
   item: Target,
   label: Target,
   fixture: FixtureVariant = 'labels',
+  status = 204,
 ): CompatibilityCase => ({
   name: `unassign: ${name}`,
   method: 'delete',
   path: ids =>
     `/api/labels/item/${item === 'missing' ? 'missing' : ids[item]}/${label === 'missing' ? 'missing' : ids[label]}`,
-  status: 204,
+  status,
   fixture,
 });
 
@@ -84,30 +98,31 @@ export const labelCases: CompatibilityCase[] = [
     }),
     201,
   ),
-  create('OQ12: a numeric name is stored as text', () => ({ ...fixtureLabel, name: 7 }), 201),
+  create('a numeric name is refused as mistyped', () => ({ ...fixtureLabel, name: 7 })),
+  create('a null color is refused as mistyped', () => ({ ...fixtureLabel, color: null })),
 
   // ── Create: refusals and failures ──
   create('an empty body names both fields', () => ({})),
   create('a color missing', () => ({ name: 'New label' })),
   create('OQ18: an empty name is as good as none', () => ({ ...fixtureLabel, name: '' })),
-  create('OQ16: an array body names neither', () => []),
-  create('OQ6: an object name reaches the database binding', () => ({ ...fixtureLabel, name: {} }), 500),
+  create('an array body is refused as not an object', () => []),
+  create('an object name is refused as mistyped', () => ({ ...fixtureLabel, name: {} })),
   {
-    name: 'create: missing body reaches the global error handler',
+    name: 'create: a missing body is a 400',
     method: 'post',
     path: () => '/api/labels',
-    status: 500,
+    status: 400,
   },
 
   // ── Delete ──
   remove('a label no item has', 'secondLabel', 'labels'),
   remove('a label an item has: its assignment goes with it', 'label', 'labels'),
-  remove('an id that names no label is as good as one that does', 'missing'),
+  remove('an id that names no label is a 404', 'missing', 'ordinary', 404),
 
   // ── An item's labels ──
   itemList('an item with a label', 'movingItem', 'labels'),
   itemList('an item with none is an empty list', 'parentItem', 'labels'),
-  itemList('an id that names no item is an empty list', 'missing'),
+  itemList('an id that names no item is a 404', 'missing', 'ordinary', 404),
 
   // ── Assign: what it stores ──
   assign('a label', f => ({ labelId: f.secondLabel })),
@@ -117,24 +132,28 @@ export const labelCases: CompatibilityCase[] = [
   // ── Assign: refusals and failures ──
   assign('labelId missing', () => ({}), 400),
   assign('OQ18: an empty labelId is as good as none', () => ({ labelId: '' }), 400),
-  assign('OQ16: an array body has no labelId', () => [], 400),
+  assign('an array body is refused as not an object', () => [], 400),
   assign('a missing item', f => ({ labelId: f.label }), 404, 'missing'),
-  assign('a missing label', () => ({ labelId: 'missing' }), 404),
-  assign('a missing labelId wins over a missing item', () => ({}), 400, 'missing'),
+  assign('a missing label, in the body, is a 400', () => ({ labelId: 'missing' }), 400),
+  assign('a missing item wins over a missing labelId', () => ({}), 404, 'missing'),
   assign('a missing item wins over a missing label', () => ({ labelId: 'missing' }), 404, 'missing'),
-  assign('a labelId that is a number names no label', () => ({ labelId: 7 }), 404),
-  assign('a labelId that is an array holding a label', f => ({ labelId: [f.secondLabel] })),
-  assign('OQ6: a labelId that is an object reaches the database binding', () => ({ labelId: {} }), 500),
+  assign('a missing item wins over a labelId that is mistyped', () => ({ labelId: 7 }), 404, 'missing'),
+  assign('a body that is an array wins over a missing item', () => [], 400, 'missing'),
+  assign('a labelId that is a number is refused as mistyped', () => ({ labelId: 7 }), 400),
+  assign('a labelId that is an array holding a label is refused as mistyped', f => ({ labelId: [f.secondLabel] }), 400),
+  assign('a labelId that is an object is refused as mistyped', () => ({ labelId: {} }), 400),
   {
-    name: 'assign: missing body reaches the global error handler',
+    name: 'assign: a missing body is a 400',
     method: 'post',
     path: f => `/api/labels/item/${f.movingItem}`,
-    status: 500,
+    status: 400,
     fixture: 'labels',
   },
 
   // ── Unassign ──
   unassign('a label the item has', 'movingItem', 'label'),
   unassign('a label the item lacks is as good as one it has', 'movingItem', 'secondLabel'),
-  unassign('ids that name no rows are as good as ones that do', 'missing', 'missing'),
+  unassign('an item that names no row is a 404', 'missing', 'label', 'labels', 404),
+  unassign('a label that names no row is a 404', 'movingItem', 'missing', 'labels', 404),
+  unassign('ids that name no rows are a 404 for the item', 'missing', 'missing', 'labels', 404),
 ];

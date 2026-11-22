@@ -8,7 +8,14 @@ import {
   columnUpdateSchema,
   displayModeSchema,
 } from '../columns.js';
-import { errorResponse, idPathParameter, okResponse, type ContractModule, type Operation } from './types.js';
+import {
+  errorResponse,
+  idPathParameter,
+  okResponse,
+  sizeRefusal,
+  type ContractModule,
+  type Operation,
+} from './types.js';
 
 const rangeError = {
   schema: 'ColumnRangeError',
@@ -22,7 +29,7 @@ const operations: Operation[] = [
     operationId: 'createColumn',
     body: 'ColumnCreate',
     parameters: [],
-    responses: { 201: okResponse('ColumnRow'), 400: rangeError, 404: errorResponse, 500: errorResponse },
+    responses: { 201: okResponse('ColumnRow'), 400: rangeError, 413: sizeRefusal, 500: errorResponse },
   },
   {
     method: 'put',
@@ -30,7 +37,13 @@ const operations: Operation[] = [
     operationId: 'updateColumn',
     body: 'ColumnUpdate',
     parameters: [idPathParameter],
-    responses: { 200: okResponse('ColumnRow'), 400: rangeError, 404: errorResponse, 500: errorResponse },
+    responses: {
+      200: okResponse('ColumnRow'),
+      400: rangeError,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'patch',
@@ -40,8 +53,11 @@ const operations: Operation[] = [
     parameters: [],
     responses: {
       200: okResponse('Reordered'),
-      400: errorResponse,
-      404: { schema: 'MissingIdsError', description: 'One or more columns not found' },
+      400: {
+        schema: 'MissingIdsError',
+        description: 'The body or its list is refused, or one or more columns name no row, which it lists',
+      },
+      413: sizeRefusal,
       500: errorResponse,
     },
   },

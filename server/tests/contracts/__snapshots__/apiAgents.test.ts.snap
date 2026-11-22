@@ -1,85 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`agent compatibility corpus > create: OQ6: an object name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "claudeProjectId": "project-1",
-      "name": {},
-      "surface": "chat",
-    },
-    "method": "post",
-    "path": "/api/agents",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`agent compatibility corpus > create: OQ12: a numeric name is stored as text 1`] = `
-{
-  "changes": {
-    "agents": {
-      "added": [
-        {
-          "claude_project_id": "project-1",
-          "created_at": 1800000060000,
-          "id": "<agents:new:1>",
-          "name": "7.0",
-          "notes": null,
-          "repo_path": null,
-          "surface": "chat",
-          "updated_at": 1800000060000,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "claudeProjectId": "project-1",
-      "name": 7,
-      "surface": "chat",
-    },
-    "method": "post",
-    "path": "/api/agents",
-  },
-  "response": {
-    "claudeProjectId": "project-1",
-    "createdAt": 1800000060000,
-    "id": "<agents:new:1>",
-    "name": "7.0",
-    "notes": null,
-    "repoPath": null,
-    "surface": "chat",
-    "updatedAt": 1800000060000,
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`agent compatibility corpus > create: OQ16: an array body names none of the three 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/agents",
-  },
-  "response": {
-    "error": "name, claudeProjectId, and surface are required",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`agent compatibility corpus > create: OQ18: an empty name is as good as none 1`] = `
 {
   "changes": {},
@@ -94,6 +14,22 @@ exports[`agent compatibility corpus > create: OQ18: an empty name is as good as 
   },
   "response": {
     "error": "name, claudeProjectId, and surface are required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -163,6 +99,46 @@ exports[`agent compatibility corpus > create: a name, a project and a surface; t
 }
 `;
 
+exports[`agent compatibility corpus > create: a null name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": null,
+      "surface": "chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": 7,
+      "surface": "chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`agent compatibility corpus > create: a project missing 1`] = `
 {
   "changes": {},
@@ -228,6 +204,27 @@ exports[`agent compatibility corpus > create: a repo path and notes are stored 1
 }
 `;
 
+exports[`agent compatibility corpus > create: a repo path that is a number is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": "New agent",
+      "repoPath": 7,
+      "surface": "chat",
+    },
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "repoPath must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`agent compatibility corpus > create: a surface in another case 1`] = `
 {
   "changes": {},
@@ -280,7 +277,7 @@ exports[`agent compatibility corpus > create: a surface that is a number 1`] = `
     "path": "/api/agents",
   },
   "response": {
-    "error": "surface must be chat, code, or cowork",
+    "error": "surface must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -302,7 +299,7 @@ exports[`agent compatibility corpus > create: a surface that is an array holding
     "path": "/api/agents",
   },
   "response": {
-    "error": "surface must be chat, code, or cowork",
+    "error": "surface must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -322,7 +319,7 @@ exports[`agent compatibility corpus > create: a surface that is an object 1`] = 
     "path": "/api/agents",
   },
   "response": {
-    "error": "surface must be chat, code, or cowork",
+    "error": "surface must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -343,6 +340,22 @@ exports[`agent compatibility corpus > create: a surface that is not one of the t
   },
   "response": {
     "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > create: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/agents",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -479,19 +492,23 @@ exports[`agent compatibility corpus > create: an id, a timestamp and an unknown 
 }
 `;
 
-exports[`agent compatibility corpus > create: missing body reaches the global error handler 1`] = `
+exports[`agent compatibility corpus > create: an object name is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
-    "body": undefined,
+    "body": {
+      "claudeProjectId": "project-1",
+      "name": {},
+      "surface": "chat",
+    },
     "method": "post",
     "path": "/api/agents",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "name must be a string",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -632,106 +649,6 @@ exports[`agent compatibility corpus > delete: an agent no item names 1`] = `
 }
 `;
 
-exports[`agent compatibility corpus > edit: OQ6: a surface of false reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "surface": false,
-    },
-    "method": "put",
-    "path": "/api/agents/<agent>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`agent compatibility corpus > edit: OQ12: a numeric name is stored as text 1`] = `
-{
-  "changes": {
-    "agents": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "name": "7.0",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "name": "Fixture agent",
-            "updated_at": 1800000000000,
-          },
-          "id": "<agent>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "name": 7,
-    },
-    "method": "put",
-    "path": "/api/agents/<agent>",
-  },
-  "response": {
-    "claudeProjectId": "p1",
-    "createdAt": 1800000000000,
-    "id": "<agent>",
-    "name": "7.0",
-    "notes": null,
-    "repoPath": null,
-    "surface": "code",
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`agent compatibility corpus > edit: OQ16: an array body changes nothing but the timestamp 1`] = `
-{
-  "changes": {
-    "agents": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<agent>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": [],
-    "method": "put",
-    "path": "/api/agents/<agent>",
-  },
-  "response": {
-    "claudeProjectId": "p1",
-    "createdAt": 1800000000000,
-    "id": "<agent>",
-    "name": "Fixture agent",
-    "notes": null,
-    "repoPath": null,
-    "surface": "code",
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`agent compatibility corpus > edit: OQ18: an empty name is stored 1`] = `
 {
   "changes": {
@@ -818,6 +735,38 @@ exports[`agent compatibility corpus > edit: OQ18: an empty surface is stored, wh
 }
 `;
 
+exports[`agent compatibility corpus > edit: a body that is an array wins over a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/agents/missing",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`agent compatibility corpus > edit: a missing target 1`] = `
 {
   "changes": {},
@@ -897,45 +846,92 @@ exports[`agent compatibility corpus > edit: a name alone keeps the rest 1`] = `
 }
 `;
 
-exports[`agent compatibility corpus > edit: a null name, project and surface keep their values 1`] = `
+exports[`agent compatibility corpus > edit: a notes value that is an object is refused as mistyped 1`] = `
 {
-  "changes": {
-    "agents": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<agent>",
-        },
-      ],
+  "changes": {},
+  "request": {
+    "body": {
+      "notes": {},
     },
+    "method": "put",
+    "path": "/api/agents/<agent>",
   },
+  "response": {
+    "error": "notes must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a null name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": null,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a null project is refused as mistyped 1`] = `
+{
+  "changes": {},
   "request": {
     "body": {
       "claudeProjectId": null,
-      "name": null,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "claudeProjectId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a null surface is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
       "surface": null,
     },
     "method": "put",
     "path": "/api/agents/<agent>",
   },
   "response": {
-    "claudeProjectId": "p1",
-    "createdAt": 1800000000000,
-    "id": "<agent>",
-    "name": "Fixture agent",
-    "notes": null,
-    "repoPath": null,
-    "surface": "code",
-    "updatedAt": 1800000060000,
+    "error": "surface must be a string",
   },
-  "status": 200,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -981,27 +977,9 @@ exports[`agent compatibility corpus > edit: a surface alone 1`] = `
 }
 `;
 
-exports[`agent compatibility corpus > edit: a surface of 0 is stored as text 1`] = `
+exports[`agent compatibility corpus > edit: a surface of 0 is refused as mistyped 1`] = `
 {
-  "changes": {
-    "agents": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "surface": "0.0",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "surface": "code",
-            "updated_at": 1800000000000,
-          },
-          "id": "<agent>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
       "surface": 0,
@@ -1010,16 +988,27 @@ exports[`agent compatibility corpus > edit: a surface of 0 is stored as text 1`]
     "path": "/api/agents/<agent>",
   },
   "response": {
-    "claudeProjectId": "p1",
-    "createdAt": 1800000000000,
-    "id": "<agent>",
-    "name": "Fixture agent",
-    "notes": null,
-    "repoPath": null,
-    "surface": "0.0",
-    "updatedAt": 1800000060000,
+    "error": "surface must be a string",
   },
-  "status": 200,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: a surface of false is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "surface": false,
+    },
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "surface must be a string",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1035,7 +1024,7 @@ exports[`agent compatibility corpus > edit: a surface that is a number 1`] = `
     "path": "/api/agents/<agent>",
   },
   "response": {
-    "error": "surface must be chat, code, or cowork",
+    "error": "surface must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1055,7 +1044,7 @@ exports[`agent compatibility corpus > edit: a surface that is an array holding a
     "path": "/api/agents/<agent>",
   },
   "response": {
-    "error": "surface must be chat, code, or cowork",
+    "error": "surface must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1073,7 +1062,7 @@ exports[`agent compatibility corpus > edit: a surface that is an empty array 1`]
     "path": "/api/agents/<agent>",
   },
   "response": {
-    "error": "surface must be chat, code, or cowork",
+    "error": "surface must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1091,7 +1080,7 @@ exports[`agent compatibility corpus > edit: a surface that is an object 1`] = `
     "path": "/api/agents/<agent>",
   },
   "response": {
-    "error": "surface must be chat, code, or cowork",
+    "error": "surface must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1110,6 +1099,22 @@ exports[`agent compatibility corpus > edit: a surface that is not one of the thr
   },
   "response": {
     "error": "surface must be chat, code, or cowork",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`agent compatibility corpus > edit: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/agents/<agent>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1296,22 +1301,6 @@ exports[`agent compatibility corpus > edit: every field 1`] = `
   },
   "status": 200,
   "unhandledErrorLogged": false,
-}
-`;
-
-exports[`agent compatibility corpus > edit: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "put",
-    "path": "/api/agents/<agent>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
 }
 `;
 

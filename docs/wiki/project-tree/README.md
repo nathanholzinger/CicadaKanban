@@ -10,7 +10,8 @@ resolves) · [`../boards-columns-unsorted/`](../boards-columns-unsorted/)
 (which projects' items a board shows) ·
 [`../item-attachment/`](../item-attachment/) (an item's own tree) ·
 [`../row-references/`](../row-references/) (a reference that names no
-row)
+row) · [`../api-standards/`](../api-standards/) §2.5, §4 (what a
+refusal's status says)
 
 This page answers "what is the project tree, how does a write change it,
 and which workflow does each project use." Its numbered sections state

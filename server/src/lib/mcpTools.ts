@@ -96,7 +96,7 @@ export const mcpTools: McpTool[] = [
         .nullable()
         .optional()
         .describe('Item type name (e.g. "Epic", "Story", "Task") or UUID. Optional.'),
-      description: z.string().optional().describe('Optional item description'),
+      description: z.string().nullable().optional().describe('Optional item description'),
       parent_id: optionalReferenceSchema.describe('Optional parent item ID'),
       is_attached: z
         .boolean()
@@ -129,7 +129,7 @@ export const mcpTools: McpTool[] = [
     input: z.looseObject({
       item_id: itemId,
       title: z.string().optional().describe('New title'),
-      description: z.string().optional().describe('New description'),
+      description: z.string().nullable().optional().describe('New description, or null to clear it'),
       parent_id: optionalReferenceSchema.describe(
         'New parent item ID, or null to make it top-level. Rejected if it would create a cycle.',
       ),

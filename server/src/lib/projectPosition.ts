@@ -5,6 +5,7 @@
 import { and, eq, isNull, not, type SQL } from 'drizzle-orm';
 import type { Tx } from '../db/index.js';
 import { projects } from '../db/schema.js';
+import { existsById } from './getOrNotFound.js';
 import {
   anchorRefusal,
   resolveAppendPosition,
@@ -60,9 +61,9 @@ const ANCHOR_ERRORS: Record<AnchorRefusal, (field: string) => string> = {
 
 // Why the neighbor a move names is no real, current sibling in the group the project ends up in, or
 // null when it is, or when the move names none. When both fields name a project `prevId` is the
-// neighbor: it alone is checked, and `nextId` is not read further. Checked against plain `db`,
-// before the move's transaction opens, so what's checked can't change between this check and the
-// writes that use it.
+// neighbor: it alone is checked as a sibling, and `nextId` only has to name a project
+// (wiki api-standards §2.4). Checked against plain `db`, before the move's transaction opens, so what's
+// checked can't change between this check and the writes that use it.
 export function projectNeighborRefusal(
   projectId: string,
   targetParentId: string | null,
@@ -75,5 +76,10 @@ export function projectNeighborRefusal(
       : null;
   if (!named) return null;
   const refusal = anchorRefusal(projects, projectPositionScope(targetParentId, projectId), named.id, projectId);
-  return refusal ? ANCHOR_ERRORS[refusal](named.field) : null;
+  if (refusal) return ANCHOR_ERRORS[refusal](named.field);
+  // The neighbor the move doesn't use is still a reference it carries, so it names a project too.
+  if (named.field === 'prevId' && isNamed(neighbor.nextId) && !existsById(projects, neighbor.nextId)) {
+    return ANCHOR_ERRORS.missing('nextId');
+  }
+  return null;
 }

@@ -1,6 +1,6 @@
 # TC-2 — Anchor and side resolution
 
-**Next ID:** TC-2.35
+**Next ID:** TC-2.36
 
 The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a locally ordered list. What the board adds is [DRAG-6](../board-drag-interaction/drag-6-preview-reconciliation.md)'s.
 
@@ -37,6 +37,7 @@ The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a l
 | TC-2.32 | A write can't name a final position | P1 | Automated |
 | TC-2.33 | A Free item's true neighbor, or its anchor, can be in another project on the same workflow | P1 | Automated |
 | TC-2.34 | An anchor given as an empty string names no item, and is refused | P2 | Automated |
+| TC-2.35 | An unread scope field supplies no move intent | P1 | Open |
 
 ---
 
@@ -287,3 +288,11 @@ The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a l
 *Given* item `X` in workphase `W1`, and items `A`, `C` and `E` in `W2`, *when* a move of `X` into `W2` names `""` as its anchor, on either side, *then* it's refused with a 400, and nothing in it is written: `X` is still in `W1`, at the same position. No fallback reads the empty string as no anchor and appends instead, as a move that leaves the anchor out does ([TC-2.31](part-2-anchor-resolution.md)). An anchor that doesn't exist is [TC-2.8](part-2-anchor-resolution.md)'s.
 
 **Automation test:** `server/tests/routes/items.positioning.test.ts`
+
+## TC-2.35 — An unread scope field supplies no move intent
+
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-positioning §2.2, wiki item-positioning §2, wiki api-standards §2.2
+
+*Given* Free item `X` in non-terminal workphase `W1` at position `2.37`, and another non-terminal workphase `W2` of the same workflow, *when* a move carries only `scopeWorkphaseIds: [null]`, *then* it answers 400 with a JSON `error` identifying the missing move intent and naming `workphaseId`, `parentId`, `isAttached` and `anchorId` as the four things a move can name, and every stored row is unchanged. The message's exact words are not pinned. *When* a move instead names `workphaseId: W2` alongside `scopeWorkphaseIds` holding `[null]`, `[]`, a string or `9`, *then* each answers 200, `X.workphaseId` is `W2`, and `X.position` is still exactly `2.37`, as when the unread field is omitted. The scope field supplies no workphase, parent, attachment or placement instruction.
+
+**Automation test:** —

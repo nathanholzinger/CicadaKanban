@@ -9,358 +9,9 @@ exports[`workflow compatibility corpus > create: JSON null rejected by the body 
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ6: a longer array description reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "description": [
-        "a",
-        "b",
-      ],
-      "name": "New",
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ6: a longer array name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": [
-        "a",
-        "b",
-      ],
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ6: a true description reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "description": true,
-      "name": "New",
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ6: a true name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": true,
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ6: an object description reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "description": {},
-      "name": "New",
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ6: an object name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": {},
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ12: a numeric description is stored as text 1`] = `
-{
-  "changes": {
-    "boards": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<boards:new:1>",
-          "name": "Default Board",
-          "position": 1,
-          "show_attached_children": 1,
-          "updated_at": 1800000060000,
-          "workflow_id": "<workflows:new:1>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "workflows": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "description": "7.0",
-          "id": "<workflows:new:1>",
-          "name": "New",
-          "project_id": "<movingProject>",
-          "updated_at": 1800000060000,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "description": 7,
-      "name": "New",
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "description": "7.0",
-    "id": "<workflows:new:1>",
-    "name": "New",
-    "projectId": "<movingProject>",
-    "updatedAt": 1800000060000,
-    "workphases": [],
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ12: a numeric name is stored as text 1`] = `
-{
-  "changes": {
-    "boards": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<boards:new:1>",
-          "name": "Default Board",
-          "position": 1,
-          "show_attached_children": 1,
-          "updated_at": 1800000060000,
-          "workflow_id": "<workflows:new:1>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "workflows": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<workflows:new:1>",
-          "name": "7.0",
-          "project_id": "<movingProject>",
-          "updated_at": 1800000060000,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "name": 7,
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<workflows:new:1>",
-    "name": "7.0",
-    "projectId": "<movingProject>",
-    "updatedAt": 1800000060000,
-    "workphases": [],
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ12: a one-element array description is stored as its element 1`] = `
-{
-  "changes": {
-    "boards": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<boards:new:1>",
-          "name": "Default Board",
-          "position": 1,
-          "show_attached_children": 1,
-          "updated_at": 1800000060000,
-          "workflow_id": "<workflows:new:1>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "workflows": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "description": "a",
-          "id": "<workflows:new:1>",
-          "name": "New",
-          "project_id": "<movingProject>",
-          "updated_at": 1800000060000,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "description": [
-        "a",
-      ],
-      "name": "New",
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "description": "a",
-    "id": "<workflows:new:1>",
-    "name": "New",
-    "projectId": "<movingProject>",
-    "updatedAt": 1800000060000,
-    "workphases": [],
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > create: OQ12: a one-element array name is stored as its element 1`] = `
-{
-  "changes": {
-    "boards": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<boards:new:1>",
-          "name": "Default Board",
-          "position": 1,
-          "show_attached_children": 1,
-          "updated_at": 1800000060000,
-          "workflow_id": "<workflows:new:1>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "workflows": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<workflows:new:1>",
-          "name": "a",
-          "project_id": "<movingProject>",
-          "updated_at": 1800000060000,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "name": [
-        "a",
-      ],
-      "projectId": "<movingProject>",
-    },
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<workflows:new:1>",
-    "name": "a",
-    "projectId": "<movingProject>",
-    "updatedAt": 1800000060000,
-    "workphases": [],
-  },
-  "status": 201,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -476,39 +127,9 @@ exports[`workflow compatibility corpus > create: a description is stored 1`] = `
 }
 `;
 
-exports[`workflow compatibility corpus > create: a flag-like description of false is stored as null 1`] = `
+exports[`workflow compatibility corpus > create: a false description is refused as mistyped 1`] = `
 {
-  "changes": {
-    "boards": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<boards:new:1>",
-          "name": "Default Board",
-          "position": 1,
-          "show_attached_children": 1,
-          "updated_at": 1800000060000,
-          "workflow_id": "<workflows:new:1>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "workflows": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<workflows:new:1>",
-          "name": "New",
-          "project_id": "<movingProject>",
-          "updated_at": 1800000060000,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
       "description": false,
@@ -519,15 +140,25 @@ exports[`workflow compatibility corpus > create: a flag-like description of fals
     "path": "/api/workflows",
   },
   "response": {
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<workflows:new:1>",
-    "name": "New",
-    "projectId": "<movingProject>",
-    "updatedAt": 1800000060000,
-    "workphases": [],
+    "error": "description must be a string or null",
   },
-  "status": 201,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > create: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -869,6 +500,88 @@ exports[`workflow compatibility corpus > create: a null template names none 1`] 
 }
 `;
 
+exports[`workflow compatibility corpus > create: a numeric description is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": 7,
+      "name": "New",
+      "projectId": "<movingProject>",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > create: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+      "projectId": "<movingProject>",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > create: a one-element array description is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": [
+        "a",
+      ],
+      "name": "New",
+      "projectId": "<movingProject>",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > create: a one-element array name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": [
+        "a",
+      ],
+      "projectId": "<movingProject>",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workflow compatibility corpus > create: a project made an owner by an earlier create 1`] = `
 {
   "changes": {},
@@ -958,6 +671,26 @@ exports[`workflow compatibility corpus > create: a project that inherits a workf
     "workphases": [],
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > create: a project that names no row wins over a description that is mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": 7,
+      "name": "New",
+      "projectId": "missing",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "projectId does not reference an existing project",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1852,6 +1585,41 @@ exports[`workflow compatibility corpus > create: a template with a null source w
 }
 `;
 
+exports[`workflow compatibility corpus > create: a true name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": true,
+      "projectId": "<movingProject>",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > create: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workflow compatibility corpus > create: an empty description is stored as null 1`] = `
 {
   "changes": {
@@ -1968,6 +1736,45 @@ exports[`workflow compatibility corpus > create: an id, a timestamp, workphases 
 }
 `;
 
+exports[`workflow compatibility corpus > create: an object description is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": {},
+      "name": "New",
+      "projectId": "<movingProject>",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > create: an object name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+      "projectId": "<movingProject>",
+    },
+    "method": "post",
+    "path": "/api/workflows",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workflow compatibility corpus > create: an owned project wins over a template shape 1`] = `
 {
   "changes": {},
@@ -2009,22 +1816,6 @@ exports[`workflow compatibility corpus > create: an owned project wins over both
 }
 `;
 
-exports[`workflow compatibility corpus > create: array body has no name 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "name is required",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`workflow compatibility corpus > create: malformed JSON rejected by the body parser 1`] = `
 {
   "changes": {},
@@ -2034,26 +1825,10 @@ exports[`workflow compatibility corpus > create: malformed JSON rejected by the 
     "rawBody": "{",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > create: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "post",
-    "path": "/api/workflows",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -2088,7 +1863,7 @@ exports[`workflow compatibility corpus > create: name false 1`] = `
     "path": "/api/workflows",
   },
   "response": {
-    "error": "name is required",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2125,7 +1900,7 @@ exports[`workflow compatibility corpus > create: name null 1`] = `
     "path": "/api/workflows",
   },
   "response": {
-    "error": "name is required",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2163,7 +1938,7 @@ exports[`workflow compatibility corpus > create: name zero 1`] = `
     "path": "/api/workflows",
   },
   "response": {
-    "error": "name is required",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2318,7 +2093,7 @@ exports[`workflow compatibility corpus > create: projectId null 1`] = `
     "path": "/api/workflows",
   },
   "response": {
-    "error": "projectId is required",
+    "error": "projectId must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2356,7 +2131,7 @@ exports[`workflow compatibility corpus > create: projectId zero 1`] = `
     "path": "/api/workflows",
   },
   "response": {
-    "error": "projectId is required",
+    "error": "projectId must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -3309,307 +3084,9 @@ exports[`workflow compatibility corpus > edit: JSON null rejected by the body pa
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ6: a false description reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "description": false,
-    },
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ6: a longer array name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": [
-        "a",
-        "b",
-      ],
-    },
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ6: a true name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": true,
-    },
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ6: an object description reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "description": {},
-    },
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ6: an object name reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "name": {},
-    },
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ12: a numeric description is stored as text 1`] = `
-{
-  "changes": {
-    "workflows": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "description": "7.0",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "description": null,
-            "updated_at": 1800000000000,
-          },
-          "id": "<workflow>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "description": 7,
-    },
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": "7.0",
-    "id": "<workflow>",
-    "name": "Main workflow",
-    "projectId": "<project>",
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ12: a numeric name is stored as text 1`] = `
-{
-  "changes": {
-    "workflows": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "name": "7.0",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "name": "Main workflow",
-            "updated_at": 1800000000000,
-          },
-          "id": "<workflow>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "name": 7,
-    },
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<workflow>",
-    "name": "7.0",
-    "projectId": "<project>",
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ12: a one-element array description is stored as its element 1`] = `
-{
-  "changes": {
-    "workflows": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "description": "a",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "description": null,
-            "updated_at": 1800000000000,
-          },
-          "id": "<workflow>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "description": [
-        "a",
-      ],
-    },
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": "a",
-    "id": "<workflow>",
-    "name": "Main workflow",
-    "projectId": "<project>",
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ12: a one-element array name is stored as its element 1`] = `
-{
-  "changes": {
-    "workflows": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "name": "a",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "name": "Main workflow",
-            "updated_at": 1800000000000,
-          },
-          "id": "<workflow>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "name": [
-        "a",
-      ],
-    },
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<workflow>",
-    "name": "a",
-    "projectId": "<project>",
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > edit: OQ16: an array body only touches updatedAt 1`] = `
-{
-  "changes": {
-    "workflows": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<workflow>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": [],
-    "method": "put",
-    "path": "/api/workflows/<workflow>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<workflow>",
-    "name": "Main workflow",
-    "projectId": "<project>",
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -3696,6 +3173,22 @@ exports[`workflow compatibility corpus > edit: OQ18: an empty name is kept as em
 }
 `;
 
+exports[`workflow compatibility corpus > edit: a body that is an array wins over a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/workflows/missing",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workflow compatibility corpus > edit: a description alone 1`] = `
 {
   "changes": {
@@ -3737,22 +3230,58 @@ exports[`workflow compatibility corpus > edit: a description alone 1`] = `
 }
 `;
 
-exports[`workflow compatibility corpus > edit: a failed edit writes nothing, a name that binds included 1`] = `
+exports[`workflow compatibility corpus > edit: a false description is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "description": {},
-      "name": "Renamed",
+      "description": false,
     },
     "method": "put",
     "path": "/api/workflows/<workflow>",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "description must be a string or null",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: a longer array name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": [
+        "a",
+        "b",
+      ],
+    },
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -3957,25 +3486,9 @@ exports[`workflow compatibility corpus > edit: a null description is stored as n
 }
 `;
 
-exports[`workflow compatibility corpus > edit: a null name keeps the name 1`] = `
+exports[`workflow compatibility corpus > edit: a null name is refused as mistyped 1`] = `
 {
-  "changes": {
-    "workflows": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<workflow>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
       "name": null,
@@ -3984,14 +3497,122 @@ exports[`workflow compatibility corpus > edit: a null name keeps the name 1`] = 
     "path": "/api/workflows/<workflow>",
   },
   "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<workflow>",
-    "name": "Main workflow",
-    "projectId": "<project>",
-    "updatedAt": 1800000060000,
+    "error": "name must be a string",
   },
-  "status": 200,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: a numeric description is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": 7,
+    },
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: a one-element array description is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": [
+        "a",
+      ],
+    },
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: a one-element array name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": [
+        "a",
+      ],
+    },
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: a refused edit writes nothing, a name that is valid included 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": {},
+      "name": "Renamed",
+    },
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: a true name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": true,
+    },
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -4033,6 +3654,22 @@ exports[`workflow compatibility corpus > edit: a workflow made from a template 1
     "updatedAt": 1800000060000,
   },
   "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -4162,19 +3799,39 @@ exports[`workflow compatibility corpus > edit: an id, a project, a timestamp, wo
 }
 `;
 
-exports[`workflow compatibility corpus > edit: missing body reaches the global error handler 1`] = `
+exports[`workflow compatibility corpus > edit: an object description is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
-    "body": undefined,
+    "body": {
+      "description": {},
+    },
     "method": "put",
     "path": "/api/workflows/<workflow>",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "description must be a string or null",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > edit: an object name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": {},
+    },
+    "method": "put",
+    "path": "/api/workflows/<workflow>",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 

@@ -1,7 +1,14 @@
 // The agent resource's contract: its schemas and the operations that carry them.
 
 import { agentCreateSchema, agentListSchema, agentSchema, agentUpdateSchema } from '../agents.js';
-import { errorResponse, idPathParameter, okResponse, type ContractModule, type Operation } from './types.js';
+import {
+  errorResponse,
+  idPathParameter,
+  okResponse,
+  sizeRefusal,
+  type ContractModule,
+  type Operation,
+} from './types.js';
 
 const operations: Operation[] = [
   {
@@ -17,7 +24,7 @@ const operations: Operation[] = [
     operationId: 'createAgent',
     body: 'AgentCreate',
     parameters: [],
-    responses: { 201: okResponse('Agent'), 400: errorResponse, 500: errorResponse },
+    responses: { 201: okResponse('Agent'), 400: errorResponse, 413: sizeRefusal, 500: errorResponse },
   },
   {
     method: 'put',
@@ -25,7 +32,13 @@ const operations: Operation[] = [
     operationId: 'updateAgent',
     body: 'AgentUpdate',
     parameters: [idPathParameter],
-    responses: { 200: okResponse('Agent'), 400: errorResponse, 404: errorResponse, 500: errorResponse },
+    responses: {
+      200: okResponse('Agent'),
+      400: errorResponse,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'delete',

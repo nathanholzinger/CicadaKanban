@@ -7,6 +7,9 @@
 // workflow), the order pairs a parse change could flip, one case per status of the handlers that are
 // only registered, and one probe of each open question's class per route. These cases carry no
 // test-plan IDs, so none claims coverage of a case.
+// Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
+// api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
+// characterizes now is the ruled one.
 
 import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
 
@@ -104,7 +107,8 @@ export const boardCases: CompatibilityCase[] = [
     f => ({ workflowId: f.workflow, name: 'New', id: 'chosen-id', position: 5, createdAt: 1, surprise: true }),
     201,
   ),
-  create('OQ12: a numeric name is stored as text', f => ({ workflowId: f.workflow, name: 7 }), 201),
+  create('a numeric name is refused as mistyped', f => ({ workflowId: f.workflow, name: 7 })),
+  create('a null name is refused as mistyped', f => ({ workflowId: f.workflow, name: null })),
 
   // ── Create: refusals ──
   create('name missing', f => ({ workflowId: f.workflow })),
@@ -115,29 +119,31 @@ export const boardCases: CompatibilityCase[] = [
   create('workflowId an array holding an id', f => ({ workflowId: [f.workflow], name: 'New' })),
   create('workflowId true', () => ({ workflowId: true, name: 'New' })),
   create('name wins over a workflowId shape', () => ({ workflowId: 4 })),
-  create(
-    'workflowId names no row, a 404 where the workphase create answers 400',
-    () => ({ workflowId: 'missing', name: 'New' }),
-    404,
-  ),
-  create('OQ16: an array body has no workflowId', () => []),
-  create('OQ6: an object name reaches the database binding', f => ({ workflowId: f.workflow, name: {} }), 500),
+  create('workflowId names no row, a 400 as every body reference is', () => ({ workflowId: 'missing', name: 'New' })),
+  create('a workflowId that names no row wins over a name that is mistyped', () => ({
+    workflowId: 'missing',
+    name: 7,
+  })),
+  create('an array body is refused as not an object', () => []),
+  create('an object name is refused as mistyped', f => ({ workflowId: f.workflow, name: {} })),
   {
-    name: 'create: missing body reaches the global error handler',
+    name: 'create: a missing body is a 400',
     method: 'post',
     path: () => '/api/boards',
-    status: 500,
+    status: 400,
   },
-  raw('create: JSON null rejected by the body parser', 'post', () => '/api/boards', 'null', 500, 'ordinary'),
+  raw('create: JSON null rejected by the body parser', 'post', () => '/api/boards', 'null', 400, 'ordinary'),
+  raw('create: malformed JSON rejected by the body parser', 'post', () => '/api/boards', '{', 400, 'ordinary'),
 
   // ── Edit ──
   edit('a name alone', () => ({ name: 'Renamed' })),
   edit('false turns attached children off', () => ({ showAttachedChildren: false })),
-  edit('OQ1: null turns attached children off', () => ({ showAttachedChildren: null })),
+  edit('null for attached children is refused as mistyped', () => ({ showAttachedChildren: null }), 400),
+  edit('a number for attached children is refused as mistyped', () => ({ showAttachedChildren: 1 }), 400),
   edit('OQ18: an empty name is kept as empty', () => ({ name: '' })),
-  edit('a null name keeps the name', () => ({ name: null })),
-  edit('OQ12: a numeric name is stored as text', () => ({ name: 7 })),
-  edit('OQ16: an array body only touches updatedAt', () => []),
+  edit('a null name is refused as mistyped', () => ({ name: null }), 400),
+  edit('a numeric name is refused as mistyped', () => ({ name: 7 }), 400),
+  edit('an array body is refused as not an object', () => [], 400),
   edit('an id, a workflow, a position, a timestamp and an unknown field are ignored', f => ({
     name: 'Renamed',
     id: 'chosen-id',
@@ -148,15 +154,16 @@ export const boardCases: CompatibilityCase[] = [
   })),
   edit('a missing target', () => ({ name: 'Renamed' }), 404, 'missing'),
   edit('a missing target wins over a body that would fail', () => ({ name: {} }), 404, 'missing'),
-  edit('OQ6: an object name reaches the database binding', () => ({ name: {} }), 500),
+  edit('an object name is refused as mistyped', () => ({ name: {} }), 400),
+  edit('a body that is an array wins over a missing target', () => [], 400, 'missing'),
   {
-    name: 'edit: missing body reaches the global error handler',
+    name: 'edit: a missing body is a 400',
     method: 'put',
     path: f => `/api/boards/${f.board}`,
     fixture: 'board-columns',
-    status: 500,
+    status: 400,
   },
-  raw('edit: JSON null rejected by the body parser', 'put', f => `/api/boards/${f.board}`, 'null', 500),
+  raw('edit: JSON null rejected by the body parser', 'put', f => `/api/boards/${f.board}`, 'null', 400),
 
   // ── Delete ──
   remove('a board with columns takes them with it', 'board'),

@@ -294,7 +294,7 @@ describe('PATCH /api/workphases/reorder', () => {
     expect(res.status).toBe(400);
   });
 
-  it('returns 404 with missingIds when any workphase does not exist', async () => {
+  it('returns 400 with missingIds when any workphase does not exist', async () => {
     const {
       phases: [a],
     } = await workflowWithPhases(['A']);
@@ -307,7 +307,7 @@ describe('PATCH /api/workphases/reorder', () => {
           { id: 'ghost', position: 2 },
         ],
       });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(400);
     expect(res.body.missingIds).toEqual(['ghost']);
   });
 

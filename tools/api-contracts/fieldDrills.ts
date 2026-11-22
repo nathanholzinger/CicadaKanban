@@ -69,8 +69,8 @@ try {
   const optionalOld = compileConsumer(baselineTypes, optionalFieldConsumer);
   const optionalTypes = await regenerate(
     original.replace(
-      'scopeWorkphaseIds: z.unknown().optional(),',
-      'scopeWorkphaseIds: z.unknown().optional(),\n  clientNote: z.string().optional(),',
+      'position: forbiddenPositionSchema,',
+      'position: forbiddenPositionSchema,\n  clientNote: z.string().optional(),',
     ),
   );
   await writeFile(
@@ -180,7 +180,10 @@ try {
   const projectOriginal = await readFile(projectSource, 'utf8');
   const unreadTypes = await regenerate(
     // The source's line endings may be either, so the edit keeps whichever it finds.
-    projectOriginal.replace(/( {2}name: projectNameSchema,)(\r?\n)/, '$1$2  clientNote: z.string().optional(),$2'),
+    projectOriginal.replace(
+      /( {2}name: projectNameSchema\('name is required'\),)(\r?\n)/,
+      '$1$2  clientNote: z.string().optional(),$2',
+    ),
     projectSource,
     projectOriginal,
   );

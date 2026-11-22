@@ -112,7 +112,7 @@ exports[`workflow template and health compatibility corpus > detail: the quick t
 }
 `;
 
-exports[`workflow template and health compatibility corpus > health: a malformed JSON body ends at the global error handler 1`] = `
+exports[`workflow template and health compatibility corpus > health: a malformed JSON body is the body parser's 400 1`] = `
 {
   "changes": {},
   "request": {
@@ -121,10 +121,10 @@ exports[`workflow template and health compatibility corpus > health: a malformed
     "rawBody": "{",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 

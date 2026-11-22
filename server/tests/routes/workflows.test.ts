@@ -368,8 +368,8 @@ describe('POST /api/workflows', () => {
 
   it('TREE-10.6: clones phases from an existing workflow when sourceWorkflowId is given', async () => {
     const source = await createWorkflow((await createProject()).id);
-    await createWorkphase(source.id, { name: 'Backlog', triggersNotification: 1 });
-    await createWorkphase(source.id, { name: 'Done', isTerminal: 1 });
+    await createWorkphase(source.id, { name: 'Backlog', triggersNotification: true });
+    await createWorkphase(source.id, { name: 'Done', isTerminal: true });
     const workphasesOf = async (workflowId: string) =>
       (await request(app).get(`/api/workflows/${workflowId}`)).body.workphases as Array<{ id: string; name: string }>;
     const before = await workphasesOf(source.id);

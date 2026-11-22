@@ -5,8 +5,9 @@ import { eq } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { refuse } from '../lib/parseRequest.js';
-import { parseField } from '../schemas/common.js';
-import { itemTypeUpdateSchema } from '../schemas/itemTypes.js';
+import { requireObjectBody } from '../lib/requestBody.js';
+import { parseTypedField } from '../schemas/common.js';
+import { itemTypeCreateSchema, itemTypeUpdateSchema } from '../schemas/itemTypes.js';
 
 const router = Router();
 
@@ -17,12 +18,11 @@ router.get('/', (_req, res) => {
 });
 
 // Create an item type
-router.post('/', (req, res) => {
-  const { name, color } = req.body;
-  if (!name?.trim()) {
-    res.status(400).json({ error: 'name is required' });
-    return;
-  }
+router.post('/', requireObjectBody, (req, res) => {
+  const nameField = parseTypedField(itemTypeCreateSchema, 'name', req.body.name);
+  if ('error' in nameField) return refuse(res, nameField.error);
+  const colorField = parseTypedField(itemTypeCreateSchema, 'color', req.body.color);
+  if ('error' in colorField) return refuse(res, colorField.error);
 
   const id = randomUUID();
   const now = Date.now();
@@ -30,8 +30,8 @@ router.post('/', (req, res) => {
   db.insert(itemTypes)
     .values({
       id,
-      name: name.trim(),
-      color: color ?? null,
+      name: nameField.value.trim(),
+      color: colorField.value ?? null,
       createdAt: now,
     })
     .run();
@@ -41,21 +41,18 @@ router.post('/', (req, res) => {
 });
 
 // Update an item type
-router.put('/:id', (req, res) => {
+router.put('/:id', requireObjectBody, (req, res) => {
   const existing = getByIdOrNotFound(itemTypes, req.params.id, res, 'Item type not found');
   if (!existing) return;
 
-  const { name, color } = req.body;
   const updates: Record<string, unknown> = {};
-  // Rejects an empty or whitespace name, as POST does, and a non-string
-  // `name` (or `null`) too, which `name.trim()` would otherwise throw on as
-  // a 500.
-  if (name !== undefined) {
-    const nameField = parseField(itemTypeUpdateSchema, 'name', name, 'name must be a non-empty string');
-    if ('error' in nameField) return refuse(res, nameField.error);
-    updates.name = name.trim();
-  }
-  if (color !== undefined) updates.color = color ?? null;
+  // Rejects an empty or whitespace name, as POST does, and a name that isn't a string.
+  const nameField = parseTypedField(itemTypeUpdateSchema, 'name', req.body.name);
+  if ('error' in nameField) return refuse(res, nameField.error);
+  const colorField = parseTypedField(itemTypeUpdateSchema, 'color', req.body.color);
+  if ('error' in colorField) return refuse(res, colorField.error);
+  if (nameField.value !== undefined) updates.name = nameField.value.trim();
+  if (colorField.value !== undefined) updates.color = colorField.value;
 
   if (Object.keys(updates).length === 0) {
     res.json(existing);

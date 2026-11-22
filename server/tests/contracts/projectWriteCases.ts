@@ -5,6 +5,9 @@
 // behavior that looks wrong, kept as it is until a later story rules on it, and changing its
 // snapshot is that story's deliberate act. These cases carry no test-plan IDs, so none claims
 // coverage of a case.
+// Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
+// api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
+// characterizes now is the ruled one.
 
 import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
 
@@ -60,7 +63,7 @@ const raw = (name: string, method: 'post' | 'put', path: string, rawBody: string
   method,
   path: ids => path.replace('{movingProject}', ids.movingProject),
   rawBody,
-  status: 500,
+  status: 400,
 });
 
 export const projectWriteCases: CompatibilityCase[] = [
@@ -101,12 +104,8 @@ export const projectWriteCases: CompatibilityCase[] = [
     201,
     'project-depth-cap',
   ),
-  create('OQ12: a numeric description is stored as text', () => ({ name: 'New', description: 7 }), 201),
-  create(
-    'OQ12: a one-element array description is stored as its element',
-    () => ({ name: 'New', description: ['a'] }),
-    201,
-  ),
+  create('a numeric description is refused as mistyped', () => ({ name: 'New', description: 7 })),
+  create('a one-element array description is refused as mistyped', () => ({ name: 'New', description: ['a'] })),
 
   // ── Create: refusals ──
   create('name missing', () => ({})),
@@ -117,28 +116,24 @@ export const projectWriteCases: CompatibilityCase[] = [
   create('name a number', () => ({ name: 7 })),
   create('name an object', () => ({ name: {} })),
   create('name an array', () => ({ name: ['a'] })),
-  create('array body has no name', () => []),
+  create('an array body is refused as not an object', () => []),
   create('parentId a number', () => ({ name: 'New', parentId: 4 })),
   create('parentId an object', () => ({ name: 'New', parentId: {} })),
   create('parentId an array holding an id', f => ({ name: 'New', parentId: [f.project] })),
   create('parentId empty', () => ({ name: 'New', parentId: '' })),
   create('parentId names no row', () => ({ name: 'New', parentId: 'missing' })),
   create('a parent at the depth cap', f => ({ name: 'New', parentId: f.cappedProject }), 400, 'project-depth-cap'),
-  create('OQ6: an object description reaches the database binding', () => ({ name: 'New', description: {} }), 500),
-  create(
-    'OQ6: a longer array description reaches the database binding',
-    () => ({ name: 'New', description: ['a', 'b'] }),
-    500,
-  ),
+  create('an object description is refused as mistyped', () => ({ name: 'New', description: {} })),
+  create('a longer array description is refused as mistyped', () => ({ name: 'New', description: ['a', 'b'] })),
   create('name wins over a parent shape', () => ({ name: '', parentId: 4 })),
   create('parent shape wins over a missing parent row', () => ({ name: 'New', parentId: 4 })),
 
   // ── Create: the body itself ──
   {
-    name: 'create: missing body reaches the global error handler',
+    name: 'create: a missing body is a 400',
     method: 'post',
     path: () => '/api/projects',
-    status: 500,
+    status: 400,
   },
   raw('create: JSON null rejected by the body parser', 'post', '/api/projects', 'null'),
   raw('create: malformed JSON rejected by the body parser', 'post', '/api/projects', '{'),
@@ -150,7 +145,7 @@ export const projectWriteCases: CompatibilityCase[] = [
   edit('an empty description is kept as empty', () => ({ description: '' }), 200),
   edit('a name is stored as it came, spaces included', () => ({ name: '  Padded  ' }), 200),
   edit('an empty body only touches updatedAt', () => ({}), 200),
-  edit('an array body only touches updatedAt', () => [], 200),
+  edit('an array body is refused as not an object', () => [], 400),
   edit(
     'an id, a position, a timestamp, workflows and an unknown field are ignored',
     () => ({ name: 'Renamed', id: 'chosen-id', position: 5, createdAt: 1, workflows: [], surprise: true }),
@@ -175,7 +170,7 @@ export const projectWriteCases: CompatibilityCase[] = [
     'movingProject',
     'project-depth-cap',
   ),
-  edit('OQ12: a numeric description is stored as text', () => ({ description: 7 }), 200),
+  edit('a numeric description is refused as mistyped', () => ({ description: 7 }), 400),
 
   // ── Edit: refusals ──
   edit('name empty', () => ({ name: '' })),
@@ -198,16 +193,17 @@ export const projectWriteCases: CompatibilityCase[] = [
     'project',
     'project-depth-cap',
   ),
-  edit('OQ6: an object description reaches the database binding', () => ({ description: {} }), 500),
+  edit('an object description is refused as mistyped', () => ({ description: {} }), 400),
+  edit('a body that is an array wins over a missing target', () => [], 400, 'missing'),
   edit('name wins over a parent shape', () => ({ name: '', parentId: 4 })),
   edit('parent shape wins over a missing parent row', () => ({ parentId: 4 })),
   edit('a refused parent writes no name edit', () => ({ name: 'Renamed', parentId: 'missing' })),
   edit('a missing target wins over malformed fields', () => ({ name: '', parentId: 4 }), 404, 'missing'),
   {
-    name: 'edit: missing body reaches the global error handler',
+    name: 'edit: a missing body is a 400',
     method: 'put',
     path: f => `/api/projects/${f.movingProject}`,
-    status: 500,
+    status: 400,
   },
   raw('edit: JSON null rejected by the body parser', 'put', '/api/projects/{movingProject}', 'null'),
 

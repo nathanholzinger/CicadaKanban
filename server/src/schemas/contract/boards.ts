@@ -12,7 +12,14 @@ import {
   columnSubRowSchema,
   resolvedColumnSchema,
 } from '../boards.js';
-import { errorResponse, idPathParameter, okResponse, type ContractModule, type Operation } from './types.js';
+import {
+  errorResponse,
+  idPathParameter,
+  okResponse,
+  sizeRefusal,
+  type ContractModule,
+  type Operation,
+} from './types.js';
 
 const operations: Operation[] = [
   {
@@ -45,7 +52,7 @@ const operations: Operation[] = [
     operationId: 'createBoard',
     body: 'BoardCreate',
     parameters: [],
-    responses: { 201: okResponse('Board'), 400: errorResponse, 404: errorResponse, 500: errorResponse },
+    responses: { 201: okResponse('Board'), 400: errorResponse, 413: sizeRefusal, 500: errorResponse },
   },
   {
     method: 'put',
@@ -53,7 +60,13 @@ const operations: Operation[] = [
     operationId: 'updateBoard',
     body: 'BoardUpdate',
     parameters: [idPathParameter],
-    responses: { 200: okResponse('Board'), 404: errorResponse, 500: errorResponse },
+    responses: {
+      200: okResponse('Board'),
+      400: errorResponse,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'delete',

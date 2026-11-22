@@ -37,6 +37,9 @@ these rules only where it makes one.
 - **500:** the server failed, and the caller didn't cause it (§5).
 - **204:** the request worked, and there's nothing to report (§6).
 
+The list holds the statuses an operation's own checks answer. The JSON
+parser's own refusals, a 413 or a 415 among them, are §2.1's.
+
 **A refusal or a failure answers a JSON body with an `error` message,**
 and the message names the field when the problem is a field's. A feature
 may add what else a caller acts on, such as the column a refusal names
@@ -56,8 +59,7 @@ it can't fix (500).
 
 ### 2.1 The body as a whole
 
-**Planned:** a request to an operation that takes a body is refused when
-its body is:
+A request to an operation that takes a body is refused when its body is:
 - **unreadable:** malformed JSON, or a JSON `null`;
 - **missing,** including a request whose Content-Type isn't JSON, which
   leaves no body;
@@ -67,13 +69,21 @@ Each answers `Request body must be a JSON object`. The body is checked
 before anything else is (§7), so a request with a bad body is refused
 whether or not the row its path names exists.
 
-**Planned:** a body over the server's size limit (100 KB) is refused
+A body over the server's size limit (100 KB) is refused
 with a 413, not a 400. An unreadable body is the parser's 400, and an
 oversize one is its 413: the answer passes on the parser's own status.
 
+**The parser's other refusals answer with its own status and message,**
+not `Request body must be a JSON object`:
+- a charset or content encoding it can't decode: 415 (`unsupported
+  charset "LATIN1"`, `unsupported content encoding "zz"`);
+- a body that ends early, or doesn't match its Content-Length: 400;
+- **Planned:** a compressed body that won't decompress: 400, with the
+  parser's message (`incorrect header check`).
+
 ### 2.2 A field of the wrong type
 
-**Planned:** **a field sent as a JSON type other than its declared one is
+**A field sent as a JSON type other than its declared one is
 refused,** with a message that names the field and the type it takes:
 `name must be a string`, `isAttached must be a boolean`. Nothing is
 converted. `7` is refused where a string belongs, `"7"` is a string and
@@ -107,7 +117,7 @@ field is required is its feature's page's.
 the request carries, so the problem is the request's, not a row the
 request's path named (§3).
 
-**Planned:** every write applies this, whatever the resource. That
+**Every write applies this, whatever the resource.** That
 includes a reference that names the owner of what's created, such as a
 board's workflow, a column's board, or the label a label assignment
 names, and the ids of a reorder.
@@ -134,7 +144,7 @@ nested path's owner is the row it acts under, such as the item in
 `/api/attachments/item/{itemId}`. A path id is never format-checked: it
 always arrives as a string.
 
-**Planned:** the rule holds for every operation, including:
+The rule holds for every operation, including:
 - a create under an owner no row has, such as an attachment for an item
   no item has;
 - a list under an owner no row has;
@@ -151,7 +161,7 @@ to act on.
 **Removing a link that isn't there is a 204.** When the item and the
 label the path names both exist and the label isn't on the item, the
 request has done what it asked, and answers 204, as assigning a label
-the item already has succeeds. **Planned:** an item or a label that
+the item already has succeeds. An item or a label that
 names no row is still a 404.
 
 ## 4. 409: a one-only or last-one rule blocks a valid request
@@ -169,8 +179,9 @@ refusal stays a 400, even where it reads rows the request doesn't name
 ## 5. 500: a failure the caller didn't cause
 
 **A 500 is the server's own fault,** such as the database failing or a
-bug. It answers `Internal server error`, and the cause is logged, not
-sent. A route that catches its own failure may name what failed.
+bug. It answers with an `error` message: either the generic `Internal
+server error` or the cause's own message, decided route by route. Either
+is acceptable. The cause is logged.
 
 **Planned:** **no input may produce a 500.** A 500 that a request can
 provoke is a missing 400 or 404 (§2, §3), such as a body the route can't
@@ -196,7 +207,7 @@ it changed none ([`../boards-columns-unsorted/`](../boards-columns-unsorted/)
 **A request is checked in this order, and the first failure is its
 answer:**
 
-1. **The body as a whole** (§2.1). **Planned:** it's checked before
+1. **The body as a whole** (§2.1). It's checked before
    anything else, whether or not the row the path names exists. An edit
    of a missing row with an array body is a 400, not a 404.
 2. **The row the path names** (§3).

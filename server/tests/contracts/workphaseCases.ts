@@ -6,6 +6,9 @@
 // variant and refusal once, the input forms of the fields whose checks move (the create's workflow
 // and the reorder's list), the order pairs a parse change could flip, and one probe of each open
 // question's class per route. These cases carry no test-plan IDs, so none claims coverage of a case.
+// Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
+// api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
+// characterizes now is the ruled one.
 
 import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
 
@@ -83,12 +86,14 @@ export const workphaseCases: CompatibilityCase[] = [
     f => ({ workflowId: f.workflow, name: 'New', triggersNotification: true, isTerminal: true }),
     201,
   ),
-  create(
-    'OQ1: a string "false" turns a flag on',
-    f => ({ workflowId: f.workflow, name: 'New', triggersNotification: 'false' }),
-    201,
-  ),
-  create('OQ12: a numeric name is stored as text', f => ({ workflowId: f.workflow, name: 7 }), 201),
+  create('a string "false" is refused as mistyped', f => ({
+    workflowId: f.workflow,
+    name: 'New',
+    triggersNotification: 'false',
+  })),
+  create('a number for a flag is refused as mistyped', f => ({ workflowId: f.workflow, name: 'New', isTerminal: 1 })),
+  create('a null flag is refused as mistyped', f => ({ workflowId: f.workflow, name: 'New', isTerminal: null })),
+  create('a numeric name is refused as mistyped', f => ({ workflowId: f.workflow, name: 7 })),
   create(
     'an id, a position, a timestamp and an unknown field are ignored',
     f => ({ workflowId: f.workflow, name: 'New', id: 'chosen-id', position: 5, createdAt: 1, surprise: true }),
@@ -106,25 +111,29 @@ export const workphaseCases: CompatibilityCase[] = [
   create('workflowId true', () => ({ workflowId: true, name: 'New' })),
   create('workflowId names no row', () => ({ workflowId: 'missing', name: 'New' })),
   create('name wins over a workflowId shape', () => ({ workflowId: 4 })),
-  create('OQ16: an array body has no workflowId', () => []),
-  create('OQ6: an object name reaches the database binding', f => ({ workflowId: f.workflow, name: {} }), 500),
+  create('a workflowId that names no row wins over a name that is mistyped', () => ({
+    workflowId: 'missing',
+    name: 7,
+  })),
+  create('an array body is refused as not an object', () => []),
+  create('an object name is refused as mistyped', f => ({ workflowId: f.workflow, name: {} })),
   {
-    name: 'create: missing body reaches the global error handler',
+    name: 'create: a missing body is a 400',
     method: 'post',
     path: () => '/api/workphases',
-    status: 500,
+    status: 400,
   },
-  raw('create: JSON null rejected by the body parser', 'post', () => '/api/workphases', 'null', 500),
+  raw('create: JSON null rejected by the body parser', 'post', () => '/api/workphases', 'null', 400),
 
   // ── Edit: what it stores ──
   edit('a name alone keeps the flags', () => ({ name: 'Renamed' }), 200, 'active'),
   edit('a notification flag alone', () => ({ triggersNotification: true })),
-  edit('OQ1: a string "false" is a truthy flag', () => ({ triggersNotification: 'false' })),
-  edit('OQ1: null clears a flag', () => ({ triggersNotification: null }), 200, 'active'),
+  edit('a string "false" is refused as mistyped', () => ({ triggersNotification: 'false' }), 400),
+  edit('a null flag is refused as mistyped', () => ({ triggersNotification: null }), 400, 'active'),
   edit('OQ18: an empty name is kept as empty', () => ({ name: '' })),
-  edit('a null name keeps the name', () => ({ name: null })),
-  edit('OQ12: a numeric name is stored as text', () => ({ name: 7 })),
-  edit('OQ16: an array body changes nothing', () => []),
+  edit('a null name is refused as mistyped', () => ({ name: null }), 400),
+  edit('a numeric name is refused as mistyped', () => ({ name: 7 }), 400),
+  edit('an array body is refused as not an object', () => [], 400),
   edit('an id, a workflow, a position, a timestamp and an unknown field are ignored', f => ({
     name: 'Renamed',
     id: 'chosen-id',
@@ -150,14 +159,15 @@ export const workphaseCases: CompatibilityCase[] = [
   ),
   edit('a missing target', () => ({ name: 'Renamed' }), 404, 'missing'),
   edit('a missing target wins over a body that would fail', () => ({ name: {} }), 404, 'missing'),
-  edit('OQ6: an object name reaches the database binding', () => ({ name: {} }), 500),
+  edit('an object name is refused as mistyped', () => ({ name: {} }), 400),
+  edit('a body that is an array wins over a missing target', () => [], 400, 'missing'),
   {
-    name: 'edit: missing body reaches the global error handler',
+    name: 'edit: a missing body is a 400',
     method: 'put',
     path: f => `/api/workphases/${f.todo}`,
-    status: 500,
+    status: 400,
   },
-  raw('edit: JSON null rejected by the body parser', 'put', f => `/api/workphases/${f.todo}`, 'null', 500),
+  raw('edit: JSON null rejected by the body parser', 'put', f => `/api/workphases/${f.todo}`, 'null', 400),
 
   // ── Reorder: what it stores ──
   reorder('two workphases swap positions', f => ({ workphaseOrders: [entry(f.todo, 3), entry(f.done, 1)] }), 200),
@@ -184,7 +194,7 @@ export const workphaseCases: CompatibilityCase[] = [
   reorder('workphaseOrders null', () => ({ workphaseOrders: null })),
   reorder('workphaseOrders an object', f => ({ workphaseOrders: entry(f.todo, 1) })),
   reorder('workphaseOrders a string', () => ({ workphaseOrders: 'todo' })),
-  reorder('OQ16: an array body has no workphaseOrders', () => []),
+  reorder('an array body is refused as not an object', () => []),
   reorder('an entry with an id that is a number', () => ({ workphaseOrders: [entry(4, 1)] })),
   reorder('an entry with no id', () => ({ workphaseOrders: [{ position: 1 }] })),
   reorder('an entry with a position that is a string', f => ({ workphaseOrders: [entry(f.todo, '1')] })),
@@ -202,19 +212,19 @@ export const workphaseCases: CompatibilityCase[] = [
   reorder('a malformed entry wins over an id that names no row', f => ({
     workphaseOrders: [entry('missing', 1), entry(f.todo, 'x')],
   })),
-  reorder('one id names no row', f => ({ workphaseOrders: [entry(f.todo, 3), entry('missing', 1)] }), 404),
-  reorder(
-    'the ids that name no row are listed in request order, a repeat included',
-    f => ({ workphaseOrders: [entry('b', 1), entry(f.todo, 2), entry('a', 3), entry('b', 4)] }),
-    404,
-  ),
+  reorder('one id names no row, a 400 as every body reference is', f => ({
+    workphaseOrders: [entry(f.todo, 3), entry('missing', 1)],
+  })),
+  reorder('the ids that name no row are listed in request order, a repeat included', f => ({
+    workphaseOrders: [entry('b', 1), entry(f.todo, 2), entry('a', 3), entry('b', 4)],
+  })),
   {
-    name: 'reorder: missing body reaches the global error handler',
+    name: 'reorder: a missing body is a 400',
     method: 'patch',
     path: () => '/api/workphases/reorder',
-    status: 500,
+    status: 400,
   },
-  raw('reorder: JSON null rejected by the body parser', 'patch', () => '/api/workphases/reorder', 'null', 500),
+  raw('reorder: JSON null rejected by the body parser', 'patch', () => '/api/workphases/reorder', 'null', 400),
 
   // ── Delete ──
   remove('a workphase with items: they lose it', 'todo'),

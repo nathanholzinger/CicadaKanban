@@ -17,6 +17,7 @@ import attachmentRoutes from './routes/attachments.js';
 import itemTypeRoutes from './routes/itemTypes.js';
 import testHelperRoutes from './routes/testHelpers.js';
 import { runMigrations } from './db/runMigrations.js';
+import { bodyParserRefusal } from './lib/requestBody.js';
 
 runMigrations();
 
@@ -52,9 +53,16 @@ if (process.env.ENABLE_TEST_ROUTES === 'true') {
 // Backstop for every route: Express 5 auto-forwards rejected promises here,
 // and any route that throws synchronously without its own try/catch ends up
 // here too. Registered last so it only ever sees errors the routes above
-// didn't already handle.
+// didn't already handle. The JSON parser's own refusals, which come before every
+// route, are the exception: a body it can't read or finds too large is the caller's,
+// answered with the parser's status (wiki api-standards §2.1), not a failure to log.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Express treats a handler as error middleware only when it declares all four parameters
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const refusal = bodyParserRefusal(err);
+  if (refusal) {
+    res.status(refusal.status).json({ error: refusal.error });
+    return;
+  }
   console.error('Unhandled error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });

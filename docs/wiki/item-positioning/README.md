@@ -122,6 +122,40 @@ items:
 | Workphase change, no anchor | No (workflow-scoped either way) | Position kept (§2's workphase-only rule) |
 | Active → done transition | N/A — see §6 | Position dropped entirely, not reassigned |
 
+### 2.2 What a move must name
+
+**A move names at least one of the four things it can
+change:** a workphase (`workphaseId`), a parent (`parentId`), the
+attachment flag (`isAttached`), or a placement (`anchorId`, with its
+`side`; [`../positioning/`](../positioning/) §2). A move that names none
+is refused with a 400, and nothing changes. The message names the four,
+so a caller sees what a move can carry.
+
+- **Naming a field is having it in the body,** whatever it holds.
+  `workphaseId: null` names a workphase, which files the item in Unsorted
+  ([`../row-references/`](../row-references/) §2), and `parentId: null`
+  names a parent, which makes the item top-level. A value its field can't
+  take is that field's own refusal
+  ([`../api-standards/`](../api-standards/) §2.2), not this one.
+- **A field the move doesn't read names nothing.** Unread fields are
+  ignored ([`../api-standards/`](../api-standards/) §2.2), so a move
+  whose only content is one is a move that names none. `scopeWorkphaseIds`
+  is such a field: it supplies no workphase, parent, attachment flag or
+  placement, whatever it holds, so `[null]` alone is a move that names
+  none. Beside a field the move does read, it changes nothing: `workphaseId`
+  with `scopeWorkphaseIds` moves as `workphaseId` alone does, and the
+  item's position is kept (§2).
+- **When it's checked:** after the path's item is found, and before
+  any field the move names is checked
+  ([`../api-standards/`](../api-standards/) §7), since a move that names
+  nothing has no field to check. A move that names a `position` is
+  refused for that first, whatever else it names or leaves out
+  ([`../positioning/`](../positioning/) §2): `position` alone gets the
+  refusal that says to name an anchor and a side, not this one.
+- **Why a move that names nothing is refused:** a 200 would tell the
+  caller the item was moved as asked, when nothing was asked. A 400
+  costs one retry, as in [`../row-references/`](../row-references/) §1.
+
 ## 3. Attached-child sibling reordering
 
 Attached children are a **locally-sortable list** scoped to one parent's

@@ -48,7 +48,7 @@ describe('bounded structural parse parity', () => {
     }
   });
 
-  it('project stages preserve aggregate/document acceptance and explicit array normalization', () => {
+  it('project stages preserve aggregate/document acceptance and refuse an array body', () => {
     const emitted = documentValidator(createContractDocument(), 'ProjectMove');
     const bodies = probes(['position', 'parentId', 'prevId', 'nextId', 'surprise'], [{}, { prevId: 'row' }]);
     expect(bodies).toHaveLength(134);
@@ -59,7 +59,8 @@ describe('bounded structural parse parity', () => {
       expect(emitted(body), JSON.stringify(body)).toBe(accepted);
       expect(body).toEqual(before);
     }
-    expect(parseProjectMove([]).data).toEqual({});
+    // An array is no longer an empty move: the route refuses it before this reads it (wiki api-standards §2.1).
+    expect(parseProjectMove([]).error).toBeDefined();
     for (const missing of [undefined, null]) {
       expect(() => parseItemMove(missing)).toThrow(TypeError);
       expect(() => parseProjectMove(missing)).toThrow(TypeError);
@@ -68,10 +69,10 @@ describe('bounded structural parse parity', () => {
 
   // A create and an edit read their fields off the body one at a time, at the stage each one's 400
   // comes at, so a field's own parse is compared with the aggregate schema and the emitted document.
-  // Object bodies only: the document describes an object, where a route reads an array body's
-  // fields as missing. A title's truthiness and the hierarchy's row checks are not shape.
+  // Object bodies only: the document describes an object, and a route refuses any other body before it
+  // reads a field. The hierarchy's row checks are not shape.
   it('item create and edit fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
-    const create = Object.keys(itemCreateSchema.shape).filter(field => field !== 'title');
+    const create = Object.keys(itemCreateSchema.shape);
     const update = Object.keys(itemUpdateSchema.shape);
     const stages = [
       {
@@ -89,10 +90,12 @@ describe('bounded structural parse parity', () => {
         bodies: probes([...update, 'surprise'], [{}]).filter(body => !Array.isArray(body)),
         accepts: (body: Record<string, unknown>) =>
           !parseHierarchyShape({ parentId: body.parentId, isAttached: body.isAttached }).error &&
-          accepts(itemUpdateSchema, 'agentId', body.agentId),
+          (['title', 'description', 'assigneeType', 'agentId'] as const).every(field =>
+            accepts(itemUpdateSchema, field, body[field]),
+          ),
       },
     ];
-    expect(stages.map(stage => stage.bodies.length)).toEqual([136, 99]);
+    expect(stages.map(stage => stage.bodies.length)).toEqual([156, 99]);
     for (const { name, schema, bodies, accepts } of stages) {
       const emitted = documentValidator(createContractDocument(), name);
       for (const body of bodies as Record<string, unknown>[]) {

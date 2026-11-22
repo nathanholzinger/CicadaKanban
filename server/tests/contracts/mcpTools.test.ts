@@ -96,7 +96,7 @@ const documented = {
   exposure: {
     ItemCreate: ['agentId', 'assigneeType'],
     ItemUpdate: ['agentId', 'assigneeType'],
-    ItemMoveFields: ['anchorId', 'isAttached', 'parentId', 'position', 'scopeWorkphaseIds', 'side'],
+    ItemMoveFields: ['anchorId', 'isAttached', 'parentId', 'position', 'side'],
     CommentCreate: [],
     WorkflowQuery: [],
   } as Record<string, string[]>,

@@ -1,87 +1,15 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`item type compatibility corpus > create: OQ6: a numeric name has no trim to call 1`] = `
+exports[`item type compatibility corpus > create: a missing body is a 400 1`] = `
 {
   "changes": {},
   "request": {
-    "body": {
-      "name": 7,
-    },
+    "body": undefined,
     "method": "post",
     "path": "/api/item-types",
   },
   "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`item type compatibility corpus > create: OQ6: an object color reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "color": {},
-      "name": "Bug",
-    },
-    "method": "post",
-    "path": "/api/item-types",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`item type compatibility corpus > create: OQ12: a numeric color is stored as text 1`] = `
-{
-  "changes": {
-    "item_types": {
-      "added": [
-        {
-          "color": "7.0",
-          "created_at": 1800000060000,
-          "id": "<item_types:new:1>",
-          "name": "Bug",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "color": 7,
-      "name": "Bug",
-    },
-    "method": "post",
-    "path": "/api/item-types",
-  },
-  "response": {
-    "color": "7.0",
-    "createdAt": 1800000060000,
-    "id": "<item_types:new:1>",
-    "name": "Bug",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item type compatibility corpus > create: OQ16: an array body has no name 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/item-types",
-  },
-  "response": {
-    "error": "name is required",
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -255,7 +183,60 @@ exports[`item type compatibility corpus > create: a null name 1`] = `
     "path": "/api/item-types",
   },
   "response": {
-    "error": "name is required",
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: a numeric color is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": 7,
+      "name": "Bug",
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "color must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: a numeric name is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": 7,
+    },
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > create: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/item-types",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -350,19 +331,22 @@ exports[`item type compatibility corpus > create: an id, a timestamp and an unkn
 }
 `;
 
-exports[`item type compatibility corpus > create: missing body reaches the global error handler 1`] = `
+exports[`item type compatibility corpus > create: an object color is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
-    "body": undefined,
+    "body": {
+      "color": {},
+      "name": "Bug",
+    },
     "method": "post",
     "path": "/api/item-types",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "color must be a string or null",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -451,76 +435,18 @@ exports[`item type compatibility corpus > delete: a type no item names 1`] = `
 }
 `;
 
-exports[`item type compatibility corpus > edit: OQ6: an object color reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "color": {},
-    },
-    "method": "put",
-    "path": "/api/item-types/<itemType>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`item type compatibility corpus > edit: OQ12: a numeric color is stored as text 1`] = `
-{
-  "changes": {
-    "item_types": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "color": "7.0",
-          },
-          "before": {
-            "color": null,
-          },
-          "id": "<itemType>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "color": 7,
-    },
-    "method": "put",
-    "path": "/api/item-types/<itemType>",
-  },
-  "response": {
-    "color": "7.0",
-    "createdAt": 1800000000000,
-    "id": "<itemType>",
-    "name": "Fixture type",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item type compatibility corpus > edit: OQ16: an array body writes nothing 1`] = `
+exports[`item type compatibility corpus > edit: a body that is an array wins over a missing target 1`] = `
 {
   "changes": {},
   "request": {
     "body": [],
     "method": "put",
-    "path": "/api/item-types/<itemType>",
+    "path": "/api/item-types/missing",
   },
   "response": {
-    "color": null,
-    "createdAt": 1800000000000,
-    "id": "<itemType>",
-    "name": "Fixture type",
+    "error": "Request body must be a JSON object",
   },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -558,6 +484,22 @@ exports[`item type compatibility corpus > edit: a color alone keeps the name 1`]
     "name": "Fixture type",
   },
   "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -762,7 +704,25 @@ exports[`item type compatibility corpus > edit: a null name 1`] = `
     "path": "/api/item-types/<itemType>",
   },
   "response": {
-    "error": "name must be a non-empty string",
+    "error": "name must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item type compatibility corpus > edit: a numeric color is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": 7,
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "color must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -780,7 +740,7 @@ exports[`item type compatibility corpus > edit: a numeric name 1`] = `
     "path": "/api/item-types/<itemType>",
   },
   "response": {
-    "error": "name must be a non-empty string",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -806,6 +766,22 @@ exports[`item type compatibility corpus > edit: a refused name writes nothing, a
 }
 `;
 
+exports[`item type compatibility corpus > edit: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item type compatibility corpus > edit: an array name holding a name 1`] = `
 {
   "changes": {},
@@ -819,7 +795,7 @@ exports[`item type compatibility corpus > edit: an array name holding a name 1`]
     "path": "/api/item-types/<itemType>",
   },
   "response": {
-    "error": "name must be a non-empty string",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -940,6 +916,24 @@ exports[`item type compatibility corpus > edit: an id, a timestamp and an unknow
 }
 `;
 
+exports[`item type compatibility corpus > edit: an object color is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "color": {},
+    },
+    "method": "put",
+    "path": "/api/item-types/<itemType>",
+  },
+  "response": {
+    "error": "color must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item type compatibility corpus > edit: an object name 1`] = `
 {
   "changes": {},
@@ -951,26 +945,10 @@ exports[`item type compatibility corpus > edit: an object name 1`] = `
     "path": "/api/item-types/<itemType>",
   },
   "response": {
-    "error": "name must be a non-empty string",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item type compatibility corpus > edit: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "put",
-    "path": "/api/item-types/<itemType>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
 }
 `;
 

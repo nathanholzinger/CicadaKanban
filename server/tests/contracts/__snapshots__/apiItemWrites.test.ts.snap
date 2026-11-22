@@ -9,14 +9,62 @@ exports[`item write compatibility corpus > comment: JSON null rejected by the bo
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
-exports[`item write compatibility corpus > comment: OQ6: array content has no trim 1`] = `
+exports[`item write compatibility corpus > comment: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "post",
+    "path": "/api/items/<movingItem>/comments",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > comment: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/items/<movingItem>/comments",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > comment: an array body wins over a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/items/missing/comments",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > comment: array content is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
@@ -29,95 +77,7 @@ exports[`item write compatibility corpus > comment: OQ6: array content has no tr
     "path": "/api/items/<movingItem>/comments",
   },
   "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`item write compatibility corpus > comment: OQ6: false content has no trim 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "content": false,
-    },
-    "method": "post",
-    "path": "/api/items/<movingItem>/comments",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`item write compatibility corpus > comment: OQ6: numeric content has no trim 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "content": 7,
-    },
-    "method": "post",
-    "path": "/api/items/<movingItem>/comments",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`item write compatibility corpus > comment: OQ6: object content has no trim 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "content": {},
-    },
-    "method": "post",
-    "path": "/api/items/<movingItem>/comments",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`item write compatibility corpus > comment: OQ6: zero content has no trim 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "content": 0,
-    },
-    "method": "post",
-    "path": "/api/items/<movingItem>/comments",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`item write compatibility corpus > comment: array body has no content 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/items/<movingItem>/comments",
-  },
-  "response": {
-    "error": "content is required",
+    "error": "content must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -235,7 +195,7 @@ exports[`item write compatibility corpus > comment: content null 1`] = `
     "path": "/api/items/<movingItem>/comments",
   },
   "response": {
-    "error": "content is required",
+    "error": "content must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -260,19 +220,21 @@ exports[`item write compatibility corpus > comment: content only whitespace 1`] 
 }
 `;
 
-exports[`item write compatibility corpus > comment: missing body reaches the global error handler 1`] = `
+exports[`item write compatibility corpus > comment: false content is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
-    "body": undefined,
+    "body": {
+      "content": false,
+    },
     "method": "post",
     "path": "/api/items/<movingItem>/comments",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "content must be a string",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -290,6 +252,42 @@ exports[`item write compatibility corpus > comment: missing target wins over mal
     "error": "Item not found",
   },
   "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > comment: numeric content is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "content": 7,
+    },
+    "method": "post",
+    "path": "/api/items/<movingItem>/comments",
+  },
+  "response": {
+    "error": "content must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > comment: object content is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "content": {},
+    },
+    "method": "post",
+    "path": "/api/items/<movingItem>/comments",
+  },
+  "response": {
+    "error": "content must be a string",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -329,6 +327,24 @@ exports[`item write compatibility corpus > comment: unknown fields are ignored 1
 }
 `;
 
+exports[`item write compatibility corpus > comment: zero content is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "content": 0,
+    },
+    "method": "post",
+    "path": "/api/items/<movingItem>/comments",
+  },
+  "response": {
+    "error": "content must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > create: JSON null rejected by the body parser 1`] = `
 {
   "changes": {},
@@ -338,56 +354,19 @@ exports[`item write compatibility corpus > create: JSON null rejected by the bod
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
-exports[`item write compatibility corpus > create: OQ1: empty string flag with no parent is stored clear 1`] = `
+exports[`item write compatibility corpus > create: a description that is a number is refused as mistyped 1`] = `
 {
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Created",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [
-        {
-          "agent_id": null,
-          "assignee_type": null,
-          "completed_at": null,
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<items:new:1>",
-          "is_attached": 0,
-          "parent_id": null,
-          "position": null,
-          "project_id": "<project>",
-          "title": "New",
-          "type": null,
-          "updated_at": 1800000060000,
-          "workphase_id": null,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
-      "isAttached": "",
+      "description": 7,
       "projectId": "<project>",
       "title": "New",
     },
@@ -395,28 +374,14 @@ exports[`item write compatibility corpus > create: OQ1: empty string flag with n
     "path": "/api/items",
   },
   "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<items:new:1>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": null,
-    "positionScope": "none",
-    "projectId": "<project>",
-    "title": "New",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": null,
+    "error": "description must be a string or null",
   },
-  "status": 201,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`item write compatibility corpus > create: OQ1: false flag with no parent is stored clear 1`] = `
+exports[`item write compatibility corpus > create: a false flag with no parent is stored clear 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -487,442 +452,7 @@ exports[`item write compatibility corpus > create: OQ1: false flag with no paren
 }
 `;
 
-exports[`item write compatibility corpus > create: OQ1: null flag detaches a child 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Created",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
-        },
-        {
-          "content": "Created under "Parent" (detached)",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:2>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":false}",
-          "type": "hierarchy_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [
-        {
-          "agent_id": null,
-          "assignee_type": null,
-          "completed_at": null,
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<items:new:1>",
-          "is_attached": 0,
-          "parent_id": "<parentItem>",
-          "position": 6,
-          "project_id": "<project>",
-          "title": "New",
-          "type": null,
-          "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "isAttached": null,
-      "parentId": "<parentItem>",
-      "title": "New",
-    },
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<items:new:1>",
-    "isAttached": 0,
-    "parentId": "<parentItem>",
-    "position": 6,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "New",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: OQ1: one attaches a child 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Created",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
-        },
-        {
-          "content": "Created under "Parent" (attached)",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:2>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
-          "type": "hierarchy_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [
-        {
-          "agent_id": null,
-          "assignee_type": null,
-          "completed_at": null,
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<items:new:1>",
-          "is_attached": 1,
-          "parent_id": "<parentItem>",
-          "position": 2,
-          "project_id": "<project>",
-          "title": "New",
-          "type": null,
-          "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "isAttached": 1,
-      "parentId": "<parentItem>",
-      "title": "New",
-    },
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<items:new:1>",
-    "isAttached": 1,
-    "parentId": "<parentItem>",
-    "position": 2,
-    "positionScope": "attached-siblings",
-    "projectId": "<project>",
-    "title": "New",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: OQ1: string "false" attaches a child 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Created",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
-        },
-        {
-          "content": "Created under "Parent" (attached)",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:2>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
-          "type": "hierarchy_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [
-        {
-          "agent_id": null,
-          "assignee_type": null,
-          "completed_at": null,
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<items:new:1>",
-          "is_attached": 1,
-          "parent_id": "<parentItem>",
-          "position": 2,
-          "project_id": "<project>",
-          "title": "New",
-          "type": null,
-          "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "isAttached": "false",
-      "parentId": "<parentItem>",
-      "title": "New",
-    },
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<items:new:1>",
-    "isAttached": 1,
-    "parentId": "<parentItem>",
-    "position": 2,
-    "positionScope": "attached-siblings",
-    "projectId": "<project>",
-    "title": "New",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: OQ1: string "true" attaches a child 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Created",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
-        },
-        {
-          "content": "Created under "Parent" (attached)",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:2>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
-          "type": "hierarchy_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [
-        {
-          "agent_id": null,
-          "assignee_type": null,
-          "completed_at": null,
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<items:new:1>",
-          "is_attached": 1,
-          "parent_id": "<parentItem>",
-          "position": 2,
-          "project_id": "<project>",
-          "title": "New",
-          "type": null,
-          "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "isAttached": "true",
-      "parentId": "<parentItem>",
-      "title": "New",
-    },
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<items:new:1>",
-    "isAttached": 1,
-    "parentId": "<parentItem>",
-    "position": 2,
-    "positionScope": "attached-siblings",
-    "projectId": "<project>",
-    "title": "New",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: OQ1: string flag with no parent is refused 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "isAttached": "false",
-      "projectId": "<project>",
-      "title": "New",
-    },
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "error": "isAttached requires a parentId",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: OQ1: true flag with no parent is refused 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "isAttached": true,
-      "projectId": "<project>",
-      "title": "New",
-    },
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "error": "isAttached requires a parentId",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: OQ1: zero detaches a child 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Created",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
-        },
-        {
-          "content": "Created under "Parent" (detached)",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:2>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":false}",
-          "type": "hierarchy_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [
-        {
-          "agent_id": null,
-          "assignee_type": null,
-          "completed_at": null,
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<items:new:1>",
-          "is_attached": 0,
-          "parent_id": "<parentItem>",
-          "position": 6,
-          "project_id": "<project>",
-          "title": "New",
-          "type": null,
-          "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "isAttached": 0,
-      "parentId": "<parentItem>",
-      "title": "New",
-    },
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<items:new:1>",
-    "isAttached": 0,
-    "parentId": "<parentItem>",
-    "position": 6,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "New",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: OQ6: longer array title reaches the database binding 1`] = `
+exports[`item write compatibility corpus > create: a longer array title is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
@@ -937,33 +467,30 @@ exports[`item write compatibility corpus > create: OQ6: longer array title reach
     "path": "/api/items",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "title must be a string",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
-exports[`item write compatibility corpus > create: OQ6: object title reaches the database binding 1`] = `
+exports[`item write compatibility corpus > create: a missing body is a 400 1`] = `
 {
   "changes": {},
   "request": {
-    "body": {
-      "projectId": "<project>",
-      "title": {},
-    },
+    "body": undefined,
     "method": "post",
     "path": "/api/items",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
-exports[`item write compatibility corpus > create: OQ6: one-element array title is stored as its element 1`] = `
+exports[`item write compatibility corpus > create: a null description and a null assignee type are stored as null 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -993,7 +520,7 @@ exports[`item write compatibility corpus > create: OQ6: one-element array title 
           "parent_id": null,
           "position": null,
           "project_id": "<project>",
-          "title": "a",
+          "title": "New",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": null,
@@ -1005,10 +532,10 @@ exports[`item write compatibility corpus > create: OQ6: one-element array title 
   },
   "request": {
     "body": {
+      "assigneeType": null,
+      "description": null,
       "projectId": "<project>",
-      "title": [
-        "a",
-      ],
+      "title": "New",
     },
     "method": "post",
     "path": "/api/items",
@@ -1025,12 +552,142 @@ exports[`item write compatibility corpus > create: OQ6: one-element array title 
     "position": null,
     "positionScope": "none",
     "projectId": "<project>",
-    "title": "a",
+    "title": "New",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": null,
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a null flag is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isAttached": null,
+      "parentId": "<parentItem>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "isAttached must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a numeric title is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "title": 7,
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "title must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a numeric-looking title is a string and stays one 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": "{"workphaseId":null}",
+          "type": "status_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": null,
+          "project_id": "<project>",
+          "title": "7",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "title": "7",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": null,
+    "positionScope": "none",
+    "projectId": "<project>",
+    "title": "7",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a one-element array title is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "title": [
+        "a",
+      ],
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "title must be a string",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1111,6 +768,46 @@ exports[`item write compatibility corpus > create: a position, anchor, side, leg
     "workphaseId": "<todo>",
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a string flag with no parent is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isAttached": "false",
+      "projectId": "<project>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "isAttached must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a true flag with no parent is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isAttached": true,
+      "projectId": "<project>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "isAttached requires a parentId",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1211,6 +908,81 @@ exports[`item write compatibility corpus > create: agentId names no row 1`] = `
   },
   "response": {
     "error": "agentId does not reference an existing agent",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an assignee type that is an object is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "assigneeType": {},
+      "projectId": "<project>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "assigneeType must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an empty string flag is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isAttached": "",
+      "projectId": "<project>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "isAttached must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an object title is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "title": {},
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "title must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1362,22 +1134,6 @@ exports[`item write compatibility corpus > create: append past a large position 
     "workphaseId": "<todo>",
   },
   "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: array body has no title 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "error": "title is required",
-  },
-  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -2177,10 +1933,10 @@ exports[`item write compatibility corpus > create: malformed JSON rejected by th
     "rawBody": "{",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -2202,22 +1958,6 @@ exports[`item write compatibility corpus > create: missing agent row wins over a
   },
   "status": 400,
   "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
 }
 `;
 
@@ -2421,72 +2161,22 @@ exports[`item write compatibility corpus > create: null project and no parent 1`
 }
 `;
 
-exports[`item write compatibility corpus > create: numeric title is stored as text 1`] = `
+exports[`item write compatibility corpus > create: one is refused as mistyped 1`] = `
 {
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Created",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [
-        {
-          "agent_id": null,
-          "assignee_type": null,
-          "completed_at": null,
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<items:new:1>",
-          "is_attached": 0,
-          "parent_id": null,
-          "position": null,
-          "project_id": "<project>",
-          "title": "7.0",
-          "type": null,
-          "updated_at": 1800000060000,
-          "workphase_id": null,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
-      "projectId": "<project>",
-      "title": 7,
+      "isAttached": 1,
+      "parentId": "<parentItem>",
+      "title": "New",
     },
     "method": "post",
     "path": "/api/items",
   },
   "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<items:new:1>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": null,
-    "positionScope": "none",
-    "projectId": "<project>",
-    "title": "7.0",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": null,
+    "error": "isAttached must be a boolean",
   },
-  "status": 201,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -3035,6 +2725,46 @@ exports[`item write compatibility corpus > create: root item without a workphase
 }
 `;
 
+exports[`item write compatibility corpus > create: string "false" is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isAttached": "false",
+      "parentId": "<parentItem>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "isAttached must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: string "true" is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isAttached": "true",
+      "parentId": "<parentItem>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "isAttached must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > create: title empty 1`] = `
 {
   "changes": {},
@@ -3084,7 +2814,7 @@ exports[`item write compatibility corpus > create: title null 1`] = `
     "path": "/api/items",
   },
   "response": {
-    "error": "title is required",
+    "error": "title must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -3122,7 +2852,7 @@ exports[`item write compatibility corpus > create: title zero 1`] = `
     "path": "/api/items",
   },
   "response": {
-    "error": "title is required",
+    "error": "title must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -3473,6 +3203,26 @@ exports[`item write compatibility corpus > create: workphaseId of another projec
     "workphaseId": "<foreignPhase>",
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: zero is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isAttached": 0,
+      "parentId": "<parentItem>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "isAttached must be a boolean",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -3942,10 +3692,10 @@ exports[`item write compatibility corpus > edit: JSON null rejected by the body 
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -4046,21 +3796,37 @@ exports[`item write compatibility corpus > edit: OQ2: a rename and a move into a
 }
 `;
 
-exports[`item write compatibility corpus > edit: OQ6: object title reaches the database binding 1`] = `
+exports[`item write compatibility corpus > edit: a description that is a number is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "title": {},
+      "description": 7,
     },
     "method": "put",
     "path": "/api/items/<movingItem>",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "description must be a string or null",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -4123,6 +3889,74 @@ exports[`item write compatibility corpus > edit: a null parent makes the item to
     "positionScope": "workflow",
     "projectId": "<project>",
     "title": "Attached child",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: a numeric title is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "title": 7,
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "title must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: a numeric-looking title is a string and stays one 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "title": "7",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "title": "Moving",
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "title": "7",
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 2,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "title": "7",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4566,48 +4400,70 @@ exports[`item write compatibility corpus > edit: agentId names no row 1`] = `
 }
 `;
 
-exports[`item write compatibility corpus > edit: array body only touches updatedAt 1`] = `
+exports[`item write compatibility corpus > edit: an array body is refused as not an object 1`] = `
 {
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": [],
     "method": "put",
     "path": "/api/items/<movingItem>",
   },
   "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 2,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "error": "Request body must be a JSON object",
   },
-  "status": 200,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: an array body wins over a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "put",
+    "path": "/api/items/missing",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: an assignee type that is a number is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "assigneeType": 7,
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "assigneeType must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: an object title is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "title": {},
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "title must be a string",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -5363,22 +5219,6 @@ exports[`item write compatibility corpus > edit: isAttached with no parent 1`] =
 }
 `;
 
-exports[`item write compatibility corpus > edit: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "put",
-    "path": "/api/items/<movingItem>",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
 exports[`item write compatibility corpus > edit: missing parent row wins over a missing agent row 1`] = `
 {
   "changes": {},
@@ -5433,56 +5273,6 @@ exports[`item write compatibility corpus > edit: missing target wins over malfor
     "error": "Item not found",
   },
   "status": 404,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > edit: numeric title is stored as text 1`] = `
-{
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "title": "7.0",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "title": "Moving",
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "title": 7,
-    },
-    "method": "put",
-    "path": "/api/items/<movingItem>",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 2,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "7.0",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
@@ -5781,7 +5571,7 @@ exports[`item write compatibility corpus > edit: title null 1`] = `
     "path": "/api/items/<movingItem>",
   },
   "response": {
-    "error": "title is required",
+    "error": "title must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -5818,7 +5608,7 @@ exports[`item write compatibility corpus > edit: title zero 1`] = `
     "path": "/api/items/<movingItem>",
   },
   "response": {
-    "error": "title is required",
+    "error": "title must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,

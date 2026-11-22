@@ -24,11 +24,12 @@ describe('POST /api/labels/item/:itemId', () => {
     expect(res.status).toBe(404);
   });
 
-  it('returns 404 for a non-existent label', async () => {
+  // The label is a reference in the body, so one that names no row is a 400 (wiki api-standards §2.4).
+  it('returns 400 for a non-existent label', async () => {
     const project = await createProject();
     const item = await createItem({ projectId: project.id });
     const res = await request(app).post(`/api/labels/item/${item.id}`).send({ labelId: 'does-not-exist' });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(400);
   });
 
   it('assigns a label to an item', async () => {

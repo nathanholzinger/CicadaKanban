@@ -6,6 +6,7 @@ import {
   idPathParameter,
   itemIdPathParameter,
   okResponse,
+  sizeRefusal,
   type ContractModule,
   type Operation,
 } from './types.js';
@@ -16,7 +17,7 @@ const operations: Operation[] = [
     path: '/api/attachments/item/{itemId}',
     operationId: 'listItemAttachments',
     parameters: [itemIdPathParameter],
-    responses: { 200: okResponse('AttachmentList'), 500: errorResponse },
+    responses: { 200: okResponse('AttachmentList'), 404: errorResponse, 500: errorResponse },
   },
   {
     method: 'post',
@@ -24,14 +25,20 @@ const operations: Operation[] = [
     operationId: 'createItemAttachment',
     body: 'AttachmentCreate',
     parameters: [itemIdPathParameter],
-    responses: { 201: okResponse('Attachment'), 400: errorResponse, 500: errorResponse },
+    responses: {
+      201: okResponse('Attachment'),
+      400: errorResponse,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'delete',
     path: '/api/attachments/{id}',
     operationId: 'deleteAttachment',
     parameters: [idPathParameter],
-    responses: { 204: { description: 'The attachment is deleted, or none had the id' }, 500: errorResponse },
+    responses: { 204: { description: 'The attachment is deleted' }, 404: errorResponse, 500: errorResponse },
   },
 ];
 

@@ -5,6 +5,9 @@
 // snapshot is that story's deliberate act. The collection read is characterized in
 // `compatibilityCases.ts` and stays the regression control. These cases carry no test-plan IDs, so
 // none claims coverage of a case.
+// Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
+// api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
+// characterizes now is the ruled one.
 
 import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from './compatibilityCases.js';
 
@@ -67,7 +70,7 @@ const raw = (name: string, method: 'post' | 'put', path: string, rawBody: string
   method,
   path: ids => path.replace('{workflow}', ids.workflow),
   rawBody,
-  status: 500,
+  status: 400,
 });
 
 // The project every create below names: it owns no workflow, so the create isn't refused for that.
@@ -88,15 +91,6 @@ export const workflowCases: CompatibilityCase[] = [
   create('a null description is stored as null', f => ({ ...named(f), description: null }), 201),
   create('a name is stored as it came, spaces included', f => ({ ...named(f), name: '  Padded  ' }), 201),
   create('OQ18: a name of only spaces is stored', f => ({ ...named(f), name: '   ' }), 201),
-  create('OQ12: a numeric name is stored as text', f => ({ ...named(f), name: 7 }), 201),
-  create('OQ12: a one-element array name is stored as its element', f => ({ ...named(f), name: ['a'] }), 201),
-  create('OQ12: a numeric description is stored as text', f => ({ ...named(f), description: 7 }), 201),
-  create(
-    'OQ12: a one-element array description is stored as its element',
-    f => ({ ...named(f), description: ['a'] }),
-    201,
-  ),
-  create('a flag-like description of false is stored as null', f => ({ ...named(f), description: false }), 201),
   create(
     'a template copies its phases and flags, and the default board gets a column for each',
     f => ({ ...named(f), templateId: f.flowTemplate }),
@@ -142,7 +136,7 @@ export const workflowCases: CompatibilityCase[] = [
   create('name null', f => ({ ...named(f), name: null })),
   create('name zero', f => ({ ...named(f), name: 0 })),
   create('name false', f => ({ ...named(f), name: false })),
-  create('array body has no name', () => []),
+  create('an array body is refused as not an object', () => []),
   create('projectId missing', () => ({ name: 'New' })),
   create('projectId empty', () => ({ name: 'New', projectId: '' })),
   create('projectId null', () => ({ name: 'New', projectId: null })),
@@ -221,21 +215,24 @@ export const workflowCases: CompatibilityCase[] = [
     sourceWorkflowId: null,
   })),
   create('a refused create writes no workflow', f => ({ ...named(f), templateId: 'missing' })),
-  create('OQ6: an object name reaches the database binding', f => ({ ...named(f), name: {} }), 500),
-  create('OQ6: a longer array name reaches the database binding', f => ({ ...named(f), name: ['a', 'b'] }), 500),
-  create('OQ6: a true name reaches the database binding', f => ({ ...named(f), name: true }), 500),
-  create('OQ6: an object description reaches the database binding', f => ({ ...named(f), description: {} }), 500),
-  create(
-    'OQ6: a longer array description reaches the database binding',
-    f => ({ ...named(f), description: ['a', 'b'] }),
-    500,
-  ),
-  create('OQ6: a true description reaches the database binding', f => ({ ...named(f), description: true }), 500),
+  create('a numeric name is refused as mistyped', f => ({ ...named(f), name: 7 })),
+  create('a one-element array name is refused as mistyped', f => ({ ...named(f), name: ['a'] })),
+  create('an object name is refused as mistyped', f => ({ ...named(f), name: {} })),
+  create('a true name is refused as mistyped', f => ({ ...named(f), name: true })),
+  create('a numeric description is refused as mistyped', f => ({ ...named(f), description: 7 })),
+  create('a one-element array description is refused as mistyped', f => ({ ...named(f), description: ['a'] })),
+  create('an object description is refused as mistyped', f => ({ ...named(f), description: {} })),
+  create('a false description is refused as mistyped', f => ({ ...named(f), description: false })),
+  create('a project that names no row wins over a description that is mistyped', () => ({
+    name: 'New',
+    projectId: 'missing',
+    description: 7,
+  })),
   {
-    name: 'create: missing body reaches the global error handler',
+    name: 'create: a missing body is a 400',
     method: 'post',
     path: () => '/api/workflows',
-    status: 500,
+    status: 400,
   },
   raw('create: JSON null rejected by the body parser', 'post', '/api/workflows', 'null'),
   raw('create: malformed JSON rejected by the body parser', 'post', '/api/workflows', '{'),
@@ -245,12 +242,12 @@ export const workflowCases: CompatibilityCase[] = [
   edit('a description alone', () => ({ description: 'Some text' }), 200),
   edit('a null description is stored as null', () => ({ description: null }), 200),
   edit('an empty description is kept as empty', () => ({ description: '' }), 200),
-  edit('a null name keeps the name', () => ({ name: null }), 200),
+  edit('a null name is refused as mistyped', () => ({ name: null }), 400),
   edit('OQ18: an empty name is kept as empty', () => ({ name: '' }), 200),
   edit('OQ18: a name of only spaces is stored', () => ({ name: '   ' }), 200),
   edit('a name is stored as it came, spaces included', () => ({ name: '  Padded  ' }), 200),
   edit('an empty body only touches updatedAt', () => ({}), 200),
-  edit('OQ16: an array body only touches updatedAt', () => [], 200),
+  edit('an array body is refused as not an object', () => [], 400),
   edit(
     'an id, a project, a timestamp, workphases and an unknown field are ignored',
     f => ({
@@ -265,26 +262,31 @@ export const workflowCases: CompatibilityCase[] = [
     200,
   ),
   edit('a name and a description together', () => ({ name: 'Renamed', description: 'Some text' }), 200),
-  edit('OQ12: a numeric name is stored as text', () => ({ name: 7 }), 200),
-  edit('OQ12: a one-element array name is stored as its element', () => ({ name: ['a'] }), 200),
-  edit('OQ12: a numeric description is stored as text', () => ({ description: 7 }), 200),
-  edit('OQ12: a one-element array description is stored as its element', () => ({ description: ['a'] }), 200),
+  edit('a numeric name is refused as mistyped', () => ({ name: 7 }), 400),
+  edit('a one-element array name is refused as mistyped', () => ({ name: ['a'] }), 400),
+  edit('a numeric description is refused as mistyped', () => ({ description: 7 }), 400),
+  edit('a one-element array description is refused as mistyped', () => ({ description: ['a'] }), 400),
   edit('a workflow made from a template', () => ({ name: 'Renamed' }), 200, 'templatedWorkflow', 'workflow-templated'),
 
   // ── Edit: refusals and failures ──
   edit('a missing target', () => ({ name: 'Renamed' }), 404, 'missing'),
   edit('a missing target wins over a body that would fail', () => ({ name: {} }), 404, 'missing'),
-  edit('OQ6: an object name reaches the database binding', () => ({ name: {} }), 500),
-  edit('OQ6: a longer array name reaches the database binding', () => ({ name: ['a', 'b'] }), 500),
-  edit('OQ6: a true name reaches the database binding', () => ({ name: true }), 500),
-  edit('OQ6: an object description reaches the database binding', () => ({ description: {} }), 500),
-  edit('OQ6: a false description reaches the database binding', () => ({ description: false }), 500),
-  edit('a failed edit writes nothing, a name that binds included', () => ({ name: 'Renamed', description: {} }), 500),
+  edit('an object name is refused as mistyped', () => ({ name: {} }), 400),
+  edit('a longer array name is refused as mistyped', () => ({ name: ['a', 'b'] }), 400),
+  edit('a true name is refused as mistyped', () => ({ name: true }), 400),
+  edit('an object description is refused as mistyped', () => ({ description: {} }), 400),
+  edit('a false description is refused as mistyped', () => ({ description: false }), 400),
+  edit(
+    'a refused edit writes nothing, a name that is valid included',
+    () => ({ name: 'Renamed', description: {} }),
+    400,
+  ),
+  edit('a body that is an array wins over a missing target', () => [], 400, 'missing'),
   {
-    name: 'edit: missing body reaches the global error handler',
+    name: 'edit: a missing body is a 400',
     method: 'put',
     path: f => `/api/workflows/${f.workflow}`,
-    status: 500,
+    status: 400,
   },
   raw('edit: JSON null rejected by the body parser', 'put', '/api/workflows/{workflow}', 'null'),
 

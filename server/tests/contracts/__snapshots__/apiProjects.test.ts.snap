@@ -9,14 +9,14 @@ exports[`project compatibility corpus > create: JSON null rejected by the body p
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
-exports[`project compatibility corpus > create: OQ6: a longer array description reaches the database binding 1`] = `
+exports[`project compatibility corpus > create: a longer array description is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
@@ -31,112 +31,25 @@ exports[`project compatibility corpus > create: OQ6: a longer array description 
     "path": "/api/projects",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "description must be a string or null",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`project compatibility corpus > create: OQ6: an object description reaches the database binding 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "description": {},
-      "name": "New",
-    },
-    "method": "post",
-    "path": "/api/projects",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`project compatibility corpus > create: OQ12: a numeric description is stored as text 1`] = `
-{
-  "changes": {
-    "projects": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "description": "7.0",
-          "id": "<projects:new:1>",
-          "name": "New",
-          "parent_id": null,
-          "position": 6,
-          "updated_at": 1800000060000,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "description": 7,
-      "name": "New",
-    },
-    "method": "post",
-    "path": "/api/projects",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "description": "7.0",
-    "id": "<projects:new:1>",
-    "name": "New",
-    "parentId": null,
-    "position": 6,
-    "updatedAt": 1800000060000,
-  },
-  "status": 201,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`project compatibility corpus > create: OQ12: a one-element array description is stored as its element 1`] = `
+exports[`project compatibility corpus > create: a missing body is a 400 1`] = `
 {
-  "changes": {
-    "projects": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "description": "a",
-          "id": "<projects:new:1>",
-          "name": "New",
-          "parent_id": null,
-          "position": 6,
-          "updated_at": 1800000060000,
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
+  "changes": {},
   "request": {
-    "body": {
-      "description": [
-        "a",
-      ],
-      "name": "New",
-    },
+    "body": undefined,
     "method": "post",
     "path": "/api/projects",
   },
   "response": {
-    "createdAt": 1800000060000,
-    "description": "a",
-    "id": "<projects:new:1>",
-    "name": "New",
-    "parentId": null,
-    "position": 6,
-    "updatedAt": 1800000060000,
+    "error": "Request body must be a JSON object",
   },
-  "status": 201,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -344,6 +257,46 @@ exports[`project compatibility corpus > create: a null parent is the top level 1
 }
 `;
 
+exports[`project compatibility corpus > create: a numeric description is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": 7,
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a one-element array description is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": [
+        "a",
+      ],
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`project compatibility corpus > create: a parent at the depth cap 1`] = `
 {
   "changes": {},
@@ -445,6 +398,22 @@ exports[`project compatibility corpus > create: a parent places it after that pa
 }
 `;
 
+exports[`project compatibility corpus > create: an array body is refused as not an object 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`project compatibility corpus > create: an empty description is stored as null 1`] = `
 {
   "changes": {
@@ -528,6 +497,25 @@ exports[`project compatibility corpus > create: an id, a position, a timestamp, 
     "updatedAt": 1800000060000,
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: an object description is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": {},
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -646,22 +634,6 @@ exports[`project compatibility corpus > create: appending past a large position 
 }
 `;
 
-exports[`project compatibility corpus > create: array body has no name 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": [],
-    "method": "post",
-    "path": "/api/projects",
-  },
-  "response": {
-    "error": "name is required",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`project compatibility corpus > create: malformed JSON rejected by the body parser 1`] = `
 {
   "changes": {},
@@ -671,26 +643,10 @@ exports[`project compatibility corpus > create: malformed JSON rejected by the b
     "rawBody": "{",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`project compatibility corpus > create: missing body reaches the global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "post",
-    "path": "/api/projects",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -705,7 +661,7 @@ exports[`project compatibility corpus > create: name a number 1`] = `
     "path": "/api/projects",
   },
   "response": {
-    "error": "name is required",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -725,7 +681,7 @@ exports[`project compatibility corpus > create: name an array 1`] = `
     "path": "/api/projects",
   },
   "response": {
-    "error": "name is required",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -743,7 +699,7 @@ exports[`project compatibility corpus > create: name an object 1`] = `
     "path": "/api/projects",
   },
   "response": {
-    "error": "name is required",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -795,7 +751,7 @@ exports[`project compatibility corpus > create: name null 1`] = `
     "path": "/api/projects",
   },
   "response": {
-    "error": "name is required",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1522,69 +1478,25 @@ exports[`project compatibility corpus > edit: JSON null rejected by the body par
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
-exports[`project compatibility corpus > edit: OQ6: an object description reaches the database binding 1`] = `
+exports[`project compatibility corpus > edit: a body that is an array wins over a missing target 1`] = `
 {
   "changes": {},
   "request": {
-    "body": {
-      "description": {},
-    },
+    "body": [],
     "method": "put",
-    "path": "/api/projects/<movingProject>",
+    "path": "/api/projects/missing",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`project compatibility corpus > edit: OQ12: a numeric description is stored as text 1`] = `
-{
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "description": "7.0",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "description": null,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "description": 7,
-    },
-    "method": "put",
-    "path": "/api/projects/<movingProject>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": "7.0",
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 3,
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1627,6 +1539,22 @@ exports[`project compatibility corpus > edit: a description alone 1`] = `
     "updatedAt": 1800000060000,
   },
   "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > edit: a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1909,6 +1837,24 @@ exports[`project compatibility corpus > edit: a null parent moves a child to the
 }
 `;
 
+exports[`project compatibility corpus > edit: a numeric description is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "description": 7,
+    },
+    "method": "put",
+    "path": "/api/projects/<movingProject>",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`project compatibility corpus > edit: a parent at the depth cap 1`] = `
 {
   "changes": {},
@@ -2125,40 +2071,18 @@ exports[`project compatibility corpus > edit: a subtree that would pass the dept
 }
 `;
 
-exports[`project compatibility corpus > edit: an array body only touches updatedAt 1`] = `
+exports[`project compatibility corpus > edit: an array body is refused as not an object 1`] = `
 {
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": [],
     "method": "put",
     "path": "/api/projects/<movingProject>",
   },
   "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 3,
-    "updatedAt": 1800000060000,
+    "error": "Request body must be a JSON object",
   },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -2290,19 +2214,21 @@ exports[`project compatibility corpus > edit: an id, a position, a timestamp, wo
 }
 `;
 
-exports[`project compatibility corpus > edit: missing body reaches the global error handler 1`] = `
+exports[`project compatibility corpus > edit: an object description is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
-    "body": undefined,
+    "body": {
+      "description": {},
+    },
     "method": "put",
     "path": "/api/projects/<movingProject>",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "description must be a string or null",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -2317,7 +2243,7 @@ exports[`project compatibility corpus > edit: name a number 1`] = `
     "path": "/api/projects/<movingProject>",
   },
   "response": {
-    "error": "name cannot be empty",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2335,7 +2261,7 @@ exports[`project compatibility corpus > edit: name an object 1`] = `
     "path": "/api/projects/<movingProject>",
   },
   "response": {
-    "error": "name cannot be empty",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2371,7 +2297,7 @@ exports[`project compatibility corpus > edit: name null 1`] = `
     "path": "/api/projects/<movingProject>",
   },
   "response": {
-    "error": "name cannot be empty",
+    "error": "name must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,

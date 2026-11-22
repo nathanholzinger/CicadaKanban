@@ -13,7 +13,14 @@ import {
   itemUpdateSchema,
   itemWriteSchema,
 } from '../items.js';
-import { errorResponse, idPathParameter, okResponse, type ContractModule, type Operation } from './types.js';
+import {
+  errorResponse,
+  idPathParameter,
+  okResponse,
+  sizeRefusal,
+  type ContractModule,
+  type Operation,
+} from './types.js';
 
 const operations: Operation[] = [
   {
@@ -29,7 +36,7 @@ const operations: Operation[] = [
     operationId: 'createItem',
     body: 'ItemCreate',
     parameters: [],
-    responses: { 201: okResponse('ItemWrite'), 400: errorResponse, 500: errorResponse },
+    responses: { 201: okResponse('ItemWrite'), 400: errorResponse, 413: sizeRefusal, 500: errorResponse },
   },
   {
     method: 'put',
@@ -37,7 +44,13 @@ const operations: Operation[] = [
     operationId: 'updateItem',
     body: 'ItemUpdate',
     parameters: [idPathParameter],
-    responses: { 200: okResponse('ItemWrite'), 400: errorResponse, 404: errorResponse, 500: errorResponse },
+    responses: {
+      200: okResponse('ItemWrite'),
+      400: errorResponse,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'patch',
@@ -45,7 +58,13 @@ const operations: Operation[] = [
     operationId: 'moveItem',
     body: 'ItemMove',
     parameters: [idPathParameter],
-    responses: { 200: okResponse('ItemWrite'), 400: errorResponse, 404: errorResponse, 500: errorResponse },
+    responses: {
+      200: okResponse('ItemWrite'),
+      400: errorResponse,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'post',
@@ -53,7 +72,13 @@ const operations: Operation[] = [
     operationId: 'createItemComment',
     body: 'CommentCreate',
     parameters: [idPathParameter],
-    responses: { 201: okResponse('CommentCreated'), 400: errorResponse, 404: errorResponse, 500: errorResponse },
+    responses: {
+      201: okResponse('CommentCreated'),
+      400: errorResponse,
+      404: errorResponse,
+      413: sizeRefusal,
+      500: errorResponse,
+    },
   },
   {
     method: 'delete',

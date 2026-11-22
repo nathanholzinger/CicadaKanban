@@ -9,11 +9,13 @@ import { copyWorkphases } from '../lib/workflowWorkphases.js';
 import { getProjectsUsingWorkflow, getWorkflowItems } from '../lib/workflowItems.js';
 import { deleteWorkflowsById } from '../lib/workflowCascade.js';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { leftOut } from '../domain/fieldTypes.js';
 import { namesARow, referenceShapeMessage } from '../domain/references.js';
 import { isTerminalLookup, withPositionScope } from '../lib/itemPositionScope.js';
 import { parseRequest, refuse } from '../lib/parseRequest.js';
-import { parseField, parseReferenceField } from '../schemas/common.js';
-import { workflowCreateSchema, workflowQuerySchema } from '../schemas/workflows.js';
+import { requireObjectBody } from '../lib/requestBody.js';
+import { parseField, parseReferenceField, parseTypedField } from '../schemas/common.js';
+import { workflowCreateSchema, workflowQuerySchema, workflowUpdateSchema } from '../schemas/workflows.js';
 
 type ItemRow = typeof items.$inferSelect;
 
@@ -106,17 +108,13 @@ router.get('/:id', (req, res) => {
 });
 
 // Create a workflow
-router.post('/', (req, res) => {
-  const {
-    name,
-    description,
-    projectId: projectInput,
-    templateId: templateInput,
-    sourceWorkflowId: sourceInput,
-  } = req.body;
+router.post('/', requireObjectBody, (req, res) => {
+  const { projectId: projectInput, templateId: templateInput, sourceWorkflowId: sourceInput } = req.body;
 
-  if (!name) return refuse(res, 'name is required');
-  if (!projectInput) return refuse(res, 'projectId is required');
+  // A name is a string with something in it: a missing or empty one is refused as required.
+  const nameField = parseTypedField(workflowCreateSchema, 'name', req.body.name);
+  if ('error' in nameField) return refuse(res, nameField.error);
+  if (leftOut(projectInput)) return refuse(res, 'projectId is required');
   // Each reference's shape is its schema's, asked where its 400 has always come.
   const project = parseField(
     workflowCreateSchema,
@@ -159,6 +157,9 @@ router.post('/', (req, res) => {
     return refuse(res, 'sourceWorkflowId does not reference an existing workflow');
   }
 
+  const descriptionField = parseTypedField(workflowCreateSchema, 'description', req.body.description);
+  if ('error' in descriptionField) return refuse(res, descriptionField.error);
+
   const now = Date.now();
   const workflowId = randomUUID();
 
@@ -171,8 +172,8 @@ router.post('/', (req, res) => {
       .values({
         id: workflowId,
         projectId,
-        name,
-        description: description || null,
+        name: nameField.value,
+        description: descriptionField.value || null,
         createdAt: now,
         updatedAt: now,
       })
@@ -195,16 +196,19 @@ router.post('/', (req, res) => {
 });
 
 // Update a workflow
-router.put('/:id', (req, res) => {
+router.put('/:id', requireObjectBody, (req, res) => {
   const workflow = getByIdOrNotFound(workflows, req.params.id, res, 'Workflow not found');
   if (!workflow) return;
 
-  const { name, description } = req.body;
+  const nameField = parseTypedField(workflowUpdateSchema, 'name', req.body.name);
+  if ('error' in nameField) return refuse(res, nameField.error);
+  const descriptionField = parseTypedField(workflowUpdateSchema, 'description', req.body.description);
+  if ('error' in descriptionField) return refuse(res, descriptionField.error);
 
   db.update(workflows)
     .set({
-      name: name ?? workflow.name,
-      description: description !== undefined ? description : workflow.description,
+      name: nameField.value ?? workflow.name,
+      description: descriptionField.value !== undefined ? descriptionField.value : workflow.description,
       updatedAt: Date.now(),
     })
     .where(eq(workflows.id, req.params.id))

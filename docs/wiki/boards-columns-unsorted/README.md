@@ -7,7 +7,8 @@
 (how a column orders its items) · [`../project-tree/`](../project-tree/)
 (which workflow a project uses) ·
 [`../row-references/`](../row-references/) (a reference that names no
-row)
+row) · [`../api-standards/`](../api-standards/) §2.4, §4, §6 (what a
+refusal's status says, and what a delete answers)
 
 This page answers "what is a board, which items does it show, what does a
 column cover, and where does an item go that no column covers." Its

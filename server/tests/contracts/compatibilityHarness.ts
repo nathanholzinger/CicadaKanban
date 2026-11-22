@@ -10,9 +10,10 @@ import { seedCompatibilityFixture, WRITE_TIME } from './compatibilityFixture.js'
 import { connect } from '../http.js';
 
 type Row = Record<string, unknown>;
-type DatabaseState = Record<string, Row[]>;
+export type DatabaseState = Record<string, Row[]>;
 
-function databaseState(): DatabaseState {
+/** Every table of the database as it is now, row by row, for a check that a refused request wrote nothing. */
+export function databaseState(): DatabaseState {
   const tables = sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as {
     name: string;
   }[];

@@ -1046,7 +1046,10 @@ exports[`the MCP server over stdio > lists the eight tools with their exact name
       "properties": {
         "description": {
           "description": "Optional item description",
-          "type": "string",
+          "type": [
+            "string",
+            "null",
+          ],
         },
         "is_attached": {
           "description": "Whether this item moves with its parent between workphases. Only a child can be attached: with parent_id it defaults to true, and without parent_id true is refused. An attached child is placed in the parent's current workphase.",
@@ -1097,8 +1100,11 @@ exports[`the MCP server over stdio > lists the eight tools with their exact name
     "inputSchema": {
       "properties": {
         "description": {
-          "description": "New description",
-          "type": "string",
+          "description": "New description, or null to clear it",
+          "type": [
+            "string",
+            "null",
+          ],
         },
         "is_attached": {
           "description": "Whether this item moves with its parent between workphases. Only a child can be attached: true on an item with no parent, and no parent_id in the same call, is refused.",

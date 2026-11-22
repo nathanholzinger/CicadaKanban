@@ -8,7 +8,14 @@ import {
   workphaseSchema,
   workphaseUpdateSchema,
 } from '../workphases.js';
-import { errorResponse, idPathParameter, okResponse, type ContractModule, type Operation } from './types.js';
+import {
+  errorResponse,
+  idPathParameter,
+  okResponse,
+  sizeRefusal,
+  type ContractModule,
+  type Operation,
+} from './types.js';
 
 const operations: Operation[] = [
   {
@@ -17,7 +24,7 @@ const operations: Operation[] = [
     operationId: 'createWorkphase',
     body: 'WorkphaseCreate',
     parameters: [],
-    responses: { 201: okResponse('Workphase'), 400: errorResponse, 500: errorResponse },
+    responses: { 201: okResponse('Workphase'), 400: errorResponse, 413: sizeRefusal, 500: errorResponse },
   },
   {
     method: 'put',
@@ -27,8 +34,12 @@ const operations: Operation[] = [
     parameters: [idPathParameter],
     responses: {
       200: okResponse('Workphase'),
-      400: { schema: 'WorkphaseConflict', description: 'The flip would leave a column spanning both kinds' },
+      400: {
+        schema: 'WorkphaseConflict',
+        description: 'The body is refused, or the flip would leave a column spanning both kinds, which it names',
+      },
       404: errorResponse,
+      413: sizeRefusal,
       500: errorResponse,
     },
   },
@@ -40,8 +51,11 @@ const operations: Operation[] = [
     parameters: [],
     responses: {
       200: okResponse('Reordered'),
-      400: errorResponse,
-      404: { schema: 'MissingIdsError', description: 'One or more workphases not found' },
+      400: {
+        schema: 'MissingIdsError',
+        description: 'The body or its list is refused, or one or more workphases name no row, which it lists',
+      },
+      413: sizeRefusal,
       500: errorResponse,
     },
   },

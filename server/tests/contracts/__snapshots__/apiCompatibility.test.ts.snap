@@ -1451,10 +1451,42 @@ exports[`HTTP compatibility corpus > item JSON null rejected by body parser 1`] 
     "rawBody": "null",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item JSON string rejected by body parser 1`] = `
+{
+  "changes": {},
+  "request": {
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+    "rawBody": ""move"",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item a missing body is a 400 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -1476,7 +1508,28 @@ exports[`HTTP compatibility corpus > item anchor-only intent requires side 1`] =
 }
 `;
 
-exports[`HTTP compatibility corpus > item array body has no intent 1`] = `
+exports[`HTTP compatibility corpus > item array anchor is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": [
+        "<prevItem>",
+      ],
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "anchorId must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item array body is refused as not an object 1`] = `
 {
   "changes": {},
   "request": {
@@ -1485,7 +1538,23 @@ exports[`HTTP compatibility corpus > item array body has no intent 1`] = `
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item array body wins over a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "patch",
+    "path": "/api/items/missing/move",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1746,6 +1815,139 @@ exports[`HTTP compatibility corpus > item invalid side ignored without anchor 1`
 }
 `;
 
+exports[`HTTP compatibility corpus > item legacy scope array beside a workphase changes nothing 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Moved from "Todo" to "Active"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
+          "type": "status_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+            "workphase_id": "<active>",
+          },
+          "before": {
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<movingItem>",
+        },
+        {
+          "after": {
+            "updated_at": 1800000060000,
+            "workphase_id": "<active>",
+          },
+          "before": {
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<attachedChild>",
+        },
+      ],
+    },
+    "notifications": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<notifications:new:1>",
+          "is_read": 0,
+          "item_id": "<movingItem>",
+          "message": ""Moving" moved to "Active"",
+          "type": "item_in_workphase",
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "scopeWorkphaseIds": [
+        null,
+      ],
+      "workphaseId": "<active>",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 2,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "title": "Moving",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<active>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item legacy scope array holding a null names no intent 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "scopeWorkphaseIds": [
+        null,
+      ],
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item legacy scope array holding an id names no intent 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "scopeWorkphaseIds": [
+        "<todo>",
+      ],
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > item legacy scope string does not provide intent 1`] = `
 {
   "changes": {},
@@ -1773,26 +1975,10 @@ exports[`HTTP compatibility corpus > item malformed JSON rejected by body parser
     "rawBody": "{",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "Request body must be a JSON object",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
-exports[`HTTP compatibility corpus > item missing body reaches global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -1830,58 +2016,6 @@ exports[`HTTP compatibility corpus > item missing target wins over malformed fie
     "error": "Item not found",
   },
   "status": 404,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > item nonempty legacy scope array provides intent even with null element 1`] = `
-{
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 2,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "scopeWorkphaseIds": [
-        null,
-      ],
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 6,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1936,14 +2070,14 @@ exports[`HTTP compatibility corpus > item null anchor is not omission 1`] = `
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId does not reference an existing item",
+    "error": "anchorId must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > item numeric anchor reaches row lookup 1`] = `
+exports[`HTTP compatibility corpus > item numeric anchor is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
@@ -1955,14 +2089,14 @@ exports[`HTTP compatibility corpus > item numeric anchor reaches row lookup 1`] 
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId does not reference an existing item",
+    "error": "anchorId must be a string",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > item object anchor reaches binding error 1`] = `
+exports[`HTTP compatibility corpus > item object anchor is refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
@@ -1974,10 +2108,10 @@ exports[`HTTP compatibility corpus > item object anchor reaches binding error 1`
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "Internal server error",
+    "error": "anchorId must be a string",
   },
-  "status": 500,
-  "unhandledErrorLogged": true,
+  "status": 400,
+  "unhandledErrorLogged": false,
 }
 `;
 
@@ -2182,42 +2316,50 @@ exports[`HTTP compatibility corpus > missing item detail returns 404 without ID 
 }
 `;
 
-exports[`HTTP compatibility corpus > project array body appends 1`] = `
+exports[`HTTP compatibility corpus > project a missing body is a 400 1`] = `
 {
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
   },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project array body is refused as not an object 1`] = `
+{
+  "changes": {},
   "request": {
     "body": [],
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 6,
-    "updatedAt": 1800000060000,
+    "error": "Request body must be a JSON object",
   },
-  "status": 200,
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project array body wins over a missing target 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": [],
+    "method": "patch",
+    "path": "/api/projects/missing/move",
+  },
+  "response": {
+    "error": "Request body must be a JSON object",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -2285,22 +2427,6 @@ exports[`HTTP compatibility corpus > project invalid selected prev does not fall
 }
 `;
 
-exports[`HTTP compatibility corpus > project missing body reaches global error handler 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "Internal server error",
-  },
-  "status": 500,
-  "unhandledErrorLogged": true,
-}
-`;
-
 exports[`HTTP compatibility corpus > project missing parent wins over missing neighbor 1`] = `
 {
   "changes": {},
@@ -2358,7 +2484,7 @@ exports[`HTTP compatibility corpus > project next shape wins over parent 1`] = `
 }
 `;
 
-exports[`HTTP compatibility corpus > project prev selects neighbor and ignores empty next row 1`] = `
+exports[`HTTP compatibility corpus > project prev selects neighbor and ignores a next that names a project 1`] = `
 {
   "changes": {
     "projects": {
@@ -2381,50 +2507,7 @@ exports[`HTTP compatibility corpus > project prev selects neighbor and ignores e
   },
   "request": {
     "body": {
-      "nextId": "",
-      "prevId": "<prevProject>",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 4.5,
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > project prev selects neighbor and ignores missing next row 1`] = `
-{
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 4.5,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "nextId": "missing",
+      "nextId": "<nextProject>",
       "prevId": "<prevProject>",
     },
     "method": "patch",
@@ -2458,6 +2541,44 @@ exports[`HTTP compatibility corpus > project prev shape wins over next and paren
   },
   "response": {
     "error": "prevId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project prev with a next that names no row is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "nextId": "missing",
+      "prevId": "<prevProject>",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "nextId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project prev with an empty next is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "nextId": "",
+      "prevId": "<prevProject>",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "nextId does not reference an existing project",
   },
   "status": 400,
   "unhandledErrorLogged": false,

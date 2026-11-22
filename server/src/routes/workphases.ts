@@ -5,22 +5,24 @@ import { and, asc, eq, isNull, or } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { findColumnsMixingTerminalAfterFlip, shrinkColumnsForDeletedWorkphase } from '../lib/columnRanges.js';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { leftOut } from '../domain/fieldTypes.js';
 import { referenceShapeMessage } from '../domain/references.js';
 import { workphasesInOrder } from '../lib/workphaseOrder.js';
 import { applyReorderEntries, validateReorder } from '../lib/reorder.js';
 import { nextPosition, resolveAppendPosition } from '../lib/positionResolver.js';
 import { positionScopeFor } from '../lib/itemPositionScope.js';
 import { refuse } from '../lib/parseRequest.js';
-import { parseField } from '../schemas/common.js';
-import { workphaseCreateSchema } from '../schemas/workphases.js';
+import { requireObjectBody } from '../lib/requestBody.js';
+import { parseField, parseTypedField } from '../schemas/common.js';
+import { workphaseCreateSchema, workphaseUpdateSchema } from '../schemas/workphases.js';
 
 const router = Router();
 
 // Create a workphase on a workflow
-router.post('/', (req, res) => {
-  const { workflowId: workflowInput, name, triggersNotification, isTerminal } = req.body;
+router.post('/', requireObjectBody, (req, res) => {
+  const { workflowId: workflowInput, name: nameInput } = req.body;
 
-  if (!workflowInput || !name) return refuse(res, 'workflowId and name are required');
+  if (leftOut(workflowInput) || leftOut(nameInput)) return refuse(res, 'workflowId and name are required');
   // The workflow's shape is its schema's, asked where its 400 has always come.
   const workflow = parseField(
     workphaseCreateSchema,
@@ -33,6 +35,13 @@ router.post('/', (req, res) => {
   // A bogus workflowId would otherwise surface as an opaque FK-violation 500.
   if (!existsById(workflows, workflowId)) return refuse(res, 'workflowId does not reference an existing workflow');
 
+  const nameField = parseTypedField(workphaseCreateSchema, 'name', nameInput);
+  if ('error' in nameField) return refuse(res, nameField.error);
+  const notifyField = parseTypedField(workphaseCreateSchema, 'triggersNotification', req.body.triggersNotification);
+  if ('error' in notifyField) return refuse(res, notifyField.error);
+  const terminalField = parseTypedField(workphaseCreateSchema, 'isTerminal', req.body.isTerminal);
+  if ('error' in terminalField) return refuse(res, terminalField.error);
+
   const existing = workphasesInOrder(workflowId);
 
   const id = randomUUID();
@@ -42,10 +51,10 @@ router.post('/', (req, res) => {
     .values({
       id,
       workflowId,
-      name,
+      name: nameField.value,
       position: nextPosition(existing),
-      triggersNotification: triggersNotification ? 1 : 0,
-      isTerminal: isTerminal ? 1 : 0,
+      triggersNotification: notifyField.value ? 1 : 0,
+      isTerminal: terminalField.value ? 1 : 0,
       createdAt: Date.now(),
     })
     .run();
@@ -55,11 +64,19 @@ router.post('/', (req, res) => {
 });
 
 // Update a workphase (name, notification/terminal flags)
-router.put('/:id', (req, res) => {
+router.put('/:id', requireObjectBody, (req, res) => {
   const workphase = getByIdOrNotFound(workphases, req.params.id, res, 'Workphase not found');
   if (!workphase) return;
 
-  const { name, triggersNotification, isTerminal } = req.body;
+  const nameField = parseTypedField(workphaseUpdateSchema, 'name', req.body.name);
+  if ('error' in nameField) return refuse(res, nameField.error);
+  const notifyField = parseTypedField(workphaseUpdateSchema, 'triggersNotification', req.body.triggersNotification);
+  if ('error' in notifyField) return refuse(res, notifyField.error);
+  const terminalField = parseTypedField(workphaseUpdateSchema, 'isTerminal', req.body.isTerminal);
+  if ('error' in terminalField) return refuse(res, terminalField.error);
+  const { value: name } = nameField;
+  const { value: triggersNotification } = notifyField;
+  const { value: isTerminal } = terminalField;
   const isTerminalChanging = isTerminal !== undefined && Boolean(isTerminal) !== Boolean(workphase.isTerminal);
 
   // A flip can break the "no column spans both a terminal and a
@@ -152,7 +169,7 @@ function backfillItemsForTerminalFlip(tx: Tx, workphaseId: string, newIsTerminal
 }
 
 // Reorder workphases — accepts an array of { id, position } pairs
-router.patch('/reorder', (req, res) => {
+router.patch('/reorder', requireObjectBody, (req, res) => {
   const { workphaseOrders } = req.body;
 
   const validation = validateReorder(workphases, workphaseOrders, 'workphase');

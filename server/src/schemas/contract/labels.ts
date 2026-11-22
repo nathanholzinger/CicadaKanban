@@ -8,6 +8,7 @@ import {
   itemIdPathParameter,
   labelIdPathParameter,
   okResponse,
+  sizeRefusal,
   type ContractModule,
   type Operation,
 } from './types.js';
@@ -26,7 +27,7 @@ const operations: Operation[] = [
     operationId: 'createLabel',
     body: 'LabelCreate',
     parameters: [],
-    responses: { 201: okResponse('Label'), 400: errorResponse, 500: errorResponse },
+    responses: { 201: okResponse('Label'), 400: errorResponse, 413: sizeRefusal, 500: errorResponse },
   },
   {
     method: 'delete',
@@ -34,7 +35,8 @@ const operations: Operation[] = [
     operationId: 'deleteLabel',
     parameters: [idPathParameter],
     responses: {
-      204: { description: 'The label is deleted, and so are its assignments, or none had the id' },
+      204: { description: 'The label is deleted, and so are its assignments' },
+      404: errorResponse,
       500: errorResponse,
     },
   },
@@ -43,7 +45,7 @@ const operations: Operation[] = [
     path: '/api/labels/item/{itemId}',
     operationId: 'listItemLabels',
     parameters: [itemIdPathParameter],
-    responses: { 200: okResponse('LabelList'), 500: errorResponse },
+    responses: { 200: okResponse('LabelList'), 404: errorResponse, 500: errorResponse },
   },
   {
     method: 'post',
@@ -55,6 +57,7 @@ const operations: Operation[] = [
       201: { schema: 'Success', description: 'The label is assigned, or the item already had it' },
       400: errorResponse,
       404: errorResponse,
+      413: sizeRefusal,
       500: errorResponse,
     },
   },
@@ -65,6 +68,7 @@ const operations: Operation[] = [
     parameters: [itemIdPathParameter, labelIdPathParameter],
     responses: {
       204: { description: 'The label is unassigned, or the item lacked it' },
+      404: errorResponse,
       500: errorResponse,
     },
   },

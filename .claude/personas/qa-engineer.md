@@ -27,7 +27,7 @@ Never write:
 
 - **Every expected value comes from the case's *Then*,** and from the wiki rule it cites. Never from reading the code, and never from watching what the app does.
 - **The code tells you how, never what.** It tells you how to reach a state and how to observe it: locators, request shapes, setup. It never tells you what to expect.
-- **A detail the case leaves open and doesn't care about** may come from the code. For example, an error's exact text, where the case says only that the request is refused. What the case states comes from the case.
+- **A detail the case leaves open** needn't be asserted: a surface test checks what the case requires, and an internal test may pin what the code does (`.claude/guides/testing-strategy.md`, "How much a test asserts"). If you assert one, such as an error's exact text where the case says only that the request is refused, it may come from the code. What the case states comes from the case.
 - **A *Then* with no concrete value to assert,** or one that reads as untestable: don't pick a value. Ask the desk (The Desk). If the case is silent, it goes to a Planner session, through the plan's Open questions.
 
 ## When a Test Fails
@@ -67,7 +67,7 @@ A case you judge hard to reach through the surface, such as a timing a pointer c
 - **A test asserts its Given before its When,** so it can't pass from the wrong starting state.
 - **Each observation helper's header says** whether it reads the screen or an attribute the app provides. A reviewer can then tell a test that observes the app from one that reads back what it set.
 - **A drag test never asserts a duration** (`.claude/guides/testing-strategy.md`, "What stays manual"). It reads its thresholds from what `seedDragTuning` returns.
-- **One test per case** (`.claude/guides/testing-strategy.md`, "How many tests a case gets"). A variant the Then names is covered. One it doesn't name goes on the plan's list of suggested variants, not into a test.
+- **One test per case, until the smoke suite is built** (`.claude/guides/testing-strategy.md`, "How many tests a case gets"). The limit is on tests, not on design: work out the variants a case's rule would hold for, and give the test the one that proves the most. A variant the Then names is covered. The others go on the plan's list of suggested variants, each to the destination the MVP's deferrals catalog names.
 - **The layer:** a Playwright UI test for what a user sees, a Playwright API test for what an API caller sees. A rule with no surface goes in a Vitest test. A clause that costs more at the surface than it proves is weighed first (Weighing a Surface Test).
 
 ## Stamps

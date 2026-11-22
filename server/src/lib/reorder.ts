@@ -18,7 +18,8 @@ export type ReorderValidation =
 
 // Shared validation step for the two `PATCH /reorder` endpoints (workphases,
 // columns). Reads the list's shape through `schemas/common.ts::parseReorderOrders`, and checks that
-// every id exists — against plain `db`, deliberately *not* a transaction.
+// every id exists, a 400 for each that names no row since the ids are in the body, not the path
+// (wiki api-standards §2.4) — against plain `db`, deliberately *not* a transaction.
 //
 // A db.transaction callback in better-sqlite3 only rolls back on *throw*,
 // so a bail-out after a write had already run would still commit it.
@@ -48,7 +49,7 @@ export function validateReorder(table: ReorderableTable, orders: unknown, entity
   );
   const missingIds = entries.map(o => o.id).filter(id => !existingIds.has(id));
   if (missingIds.length > 0) {
-    return { ok: false, status: 404, body: { error: `One or more ${entityLabel}s not found`, missingIds } };
+    return { ok: false, status: 400, body: { error: `One or more ${entityLabel}s not found`, missingIds } };
   }
 
   return { ok: true, entries };

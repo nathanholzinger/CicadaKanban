@@ -6,12 +6,14 @@ import { randomUUID } from 'crypto';
 import { validateColumnRange } from '../lib/columnRanges.js';
 import { getOrderedWorkphases } from '../lib/workphaseOrder.js';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { leftOut } from '../domain/fieldTypes.js';
 import { referenceShapeMessage } from '../domain/references.js';
 import { applyReorderEntries, validateReorder } from '../lib/reorder.js';
 import { nextPosition } from '../lib/positionResolver.js';
 import { refuse } from '../lib/parseRequest.js';
-import { parseField } from '../schemas/common.js';
-import { columnCreateSchema } from '../schemas/columns.js';
+import { requireObjectBody } from '../lib/requestBody.js';
+import { parseField, parseTypedField } from '../schemas/common.js';
+import { columnCreateSchema, columnUpdateSchema } from '../schemas/columns.js';
 
 const router = Router();
 
@@ -20,10 +22,10 @@ const referenceOf = (field: 'boardId' | 'startWorkphaseId' | 'endWorkphaseId', v
   parseField(columnCreateSchema, field, value, referenceShapeMessage(field, false));
 
 // Create a column on a board — start/end define a contiguous workphase range
-router.post('/', (req, res) => {
-  const { boardId: boardInput, startWorkphaseId: startInput, endWorkphaseId: endInput, displayMode, name } = req.body;
+router.post('/', requireObjectBody, (req, res) => {
+  const { boardId: boardInput, startWorkphaseId: startInput, endWorkphaseId: endInput } = req.body;
 
-  if (!boardInput || !startInput || !endInput) {
+  if (leftOut(boardInput) || leftOut(startInput) || leftOut(endInput)) {
     return refuse(res, 'boardId, startWorkphaseId and endWorkphaseId are required');
   }
   // Each reference's shape is its schema's, asked in the order its 400 has always come.
@@ -37,8 +39,9 @@ router.post('/', (req, res) => {
   const startWorkphaseId = startRef.value;
   const endWorkphaseId = endRef.value;
 
-  const board = getByIdOrNotFound(boards, boardId, res, 'Board not found');
-  if (!board) return;
+  // The board is a reference in the body, so one that names no row is a 400, not a 404 (wiki api-standards §2.4).
+  const board = db.select().from(boards).where(eq(boards.id, boardId)).get();
+  if (!board) return refuse(res, 'boardId does not reference an existing board');
 
   const { workphases: orderedWorkphases, rankMap } = getOrderedWorkphases(board.workflowId);
 
@@ -50,17 +53,22 @@ router.post('/', (req, res) => {
     return;
   }
 
+  const modeField = parseTypedField(columnCreateSchema, 'displayMode', req.body.displayMode);
+  if ('error' in modeField) return refuse(res, modeField.error);
+  const nameField = parseTypedField(columnCreateSchema, 'name', req.body.name);
+  if ('error' in nameField) return refuse(res, nameField.error);
+
   const id = randomUUID();
 
   db.insert(columns)
     .values({
       id,
       boardId,
-      name: name || null,
+      name: nameField.value || null,
       startWorkphaseId,
       endWorkphaseId,
       // `merged` unless the create asks for `expanded` (wiki boards-columns-unsorted §4).
-      displayMode: displayMode === 'expanded' ? 'expanded' : 'merged',
+      displayMode: modeField.value === 'expanded' ? 'expanded' : 'merged',
       position: nextPosition(siblingColumns),
       createdAt: Date.now(),
     })
@@ -71,13 +79,28 @@ router.post('/', (req, res) => {
 });
 
 // Update a column's range, display mode, or name override
-router.put('/:id', (req, res) => {
+router.put('/:id', requireObjectBody, (req, res) => {
   const column = getByIdOrNotFound(columns, req.params.id, res, 'Column not found');
   if (!column) return;
 
-  const { startWorkphaseId, endWorkphaseId, displayMode, name } = req.body;
-  const nextStart = startWorkphaseId ?? column.startWorkphaseId;
-  const nextEnd = endWorkphaseId ?? column.endWorkphaseId;
+  // A range end is a reference: left out keeps the column's, and one that isn't a string is refused as
+  // mistyped, where a string that isn't a workphase of the board is the range check's (wiki api-standards §2.2).
+  const startField = parseField(
+    columnUpdateSchema,
+    'startWorkphaseId',
+    req.body.startWorkphaseId,
+    referenceShapeMessage('startWorkphaseId', false),
+  );
+  if ('error' in startField) return refuse(res, startField.error);
+  const endField = parseField(
+    columnUpdateSchema,
+    'endWorkphaseId',
+    req.body.endWorkphaseId,
+    referenceShapeMessage('endWorkphaseId', false),
+  );
+  if ('error' in endField) return refuse(res, endField.error);
+  const nextStart = startField.value ?? column.startWorkphaseId;
+  const nextEnd = endField.value ?? column.endWorkphaseId;
 
   const board = db.select().from(boards).where(eq(boards.id, column.boardId)).get()!;
   const { workphases: orderedWorkphases, rankMap } = getOrderedWorkphases(board.workflowId);
@@ -95,13 +118,18 @@ router.put('/:id', (req, res) => {
     return;
   }
 
+  const modeField = parseTypedField(columnUpdateSchema, 'displayMode', req.body.displayMode);
+  if ('error' in modeField) return refuse(res, modeField.error);
+  const nameField = parseTypedField(columnUpdateSchema, 'name', req.body.name);
+  if ('error' in nameField) return refuse(res, nameField.error);
+
   let nextDisplayMode = column.displayMode;
-  if (displayMode === 'expanded') nextDisplayMode = 'expanded';
-  else if (displayMode === 'merged') nextDisplayMode = 'merged';
+  if (modeField.value === 'expanded') nextDisplayMode = 'expanded';
+  else if (modeField.value === 'merged') nextDisplayMode = 'merged';
 
   db.update(columns)
     .set({
-      name: name !== undefined ? name : column.name,
+      name: nameField.value !== undefined ? nameField.value : column.name,
       startWorkphaseId: nextStart,
       endWorkphaseId: nextEnd,
       displayMode: nextDisplayMode,
@@ -114,7 +142,7 @@ router.put('/:id', (req, res) => {
 });
 
 // Reorder columns — accepts an array of { id, position } pairs
-router.patch('/reorder', (req, res) => {
+router.patch('/reorder', requireObjectBody, (req, res) => {
   const { columnOrders } = req.body;
 
   const validation = validateReorder(columns, columnOrders, 'column');

@@ -2,12 +2,11 @@
 // truthiness/String conversion, so repeated query keys retain their behavior.
 //
 // A create's references are parsed one at a time (`common.ts::parseField`), at the stage each one's
-// 400 has always come at: its 400s interleave with row lookups and a 409. A name and a description are
-// `z.unknown()`, the way the items' free text is: the route reads a name by truthiness and stores either
-// as it comes, so the document claims no type the route doesn't enforce.
+// 400 has always come at: its 400s interleave with row lookups and a 409. A name is a string and a
+// description a string or null, refused when sent as anything else (wiki api-standards §2.2).
 
 import * as z from 'zod';
-import { idSchema, optionalReferenceSchema, timestampSchema } from './common.js';
+import { idSchema, nullableStringField, optionalReferenceSchema, stringField, timestampSchema } from './common.js';
 import { itemChildSchema } from './items.js';
 import { workphaseSchema } from './workphases.js';
 
@@ -25,8 +24,12 @@ export const workflowListSchema = z.array(workflowSchema);
 
 // POST /workflows. The workflow starts from a template's workphases, or another workflow's, or none.
 export const workflowCreateSchema = z.looseObject({
-  name: z.unknown().describe('Required: a missing or empty name is refused. A string.'),
-  description: z.unknown().optional().describe('A string; an empty one is stored as null.'),
+  name: stringField('name', 'name is required')
+    .min(1, 'name is required')
+    .describe('Required: a missing or empty name is refused. A string.'),
+  description: nullableStringField('description')
+    .optional()
+    .describe('A string or null; an empty one is stored as null.'),
   projectId: idSchema.describe('Required: an existing project that owns no workflow yet.'),
   templateId: optionalReferenceSchema.describe(
     'A template whose workphases the workflow starts with; null names none.',
@@ -38,8 +41,8 @@ export const workflowCreateSchema = z.looseObject({
 
 // PUT /workflows/:id. A field left out keeps its value.
 export const workflowUpdateSchema = z.looseObject({
-  name: z.unknown().optional().describe('A string. Null keeps the name; an empty one is stored.'),
-  description: z.unknown().optional().describe('A string or null.'),
+  name: stringField('name').optional().describe('A string; an empty one is stored.'),
+  description: nullableStringField('description').optional().describe('A string or null.'),
 });
 
 export const workflowCreatedSchema = workflowSchema.extend({ workphases: z.array(workphaseSchema) });
