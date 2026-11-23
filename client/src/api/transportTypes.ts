@@ -1,5 +1,6 @@
 // API shapes come from the server contract. UI rows allow unloaded detail fields;
-// request aliases expose only the placement fields used by this client.
+// request aliases name what this client sends for each write, as the contract's request narrowed to the
+// values and fields the UI offers.
 
 import type { components } from './generated';
 import type { PositionedWriteResponse } from './shared';

@@ -1,6 +1,5 @@
 // Transport examples shared by route characterization (`apiCompatibility.test.ts`) and contract
-// validation (`apiContracts.test.ts`). Bodies stay independent of a schema library; the captured
-// route outcomes include database-dependent failures.
+// validation (`apiContracts.test.ts`). Bodies stay independent of a schema library.
 
 export type FixtureName =
   | 'project'

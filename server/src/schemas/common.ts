@@ -46,8 +46,9 @@ export function schemaErrorMessage(error: z.ZodError): string {
 
 /**
  * The message for a body that names `position`, or null when it doesn't. A write names a neighbor
- * instead (wiki positioning §2), and the refusal comes before any other shape check. Destructuring
- * keeps the missing-body TypeError that reaches the global error handler.
+ * instead (wiki positioning §2), and the refusal comes before any other shape check. Both callers run
+ * behind `requireObjectBody`, so a body that isn't an object never gets here. Destructuring keeps the
+ * TypeError a direct call with a missing one raises, which `parseParity.test.ts` pins.
  */
 export function forbiddenPositionError(input: unknown, message: string): string | null {
   const { position } = input as Record<string, unknown>;

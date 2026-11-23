@@ -1,11 +1,9 @@
 // Characterizes the attachment list, create and delete routes as they behaved before they were
 // registered in the contract (M4 Batch 1). Like `compatibilityCases.ts` it records exact outcomes,
 // refusals included, without turning them into product rules: a name that starts with `OQn` is
-// behavior that looks wrong, kept as it is until a later story rules on it, and a name that starts
-// with `CF7` is the missing-reference outcome that story decides (an item that names no row ends at the
-// foreign key, a 500). It is captured to what the batch changes, which is no check: each success
-// variant and refusal once, the order pairs a change could flip, and one probe of each open question's
-// class per route. These cases carry no test-plan IDs, so none claims coverage of a case.
+// behavior that looks wrong, kept as it is until a later story rules on it. It is captured to what the
+// batch changes, which is no check: each success variant and refusal once, the order pairs a change
+// could flip, and one probe of each open question's class per route. These cases carry no test-plan IDs, so none claims coverage of a case.
 // Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
 // api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it
 // characterizes now is the ruled one.

@@ -7,13 +7,13 @@ import {
   assignLabel,
   fetchDefaultBoard,
   fetchItem,
-  fetchItemTypes,
   fetchProject,
   seedAgent,
   seedAttachment,
   seedBareWorkflow,
   seedColumn,
   seedItem,
+  seedItemType,
   seedLabel,
   seedProject,
 } from './seed';
@@ -54,9 +54,7 @@ export async function seedApiWriteScenario(request: APIRequestContext) {
     notes: 'notes',
     repoPath: 'repo',
   });
-  const itemTypes = await fetchItemTypes(request);
-  expect(itemTypes.length).toBeGreaterThan(0);
-  const itemType = itemTypes[0];
+  const itemType = await seedItemType(request, { name: 'Scenario type', color: '#123456' });
   const parent = await seedItem(request, { title: 'Parent', projectId: project.id, workphaseId: w1.id });
   const item = await seedItem(request, {
     title: 'X',

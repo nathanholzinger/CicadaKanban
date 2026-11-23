@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { app } from '../../src/index.js';
-import { contractOperations, contractSchemas } from '../../src/schemas/openapi.js';
+import { contractOperations, contractSchemas, createContractDocument } from '../../src/schemas/openapi.js';
 import {
   itemCreateSchema,
   itemMoveFieldsSchema,
@@ -214,6 +214,41 @@ const requests: Requests[] = [
     fixture: 'labels',
   },
 ];
+
+// The names a schema's properties go by in the contract document, through the references and the unions an
+// intersection or a branch is written with.
+type DocumentSchema = { properties?: Record<string, unknown>; $ref?: string } & {
+  allOf?: DocumentSchema[];
+  anyOf?: DocumentSchema[];
+  oneOf?: DocumentSchema[];
+};
+const documentSchemas = createContractDocument().components.schemas as Record<string, DocumentSchema>;
+function propertyNames(schema: DocumentSchema): string[] {
+  const referenced = schema.$ref ? documentSchemas[schema.$ref.replace('#/components/schemas/', '')] : undefined;
+  return [
+    ...Object.keys(schema.properties ?? {}),
+    ...[...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].flatMap(propertyNames),
+    ...(referenced ? propertyNames(referenced) : []),
+  ];
+}
+
+describe('the list holds every request schema the contract takes', () => {
+  it('names the schema of each operation that takes a body, and each entry is one of them', () => {
+    const taken = contractOperations.filter(operation => operation.body).map(operation => operation.body);
+    expect([...new Set(requests.map(request => request.schemaName))].sort()).toEqual([...new Set(taken)].sort());
+  });
+
+  it("holds each entry's fields to the properties its named schema has in the contract", () => {
+    for (const { schemaName, fields } of requests) {
+      const properties = propertyNames(documentSchemas[schemaName]);
+      expect(properties.length, schemaName).toBeGreaterThan(0);
+      expect(
+        fields.filter(field => !properties.includes(field)),
+        `${schemaName}: fields the contract's schema doesn't have`,
+      ).toEqual([]);
+    }
+  });
+});
 
 describe('request schemas and their routes', () => {
   for (const { schemaName, fields, method, path, base, fixture } of requests) {

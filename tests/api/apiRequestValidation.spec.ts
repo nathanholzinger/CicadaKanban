@@ -70,7 +70,7 @@ test('ATT-12.2: an otherwise valid body over the size limit answers JSON 413 wit
   expect(await readApiState(request)).toEqual(before);
 });
 
-test('ATT-12.3: each read field refuses other JSON types without conversion, while strings and nullable fields retain their values', async ({
+test('ATT-12.3: each read field refuses other JSON types without conversion, strings retain their values and nullable fields clear', async ({
   request,
 }) => {
   test.setTimeout(120_000);
@@ -111,37 +111,26 @@ test('ATT-12.3: each read field refuses other JSON types without conversion, whi
   });
 
   await test.step('nullable edit fields clear stored values rather than being refused or ignored', async () => {
-    const originalType = (await readApiJson(request, '/item-types')).find(
-      (row: { id: string }) => row.id === scenario.itemType.id,
-    );
-    try {
-      for (const write of scenario.writes.filter(write => write.method === 'PUT')) {
-        for (const field of write.fields.filter(field => field.nullable)) {
-          const populated = await send(request, write, { [field.path]: field.valid });
-          expect(populated.status()).toBe(200);
-          expect((await populated.json())[field.path]).toEqual(field.valid);
-          const response = await send(request, write, { [field.path]: null });
-          expect(response.status(), `${write.name}: ${field.path}`).toBe(200);
-          const row = await response.json();
-          expect(row[field.path]).toBeNull();
-          const listPath = write.path.slice(0, write.path.lastIndexOf('/'));
-          const stored =
-            listPath === '/items'
-              ? await fetchItem(request, row.id)
-              : listPath === '/columns'
-                ? (await readApiJson(request, `/boards/${scenario.board.id}`)).columns.find(
-                    (column: { id: string }) => column.id === row.id,
-                  )
-                : (await readApiJson(request, listPath)).find((entry: { id: string }) => entry.id === row.id);
-          expect(stored[field.path]).toBeNull();
-        }
+    for (const write of scenario.writes.filter(write => write.method === 'PUT')) {
+      for (const field of write.fields.filter(field => field.nullable)) {
+        const populated = await send(request, write, { [field.path]: field.valid });
+        expect(populated.status()).toBe(200);
+        expect((await populated.json())[field.path]).toEqual(field.valid);
+        const response = await send(request, write, { [field.path]: null });
+        expect(response.status(), `${write.name}: ${field.path}`).toBe(200);
+        const row = await response.json();
+        expect(row[field.path]).toBeNull();
+        const listPath = write.path.slice(0, write.path.lastIndexOf('/'));
+        const stored =
+          listPath === '/items'
+            ? await fetchItem(request, row.id)
+            : listPath === '/columns'
+              ? (await readApiJson(request, `/boards/${scenario.board.id}`)).columns.find(
+                  (column: { id: string }) => column.id === row.id,
+                )
+              : (await readApiJson(request, listPath)).find((entry: { id: string }) => entry.id === row.id);
+        expect(stored[field.path]).toBeNull();
       }
-    } finally {
-      // Reset preserves seeded item types, so their color must be restored even after a failed assertion.
-      const restored = await request.put(`${API}/item-types/${scenario.itemType.id}`, {
-        data: { color: originalType.color },
-      });
-      expect(restored.status()).toBe(200);
     }
     expect((await fetchItem(request, scenario.item.id)).workphaseId).toBe(scenario.w1.id);
     const moved = await moveItem(request, scenario.item.id, { workphaseId: null });

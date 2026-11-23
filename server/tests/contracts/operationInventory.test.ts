@@ -9,21 +9,20 @@ import { contractOperations, createContractDocument } from '../../src/schemas/op
 import { allCases as cases } from './contractCorpora.js';
 import { createCompatibilityFixture, scopeOf } from './compatibilityHarness.js';
 
-// Registered answers no case reaches. A 500 is the error middleware's backstop: no input may provoke one
-// (wiki api-standards §5), so a case would have to break the database to see the route fail. That holds for a
-// route that only reads rows or deletes one, and for every write since the type and body rules (CF2, OQ6,
-// OQ12) turned the inputs that reached one into 400s. The body the parser refuses runs before any route, so
-// its 400 is each body-taking operation's own case and its 413 is shown once for all: `requestEnforcement.test.ts`
-// sends every operation that takes a body one over the limit.
-const backstop = (...routes: string[]) =>
-  Object.fromEntries(routes.map(route => [`${route} 500`, "the error middleware's backstop; no input provokes it"]));
-const sizeLimit = (...routes: string[]) =>
-  Object.fromEntries(
-    routes.map(route => [
-      `${route} 413`,
-      "the parser's size refusal, which runs before any route; requestEnforcement.test.ts sends each operation an oversize body",
-    ]),
-  );
+// Registered answers no case reaches. A 500 is the error middleware's backstop: wiki api-standards §5 says
+// no input may produce one, and no captured input does, so a case would have to break the database to see the
+// route fail. That holds for a route that only reads rows or deletes one, and for every write since the type
+// and body rules (CF2, OQ6, OQ12) turned the inputs that reached one into 400s. One input still reaches it: a
+// body sent with `Content-Encoding: gzip` or `deflate` that won't decompress, on any route; it belongs to API
+// Request Hardening. The body the parser refuses runs before any route, so its 400 is each body-taking
+// operation's own case and its 413 is shown once for all: `requestEnforcement.test.ts` sends every operation
+// that takes a body one over the limit.
+const BACKSTOP = "the error middleware's backstop; no captured input provokes it";
+const SIZE_LIMIT =
+  "the parser's size refusal, which runs before any route; requestEnforcement.test.ts sends each operation an oversize body";
+const backstop = (...routes: string[]) => Object.fromEntries(routes.map(route => [`${route} 500`, BACKSTOP]));
+// Every operation that takes a body, from the contract, so a new one is named here without being written out.
+const writes = contractOperations.filter(operation => operation.body).map(({ method, path }) => `${method} ${path}`);
 const unexercised: Record<string, string> = {
   ...backstop(
     'get /api/projects',
@@ -56,58 +55,8 @@ const unexercised: Record<string, string> = {
     'get /api/workflow-templates',
     'get /api/workflow-templates/{id}',
   ),
-  ...backstop(
-    'post /api/items',
-    'put /api/items/{id}',
-    'patch /api/items/{id}/move',
-    'post /api/items/{id}/comments',
-    'post /api/projects',
-    'put /api/projects/{id}',
-    'patch /api/projects/{id}/move',
-    'post /api/workflows',
-    'put /api/workflows/{id}',
-    'post /api/workphases',
-    'put /api/workphases/{id}',
-    'patch /api/workphases/reorder',
-    'post /api/boards',
-    'put /api/boards/{id}',
-    'post /api/columns',
-    'put /api/columns/{id}',
-    'patch /api/columns/reorder',
-    'post /api/agents',
-    'put /api/agents/{id}',
-    'post /api/item-types',
-    'put /api/item-types/{id}',
-    'post /api/attachments/item/{itemId}',
-    'post /api/labels',
-    'post /api/labels/item/{itemId}',
-  ),
-  ...sizeLimit(
-    'post /api/items',
-    'put /api/items/{id}',
-    'patch /api/items/{id}/move',
-    'post /api/items/{id}/comments',
-    'post /api/projects',
-    'put /api/projects/{id}',
-    'patch /api/projects/{id}/move',
-    'post /api/workflows',
-    'put /api/workflows/{id}',
-    'post /api/workphases',
-    'put /api/workphases/{id}',
-    'patch /api/workphases/reorder',
-    'post /api/boards',
-    'put /api/boards/{id}',
-    'post /api/columns',
-    'put /api/columns/{id}',
-    'patch /api/columns/reorder',
-    'post /api/agents',
-    'put /api/agents/{id}',
-    'post /api/item-types',
-    'put /api/item-types/{id}',
-    'post /api/attachments/item/{itemId}',
-    'post /api/labels',
-    'post /api/labels/item/{itemId}',
-  ),
+  ...backstop(...writes),
+  ...Object.fromEntries(writes.map(route => [`${route} 413`, SIZE_LIMIT])),
   // The query schema could refuse a value, but Express's query parser gives a string or an array of
   // strings for every key, and the schema accepts both, so no request reaches the 400.
   'get /api/workflows 400': 'the query schema accepts every value the parser produces; no request is refused',

@@ -83,8 +83,8 @@ const mappings: Record<string, Mapping> = {
 const lookupOperation = 'get /api/item-types';
 
 // ── The differences between a tool and its REST request, and why they stand ──
-// A field the REST schema leaves `z.unknown()` is read by truthiness or stored as it comes, so it claims no
-// kind: it is skipped for kind and nullability, and listed by the route's own behavior instead (OQ6, OQ12).
+// A field the REST schema leaves unknown claims no kind: it is skipped for kind and nullability, and listed by
+// the route's own behavior instead. No mapped field is one today.
 const documented = {
   requiredness: {
     'move_item.workphase_id':

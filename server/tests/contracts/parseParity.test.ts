@@ -108,9 +108,9 @@ describe('bounded structural parse parity', () => {
     }
   });
 
-  // A project's create and edit are read the same way. A name is the one field the schema holds to a
-  // type, a string with something in it, so whitespace-only values are probed too: the pattern the
-  // document emits and the `trim()` the route used to run must call the same names blank.
+  // A project's create and edit are read the same way: every field of the schema is typed, and each is
+  // compared. A name must also be a string with something in it, so whitespace-only values are probed
+  // too: the pattern the document emits and the `trim()` the route used to run must call the same names blank.
   it('project create and edit fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
     const blank = [' ', ' \t\n', '\u00a0', '\ufeff', ' a '];
     const stages = [
@@ -151,9 +151,9 @@ describe('bounded structural parse parity', () => {
     }
   });
 
-  // A workflow's create reads its references one at a time, so each field's own parse is compared with
-  // the aggregate schema and the emitted document. A name and a description are open, so only the three
-  // references can fail; the project is the one a create must name.
+  // A workflow's create reads its fields one at a time, so each field's own parse is compared with the
+  // aggregate schema and the emitted document. Every field is typed, the name and description as strings
+  // and the three references as references; the project is the one a create must name.
   it('workflow create fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
     const fields = Object.keys(workflowCreateSchema.shape);
     const bodies = probes([...fields, 'surprise'], [{ name: 'row', projectId: 'row' }]).filter(
@@ -173,8 +173,9 @@ describe('bounded structural parse parity', () => {
     }
   });
 
-  // A workphase's create reads its workflow through its schema, so each field's own parse is compared with
-  // the aggregate and the document, the way a workflow's is.
+  // A workphase's create reads its fields through its schema, the name and flags as typed fields and the
+  // workflow as a reference, so each field's own parse is compared with the aggregate and the document,
+  // the way a workflow's is.
   it('workphase create fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
     const fields = Object.keys(workphaseCreateSchema.shape);
     const bodies = probes([...fields, 'surprise'], [{ name: 'row', workflowId: 'row' }]).filter(
@@ -224,8 +225,9 @@ describe('bounded structural parse parity', () => {
     }
   });
 
-  // A board's and a column's create read their references through their schemas, so each field's own parse
-  // is compared with the aggregate and the document. A column's name and display mode are open.
+  // A board's and a column's create read their fields through their schemas, so each field's own parse is
+  // compared with the aggregate and the document. Every field is typed, a column's name and display mode
+  // included.
   it('board and column create fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
     const stages = [
       {
@@ -260,9 +262,9 @@ describe('bounded structural parse parity', () => {
     expect(counts).toEqual([37, 82]);
   });
 
-  // An agent's surface and an item type's edited name are the fields these routes read through their
-  // schemas, so each stage's field parse is compared with the aggregate and the document. The surface
-  // is probed with the three it names and a near miss; the name with the whitespace its `trim()` read.
+  // An agent's create and edit, and an item type's edit, read every field through their schemas, so each
+  // stage's field parse is compared with the aggregate and the document. The surface is probed with the
+  // three it names and a near miss; an item type's name with the whitespace its `trim()` read.
   it('agent and item type fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
     const blank = [' ', ' \t\n', '\u00a0', '\ufeff', ' a '];
     const surfaces = ['chat', 'code', 'cowork', 'Chat', 'chat '];

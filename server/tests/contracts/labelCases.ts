@@ -1,10 +1,9 @@
 // Characterizes the label routes, and the item label assignment routes, as they behaved before they
 // were registered in the contract (M4 Batch 2). Like `compatibilityCases.ts` it records exact
 // outcomes, refusals included, without turning them into product rules: a name that starts with `OQn`
-// is behavior that looks wrong, kept as it is until a later story rules on it, and a name that starts
-// with `CF7` is a missing-reference outcome that story decides. It is captured to what the batch
-// changes, which is no check: each success variant and refusal once, the order pairs a change could
-// flip, and one probe of each open question's class per route. These cases carry no test-plan IDs, so
+// is behavior that looks wrong, kept as it is until a later story rules on it. It is captured to what
+// the batch changes, which is no check: each success variant and refusal once, the order pairs a change
+// could flip, and one probe of each open question's class per route. These cases carry no test-plan IDs, so
 // none claims coverage of a case.
 // Follow-ups Batch 4 changed the cases the type rule and the status rules reach, on purpose (wiki
 // api-standards): a name's `OQn` or `CF7` tag went with the behavior it named, and the answer it

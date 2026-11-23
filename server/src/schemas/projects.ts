@@ -34,7 +34,7 @@ export function parseProjectMove(input: unknown) {
     'position is not accepted: name a prevId or nextId to place the project instead',
   );
   if (positionError) return { error: positionError };
-  // The route refuses any body that isn't an object before this runs; an array that reaches it anyway is
+  // The route refuses any body that isn't an object before this runs; an array handed to it directly is
   // refused the same way, not read as an empty move.
   if (Array.isArray(input)) return { error: OBJECT_BODY_MESSAGE };
   const result = projectMoveSchema.safeParse(input);

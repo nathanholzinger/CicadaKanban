@@ -325,6 +325,13 @@ export async function fetchItemTypes(request: APIRequestContext): Promise<Array<
   return checkedJson(await request.get(`${API}/item-types`), 'GET /item-types');
 }
 
+export async function seedItemType(
+  request: APIRequestContext,
+  data: { name: string; color?: string | null },
+): Promise<{ id: string; name: string }> {
+  return checkedJson(await request.post(`${API}/item-types`, { data }), 'POST /item-types');
+}
+
 export async function seedAgent(request: APIRequestContext, data: Record<string, unknown>): Promise<{ id: string }> {
   return checkedJson(await request.post(`${API}/agents`, { data }), 'POST /agents');
 }

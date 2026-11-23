@@ -107,8 +107,9 @@ const vocabularyAgreement: [
   true,
   true,
 ];
-// The client's request aliases name narrower fields than the schemas (a string where the route reads a
-// truthy value), so each alias must be a valid wire request: everything the UI can build is accepted.
+// The client's request aliases name narrower fields than the schemas (a string where the wire also takes
+// null, a reference that is never null, a field the UI always sends), so each alias must be a valid wire
+// request: everything the UI can build is accepted.
 type Assignable<From, To> = [From] extends [To] ? true : false;
 const clientRequestSubsets: [
   Assignable<CreateItemInput, components['schemas']['ItemCreate']>,

@@ -189,9 +189,15 @@ Batches 2, 3 and 5 can run as soon as their rulings are in; Batch 4 waits for th
      - **W2,** `requestEnforcement.test.ts`: one assertion that every body-taking operation in `contractOperations` has its request schema in the list, so a write left off it fails. If each entry can take its `fields` from the schema its `schemaName` names, the pair can't disagree either.
      - **Comment and header text:** #5 `parseParity.test.ts` (every field typed and compared; keep the whitespace note), #6 `compatibilityCases.ts`'s header, #7 the `CF7` clause in `attachmentCases.ts` and `labelCases.ts`, #8 `mcpTools.test.ts:86-87`, #10 `forbiddenPositionError`'s doc in `schemas/common.ts`, #12 `client/src/api/transportTypes.ts`'s header, and #13 `generationBoundary.test.ts:110-111`, worded with #12.
      - About 10 files, mostly comment text. W2 and W3 are the only logic, both test-only.
+     - **As built (the Coder, 2026-11-22):**
+       - **#4 and W3:** `operationInventory.test.ts`'s comment says no captured input provokes a 500 and names the exception (a compressed body that won't decompress) and its home, API Request Hardening; the reason reads "no captured input provokes it". The write backstops and the `sizeLimit` entries are built from `contractOperations.filter(o => o.body)`, so the two 24-route lists are gone.
+       - **W2:** `requestEnforcement.test.ts` holds the list to the contract with two tests: the schema names of the body-taking operations equal the list's, and each entry's `fields` are properties of its named schema in the contract document (through references and unions, since `ItemMove` is an intersection and has no `shape` to take them from). The fields still come from the imported schemas. I checked that each test fails when an entry names the wrong schema, and when one takes another schema's fields.
+       - **Text:** #5 `parseParity.test.ts` (five comments), #6 `compatibilityCases.ts`'s header, #7 the `CF7` clause in `attachmentCases.ts` and `labelCases.ts`, #8 `mcpTools.test.ts`, #10 `forbiddenPositionError`'s doc, with `parseProjectMove`'s comment saying "handed to it directly", #12 `transportTypes.ts`'s header and #13 `generationBoundary.test.ts`.
+       - **Evidence:** `npm run check` and `contracts:check` are clean, and no snapshot or generated file moved. No Playwright run: nothing a request gets changed. `/code-review` at medium raised seven points, two acted on (the list comparison uses sets, and the projects comment). Not acted on: the recursion guard in the test's helper (the document has no cycles), `operationInventory`'s derived entries (W3 asks for them), the `z.unknown()` comment (the move's `side` and intent keys are the REST schema's, and no tool field maps to one), and the 6e file, which is the QA Engineer's.
    - **6e. The QA Engineer: W1 and #9,** in `tests/helpers/apiWriteScenario.ts` and `tests/api/apiRequestValidation.spec.ts`.
      - **W1:** the scenario creates its own item type, which the next reset deletes, and ATT-12.3's `finally` restore goes. It changes how the tests reach their state, with every clause still asserted, so its check is a run of the three API spec files, each test's time against the close's green run (`.claude/guides/test-coverage-workflow.md` §3).
      - **#9:** ATT-12.3's title says nullable fields clear, keeping its `ATT-12.3:` prefix. Title wording outside the case ID: the gate.
+     - **As built (QA Engineer, 2026-11-22):** the scenario creates a disposable item type with the new checked `seedItemType` helper in `tests/helpers/seed.ts`; the reset removes it with the other non-seeded types. ATT-12.3's restore and misleading title wording are gone. Its case ID, field matrix, nullable controls and their stored-value assertions are unchanged. Evidence and timings are in Results — Batch 6e below. No dependency on 6d or change to its files.
    - **#14, the Architect, with Nathan's approval. Done 2026-11-22:** root `AGENTS.md`'s request bullet scopes `requireObjectBody` to the contract's operations, since the `/api/test` routes take bodies without it.
 
 ## Scope — Batch 4 test planning
@@ -300,6 +306,38 @@ Evidence lives in `server/tests/contracts/`: the characterization corpora (the c
 **Other routing:** the review's uncatalogued equal-timestamp activity-order scenario is deferred as a PO-rule candidate to [MVP Deferrals, Findings with no story yet](../mvp-deferrals.md#findings-with-no-story-yet). The test stays as shipped; no new case or ruling is required for this close. The 30 unchanged ID-bearing corpus captures remain supplementary and need no reconciliation writes.
 
 **Reconciliation checks:** `tests/output/compatibility-close-catalog-after.md` confirms 456 Automated, 32 Open, 10 Manual, 1 Planned and 2 Pending PO across all 501 cases. There is no lost coverage, running Manual carrier, stale Automation path, status disagreement or unread catalog field. `npm run check:docs` and `git diff --check` pass. No test implementation or title changed during reconciliation.
+
+## Results — Batch 6e
+
+**Session and files:** QA Engineer, 2026-11-22. W1 and #9 are implemented independently of the Coder's concurrent 6d work. QA changed `tests/helpers/apiWriteScenario.ts`, `tests/api/apiRequestValidation.spec.ts`, the additive item-type create helper in `tests/helpers/seed.ts`, and this plan. The test run's shared working-tree snapshot is `ea21499359567db77b3a6855c3a8eeb4c5e53e5d`. No case is newly authored, red or held off; no catalog write or new decision is needed. ATT-12.2 and TREE-10.6 keep their existing deferred proof gaps.
+
+**Change checks:** W1 is the workflow's equivalent checked-setup row: a created item type replaces the seeded row, and the cleanup no longer writes a seeded color. Each case's starting conditions and every case assertion remain. The three full API files are its check. #9 changes only title wording outside `ATT-12.3:`, so takes the gate. Neither change needs another Test Reviewer pass or Reconciler write. The last review remains the close review at `5b03506952cd195a67e5f3dfc2e21ddc652a7c42`.
+
+**Medium code self-review:** reviewed only the three QA code files, including all callers of the scenario and the new helper. The helper uses the existing status-checked seed path; its returned id is used for both the item reference and item-type edit target. The scenario no longer selects or edits a migration-seeded type. Removing the restore leaves all null-clearing observations intact. No correctness finding or cleanup suggestion remains. No separate `/code-review` tool is exposed in this session; this records the self-review, not a tool invocation.
+
+**Runs:** ATT-12.3 passes alone in `tests/output/compatibility-b6e-att-12-3.json`. All three full files pass together: **13 passed, 0 skipped, 0 unexpected, 0 flaky**, 45.771 s including startup (`tests/output/compatibility-b6e-surface.json`). No test correction followed a red run: the first sandboxed launch stopped before test execution, and the escalated runs passed.
+
+**Gate:** `npm run check` passed type-check, lint and format checks, then its server tests overlapped the Coder's independent gate on `vitest-test.db`. Process inspection confirmed both runners; the resulting `SQLITE_BUSY` and competing-reset failures invalidate that run (`tests/output/compatibility-b6e-check.log`). No other session's process was stopped. The server suite then passed **49 files, 1,496 tests, 0 failures or pending tests**, with the normal config and only `DB_PATH` changed, through the temporary `tests/output/compatibility-b6e-vitest.config.mjs`, on `vitest-b6e.db`; its JSON and log are `tests/output/compatibility-b6e-server-isolated.json` and `.log`. The temporary database was removed after completion. Separately, all **1,110 client tests** and **328 script tests** pass (`tests/output/compatibility-b6e-client.log`, `tests/output/compatibility-b6e-scripts.log`). Every constituent gate check therefore passes, although the original combined invocation failed under contention. Catalog checks are clean (`tests/output/compatibility-b6e-catalog.md`); `check:docs` reports 566 files and 0 hits, and `git diff --check` passes.
+
+**Per-test timing comparison:** one worker in both runs; baseline `tests/output/compatibility-close-surface.json`, current `tests/output/compatibility-b6e-surface.json`. Machine-readable comparison: `tests/output/compatibility-b6e-times.json`. ATT-12.1 is 1.612 s slower in this run; ATT-12.3 and ATT-12.9 are faster. These are single-run observations, not a claim of a performance improvement or regression. No timing or assertion was adjusted.
+
+| Case | Close green (s) | Batch 6e (s) |
+|---|---:|---:|
+| ATT-12.1 | 10.780 | 12.392 |
+| ATT-12.2 | 0.210 | 0.209 |
+| ATT-12.3 | 18.821 | 18.052 |
+| ATT-12.9 | 3.246 | 2.962 |
+| ATT-12.5 | 0.729 | 0.878 |
+| ATT-12.6 | 0.094 | 0.118 |
+| ATT-12.7 | 0.252 | 0.317 |
+| ATT-12.8 | 0.184 | 0.248 |
+| BCU-6.1 | 0.220 | 0.286 |
+| BCU-6.2 | 0.223 | 0.297 |
+| TREE-6.8 | 0.219 | 0.282 |
+| ATT-12.4 | 0.445 | 0.403 |
+| TC-2.35 | 0.282 | 0.236 |
+
+**Next step:** Nathan's review and check-in of 6e. To repeat the surface check, run `E2E_WORKERS=1 npm run test:e2e -- tests/api/apiRequestValidation.spec.ts tests/api/apiRequestReferences.spec.ts tests/api/itemUnreadFields.spec.ts`, with a fresh `PLAYWRIGHT_JSON_OUTPUT_NAME`. No 6e item is held for 6d or a decision. No commit is made by QA.
 
 ## Review log — Batch 4 test dissection
 
