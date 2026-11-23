@@ -338,6 +338,49 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
 - **Tuning initialization lifetime:** DRAG-2.22 reseeds different clocks on the same Page at `tests/ui/drag-target-classification.spec.ts:807-847`; `seedDragTuning` retains older init registrations with unspecified ordering. This is a possible fixture flake, with no failing execution observed by the audit.
 - **Saved-tree synchronization:** `tests/helpers/projectTreeDrag.ts:88-103` takes one saved-tree snapshot, and some callers run it directly after `release` without a confirmed PATCH; assess the possible GET-before-commit failure under delay. No failing execution was observed by the audit.
 
+### API contract follow-ups' close — three tests skipped after a failed run
+
+**Skipped and deferred by Nathan, 2026-11-23,** as 4i's kind: tests that failed in a run, skipped and recorded, not repaired. The full run that closed the API contract compatibility follow-ups (started 2026-11-23T04:41Z, five workers, no retries) passed 534, failed these three and skipped 23. That story changed no drag code: its client changes were the generated API types and `transportTypes.ts`, and none of the three specs or their helpers has changed since Story 10's close. No cause was investigated before the skips. The report is `tests/output/compatibility-close-full-e2e.json`, and each failure's page snapshot is in `tests/output/compatibility-close-evidence/`.
+
+| Test | Where it stopped | Snapshot |
+| --- | --- | --- |
+| "DRAG-7.10: a Free Card zoomed into P, carried into a modal a hold opened pops once to its column on the clock, Free, and a release after Card Q writes that placement", in `tests/ui/drag-7-hierarchy-modal.spec.ts`. One variant of the matrix's eight, and the only one skipped. | 13.7 s in, `expectLeavesOnce` (spec line 547) waited 5 s for the column's context. The drag stayed locked in P's Descendants (`data-drag-context="descendants:…"`), so the pop to the column on the clock hadn't happened. | `drag-7-10-hold-free-column.md` |
+| "DRAG-7.29: the side highlight can name an overflow row, and a release still places by gap and depth", in `tests/ui/drag-7-overflow-row.spec.ts`. | 4.3 s in, the loop that moves the cursor until the side highlight names the overflow row ended without it (spec line 566). | `drag-7-29.md` |
+| "DRAG-8.1: keeps the attached branch absent through every layer switch and restores the list preference", in `tests/ui/drag-8-carried-branch.spec.ts`. | Timed out at 90 s in `dragTargetScenario.ts::openTargetModal`, waiting for the target's overflow row, to aim the modal hold at it (`aimTargetOverflow`, from spec line 935). | `drag-8-1.md` |
+
+**What's still running:** DRAG-7.10's other seven matrix variants and its other carriers. Its sibling-sub-row carrier was already skipped, in 4g (above). DRAG-7.29's other test, from the gap below the overflow row, in the same file. DRAG-8.1 has no other test, so the case has no running automation while this one is skipped.
+
+**All three involve an overflow row:** DRAG-7.29 waited for the highlight to name one, DRAG-8.1 for one to aim at, and DRAG-7.10's variant had entered a modal that a hold beside one opened. So 4i looks for a shared cause first.
+
+**What 4i settles for each:** reproduce it at five workers, alone with `--repeat-each 20` and then in a full drag area run. Decide whether the cause is the test's aim or wait, the load of the run, or the app. Restore the test once it passes 20 clean repeats, the [E2E Smoke Suite](../e2e-smoke-suite.md)'s bar for a flaky test's return. A fix to the app is a Coder's, in its own scope. None of the three is a smoke candidate until it's restored.
+
+### E2E Smoke Suite — the drag timer analysis
+
+**Added 2026-11-23 (Nathan),** from the [E2E Smoke Suite](../e2e-smoke-suite.md)'s grooming. The [E2E run time round table](../../round-tables/e2e-run-time-and-smoke-suite.md) (its 2b) proposed a shorter test-only timer profile, on the premise that many drag tests waited on the app's default timers. They don't now: each spec seeds its own. Nathan asked instead for an analysis of where, and by how much, the drag tests' timers can be shortened further without making the tests flaky.
+
+**What the specs set today:**
+- **The app's defaults** (`client/src/components/workflow/dragTuning.ts::DEFAULT_DRAG_TUNING`): a pop out after 500 ms held still; a pop in after 500 ms; a Card's zoom-in after a 500 ms dwell and an 800 ms delay; the hierarchy modal after a 500 ms hold and an 800 ms cue.
+- **Each spec seeds its own** through `tests/helpers/dragGesture.ts::seedDragTuning`:
+  - most turn popping off (`NO_POP`, every pop timer at 60 s);
+  - a pop out is 150 ms (`POP_OUT_ONLY`, `SUSTAINED`);
+  - a zoom-in is 650 + 350 ms (`dragTargetScenario.ts::TARGET_ZOOM`, `drag-7-hierarchy-modal.spec.ts`'s `BACK_IN`);
+  - the modal hold's quickest is 200 + 300 ms (`QUICK` and `HOLD_QUICK` in the two DRAG-7 modal specs).
+- **Some are longer on purpose,** up to 2.3 s: `drag-5-stub-detach.spec.ts`'s 1,600 + 350 ms zoom, `drag-7-hierarchy-modal.spec.ts`'s `ZOOM` (1,500 + 800 ms), and `drag-7-modal-hold.spec.ts`'s `HOLD` (600 + 900 ms) and `STEADY_CUE` (a 1,500 ms dwell). There the test acts inside the window, such as moving the cursor before a dwell runs out. The DRAG-7.18 cost study above finds one such zoom buys no clause: it's long because the pop rests the cursor on a Card.
+- **Fixed waits scale with them:** a negative check that waits to show a timer didn't fire sleeps a multiple of it, such as `2 * (cardZoomDwellMs + cardPopInDelayMs)`. Two waits don't scale with the timers: a no-write check's quiet 300 ms (`requestHarness.ts::settledWrites`), and the 60 ms after each drag ends (`dragGesture.ts`'s `POST_DRAG_CLICK_GUARD_MS`). `clocksMargin`'s 2 s slack is a timeout's ceiling and costs nothing on a pass.
+
+**The analysis:**
+1. **Measure where the drag area's time goes,** per test: setup (reset, seed, page load), timer waits, fixed waits and the gesture. Rank the timer settings and fixed waits by the time they cost in a full run, so the work goes where the seconds are.
+2. **Record why each setting has its value:** what the test does inside the window, and what fires early if it's shorter.
+3. **Propose a value for each, or keep it,** and prove every change at five workers with 20 clean repeats (`--repeat-each 20`) of each test that uses it, then a full drag area run.
+
+**Its cautions,** from the round table:
+- No value of zero: DRAG-1.37's bug came from zero clocks.
+- A few tests per mechanism keep the default timers, since some bugs only show on real ones (B13).
+- A timing failure under load is fixed with a better wait, never a wider margin.
+- A change lands apart from any other runner change, so a new flake has one suspect.
+
+**What it delivers:** a table of each timer setting and fixed wait, with its value, the tests that use it, its cost in a full run, a proposed value or "keep" with the reason, and the repeat evidence. The changes Nathan approves land as a batch of their own. **Owner:** QA Engineer.
+
 ## Work, in batches
 
 Planned at grooming.
@@ -416,9 +459,13 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
 
 ## Handoff
 
+- **For the Test Reconciler, by way of the QA Engineer:** the three tests skipped at the API contract follow-ups' close (the catalog section above). A skipped test never counts, so DRAG-7.10's, DRAG-7.29's and DRAG-8.1's statuses and Automation lines need reassessing with these tests out. DRAG-8.1 is left with no running test.
+
 - **For Nathan, at grooming — proposed third approved internal-test category (not adopted).** Carried from [Story 10's Living-docs handoff](../../../archive/story-10-dnd-automation-catch-up.md#living-docs-handoff), "Weighing a surface test, for the Planner", on 2026-11-18. Proposed wording for `docs/test-plans/README.md`, "Which tests count, and what's manual": _A third approved category: the variants of a rule a surface test already reaches. One surface test shows that the gesture reaches the rule and makes the right write. The variants that change the outcome and not the gesture, such as the origin, the place or the form, are tested in the pure module that decides them, each from the case's Then. The case is `Automated` when the surface test and those tests together assert all of it._ Nathan may adopt, revise or drop the proposal later. Until a ruling changes the catalog convention, the existing internal-mapping approval route applies. This records no new case, test assignment or coverage judgment; variants the Then doesn't name still get no test.
 
 ## Amendments
 
 - **2026-11-17 — ATT-1.16's automation and conditional DRAG-3.12 deferred here (Nathan).** Both were left with Story 10, ATT-1.16 in batch 4e's file and DRAG-3.12 in its standing Open questions, which go to the archive at its close. The catalog's ATT-1.16 entry and the new DRAG-3.12 section hold them.
 - **2026-11-18 — Conditional internal-test category proposal carried here (Test Planner).** Story 10's README handoff applies only its cost-exception pointer. The Handoff above preserves the proposed third category for Nathan's later consideration without approving it or assigning a test or case.
+- **2026-11-23 — Three tests skipped after the API contract follow-ups' close run (Nathan).** DRAG-7.10's zoomed-in Free Card column variant, DRAG-7.29's side-highlight test and DRAG-8.1's test failed once in that run. Each is skipped with its title, IDs and body intact and a comment saying why, and is recorded in the catalog's new section. The catalog's statuses are handed to the Reconciler.
+- **2026-11-23 — The drag timer analysis added (Nathan).** From the E2E Smoke Suite's grooming, in place of the round table's shorter timer profile. The catalog's new section holds it.

@@ -6,7 +6,7 @@
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
-| DRAG-8.1 | Every pickup removes the attached branch from every list for the whole drag | P1 | Automated |
+| DRAG-8.1 | Every pickup removes the attached branch from every list for the whole drag | P1 | Open |
 | DRAG-8.2 | A Free descendant and everything under it stay drawn and out of the count | P1 | Automated |
 | DRAG-8.3 | The branch includes pending writes at pickup and stays fixed until the drag ends | P1 | Automated |
 | DRAG-8.4 | A Stub's branch collapses its rows, and a Card's zoom adds only the ghost row | P1 | Automated |

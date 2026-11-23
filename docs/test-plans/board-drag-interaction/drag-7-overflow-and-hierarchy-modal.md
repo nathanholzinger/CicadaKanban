@@ -22,7 +22,7 @@ So the section's rows are `A` … `Q`, `R`, `R`'s overflow row, `T` and `B`, and
 | DRAG-7.7 | Clicking an overflow row opens the hierarchy modal, centered, with the Card's attached descendants at every level | P1 | Automated |
 | DRAG-7.8 | With no drag or Sheet open, the modal closes by its X, a click outside it, or Escape, and nothing is written | P1 | Automated |
 | DRAG-7.9 | A drag in the modal starts at the Card's Descendants layer and places by gap and depth at any level | P0 | Automated |
-| DRAG-7.10 | Leaving the modal closes it and pops directly to the Card's column or sub-row | P1 | Automated |
+| DRAG-7.10 | Leaving the modal closes it and pops directly to the Card's column or sub-row | P1 | Open |
 | DRAG-7.11 | While the modal is open, the Card and its section under the backdrop take no part in the drag | P1 | Automated |
 | DRAG-7.12 | The modal's rows keep the drag's classification and Full, Mid or Low tier | P2 | Automated |
 | DRAG-7.13 | A hold beside an overflow row is a silent dwell, then a cue on the row, ending in the modal opening | P1 | Automated |
@@ -41,7 +41,7 @@ So the section's rows are `A` … `Q`, `R`, `R`'s overflow row, `T` and `B`, and
 | DRAG-7.26 | The modal closes when its Card is gone or has no attached descendants left | P2 | Automated |
 | DRAG-7.27 | The carried item's overflow and its branch's overflow rows are absent during the drag | P2 | Automated |
 | DRAG-7.28 | A click on a modal row opens its Sheet above the modal | P2 | Automated |
-| DRAG-7.29 | The side highlight can name an overflow row, and a release still places by gap and depth | P2 | Automated |
+| DRAG-7.29 | The side highlight can name an overflow row, and a release still places by gap and depth | P2 | Open |
 | DRAG-7.31 | A hidden Stub returned to its pickup slot after reopening the modal writes nothing | P1 | Automated |
 | DRAG-7.32 | Closing the Sheet returns to the unchanged modal, and only the next Escape closes the modal | P1 | Automated |
 | DRAG-7.33 | Child links replace the Sheet over the same modal | P1 | Automated |

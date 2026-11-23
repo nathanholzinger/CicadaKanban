@@ -8,6 +8,10 @@ the instruction files have been amended several times recently. Let's reduce ame
 
 ## Decisions
 
+D1 - remove provenance
+
+D2 - review instruction files over 1000 words, and consider trimming them or pulling out sections as their own standalone files
+
 ## Work, in batches
 
 ## Code map
