@@ -1420,7 +1420,7 @@
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "isAttached": {
-            "description": "A boolean. True attaches a child; without a parent it is refused.",
+            "description": "A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused.",
             "type": "boolean"
           }
         },
@@ -2166,7 +2166,9 @@
             "description": "A string or null; an empty one is stored as null.",
             "type": ["string", "null"]
           },
-          "metadata": { "description": "Any JSON value; stored as its JSON text, or as null when empty." }
+          "metadata": {
+            "description": "Any JSON value. A falsy one (null, false, 0 or \"\") is stored as null, anything else as its JSON text."
+          }
         },
         "required": ["type", "label"],
         "additionalProperties": {}

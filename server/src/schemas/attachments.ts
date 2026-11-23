@@ -28,5 +28,8 @@ export const attachmentCreateSchema = z.looseObject({
     .optional()
     .describe('A string or null; an empty one is stored as null.'),
   filePath: nullableStringField('filePath').optional().describe('A string or null; an empty one is stored as null.'),
-  metadata: z.unknown().optional().describe('Any JSON value; stored as its JSON text, or as null when empty.'),
+  metadata: z
+    .unknown()
+    .optional()
+    .describe('Any JSON value. A falsy one (null, false, 0 or "") is stored as null, anything else as its JSON text.'),
 });

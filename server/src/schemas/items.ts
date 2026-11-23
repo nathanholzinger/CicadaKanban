@@ -9,6 +9,7 @@
 import * as z from 'zod';
 import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
 import type { Side } from '../domain/positioning.js';
+import { fieldTypeMessage } from '../domain/fieldTypes.js';
 import { referenceShapeMessage } from '../domain/references.js';
 import {
   firstFieldError,
@@ -33,7 +34,7 @@ export const hierarchyFieldsSchema = z.looseObject({
   isAttached: booleanField('isAttached').optional(),
   /** undefined = unchanged, except that an item leaving attachment takes the one it was shown in (wiki item-attachment §2a). Rejected with a 400 when the resulting state is attached and it disagrees with the parent's. */
   workphaseId: optionalReferenceSchema,
-  /** The neighbor to place the item beside; null names none, and is refused as another type. */
+  /** The neighbor to place the item beside. Leaving the field out names none; null is refused as another type. */
   anchorId: idSchema.optional(),
   side: z.unknown().optional(),
 });
@@ -62,7 +63,7 @@ export function parseHierarchyShape(input: unknown) {
   if (!result.success) {
     return {
       error: firstFieldError(result.error, ['parentId', 'isAttached', 'workphaseId', 'anchorId'], {
-        isAttached: 'isAttached must be a boolean',
+        isAttached: fieldTypeMessage('isAttached', 'boolean'),
         anchorId: referenceShapeMessage('anchorId', false),
       }),
     };
@@ -73,6 +74,8 @@ export function parseHierarchyShape(input: unknown) {
   return { data: result.data };
 }
 
+// A move names at least one of four fields, and refuses a `position` before that check
+// (wiki item-positioning §2.2).
 export function parseItemMove(input: unknown) {
   // The route has refused a body that isn't an object before the target lookup
   // (`lib/requestBody.ts::requireObjectBody`), so none reaches here.
@@ -99,10 +102,6 @@ export function toHierarchyRequest(input: HierarchyInput): HierarchyRequest {
   return { parentId, isAttached, workphaseId, anchorId, side: side as Side };
 }
 
-export function hasExplicitItemIntent(input: HierarchyInput): boolean {
-  return intentFields.some(field => input[field] !== undefined);
-}
-
 // POST /items. A title is required: a missing or empty one is refused.
 export const itemCreateSchema = z.looseObject({
   title: stringField('title', 'title is required')
@@ -122,7 +121,9 @@ export const itemCreateSchema = z.looseObject({
   workphaseId: optionalReferenceSchema,
   isAttached: booleanField('isAttached')
     .optional()
-    .describe('A boolean. True attaches a child; without a parent it is refused.'),
+    .describe(
+      'A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused.',
+    ),
 });
 
 // PUT /items/:id: the fields of an edit, and the two hierarchy fields it shares with a move. A

@@ -639,7 +639,7 @@ export interface components {
       projectId?: components['schemas']['Id'] | null;
       agentId?: components['schemas']['Id'] | null;
       workphaseId?: components['schemas']['Id'] | null;
-      /** @description A boolean. True attaches a child; without a parent it is refused. */
+      /** @description A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused. */
       isAttached?: boolean;
     } & {
       [key: string]: unknown;
@@ -1076,7 +1076,7 @@ export interface components {
       externalUrl?: string | null;
       /** @description A string or null; an empty one is stored as null. */
       filePath?: string | null;
-      /** @description Any JSON value; stored as its JSON text, or as null when empty. */
+      /** @description Any JSON value. A falsy one (null, false, 0 or "") is stored as null, anything else as its JSON text. */
       metadata?: unknown;
     } & {
       [key: string]: unknown;

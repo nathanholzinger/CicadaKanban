@@ -24,7 +24,6 @@ import { requireObjectBody } from '../lib/requestBody.js';
 import { parseReferenceField, parseTypedField } from '../schemas/common.js';
 import {
   commentCreateSchema,
-  hasExplicitItemIntent,
   itemCreateSchema,
   itemUpdateSchema,
   parseHierarchyShape,
@@ -316,7 +315,6 @@ router.patch('/:id/move', requireObjectBody, (req, res) => {
     return;
   }
   const hierarchyReq = toHierarchyRequest(parsed.data);
-  if (!hasExplicitItemIntent(parsed.data)) hierarchyReq.workphaseId = item.workphaseId;
 
   const error = validateHierarchyRequest(item, hierarchyReq);
   if (error) {
