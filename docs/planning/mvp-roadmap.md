@@ -80,14 +80,14 @@ design in `docs/wiki/item-positioning/README.md`; test catalog in
 
 ---
 
-### Epic 3.5 — Drag-and-Drop Attach/Detach Gesture
+### Epic 3.5 — Drag-and-Drop Attach/Detach Gesture ✅ (complete)
 **Why here:** The attach/detach *state* and all its behaviors shipped in Epic 3 (detail-panel checkbox + child-badge controls, cascade on parent move, nested render, cycle prevention). What's left is only the ergonomic **board gesture** for it. It's split out because it touches the dnd-kit board-interaction layer deeply and isn't required for the attached/detached model to be correct and usable — so Epic 3 closes without it (audit finding #13).
 
 A drag gesture to attach/detach directly on the board: dropping a card onto another card attaches it as a child; dragging an attached child out of its parent detaches it. Builds on the existing dnd-kit layer (`useBoardDnd`) and the attach/detach endpoints already in place. Attached children currently render as non-draggable read-only rows, so this epic also makes them draggable for the detach direction. Guard the gesture with the same-project and cycle rules already enforced on the API (findings #11, cycle checks).
 
 ---
 
-### Epic 3.8 — API Contract — Zod + OpenAPI (tech-debt epic)
+### Epic 3.8 — API Contract — Zod + OpenAPI (tech-debt epic) ✅ (complete)
 **Why here:** Epic 4 onward adds API surface, and every request/response shape is currently hand-declared in up to five places (route checks, `client/src/types.ts`, MCP `inputSchema`, Bruno, tests). Settling one source first means new endpoints are born on it instead of being migrated later.
 
   Zod 4 native conversion and small OpenAPI assembly drive behavior-preserving request/response contracts,
