@@ -203,23 +203,23 @@ Required findings and their dispositions. Filled in as the audit closes; the pla
 
 | # | Finding | Disposition |
 |---|---|---|
-| 1 | Workflow create's 409 before body checks | open |
-| 2 | `create_item` converts a non-string `type` | open |
-| 3 | `metadata` description | open |
-| 4 | `operationInventory` comment | open |
-| 5 | `parseParity` comments | open |
-| 6 | `compatibilityCases` header | open |
-| 7 | `CF7` headers | open |
-| 8 | `mcpTools.test.ts` comment | open |
-| 9 | ATT-12.3 title | open |
-| 10 | `forbiddenPositionError` doc | open |
-| 11 | `anchorId` comment | open |
-| 12 | `transportTypes.ts` header | open |
-| 13 | `generationBoundary` comment | open |
-| 14 | `AGENTS.md` wording | open (Nathan approves the edit) |
-| 15 | Vestigial no-intent line | open |
-| 16 | Hand-written `isAttached` message | open |
-| 17 | item-positioning §2.2 pointer | open |
+| 1 | Workflow create's 409 before body checks | fixed |
+| 2 | `create_item` converts a non-string `type` | fixed |
+| 3 | `metadata` description | fixed |
+| 4 | `operationInventory` comment | fixed |
+| 5 | `parseParity` comments | fixed |
+| 6 | `compatibilityCases` header | fixed |
+| 7 | `CF7` headers | fixed |
+| 8 | `mcpTools.test.ts` comment | fixed |
+| 9 | ATT-12.3 title | fixed |
+| 10 | `forbiddenPositionError` doc | fixed |
+| 11 | `anchorId` comment | fixed |
+| 12 | `transportTypes.ts` header | fixed |
+| 13 | `generationBoundary` comment | fixed |
+| 14 | `AGENTS.md` wording | fixed (Nathan approves the edit) |
+| 15 | Vestigial no-intent line | fixed |
+| 16 | Hand-written `isAttached` message | fixed |
+| 17 | item-positioning §2.2 pointer | fixed |
 | R1 | PO: does §7 mean one field at a time? (N1) | to land in the plan's Open questions |
 | R2 | PO: may an agent's repo path and notes be cleared from the UI? (W4) | to land in the plan's Open questions |
 | R3 | PO: should the MCP `.`/`..` refusal cover a query value? (I2) | to land in the plan's Open questions |
