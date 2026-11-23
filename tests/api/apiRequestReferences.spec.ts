@@ -65,7 +65,7 @@ test(
 
 test(
   'ATT-12.7: an unknown or empty label body reference is a JSON 400 without assignment',
-  { tag: ['@area-item-sheet'] },
+  { tag: ['@smoke', '@area-item-sheet'] },
   async ({ request }) => {
     const labels = await readApiJson(request, '/labels');
     for (const labelId of ['missing-label', ''])

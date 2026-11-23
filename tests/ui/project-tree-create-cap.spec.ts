@@ -118,40 +118,40 @@ test('TREE-5.2, TREE-5.3: both controls follow the project cap the server answer
   await expect(overviewAdd(page)).toHaveAttribute('title', reasonAt(3));
 });
 
-test('TREE-5.3: both Add subproject controls stay drawn but disabled at the cap and past it, and start nothing', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const cap = await fetchProjectDepthCap(request);
-  const ids = await seedProjects(request, chain(cap));
-  // Past the cap, in data no project write builds.
-  const past = await seedProject(request, { name: `D${cap + 1}` });
-  await pinProjectParent(request, past.id, ids[`D${cap}`]);
-  await page.goto('/');
-  const writes = watchWrites(page);
+test(
+  'TREE-5.3: both Add subproject controls stay drawn but disabled at the cap and past it, and start nothing',
+  { tag: ['@smoke'] },
+  async ({ page, request, projectSidebar }) => {
+    const cap = await fetchProjectDepthCap(request);
+    const ids = await seedProjects(request, chain(cap));
+    // Past the cap, in data no project write builds.
+    const past = await seedProject(request, { name: `D${cap + 1}` });
+    await pinProjectParent(request, past.id, ids[`D${cap}`]);
+    await page.goto('/');
+    const writes = watchWrites(page);
 
-  for (const name of [`D${cap}`, `D${cap + 1}`]) {
-    await projectSidebar.select(name);
-    // The project stays visible and readable.
-    await expect(projectSidebar.projectName(name)).toBeVisible();
-    await expect(page.locator('main').getByText(name, { exact: true }).first()).toBeVisible();
+    for (const name of [`D${cap}`, `D${cap + 1}`]) {
+      await projectSidebar.select(name);
+      // The project stays visible and readable.
+      await expect(projectSidebar.projectName(name)).toBeVisible();
+      await expect(page.locator('main').getByText(name, { exact: true }).first()).toBeVisible();
 
-    for (const add of [await sidebarAdd(projectSidebar, name), overviewAdd(page)]) {
-      // Present, disabled, saying why with the server's cap, and out of the tab order.
-      await expect(add).toBeVisible();
-      await expect(add).toBeDisabled();
-      await expect(add).toHaveAttribute('title', reasonAt(cap));
-      await add.focus();
-      await expect(add).not.toBeFocused();
-      // A forced click and a keypress start no dialog and send nothing.
-      await add.click({ force: true });
-      await page.keyboard.press('Enter');
-      await expect(page.getByRole('heading', { name: 'New subproject' })).toHaveCount(0);
+      for (const add of [await sidebarAdd(projectSidebar, name), overviewAdd(page)]) {
+        // Present, disabled, saying why with the server's cap, and out of the tab order.
+        await expect(add).toBeVisible();
+        await expect(add).toBeDisabled();
+        await expect(add).toHaveAttribute('title', reasonAt(cap));
+        await add.focus();
+        await expect(add).not.toBeFocused();
+        // A forced click and a keypress start no dialog and send nothing.
+        await add.click({ force: true });
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('heading', { name: 'New subproject' })).toHaveCount(0);
+      }
     }
-  }
-  expect(await settledWrites(page, writes)).toEqual([]);
-});
+    expect(await settledWrites(page, writes)).toEqual([]);
+  },
+);
 
 test('TREE-5.4: Add subproject stays offered until the cap is read, then follows it', async ({
   page,

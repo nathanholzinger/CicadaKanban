@@ -632,7 +632,7 @@ async function expectTreeAtQ(scope: Locator, s: Scenario, complete: boolean) {
 
 test(
   'DRAG-8.5: restores the branch at Q preview before the drop answer',
-  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  { tag: ['@smoke', '@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const s = await seedCase(request, { origin: 'card' });
     const tuning = await openCase(page, projectSidebar, s);

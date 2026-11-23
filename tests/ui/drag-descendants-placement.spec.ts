@@ -325,7 +325,7 @@ for (const state of [
 for (const invalidRelease of [false, true]) {
   test(
     `DRAG-4.18, DRAG-4.32, DRAG-5.9: B15 ${invalidRelease ? 'invalid release restores origin' : 'invalid depth cue clears at a valid shallower state in the same gap'}`,
-    { tag: ['@area-item-attachment', '@area-item-positioning'] },
+    { tag: [...(invalidRelease ? ['@smoke'] : []), '@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = 'B15 Cap State';
       const s = await seedBoardFixture(request, name);

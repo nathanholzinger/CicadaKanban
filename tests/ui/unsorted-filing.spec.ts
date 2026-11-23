@@ -28,7 +28,7 @@ test.use({ viewport: { width: 1900, height: 1000 } });
 for (const detached of [false, true]) {
   test(
     `${detached ? 'BCU-5.7' : 'BCU-5.6'}: filing an Unknown parent reconciles exactly its attached branch without reloading`,
-    { tag: ['@area-board-drag-interaction', '@area-item-attachment'] },
+    { tag: [...(!detached ? ['@smoke'] : []), '@area-board-drag-interaction', '@area-item-attachment'] },
     async ({ page, request, projectSidebar }) => {
       await resetAndSeedDb();
       const name = detached ? 'Detached Unknown Boundary' : 'Attached Unknown Branch';

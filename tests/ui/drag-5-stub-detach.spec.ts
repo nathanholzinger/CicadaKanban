@@ -245,7 +245,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
   // at all.
   test(
     'DRAG-1.14: a yank past the pop-out distance, with every clock off, pops Descendants -> Column, and an immediate release detaches',
-    { tag: ['@area-item-attachment'] },
+    { tag: ['@smoke', '@area-item-attachment'] },
     async ({ page, request, projectSidebar }) => {
       const name = 'Stub Cascade Distance Project';
       const { project, workflow } = await seedTemplatedWorkflow(request, name);

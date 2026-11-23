@@ -553,7 +553,7 @@ test.describe('deleting a Card', () => {
 
   test(
     "ATT-11.2: on the board, deleting a Card removes its detached descendants' Cards, wherever they sit",
-    { tag: ['@area-item-sheet'] },
+    { tag: ['@smoke', '@area-item-sheet'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedTemplatedWorkflow(request, 'Delete Subtree Project');
       const [todo, inProgress] = pickWorkphases(workflow, 'Todo', 'In Progress');

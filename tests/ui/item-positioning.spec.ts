@@ -50,7 +50,7 @@ test.describe('item positioning on the board', () => {
 
   test(
     "TC-2.11, TC-5a.1: an inline create sends no position, and the column takes the server's order without a reload",
-    { tag: ['@area-item-attachment'] },
+    { tag: ['@smoke', '@area-item-attachment'] },
     async ({ page, request, projectSidebar }) => {
       const name = 'Inline Create Project';
       const { project, workflow } = await seedTemplatedWorkflow(request, name);
@@ -85,7 +85,7 @@ test.describe('item positioning on the board', () => {
 
   test(
     "TC-5a.1: a detach from the item's own panel lands at the server's position, without a reload",
-    { tag: ['@area-item-attachment', '@area-item-sheet'] },
+    { tag: ['@smoke', '@area-item-attachment', '@area-item-sheet'] },
     async ({ page, request, projectSidebar }) => {
       const name = 'Panel Detach Project';
       const { project, workflow } = await seedTemplatedWorkflow(request, name);

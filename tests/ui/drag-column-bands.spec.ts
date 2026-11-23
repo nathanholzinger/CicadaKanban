@@ -219,7 +219,7 @@ test.describe('Card → column drop bands', () => {
 
   test(
     'DRAG-3.4, DRAG-1.3, DRAG-1.5: holding in the middle band pops out, then in; the release is then anchor + side',
-    { tag: ['@area-item-positioning'] },
+    { tag: ['@smoke', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);
       const tuning = await seedDragTuning(page, SUSTAINED);
@@ -433,7 +433,7 @@ test.describe('Card → column drop bands', () => {
 
   test(
     'DRAG-3.8, DRAG-1.6: an expanded column resolves per sub-row — exact workphase, first/last of that sub-row',
-    { tag: ['@area-boards-columns-unsorted', '@area-item-positioning'] },
+    { tag: ['@smoke', '@area-boards-columns-unsorted', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);
       const tuning = await seedDragTuning(page, POP_OUT_ONLY);

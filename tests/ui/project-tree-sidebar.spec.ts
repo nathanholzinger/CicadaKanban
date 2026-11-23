@@ -144,100 +144,100 @@ test('TREE-4.4: the sidebar sorts a project with no position as if its position 
   await expect(projectSidebar.projectNames('P', 'A', 'B', 'N')).toHaveText(['P', 'N', 'A', 'B']);
 });
 
-test('TREE-4.7: drag release, create and parent edit retain the server reindex order without reload', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  test.slow();
-  const tree = [
-    ['P', null],
-    ['A', 'P'],
-    ['B', 'P'],
-    ['X', null],
-  ] as const;
-  for (const mode of ['drag', 'create', 'edit']) {
-    await resetAndSeedDb();
-    const ids = await seedProjects(request, tree);
-    await pinProjectPosition(request, ids.A, 1500);
-    await pinProjectPosition(request, ids.B, 1600);
-    await expectSavedProjectTree(request, ids, tree);
-    expect((await fetchProject(request, ids.A)).position).toBe(1500);
-    expect((await fetchProject(request, ids.B)).position).toBe(1600);
-    await page.goto('/');
-    await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(['P', 'A', 'B', 'X']);
-    const gate =
-      mode === 'drag'
-        ? await holdRequests(page, { method: 'PATCH', url: `**/api/projects/${ids.X}/move`, outcome: 'succeed' })
-        : undefined;
-    const method = mode === 'drag' ? 'PATCH' : mode === 'create' ? 'POST' : 'PUT';
-    const answer = page.waitForResponse(
-      response =>
-        response.request().method() === method &&
-        new URL(response.url()).pathname ===
-          `/api/projects${mode === 'create' ? '' : `/${ids.X}${mode === 'drag' ? '/move' : ''}`}`,
-    );
-    const writes = watchWrites(page);
-    try {
-      if (mode === 'drag') {
-        const from = await pickUp(page, projectSidebar.dragHandle('X'));
-        await aimAtOwnRow(page, from, 1);
-        await release(page);
-        await gate!.arrived();
-        await expect(projectSidebar.row('X')).toHaveCSS('padding-left', `${projectRowIndentPx(1)}px`);
-        await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(['P', 'A', 'B', 'X']);
-        gate!.release();
-      } else if (mode === 'create') {
-        await projectSidebar.createSubproject('P', 'New');
-      } else {
-        await projectSidebar.select('X');
-        await page.locator('main').getByRole('combobox').selectOption(ids.P);
-      }
-      const response = await answer;
-      expect(response.ok()).toBe(true);
-      const body = await response.json();
-      expect(body.reindexed).toEqual(
-        expect.arrayContaining([
-          { id: ids.A, position: 1 },
-          { id: ids.B, position: 2 },
-        ]),
+test(
+  'TREE-4.7: drag release, create and parent edit retain the server reindex order without reload',
+  { tag: ['@smoke'] },
+  async ({ page, request, projectSidebar }) => {
+    test.slow();
+    const tree = [
+      ['P', null],
+      ['A', 'P'],
+      ['B', 'P'],
+      ['X', null],
+    ] as const;
+    for (const mode of ['drag', 'create', 'edit']) {
+      await resetAndSeedDb();
+      const ids = await seedProjects(request, tree);
+      await pinProjectPosition(request, ids.A, 1500);
+      await pinProjectPosition(request, ids.B, 1600);
+      await expectSavedProjectTree(request, ids, tree);
+      expect((await fetchProject(request, ids.A)).position).toBe(1500);
+      expect((await fetchProject(request, ids.B)).position).toBe(1600);
+      await page.goto('/');
+      await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(['P', 'A', 'B', 'X']);
+      const gate =
+        mode === 'drag'
+          ? await holdRequests(page, { method: 'PATCH', url: `**/api/projects/${ids.X}/move`, outcome: 'succeed' })
+          : undefined;
+      const method = mode === 'drag' ? 'PATCH' : mode === 'create' ? 'POST' : 'PUT';
+      const answer = page.waitForResponse(
+        response =>
+          response.request().method() === method &&
+          new URL(response.url()).pathname ===
+            `/api/projects${mode === 'create' ? '' : `/${ids.X}${mode === 'drag' ? '/move' : ''}`}`,
       );
-      if (mode === 'create') ids.New = body.id;
-      const expected = mode === 'create' ? ['P', 'A', 'B', 'New', 'X'] : ['P', 'A', 'B', 'X'];
-      await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(expected);
-      await expect(projectSidebar.row(mode === 'create' ? 'New' : 'X')).toHaveCSS(
-        'padding-left',
-        `${projectRowIndentPx(1)}px`,
-      );
-      await expectSavedProjectTree(
-        request,
-        ids,
-        mode === 'create'
-          ? [
-              ['P', null],
-              ['A', 'P'],
-              ['B', 'P'],
-              ['New', 'P'],
-              ['X', null],
-            ]
-          : [
-              ['P', null],
-              ['A', 'P'],
-              ['B', 'P'],
-              ['X', 'P'],
-            ],
-      );
-      expect(await settledWrites(page, writes)).toHaveLength(1);
-      if (mode === 'drag') {
-        await page.reload();
+      const writes = watchWrites(page);
+      try {
+        if (mode === 'drag') {
+          const from = await pickUp(page, projectSidebar.dragHandle('X'));
+          await aimAtOwnRow(page, from, 1);
+          await release(page);
+          await gate!.arrived();
+          await expect(projectSidebar.row('X')).toHaveCSS('padding-left', `${projectRowIndentPx(1)}px`);
+          await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(['P', 'A', 'B', 'X']);
+          gate!.release();
+        } else if (mode === 'create') {
+          await projectSidebar.createSubproject('P', 'New');
+        } else {
+          await projectSidebar.select('X');
+          await page.locator('main').getByRole('combobox').selectOption(ids.P);
+        }
+        const response = await answer;
+        expect(response.ok()).toBe(true);
+        const body = await response.json();
+        expect(body.reindexed).toEqual(
+          expect.arrayContaining([
+            { id: ids.A, position: 1 },
+            { id: ids.B, position: 2 },
+          ]),
+        );
+        if (mode === 'create') ids.New = body.id;
+        const expected = mode === 'create' ? ['P', 'A', 'B', 'New', 'X'] : ['P', 'A', 'B', 'X'];
         await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(expected);
-        await expect(projectSidebar.row('X')).toHaveCSS('padding-left', `${projectRowIndentPx(1)}px`);
+        await expect(projectSidebar.row(mode === 'create' ? 'New' : 'X')).toHaveCSS(
+          'padding-left',
+          `${projectRowIndentPx(1)}px`,
+        );
+        await expectSavedProjectTree(
+          request,
+          ids,
+          mode === 'create'
+            ? [
+                ['P', null],
+                ['A', 'P'],
+                ['B', 'P'],
+                ['New', 'P'],
+                ['X', null],
+              ]
+            : [
+                ['P', null],
+                ['A', 'P'],
+                ['B', 'P'],
+                ['X', 'P'],
+              ],
+        );
+        expect(await settledWrites(page, writes)).toHaveLength(1);
+        if (mode === 'drag') {
+          await page.reload();
+          await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(expected);
+          await expect(projectSidebar.row('X')).toHaveCSS('padding-left', `${projectRowIndentPx(1)}px`);
+        }
+      } finally {
+        gate?.release();
       }
-    } finally {
-      gate?.release();
     }
-  }
-});
+  },
+);
 
 test('TREE-3.7: the sidebar shows every project of a tree past the project cap, flagging and repairing none', async ({
   page,

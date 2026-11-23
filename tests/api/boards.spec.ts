@@ -31,7 +31,7 @@ test(
 
 test(
   'GET /api/boards/:id returns the resolved column shape with items and unsorted state',
-  { tag: ['@area-boards-columns-unsorted'] },
+  { tag: ['@smoke', '@area-boards-columns-unsorted'] },
   async ({ request }) => {
     const { project, workflow } = await seedTemplatedWorkflow(request, 'Board Shape Project');
     const [todo] = pickWorkphases(workflow, 'Todo');

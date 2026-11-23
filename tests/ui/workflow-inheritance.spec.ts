@@ -79,7 +79,7 @@ test.describe('items visibility with inherited workflow', () => {
 
   test(
     'moving an item via API is reflected on both boards',
-    { tag: ['@area-boards-columns-unsorted', '@area-project-tree'] },
+    { tag: ['@smoke', '@area-boards-columns-unsorted', '@area-project-tree'] },
     async ({ page, request, projectSidebar }) => {
       // Move it to In Progress via API
       await moveItem(request, childItemId, { workphaseId: inProgressWorkphaseId });
@@ -131,7 +131,7 @@ test.describe('inherited workflow is read-only', () => {
 
   test(
     'board and workphase management controls are hidden in the inherited (read-only) view',
-    { tag: ['@area-boards-columns-unsorted', '@area-project-tree'] },
+    { tag: ['@smoke', '@area-boards-columns-unsorted', '@area-project-tree'] },
     async ({ page }) => {
       const todoColumn = column(page, 'Todo');
       await expect(todoColumn).toBeVisible();

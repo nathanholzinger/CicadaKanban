@@ -246,7 +246,7 @@ test(
 // The gap R2 sits in is between R1a and T. One tab right of R2's own depth, aligned with R1a, it is R1's last child.
 test(
   'DRAG-7.9: in the gap R2 sits in, one tab right of its own depth, it is R1’s last child, after R1a',
-  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  { tag: ['@smoke', '@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal Last Child Project';
     const { todo, r, r1, r1a, r2 } = await seedOverflowTree(request, name);

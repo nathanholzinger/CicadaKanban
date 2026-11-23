@@ -38,13 +38,13 @@ From Batch 6a's full run, at five workers:
 
 ## Decisions
 
-Proposed at grooming from the round table's leanings and Nathan's goals, with Nathan's rulings on decisions 2, 7 and 8 (2026-11-22).
+Proposed at grooming from the round table's leanings and Nathan's goals, with Nathan's rulings on decisions 2, 7 and 8 (2026-11-22), and decision 11 (2026-11-23).
 
 1. **Three ways to run, and no fixed middle tier.**
    - **Smoke,** `npm run test:e2e:smoke`: the tests tagged `@smoke`. It stops at its first failure (`--max-failures`), since a red smoke run has already said what it needs to.
-   - **Area,** `npm run test:e2e:area -- <area or suite> …`: every test in the named areas or suites, plus smoke for the rest. `--only` drops the smoke.
+   - **Area,** `npm run test:e2e:area -- <area or suite> …`: smoke first, then every test in the named areas or suites that smoke didn't run. A red smoke stops the run before the area starts. `--only` drops the smoke, and the area's smoke-tagged tests then run with it.
    - **Full,** `npm run test:e2e`, unchanged.
-2. **The budget:** smoke finishes in under 90 seconds, wall time with the stacks' start-up included, at the default worker count, as the slowest of three consecutive runs with retries off (Nathan). About 20 s of it is start-up and the last worker's tail, which leaves about 70 s of tests. An overrun calls for a selection review, never a weaker assertion.
+2. **The budget:** smoke finishes in under 90 seconds, wall time with the stacks' start-up included, at its own two workers (decision 11), as the slowest of three consecutive runs with retries off (Nathan). About 20 s of it is start-up and the last worker's tail, which leaves about 70 s of tests. An overrun calls for a selection review, never a weaker assertion.
 3. **Areas follow the test-plan folders, and a test's area comes from its case IDs.** Every catalogued test's title already starts with its IDs, so membership can't drift from the catalog.
    - **An area** is a folder and its prefix: `DRAG-`, `TREE-`, `ATT-`, `BCU-`, `TC-`. `item-sheet` has no cases yet.
    - **A suite** narrows it, by an ID's suite number: `DRAG-7` is the overflow row and hierarchy modal. The drag area is too big (about 4 minutes) to be the only way in.
@@ -78,12 +78,21 @@ Proposed at grooming from the round table's leanings and Nathan's goals, with Na
 8. **One test per case lifts at this story's close** (Nathan). The QA Engineer may give a case more than one test where a variant is worth its runtime: the smoke budget and area runs keep the loop fast however large the full suite grows. No rule watches the full suite's time: Nathan calls a review when a run feels too long. Drag Automation Deferrals can then be scheduled.
 9. **Small runner aids, in:** `--max-failures` on the smoke run; `--last-failed` documented as a diagnosis aid, never a gate; and `trace: 'retain-on-failure'`, measured on a full run and kept if it adds under 10%, so a failure can be diagnosed without re-running it.
 10. **The unit loop gets a quick run too** (Nathan). `vitest related <files>` (or `--changed`), run in the workspace the change is in, runs only the unit tests that import what changed. It's for use mid-change, as smoke is for E2E. `npm run check` stays the gate at every stop and at the close: `related` follows imports, so it misses what a change breaks without one, such as the contract tests that find routes at runtime, the docs check, and type errors in files whose tests didn't run.
+11. **Worker counts, and the two phases run one after the other** (Nathan, 2026-11-23). A run's workers each start a server and a client, so more workers aren't always faster: smoke, with its 27 tests, is as fast on 2 workers as on 3 and slower on 4 or 5.
+   - **Smoke always gets 2 workers.**
+   - **An area run's second phase gets `min(4, ceil(sqrt(spec files)))`,** counting the spec files that hold at least one test the phase will run, from `--list`. That is 1 file → 1 worker, 2–4 → 2, 5–9 → 3, 10 or more → 4.
+   - **The full suite gets 4.** It isn't measured yet, and where the 4 is set is an open question below.
+   - **An explicit `E2E_WORKERS` overrides all three.**
+   - **It's a rough rule, by design.** A file count can't see a file's size: a suite whose time is one long file gets workers it can't use (DRAG-1's fourth worker, say). That costs machine time, not wall time, and Nathan accepts it over tracking run times. The basis is in Batch 1c's Results: against the last full run's per-test times, the rule leaves none of 19 areas and suites more than 10% over the 4-worker estimate, where `round(sqrt)` left 5.
+   - **No runner change.** The two phases run in turn because the runner's slots hold fixed ports, so two Playwright runs can't share them. The cost is smoke's 27 s on each area run.
 
 ## Left for later
 
 Two speed-ups the round table raised that don't choose which E2E tests run, and where each went (Nathan, 2026-11-23):
 - **Shortening the drag tests' timers** went to [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md), as an analysis of where, and by how much, they can be shortened without making the tests flaky. The round table's premise, that many drag tests waited on the app's default timers, no longer holds: each spec seeds its own, most with popping off and a pop out at 150 ms. The facts and the cautions moved with it.
 - **Running `npm run check`'s phases side by side** went to [Gate Run Time](deferrals/gate-run-time.md), for when the gate grows too slow. The unit loop's other lever, `vitest related`, is in this story (decision 10).
+
+A third, from Batch 1c's worker-budget measurements: **running smoke and the area side by side** would save smoke's 27 s on each area run. It needs a slot offset in `tests/helpers/slots.ts`, which shifts the ports and database names so a second run takes slots 5 and up, plus separate `--output` folders and the database-cleanup reporter named on the command line. A temporary version of that patch ran about 40 concurrent runs without a clash, and was reverted. It's a runner change, so it waits for Nathan to call for it.
 
 ## Work, in batches
 
@@ -92,11 +101,11 @@ Each batch ends with `npm run check` and a stop for review and commit.
 1. **The tags and the selection** (QA Engineer).
    1a. Area tags on the 97 tests with no case ID, and on any ID-bearing test whose area its IDs don't name.
    1b. The smoke selection: the seam map and the Planner's consequences, each with the test proposed for it and that test's time, or a gap. This goes in the plan for Nathan to approve before the `@smoke` tags land.
-   1c. The `@smoke` tags, then three consecutive runs of `npx playwright test --grep @smoke` at the default worker count, each with its wall time.
+   1c. The `@smoke` tags, then three consecutive runs of `npx playwright test --grep @smoke` at each of several worker counts (3, 4 and 5 first, then 1 and 2), each with its wall time, and the worker-budget measurements behind decision 11.
    1d. `trace: 'retain-on-failure'`, measured on one full run against Batch 6a's.
    1e. Tag changes are details only, so a test's check is the gate (`.claude/guides/test-coverage-workflow.md` §3). The full suite's test list must not change.
 2. **The run commands and the reachability check** (Coder).
-   - A script in `scripts/` that turns area and suite names into one `--grep` over case IDs and area tags, adds `@smoke` unless `--only`, and passes the rest of its arguments to Playwright. With `node:test` tests.
+   - A script in `scripts/` that turns area and suite names into one `--grep` over case IDs and area tags. Unless `--only`, it runs smoke first, on 2 workers, and stops there if it fails. Then it runs the area's tests that aren't tagged `@smoke`, on the worker count from decision 11, counted from `--list` over that same grep. It passes the rest of its arguments to Playwright. With `node:test` tests, the worker table among them.
    - `test:e2e:smoke` and `test:e2e:area` in the root `package.json`.
    - The check that every test is reachable by an area, reading test titles and tags the way the catalog report does, in `npm run check`.
    - `npx playwright test --list` through each area and one suite, compared with the titles' IDs and tags.
@@ -112,7 +121,7 @@ Each batch ends with `npm run check` and a stop for review and commit.
 |---|---|---|
 | `tests/ui/*.spec.ts`, `tests/api/*.spec.ts` | 1 | Area tags on tests with no case ID; `@smoke` on the selection |
 | `playwright.config.ts` | 1 | `trace: 'retain-on-failure'`, if it measures cheap |
-| `scripts/` (a new run script and its tests) | 2 | Area and suite names to a `--grep`; the reachability check |
+| `scripts/` (a new run script and its tests) | 2 | Area and suite names to a `--grep`; the two phases and the worker count; the reachability check |
 | `package.json` | 2 | `test:e2e:smoke`, `test:e2e:area` |
 | `.claude/guides/testing-strategy.md` | 3 | The runs, `vitest related`, smoke's criteria, seam map, budget and flaky rule; one test per case lifted |
 | `.claude/guides/story-done-checklist.md`, `.claude/guides/audit-workflow.md`, `.claude/personas/coder.md`, `.claude/personas/qa-engineer.md` | 3 | Which run each stop uses |
@@ -121,50 +130,67 @@ Each batch ends with `npm run check` and a stop for review and commit.
 
 ## Acceptance
 
-- `npm run test:e2e:smoke` finishes in under 90 s wall, start-up included, in each of three consecutive runs at the default worker count, with retries off and no failure.
+- `npm run test:e2e:smoke` finishes in under 90 s wall, start-up included, in each of three consecutive runs on its 2 workers, with retries off and no failure.
 - Every seam on the map, and every consequence on the Planner's list, has a smoke test or a recorded gap.
 - For each area and one suite, `npm run test:e2e:area -- <name> --only --list` lists exactly the tests whose titles carry its IDs, plus those tagged for it.
+- An area run's worker count follows decision 11, pinned by the script's tests.
 - The reachability check passes and runs in `npm run check`.
 - The full suite's test list is unchanged: the same tests, the same 26 skips.
 - `npm run check` and `npm run test:e2e` pass.
 
-## Results — Batch 1a
+## Results — Batch 1c
 
-**Session:** QA Engineer, 2026-11-23. Area tags only; complete and ready for Nathan's review. The existing split into 1a–1e is retained.
+**Session:** QA Engineer, 2026-11-23, picking up a session that stopped at the usage limit with the tags mostly written. Batch 1a is committed as `00853e04`; Batch 1b's [selection](e2e-smoke-suite-selection.md) is the membership, taken as approved by Nathan's request to tag it. No commit made.
 
-**Tree:** `6743a8c652c0a7708ec9d6f995cf05cca05e35c6`, captured through a temporary index after the final tag audit and before refreshing this Results packet. Base commit: `22c3ce7aceca06f460e805bb150546b10db81fae`. The tree includes the pre-existing story edits. No commit made.
+**What the earlier session left:** all 27 selected tests carried `@smoke`, but DRAG-6.8's tag sat on the loop's four variants, so `--grep @smoke` selected 30. It now tags only S25, "Escape … with write 1 still in flight". Prettier had also re-wrapped three tests into the `test(title, { tag }, fn)` form (TREE-4.7, TREE-5.3, DRAG-6.15's loop), which is a re-indent of unchanged bodies.
 
-**Files and change:** 47 specs under `tests/api/` and `tests/ui/`, plus this Results packet. Added details to 267 test declarations: all 97 uncatalogued declarations in 23 files, and 170 declarations whose case IDs omit another area they exercise. Loops expand those to 365 tagged Playwright tests: 97 uncatalogued and 268 with case IDs. The per-declaration file, title, IDs and tags are in `tests/output/smoke-b1a-tag-inventory.json`.
+**The tags:** 27 `@smoke` details across 19 files, S01–S27 as proposed. Where a loop generates variants, the tag is conditional so only the named variant is in smoke: DRAG-7.15 (held from below, gap below R, with a child), DRAG-4.18/4.32/5.9 (the invalid release), DRAG-6.15/6.16/6.20 (a failed item drop in a column), DRAG-6.8 (Escape, write 1 in flight) and BCU-5.6 (not BCU-5.7). `npx playwright test --grep @smoke --list` selects 27 tests, no skips.
 
-- Case IDs supply their own areas; tags add only the other memberships. API repositioning uses item-positioning; the corresponding pointer tests also use board-drag-interaction. Project navigation and sidebar controls use project-tree. Workflow inheritance and creation span project-tree and boards-columns-unsorted.
-- Direct attachment and positioning assertions in drag tests also reach those areas. Sheet interactions reach item-sheet even though it has no catalog cases. Attachment and label API tests reach item-sheet as well; the request-rule matrices span the resource areas they exercise.
-- The blocked-storage test reaches project-tree and boards-columns-unsorted. The worker-isolation infrastructure test is reachable from all six areas because every area depends on the isolated runner.
+**The full list is unchanged:** `--list` before (`tests/output/smoke-b1a-after-list.json`) and now matches on file, title, project and expected status: 560 tests, the same 26 skips.
 
-Membership totals, including declared skips and counting a test in every area it reaches:
+**The runs:** `npx playwright test --grep @smoke --retries 0`, nine in a row, three per worker count, each with its own stacks. All 27 passed in every run; none failed, was flaky or skipped. Wall time is the enclosing process's, stacks' start-up and shutdown included.
 
-| Area | Tests |
-|---|---:|
-| board-drag-interaction | 373 |
-| project-tree | 108 |
-| item-attachment | 222 |
-| boards-columns-unsorted | 69 |
-| item-positioning | 203 |
-| item-sheet | 36 |
+| Workers | Run 1 | Run 2 | Run 3 | Average wall | Slowest | Average Playwright time |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 39.78 s | 39.64 s | 40.27 s | **39.90 s** | 40.27 s | 38.99 s |
+| 2 | 27.26 s | 27.47 s | 27.40 s | **27.38 s** | 27.47 s | 26.53 s |
+| 3 | 26.33 s | 27.52 s | 27.67 s | **27.17 s** | 27.67 s | 26.23 s |
+| 4 | 29.43 s | 29.59 s | 29.25 s | **29.42 s** | 29.59 s | 28.46 s |
+| 5 (default) | 32.22 s | 32.83 s | 32.72 s | **32.59 s** | 32.83 s | 31.62 s |
 
-**Checks and evidence:**
+- **Acceptance:** at the 2 workers decision 11 gives smoke, the slowest run is 27.47 s against the 90 s budget, about 62 s of headroom. At the default five it was 32.83 s.
+- **More workers are slower here.** Each worker starts its own server and client, and 27 tests are too few to repay that. Two workers matches three, and one worker is about 12 s slower. Smoke's time is set by its longest file, so more workers only add start-up. That is why decision 11 fixes smoke at 2.
+- **S20 and S21,** the variable ones in Batch 1b, passed all nine runs. Their per-test times are in `tests/output/smoke-b1c-w*-r*.json`.
+- Reports and logs: `tests/output/smoke-b1c-w{3,4,5}-r{1,2,3}.json` and `.log`, and `smoke-b1c-process.json` for the wall times.
 
-- The change is details only: Batch 1e assigns it the gate, with no Test Reviewer or Reconciler. No case was authored, restamped, held off or remapped, and no shared infrastructure changed.
-- Before and after `npm run test:e2e -- --list`: the same 560 test identities, titles, project assignments and expected statuses, including the same 26 declared skips. The older run's 537 is its passed count, not the total declarations. Reports: `tests/output/smoke-b1a-before-list.json` and `tests/output/smoke-b1a-after-list.json`.
-- A source comparison removes only the added details, then compares parsed syntax and comments against the original files. All 47 changed specs match. The runtime list has zero tests unreachable by their case prefixes or tags. Verification: `tests/output/smoke-b1a-verification.json`; its repeatable comparison and original sources are beside it under the same prefix.
-- `npm run test:e2e -- --grep @area-item-sheet --list` selects 36 tests, confirming that the details participate in Playwright selection. Report: `tests/output/smoke-b1a-sheet-list.json`. No browser run is needed for this metadata-only stop, and no timing comparison is claimed.
-- `npm run check` passed on the permitted rerun: 49 server files / 1,496 tests, 50 client files / 1,110 tests, and 328 script tests. The first attempt passed type checks, lint, docs and formatting, then failed in contract subprocesses on the sandbox's `uv_os_get_passwd` error; it ended before the permitted rerun started. Logs: `tests/output/smoke-b1a-check.log` and `tests/output/smoke-b1a-check-permitted.log`. The final membership audit added eleven details-only entries while the rerun was in its unit phase; root type checks, lint, formatting and docs were repeated successfully on the final tags (`tests/output/smoke-b1a-final-root.log`). The server, client and script inputs did not change.
-- `npm run report:catalog -- --out tests/output/smoke-b1a-catalog.md` found no lost coverage or running Manual case. It reports existing summary/detail status disagreements for DRAG-7.10, DRAG-7.29 and DRAG-8.1, and DRAG-8.1's Automation line points only to its skipped test. This pass changes neither skips nor the catalog; those close-out bookkeeping items remain with the catalog's owner.
+**The worker budget, behind decision 11:** Nathan asked how 3–4 workers should be split. Everything below is on this machine (8 logical cores), retries off, and the raw files are `tests/output/smoke-budget-*`. The drivers and the analysis are `tests/output/smoke-b1c-pair-driver.js` and `smoke-b1c-worker-formula.js`.
+- **Smoke beside an area, run at the same time,** with a temporary slot offset that is reverted. The smoke pool ran `@smoke` minus the area's tests, so nothing ran twice. Wall is the slower pool; every run passed.
 
-**Next:** Nathan reviews Batch 1a; Batch 1b proposes the smoke selection and seam map for approval. No `@smoke` tag, trace setting, command, catalog entry or process guide changed in this stop. No dependency or decision held up Batch 1a.
+  | Area (spec files, tests) | Smoke + area workers | Runs | Wall | Smoke pool |
+  |---|---|---:|---:|---:|
+  | TREE-4 (1, 7) | 2 + 1 | 3 | 28.3 s | 28.3 s |
+  | TREE-4 (1, 7) | 3 + 1 | 3 | 27.8 s | 27.9 s |
+  | project-tree (17, 108) | 2 + 1 | 3 | 181.7 s | 29.3 s |
+  | project-tree (17, 108) | 1 + 2 | 3 | 113.3 s | 43.8 s |
+  | project-tree (17, 108) | 2 + 2 | 3 | 120.5 s | 33.3 s |
+  | DRAG-8 (1, 12) | 2 + 1 | 2 | 97.5 s | 32.8 s |
+  | DRAG-8 (1, 12) | 3 + 1 | 2 | 97.0 s | 31.2 s |
+  | drag area (28, 373) | 1 + 2 | 1 | 581.7 s | 20.5 s |
+  | drag area (28, 373) | 1 + 3 | 1 | 427.2 s | 21.3 s |
+
+  The area decided the wall every time except for a tiny one. A one-file area can't use a second worker, because a file is the scheduling unit (`fullyParallel` is false): DRAG-8 took 97 s whatever smoke had.
+- **The drag area alone, 3 against 4 workers** (347 runnable tests): 3 workers took 456.6 s and 415.9 s, and 4 took 349.4 s and 350.6 s. The 4-worker runs were also steadier. The first 3-worker run had two failures: DRAG-8.2 hit its 90 s timeout and DRAG-4.1/4.15's B01 missed a 5 s wait. Both normally pass in 5–8 s, neither failed in the other seven drag runs, and Visual Studio closed mid-run. A stall is likely but not shown, so that run's 456.6 s is left out of the 3-worker figure of about 421 s (with the 427 s of the 1 + 3 pair). If either test fails again, decision 6's rule applies: investigate, don't retry to green. Going from 3 to 4 workers saves about 70 s (17%); from 2 to 3 saved about 160 s.
+- **The rule, tested offline.** Each area and suite was given the spec files holding its tests and costed from the last full run's per-test times (`compatibility-close-full-e2e.json`), scheduling the biggest file first. The estimate matched three measured runs: DRAG-8 on 1 worker 109 s against 97 s, the drag area on 4 workers 323 s against 350 s, project-tree on 2 workers 115 s against 113 s. Against the 4-worker estimate, `ceil(sqrt(files))` left 0 of 19 areas and suites more than 10% over, with 2.68 workers on average. `round(sqrt(files))` left 5 over (DRAG-5, DRAG-7, DRAG-3, TREE-1, TREE-2, the worst by 50 s) at 2.26. The estimates use the last full run's contended times, so they run high at low worker counts; they rank the rules, they don't predict a run.
+
+**Still open:** the two request-rule gaps, G1 (a body that isn't an object) and G2 (a field of the wrong type), stay recorded gaps. Nathan hasn't chosen the two new API sentinels, so none was written.
+
+**Checks:** a metadata-only change, so the gate is the check (Batch 1e): the full list is unchanged and no assertion, title, case ID or skip changed. `npm run check` passed: server, client and 328 script tests, with type checks, lint, docs and format. Log: `tests/output/smoke-b1c-check.log`. It needs an uppercase `C:` start directory; the first attempt, from a lowercase one, hit the known Vitest runner failure.
 
 ## Open questions
 
-None.
+**For Nathan:**
+- **G1 and G2.** Two focused API sentinels (recommended in the [selection](e2e-smoke-suite-selection.md)), or recorded gaps? New tests need their own authoring and review stop.
+- **Where the full suite's 4 workers is set.** `test:e2e` runs on `DEFAULT_WORKERS`, 5, in `tests/helpers/slots.ts`. Changing it is a one-line runner change; the alternative is for `test:e2e` to pass `E2E_WORKERS=4` and leave the runner alone. A full run at 4 isn't measured, and Batch 1d's full run is the natural place, though it also has to compare against Batch 6a's run at 5, so the two changes would blur.
 
 ## Handoff
 
@@ -175,3 +201,4 @@ None.
 - **2026-11-22:** Groomed. The round table's leanings became decisions 1–9, with Nathan's two goals: smoke under 90 seconds, and an area run for going deep on the part of the code a session is working in. Area membership comes from case IDs, with tags only for tests that have none. The first selection, the run commands and the process changes are Batches 1–3. The current suite's numbers replace the round table's, including the API specs, which no longer cost a second.
 - **2026-11-22:** Nathan ruled on three of the grooming's questions. The 90 seconds include the stacks' start-up (decision 2). A batch's stop runs smoke and the areas it touched, and the full suite runs at the story's close (decision 7). One test per case lifts at the close (decision 8).
 - **2026-11-23:** Nathan routed Left for later's two items. Shortening the drag timers went to Drag Automation Deferrals as an analysis, since the specs already seed short timers of their own. `vitest related` came into this story as decision 10, written up in Batch 3. Running `check`'s phases side by side went to a new deferral story, Gate Run Time. No rule watches the full suite's time; Nathan calls a review when a run feels too long (decision 8). The three drag tests that failed in the API contract follow-ups' close run, DRAG-7.10's zoomed-in Free Card column variant, DRAG-7.29's side-highlight test and DRAG-8.1's, are skipped and deferred to Drag Automation Deferrals, so the suite now declares 26 skips.
+- **2026-11-23:** Nathan ruled on worker counts (decision 11): smoke always on 2 workers, an area run's second phase on `min(4, ceil(sqrt(spec files)))`, the full suite on 4, and the two phases one after the other, so no runner change now. The area run is therefore smoke first, then the area's other tests (decision 1). Decision 2 and the first acceptance line now measure smoke at its own two workers, not the default five. Side-by-side runs went to Left for later.

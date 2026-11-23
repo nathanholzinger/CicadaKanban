@@ -302,7 +302,7 @@ test(
 
 test(
   'DRAG-7.34: an edit made in the Sheet appears in the open modal, which is not closed and reopened',
-  { tag: ['@area-item-attachment', '@area-item-sheet'] },
+  { tag: ['@smoke', '@area-item-attachment', '@area-item-sheet'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal Sheet Edit Project';
     const { p, r, r1, r1a } = await seedOverflowTree(request, name);

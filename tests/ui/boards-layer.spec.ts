@@ -44,7 +44,7 @@ test.describe('multi-board management', () => {
 
   test(
     'creates a second board bootstrapped 1:1, and switches between boards',
-    { tag: ['@area-boards-columns-unsorted'] },
+    { tag: ['@smoke', '@area-boards-columns-unsorted'] },
     async ({ page, request, projectSidebar }) => {
       await createTemplatedWorkflow(request, 'Multi Board Project');
 
@@ -69,7 +69,7 @@ test.describe('multi-board management', () => {
 
   test(
     'renames the active board',
-    { tag: ['@area-boards-columns-unsorted'] },
+    { tag: ['@smoke', '@area-boards-columns-unsorted'] },
     async ({ page, request, projectSidebar }) => {
       await seedBareWorkflow(request, 'Toolbar Actions Project');
       await projectSidebar.openBoard('Toolbar Actions Project');
@@ -97,7 +97,7 @@ test.describe('column range configuration', () => {
 
   test(
     'creates a merged column spanning two workphases, moving their items out of Unsorted',
-    { tag: ['@area-boards-columns-unsorted'] },
+    { tag: ['@smoke', '@area-boards-columns-unsorted'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedBareWorkflow(request, 'Merged Column Project');
       const [todo, inProgress] = await addWorkphases(request, workflow.id, ['Todo', 'In Progress', 'Review', 'Done']);
@@ -278,7 +278,7 @@ test.describe('board and column lifecycle', () => {
 
   test(
     "editing a column's range via the modal pulls a workphase out of Unsorted",
-    { tag: ['@area-boards-columns-unsorted'] },
+    { tag: ['@smoke', '@area-boards-columns-unsorted'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedBareWorkflow(request, 'Column Edit Project');
       const [todo, inProgress] = await addWorkphases(request, workflow.id, ['Todo', 'In Progress']);
@@ -362,7 +362,7 @@ test.describe('board and column lifecycle', () => {
 
   test(
     'BCU-3.6: dragging a column reorders the board’s columns',
-    { tag: ['@area-board-drag-interaction'] },
+    { tag: ['@smoke', '@area-board-drag-interaction'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedBareWorkflow(request, 'Column Drag Project');
       const names = ['Todo', 'Doing', 'Review'];

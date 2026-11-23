@@ -319,14 +319,14 @@ async function stopRun(page: Page, cue: StopCueRecord, scene: StopScene, cause: 
 for (const cause of CAUSES) {
   const placeTest = cause === 'stale-reindex' ? test : test.skip;
 
-  test(`DRAG-6.15, DRAG-6.16, DRAG-6.20: ${CAUSE_NAME[cause]} stops an item drag in a column`, async ({
-    page,
-    request,
-    projectSidebar,
-  }) => {
-    const cue = await recordStopCue(page);
-    await stopRun(page, cue, await columnScene(page, request, projectSidebar, cause), cause);
-  });
+  test(
+    `DRAG-6.15, DRAG-6.16, DRAG-6.20: ${CAUSE_NAME[cause]} stops an item drag in a column`,
+    { tag: cause === 'failed-item-drop' ? ['@smoke'] : [] },
+    async ({ page, request, projectSidebar }) => {
+      const cue = await recordStopCue(page);
+      await stopRun(page, cue, await columnScene(page, request, projectSidebar, cause), cause);
+    },
+  );
 
   placeTest(
     `DRAG-6.15, DRAG-6.16, DRAG-6.20: ${CAUSE_NAME[cause]} stops a Stub's drag in a Card's descendants section`,

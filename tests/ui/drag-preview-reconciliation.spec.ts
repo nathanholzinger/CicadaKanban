@@ -64,7 +64,7 @@ test.describe('ordinal preview and reconciliation', () => {
 
   test(
     'DRAG-6.6: a refused drop is not kept — the board reloads and shows the item where the server has it',
-    { tag: ['@area-item-positioning'] },
+    { tag: ['@smoke', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);
       const tuning = await seedDragTuning(page, POP_OUT_ONLY);
@@ -201,7 +201,7 @@ for (const ending of ['Escape', 'a release where nothing is written'] as const) 
       `DRAG-6.8: ${ending} on a re-drag with write 1 ${state} leaves the item ${
         state === 'still in flight' ? 'pending at its dropped slot' : 'at its saved position, unmarked'
       }`,
-      { tag: ['@area-item-positioning'] },
+      { tag: [...(ending === 'Escape' && state === 'still in flight' ? ['@smoke'] : []), '@area-item-positioning'] },
       async ({ page, request, projectSidebar }) => {
         const s = await seed(request);
         const tuning = await seedDragTuning(page, POP_OUT_ONLY);

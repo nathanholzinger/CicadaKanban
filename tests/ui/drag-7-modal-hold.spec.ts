@@ -569,13 +569,13 @@ for (const spot of [
   { gap: 'first', approach: 'up', child: true },
   { gap: 'last', approach: 'up', child: true },
 ] as const) {
-  test(`DRAG-7.15: held ${spot.approach === 'down' ? 'from above' : 'from below'}, to the gap ${spot.gap === 'first' ? 'above' : 'below'} R’s overflow row, for an item ${spot.child ? 'with a child of its own' : 'without one'}, the modal opens with the ghost’s spot under the cursor and a release right after commits it`, async ({
-    page,
-    request,
-    projectSidebar,
-  }) => {
-    await expectSpotUnderCursor(page, request, projectSidebar, spot);
-  });
+  test(
+    `DRAG-7.15: held ${spot.approach === 'down' ? 'from above' : 'from below'}, to the gap ${spot.gap === 'first' ? 'above' : 'below'} R’s overflow row, for an item ${spot.child ? 'with a child of its own' : 'without one'}, the modal opens with the ghost’s spot under the cursor and a release right after commits it`,
+    { tag: spot.gap === 'last' && spot.approach === 'up' && spot.child ? ['@smoke'] : [] },
+    async ({ page, request, projectSidebar }) => {
+      await expectSpotUnderCursor(page, request, projectSidebar, spot);
+    },
+  );
 }
 
 test(
