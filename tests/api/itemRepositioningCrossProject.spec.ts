@@ -37,7 +37,7 @@ test.beforeEach(async ({ request }) => {
 });
 
 test.describe('1: extreme boundary moves within project 1a', () => {
-  test('1.a — move C to before A', async ({ request }) => {
+  test('1.a — move C to before A', { tag: ['@area-item-positioning'] }, async ({ request }) => {
     await moveItem(request, scenario.items.C.id, { anchorId: scenario.items.A.id, side: 'before' });
 
     const updated = await fetchItem(request, scenario.items.C.id);
@@ -48,7 +48,7 @@ test.describe('1: extreme boundary moves within project 1a', () => {
     expect(await projectOrder(request, scenario.workflow.id, scenario.project1b.id)).toBe('BD');
   });
 
-  test('1.b — move C to after E', async ({ request }) => {
+  test('1.b — move C to after E', { tag: ['@area-item-positioning'] }, async ({ request }) => {
     await moveItem(request, scenario.items.C.id, { anchorId: scenario.items.E.id, side: 'after' });
 
     const updated = await fetchItem(request, scenario.items.C.id);

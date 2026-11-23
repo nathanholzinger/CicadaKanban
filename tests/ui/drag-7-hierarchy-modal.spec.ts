@@ -207,165 +207,165 @@ test('DRAG-7.8: with no drag running, the modal closes by its X, a click outside
   expect(writes).toEqual([]);
 });
 
-test('DRAG-7.9, DRAG-7.28: a drag in the modal starts at the Descendants layer, and between R1 and R1a the one state is R1’s first child', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal First Child Project';
-  const { todo, p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
-  await seedDragTuning(page, NO_POP);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.9, DRAG-7.28: a drag in the modal starts at the Descendants layer, and between R1 and R1a the one state is R1’s first child',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal First Child Project';
+    const { todo, p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
+    await seedDragTuning(page, NO_POP);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
 
-  // R2 is picked up in the modal, and its drag starts at P's Descendants layer with no pop. Aimed
-  // at the top of R1a, the ghost sits between R1 and R1a.
-  await pickUpRow(page, modal, r2.id, 'R2');
-  await awaitDragContext(page, descendantsRegionKey(p.id));
-  await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
-  await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
-  await awaitProjection(page, '4:4:true');
-
-  // It is the one state there: an offset three levels to either side reads the same, and so does none.
-  const at = await topQuarter(itemRow(modal, r1a.id));
-  for (const levels of [-3, 3, 0]) {
-    await tabBy(page, at, levels);
+    // R2 is picked up in the modal, and its drag starts at P's Descendants layer with no pop. Aimed
+    // at the top of R1a, the ghost sits between R1 and R1a.
+    await pickUpRow(page, modal, r2.id, 'R2');
+    await awaitDragContext(page, descendantsRegionKey(p.id));
+    await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
+    await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
     await awaitProjection(page, '4:4:true');
-  }
-  await release(page);
 
-  await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
-  const placed = await fetchItem(request, r2.id);
-  // R2 stays attached throughout, with P's workphase.
-  expect([placed.isAttached, placed.workphaseId]).toEqual([1, todo.id]);
-  expect(placed.position).toBeLessThan((await fetchItem(request, r1a.id)).position);
-});
+    // It is the one state there: an offset three levels to either side reads the same, and so does none.
+    const at = await topQuarter(itemRow(modal, r1a.id));
+    for (const levels of [-3, 3, 0]) {
+      await tabBy(page, at, levels);
+      await awaitProjection(page, '4:4:true');
+    }
+    await release(page);
+
+    await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
+    const placed = await fetchItem(request, r2.id);
+    // R2 stays attached throughout, with P's workphase.
+    expect([placed.isAttached, placed.workphaseId]).toEqual([1, todo.id]);
+    expect(placed.position).toBeLessThan((await fetchItem(request, r1a.id)).position);
+  },
+);
 
 // The gap R2 sits in is between R1a and T. One tab right of R2's own depth, aligned with R1a, it is R1's last child.
-test('DRAG-7.9: in the gap R2 sits in, one tab right of its own depth, it is R1’s last child, after R1a', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Last Child Project';
-  const { todo, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
-  await seedDragTuning(page, NO_POP);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.9: in the gap R2 sits in, one tab right of its own depth, it is R1’s last child, after R1a',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Last Child Project';
+    const { todo, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
+    await seedDragTuning(page, NO_POP);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
 
-  // The Given: R2 is attached under R, with P's workphase, and R1a is the row right before it.
-  const given = await fetchItem(request, r2.id);
-  expect([given.parentId, given.isAttached, given.workphaseId]).toEqual([r.id, 1, todo.id]);
-  const order = await rowIds(modal);
-  expect(order.indexOf(r1a.id)).toBe(order.indexOf(r2.id) - 1);
+    // The Given: R2 is attached under R, with P's workphase, and R1a is the row right before it.
+    const given = await fetchItem(request, r2.id);
+    expect([given.parentId, given.isAttached, given.workphaseId]).toEqual([r.id, 1, todo.id]);
+    const order = await rowIds(modal);
+    expect(order.indexOf(r1a.id)).toBe(order.indexOf(r2.id) - 1);
 
-  // R2's own gap is between R1a and T, at depth 3. One level deeper is aligned with R1a.
-  const from = await pickUpRow(page, modal, r2.id, 'R2');
-  const own = await center(itemRow(modal, r2.id));
-  await hoverTo(page, { x: from.x + DESCENDANTS_INDENT_PX, y: own.y });
-  await awaitProjection(page, '5:4:true');
-  await release(page);
+    // R2's own gap is between R1a and T, at depth 3. One level deeper is aligned with R1a.
+    const from = await pickUpRow(page, modal, r2.id, 'R2');
+    const own = await center(itemRow(modal, r2.id));
+    await hoverTo(page, { x: from.x + DESCENDANTS_INDENT_PX, y: own.y });
+    await awaitProjection(page, '5:4:true');
+    await release(page);
 
-  await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
-  const placed = await fetchItem(request, r2.id);
-  expect([placed.isAttached, placed.workphaseId]).toEqual([1, todo.id]);
-  expect(placed.position).toBeGreaterThan((await fetchItem(request, r1a.id)).position);
-});
+    await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
+    const placed = await fetchItem(request, r2.id);
+    expect([placed.isAttached, placed.workphaseId]).toEqual([1, todo.id]);
+    expect(placed.position).toBeGreaterThan((await fetchItem(request, r1a.id)).position);
+  },
+);
 
-test('DRAG-7.9, DRAG-7.19: set back down in its own gap and depth, an item writes nothing, and the modal stays open where it is', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Own Slot Project';
-  const { todo, r, r2 } = await seedOverflowTree(request, name);
-  const before = await fetchItem(request, r2.id);
-  await seedDragTuning(page, NO_POP);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
-  const placedBefore = await boxOf(modal);
+test(
+  'DRAG-7.9, DRAG-7.19: set back down in its own gap and depth, an item writes nothing, and the modal stays open where it is',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Own Slot Project';
+    const { todo, r, r2 } = await seedOverflowTree(request, name);
+    const before = await fetchItem(request, r2.id);
+    await seedDragTuning(page, NO_POP);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
+    const placedBefore = await boxOf(modal);
 
-  const from = await pickUpRow(page, modal, r2.id, 'R2');
-  const writes = watchWrites(page);
-  await hoverTo(page, { x: from.x, y: from.y });
-  await awaitProjection(page, '5:3:true');
-  await release(page);
+    const from = await pickUpRow(page, modal, r2.id, 'R2');
+    const writes = watchWrites(page);
+    await hoverTo(page, { x: from.x, y: from.y });
+    await awaitProjection(page, '5:3:true');
+    await release(page);
 
-  expect(await settledWrites(page, writes)).toEqual([]);
-  const after = await fetchItem(request, r2.id);
-  expect([after.parentId, after.position]).toEqual([before.parentId, before.position]);
-  // R2 stays attached, with P's workphase.
-  expect([before.isAttached, before.workphaseId]).toEqual([1, todo.id]);
-  expect([after.isAttached, after.workphaseId]).toEqual([1, todo.id]);
-  await expect(modal).toBeVisible();
-  expect(await boxOf(modal)).toEqual(placedBefore);
-});
+    expect(await settledWrites(page, writes)).toEqual([]);
+    const after = await fetchItem(request, r2.id);
+    expect([after.parentId, after.position]).toEqual([before.parentId, before.position]);
+    // R2 stays attached, with P's workphase.
+    expect([before.isAttached, before.workphaseId]).toEqual([1, todo.id]);
+    expect([after.isAttached, after.workphaseId]).toEqual([1, todo.id]);
+    await expect(modal).toBeVisible();
+    expect(await boxOf(modal)).toEqual(placedBefore);
+  },
+);
 
-test('DRAG-7.9, DRAG-7.12: a tab state past the depth cap is reachable in the modal and writes nothing, and the rows carry the drag’s classification', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Over Cap Project';
-  const { project, workflow } = await seedTemplatedWorkflow(request, name);
-  const [todo] = pickWorkphases(workflow, 'Todo');
-  const cap: number = (await fetchDefaultBoard(request, workflow.id)).itemDepthCap;
+test(
+  'DRAG-7.9, DRAG-7.12: a tab state past the depth cap is reachable in the modal and writes nothing, and the rows carry the drag’s classification',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Over Cap Project';
+    const { project, workflow } = await seedTemplatedWorkflow(request, name);
+    const [todo] = pickWorkphases(workflow, 'Todo');
+    const cap: number = (await fetchDefaultBoard(request, workflow.id)).itemDepthCap;
 
-  // X has one child, so it's two levels tall. The deepest parent it may have sits at depth
-  // cap - 2, counting P as 1, and one more level under it is too deep for it. The chain's levels
-  // are all in the modal, whatever the section draws.
-  const p = await seedItem(request, { title: 'P', projectId: project.id, workphaseId: todo.id });
-  const x = await seedItem(request, { title: 'X', parentId: p.id });
-  await seedItem(request, { title: 'XC', parentId: x.id });
-  let tail: { id: string } = p;
-  const chain: Array<{ id: string }> = [];
-  for (let level = 1; level <= cap - 2; level++) {
-    tail = await seedItem(request, { title: `C${level}`, parentId: tail.id });
-    chain.push(tail);
-  }
-  const tOk = chain[cap - 4];
-  const tOver = chain[cap - 3];
+    // X has one child, so it's two levels tall. The deepest parent it may have sits at depth
+    // cap - 2, counting P as 1, and one more level under it is too deep for it. The chain's levels
+    // are all in the modal, whatever the section draws.
+    const p = await seedItem(request, { title: 'P', projectId: project.id, workphaseId: todo.id });
+    const x = await seedItem(request, { title: 'X', parentId: p.id });
+    await seedItem(request, { title: 'XC', parentId: x.id });
+    let tail: { id: string } = p;
+    const chain: Array<{ id: string }> = [];
+    for (let level = 1; level <= cap - 2; level++) {
+      tail = await seedItem(request, { title: `C${level}`, parentId: tail.id });
+      chain.push(tail);
+    }
+    const tOk = chain[cap - 4];
+    const tOver = chain[cap - 3];
 
-  await seedDragTuning(page, NO_POP);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, chain[2].id).click();
-  const modal = hierarchyModal(page, 'P');
+    await seedDragTuning(page, NO_POP);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, chain[2].id).click();
+    const modal = hierarchyModal(page, 'P');
 
-  const from = await pickUpRow(page, modal, x.id, 'X');
-  await awaitDragContext(page, descendantsRegionKey(p.id));
-  // The classification is the drag's, read once at its start: the same rows read the same in the
-  // modal as in the section.
-  await expect(itemRow(modal, tOk.id)).toHaveAttribute('data-drop-state', 'valid');
-  await expect(itemRow(modal, tOver.id)).toHaveAttribute('data-drop-state', 'depth-capped');
+    const from = await pickUpRow(page, modal, x.id, 'X');
+    await awaitDragContext(page, descendantsRegionKey(p.id));
+    // The classification is the drag's, read once at its start: the same rows read the same in the
+    // modal as in the section.
+    await expect(itemRow(modal, tOk.id)).toHaveAttribute('data-drop-state', 'valid');
+    await expect(itemRow(modal, tOver.id)).toHaveAttribute('data-drop-state', 'depth-capped');
 
-  // Below the deepest row, tabbed right to the level under it: past the cap, so invalid. The
-  // state is reached, and a release in it writes nothing. The deepest row is the list's last, and
-  // the gap under it takes the cursor at the row's lower edge, not a quarter up from it: the
-  // sortable puts the ghost in the last slot only once the carried copy has passed the slot's
-  // middle, which a few pixels' measuring slack can put out of reach of a row's lower quarter.
-  const last = itemRow(modal, tOver.id);
-  const writes = watchWrites(page);
-  const tabbed = from.x + (cap - 2) * DESCENDANTS_INDENT_PX;
-  const lastBox = await boxOf(last);
-  const below = { x: tabbed, y: lastBox.y + lastBox.height + 2 };
-  await hoverTo(page, below);
-  await hoverTo(page, below);
-  await awaitProjection(page, new RegExp(`^\\d+:${cap - 2}:false$`));
-  await release(page);
+    // Below the deepest row, tabbed right to the level under it: past the cap, so invalid. The
+    // state is reached, and a release in it writes nothing. The deepest row is the list's last, and
+    // the gap under it takes the cursor at the row's lower edge, not a quarter up from it: the
+    // sortable puts the ghost in the last slot only once the carried copy has passed the slot's
+    // middle, which a few pixels' measuring slack can put out of reach of a row's lower quarter.
+    const last = itemRow(modal, tOver.id);
+    const writes = watchWrites(page);
+    const tabbed = from.x + (cap - 2) * DESCENDANTS_INDENT_PX;
+    const lastBox = await boxOf(last);
+    const below = { x: tabbed, y: lastBox.y + lastBox.height + 2 };
+    await hoverTo(page, below);
+    await hoverTo(page, below);
+    await awaitProjection(page, new RegExp(`^\\d+:${cap - 2}:false$`));
+    await release(page);
 
-  expect(await settledWrites(page, writes)).toEqual([]);
-  const kept = await fetchItem(request, x.id);
-  expect(kept.parentId).toBe(p.id);
-  // X stays attached, with P's workphase.
-  expect([kept.isAttached, kept.workphaseId]).toEqual([1, todo.id]);
-});
+    expect(await settledWrites(page, writes)).toEqual([]);
+    const kept = await fetchItem(request, x.id);
+    expect(kept.parentId).toBe(p.id);
+    // X stays attached, with P's workphase.
+    expect([kept.isAttached, kept.workphaseId]).toEqual([1, todo.id]);
+  },
+);
 
 // Leaving the modal (DRAG-7.10, DRAG-1.14). A pointer sample outside the modal's box and inside `K`, the
 // Card's column or expanded sub-row, that satisfies the pop-out clock or the distance pops once, to `K`:
@@ -660,81 +660,81 @@ test('DRAG-7.11: while the modal is open, the Card and its section under the bac
   await cancel(page);
 });
 
-test('DRAG-7.19: after a release in the modal it stays open where it is, showing the item where it landed, marked pending until the response lands', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Release Project';
-  const { p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
-  await seedDragTuning(page, NO_POP);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
-  const placedBefore = await boxOf(modal);
-  await delayMoveResponses(page, () => 1500);
+test(
+  'DRAG-7.19: after a release in the modal it stays open where it is, showing the item where it landed, marked pending until the response lands',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Release Project';
+    const { p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
+    await seedDragTuning(page, NO_POP);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
+    const placedBefore = await boxOf(modal);
+    await delayMoveResponses(page, () => 1500);
 
-  await pickUpRow(page, modal, r2.id, 'R2');
-  await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
-  await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
-  await awaitProjection(page, '4:4:true');
-  await release(page);
+    await pickUpRow(page, modal, r2.id, 'R2');
+    await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
+    await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
+    await awaitProjection(page, '4:4:true');
+    await release(page);
 
-  // Still open, in the same place, with R2 under R1 and before R1a, at R1a's level, and marked
-  // pending while the response is held.
-  await expect(modal).toBeVisible();
-  const moved = itemRow(modal, r2.id);
-  await expect(moved).toHaveAttribute('data-pending', 'true');
-  expect(await boxOf(modal)).toEqual(placedBefore);
-  const ids = await rowIds(modal);
-  expect(ids.indexOf(r2.id)).toBe(ids.indexOf(r1.id) + 1);
-  expect(ids.indexOf(r1a.id)).toBe(ids.indexOf(r2.id) + 1);
-  await expect(moved).toHaveCSS('padding-left', `${descendantsIndentPx(4)}px`);
+    // Still open, in the same place, with R2 under R1 and before R1a, at R1a's level, and marked
+    // pending while the response is held.
+    await expect(modal).toBeVisible();
+    const moved = itemRow(modal, r2.id);
+    await expect(moved).toHaveAttribute('data-pending', 'true');
+    expect(await boxOf(modal)).toEqual(placedBefore);
+    const ids = await rowIds(modal);
+    expect(ids.indexOf(r2.id)).toBe(ids.indexOf(r1.id) + 1);
+    expect(ids.indexOf(r1a.id)).toBe(ids.indexOf(r2.id) + 1);
+    await expect(moved).toHaveCSS('padding-left', `${descendantsIndentPx(4)}px`);
 
-  // Once the response lands the mark clears, and R2 is in the same place.
-  await expect(moved).not.toHaveAttribute('data-pending', 'true', { timeout: 5000 });
-  expect(await boxOf(modal)).toEqual(placedBefore);
-  expect(await rowIds(modal)).toEqual(ids);
-  await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
+    // Once the response lands the mark clears, and R2 is in the same place.
+    await expect(moved).not.toHaveAttribute('data-pending', 'true', { timeout: 5000 });
+    expect(await boxOf(modal)).toEqual(placedBefore);
+    expect(await rowIds(modal)).toEqual(ids);
+    await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
 
-  // The item can be picked up again from its row in the modal.
-  await pickUpRow(page, modal, r2.id, 'R2');
-  await awaitDragContext(page, descendantsRegionKey(p.id));
-  await cancel(page);
-});
+    // The item can be picked up again from its row in the modal.
+    await pickUpRow(page, modal, r2.id, 'R2');
+    await awaitDragContext(page, descendantsRegionKey(p.id));
+    await cancel(page);
+  },
+);
 
-test('DRAG-7.19: Escape during a drag in the modal cancels the drag and leaves it open; with no drag running, Escape closes it', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Cancel Project';
-  const { r, r1a, r2 } = await seedOverflowTree(request, name);
-  await seedDragTuning(page, NO_POP);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
-  await expect(modal).toBeVisible();
-  const rowsBefore = await rowIds(modal);
-  const placedBefore = await boxOf(modal);
+test(
+  'DRAG-7.19: Escape during a drag in the modal cancels the drag and leaves it open; with no drag running, Escape closes it',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Cancel Project';
+    const { r, r1a, r2 } = await seedOverflowTree(request, name);
+    await seedDragTuning(page, NO_POP);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
+    await expect(modal).toBeVisible();
+    const rowsBefore = await rowIds(modal);
+    const placedBefore = await boxOf(modal);
 
-  await pickUpRow(page, modal, r2.id, 'R2');
-  await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
-  const writes = watchWrites(page);
-  await cancel(page);
+    await pickUpRow(page, modal, r2.id, 'R2');
+    await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
+    const writes = watchWrites(page);
+    await cancel(page);
 
-  // Nothing was written, R2 is back where it was picked up, and the modal is open in the same place.
-  await expect(modal).toBeVisible();
-  expect(await boxOf(modal)).toEqual(placedBefore);
-  expect(await rowIds(modal)).toEqual(rowsBefore);
-  expect(await settledWrites(page, writes)).toEqual([]);
-  expect((await fetchItem(request, r2.id)).parentId).toBe(r.id);
+    // Nothing was written, R2 is back where it was picked up, and the modal is open in the same place.
+    await expect(modal).toBeVisible();
+    expect(await boxOf(modal)).toEqual(placedBefore);
+    expect(await rowIds(modal)).toEqual(rowsBefore);
+    expect(await settledWrites(page, writes)).toEqual([]);
+    expect((await fetchItem(request, r2.id)).parentId).toBe(r.id);
 
-  await page.keyboard.press('Escape');
-  await expect(modal).toHaveCount(0);
-});
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
+  },
+);
 
 // Back in the section after a pull out of the modal (DRAG-7.6). On the case's own tree, where B is P's last
 // attached child, a click opens the modal, an item is picked up in it and pulled out past the pop-out
@@ -742,160 +742,160 @@ test('DRAG-7.19: Escape during a drag in the modal cancels the drag and leaves i
 // P's section until the side highlight has named P for the full zoom-in hold.
 const BACK_IN = { ...NO_POP, popSnapMs: 0, popDelayMs: POP_DELAY_MS, cardZoomDwellMs: 650, cardPopInDelayMs: 350 };
 
-test('DRAG-7.6, DRAG-7.2: a Stub whose own slot is behind an overflow row starts back in the section as P’s last child, and R’s overflow row leaves it out of its count', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Hidden Slot Project';
-  const { p, r, r1, r1a, b } = await seedGivenTree(request, name);
-  await seedDragTuning(page, BACK_IN);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
+test(
+  'DRAG-7.6, DRAG-7.2: a Stub whose own slot is behind an overflow row starts back in the section as P’s last child, and R’s overflow row leaves it out of its count',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Hidden Slot Project';
+    const { p, r, r1, r1a, b } = await seedGivenTree(request, name);
+    await seedDragTuning(page, BACK_IN);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
 
-  // The Given: R1 is R's attached child, behind R's overflow row, which reads "2 children".
-  await expect(overflowRow(page, r.id)).toHaveText('2 children');
-  const given = await fetchItem(request, r1.id);
-  expect([given.parentId, given.isAttached]).toEqual([r.id, 1]);
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
+    // The Given: R1 is R's attached child, behind R's overflow row, which reads "2 children".
+    await expect(overflowRow(page, r.id)).toHaveText('2 children');
+    const given = await fetchItem(request, r1.id);
+    expect([given.parentId, given.isAttached]).toEqual([r.id, 1]);
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
 
-  // R1 comes back with the ghost in the last gap, below B, at level 1, and R's overflow row reads "1 child".
-  await pullOutAndZoomBack(page, modal, p.id, r1);
-  await awaitProjection(page, '6:0:true');
-  await expect(overflowRow(page, r.id)).toHaveText('1 child');
-  await release(page);
+    // R1 comes back with the ghost in the last gap, below B, at level 1, and R's overflow row reads "1 child".
+    await pullOutAndZoomBack(page, modal, p.id, r1);
+    await awaitProjection(page, '6:0:true');
+    await expect(overflowRow(page, r.id)).toHaveText('1 child');
+    await release(page);
 
-  // R1 is P's last attached child, after B, with R1a still its child.
-  await expect.poll(async () => (await fetchItem(request, r1.id)).parentId).toBe(p.id);
-  const moved = await fetchItem(request, r1.id);
-  expect(moved.isAttached).toBe(1);
-  expect(moved.position).toBeGreaterThan((await fetchItem(request, b.id)).position);
-  const grandchild = await fetchItem(request, r1a.id);
-  expect([grandchild.parentId, grandchild.isAttached]).toEqual([r1.id, 1]);
-});
+    // R1 is P's last attached child, after B, with R1a still its child.
+    await expect.poll(async () => (await fetchItem(request, r1.id)).parentId).toBe(p.id);
+    const moved = await fetchItem(request, r1.id);
+    expect(moved.isAttached).toBe(1);
+    expect(moved.position).toBeGreaterThan((await fetchItem(request, b.id)).position);
+    const grandchild = await fetchItem(request, r1a.id);
+    expect([grandchild.parentId, grandchild.isAttached]).toEqual([r1.id, 1]);
+  },
+);
 
-test('DRAG-7.6: a Stub whose own slot the section shows comes back in that slot, and a release there writes nothing', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Own Slot Back Project';
-  const { p, q, r } = await seedGivenTree(request, name);
-  await seedDragTuning(page, BACK_IN);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  expect((await fetchItem(request, r.id)).parentId).toBe(q.id);
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.6: a Stub whose own slot the section shows comes back in that slot, and a release there writes nothing',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Own Slot Back Project';
+    const { p, q, r } = await seedGivenTree(request, name);
+    await seedDragTuning(page, BACK_IN);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    expect((await fetchItem(request, r.id)).parentId).toBe(q.id);
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
 
-  // R, picked up in the modal and pulled out the same way, comes back with its ghost in its own slot, between Q and T, at R's level.
-  await pullOutAndZoomBack(page, modal, p.id, r);
-  await awaitProjection(page, `2:${DEFAULT_DRAG_TUNING.sectionLevels - 1}:true`);
-  const writes = watchWrites(page);
-  await release(page);
+    // R, picked up in the modal and pulled out the same way, comes back with its ghost in its own slot, between Q and T, at R's level.
+    await pullOutAndZoomBack(page, modal, p.id, r);
+    await awaitProjection(page, `2:${DEFAULT_DRAG_TUNING.sectionLevels - 1}:true`);
+    const writes = watchWrites(page);
+    await release(page);
 
-  expect(await settledWrites(page, writes)).toEqual([]);
-  const kept = await fetchItem(request, r.id);
-  expect([kept.parentId, kept.isAttached]).toEqual([q.id, 1]);
-});
+    expect(await settledWrites(page, writes)).toEqual([]);
+    const kept = await fetchItem(request, r.id);
+    expect([kept.parentId, kept.isAttached]).toEqual([q.id, 1]);
+  },
+);
 
-test('DRAG-7.6: released in the column before zooming back in, a Stub from the modal is Free, keeps its parent, and is placed by the column’s within-action', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Column Release Project';
-  const { workflow, todo, p, r, r1 } = await seedGivenTree(request, name);
-  const todoCol = columnForWorkphase(await fetchDefaultBoard(request, workflow.id), todo.id);
-  // A zoom hold that can't run out before the release, so the drag stays in the column.
-  await seedDragTuning(page, { ...BACK_IN, cardZoomDwellMs: 20_000, cardPopInDelayMs: 20_000 });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.6: released in the column before zooming back in, a Stub from the modal is Free, keeps its parent, and is placed by the column’s within-action',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Column Release Project';
+    const { workflow, todo, p, r, r1 } = await seedGivenTree(request, name);
+    const todoCol = columnForWorkphase(await fetchDefaultBoard(request, workflow.id), todo.id);
+    // A zoom hold that can't run out before the release, so the drag stays in the column.
+    await seedDragTuning(page, { ...BACK_IN, cardZoomDwellMs: 20_000, cardPopInDelayMs: 20_000 });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
 
-  await pickUpRow(page, modal, r1.id, 'R1');
-  await awaitDragContext(page, descendantsRegionKey(p.id));
-  const card = await boxOf(article(page, 'P'));
-  await hoverTo(page, { x: card.x + 6, y: card.y + card.height * 0.08 });
-  await awaitDragContext(page, columnRegionKey(todoCol.id), clocksMargin(POP_DELAY_MS));
-  await expect(modal).toHaveCount(0);
+    await pickUpRow(page, modal, r1.id, 'R1');
+    await awaitDragContext(page, descendantsRegionKey(p.id));
+    const card = await boxOf(article(page, 'P'));
+    await hoverTo(page, { x: card.x + 6, y: card.y + card.height * 0.08 });
+    await awaitDragContext(page, columnRegionKey(todoCol.id), clocksMargin(POP_DELAY_MS));
+    await expect(modal).toHaveCount(0);
 
-  // The column's within-action is the anchor and side the ghost and the line name just before the release.
-  await expect.poll(() => dropLineOn(page)).not.toBeNull();
-  const named = await dropLineOn(page);
-  const writes = watchWrites(page);
-  await releaseMove(page, r1.id);
-  const sent = await settledWrites(page, writes);
-  expect(sent).toHaveLength(1);
-  expect(sent[0].body).toMatchObject({ isAttached: false, anchorId: named?.row, side: named?.side });
-  const detached = await fetchItem(request, r1.id);
-  expect([detached.isAttached, detached.parentId, detached.workphaseId]).toEqual([0, r.id, todo.id]);
-});
+    // The column's within-action is the anchor and side the ghost and the line name just before the release.
+    await expect.poll(() => dropLineOn(page)).not.toBeNull();
+    const named = await dropLineOn(page);
+    const writes = watchWrites(page);
+    await releaseMove(page, r1.id);
+    const sent = await settledWrites(page, writes);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toMatchObject({ isAttached: false, anchorId: named?.row, side: named?.side });
+    const detached = await fetchItem(request, r1.id);
+    expect([detached.isAttached, detached.parentId, detached.workphaseId]).toEqual([0, r.id, todo.id]);
+  },
+);
 
 // A hidden Stub returned to its pickup slot after reopening the modal (DRAG-7.31): R2 is picked up in the
 // modal, pulled out to P's column, zoomed back into P (its own slot is hidden, so it starts as P's last child),
 // the modal is reopened by a hold, and the ghost is moved back to R2's original gap, after R1a and before T,
 // at R2's level. The modal shows the whole hierarchy, so the set-down there is not a move.
-test('DRAG-7.31: a hidden Stub returned to its pickup slot after reopening the modal writes nothing, and the modal stays open showing it there', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Hidden Stub Returned Project';
-  const { p, r, r1a, r2, t, todo } = await seedGivenTree(request, name);
-  const tuning = await seedDragTuning(page, { ...BACK_IN, ...HOLD_QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
-  const before = await fetchItem(request, r2.id);
-  expect([before.parentId, before.isAttached, before.workphaseId]).toEqual([r.id, 1, todo.id]);
-  const writes = watchWrites(page);
+test(
+  'DRAG-7.31: a hidden Stub returned to its pickup slot after reopening the modal writes nothing, and the modal stays open showing it there',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Hidden Stub Returned Project';
+    const { p, r, r1a, r2, t, todo } = await seedGivenTree(request, name);
+    const tuning = await seedDragTuning(page, { ...BACK_IN, ...HOLD_QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
+    const before = await fetchItem(request, r2.id);
+    expect([before.parentId, before.isAttached, before.workphaseId]).toEqual([r.id, 1, todo.id]);
+    const writes = watchWrites(page);
 
-  // Out of the modal and back into P by the zoom hold: the ghost starts as P's last child, R2's own slot
-  // being behind R's overflow row (7 rows without R2, so the last gap is 7).
-  await pullOutAndZoomBack(page, modal, p.id, r2);
-  await awaitProjection(page, '7:0:true');
+    // Out of the modal and back into P by the zoom hold: the ghost starts as P's last child, R2's own slot
+    // being behind R's overflow row (7 rows without R2, so the last gap is 7).
+    await pullOutAndZoomBack(page, modal, p.id, r2);
+    await awaitProjection(page, '7:0:true');
 
-  // A hold beside R's overflow row, in the gap above it, reopens the modal.
-  const middle = await atFraction(dragRegion(page, descendantsRegionKey(p.id)), 0.5);
-  const aim = async () => tabBy(page, { x: middle.x, y: (await topQuarter(overflowRow(page, r.id))).y }, 0);
-  await aim();
-  await aim();
-  await awaitProjection(page, '3:3:true');
-  await expect(modal).toBeVisible({ timeout: clocksMargin(tuning.modalHoldDwellMs, tuning.modalHoldCueMs) });
-  await awaitDragContext(page, descendantsRegionKey(p.id));
+    // A hold beside R's overflow row, in the gap above it, reopens the modal.
+    const middle = await atFraction(dragRegion(page, descendantsRegionKey(p.id)), 0.5);
+    const aim = async () => tabBy(page, { x: middle.x, y: (await topQuarter(overflowRow(page, r.id))).y }, 0);
+    await aim();
+    await aim();
+    await awaitProjection(page, '3:3:true');
+    await expect(modal).toBeVisible({ timeout: clocksMargin(tuning.modalHoldDwellMs, tuning.modalHoldCueMs) });
+    await awaitDragContext(page, descendantsRegionKey(p.id));
 
-  // The ghost goes back to R2's original gap: after R1a, before T, at R2's level. The modal opened with the
-  // ghost's spot under the cursor, so the cursor's x reads R1's level, which is R2's; it moves up and down
-  // from there, and the aim is taken again until the modal reads that gap.
-  await expect
-    .poll(async () => {
-      await hoverTo(page, { x: middle.x, y: (await topQuarter(itemRow(modal, t.id))).y });
-      return dragMachine(page).getAttribute('data-drag-projection');
-    })
-    .toBe('5:3:true');
-  await release(page);
+    // The ghost goes back to R2's original gap: after R1a, before T, at R2's level. The modal opened with the
+    // ghost's spot under the cursor, so the cursor's x reads R1's level, which is R2's; it moves up and down
+    // from there, and the aim is taken again until the modal reads that gap.
+    await expect
+      .poll(async () => {
+        await hoverTo(page, { x: middle.x, y: (await topQuarter(itemRow(modal, t.id))).y });
+        return dragMachine(page).getAttribute('data-drag-projection');
+      })
+      .toBe('5:3:true');
+    await release(page);
 
-  // No item write request was sent, from the pickup through the release (a read isn't one). R2 is as it was.
-  expect(await settledWrites(page, writes)).toEqual([]);
-  const after = await fetchItem(request, r2.id);
-  expect([after.parentId, after.isAttached, after.position, after.workphaseId]).toEqual([
-    r.id,
-    1,
-    before.position,
-    todo.id,
-  ]);
+    // No item write request was sent, from the pickup through the release (a read isn't one). R2 is as it was.
+    expect(await settledWrites(page, writes)).toEqual([]);
+    const after = await fetchItem(request, r2.id);
+    expect([after.parentId, after.isAttached, after.position, after.workphaseId]).toEqual([
+      r.id,
+      1,
+      before.position,
+      todo.id,
+    ]);
 
-  // The modal is still open, showing R2 in its original slot: after R1a, before T, at R2's level.
-  await expect(modal).toBeVisible();
-  const ids = await rowIds(modal);
-  expect(ids.indexOf(r2.id)).toBe(ids.indexOf(r1a.id) + 1);
-  expect(ids.indexOf(t.id)).toBe(ids.indexOf(r2.id) + 1);
-  await expect(itemRow(modal, r2.id)).toHaveCSS('padding-left', `${descendantsIndentPx(3)}px`);
-});
+    // The modal is still open, showing R2 in its original slot: after R1a, before T, at R2's level.
+    await expect(modal).toBeVisible();
+    const ids = await rowIds(modal);
+    expect(ids.indexOf(r2.id)).toBe(ids.indexOf(r1a.id) + 1);
+    expect(ids.indexOf(t.id)).toBe(ids.indexOf(r2.id) + 1);
+    await expect(itemRow(modal, r2.id)).toHaveCSS('padding-left', `${descendantsIndentPx(3)}px`);
+  },
+);
 
 // From an expanded sub-row, reaching Board or a sibling sub-row takes another pop out of K (DRAG-7.10). After
 // the one pop out of the modal the drag is locked in K, the Todo sub-row, so the In Progress sub-row beside
@@ -928,50 +928,50 @@ test('DRAG-7.10: in an expanded sub-row, reaching Board takes another pop out of
   await cancel(page);
 });
 
-test.skip('DRAG-7.10: in an expanded sub-row, the sibling sub-row beside it is not reached by the one pop: a release over it is the sub-row’s own placement', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Leaving Sub-row Sibling Project';
-  await page.setViewportSize({ width: 1800, height: 1100 });
-  const t = await seedLeaving(request, name, true, false);
-  // A distance wide enough that the sibling sub-row's first rows are nearer K than it.
-  const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'distance'), popDistancePx: 60 });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const { modal, item } = await carryIntoModal(page, 'click', t, tuning);
-  const region = dragRegion(page, t.regionKey);
-  const sibling = dragRegion(page, t.siblingKey!);
-  const writes = watchWrites(page);
+test.skip(
+  'DRAG-7.10: in an expanded sub-row, the sibling sub-row beside it is not reached by the one pop: a release over it is the sub-row’s own placement',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Leaving Sub-row Sibling Project';
+    await page.setViewportSize({ width: 1800, height: 1100 });
+    const t = await seedLeaving(request, name, true, false);
+    // A distance wide enough that the sibling sub-row's first rows are nearer K than it.
+    const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'distance'), popDistancePx: 60 });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const { modal, item } = await carryIntoModal(page, 'click', t, tuning);
+    const region = dragRegion(page, t.regionKey);
+    const sibling = dragRegion(page, t.siblingKey!);
+    const writes = watchWrites(page);
 
-  // The one pop, on one sample of the distance.
-  const rest = await restPoint(page, modal, t, 'P', tuning.popDistancePx);
-  expect(rest.owner, 'part of P’s box lies outside a centered modal').toBe('P');
-  await moveOnce(page, rest.point);
-  await awaitDragContext(page, t.regionKey);
-  await expect(modal).toHaveCount(0);
+    // The one pop, on one sample of the distance.
+    const rest = await restPoint(page, modal, t, 'P', tuning.popDistancePx);
+    expect(rest.owner, 'part of P’s box lies outside a centered modal').toBe('P');
+    await moveOnce(page, rest.point);
+    await awaitDragContext(page, t.regionKey);
+    await expect(modal).toHaveCount(0);
 
-  // The Given: the sibling sub-row lies below K, and a point just inside it is nearer K's box than the distance.
-  const kBox = await boxOf(region);
-  const sBox = await boxOf(sibling);
-  const over = { x: sBox.x + sBox.width / 2, y: sBox.y + 4 };
-  expect(over.y, 'the sibling sub-row is below K').toBeGreaterThan(kBox.y + kBox.height);
-  expect(over.y - (kBox.y + kBox.height), 'nearer K than the distance').toBeLessThan(tuning.popDistancePx);
+    // The Given: the sibling sub-row lies below K, and a point just inside it is nearer K's box than the distance.
+    const kBox = await boxOf(region);
+    const sBox = await boxOf(sibling);
+    const over = { x: sBox.x + sBox.width / 2, y: sBox.y + 4 };
+    expect(over.y, 'the sibling sub-row is below K').toBeGreaterThan(kBox.y + kBox.height);
+    expect(over.y - (kBox.y + kBox.height), 'nearer K than the distance').toBeLessThan(tuning.popDistancePx);
 
-  // Over the sibling sub-row the drag is still locked in K, and the release is K's: after its last Card,
-  // in K's workphase, not the sibling's.
-  await moveOnce(page, over);
-  await expect(dragMachine(page)).toHaveAttribute('data-drag-state', 'locked');
-  await awaitDragContext(page, t.regionKey);
-  await expect.poll(() => dropLineOn(page)).toEqual({ row: t.cardQ.id, side: 'after' });
-  await releaseMove(page, item.id);
-  const sent = await settledWrites(page, writes);
-  expect(sent).toHaveLength(1);
-  expect(sent[0].body).toMatchObject({ anchorId: t.cardQ.id, side: 'after' });
-  const after = await fetchItem(request, item.id);
-  expect([after.isAttached, after.workphaseId]).toEqual([0, t.todo.id]);
-});
+    // Over the sibling sub-row the drag is still locked in K, and the release is K's: after its last Card,
+    // in K's workphase, not the sibling's.
+    await moveOnce(page, over);
+    await expect(dragMachine(page)).toHaveAttribute('data-drag-state', 'locked');
+    await awaitDragContext(page, t.regionKey);
+    await expect.poll(() => dropLineOn(page)).toEqual({ row: t.cardQ.id, side: 'after' });
+    await releaseMove(page, item.id);
+    const sent = await settledWrites(page, writes);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toMatchObject({ anchorId: t.cardQ.id, side: 'after' });
+    const after = await fetchItem(request, item.id);
+    expect([after.isAttached, after.workphaseId]).toEqual([0, t.todo.id]);
+  },
+);
 
 // A single excursion out of the modal that satisfies neither pop-out threshold leaves the modal open and the
 // drag at its Descendants layer (DRAG-7.10), and with the distance off, a cursor outside the modal's box for
@@ -1028,76 +1028,76 @@ test('DRAG-7.10: an excursion out of the modal shorter than the pop-out distance
   await cancel(page);
 });
 
-test('DRAG-7.23, DRAG-7.25: after a release in the modal whose write failed, the reloaded board leaves it open, centered, with the rows as the server has them', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Failed Release Project';
-  const { p, a, b, r, r2, r1a } = await seedOverflowTree(request, name);
-  await seedDragTuning(page, NO_POP);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
-  await expect(modal).toBeVisible();
-  const rowsBefore = await rowIds(modal);
+test(
+  'DRAG-7.23, DRAG-7.25: after a release in the modal whose write failed, the reloaded board leaves it open, centered, with the rows as the server has them',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Failed Release Project';
+    const { p, a, b, r, r2, r1a } = await seedOverflowTree(request, name);
+    await seedDragTuning(page, NO_POP);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
+    await expect(modal).toBeVisible();
+    const rowsBefore = await rowIds(modal);
 
-  // B is moved ahead of A on the server behind the open page's back, so the reloaded board's rows
-  // differ from the ones the drag started with, and only a client that draws the reload shows them.
-  await moveItem(request, b.id, { parentId: p.id, anchorId: a.id, side: 'before' });
-  await releaseRefusedMove(page, modal, { r2, r1a });
+    // B is moved ahead of A on the server behind the open page's back, so the reloaded board's rows
+    // differ from the ones the drag started with, and only a client that draws the reload shows them.
+    await moveItem(request, b.id, { parentId: p.id, anchorId: a.id, side: 'before' });
+    await releaseRefusedMove(page, modal, { r2, r1a });
 
-  // The board came back from the server with B first and R2 where it was, and the modal is open
-  // over it, where a click opened it.
-  await expect(modal).toBeVisible();
-  await expect.poll(() => rowIds(modal)).toEqual([b.id, ...rowsBefore.filter(id => id !== b.id)]);
-  await expect(itemRow(modal, r2.id)).not.toHaveAttribute('data-pending', 'true');
-  expect((await fetchItem(request, r2.id)).parentId).toBe(r.id);
-  await expectCentered(page, modal);
-});
+    // The board came back from the server with B first and R2 where it was, and the modal is open
+    // over it, where a click opened it.
+    await expect(modal).toBeVisible();
+    await expect.poll(() => rowIds(modal)).toEqual([b.id, ...rowsBefore.filter(id => id !== b.id)]);
+    await expect(itemRow(modal, r2.id)).not.toHaveAttribute('data-pending', 'true');
+    expect((await fetchItem(request, r2.id)).parentId).toBe(r.id);
+    await expectCentered(page, modal);
+  },
+);
 
-test('DRAG-7.23, DRAG-6.15: a reload that lands mid-drag in the modal stops the drag, writes nothing for it, and leaves the modal open', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Reload Mid Drag Project';
-  const { p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
-  await seedDragTuning(page, NO_POP);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
-  await expect(modal).toBeVisible();
-  const rowsBefore = await rowIds(modal);
+test(
+  'DRAG-7.23, DRAG-6.15: a reload that lands mid-drag in the modal stops the drag, writes nothing for it, and leaves the modal open',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Reload Mid Drag Project';
+    const { p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
+    await seedDragTuning(page, NO_POP);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
+    await expect(modal).toBeVisible();
+    const rowsBefore = await rowIds(modal);
 
-  // The first release's write is refused after a delay, so the reload it causes lands while the
-  // next drag is under way.
-  await refuseMoves(page, { afterMs: 1500 });
-  const writes = watchWrites(page);
-  await pickUpRow(page, modal, r2.id, 'R2');
-  await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
-  await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
-  await awaitProjection(page, '4:4:true');
-  const reloaded = boardReload(page);
-  await release(page);
+    // The first release's write is refused after a delay, so the reload it causes lands while the
+    // next drag is under way.
+    await refuseMoves(page, { afterMs: 1500 });
+    const writes = watchWrites(page);
+    await pickUpRow(page, modal, r2.id, 'R2');
+    await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
+    await hoverTo(page, await topQuarter(itemRow(modal, r1a.id)));
+    await awaitProjection(page, '4:4:true');
+    const reloaded = boardReload(page);
+    await release(page);
 
-  await pickUpRow(page, modal, r1a.id, 'R1a');
-  await awaitDragContext(page, descendantsRegionKey(p.id));
-  await reloaded;
+    await pickUpRow(page, modal, r1a.id, 'R1a');
+    await awaitDragContext(page, descendantsRegionKey(p.id));
+    await reloaded;
 
-  // The drag is over, with no carried copy left and no write for it, and the modal is open over
-  // the reloaded board.
-  await expect(dragMachine(page)).toHaveCount(0);
-  await expect(dragOverlay(page)).toHaveCount(0);
-  await expect(modal).toBeVisible();
-  await expect.poll(() => rowIds(modal)).toEqual(rowsBefore);
-  await page.mouse.up();
-  expect(await settledWrites(page, writes)).toHaveLength(1);
-  expect((await fetchItem(request, r1a.id)).parentId).toBe(r1.id);
-  expect((await fetchItem(request, r2.id)).parentId).toBe(r.id);
-});
+    // The drag is over, with no carried copy left and no write for it, and the modal is open over
+    // the reloaded board.
+    await expect(dragMachine(page)).toHaveCount(0);
+    await expect(dragOverlay(page)).toHaveCount(0);
+    await expect(modal).toBeVisible();
+    await expect.poll(() => rowIds(modal)).toEqual(rowsBefore);
+    await page.mouse.up();
+    expect(await settledWrites(page, writes)).toHaveLength(1);
+    expect((await fetchItem(request, r1a.id)).parentId).toBe(r1.id);
+    expect((await fetchItem(request, r2.id)).parentId).toBe(r.id);
+  },
+);
 
 test('DRAG-7.26: the modal closes when the reloaded board no longer has its Card', async ({
   page,
@@ -1121,28 +1121,28 @@ test('DRAG-7.26: the modal closes when the reloaded board no longer has its Card
   await expect(article(page, 'P')).toHaveCount(0);
 });
 
-test('DRAG-7.26: the modal closes when the reloaded board leaves its Card with no attached descendants', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Hierarchy Modal Nothing Left Project';
-  const { p, a, b, x, r, r2, r1a } = await seedOverflowTree(request, name);
-  await seedDragTuning(page, NO_POP);
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  await overflowRow(page, r.id).click();
-  const modal = hierarchyModal(page, 'P');
-  await expect(modal).toBeVisible();
+test(
+  'DRAG-7.26: the modal closes when the reloaded board leaves its Card with no attached descendants',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Hierarchy Modal Nothing Left Project';
+    const { p, a, b, x, r, r2, r1a } = await seedOverflowTree(request, name);
+    await seedDragTuning(page, NO_POP);
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    await overflowRow(page, r.id).click();
+    const modal = hierarchyModal(page, 'P');
+    await expect(modal).toBeVisible();
 
-  // Every attached child of P is detached, so P still has its descendants, with none of them
-  // attached: A and B keep their subtrees, and each is a Free Card on the board now.
-  for (const detached of [a, b, x]) await moveItem(request, detached.id, { isAttached: false });
-  await releaseRefusedMove(page, modal, { r2, r1a });
+    // Every attached child of P is detached, so P still has its descendants, with none of them
+    // attached: A and B keep their subtrees, and each is a Free Card on the board now.
+    for (const detached of [a, b, x]) await moveItem(request, detached.id, { isAttached: false });
+    await releaseRefusedMove(page, modal, { r2, r1a });
 
-  await expect(modal).toHaveCount(0);
-  await expect(article(page, 'P')).toBeVisible();
-  expect(await sectionRows(page, p.id)).toEqual([]);
-  expect((await fetchItem(request, a.id)).parentId).toBe(p.id);
-  await expect(article(page, 'A')).toBeVisible();
-});
+    await expect(modal).toHaveCount(0);
+    await expect(article(page, 'P')).toBeVisible();
+    expect(await sectionRows(page, p.id)).toEqual([]);
+    expect((await fetchItem(request, a.id)).parentId).toBe(p.id);
+    await expect(article(page, 'A')).toBeVisible();
+  },
+);

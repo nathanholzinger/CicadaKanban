@@ -187,70 +187,70 @@ test.skip('DRAG-8.10: leaves the drag box unchanged and lets the pointer reach b
   }
 });
 
-test('DRAG-8.7: restores the reloaded branch under Q when a resync stops the drag', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  test.slow();
-  for (const display of ['expanded section', 'open modal', 'collapsed section'] as const) {
-    await test.step(display, async () => {
-      const s = await seedCase(request);
-      const y = await seedItem(request, { title: 'Y', projectId: s.project.id, workphaseId: s.todo.id });
-      const tuning = await openCase(page, projectSidebar, s);
-      await expectGiven(request, page, s);
-      const cause = await holdForcedStopCause(page, 'failed-item-drop');
-      try {
-        await pickUp(page, itemRow(page, y.id).getByText('Y', { exact: true }));
-        await hoverTo(page, await topQuarter(itemRow(page, s.p.id)));
-        await release(page);
-        await cause.ready();
-        if (display === 'collapsed section') await setSectionExpanded(itemRow(page, s.q.id), false);
-        const writes = watchWrites(page);
-        await begin(page, s);
-        await expectBranchAbsent(page, s.branch);
-        if (display === 'open modal') {
-          await leaveDescendants(page, s, tuning);
-          await zoomHolding(page, s, tuning);
-          await openTargetModal(page, s.x, s.q, s.u2, s.levels, tuning);
+test(
+  'DRAG-8.7: restores the reloaded branch under Q when a resync stops the drag',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    test.slow();
+    for (const display of ['expanded section', 'open modal', 'collapsed section'] as const) {
+      await test.step(display, async () => {
+        const s = await seedCase(request);
+        const y = await seedItem(request, { title: 'Y', projectId: s.project.id, workphaseId: s.todo.id });
+        const tuning = await openCase(page, projectSidebar, s);
+        await expectGiven(request, page, s);
+        const cause = await holdForcedStopCause(page, 'failed-item-drop');
+        try {
+          await pickUp(page, itemRow(page, y.id).getByText('Y', { exact: true }));
+          await hoverTo(page, await topQuarter(itemRow(page, s.p.id)));
+          await release(page);
+          await cause.ready();
+          if (display === 'collapsed section') await setSectionExpanded(itemRow(page, s.q.id), false);
+          const writes = watchWrites(page);
+          await begin(page, s);
+          await expectBranchAbsent(page, s.branch);
+          if (display === 'open modal') {
+            await leaveDescendants(page, s, tuning);
+            await zoomHolding(page, s, tuning);
+            await openTargetModal(page, s.x, s.q, s.u2, s.levels, tuning);
+          }
+          await moveItem(request, s.x.id, { parentId: s.q.id, isAttached: true });
+          const c = await seedItem(request, { title: 'C', parentId: s.x.id });
+          await expect(page.getByText('C', { exact: true })).toHaveCount(0);
+          await cause.trigger();
+          await expect(dragOverlay(page)).toHaveCount(0);
+          await expect(carriedBranchLine(page)).toHaveCount(0);
+          await release(page);
+          expect(await settledWrites(page, writes)).toEqual([]);
+          const q = itemRow(page, s.q.id);
+          if (display === 'collapsed section') {
+            await expect(q.getByTitle('Show attached children', { exact: true })).toBeVisible();
+            await expect(itemRow(page, s.x.id)).toHaveCount(0);
+            await expect(hierarchyModal(page, 'Q')).toHaveCount(0);
+            await setSectionExpanded(q, true);
+          }
+          if (display !== 'open modal') {
+            await expect(hierarchyModal(page, 'Q')).toHaveCount(0);
+            await expect(itemRow(q, s.x.id)).toBeVisible();
+            await expect(itemRow(q, c.id)).toBeVisible();
+            await expect(overflowRow(page, s.branch[1].id)).toBeVisible();
+            await overflowRow(page, s.branch[1].id).click();
+          }
+          const modal = hierarchyModal(page, 'Q');
+          await expect(modal).toBeVisible();
+          expect(await rowIds(modal)).toEqual([s.u, s.u1, s.u2, s.u3, s.x, ...s.branch, c].map(row => row.id));
+          expect(await placementShown(modal, s.x.id)).toEqual({ parentId: null, prevId: s.u.id, nextId: null });
+          expect(await placementShown(modal, c.id)).toEqual({ parentId: s.x.id, prevId: s.branch[3].id, nextId: null });
+          await expectBranchHierarchy(modal, s, true);
+          for (const row of [s.x, ...s.branch, c])
+            await expect(itemRow(page, s.p.id).getByText(row.title, { exact: true })).toHaveCount(0);
+          await page.keyboard.press('Escape');
+        } finally {
+          await cause.dispose();
         }
-        await moveItem(request, s.x.id, { parentId: s.q.id, isAttached: true });
-        const c = await seedItem(request, { title: 'C', parentId: s.x.id });
-        await expect(page.getByText('C', { exact: true })).toHaveCount(0);
-        await cause.trigger();
-        await expect(dragOverlay(page)).toHaveCount(0);
-        await expect(carriedBranchLine(page)).toHaveCount(0);
-        await release(page);
-        expect(await settledWrites(page, writes)).toEqual([]);
-        const q = itemRow(page, s.q.id);
-        if (display === 'collapsed section') {
-          await expect(q.getByTitle('Show attached children', { exact: true })).toBeVisible();
-          await expect(itemRow(page, s.x.id)).toHaveCount(0);
-          await expect(hierarchyModal(page, 'Q')).toHaveCount(0);
-          await setSectionExpanded(q, true);
-        }
-        if (display !== 'open modal') {
-          await expect(hierarchyModal(page, 'Q')).toHaveCount(0);
-          await expect(itemRow(q, s.x.id)).toBeVisible();
-          await expect(itemRow(q, c.id)).toBeVisible();
-          await expect(overflowRow(page, s.branch[1].id)).toBeVisible();
-          await overflowRow(page, s.branch[1].id).click();
-        }
-        const modal = hierarchyModal(page, 'Q');
-        await expect(modal).toBeVisible();
-        expect(await rowIds(modal)).toEqual([s.u, s.u1, s.u2, s.u3, s.x, ...s.branch, c].map(row => row.id));
-        expect(await placementShown(modal, s.x.id)).toEqual({ parentId: null, prevId: s.u.id, nextId: null });
-        expect(await placementShown(modal, c.id)).toEqual({ parentId: s.x.id, prevId: s.branch[3].id, nextId: null });
-        await expectBranchHierarchy(modal, s, true);
-        for (const row of [s.x, ...s.branch, c])
-          await expect(itemRow(page, s.p.id).getByText(row.title, { exact: true })).toHaveCount(0);
-        await page.keyboard.press('Escape');
-      } finally {
-        await cause.dispose();
-      }
-    });
-  }
-});
+      });
+    }
+  },
+);
 
 // Holds a real earlier attach answer while the screen already previews X as P's last child.
 async function preparePendingX(page: Page, s: Scenario, tuning: Tuning) {
@@ -318,64 +318,64 @@ async function expectBranchHierarchy(scope: Locator, s: Scenario, complete: bool
   for (const [row, parent] of parents) expect((await placementShown(scope, row.id)).parentId).toBe(parent.id);
 }
 
-test('DRAG-8.3: holds the pending tree four-row branch from pickup through both answers', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  test.slow();
-  const s = await seedCase(request, { origin: 'card' });
-  const c = await seedItem(request, { title: 'C', projectId: s.project.id, workphaseId: s.todo.id });
-  const tuning = await openCase(page, projectSidebar, s);
-  await expectGiven(request, page, s);
-  const b = s.branch.find(row => row.title === 'B')!;
-  const b1 = s.branch.find(row => row.title === 'B1')!;
-  const attach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${c.id}/move`, outcome: 'succeed' });
-  const detach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${b.id}/move`, outcome: 'succeed' });
-  try {
-    await pickUp(page, itemRow(page, c.id).getByText('C', { exact: true }));
-    await zoomHolding(page, s, tuning, s.x);
-    await release(page);
-    expect((await attach.arrived()).status).toBe(200);
-    await expect(itemRow(page, c.id)).toHaveAttribute('data-pending', 'true');
-    expect(await placementShown(itemRow(page, s.x.id), c.id)).toMatchObject({
-      parentId: null,
-      prevId: b.id,
-      nextId: null,
-    });
-    await pickUp(page, itemRowButton(page, b.id, 'B'));
-    await hoverTo(page, await center(itemRow(page, s.q.id)));
-    await awaitDragContext(page, s.regionKey, clocksMargin(tuning.popDelayMs));
-    await release(page);
-    expect((await detach.arrived()).status).toBe(200);
-    await expect(article(page, 'B')).toBeVisible();
-    await expect(itemRow(page, b.id)).toHaveAttribute('data-pending', 'true');
-    await expect(itemRow(page, b1.id)).toBeVisible();
-    const branch = [...s.branch.filter(row => row.title !== 'B' && row.title !== 'B1'), c];
-    const check = async () => {
-      await expectBranchAbsent(page, branch);
-      await expectLine(page, s.x, '+ 2 children, 4 total descendants');
+test(
+  'DRAG-8.3: holds the pending tree four-row branch from pickup through both answers',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    test.slow();
+    const s = await seedCase(request, { origin: 'card' });
+    const c = await seedItem(request, { title: 'C', projectId: s.project.id, workphaseId: s.todo.id });
+    const tuning = await openCase(page, projectSidebar, s);
+    await expectGiven(request, page, s);
+    const b = s.branch.find(row => row.title === 'B')!;
+    const b1 = s.branch.find(row => row.title === 'B1')!;
+    const attach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${c.id}/move`, outcome: 'succeed' });
+    const detach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${b.id}/move`, outcome: 'succeed' });
+    try {
+      await pickUp(page, itemRow(page, c.id).getByText('C', { exact: true }));
+      await zoomHolding(page, s, tuning, s.x);
+      await release(page);
+      expect((await attach.arrived()).status).toBe(200);
+      await expect(itemRow(page, c.id)).toHaveAttribute('data-pending', 'true');
+      expect(await placementShown(itemRow(page, s.x.id), c.id)).toMatchObject({
+        parentId: null,
+        prevId: b.id,
+        nextId: null,
+      });
+      await pickUp(page, itemRowButton(page, b.id, 'B'));
+      await hoverTo(page, await center(itemRow(page, s.q.id)));
+      await awaitDragContext(page, s.regionKey, clocksMargin(tuning.popDelayMs));
+      await release(page);
+      expect((await detach.arrived()).status).toBe(200);
       await expect(article(page, 'B')).toBeVisible();
+      await expect(itemRow(page, b.id)).toHaveAttribute('data-pending', 'true');
       await expect(itemRow(page, b1.id)).toBeVisible();
-    };
-    await visitQ(page, s, tuning, async stage => {
-      await check();
-      const held = stage === 'pickup' ? attach : stage === 'section' ? detach : null;
-      if (held) {
-        const id = stage === 'pickup' ? c.id : b.id;
-        const landed = successfulWrite(page, 'PATCH', `/api/items/${id}/move`);
-        held.release();
-        await landed;
+      const branch = [...s.branch.filter(row => row.title !== 'B' && row.title !== 'B1'), c];
+      const check = async () => {
+        await expectBranchAbsent(page, branch);
+        await expectLine(page, s.x, '+ 2 children, 4 total descendants');
+        await expect(article(page, 'B')).toBeVisible();
+        await expect(itemRow(page, b1.id)).toBeVisible();
+      };
+      await visitQ(page, s, tuning, async stage => {
         await check();
-      }
-    });
-    expect(await fetchItem(request, b.id)).toMatchObject({ parentId: s.x.id, isAttached: 0 });
-    await cancel(page);
-  } finally {
-    await attach.dispose();
-    await detach.dispose();
-  }
-});
+        const held = stage === 'pickup' ? attach : stage === 'section' ? detach : null;
+        if (held) {
+          const id = stage === 'pickup' ? c.id : b.id;
+          const landed = successfulWrite(page, 'PATCH', `/api/items/${id}/move`);
+          held.release();
+          await landed;
+          await check();
+        }
+      });
+      expect(await fetchItem(request, b.id)).toMatchObject({ parentId: s.x.id, isAttached: 0 });
+      await cancel(page);
+    } finally {
+      await attach.dispose();
+      await detach.dispose();
+    }
+  },
+);
 
 test('DRAG-8.6: cancels to the pickup tree or earlier pending preview without a drag write', async ({
   page,
@@ -436,49 +436,49 @@ test('DRAG-8.6: cancels to the pickup tree or earlier pending preview without a 
   }
 });
 
-test('DRAG-8.11: sets the branch down at its pickup gap without a new write', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  test.slow();
-  for (const pending of [false, true]) {
-    await test.step(pending ? 'earlier pending preview in the modal' : 'ordinary section pickup', async () => {
-      const s = await seedCase(request, { origin: pending ? 'card' : 'section' });
-      const tuning = await openCase(page, projectSidebar, s);
-      await expectGiven(request, page, s);
-      const saved = await fetchItem(request, s.x.id);
-      const held = pending ? await preparePendingX(page, s, tuning) : null;
-      try {
-        if (pending) await overflowRow(page, s.w2.id).click();
-        const scope = pending ? hierarchyModal(page, 'P') : itemRow(page, s.p.id);
-        const before = await rowIds(scope);
-        const beforeIndents = await rowIndents(scope);
-        const prior = await placementShown(scope, s.x.id);
-        expect(prior.parentId).toBeNull();
-        await expectBranchHierarchy(scope, s, pending);
-        const writes = watchWrites(page);
-        const start = await pickUp(page, itemRowButton(scope, s.x.id, 'X'));
-        await expectBranchAbsent(page, s.branch);
-        await aimBefore(page, start, itemRow(scope, pending ? s.z.id : s.w.id));
-        expect(await placementShown(scope, s.x.id)).not.toEqual(prior);
-        await hoverTo(page, start);
-        await expect.poll(() => placementShown(scope, s.x.id)).toEqual(prior);
-        await release(page);
-        expect(await settledWrites(page, writes)).toEqual([]);
-        await expectEndedAt(page, scope, s, before, pending, beforeIndents);
-        if (pending) for (const row of s.branch) await expect(itemRow(scope, row.id)).toBeVisible();
-        else
-          expect(await fetchItem(request, s.x.id)).toMatchObject({
-            parentId: saved.parentId,
-            position: saved.position,
-          });
-      } finally {
-        await finishPendingX(page, s, held);
-      }
-    });
-  }
-});
+test(
+  'DRAG-8.11: sets the branch down at its pickup gap without a new write',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    test.slow();
+    for (const pending of [false, true]) {
+      await test.step(pending ? 'earlier pending preview in the modal' : 'ordinary section pickup', async () => {
+        const s = await seedCase(request, { origin: pending ? 'card' : 'section' });
+        const tuning = await openCase(page, projectSidebar, s);
+        await expectGiven(request, page, s);
+        const saved = await fetchItem(request, s.x.id);
+        const held = pending ? await preparePendingX(page, s, tuning) : null;
+        try {
+          if (pending) await overflowRow(page, s.w2.id).click();
+          const scope = pending ? hierarchyModal(page, 'P') : itemRow(page, s.p.id);
+          const before = await rowIds(scope);
+          const beforeIndents = await rowIndents(scope);
+          const prior = await placementShown(scope, s.x.id);
+          expect(prior.parentId).toBeNull();
+          await expectBranchHierarchy(scope, s, pending);
+          const writes = watchWrites(page);
+          const start = await pickUp(page, itemRowButton(scope, s.x.id, 'X'));
+          await expectBranchAbsent(page, s.branch);
+          await aimBefore(page, start, itemRow(scope, pending ? s.z.id : s.w.id));
+          expect(await placementShown(scope, s.x.id)).not.toEqual(prior);
+          await hoverTo(page, start);
+          await expect.poll(() => placementShown(scope, s.x.id)).toEqual(prior);
+          await release(page);
+          expect(await settledWrites(page, writes)).toEqual([]);
+          await expectEndedAt(page, scope, s, before, pending, beforeIndents);
+          if (pending) for (const row of s.branch) await expect(itemRow(scope, row.id)).toBeVisible();
+          else
+            expect(await fetchItem(request, s.x.id)).toMatchObject({
+              parentId: saved.parentId,
+              position: saved.position,
+            });
+        } finally {
+          await finishPendingX(page, s, held);
+        }
+      });
+    }
+  },
+);
 
 async function deepenP(request: APIRequestContext, s: Scenario) {
   const parentDepth = s.board.itemDepthCap - 5;
@@ -499,116 +499,116 @@ async function drawnRelativeDepth(scope: Locator, rowId: string, rootId: string)
   return 1 + Math.round(((await indent(rowId)) - (await indent(rootId))) / DESCENDANTS_INDENT_PX);
 }
 
-test('DRAG-4.18, DRAG-8.12: rejects an over-cap set-down and restores the pickup branch', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  test.slow();
-  for (const pending of [false, true]) {
-    await test.step(pending ? 'earlier pending pickup in the modal' : 'ordinary section pickup', async () => {
-      const s = await seedCase(request, { origin: pending ? 'card' : 'section' });
-      const pDepth = await deepenP(request, s);
+test(
+  'DRAG-4.18, DRAG-8.12: rejects an over-cap set-down and restores the pickup branch',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    test.slow();
+    for (const pending of [false, true]) {
+      await test.step(pending ? 'earlier pending pickup in the modal' : 'ordinary section pickup', async () => {
+        const s = await seedCase(request, { origin: pending ? 'card' : 'section' });
+        const pDepth = await deepenP(request, s);
+        const tuning = await openCase(page, projectSidebar, s);
+        await expectGiven(request, page, s);
+        const saved = await fetchItem(request, s.x.id);
+        const held = pending ? await preparePendingX(page, s, tuning) : null;
+        try {
+          if (pending) await overflowRow(page, s.w2.id).click();
+          const scope = pending ? hierarchyModal(page, 'P') : itemRow(page, s.p.id);
+          const before = await rowIds(scope);
+          const beforeIndents = await rowIndents(scope);
+          expect((await placementShown(scope, s.x.id)).parentId).toBeNull();
+          await expectBranchHierarchy(scope, s, pending);
+          const writes = watchWrites(page);
+          const start = await pickUp(page, itemRowButton(scope, s.x.id, 'X'));
+          await expectBranchAbsent(page, s.branch);
+          await aimBefore(page, start, itemRow(scope, s.w1.id), 2);
+          await expect(itemRow(scope, s.x.id)).toHaveAttribute('data-placement-valid', 'false');
+          expect(pDepth + (await drawnRelativeDepth(scope, s.x.id, s.z.id)) + 3).toBeGreaterThan(s.board.itemDepthCap);
+          await release(page);
+          expect(await settledWrites(page, writes)).toEqual([]);
+          await expectEndedAt(page, scope, s, before, pending, beforeIndents);
+          if (pending) for (const row of s.branch) await expect(itemRow(scope, row.id)).toBeVisible();
+          else
+            expect(await fetchItem(request, s.x.id)).toMatchObject({
+              parentId: saved.parentId,
+              isAttached: saved.isAttached,
+              position: saved.position,
+            });
+        } finally {
+          await finishPendingX(page, s, held);
+        }
+      });
+    }
+  },
+);
+
+test(
+  'DRAG-8.4: collapses only the carried branch space and adds one ghost on zoom',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    test.slow();
+    await test.step('the five drawn Stub rows leave no branch-sized blank', async () => {
+      const s = await seedCase(request, { levels: 4 });
+      await openCase(page, projectSidebar, s);
+      await expectGiven(request, page, s);
+      for (const row of s.branch) await expect(itemRow(page, row.id)).toBeVisible();
+      expect((await paintedItemIds(itemRow(page, s.p.id))).slice(0, 7)).toEqual(
+        [s.x, ...s.branch, s.z].map(row => row.id),
+      );
+      const first = await paintedBoxOf(itemRow(page, s.branch[0].id));
+      const before = await paintedBoxOf(itemRow(page, s.z.id));
+      const occupied = before.y - first.y;
+      const start = await begin(page, s);
+      await expectBranchAbsent(page, s.branch);
+      await expect.poll(async () => before.y - (await paintedBoxOf(itemRow(page, s.z.id))).y).toBeCloseTo(occupied, 0);
+      expect((await paintedItemIds(itemRow(page, s.p.id))).slice(0, 2)).toEqual([s.x.id, s.z.id]);
+      await hoverTo(page, start);
+      expect(await dropLineOn(page)).toEqual({ row: s.z.id, side: 'before' });
+      expect(await placementShown(itemRow(page, s.p.id), s.x.id)).toEqual({
+        parentId: null,
+        prevId: null,
+        nextId: s.z.id,
+      });
+      await aimBefore(page, start, itemRow(page, s.w.id), 1);
+      expect(await drawnRelativeDepth(itemRow(page, s.p.id), s.x.id, s.z.id)).toBeGreaterThan(1);
+      const chosen = await placementShown(itemRow(page, s.p.id), s.x.id);
+      for (const ref of [chosen.parentId, chosen.prevId, chosen.nextId]) {
+        if (ref) expect([s.x, ...s.branch].map(row => row.id)).not.toContain(ref);
+      }
+      await expectBranchAbsent(page, s.branch);
+      await cancel(page);
+    });
+    await test.step('a Free pickup and foreign entry reserve only their own ghost', async () => {
+      const s = await seedCase(request, { origin: 'card', levels: 4 });
       const tuning = await openCase(page, projectSidebar, s);
       await expectGiven(request, page, s);
-      const saved = await fetchItem(request, s.x.id);
-      const held = pending ? await preparePendingX(page, s, tuning) : null;
-      try {
-        if (pending) await overflowRow(page, s.w2.id).click();
-        const scope = pending ? hierarchyModal(page, 'P') : itemRow(page, s.p.id);
-        const before = await rowIds(scope);
-        const beforeIndents = await rowIndents(scope);
-        expect((await placementShown(scope, s.x.id)).parentId).toBeNull();
-        await expectBranchHierarchy(scope, s, pending);
-        const writes = watchWrites(page);
-        const start = await pickUp(page, itemRowButton(scope, s.x.id, 'X'));
-        await expectBranchAbsent(page, s.branch);
-        await aimBefore(page, start, itemRow(scope, s.w1.id), 2);
-        await expect(itemRow(scope, s.x.id)).toHaveAttribute('data-placement-valid', 'false');
-        expect(pDepth + (await drawnRelativeDepth(scope, s.x.id, s.z.id)) + 3).toBeGreaterThan(s.board.itemDepthCap);
-        await release(page);
-        expect(await settledWrites(page, writes)).toEqual([]);
-        await expectEndedAt(page, scope, s, before, pending, beforeIndents);
-        if (pending) for (const row of s.branch) await expect(itemRow(scope, row.id)).toBeVisible();
-        else
-          expect(await fetchItem(request, s.x.id)).toMatchObject({
-            parentId: saved.parentId,
-            isAttached: saved.isAttached,
-            position: saved.position,
-          });
-      } finally {
-        await finishPendingX(page, s, held);
-      }
+      for (const row of s.branch) await expect(itemRow(page, row.id)).toBeVisible();
+      const xBefore = await paintedBoxOf(itemRow(page, s.x.id));
+      const qBefore = await paintedBoxOf(itemRow(page, s.q.id));
+      const gap = qBefore.y - xBefore.y - xBefore.height;
+      await begin(page, s);
+      await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'short-card');
+      await expectBranchAbsent(page, s.branch);
+      const ghost = await dragBoxOf(itemRow(page, s.x.id));
+      expect(ghost.height).toBe((await dragBoxOf(dragOverlay(page))).height);
+      await expect
+        .poll(async () => (await paintedBoxOf(itemRow(page, s.q.id))).y - ghost.y - ghost.height)
+        .toBeCloseTo(gap, 0);
+      const qHeight = (await boxOf(itemRow(page, s.q.id))).height;
+      const row = await boxOf(itemRow(page, s.u.id));
+      const next = await boxOf(itemRow(page, s.u1.id));
+      const pitch = next.y - row.y;
+      const beforeRows = await rowIds(itemRow(page, s.q.id));
+      await zoomHolding(page, s, tuning);
+      await expectBranchAbsent(page, s.branch);
+      expect(await rowIds(itemRow(page, s.q.id))).toEqual([...beforeRows, s.x.id]);
+      expect((await boxOf(itemRow(page, s.x.id))).height).toBe(row.height);
+      await expect.poll(async () => (await boxOf(itemRow(page, s.q.id))).height - qHeight).toBeCloseTo(pitch, 0);
+      await cancel(page);
     });
-  }
-});
-
-test('DRAG-8.4: collapses only the carried branch space and adds one ghost on zoom', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  test.slow();
-  await test.step('the five drawn Stub rows leave no branch-sized blank', async () => {
-    const s = await seedCase(request, { levels: 4 });
-    await openCase(page, projectSidebar, s);
-    await expectGiven(request, page, s);
-    for (const row of s.branch) await expect(itemRow(page, row.id)).toBeVisible();
-    expect((await paintedItemIds(itemRow(page, s.p.id))).slice(0, 7)).toEqual(
-      [s.x, ...s.branch, s.z].map(row => row.id),
-    );
-    const first = await paintedBoxOf(itemRow(page, s.branch[0].id));
-    const before = await paintedBoxOf(itemRow(page, s.z.id));
-    const occupied = before.y - first.y;
-    const start = await begin(page, s);
-    await expectBranchAbsent(page, s.branch);
-    await expect.poll(async () => before.y - (await paintedBoxOf(itemRow(page, s.z.id))).y).toBeCloseTo(occupied, 0);
-    expect((await paintedItemIds(itemRow(page, s.p.id))).slice(0, 2)).toEqual([s.x.id, s.z.id]);
-    await hoverTo(page, start);
-    expect(await dropLineOn(page)).toEqual({ row: s.z.id, side: 'before' });
-    expect(await placementShown(itemRow(page, s.p.id), s.x.id)).toEqual({
-      parentId: null,
-      prevId: null,
-      nextId: s.z.id,
-    });
-    await aimBefore(page, start, itemRow(page, s.w.id), 1);
-    expect(await drawnRelativeDepth(itemRow(page, s.p.id), s.x.id, s.z.id)).toBeGreaterThan(1);
-    const chosen = await placementShown(itemRow(page, s.p.id), s.x.id);
-    for (const ref of [chosen.parentId, chosen.prevId, chosen.nextId]) {
-      if (ref) expect([s.x, ...s.branch].map(row => row.id)).not.toContain(ref);
-    }
-    await expectBranchAbsent(page, s.branch);
-    await cancel(page);
-  });
-  await test.step('a Free pickup and foreign entry reserve only their own ghost', async () => {
-    const s = await seedCase(request, { origin: 'card', levels: 4 });
-    const tuning = await openCase(page, projectSidebar, s);
-    await expectGiven(request, page, s);
-    for (const row of s.branch) await expect(itemRow(page, row.id)).toBeVisible();
-    const xBefore = await paintedBoxOf(itemRow(page, s.x.id));
-    const qBefore = await paintedBoxOf(itemRow(page, s.q.id));
-    const gap = qBefore.y - xBefore.y - xBefore.height;
-    await begin(page, s);
-    await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'short-card');
-    await expectBranchAbsent(page, s.branch);
-    const ghost = await dragBoxOf(itemRow(page, s.x.id));
-    expect(ghost.height).toBe((await dragBoxOf(dragOverlay(page))).height);
-    await expect
-      .poll(async () => (await paintedBoxOf(itemRow(page, s.q.id))).y - ghost.y - ghost.height)
-      .toBeCloseTo(gap, 0);
-    const qHeight = (await boxOf(itemRow(page, s.q.id))).height;
-    const row = await boxOf(itemRow(page, s.u.id));
-    const next = await boxOf(itemRow(page, s.u1.id));
-    const pitch = next.y - row.y;
-    const beforeRows = await rowIds(itemRow(page, s.q.id));
-    await zoomHolding(page, s, tuning);
-    await expectBranchAbsent(page, s.branch);
-    expect(await rowIds(itemRow(page, s.q.id))).toEqual([...beforeRows, s.x.id]);
-    expect((await boxOf(itemRow(page, s.x.id))).height).toBe(row.height);
-    await expect.poll(async () => (await boxOf(itemRow(page, s.q.id))).height - qHeight).toBeCloseTo(pitch, 0);
-    await cancel(page);
-  });
-});
+  },
+);
 
 // Reads rendered row order and indents after a release. The expected tree is the case's, not an app projection.
 async function expectTreeAtQ(scope: Locator, s: Scenario, complete: boolean) {
@@ -630,50 +630,54 @@ async function expectTreeAtQ(scope: Locator, s: Scenario, complete: boolean) {
   }
 }
 
-test('DRAG-8.5: restores the branch at Q preview before the drop answer', async ({ page, request, projectSidebar }) => {
-  const s = await seedCase(request, { origin: 'card' });
-  const tuning = await openCase(page, projectSidebar, s);
-  await expectGiven(request, page, s);
-  const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${s.x.id}/move`, outcome: 'succeed' });
-  const writes = watchWrites(page);
-  try {
-    await begin(page, s);
-    await zoomHolding(page, s, tuning);
-    await expectBranchAbsent(page, s.branch);
-    expect(await placementShown(itemRow(page, s.q.id), s.x.id)).toEqual({
-      parentId: null,
-      prevId: s.u.id,
-      nextId: null,
-    });
-    await release(page);
-    const answer = await held.arrived();
-    expect(answer.status).toBe(200);
-    await expect(itemRow(page, s.x.id)).toHaveAttribute('data-pending', 'true');
-    await expect(dragOverlay(page)).toHaveCount(0);
-    await expect(carriedBranchLine(page)).toHaveCount(0);
-    await expectTreeAtQ(itemRow(page, s.q.id), s, false);
-    await expect(article(page, 'X')).toHaveCount(0);
-    for (const row of s.branch)
-      await expect(itemRow(page, s.p.id).getByText(row.title, { exact: true })).toHaveCount(0);
-    await overflowRow(page, s.branch[1].id).click();
-    const modal = hierarchyModal(page, 'Q');
-    await expect(modal).toBeVisible();
-    await expectTreeAtQ(modal, s, true);
-    const accepted = successfulWrite(page, 'PATCH', `/api/items/${s.x.id}/move`);
-    held.release();
-    await accepted;
-    await expect(itemRow(modal, s.x.id)).not.toHaveAttribute('data-pending', 'true');
-    await expectTreeAtQ(modal, s, true);
-    const saved = await fetchItem(request, s.x.id);
-    expect(saved).toMatchObject({ parentId: s.q.id, isAttached: 1 });
-    expect(saved.position).toBeGreaterThan((await fetchItem(request, s.u.id)).position);
-    for (const row of s.branch)
-      expect(await fetchItem(request, row.id)).toMatchObject({ parentId: row.parentId, isAttached: 1 });
-    expect(await settledWrites(page, writes)).toHaveLength(1);
-  } finally {
-    await held.dispose();
-  }
-});
+test(
+  'DRAG-8.5: restores the branch at Q preview before the drop answer',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const s = await seedCase(request, { origin: 'card' });
+    const tuning = await openCase(page, projectSidebar, s);
+    await expectGiven(request, page, s);
+    const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${s.x.id}/move`, outcome: 'succeed' });
+    const writes = watchWrites(page);
+    try {
+      await begin(page, s);
+      await zoomHolding(page, s, tuning);
+      await expectBranchAbsent(page, s.branch);
+      expect(await placementShown(itemRow(page, s.q.id), s.x.id)).toEqual({
+        parentId: null,
+        prevId: s.u.id,
+        nextId: null,
+      });
+      await release(page);
+      const answer = await held.arrived();
+      expect(answer.status).toBe(200);
+      await expect(itemRow(page, s.x.id)).toHaveAttribute('data-pending', 'true');
+      await expect(dragOverlay(page)).toHaveCount(0);
+      await expect(carriedBranchLine(page)).toHaveCount(0);
+      await expectTreeAtQ(itemRow(page, s.q.id), s, false);
+      await expect(article(page, 'X')).toHaveCount(0);
+      for (const row of s.branch)
+        await expect(itemRow(page, s.p.id).getByText(row.title, { exact: true })).toHaveCount(0);
+      await overflowRow(page, s.branch[1].id).click();
+      const modal = hierarchyModal(page, 'Q');
+      await expect(modal).toBeVisible();
+      await expectTreeAtQ(modal, s, true);
+      const accepted = successfulWrite(page, 'PATCH', `/api/items/${s.x.id}/move`);
+      held.release();
+      await accepted;
+      await expect(itemRow(modal, s.x.id)).not.toHaveAttribute('data-pending', 'true');
+      await expectTreeAtQ(modal, s, true);
+      const saved = await fetchItem(request, s.x.id);
+      expect(saved).toMatchObject({ parentId: s.q.id, isAttached: 1 });
+      expect(saved.position).toBeGreaterThan((await fetchItem(request, s.u.id)).position);
+      for (const row of s.branch)
+        expect(await fetchItem(request, row.id)).toMatchObject({ parentId: row.parentId, isAttached: 1 });
+      expect(await settledWrites(page, writes)).toHaveLength(1);
+    } finally {
+      await held.dispose();
+    }
+  },
+);
 
 async function seedBranch(request: APIRequestContext, x: SeededItem, shape: Shape, chainLength: number) {
   const branch: SeededItem[] = [];
@@ -966,98 +970,101 @@ async function visitQ(page: Page, s: Scenario, tuning: Tuning, observe: (stage: 
   await test.step('Q modal', () => observe('modal'));
 }
 
-test('DRAG-8.2: leaves Free-linked rows outside the carried branch with their own tiers and counts', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  test.slow();
-  for (const origin of ['card', 'section'] as const) {
-    await test.step(origin, async () => {
-      const s = await seedCase(request, { origin, freeLinks: true });
+test(
+  'DRAG-8.2: leaves Free-linked rows outside the carried branch with their own tiers and counts',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    test.slow();
+    for (const origin of ['card', 'section'] as const) {
+      await test.step(origin, async () => {
+        const s = await seedCase(request, { origin, freeLinks: true });
+        const tuning = await openCase(page, projectSidebar, s);
+        await expectGiven(request, page, s);
+        for (const row of s.linked) {
+          expect(await fetchItem(request, row.id)).toMatchObject({
+            parentId: row.parentId,
+            isAttached: row.isAttached,
+          });
+          await expect(itemRow(page, row.id)).toBeVisible();
+        }
+        await visitQ(page, s, tuning, async () => {
+          await expectBranchAbsent(page, s.branch);
+          await expectLine(page, s.x, '+ 2 children, 5 total descendants');
+          for (const [free, child] of [
+            [s.linked[0], s.linked[1]],
+            [s.linked[2], s.linked[3]],
+          ]) {
+            const card = article(column(page, 'Todo'), free.title);
+            await expect(card).toBeVisible();
+            await expect(card).toHaveAttribute('data-drop-tier', 'anchor');
+            await expect(itemRow(card, child.id)).toBeVisible();
+            await expect(itemRow(card, child.id)).toHaveAttribute('data-drop-tier', 'neither');
+          }
+        });
+        await cancel(page);
+        await page.keyboard.press('Escape');
+      });
+    }
+  },
+);
+
+test(
+  'DRAG-8.8: reads every attached count including hidden levels on the carried copy',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    test.slow();
+    const rows: Array<[Shape, string | null]> = [
+      ['one', '+ 1 child'],
+      ['two', '+ 2 children'],
+      ['deep-two', '+ 1 child, 2 total descendants'],
+      ['five', '+ 2 children, 5 total descendants'],
+      ['none', null],
+      ['free-only', null],
+    ];
+    for (const origin of ['card', 'section'] as const) {
+      // One board holds all six trees of an origin: the table's pickups share one reset and one open of the board.
+      const { name, parent, trees } = await seedCountTable(request, origin, rows);
+      await seedDragTuning(page, caseTuning(3));
+      await projectSidebar.openBoard(name);
+      if (parent) await setSectionExpanded(itemRow(page, parent.id), true);
+      for (const { shape, text, x, branch, linked } of trees) {
+        await test.step(`${origin}: ${shape}`, async () => {
+          expect(await fetchItem(request, x.id)).toMatchObject({
+            parentId: parent?.id ?? null,
+            isAttached: parent ? 1 : 0,
+          });
+          for (const row of branch)
+            expect(await fetchItem(request, row.id)).toMatchObject({ parentId: row.parentId, isAttached: 1 });
+          await itemRow(page, x.id).scrollIntoViewIfNeeded();
+          await expect(itemRow(page, x.id)).toBeVisible();
+          if (!parent && branch.length) await setSectionExpanded(itemRow(page, x.id), true);
+          for (const row of linked.filter(row => row.title === 'F')) {
+            await setSectionExpanded(itemRow(page, row.id), true);
+          }
+          for (const row of linked) await expect(itemRow(page, row.id)).toBeVisible();
+          await itemRow(page, x.id).scrollIntoViewIfNeeded();
+          await pickUp(
+            page,
+            parent ? itemRowButton(page, x.id, x.title) : itemRow(page, x.id).getByText(x.title, { exact: true }),
+          );
+          await expectLine(page, x, text);
+          await cancel(page);
+        });
+      }
+    }
+    await test.step('the hidden chain counts its last row before and after opening the modal', async () => {
+      const s = await seedCase(request, { shape: 'chain' });
       const tuning = await openCase(page, projectSidebar, s);
       await expectGiven(request, page, s);
-      for (const row of s.linked) {
-        expect(await fetchItem(request, row.id)).toMatchObject({ parentId: row.parentId, isAttached: row.isAttached });
-        await expect(itemRow(page, row.id)).toBeVisible();
-      }
-      await visitQ(page, s, tuning, async () => {
-        await expectBranchAbsent(page, s.branch);
-        await expectLine(page, s.x, '+ 2 children, 5 total descendants');
-        for (const [free, child] of [
-          [s.linked[0], s.linked[1]],
-          [s.linked[2], s.linked[3]],
-        ]) {
-          const card = article(column(page, 'Todo'), free.title);
-          await expect(card).toBeVisible();
-          await expect(card).toHaveAttribute('data-drop-tier', 'anchor');
-          await expect(itemRow(card, child.id)).toBeVisible();
-          await expect(itemRow(card, child.id)).toHaveAttribute('data-drop-tier', 'neither');
-        }
-      });
+      expect(s.branch).toHaveLength(tuning.sectionLevels + 1);
+      await expect(itemRow(page, s.branch.at(-1)!.id)).toHaveCount(0);
+      const text = `+ 1 child, ${tuning.sectionLevels + 1} total descendants`;
+      await visitQ(page, s, tuning, async () => expectLine(page, s.x, text));
       await cancel(page);
       await page.keyboard.press('Escape');
     });
-  }
-});
-
-test('DRAG-8.8: reads every attached count including hidden levels on the carried copy', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  test.slow();
-  const rows: Array<[Shape, string | null]> = [
-    ['one', '+ 1 child'],
-    ['two', '+ 2 children'],
-    ['deep-two', '+ 1 child, 2 total descendants'],
-    ['five', '+ 2 children, 5 total descendants'],
-    ['none', null],
-    ['free-only', null],
-  ];
-  for (const origin of ['card', 'section'] as const) {
-    // One board holds all six trees of an origin: the table's pickups share one reset and one open of the board.
-    const { name, parent, trees } = await seedCountTable(request, origin, rows);
-    await seedDragTuning(page, caseTuning(3));
-    await projectSidebar.openBoard(name);
-    if (parent) await setSectionExpanded(itemRow(page, parent.id), true);
-    for (const { shape, text, x, branch, linked } of trees) {
-      await test.step(`${origin}: ${shape}`, async () => {
-        expect(await fetchItem(request, x.id)).toMatchObject({
-          parentId: parent?.id ?? null,
-          isAttached: parent ? 1 : 0,
-        });
-        for (const row of branch)
-          expect(await fetchItem(request, row.id)).toMatchObject({ parentId: row.parentId, isAttached: 1 });
-        await itemRow(page, x.id).scrollIntoViewIfNeeded();
-        await expect(itemRow(page, x.id)).toBeVisible();
-        if (!parent && branch.length) await setSectionExpanded(itemRow(page, x.id), true);
-        for (const row of linked.filter(row => row.title === 'F')) {
-          await setSectionExpanded(itemRow(page, row.id), true);
-        }
-        for (const row of linked) await expect(itemRow(page, row.id)).toBeVisible();
-        await itemRow(page, x.id).scrollIntoViewIfNeeded();
-        await pickUp(
-          page,
-          parent ? itemRowButton(page, x.id, x.title) : itemRow(page, x.id).getByText(x.title, { exact: true }),
-        );
-        await expectLine(page, x, text);
-        await cancel(page);
-      });
-    }
-  }
-  await test.step('the hidden chain counts its last row before and after opening the modal', async () => {
-    const s = await seedCase(request, { shape: 'chain' });
-    const tuning = await openCase(page, projectSidebar, s);
-    await expectGiven(request, page, s);
-    expect(s.branch).toHaveLength(tuning.sectionLevels + 1);
-    await expect(itemRow(page, s.branch.at(-1)!.id)).toHaveCount(0);
-    const text = `+ 1 child, ${tuning.sectionLevels + 1} total descendants`;
-    await visitQ(page, s, tuning, async () => expectLine(page, s.x, text));
-    await cancel(page);
-    await page.keyboard.press('Escape');
-  });
-});
+  },
+);
 
 test('DRAG-8.9: keeps the same count line on the carried copy through every form switch', async ({
   page,

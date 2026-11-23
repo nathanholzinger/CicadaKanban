@@ -48,69 +48,69 @@ test.describe('item positioning on the board', () => {
     ).toEqual([null, null, null]);
   });
 
-  test("TC-2.11, TC-5a.1: an inline create sends no position, and the column takes the server's order without a reload", async ({
-    page,
-    request,
-    projectSidebar,
-  }) => {
-    const name = 'Inline Create Project';
-    const { project, workflow } = await seedTemplatedWorkflow(request, name);
-    const [todo] = pickWorkphases(workflow, 'Todo');
-    // High enough that the next append reindexes the scope first.
-    await seedPositionedItems(request, [
-      { key: 'a', projectId: project.id, workphaseId: todo.id, position: 1100, title: 'High A' },
-      { key: 'b', projectId: project.id, workphaseId: todo.id, position: 1200, title: 'High B' },
-    ]);
+  test(
+    "TC-2.11, TC-5a.1: an inline create sends no position, and the column takes the server's order without a reload",
+    { tag: ['@area-item-attachment'] },
+    async ({ page, request, projectSidebar }) => {
+      const name = 'Inline Create Project';
+      const { project, workflow } = await seedTemplatedWorkflow(request, name);
+      const [todo] = pickWorkphases(workflow, 'Todo');
+      // High enough that the next append reindexes the scope first.
+      await seedPositionedItems(request, [
+        { key: 'a', projectId: project.id, workphaseId: todo.id, position: 1100, title: 'High A' },
+        { key: 'b', projectId: project.id, workphaseId: todo.id, position: 1200, title: 'High B' },
+      ]);
 
-    await projectSidebar.openBoard(name);
-    const todoColumn = column(page, 'Todo');
-    await expect.poll(() => titlesIn(todoColumn)).toEqual(['High A', 'High B']);
-    const loads = watchBoardLoads(page);
+      await projectSidebar.openBoard(name);
+      const todoColumn = column(page, 'Todo');
+      await expect.poll(() => titlesIn(todoColumn)).toEqual(['High A', 'High B']);
+      const loads = watchBoardLoads(page);
 
-    const sent = page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === '/api/items');
-    await todoColumn.getByRole('button', { name: '+ Add item' }).click();
-    await todoColumn.getByPlaceholder('Item title...').fill('New C');
-    await todoColumn.getByRole('button', { name: 'Add' }).click();
+      const sent = page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === '/api/items');
+      await todoColumn.getByRole('button', { name: '+ Add item' }).click();
+      await todoColumn.getByPlaceholder('Item title...').fill('New C');
+      await todoColumn.getByRole('button', { name: 'Add' }).click();
 
-    // A workphase alone: the server resolves the number.
-    const body = (await sent).postDataJSON();
-    expect(body).toMatchObject({ workphaseId: todo.id });
-    expect(body).not.toHaveProperty('position');
+      // A workphase alone: the server resolves the number.
+      const body = (await sent).postDataJSON();
+      expect(body).toMatchObject({ workphaseId: todo.id });
+      expect(body).not.toHaveProperty('position');
 
-    // The server reindexed A and B to 1 and 2, and put C at 3. Only with
-    // those pairs applied is C last: against the old 1100 and 1200 it would sort first.
-    await expect.poll(() => titlesIn(todoColumn)).toEqual(['High A', 'High B', 'New C']);
-    expect(loads).toEqual([]);
-  });
+      // The server reindexed A and B to 1 and 2, and put C at 3. Only with
+      // those pairs applied is C last: against the old 1100 and 1200 it would sort first.
+      await expect.poll(() => titlesIn(todoColumn)).toEqual(['High A', 'High B', 'New C']);
+      expect(loads).toEqual([]);
+    },
+  );
 
-  test("TC-5a.1: a detach from the item's own panel lands at the server's position, without a reload", async ({
-    page,
-    request,
-    projectSidebar,
-  }) => {
-    const name = 'Panel Detach Project';
-    const { project, workflow } = await seedTemplatedWorkflow(request, name);
-    const [todo] = pickWorkphases(workflow, 'Todo');
-    const parent = await seedItem(request, { title: 'Panel Parent', projectId: project.id, workphaseId: todo.id });
-    const free = await seedItem(request, { title: 'Panel Free', projectId: project.id, workphaseId: todo.id });
-    await seedItem(request, { title: 'Panel Stub', parentId: parent.id });
-    // High enough that the detach's append reindexes the scope first.
-    await pinItemPosition(request, parent.id, 1100);
-    await pinItemPosition(request, free.id, 1200);
+  test(
+    "TC-5a.1: a detach from the item's own panel lands at the server's position, without a reload",
+    { tag: ['@area-item-attachment', '@area-item-sheet'] },
+    async ({ page, request, projectSidebar }) => {
+      const name = 'Panel Detach Project';
+      const { project, workflow } = await seedTemplatedWorkflow(request, name);
+      const [todo] = pickWorkphases(workflow, 'Todo');
+      const parent = await seedItem(request, { title: 'Panel Parent', projectId: project.id, workphaseId: todo.id });
+      const free = await seedItem(request, { title: 'Panel Free', projectId: project.id, workphaseId: todo.id });
+      await seedItem(request, { title: 'Panel Stub', parentId: parent.id });
+      // High enough that the detach's append reindexes the scope first.
+      await pinItemPosition(request, parent.id, 1100);
+      await pinItemPosition(request, free.id, 1200);
 
-    await projectSidebar.openBoard(name);
-    const todoColumn = column(page, 'Todo');
-    await expect.poll(() => titlesIn(todoColumn)).toEqual(['Panel Parent', 'Panel Free']);
-    const loads = watchBoardLoads(page);
+      await projectSidebar.openBoard(name);
+      const todoColumn = column(page, 'Todo');
+      await expect.poll(() => titlesIn(todoColumn)).toEqual(['Panel Parent', 'Panel Free']);
+      const loads = watchBoardLoads(page);
 
-    await article(page, 'Panel Parent').getByRole('button', { name: 'Panel Stub' }).click();
-    // Controlled checkbox — state flips after the PUT resolves; avoid uncheck().
-    const attachedCheckbox = itemPanel(page).getByLabel('Attached');
-    await attachedCheckbox.click();
-    await expect(attachedCheckbox).not.toBeChecked();
+      await article(page, 'Panel Parent').getByRole('button', { name: 'Panel Stub' }).click();
+      // Controlled checkbox — state flips after the PUT resolves; avoid uncheck().
+      const attachedCheckbox = itemPanel(page).getByLabel('Attached');
+      await attachedCheckbox.click();
+      await expect(attachedCheckbox).not.toBeChecked();
 
-    // Reindexed to 1 and 2, with the Stub appended at 3: last, as the server has it.
-    await expect.poll(() => titlesIn(todoColumn)).toEqual(['Panel Parent', 'Panel Free', 'Panel Stub']);
-    expect(loads).toEqual([]);
-  });
+      // Reindexed to 1 and 2, with the Stub appended at 3: last, as the server has it.
+      await expect.poll(() => titlesIn(todoColumn)).toEqual(['Panel Parent', 'Panel Free', 'Panel Stub']);
+      expect(loads).toEqual([]);
+    },
+  );
 });

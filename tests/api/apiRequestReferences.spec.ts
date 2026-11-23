@@ -17,76 +17,88 @@ async function missingPath(request: APIRequestContext, resource: string, id: str
   expect(response.status()).toBe(404);
 }
 
-test('ATT-12.5: missing attachment and label targets or item owners answer JSON 404 without writes', async ({
-  request,
-}) => {
-  const missing = 'missing-row';
-  await missingPath(request, 'items', missing);
-  const before = await readApiState(request);
-  const attempts = [
-    {
-      method: 'POST',
-      path: `/attachments/item/${missing}`,
-      data: { type: 'link', label: 'Reference' },
-      resource: 'item',
-    },
-    { method: 'GET', path: `/attachments/item/${missing}`, resource: 'item' },
-    { method: 'GET', path: `/labels/item/${missing}`, resource: 'item' },
-    { method: 'DELETE', path: `/attachments/${missing}`, resource: 'attachment' },
-    { method: 'DELETE', path: `/labels/${missing}`, resource: 'label' },
-    { method: 'DELETE', path: `/labels/item/${missing}/${scenario.label.id}`, resource: 'item' },
-    { method: 'DELETE', path: `/labels/item/${scenario.item.id}/${missing}`, resource: 'label' },
-  ];
-  for (const attempt of attempts) {
-    await test.step(`${attempt.method} ${attempt.path}`, async () => {
-      const response = await request.fetch(`${API}${attempt.path}`, {
-        method: attempt.method,
-        ...('data' in attempt ? { data: attempt.data } : {}),
+test(
+  'ATT-12.5: missing attachment and label targets or item owners answer JSON 404 without writes',
+  { tag: ['@area-item-sheet'] },
+  async ({ request }) => {
+    const missing = 'missing-row';
+    await missingPath(request, 'items', missing);
+    const before = await readApiState(request);
+    const attempts = [
+      {
+        method: 'POST',
+        path: `/attachments/item/${missing}`,
+        data: { type: 'link', label: 'Reference' },
+        resource: 'item',
+      },
+      { method: 'GET', path: `/attachments/item/${missing}`, resource: 'item' },
+      { method: 'GET', path: `/labels/item/${missing}`, resource: 'item' },
+      { method: 'DELETE', path: `/attachments/${missing}`, resource: 'attachment' },
+      { method: 'DELETE', path: `/labels/${missing}`, resource: 'label' },
+      { method: 'DELETE', path: `/labels/item/${missing}/${scenario.label.id}`, resource: 'item' },
+      { method: 'DELETE', path: `/labels/item/${scenario.item.id}/${missing}`, resource: 'label' },
+    ];
+    for (const attempt of attempts) {
+      await test.step(`${attempt.method} ${attempt.path}`, async () => {
+        const response = await request.fetch(`${API}${attempt.path}`, {
+          method: attempt.method,
+          ...('data' in attempt ? { data: attempt.data } : {}),
+        });
+        expect(response.status(), await response.text()).toBe(404);
+        expect(response.headers()['content-type']).toContain('application/json');
+        expect((await response.json()).error).toMatch(new RegExp(attempt.resource, 'i'));
+        expect(await readApiState(request)).toEqual(before);
       });
-      expect(response.status(), await response.text()).toBe(404);
+    }
+  },
+);
+
+test(
+  'ATT-12.6: an existing empty item owner has 200 empty attachment and label lists',
+  { tag: ['@area-item-sheet'] },
+  async ({ request }) => {
+    expect((await fetchItem(request, scenario.item.id)).id).toBe(scenario.item.id);
+    expect(await readApiJson(request, `/attachments/item/${scenario.item.id}`)).toEqual([]);
+    expect(await readApiJson(request, `/labels/item/${scenario.item.id}`)).toEqual([]);
+  },
+);
+
+test(
+  'ATT-12.7: an unknown or empty label body reference is a JSON 400 without assignment',
+  { tag: ['@area-item-sheet'] },
+  async ({ request }) => {
+    const labels = await readApiJson(request, '/labels');
+    for (const labelId of ['missing-label', ''])
+      expect(labels.some((row: { id: string }) => row.id === labelId)).toBe(false);
+    const before = await readApiState(request);
+    for (const labelId of ['missing-label', '']) {
+      const response = await request.post(`${API}/labels/item/${scenario.item.id}`, { data: { labelId } });
+      expect(response.status()).toBe(400);
       expect(response.headers()['content-type']).toContain('application/json');
-      expect((await response.json()).error).toMatch(new RegExp(attempt.resource, 'i'));
+      expect((await response.json()).error).toContain('labelId');
+      expect(await readApiJson(request, `/labels/item/${scenario.item.id}`)).toEqual([]);
       expect(await readApiState(request)).toEqual(before);
-    });
-  }
-});
+    }
+  },
+);
 
-test('ATT-12.6: an existing empty item owner has 200 empty attachment and label lists', async ({ request }) => {
-  expect((await fetchItem(request, scenario.item.id)).id).toBe(scenario.item.id);
-  expect(await readApiJson(request, `/attachments/item/${scenario.item.id}`)).toEqual([]);
-  expect(await readApiJson(request, `/labels/item/${scenario.item.id}`)).toEqual([]);
-});
-
-test('ATT-12.7: an unknown or empty label body reference is a JSON 400 without assignment', async ({ request }) => {
-  const labels = await readApiJson(request, '/labels');
-  for (const labelId of ['missing-label', ''])
-    expect(labels.some((row: { id: string }) => row.id === labelId)).toBe(false);
-  const before = await readApiState(request);
-  for (const labelId of ['missing-label', '']) {
-    const response = await request.post(`${API}/labels/item/${scenario.item.id}`, { data: { labelId } });
-    expect(response.status()).toBe(400);
-    expect(response.headers()['content-type']).toContain('application/json');
-    expect((await response.json()).error).toContain('labelId');
+test(
+  'ATT-12.8: removing an absent link between existing rows is an empty 204 and changes nothing',
+  { tag: ['@area-item-sheet'] },
+  async ({ request }) => {
+    expect((await fetchItem(request, scenario.item.id)).id).toBe(scenario.item.id);
+    expect(await readApiJson(request, '/labels')).toContainEqual(expect.objectContaining({ id: scenario.label.id }));
+    expect(await readApiJson(request, `/labels/item/${scenario.item.id}`)).toEqual([]);
+    const before = await readApiState(request);
+    const response = await request.delete(`${API}/labels/item/${scenario.item.id}/${scenario.label.id}`);
+    expect(response.status()).toBe(204);
+    expect(await response.text()).toBe('');
+    expect((await fetchItem(request, scenario.item.id)).id).toBe(scenario.item.id);
+    expect(await readApiJson(request, '/labels')).toContainEqual(expect.objectContaining({ id: scenario.label.id }));
     expect(await readApiJson(request, `/labels/item/${scenario.item.id}`)).toEqual([]);
     expect(await readApiState(request)).toEqual(before);
-  }
-});
-
-test('ATT-12.8: removing an absent link between existing rows is an empty 204 and changes nothing', async ({
-  request,
-}) => {
-  expect((await fetchItem(request, scenario.item.id)).id).toBe(scenario.item.id);
-  expect(await readApiJson(request, '/labels')).toContainEqual(expect.objectContaining({ id: scenario.label.id }));
-  expect(await readApiJson(request, `/labels/item/${scenario.item.id}`)).toEqual([]);
-  const before = await readApiState(request);
-  const response = await request.delete(`${API}/labels/item/${scenario.item.id}/${scenario.label.id}`);
-  expect(response.status()).toBe(204);
-  expect(await response.text()).toBe('');
-  expect((await fetchItem(request, scenario.item.id)).id).toBe(scenario.item.id);
-  expect(await readApiJson(request, '/labels')).toContainEqual(expect.objectContaining({ id: scenario.label.id }));
-  expect(await readApiJson(request, `/labels/item/${scenario.item.id}`)).toEqual([]);
-  expect(await readApiState(request)).toEqual(before);
-});
+  },
+);
 
 test('BCU-6.1: missing body owners refuse board and column creates with JSON 400 and no rows created', async ({
   request,

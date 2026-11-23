@@ -33,47 +33,55 @@ test.describe('Unsorted: an item of unknown status, after a write to it', () => 
     return unsorted;
   }
 
-  test('a rename shows on its Card at once', async ({ page, request, projectSidebar }) => {
-    const unsorted = await openLost(page, request, projectSidebar, 'Unknown Rename Project');
+  test(
+    'a rename shows on its Card at once',
+    { tag: ['@area-boards-columns-unsorted', '@area-item-sheet'] },
+    async ({ page, request, projectSidebar }) => {
+      const unsorted = await openLost(page, request, projectSidebar, 'Unknown Rename Project');
 
-    await itemPanel(page).getByRole('heading', { name: 'Lost Item' }).click();
-    await itemPanel(page).getByRole('textbox').fill('Found Item');
-    await itemPanel(page).getByRole('textbox').press('Enter');
+      await itemPanel(page).getByRole('heading', { name: 'Lost Item' }).click();
+      await itemPanel(page).getByRole('textbox').fill('Found Item');
+      await itemPanel(page).getByRole('textbox').press('Enter');
 
-    await expect(article(unsorted, 'Found Item')).toBeVisible();
-    await expect(article(unsorted, 'Lost Item')).toHaveCount(0);
-  });
+      await expect(article(unsorted, 'Found Item')).toBeVisible();
+      await expect(article(unsorted, 'Lost Item')).toHaveCount(0);
+    },
+  );
 
-  test('a delete takes its Card away at once, and the bucket with it', async ({ page, request, projectSidebar }) => {
-    const unsorted = await openLost(page, request, projectSidebar, 'Unknown Delete Project');
+  test(
+    'a delete takes its Card away at once, and the bucket with it',
+    { tag: ['@area-boards-columns-unsorted', '@area-item-sheet'] },
+    async ({ page, request, projectSidebar }) => {
+      const unsorted = await openLost(page, request, projectSidebar, 'Unknown Delete Project');
 
-    await itemPanel(page).getByRole('button', { name: 'Delete item' }).click();
-    await itemPanel(page).getByRole('button', { name: 'Delete', exact: true }).click();
+      await itemPanel(page).getByRole('button', { name: 'Delete item' }).click();
+      await itemPanel(page).getByRole('button', { name: 'Delete', exact: true }).click();
 
-    await expect(page.getByRole('article', { name: 'Lost Item', exact: true })).toHaveCount(0);
-    await expect(unsorted).toHaveCount(0);
-  });
+      await expect(page.getByRole('article', { name: 'Lost Item', exact: true })).toHaveCount(0);
+      await expect(unsorted).toHaveCount(0);
+    },
+  );
 
-  test('a status, given by a parent in a column through its Sheet, takes it out of Unsorted at once', async ({
-    page,
-    request,
-    projectSidebar,
-  }) => {
-    const projectName = 'Unknown Reassign Project';
-    const { project, workflow } = await seedTemplatedWorkflow(request, projectName);
-    const [todo] = pickWorkphases(workflow, 'Todo');
-    await seedItem(request, { title: 'Todo Parent', projectId: project.id, workphaseId: todo.id });
-    await seedItem(request, { title: 'Lost Item', projectId: project.id });
-    await projectSidebar.openBoard(projectName);
+  test(
+    'a status, given by a parent in a column through its Sheet, takes it out of Unsorted at once',
+    { tag: ['@area-boards-columns-unsorted', '@area-item-attachment', '@area-item-sheet'] },
+    async ({ page, request, projectSidebar }) => {
+      const projectName = 'Unknown Reassign Project';
+      const { project, workflow } = await seedTemplatedWorkflow(request, projectName);
+      const [todo] = pickWorkphases(workflow, 'Todo');
+      await seedItem(request, { title: 'Todo Parent', projectId: project.id, workphaseId: todo.id });
+      await seedItem(request, { title: 'Lost Item', projectId: project.id });
+      await projectSidebar.openBoard(projectName);
 
-    const unsorted = page.getByRole('group', { name: 'Unsorted' });
-    await article(unsorted, 'Lost Item').click();
-    await itemPanel(page).getByLabel('Parent item').selectOption({ label: 'Todo Parent' });
+      const unsorted = page.getByRole('group', { name: 'Unsorted' });
+      await article(unsorted, 'Lost Item').click();
+      await itemPanel(page).getByLabel('Parent item').selectOption({ label: 'Todo Parent' });
 
-    // It takes its parent's workphase and nests in the parent's Card, and Unsorted has nothing left.
-    await expect(unsorted).toHaveCount(0);
-    await expect(column(page, 'Todo').getByRole('article', { name: 'Todo Parent', exact: true })).toContainText(
-      'Lost Item',
-    );
-  });
+      // It takes its parent's workphase and nests in the parent's Card, and Unsorted has nothing left.
+      await expect(unsorted).toHaveCount(0);
+      await expect(column(page, 'Todo').getByRole('article', { name: 'Todo Parent', exact: true })).toContainText(
+        'Lost Item',
+      );
+    },
+  );
 });

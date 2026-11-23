@@ -121,48 +121,48 @@ test('DRAG-7.13: a hold above R’s overflow row is a silent dwell, then a cue o
   await release(page);
 });
 
-test('DRAG-7.13: a release before the cue completes commits where the ghost is, and the modal never opens', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Early Release Project';
-  const { p, r, r1, x } = await seedOverflowTree(request, name);
-  await seedDragTuning(page, { ...NO_POP, ...LONG_CUE });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
+test(
+  'DRAG-7.13: a release before the cue completes commits where the ghost is, and the modal never opens',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Early Release Project';
+    const { p, r, r1, x } = await seedOverflowTree(request, name);
+    await seedDragTuning(page, { ...NO_POP, ...LONG_CUE });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
 
-  await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
-  await awaitProjection(page, '3:3:true');
-  await awaitModalHold(page, `${r.id}:cue`);
-  await release(page);
+    await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
+    await awaitProjection(page, '3:3:true');
+    await awaitModalHold(page, `${r.id}:cue`);
+    await release(page);
 
-  await expect(hierarchyModal(page, 'P')).toHaveCount(0);
-  await expect.poll(async () => (await fetchItem(request, x.id)).parentId).toBe(r.id);
-  expect((await fetchItem(request, x.id)).position).toBeLessThan((await fetchItem(request, r1.id)).position);
-});
+    await expect(hierarchyModal(page, 'P')).toHaveCount(0);
+    await expect.poll(async () => (await fetchItem(request, x.id)).parentId).toBe(r.id);
+    expect((await fetchItem(request, x.id)).position).toBeLessThan((await fetchItem(request, r1.id)).position);
+  },
+);
 
-test('DRAG-7.13: any item at the layer opens it: B, below the overflow row, as R’s last child', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Below Project';
-  const { p, r, r2, t, b } = await seedOverflowTree(request, name);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
+test(
+  'DRAG-7.13: any item at the layer opens it: B, below the overflow row, as R’s last child',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Below Project';
+    const { p, r, r2, t, b } = await seedOverflowTree(request, name);
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
 
-  // The gap between R's overflow row and T, at the overflow row's level: R's last child.
-  await holdAt(page, b, p, () => topQuarter(itemRow(page, t.id)), L);
-  await awaitProjection(page, '6:3:true');
-  await expect(hierarchyModal(page, 'P')).toBeVisible(opens(tuning));
-  await awaitProjection(page, '6:3:true');
-  await release(page);
+    // The gap between R's overflow row and T, at the overflow row's level: R's last child.
+    await holdAt(page, b, p, () => topQuarter(itemRow(page, t.id)), L);
+    await awaitProjection(page, '6:3:true');
+    await expect(hierarchyModal(page, 'P')).toBeVisible(opens(tuning));
+    await awaitProjection(page, '6:3:true');
+    await release(page);
 
-  await expect.poll(async () => (await fetchItem(request, b.id)).parentId).toBe(r.id);
-  expect((await fetchItem(request, b.id)).position).toBeGreaterThan((await fetchItem(request, r2.id)).position);
-});
+    await expect.poll(async () => (await fetchItem(request, b.id)).parentId).toBe(r.id);
+    expect((await fetchItem(request, b.id)).position).toBeGreaterThan((await fetchItem(request, r2.id)).position);
+  },
+);
 
 // A Free Card zoomed into P from outside (DRAG-7.13): the Terms' `X`, held where the hold runs. The zoom
 // seeds its ghost at the first level, and the aim moves it beside R's overflow row from there.
@@ -212,55 +212,55 @@ test('DRAG-7.13: a Free Card zoomed into P and held above R’s overflow row: a 
   await release(page);
 });
 
-test('DRAG-7.13: a Free Card zoomed into P and held below R’s overflow row, at its level, opens the modal as R’s last child', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Free Card Below Project';
-  const tree = await seedOverflowTree(request, name);
-  const { p, r, r2, t } = tree;
-  const z = await seedFreeCard(request, tree);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-
-  await holdFreeAt(page, z, p, tuning, () => topQuarter(itemRow(page, t.id)), L);
-  await awaitProjection(page, '6:3:true');
-  await expect(hierarchyModal(page, 'P')).toBeVisible(opens(tuning));
-  await awaitDragContext(page, descendantsRegionKey(p.id));
-  await release(page);
-
-  await expect.poll(async () => (await fetchItem(request, z.id)).parentId).toBe(r.id);
-  expect((await fetchItem(request, z.id)).position).toBeGreaterThan((await fetchItem(request, r2.id)).position);
-});
-
-for (const gap of ['above', 'below'] as const) {
-  test(`DRAG-7.13: a release before the cue completes commits a Free Card zoomed in ${gap} R’s overflow row where its ghost is, and the modal never opens`, async ({
-    page,
-    request,
-    projectSidebar,
-  }) => {
-    const name = `Modal Hold Free Card Early Release ${gap} Project`;
+test(
+  'DRAG-7.13: a Free Card zoomed into P and held below R’s overflow row, at its level, opens the modal as R’s last child',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Free Card Below Project';
     const tree = await seedOverflowTree(request, name);
-    const { p, r, r1, r2, t } = tree;
+    const { p, r, r2, t } = tree;
     const z = await seedFreeCard(request, tree);
-    const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...LONG_CUE });
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...QUICK });
     await projectSidebar.openBoard(name);
     await expect(article(page, 'P')).toBeVisible();
 
-    if (gap === 'above') await holdFreeAt(page, z, p, tuning, () => topQuarter(overflowRow(page, r.id)), 0);
-    else await holdFreeAt(page, z, p, tuning, () => topQuarter(itemRow(page, t.id)), L);
-    await awaitProjection(page, gap === 'above' ? '3:3:true' : '6:3:true');
-    await awaitModalHold(page, `${r.id}:cue`);
+    await holdFreeAt(page, z, p, tuning, () => topQuarter(itemRow(page, t.id)), L);
+    await awaitProjection(page, '6:3:true');
+    await expect(hierarchyModal(page, 'P')).toBeVisible(opens(tuning));
+    await awaitDragContext(page, descendantsRegionKey(p.id));
     await release(page);
 
-    await expect(hierarchyModal(page, 'P')).toHaveCount(0);
     await expect.poll(async () => (await fetchItem(request, z.id)).parentId).toBe(r.id);
-    const placed = await fetchItem(request, z.id);
-    if (gap === 'above') expect(placed.position).toBeLessThan((await fetchItem(request, r1.id)).position);
-    else expect(placed.position).toBeGreaterThan((await fetchItem(request, r2.id)).position);
-  });
+    expect((await fetchItem(request, z.id)).position).toBeGreaterThan((await fetchItem(request, r2.id)).position);
+  },
+);
+
+for (const gap of ['above', 'below'] as const) {
+  test(
+    `DRAG-7.13: a release before the cue completes commits a Free Card zoomed in ${gap} R’s overflow row where its ghost is, and the modal never opens`,
+    { tag: ['@area-item-attachment', '@area-item-positioning'] },
+    async ({ page, request, projectSidebar }) => {
+      const name = `Modal Hold Free Card Early Release ${gap} Project`;
+      const tree = await seedOverflowTree(request, name);
+      const { p, r, r1, r2, t } = tree;
+      const z = await seedFreeCard(request, tree);
+      const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...LONG_CUE });
+      await projectSidebar.openBoard(name);
+      await expect(article(page, 'P')).toBeVisible();
+
+      if (gap === 'above') await holdFreeAt(page, z, p, tuning, () => topQuarter(overflowRow(page, r.id)), 0);
+      else await holdFreeAt(page, z, p, tuning, () => topQuarter(itemRow(page, t.id)), L);
+      await awaitProjection(page, gap === 'above' ? '3:3:true' : '6:3:true');
+      await awaitModalHold(page, `${r.id}:cue`);
+      await release(page);
+
+      await expect(hierarchyModal(page, 'P')).toHaveCount(0);
+      await expect.poll(async () => (await fetchItem(request, z.id)).parentId).toBe(r.id);
+      const placed = await fetchItem(request, z.id);
+      if (gap === 'above') expect(placed.position).toBeLessThan((await fetchItem(request, r1.id)).position);
+      else expect(placed.position).toBeGreaterThan((await fetchItem(request, r2.id)).position);
+    },
+  );
 }
 
 test('DRAG-7.14: the hold starts over when the ghost changes level or gap', async ({
@@ -424,60 +424,60 @@ test('DRAG-7.14: the carried copy moving within the gap, across the ghost’s mi
   await release(page);
 });
 
-test('DRAG-7.15, DRAG-7.19: the modal opens with the ghost’s spot under the cursor, so a release right after commits the same placement, and the modal stays where it opened', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Under Cursor Project';
-  const { p, r, r1, r2, t, b, x } = await seedOverflowTree(request, name);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.15, DRAG-7.19: the modal opens with the ghost’s spot under the cursor, so a release right after commits the same placement, and the modal stays where it opened',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Under Cursor Project';
+    const { p, r, r1, r2, t, b, x } = await seedOverflowTree(request, name);
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const modal = hierarchyModal(page, 'P');
 
-  // From the gap above the overflow row: the gap before R1, at R1's level. The ghost is under the
-  // cursor, between R and R1, and no pop happened.
-  const first = await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
-  await expect(modal).toBeVisible(opens(tuning));
-  const opened = await boxOf(modal);
-  await expectInside(modal, first.at());
-  await expectGhostUnder(modal, x.id, first.at());
-  await expect
-    .poll(async () => {
-      const above = await paintedBoxOf(itemRow(modal, r.id));
-      const ghost = await paintedBoxOf(itemRow(modal, x.id));
-      const below = await paintedBoxOf(itemRow(modal, r1.id));
-      return ghost.y >= above.y + above.height - 1 && ghost.y + ghost.height <= below.y + 1;
-    })
-    .toBe(true);
-  await awaitProjection(page, '3:3:true');
-  await awaitDragContext(page, descendantsRegionKey(p.id));
+    // From the gap above the overflow row: the gap before R1, at R1's level. The ghost is under the
+    // cursor, between R and R1, and no pop happened.
+    const first = await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
+    await expect(modal).toBeVisible(opens(tuning));
+    const opened = await boxOf(modal);
+    await expectInside(modal, first.at());
+    await expectGhostUnder(modal, x.id, first.at());
+    await expect
+      .poll(async () => {
+        const above = await paintedBoxOf(itemRow(modal, r.id));
+        const ghost = await paintedBoxOf(itemRow(modal, x.id));
+        const below = await paintedBoxOf(itemRow(modal, r1.id));
+        return ghost.y >= above.y + above.height - 1 && ghost.y + ghost.height <= below.y + 1;
+      })
+      .toBe(true);
+    await awaitProjection(page, '3:3:true');
+    await awaitDragContext(page, descendantsRegionKey(p.id));
 
-  // Nothing moves on a nudge of the cursor, either.
-  await hoverTo(page, { x: first.at().x + 1, y: first.at().y + 1 });
-  await awaitProjection(page, '3:3:true');
-  await release(page);
-  await expect.poll(async () => (await fetchItem(request, x.id)).parentId).toBe(r.id);
-  expect((await fetchItem(request, x.id)).position).toBeLessThan((await fetchItem(request, r1.id)).position);
+    // Nothing moves on a nudge of the cursor, either.
+    await hoverTo(page, { x: first.at().x + 1, y: first.at().y + 1 });
+    await awaitProjection(page, '3:3:true');
+    await release(page);
+    await expect.poll(async () => (await fetchItem(request, x.id)).parentId).toBe(r.id);
+    expect((await fetchItem(request, x.id)).position).toBeLessThan((await fetchItem(request, r1.id)).position);
 
-  // The modal a hold opened stays open after the release, in the place it opened.
-  await expect(modal).toBeVisible();
-  expect(await boxOf(modal)).toEqual(opened);
+    // The modal a hold opened stays open after the release, in the place it opened.
+    await expect(modal).toBeVisible();
+    expect(await boxOf(modal)).toEqual(opened);
 
-  // From the gap below it: the gap after R2, at R2's level. X is R's child now, out of the
-  // section's sight, so it is B that is dragged.
-  await page.keyboard.press('Escape');
-  await expect(modal).toHaveCount(0);
-  const last = await holdAt(page, b, p, () => topQuarter(itemRow(page, t.id)), L);
-  await expect(modal).toBeVisible(opens(tuning));
-  await expectInside(modal, last.at());
-  await expectGhostUnder(modal, b.id, last.at());
-  await awaitProjection(page, '7:3:true');
-  await release(page);
-  await expect.poll(async () => (await fetchItem(request, b.id)).parentId).toBe(r.id);
-  expect((await fetchItem(request, b.id)).position).toBeGreaterThan((await fetchItem(request, r2.id)).position);
-});
+    // From the gap below it: the gap after R2, at R2's level. X is R's child now, out of the
+    // section's sight, so it is B that is dragged.
+    await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
+    const last = await holdAt(page, b, p, () => topQuarter(itemRow(page, t.id)), L);
+    await expect(modal).toBeVisible(opens(tuning));
+    await expectInside(modal, last.at());
+    await expectGhostUnder(modal, b.id, last.at());
+    await awaitProjection(page, '7:3:true');
+    await release(page);
+    await expect.poll(async () => (await fetchItem(request, b.id)).parentId).toBe(r.id);
+    expect((await fetchItem(request, b.id)).position).toBeGreaterThan((await fetchItem(request, r2.id)).position);
+  },
+);
 
 // `W`, an item first in P, so that a hold at either gap beside R's overflow row comes down to it from
 // the rows above, where the cases above bring an item up to it. With `childTitle`, it has a child of
@@ -578,62 +578,62 @@ for (const spot of [
   });
 }
 
-test('DRAG-7.15: reaching R’s row in a single approach opens the modal with the ghost’s spot under the cursor, and a release right after commits what it draws', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold One Step Project';
-  const tree = await seedOverflowTree(request, name);
-  const { p, r } = tree;
-  const { w, child } = await seedFirstItem(request, tree, 'WC');
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.15: reaching R’s row in a single approach opens the modal with the ghost’s spot under the cursor, and a release right after commits what it draws',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold One Step Project';
+    const tree = await seedOverflowTree(request, name);
+    const { p, r } = tree;
+    const { w, child } = await seedFirstItem(request, tree, 'WC');
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const modal = hierarchyModal(page, 'P');
 
-  // One approach: picked up, then a single move to the middle of R's row, with no second pass to re-aim.
-  await pickUp(page, itemRow(page, w.id).getByRole('button', { name: 'W', exact: true }));
-  await awaitDragContext(page, descendantsRegionKey(p.id));
-  const point = await center(itemRow(page, r.id));
-  await hoverTo(page, point);
-  await expect(modal).toBeVisible(opens(tuning));
-  await expectInside(modal, point);
-  await expectGhostUnder(modal, w.id, point);
-  await awaitDragContext(page, descendantsRegionKey(p.id));
+    // One approach: picked up, then a single move to the middle of R's row, with no second pass to re-aim.
+    await pickUp(page, itemRow(page, w.id).getByRole('button', { name: 'W', exact: true }));
+    await awaitDragContext(page, descendantsRegionKey(p.id));
+    const point = await center(itemRow(page, r.id));
+    await hoverTo(page, point);
+    await expect(modal).toBeVisible(opens(tuning));
+    await expectInside(modal, point);
+    await expectGhostUnder(modal, w.id, point);
+    await awaitDragContext(page, descendantsRegionKey(p.id));
 
-  // What a release writes is what the modal draws, with the child still W's.
-  const shown = await expectReleaseCommitsShown(page, request, modal, w, p);
-  expect(shown.parentId).toBe(r.id);
-  expect((await fetchItem(request, child!.id)).parentId).toBe(w.id);
-});
+    // What a release writes is what the modal draws, with the child still W's.
+    const shown = await expectReleaseCommitsShown(page, request, modal, w, p);
+    expect(shown.parentId).toBe(r.id);
+    expect((await fetchItem(request, child!.id)).parentId).toBe(w.id);
+  },
+);
 
-test('DRAG-7.15: held from above, down to the gap above R’s overflow row, the modal opens with the ghost’s spot under the cursor, and a release right after commits it', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold From Above To First Child Project';
-  const tree = await seedOverflowTree(request, name);
-  const { p, r, r1 } = tree;
-  const { w } = await seedFirstItem(request, tree);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.15: held from above, down to the gap above R’s overflow row, the modal opens with the ghost’s spot under the cursor, and a release right after commits it',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold From Above To First Child Project';
+    const tree = await seedOverflowTree(request, name);
+    const { p, r, r1 } = tree;
+    const { w } = await seedFirstItem(request, tree);
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const modal = hierarchyModal(page, 'P');
 
-  // R's first child, before R1, where the hold from below puts an item: W comes down to it past
-  // A, Q and R, and not up from the rows below. The rows between W's slot and the ghost slide up
-  // a row as it passes, so the overflow row is drawn where R's own box is, and the aim is there.
-  const first = await holdAt(page, w, p, () => center(itemRow(page, r.id)), 0);
-  await expect(modal).toBeVisible(opens(tuning));
-  await expectInside(modal, first.at());
-  await expectGhostUnder(modal, w.id, first.at());
-  await awaitDragContext(page, descendantsRegionKey(p.id));
+    // R's first child, before R1, where the hold from below puts an item: W comes down to it past
+    // A, Q and R, and not up from the rows below. The rows between W's slot and the ghost slide up
+    // a row as it passes, so the overflow row is drawn where R's own box is, and the aim is there.
+    const first = await holdAt(page, w, p, () => center(itemRow(page, r.id)), 0);
+    await expect(modal).toBeVisible(opens(tuning));
+    await expectInside(modal, first.at());
+    await expectGhostUnder(modal, w.id, first.at());
+    await awaitDragContext(page, descendantsRegionKey(p.id));
 
-  const shown = await expectReleaseCommitsShown(page, request, modal, w, p);
-  expect([shown.parentId, shown.prevId, shown.nextId]).toEqual([r.id, null, r1.id]);
-});
+    const shown = await expectReleaseCommitsShown(page, request, modal, w, p);
+    expect([shown.parentId, shown.prevId, shown.nextId]).toEqual([r.id, null, r1.id]);
+  },
+);
 
 // The modal opened under the cursor, away from the window's middle, which a case about where it
 // sits afterward has to start from.
@@ -647,31 +647,31 @@ async function expectOffCenter(page: Page, modal: Locator) {
   expect(offBy).toBeGreaterThan(40);
 }
 
-test('DRAG-7.25: after a reload that follows a release in it, a modal a hold opened is centered', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Reload After Release Project';
-  const { p, r, x } = await seedOverflowTree(request, name);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const modal = hierarchyModal(page, 'P');
-  await refuseMoves(page);
+test(
+  'DRAG-7.25: after a reload that follows a release in it, a modal a hold opened is centered',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Reload After Release Project';
+    const { p, r, x } = await seedOverflowTree(request, name);
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const modal = hierarchyModal(page, 'P');
+    await refuseMoves(page);
 
-  await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
-  await expect(modal).toBeVisible(opens(tuning));
-  await expectOffCenter(page, modal);
+    await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
+    await expect(modal).toBeVisible(opens(tuning));
+    await expectOffCenter(page, modal);
 
-  // The write is refused, so the client reloads the board from the server, with the modal open
-  // over it.
-  const reloaded = boardReload(page);
-  await release(page);
-  await reloaded;
-  await expectCentered(page, modal);
-  expect((await fetchItem(request, x.id)).parentId).toBe(p.id);
-});
+    // The write is refused, so the client reloads the board from the server, with the modal open
+    // over it.
+    const reloaded = boardReload(page);
+    await release(page);
+    await reloaded;
+    await expectCentered(page, modal);
+    expect((await fetchItem(request, x.id)).parentId).toBe(p.id);
+  },
+);
 
 test('DRAG-7.25: after a reload that lands mid-drag, a modal a hold opened is centered', async ({
   page,
@@ -731,173 +731,173 @@ async function seedLongTree(request: Parameters<typeof seedOverflowTree>[0], nam
   return { ...tree, extras };
 }
 
-test('DRAG-7.16: a modal kept inside the window at the bottom edge reads the ghost afresh from the cursor', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Bottom Edge Project';
-  const { p, r, x } = await seedLongTree(request, name, 20);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.16: a modal kept inside the window at the bottom edge reads the ghost afresh from the cursor',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Bottom Edge Project';
+    const { p, r, x } = await seedLongTree(request, name, 20);
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const modal = hierarchyModal(page, 'P');
 
-  // R's first child, with a modal as tall as the window allows: placing it under the cursor would
-  // cross the bottom edge, so it is pulled up inside it.
-  const first = await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
-  await awaitProjection(page, '3:3:true');
-  await expect(modal).toBeVisible(opens(tuning));
-  const box = await boxOf(modal);
-  const windowHeight = page.viewportSize()!.height;
-  expect(box.y).toBeGreaterThanOrEqual(MODAL_EDGE_MARGIN_PX - 0.5);
-  expect(box.y + box.height).toBeLessThanOrEqual(windowHeight - MODAL_EDGE_MARGIN_PX + 0.5);
-  expect(box.y + box.height).toBeGreaterThanOrEqual(windowHeight - MODAL_EDGE_MARGIN_PX - 0.5);
+    // R's first child, with a modal as tall as the window allows: placing it under the cursor would
+    // cross the bottom edge, so it is pulled up inside it.
+    const first = await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
+    await awaitProjection(page, '3:3:true');
+    await expect(modal).toBeVisible(opens(tuning));
+    const box = await boxOf(modal);
+    const windowHeight = page.viewportSize()!.height;
+    expect(box.y).toBeGreaterThanOrEqual(MODAL_EDGE_MARGIN_PX - 0.5);
+    expect(box.y + box.height).toBeLessThanOrEqual(windowHeight - MODAL_EDGE_MARGIN_PX + 0.5);
+    expect(box.y + box.height).toBeGreaterThanOrEqual(windowHeight - MODAL_EDGE_MARGIN_PX - 0.5);
 
-  // The cursor is in the modal, and the ghost is where the cursor reads against the rows, which
-  // is no longer R's first child.
-  await expectInside(modal, first.at());
-  await expectGhostUnder(modal, x.id, first.at());
-  await expect(dragMachine(page)).not.toHaveAttribute('data-drag-projection', '3:3:true');
-  await awaitDragContext(page, descendantsRegionKey(p.id));
+    // The cursor is in the modal, and the ghost is where the cursor reads against the rows, which
+    // is no longer R's first child.
+    await expectInside(modal, first.at());
+    await expectGhostUnder(modal, x.id, first.at());
+    await expect(dragMachine(page)).not.toHaveAttribute('data-drag-projection', '3:3:true');
+    await awaitDragContext(page, descendantsRegionKey(p.id));
 
-  // A release without moving the cursor commits what the ghost shows, and that is not R's first
-  // child.
-  const shown = await placementShown(modal, x.id);
-  expect([shown.parentId, shown.prevId]).not.toEqual([r.id, null]);
-  await expectReleaseCommitsShown(page, request, modal, x, p);
-});
+    // A release without moving the cursor commits what the ghost shows, and that is not R's first
+    // child.
+    const shown = await placementShown(modal, x.id);
+    expect([shown.parentId, shown.prevId]).not.toEqual([r.id, null]);
+    await expectReleaseCommitsShown(page, request, modal, x, p);
+  },
+);
 
-test('DRAG-7.16: a modal kept inside the window at the top edge reads the ghost afresh from the cursor', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Top Edge Project';
-  const { p, r, t, x, extras } = await seedLongTree(request, name, 12);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.16: a modal kept inside the window at the top edge reads the ghost afresh from the cursor',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Top Edge Project';
+    const { p, r, t, x, extras } = await seedLongTree(request, name, 12);
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const modal = hierarchyModal(page, 'P');
 
-  // R's last child, deep in a list that fills the window: placed with that spot under the cursor,
-  // the modal would cross the top edge, so it is pulled down to the margin, and its list scrolls
-  // to bring the spot back under the cursor.
-  const last = await holdAt(page, x, p, () => topQuarter(itemRow(page, t.id)), L);
-  await expect(modal).toBeVisible(opens(tuning));
-  const box = await boxOf(modal);
-  expect(Math.abs(box.y - MODAL_EDGE_MARGIN_PX)).toBeLessThanOrEqual(0.5);
-  await expectInside(modal, last.at());
-  await expectGhostUnder(modal, x.id, last.at());
-  await awaitDragContext(page, descendantsRegionKey(p.id));
+    // R's last child, deep in a list that fills the window: placed with that spot under the cursor,
+    // the modal would cross the top edge, so it is pulled down to the margin, and its list scrolls
+    // to bring the spot back under the cursor.
+    const last = await holdAt(page, x, p, () => topQuarter(itemRow(page, t.id)), L);
+    await expect(modal).toBeVisible(opens(tuning));
+    const box = await boxOf(modal);
+    expect(Math.abs(box.y - MODAL_EDGE_MARGIN_PX)).toBeLessThanOrEqual(0.5);
+    await expectInside(modal, last.at());
+    await expectGhostUnder(modal, x.id, last.at());
+    await awaitDragContext(page, descendantsRegionKey(p.id));
 
-  // A release commits what the ghost shows: R's last child, after the last extra.
-  const shown = await expectReleaseCommitsShown(page, request, modal, x, p);
-  expect([shown.parentId, shown.prevId]).toEqual([r.id, extras[extras.length - 1].id]);
-});
+    // A release commits what the ghost shows: R's last child, after the last extra.
+    const shown = await expectReleaseCommitsShown(page, request, modal, x, p);
+    expect([shown.parentId, shown.prevId]).toEqual([r.id, extras[extras.length - 1].id]);
+  },
+);
 
-test('DRAG-7.16: a modal kept inside the window at the right edge reads the depth at the cursor’s x', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Right Edge Project';
-  await page.setViewportSize({ width: 700, height: 720 });
-  const { p, r2, t, x } = await seedOverflowTree(request, name);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.16: a modal kept inside the window at the right edge reads the depth at the cursor’s x',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Right Edge Project';
+    await page.setViewportSize({ width: 700, height: 720 });
+    const { p, r2, t, x } = await seedOverflowTree(request, name);
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const modal = hierarchyModal(page, 'P');
 
-  // R's last child. The modal, placed under the cursor, would cross the right edge; pulled inside
-  // it, it puts the cursor further right along the rows' indents, so the ghost reads deeper:
-  // R2's first child, the deepest state at that gap.
-  const last = await holdAt(page, x, p, () => topQuarter(itemRow(page, t.id)), L);
-  await awaitProjection(page, '6:3:true');
-  await expect(modal).toBeVisible(opens(tuning));
-  const box = await boxOf(modal);
-  expect(box.x).toBeGreaterThanOrEqual(MODAL_EDGE_MARGIN_PX - 0.5);
-  expect(box.x + box.width).toBeLessThanOrEqual(700 - MODAL_EDGE_MARGIN_PX + 0.5);
-  await expectInside(modal, last.at());
-  await awaitProjection(page, '6:4:true');
-  await release(page);
+    // R's last child. The modal, placed under the cursor, would cross the right edge; pulled inside
+    // it, it puts the cursor further right along the rows' indents, so the ghost reads deeper:
+    // R2's first child, the deepest state at that gap.
+    const last = await holdAt(page, x, p, () => topQuarter(itemRow(page, t.id)), L);
+    await awaitProjection(page, '6:3:true');
+    await expect(modal).toBeVisible(opens(tuning));
+    const box = await boxOf(modal);
+    expect(box.x).toBeGreaterThanOrEqual(MODAL_EDGE_MARGIN_PX - 0.5);
+    expect(box.x + box.width).toBeLessThanOrEqual(700 - MODAL_EDGE_MARGIN_PX + 0.5);
+    await expectInside(modal, last.at());
+    await awaitProjection(page, '6:4:true');
+    await release(page);
 
-  await expect.poll(async () => (await fetchItem(request, x.id)).parentId).toBe(r2.id);
-});
+    await expect.poll(async () => (await fetchItem(request, x.id)).parentId).toBe(r2.id);
+  },
+);
 
-test('DRAG-7.17: when R’s children run longer than the modal, its list scrolls to put the ghost’s spot under the cursor', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Long List Project';
-  const count = 20;
-  const { p, r, t, x, extras } = await seedLongTree(request, name, count);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.17: when R’s children run longer than the modal, its list scrolls to put the ghost’s spot under the cursor',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Long List Project';
+    const count = 20;
+    const { p, r, t, x, extras } = await seedLongTree(request, name, count);
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const modal = hierarchyModal(page, 'P');
 
-  // R's last child, after its last child E19: deep in a list that scrolls.
-  const last = await holdAt(page, x, p, () => topQuarter(itemRow(page, t.id)), L);
-  // A, Q, R, R1, R1a and R2 come before R's added children.
-  const gap = 6 + count;
-  await awaitProjection(page, `${gap}:3:true`);
-  await expect(modal).toBeVisible(opens(tuning));
-  const list = dragRegion(modal, descendantsRegionKey(p.id));
-  expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
-  await expectInside(modal, last.at());
-  await expectGhostUnder(modal, x.id, last.at());
-  await awaitProjection(page, `${gap}:3:true`);
-  await release(page);
+    // R's last child, after its last child E19: deep in a list that scrolls.
+    const last = await holdAt(page, x, p, () => topQuarter(itemRow(page, t.id)), L);
+    // A, Q, R, R1, R1a and R2 come before R's added children.
+    const gap = 6 + count;
+    await awaitProjection(page, `${gap}:3:true`);
+    await expect(modal).toBeVisible(opens(tuning));
+    const list = dragRegion(modal, descendantsRegionKey(p.id));
+    expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expectInside(modal, last.at());
+    await expectGhostUnder(modal, x.id, last.at());
+    await awaitProjection(page, `${gap}:3:true`);
+    await release(page);
 
-  await expect.poll(async () => (await fetchItem(request, x.id)).parentId).toBe(r.id);
-  expect((await fetchItem(request, x.id)).isAttached).toBe(1);
-  expect((await fetchItem(request, x.id)).position).toBeGreaterThan(
-    (await fetchItem(request, extras[count - 1].id)).position,
-  );
-});
+    await expect.poll(async () => (await fetchItem(request, x.id)).parentId).toBe(r.id);
+    expect((await fetchItem(request, x.id)).isAttached).toBe(1);
+    expect((await fetchItem(request, x.id)).position).toBeGreaterThan(
+      (await fetchItem(request, extras[count - 1].id)).position,
+    );
+  },
+);
 
 // R's first child, far down a list that scrolls, from the gap above R's overflow row: the other half of the case.
-test('DRAG-7.17: from the gap above R’s overflow row, a list that scrolls puts the ghost’s spot under the cursor too', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Long List Above Project';
-  const count = 20;
-  const tree = await seedOverflowTree(request, name);
-  const { p, q, r, r1 } = tree;
-  // S, a sibling before R with `count` children of its own behind an overflow row, so R's first
-  // child lies far down the modal's list.
-  const s = await seedItem(request, { title: 'S', parentId: q.id });
-  await moveItem(request, s.id, { parentId: q.id, anchorId: r.id, side: 'before' });
-  for (let i = 0; i < count; i++) await seedItem(request, { title: `S${i}`, parentId: s.id });
-  // The carried item is W, first in P: picked up at the top of the Card, it doesn't scroll the column, so
-  // the cursor rests where the modal's list can bring the spot. The hold is longer than the aim takes.
-  const { w } = await seedFirstItem(request, tree);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...HOLD });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const modal = hierarchyModal(page, 'P');
+test(
+  'DRAG-7.17: from the gap above R’s overflow row, a list that scrolls puts the ghost’s spot under the cursor too',
+  { tag: ['@area-item-attachment', '@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Long List Above Project';
+    const count = 20;
+    const tree = await seedOverflowTree(request, name);
+    const { p, q, r, r1 } = tree;
+    // S, a sibling before R with `count` children of its own behind an overflow row, so R's first
+    // child lies far down the modal's list.
+    const s = await seedItem(request, { title: 'S', parentId: q.id });
+    await moveItem(request, s.id, { parentId: q.id, anchorId: r.id, side: 'before' });
+    for (let i = 0; i < count; i++) await seedItem(request, { title: `S${i}`, parentId: s.id });
+    // The carried item is W, first in P: picked up at the top of the Card, it doesn't scroll the column, so
+    // the cursor rests where the modal's list can bring the spot. The hold is longer than the aim takes.
+    const { w } = await seedFirstItem(request, tree);
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...HOLD });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const modal = hierarchyModal(page, 'P');
 
-  // R's first child, after A, Q, S and its children, and R. W comes down to it, so the rows it passes
-  // slide up a row, the overflow row is drawn where R's own box is, and the aim is there.
-  const first = await holdAt(page, w, p, () => center(itemRow(page, r.id)), 0);
-  const gap = 4 + count;
-  await awaitProjection(page, `${gap}:3:true`);
-  await expect(modal).toBeVisible(opens(tuning));
-  const list = dragRegion(modal, descendantsRegionKey(p.id));
-  expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
-  await expectInside(modal, first.at());
-  await expectGhostUnder(modal, w.id, first.at());
-  await awaitProjection(page, `${gap}:3:true`);
-  await release(page);
+    // R's first child, after A, Q, S and its children, and R. W comes down to it, so the rows it passes
+    // slide up a row, the overflow row is drawn where R's own box is, and the aim is there.
+    const first = await holdAt(page, w, p, () => center(itemRow(page, r.id)), 0);
+    const gap = 4 + count;
+    await awaitProjection(page, `${gap}:3:true`);
+    await expect(modal).toBeVisible(opens(tuning));
+    const list = dragRegion(modal, descendantsRegionKey(p.id));
+    expect(await list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expectInside(modal, first.at());
+    await expectGhostUnder(modal, w.id, first.at());
+    await awaitProjection(page, `${gap}:3:true`);
+    await release(page);
 
-  await expect.poll(async () => (await fetchItem(request, w.id)).parentId).toBe(r.id);
-  expect((await fetchItem(request, w.id)).isAttached).toBe(1);
-  expect((await fetchItem(request, w.id)).position).toBeLessThan((await fetchItem(request, r1.id)).position);
-});
+    await expect.poll(async () => (await fetchItem(request, w.id)).parentId).toBe(r.id);
+    expect((await fetchItem(request, w.id)).isAttached).toBe(1);
+    expect((await fetchItem(request, w.id)).position).toBeLessThan((await fetchItem(request, r1.id)).position);
+  },
+);
 
 // After leaving a modal a hold opened, a hold beside an overflow row opens it again in the same drag
 // (DRAG-7.18). Out of the modal is one pop, to P's column. Back in is the full zoom-in hold over P. The
@@ -907,64 +907,64 @@ const ZOOM_BACK = { cardZoomDwellMs: 1500, cardPopInDelayMs: 800, popSnapMs: 0 }
 // Skipped: about 23 s of clocks for the two variants of one case, held back to weigh what the test costs against
 // what it proves.
 for (const kind of ['stub', 'free'] as const) {
-  test.skip(`DRAG-7.18: after leaving a modal a hold opened, ${kind === 'stub' ? 'P’s own Stub' : 'a Free Card zoomed in'} held beside an overflow row opens it again in the same drag`, async ({
-    page,
-    request,
-    projectSidebar,
-  }) => {
-    const name = `Modal Hold Reopen ${kind} Project`;
-    await page.setViewportSize({ width: 1800, height: 1100 });
-    const tree = await seedOverflowTree(request, name);
-    const { workflow, todo, p, r, r1, f, x } = tree;
-    const z = kind === 'free' ? await seedFreeCard(request, tree) : null;
-    const item = z ?? x;
-    const column = columnForWorkphase(await fetchDefaultBoard(request, workflow.id), todo.id);
-    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK, ...ZOOM_BACK, popDelayMs: 300 });
-    await projectSidebar.openBoard(name);
-    await expect(article(page, 'P')).toBeVisible();
-    const modal = hierarchyModal(page, 'P');
-    const writes = watchWrites(page);
-    const beside = () => topQuarter(overflowRow(page, r.id));
+  test.skip(
+    `DRAG-7.18: after leaving a modal a hold opened, ${kind === 'stub' ? 'P’s own Stub' : 'a Free Card zoomed in'} held beside an overflow row opens it again in the same drag`,
+    { tag: ['@area-item-attachment', '@area-item-positioning'] },
+    async ({ page, request, projectSidebar }) => {
+      const name = `Modal Hold Reopen ${kind} Project`;
+      await page.setViewportSize({ width: 1800, height: 1100 });
+      const tree = await seedOverflowTree(request, name);
+      const { workflow, todo, p, r, r1, f, x } = tree;
+      const z = kind === 'free' ? await seedFreeCard(request, tree) : null;
+      const item = z ?? x;
+      const column = columnForWorkphase(await fetchDefaultBoard(request, workflow.id), todo.id);
+      const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK, ...ZOOM_BACK, popDelayMs: 300 });
+      await projectSidebar.openBoard(name);
+      await expect(article(page, 'P')).toBeVisible();
+      const modal = hierarchyModal(page, 'P');
+      const writes = watchWrites(page);
+      const beside = () => topQuarter(overflowRow(page, r.id));
 
-    // The first opening, by a hold, with the drag at P's Descendants layer.
-    if (z) await holdFreeAt(page, z, p, tuning, beside, 0);
-    else await holdAt(page, x, p, beside, 0);
-    await expect(modal).toBeVisible(opens(tuning));
-    await awaitDragContext(page, descendantsRegionKey(p.id));
-
-    // Twice over, in the same drag: out of the modal by one pop, to P's column, and back in by the full zoom-in
-    // hold, a hold beside the overflow row again, and the modal opens again at the same layer.
-    for (const reopening of ['second', 'third']) {
-      const rest = await pointOutsideModal(itemRow(page, f.id), modal, 1);
-      if (!rest) throw new Error('no point in the column lies outside the modal');
-      await hoverTo(page, rest);
-      await awaitDragContext(page, columnRegionKey(column.id), clocksMargin(tuning.popDelayMs));
-      await expect(modal).toHaveCount(0);
-
-      // Back in: the side highlight names P for the full zoom-in hold.
-      const middle = await center(article(page, 'P'));
-      await hoverTo(page, middle);
-      await awaitDragContext(
-        page,
-        descendantsRegionKey(p.id),
-        clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
-      );
-
-      // A hold beside the overflow row again: the modal opens again, at the same layer.
-      const aim = async () => tabBy(page, { x: middle.x, y: (await beside()).y }, 0);
-      await aim();
-      await aim();
-      await awaitProjection(page, '3:3:true');
-      await expect(modal, `the modal opens a ${reopening} time`).toBeVisible(opens(tuning));
+      // The first opening, by a hold, with the drag at P's Descendants layer.
+      if (z) await holdFreeAt(page, z, p, tuning, beside, 0);
+      else await holdAt(page, x, p, beside, 0);
+      await expect(modal).toBeVisible(opens(tuning));
       await awaitDragContext(page, descendantsRegionKey(p.id));
-      expect(writes, 'nothing is written on the way out, back in or on opening').toEqual([]);
-    }
 
-    // A release in it places by gap and depth: R's first child.
-    await release(page);
-    await expect.poll(async () => (await fetchItem(request, item.id)).parentId).toBe(r.id);
-    expect((await fetchItem(request, item.id)).position).toBeLessThan((await fetchItem(request, r1.id)).position);
-  });
+      // Twice over, in the same drag: out of the modal by one pop, to P's column, and back in by the full zoom-in
+      // hold, a hold beside the overflow row again, and the modal opens again at the same layer.
+      for (const reopening of ['second', 'third']) {
+        const rest = await pointOutsideModal(itemRow(page, f.id), modal, 1);
+        if (!rest) throw new Error('no point in the column lies outside the modal');
+        await hoverTo(page, rest);
+        await awaitDragContext(page, columnRegionKey(column.id), clocksMargin(tuning.popDelayMs));
+        await expect(modal).toHaveCount(0);
+
+        // Back in: the side highlight names P for the full zoom-in hold.
+        const middle = await center(article(page, 'P'));
+        await hoverTo(page, middle);
+        await awaitDragContext(
+          page,
+          descendantsRegionKey(p.id),
+          clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
+        );
+
+        // A hold beside the overflow row again: the modal opens again, at the same layer.
+        const aim = async () => tabBy(page, { x: middle.x, y: (await beside()).y }, 0);
+        await aim();
+        await aim();
+        await awaitProjection(page, '3:3:true');
+        await expect(modal, `the modal opens a ${reopening} time`).toBeVisible(opens(tuning));
+        await awaitDragContext(page, descendantsRegionKey(p.id));
+        expect(writes, 'nothing is written on the way out, back in or on opening').toEqual([]);
+      }
+
+      // A release in it places by gap and depth: R's first child.
+      await release(page);
+      await expect.poll(async () => (await fetchItem(request, item.id)).parentId).toBe(r.id);
+      expect((await fetchItem(request, item.id)).position).toBeLessThan((await fetchItem(request, r1.id)).position);
+    },
+  );
 }
 
 // The tiers a modal a hold opens carries (DRAG-7.12): the drag's, read once at its start. X's chain of
@@ -1019,54 +1019,54 @@ test('DRAG-7.12: a modal a hold opens carries the drag’s tiers: R and R1 Full,
   await cancel(page);
 });
 
-test('DRAG-7.21: a ghost in an over-cap state beside an overflow row starts no hold, from either gap, and none runs a level up where it fits', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const name = 'Modal Hold Over Cap Project';
-  const { p, r, t, x, workflow } = await seedOverflowTree(request, name);
-  const cap: number = (await fetchDefaultBoard(request, workflow.id)).itemDepthCap;
+test(
+  'DRAG-7.21: a ghost in an over-cap state beside an overflow row starts no hold, from either gap, and none runs a level up where it fits',
+  { tag: ['@area-item-attachment'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Modal Hold Over Cap Project';
+    const { p, r, t, x, workflow } = await seedOverflowTree(request, name);
+    const cap: number = (await fetchDefaultBoard(request, workflow.id)).itemDepthCap;
 
-  // X would sit at depth 5 under R (P is 1, A 2, Q 3, R 4). A chain of `cap - 4` descendants puts
-  // its deepest one at cap + 1, so every placement among R's children is past the cap, and one
-  // level up, as R's next sibling, it just fits.
-  let tail: { id: string } = x;
-  for (let level = 1; level <= cap - 4; level++)
-    tail = await seedItem(request, { title: `X${level}`, parentId: tail.id });
+    // X would sit at depth 5 under R (P is 1, A 2, Q 3, R 4). A chain of `cap - 4` descendants puts
+    // its deepest one at cap + 1, so every placement among R's children is past the cap, and one
+    // level up, as R's next sibling, it just fits.
+    let tail: { id: string } = x;
+    for (let level = 1; level <= cap - 4; level++)
+      tail = await seedItem(request, { title: `X${level}`, parentId: tail.id });
 
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const writes = watchWrites(page);
-  const modal = hierarchyModal(page, 'P');
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
+    await projectSidebar.openBoard(name);
+    await expect(article(page, 'P')).toBeVisible();
+    const writes = watchWrites(page);
+    const modal = hierarchyModal(page, 'P');
 
-  // Above the overflow row: R's first child, past the cap. Waited out for the whole hold and more:
-  // no dwell, no cue, no modal, and a release commits nothing.
-  await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
-  await awaitProjection(page, '3:3:false');
-  await outwait(page, tuning);
-  await awaitModalHold(page, null);
-  await expect(cueOn(page, r.id)).toHaveCount(0);
-  await expect(modal).toHaveCount(0);
-  await release(page);
-  expect(await settledWrites(page, writes)).toEqual([]);
-  expect((await fetchItem(request, x.id)).parentId).toBe(p.id);
+    // Above the overflow row: R's first child, past the cap. Waited out for the whole hold and more:
+    // no dwell, no cue, no modal, and a release commits nothing.
+    await holdAt(page, x, p, () => topQuarter(overflowRow(page, r.id)), 0);
+    await awaitProjection(page, '3:3:false');
+    await outwait(page, tuning);
+    await awaitModalHold(page, null);
+    await expect(cueOn(page, r.id)).toHaveCount(0);
+    await expect(modal).toHaveCount(0);
+    await release(page);
+    expect(await settledWrites(page, writes)).toEqual([]);
+    expect((await fetchItem(request, x.id)).parentId).toBe(p.id);
 
-  // Below it: R's last child, past the cap the same way. Tabbed one level left, R's next sibling
-  // fits, so it is a valid state, and no hold runs there either: it runs at the overflow row's
-  // level only.
-  const aim = await holdAt(page, x, p, () => topQuarter(itemRow(page, t.id)), L);
-  await awaitProjection(page, '6:3:false');
-  await outwait(page, tuning);
-  await awaitModalHold(page, null);
-  await expect(modal).toHaveCount(0);
-  await aim(L - 1);
-  await awaitProjection(page, '6:2:true');
-  await outwait(page, tuning);
-  await awaitModalHold(page, null);
-  await expect(cueOn(page, r.id)).toHaveCount(0);
-  await expect(modal).toHaveCount(0);
-  await cancel(page);
-  expect(await settledWrites(page, writes)).toEqual([]);
-});
+    // Below it: R's last child, past the cap the same way. Tabbed one level left, R's next sibling
+    // fits, so it is a valid state, and no hold runs there either: it runs at the overflow row's
+    // level only.
+    const aim = await holdAt(page, x, p, () => topQuarter(itemRow(page, t.id)), L);
+    await awaitProjection(page, '6:3:false');
+    await outwait(page, tuning);
+    await awaitModalHold(page, null);
+    await expect(modal).toHaveCount(0);
+    await aim(L - 1);
+    await awaitProjection(page, '6:2:true');
+    await outwait(page, tuning);
+    await awaitModalHold(page, null);
+    await expect(cueOn(page, r.id)).toHaveCount(0);
+    await expect(modal).toHaveCount(0);
+    await cancel(page);
+    expect(await settledWrites(page, writes)).toEqual([]);
+  },
+);

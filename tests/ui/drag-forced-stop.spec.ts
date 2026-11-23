@@ -681,95 +681,95 @@ const columnNames = (page: Page) =>
 const SERVER_COLUMNS = ['Todo', 'In Progress', 'Review', 'Done'];
 
 for (const cause of CAUSES) {
-  test(`DRAG-6.25, DRAG-6.26: ${CAUSE_NAME[cause]} stops a column drag, which saves no reorder and moves no item`, async ({
-    page,
-    request,
-    projectSidebar,
-  }) => {
-    const cue = await recordStopCue(page);
+  test(
+    `DRAG-6.25, DRAG-6.26: ${CAUSE_NAME[cause]} stops a column drag, which saves no reorder and moves no item`,
+    { tag: ['@area-boards-columns-unsorted'] },
+    async ({ page, request, projectSidebar }) => {
+      const cue = await recordStopCue(page);
+      const scene = await columnScene(page, request, projectSidebar, cause);
+      const earlier = await scene.earlier(cause);
+      const read = await landStop(page, earlier, scene.boardId, () => dragReviewTowardFirst(page));
+      await expectDragOver(page);
+      await expectBannerSays(page, cause);
+
+      read.release();
+      await expect(article(column(page, 'Todo'), 'Item X')).toBeVisible();
+      await scene.expectServerState(cause);
+      expect(await columnNames(page)).toEqual(SERVER_COLUMNS);
+      await expectBannerSays(page, cause);
+      expect(await cue.added()).toEqual([sentenceFor(cause)]);
+      expect(await cue.removed()).toBe(0);
+      expect(await cue.changed()).toEqual([]);
+      // Neither the stopped column nor any item has the flash.
+      await expect(flashingRows(page)).toHaveCount(0);
+      expect(await cue.flashed()).toEqual([]);
+
+      // The interrupted drag wrote no reorder and moved no item, then or on release: the only writes are the
+      // cause's own earlier ones.
+      const sent = (matching: RegExp) => scene.writes.filter(w => matching.test(w.url)).length;
+      const reorders = cause === 'failed-column-reorder' ? 1 : 0;
+      const itemWrites = { 'failed-item-drop': 1, 'stale-reindex': 2, 'failed-column-reorder': 0 }[cause];
+      expect(sent(/\/api\/columns\/reorder$/)).toBe(reorders);
+      expect(sent(/\/api\/items\//)).toBe(itemWrites);
+      await page.mouse.up();
+      await settledWrites(page, scene.writes);
+      expect(sent(/\/api\/columns\/reorder$/)).toBe(reorders);
+      expect(sent(/\/api\/items\//)).toBe(itemWrites);
+      await earlier.dispose();
+    },
+  );
+}
+
+test(
+  'DRAG-6.26: after a column drag is stopped, a click leaves the banner and the next drag clears it',
+  { tag: ['@area-boards-columns-unsorted'] },
+  async ({ page, request, projectSidebar }) => {
+    const cause = 'failed-item-drop';
     const scene = await columnScene(page, request, projectSidebar, cause);
     const earlier = await scene.earlier(cause);
     const read = await landStop(page, earlier, scene.boardId, () => dragReviewTowardFirst(page));
-    await expectDragOver(page);
+    read.release();
+    await expect(article(column(page, 'Todo'), 'Item X')).toBeVisible();
+    await page.mouse.up();
+    await expectBannerSays(page, cause);
+
+    const onBanner = await center(stopBanner(page));
+    await page.mouse.click(onBanner.x, onBanner.y);
+    await expectBannerSays(page, cause);
+    const elsewhere = await atFraction(column(page, 'Done'), 0.8);
+    await page.mouse.click(elsewhere.x, elsewhere.y);
+    await expectBannerSays(page, cause);
+
+    await pickUp(page, article(column(page, 'In Progress'), 'Item B'));
+    await expect(stopBanner(page)).toHaveCount(0);
+    await cancel(page);
+    await earlier.dispose();
+  },
+);
+
+test(
+  'DRAG-6.26: the banner of a stopped column drag expires at its lifetime from the stop, and the reload does not restart it',
+  { tag: ['@area-boards-columns-unsorted'] },
+  async ({ page, request, projectSidebar }) => {
+    const cause = 'stale-reindex';
+    const scene = await columnScene(page, request, projectSidebar, cause);
+    const lifetime = scene.tuning.forcedStopCueMs;
+    const earlier = await scene.earlier(cause);
+    const read = await landStop(page, earlier, scene.boardId, () => dragReviewTowardFirst(page));
+    const loading = Math.floor(lifetime / 2);
+    await advance(page, loading);
     await expectBannerSays(page, cause);
 
     read.release();
     await expect(article(column(page, 'Todo'), 'Item X')).toBeVisible();
-    await scene.expectServerState(cause);
-    expect(await columnNames(page)).toEqual(SERVER_COLUMNS);
+    await advance(page, lifetime - loading - 1);
     await expectBannerSays(page, cause);
-    expect(await cue.added()).toEqual([sentenceFor(cause)]);
-    expect(await cue.removed()).toBe(0);
-    expect(await cue.changed()).toEqual([]);
-    // Neither the stopped column nor any item has the flash.
-    await expect(flashingRows(page)).toHaveCount(0);
-    expect(await cue.flashed()).toEqual([]);
-
-    // The interrupted drag wrote no reorder and moved no item, then or on release: the only writes are the
-    // cause's own earlier ones.
-    const sent = (matching: RegExp) => scene.writes.filter(w => matching.test(w.url)).length;
-    const reorders = cause === 'failed-column-reorder' ? 1 : 0;
-    const itemWrites = { 'failed-item-drop': 1, 'stale-reindex': 2, 'failed-column-reorder': 0 }[cause];
-    expect(sent(/\/api\/columns\/reorder$/)).toBe(reorders);
-    expect(sent(/\/api\/items\//)).toBe(itemWrites);
+    await advance(page, 1);
+    await expect(stopBanner(page)).toHaveCount(0);
     await page.mouse.up();
-    await settledWrites(page, scene.writes);
-    expect(sent(/\/api\/columns\/reorder$/)).toBe(reorders);
-    expect(sent(/\/api\/items\//)).toBe(itemWrites);
     await earlier.dispose();
-  });
-}
-
-test('DRAG-6.26: after a column drag is stopped, a click leaves the banner and the next drag clears it', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const cause = 'failed-item-drop';
-  const scene = await columnScene(page, request, projectSidebar, cause);
-  const earlier = await scene.earlier(cause);
-  const read = await landStop(page, earlier, scene.boardId, () => dragReviewTowardFirst(page));
-  read.release();
-  await expect(article(column(page, 'Todo'), 'Item X')).toBeVisible();
-  await page.mouse.up();
-  await expectBannerSays(page, cause);
-
-  const onBanner = await center(stopBanner(page));
-  await page.mouse.click(onBanner.x, onBanner.y);
-  await expectBannerSays(page, cause);
-  const elsewhere = await atFraction(column(page, 'Done'), 0.8);
-  await page.mouse.click(elsewhere.x, elsewhere.y);
-  await expectBannerSays(page, cause);
-
-  await pickUp(page, article(column(page, 'In Progress'), 'Item B'));
-  await expect(stopBanner(page)).toHaveCount(0);
-  await cancel(page);
-  await earlier.dispose();
-});
-
-test('DRAG-6.26: the banner of a stopped column drag expires at its lifetime from the stop, and the reload does not restart it', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const cause = 'stale-reindex';
-  const scene = await columnScene(page, request, projectSidebar, cause);
-  const lifetime = scene.tuning.forcedStopCueMs;
-  const earlier = await scene.earlier(cause);
-  const read = await landStop(page, earlier, scene.boardId, () => dragReviewTowardFirst(page));
-  const loading = Math.floor(lifetime / 2);
-  await advance(page, loading);
-  await expectBannerSays(page, cause);
-
-  read.release();
-  await expect(article(column(page, 'Todo'), 'Item X')).toBeVisible();
-  await advance(page, lifetime - loading - 1);
-  await expectBannerSays(page, cause);
-  await advance(page, 1);
-  await expect(stopBanner(page)).toHaveCount(0);
-  await page.mouse.up();
-  await earlier.dispose();
-});
+  },
+);
 
 // D13: the flash window, measured from the reloaded board's first draw.
 const WINDOW_LIFETIME = { forcedStopCueMs: 10_000 };
@@ -889,25 +889,25 @@ test('DRAG-6.22: an Escape cancel shows no banner and no flash', async ({ page, 
   expect(await settledWrites(page, scene.writes)).toHaveLength(0);
 });
 
-test('DRAG-6.22: a release where nothing is written shows no banner and no flash', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const cue = await recordStopCue(page);
-  const s = await seed(request);
-  const tuning = await seedDragTuning(page, POP_OUT_ONLY);
-  await openBoard(page, projectSidebar);
-  const writes = watchWrites(page);
-  await pickUp(page, article(column(page, 'Todo'), 'Item X'));
-  await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
-  await awaitPoppedOut(page, tuning);
-  await release(page);
-  await expectNoCue(page, cue);
-  expect(await settledWrites(page, writes)).toHaveLength(0);
-  expect(await titlesIn(column(page, 'Todo'))).toEqual(['Item X']);
-  expect(await columnOrder(request, s.workflow.id, s.phase.inProgress.id)).toBe('ABC');
-});
+test(
+  'DRAG-6.22: a release where nothing is written shows no banner and no flash',
+  { tag: ['@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const cue = await recordStopCue(page);
+    const s = await seed(request);
+    const tuning = await seedDragTuning(page, POP_OUT_ONLY);
+    await openBoard(page, projectSidebar);
+    const writes = watchWrites(page);
+    await pickUp(page, article(column(page, 'Todo'), 'Item X'));
+    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await awaitPoppedOut(page, tuning);
+    await release(page);
+    await expectNoCue(page, cue);
+    expect(await settledWrites(page, writes)).toHaveLength(0);
+    expect(await titlesIn(column(page, 'Todo'))).toEqual(['Item X']);
+    expect(await columnOrder(request, s.workflow.id, s.phase.inProgress.id)).toBe('ABC');
+  },
+);
 
 test('DRAG-6.22: a Stub released at its own gap and depth shows no banner and no flash', async ({
   page,

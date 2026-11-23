@@ -30,54 +30,70 @@ async function dragHandleBy(page: Page, sidebar: ProjectSidebarPage, dx: number)
 
 const widthPx = (px: number) => `${px}px`;
 
-test('the sidebar starts at its default width', async ({ projectSidebar }) => {
+test('the sidebar starts at its default width', { tag: ['@area-project-tree'] }, async ({ projectSidebar }) => {
   await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX));
 });
 
-test('dragging the handle on the right edge sets the sidebar’s width', async ({ page, projectSidebar }) => {
-  await dragHandleBy(page, projectSidebar, 100);
-  await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 100));
+test(
+  'dragging the handle on the right edge sets the sidebar’s width',
+  { tag: ['@area-project-tree'] },
+  async ({ page, projectSidebar }) => {
+    await dragHandleBy(page, projectSidebar, 100);
+    await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 100));
 
-  await dragHandleBy(page, projectSidebar, -60);
-  await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 40));
-});
+    await dragHandleBy(page, projectSidebar, -60);
+    await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 40));
+  },
+);
 
-test('the sidebar stops at its widest and narrowest', async ({ page, projectSidebar }) => {
-  await dragHandleBy(page, projectSidebar, 1000);
-  await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_MAX_WIDTH_PX));
+test(
+  'the sidebar stops at its widest and narrowest',
+  { tag: ['@area-project-tree'] },
+  async ({ page, projectSidebar }) => {
+    await dragHandleBy(page, projectSidebar, 1000);
+    await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_MAX_WIDTH_PX));
 
-  await dragHandleBy(page, projectSidebar, -1000);
-  await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_MIN_WIDTH_PX));
+    await dragHandleBy(page, projectSidebar, -1000);
+    await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_MIN_WIDTH_PX));
 
-  // At its narrowest the handle is still there to drag back out.
-  await dragHandleBy(page, projectSidebar, 80);
-  await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_MIN_WIDTH_PX + 80));
-});
+    // At its narrowest the handle is still there to drag back out.
+    await dragHandleBy(page, projectSidebar, 80);
+    await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_MIN_WIDTH_PX + 80));
+  },
+);
 
-test('the width a user dragged the sidebar to is kept across a reload', async ({ page, projectSidebar }) => {
-  await dragHandleBy(page, projectSidebar, 120);
-  await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 120));
+test(
+  'the width a user dragged the sidebar to is kept across a reload',
+  { tag: ['@area-project-tree'] },
+  async ({ page, projectSidebar }) => {
+    await dragHandleBy(page, projectSidebar, 120);
+    await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 120));
 
-  await page.reload();
-  await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 120));
-});
+    await page.reload();
+    await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 120));
+  },
+);
 
-test('a project still drags to a new place in a resized sidebar', async ({ page, request, projectSidebar }) => {
-  await seedProjects(request, [
-    ['A', null],
-    ['B', null],
-    ['X', null],
-  ]);
-  await page.reload();
-  await dragHandleBy(page, projectSidebar, 100);
-  await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 100));
+test(
+  'a project still drags to a new place in a resized sidebar',
+  { tag: ['@area-project-tree'] },
+  async ({ page, request, projectSidebar }) => {
+    await seedProjects(request, [
+      ['A', null],
+      ['B', null],
+      ['X', null],
+    ]);
+    await page.reload();
+    await dragHandleBy(page, projectSidebar, 100);
+    await expect(projectSidebar.locator).toHaveCSS('width', widthPx(SIDEBAR_DEFAULT_WIDTH_PX + 100));
 
-  const from = await pickUp(page, projectSidebar.dragHandle('X'));
-  await aim(page, from, projectSidebar.row('A'), 0);
-  await release(page);
+    const from = await pickUp(page, projectSidebar.dragHandle('X'));
+    await aim(page, from, projectSidebar.row('A'), 0);
+    await release(page);
 
-  await expect(projectSidebar.projectNames('A', 'B', 'X')).toHaveText(['X', 'A', 'B']);
-});
+    await expect(projectSidebar.projectNames('A', 'B', 'X')).toHaveText(['X', 'A', 'B']);
+  },
+);
 
 test('TREE-3.11: a deep project’s name, cut short by a narrow sidebar, shows more as the sidebar is dragged wider', async ({
   page,

@@ -90,11 +90,11 @@ Two speed-ups the round table raised that don't choose which E2E tests run, and 
 Each batch ends with `npm run check` and a stop for review and commit.
 
 1. **The tags and the selection** (QA Engineer).
-   - Area tags on the 97 tests with no case ID, and on any ID-bearing test whose area its IDs don't name.
-   - The smoke selection: the seam map and the Planner's consequences, each with the test proposed for it and that test's time, or a gap. This goes in the plan for Nathan to approve before the `@smoke` tags land.
-   - The `@smoke` tags, then three consecutive runs of `npx playwright test --grep @smoke` at the default worker count, each with its wall time.
-   - `trace: 'retain-on-failure'`, measured on one full run against Batch 6a's.
-   - Tag changes are details only, so a test's check is the gate (`.claude/guides/test-coverage-workflow.md` §3). The full suite's test list must not change.
+   1a. Area tags on the 97 tests with no case ID, and on any ID-bearing test whose area its IDs don't name.
+   1b. The smoke selection: the seam map and the Planner's consequences, each with the test proposed for it and that test's time, or a gap. This goes in the plan for Nathan to approve before the `@smoke` tags land.
+   1c. The `@smoke` tags, then three consecutive runs of `npx playwright test --grep @smoke` at the default worker count, each with its wall time.
+   1d. `trace: 'retain-on-failure'`, measured on one full run against Batch 6a's.
+   1e. Tag changes are details only, so a test's check is the gate (`.claude/guides/test-coverage-workflow.md` §3). The full suite's test list must not change.
 2. **The run commands and the reachability check** (Coder).
    - A script in `scripts/` that turns area and suite names into one `--grep` over case IDs and area tags, adds `@smoke` unless `--only`, and passes the rest of its arguments to Playwright. With `node:test` tests.
    - `test:e2e:smoke` and `test:e2e:area` in the root `package.json`.
@@ -127,6 +127,40 @@ Each batch ends with `npm run check` and a stop for review and commit.
 - The reachability check passes and runs in `npm run check`.
 - The full suite's test list is unchanged: the same tests, the same 26 skips.
 - `npm run check` and `npm run test:e2e` pass.
+
+## Results — Batch 1a
+
+**Session:** QA Engineer, 2026-11-23. Area tags only; complete and ready for Nathan's review. The existing split into 1a–1e is retained.
+
+**Tree:** `6743a8c652c0a7708ec9d6f995cf05cca05e35c6`, captured through a temporary index after the final tag audit and before refreshing this Results packet. Base commit: `22c3ce7aceca06f460e805bb150546b10db81fae`. The tree includes the pre-existing story edits. No commit made.
+
+**Files and change:** 47 specs under `tests/api/` and `tests/ui/`, plus this Results packet. Added details to 267 test declarations: all 97 uncatalogued declarations in 23 files, and 170 declarations whose case IDs omit another area they exercise. Loops expand those to 365 tagged Playwright tests: 97 uncatalogued and 268 with case IDs. The per-declaration file, title, IDs and tags are in `tests/output/smoke-b1a-tag-inventory.json`.
+
+- Case IDs supply their own areas; tags add only the other memberships. API repositioning uses item-positioning; the corresponding pointer tests also use board-drag-interaction. Project navigation and sidebar controls use project-tree. Workflow inheritance and creation span project-tree and boards-columns-unsorted.
+- Direct attachment and positioning assertions in drag tests also reach those areas. Sheet interactions reach item-sheet even though it has no catalog cases. Attachment and label API tests reach item-sheet as well; the request-rule matrices span the resource areas they exercise.
+- The blocked-storage test reaches project-tree and boards-columns-unsorted. The worker-isolation infrastructure test is reachable from all six areas because every area depends on the isolated runner.
+
+Membership totals, including declared skips and counting a test in every area it reaches:
+
+| Area | Tests |
+|---|---:|
+| board-drag-interaction | 373 |
+| project-tree | 108 |
+| item-attachment | 222 |
+| boards-columns-unsorted | 69 |
+| item-positioning | 203 |
+| item-sheet | 36 |
+
+**Checks and evidence:**
+
+- The change is details only: Batch 1e assigns it the gate, with no Test Reviewer or Reconciler. No case was authored, restamped, held off or remapped, and no shared infrastructure changed.
+- Before and after `npm run test:e2e -- --list`: the same 560 test identities, titles, project assignments and expected statuses, including the same 26 declared skips. The older run's 537 is its passed count, not the total declarations. Reports: `tests/output/smoke-b1a-before-list.json` and `tests/output/smoke-b1a-after-list.json`.
+- A source comparison removes only the added details, then compares parsed syntax and comments against the original files. All 47 changed specs match. The runtime list has zero tests unreachable by their case prefixes or tags. Verification: `tests/output/smoke-b1a-verification.json`; its repeatable comparison and original sources are beside it under the same prefix.
+- `npm run test:e2e -- --grep @area-item-sheet --list` selects 36 tests, confirming that the details participate in Playwright selection. Report: `tests/output/smoke-b1a-sheet-list.json`. No browser run is needed for this metadata-only stop, and no timing comparison is claimed.
+- `npm run check` passed on the permitted rerun: 49 server files / 1,496 tests, 50 client files / 1,110 tests, and 328 script tests. The first attempt passed type checks, lint, docs and formatting, then failed in contract subprocesses on the sandbox's `uv_os_get_passwd` error; it ended before the permitted rerun started. Logs: `tests/output/smoke-b1a-check.log` and `tests/output/smoke-b1a-check-permitted.log`. The final membership audit added eleven details-only entries while the rerun was in its unit phase; root type checks, lint, formatting and docs were repeated successfully on the final tags (`tests/output/smoke-b1a-final-root.log`). The server, client and script inputs did not change.
+- `npm run report:catalog -- --out tests/output/smoke-b1a-catalog.md` found no lost coverage or running Manual case. It reports existing summary/detail status disagreements for DRAG-7.10, DRAG-7.29 and DRAG-8.1, and DRAG-8.1's Automation line points only to its skipped test. This pass changes neither skips nor the catalog; those close-out bookkeeping items remain with the catalog's owner.
+
+**Next:** Nathan reviews Batch 1a; Batch 1b proposes the smoke selection and seam map for approval. No `@smoke` tag, trace setting, command, catalog entry or process guide changed in this stop. No dependency or decision held up Batch 1a.
 
 ## Open questions
 

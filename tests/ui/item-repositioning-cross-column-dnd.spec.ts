@@ -96,143 +96,167 @@ async function getC(request: APIRequestContext) {
 }
 
 test.describe('1: extreme boundary moves within column 1', () => {
-  test('DRAG-1.23: 1.b — drag C below card E, into the empty column space', async ({ page, request }) => {
-    const cardC = article(page, 'Item C');
-    const colOne = column(page, 'Column One');
-    await dragTo(page, cardC, () => pastColumnEnd(colOne));
+  test(
+    'DRAG-1.23: 1.b — drag C below card E, into the empty column space',
+    { tag: ['@area-item-positioning'] },
+    async ({ page, request }) => {
+      const cardC = article(page, 'Item C');
+      const colOne = column(page, 'Column One');
+      await dragTo(page, cardC, () => pastColumnEnd(colOne));
 
-    // Not a bare append: closestCorners still resolves this to card E (the
-    // same "past the end still hits the last card" heuristic), and
-    // dropAnchorFor's own lean — the dragged card's center sitting well
-    // below E's own bottom-aligned ghost slot — names E, side 'after', so
-    // the write anchors against E rather than going anchor-less. E is also
-    // the workflow-wide global max, so an anchored "after E" and a bare
-    // append land on the identical 6.0 the API suite's 1.b gets — same
-    // outcome, different mechanism.
-    await expect.poll(async () => (await getC(request)).position).toBe(6.0);
-    expect(await columnOrder(request, scenario.workflow.id, scenario.colOnePhase.id)).toBe('AEC');
-    expect(await fullOrder(request, scenario.workflow.id)).toBe('ABDEC');
-  });
+      // Not a bare append: closestCorners still resolves this to card E (the
+      // same "past the end still hits the last card" heuristic), and
+      // dropAnchorFor's own lean — the dragged card's center sitting well
+      // below E's own bottom-aligned ghost slot — names E, side 'after', so
+      // the write anchors against E rather than going anchor-less. E is also
+      // the workflow-wide global max, so an anchored "after E" and a bare
+      // append land on the identical 6.0 the API suite's 1.b gets — same
+      // outcome, different mechanism.
+      await expect.poll(async () => (await getC(request)).position).toBe(6.0);
+      expect(await columnOrder(request, scenario.workflow.id, scenario.colOnePhase.id)).toBe('AEC');
+      expect(await fullOrder(request, scenario.workflow.id)).toBe('ABDEC');
+    },
+  );
 });
 
 test.describe('2: extreme boundary moves into column 2', () => {
-  test('2.b — drag C below card D, into the empty column space', async ({ page, request }) => {
-    const cardC = article(page, 'Item C');
-    const colOne = column(page, 'Column One');
-    const colTwo = column(page, 'Column Two');
-    // C starts locked to Column One — pop out to Board layer first, or a
-    // release there commits Column One's own reorder instead. Popping out
-    // while the pointer rests *outside* Column Two (the gap) rather than
-    // already inside it matters here, same reasoning as 4.a/4.b below:
-    // Column Two only carves out its own reservation once it's a
-    // Board-layer region, which grows it by roughly a shortCard's height —
-    // arriving already inside it via `pastColumnEnd` (measured against its
-    // *pre*-Board-layer box) means that growth pushes
-    // the bottom edge down past the point the test is resting on, so it
-    // reads as the middle band instead of the bottom one once it settles.
-    await pickUp(page, cardC);
-    await hoverTo(page, await gapBetween(colOne, colTwo));
-    await popOutFully(page);
-    await hoverTo(page, await pastColumnEnd(colTwo));
-    await release(page);
+  test(
+    '2.b — drag C below card D, into the empty column space',
+    { tag: ['@area-board-drag-interaction', '@area-item-positioning'] },
+    async ({ page, request }) => {
+      const cardC = article(page, 'Item C');
+      const colOne = column(page, 'Column One');
+      const colTwo = column(page, 'Column Two');
+      // C starts locked to Column One — pop out to Board layer first, or a
+      // release there commits Column One's own reorder instead. Popping out
+      // while the pointer rests *outside* Column Two (the gap) rather than
+      // already inside it matters here, same reasoning as 4.a/4.b below:
+      // Column Two only carves out its own reservation once it's a
+      // Board-layer region, which grows it by roughly a shortCard's height —
+      // arriving already inside it via `pastColumnEnd` (measured against its
+      // *pre*-Board-layer box) means that growth pushes
+      // the bottom edge down past the point the test is resting on, so it
+      // reads as the middle band instead of the bottom one once it settles.
+      await pickUp(page, cardC);
+      await hoverTo(page, await gapBetween(colOne, colTwo));
+      await popOutFully(page);
+      await hoverTo(page, await pastColumnEnd(colTwo));
+      await release(page);
 
-    await expect(article(colTwo, 'Item C')).toBeVisible();
+      await expect(article(colTwo, 'Item C')).toBeVisible();
 
-    // The bottom band places C after Column Two's last card: the request
-    // anchors "after D", and D's true (workflow-wide) successor is E (5.0),
-    // giving coarsestFit(4.0, 5.0) = 4.5, matching the spec exactly.
-    await expect.poll(async () => (await getC(request)).position).toBe(4.5);
-    await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colTwoPhase.id);
-    expect(await columnOrder(request, scenario.workflow.id, scenario.colTwoPhase.id)).toBe('BDC');
-    expect(await fullOrder(request, scenario.workflow.id)).toBe('ABDCE');
-  });
+      // The bottom band places C after Column Two's last card: the request
+      // anchors "after D", and D's true (workflow-wide) successor is E (5.0),
+      // giving coarsestFit(4.0, 5.0) = 4.5, matching the spec exactly.
+      await expect.poll(async () => (await getC(request)).position).toBe(4.5);
+      await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colTwoPhase.id);
+      expect(await columnOrder(request, scenario.workflow.id, scenario.colTwoPhase.id)).toBe('BDC');
+      expect(await fullOrder(request, scenario.workflow.id)).toBe('ABDCE');
+    },
+  );
 });
 
 test.describe('3: interior moves that stay in column 1 ("drop it back where it was")', () => {
-  test('DRAG-1.24: 3.a — set C back down in its own slot, leaning up: "after A"', async ({ page, request }) => {
-    const cardC = article(page, 'Item C');
-    await setBackDownLeaning(page, cardC, 'up');
+  test(
+    'DRAG-1.24: 3.a — set C back down in its own slot, leaning up: "after A"',
+    { tag: ['@area-item-positioning'] },
+    async ({ page, request }) => {
+      const cardC = article(page, 'Item C');
+      await setBackDownLeaning(page, cardC, 'up');
 
-    // The same slot in Column One, but "after A" puts C between A and B in
-    // the workflow-wide order, matching the API suite's 3.a.
-    await expect.poll(async () => (await getC(request)).position).toBe(1.5);
-    await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colOnePhase.id);
-    expect(await columnOrder(request, scenario.workflow.id, scenario.colOnePhase.id)).toBe('ACE');
-    expect(await fullOrder(request, scenario.workflow.id)).toBe('ACBDE');
-  });
+      // The same slot in Column One, but "after A" puts C between A and B in
+      // the workflow-wide order, matching the API suite's 3.a.
+      await expect.poll(async () => (await getC(request)).position).toBe(1.5);
+      await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colOnePhase.id);
+      expect(await columnOrder(request, scenario.workflow.id, scenario.colOnePhase.id)).toBe('ACE');
+      expect(await fullOrder(request, scenario.workflow.id)).toBe('ACBDE');
+    },
+  );
 
-  test('DRAG-1.24: 3.b — set C back down in its own slot, leaning down: "before E"', async ({ page, request }) => {
-    const cardC = article(page, 'Item C');
-    await setBackDownLeaning(page, cardC, 'down');
+  test(
+    'DRAG-1.24: 3.b — set C back down in its own slot, leaning down: "before E"',
+    { tag: ['@area-item-positioning'] },
+    async ({ page, request }) => {
+      const cardC = article(page, 'Item C');
+      await setBackDownLeaning(page, cardC, 'down');
 
-    // "Before E" puts C between D and E in the workflow-wide order,
-    // matching the API suite's 3.b.
-    await expect.poll(async () => (await getC(request)).position).toBe(4.5);
-    await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colOnePhase.id);
-    expect(await columnOrder(request, scenario.workflow.id, scenario.colOnePhase.id)).toBe('ACE');
-    expect(await fullOrder(request, scenario.workflow.id)).toBe('ABDCE');
-  });
+      // "Before E" puts C between D and E in the workflow-wide order,
+      // matching the API suite's 3.b.
+      await expect.poll(async () => (await getC(request)).position).toBe(4.5);
+      await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colOnePhase.id);
+      expect(await columnOrder(request, scenario.workflow.id, scenario.colOnePhase.id)).toBe('ACE');
+      expect(await fullOrder(request, scenario.workflow.id)).toBe('ABDCE');
+    },
+  );
 });
 
 test.describe("4: interior moves into column 2 that land in C's existing gap", () => {
-  test('4.a — drag C to the bottom quarter of card B', async ({ page, request }) => {
-    const cardC = article(page, 'Item C');
-    const cardB = article(page, 'Item B');
-    const colOne = column(page, 'Column One');
-    const colTwo = column(page, 'Column Two');
-    // C starts locked to Column One — pop out to Board layer first, or a
-    // release there commits Column One's own reorder instead. Popping out
-    // while the pointer rests *outside* Column Two (the gap) rather than
-    // already inside it matters here: Column Two only carves out its own
-    // top/bottom dead zone once it's a Board-layer region no one is
-    // hovering yet — arriving already inside it the moment it *becomes* one
-    // skips straight to "hovered", so the point lands against a shape one
-    // card-height off from the one it was aimed at.
-    await pickUp(page, cardC);
-    await hoverTo(page, await gapBetween(colOne, colTwo));
-    await popOutFully(page);
-    await hoverTo(page, await bottomQuarter(cardB));
-    await release(page);
+  test(
+    '4.a — drag C to the bottom quarter of card B',
+    { tag: ['@area-board-drag-interaction', '@area-item-positioning'] },
+    async ({ page, request }) => {
+      const cardC = article(page, 'Item C');
+      const cardB = article(page, 'Item B');
+      const colOne = column(page, 'Column One');
+      const colTwo = column(page, 'Column Two');
+      // C starts locked to Column One — pop out to Board layer first, or a
+      // release there commits Column One's own reorder instead. Popping out
+      // while the pointer rests *outside* Column Two (the gap) rather than
+      // already inside it matters here: Column Two only carves out its own
+      // top/bottom dead zone once it's a Board-layer region no one is
+      // hovering yet — arriving already inside it the moment it *becomes* one
+      // skips straight to "hovered", so the point lands against a shape one
+      // card-height off from the one it was aimed at.
+      await pickUp(page, cardC);
+      await hoverTo(page, await gapBetween(colOne, colTwo));
+      await popOutFully(page);
+      await hoverTo(page, await bottomQuarter(cardB));
+      await release(page);
 
-    // Once at Board layer, unless C has popped *into* Column Two too, the
-    // drop is resolved by Column Two's *band* at the pointer — top → before
-    // its first card, bottom → after its last, middle → workphase-only —
-    // not by which half of B the pointer is over. B's bottom quarter is in
-    // the middle band, a workphase-only move, so C keeps its 3.0 — between
-    // B and D, the API suite's 4.a result by a different mechanism.
-    await expect.poll(async () => (await getC(request)).position).toBe(3.0);
-    await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colTwoPhase.id);
-    expect(await columnOrder(request, scenario.workflow.id, scenario.colTwoPhase.id)).toBe('BCD');
-    expect(await fullOrder(request, scenario.workflow.id)).toBe('ABCDE');
-  });
+      // Once at Board layer, unless C has popped *into* Column Two too, the
+      // drop is resolved by Column Two's *band* at the pointer — top → before
+      // its first card, bottom → after its last, middle → workphase-only —
+      // not by which half of B the pointer is over. B's bottom quarter is in
+      // the middle band, a workphase-only move, so C keeps its 3.0 — between
+      // B and D, the API suite's 4.a result by a different mechanism.
+      await expect.poll(async () => (await getC(request)).position).toBe(3.0);
+      await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colTwoPhase.id);
+      expect(await columnOrder(request, scenario.workflow.id, scenario.colTwoPhase.id)).toBe('BCD');
+      expect(await fullOrder(request, scenario.workflow.id)).toBe('ABCDE');
+    },
+  );
 
-  test('4.b — drag C onto card D', async ({ page, request }) => {
-    const cardC = article(page, 'Item C');
-    const cardD = article(page, 'Item D');
-    const colOne = column(page, 'Column One');
-    const colTwo = column(page, 'Column Two');
-    // Same reasoning as 4.a — pop out via the gap, not from already inside
-    // Column Two, so its own carve-out has a chance to exist before this
-    // becomes the hover target.
-    await pickUp(page, cardC);
-    await hoverTo(page, await gapBetween(colOne, colTwo));
-    await popOutFully(page);
-    // topQuarter, not center: with only 2 cards in Column Two, the middle
-    // band's own bottom boundary deliberately cuts across D's own center
-    // (the divider bisects the last rendered card, in a 2+-card region) —
-    // D's exact center is the one point guaranteed to sit right on that
-    // line, not safely inside the band either side of it.
-    await hoverTo(page, await topQuarter(cardD));
-    await release(page);
+  test(
+    '4.b — drag C onto card D',
+    { tag: ['@area-board-drag-interaction', '@area-item-positioning'] },
+    async ({ page, request }) => {
+      const cardC = article(page, 'Item C');
+      const cardD = article(page, 'Item D');
+      const colOne = column(page, 'Column One');
+      const colTwo = column(page, 'Column Two');
+      // Same reasoning as 4.a — pop out via the gap, not from already inside
+      // Column Two, so its own carve-out has a chance to exist before this
+      // becomes the hover target.
+      await pickUp(page, cardC);
+      await hoverTo(page, await gapBetween(colOne, colTwo));
+      await popOutFully(page);
+      // topQuarter, not center: with only 2 cards in Column Two, the middle
+      // band's own bottom boundary deliberately cuts across D's own center
+      // (the divider bisects the last rendered card, in a 2+-card region) —
+      // D's exact center is the one point guaranteed to sit right on that
+      // line, not safely inside the band either side of it.
+      await hoverTo(page, await topQuarter(cardD));
+      await release(page);
 
-    // "Before D" maps cleanly onto the existing before-only primitive, and
-    // the bounding pair (B, D) happens to resolve to C's own original value
-    // — expected to fully pass.
-    await expect.poll(async () => (await getC(request)).position).toBe(3.0);
-    await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colTwoPhase.id);
-    expect(await columnOrder(request, scenario.workflow.id, scenario.colTwoPhase.id)).toBe('BCD');
-    expect(await fullOrder(request, scenario.workflow.id)).toBe('ABCDE');
-  });
+      // "Before D" maps cleanly onto the existing before-only primitive, and
+      // the bounding pair (B, D) happens to resolve to C's own original value
+      // — expected to fully pass.
+      await expect.poll(async () => (await getC(request)).position).toBe(3.0);
+      await expect.poll(async () => (await getC(request)).workphaseId).toBe(scenario.colTwoPhase.id);
+      expect(await columnOrder(request, scenario.workflow.id, scenario.colTwoPhase.id)).toBe('BCD');
+      expect(await fullOrder(request, scenario.workflow.id)).toBe('ABCDE');
+    },
+  );
 });
 
 test.describe('5: an abandoned drop must not strand the cross-column preview', () => {
@@ -243,40 +267,40 @@ test.describe('5: an abandoned drop must not strand the cross-column preview', (
   // clears it. Left behind, it would draw C in Column Two with the server
   // still on Column One, and the next drag of C would start from the wrong
   // workphase.
-  test('DRAG-1.9: 5.a — hover C over Column Two, then release on an Unknown-status card', async ({
-    page,
-    request,
-    projectSidebar,
-  }) => {
-    // An item with no workphase surfaces in Unsorted → Unknown status.
-    await seedItem(request, { title: 'Item U', projectId: scenario.project.id });
-    await projectSidebar.openBoard(PROJECT_NAME);
-    const unsorted = column(page, 'Unsorted');
-    await expect(article(unsorted, 'Item U')).toBeVisible();
+  test(
+    'DRAG-1.9: 5.a — hover C over Column Two, then release on an Unknown-status card',
+    { tag: ['@area-item-positioning'] },
+    async ({ page, request, projectSidebar }) => {
+      // An item with no workphase surfaces in Unsorted → Unknown status.
+      await seedItem(request, { title: 'Item U', projectId: scenario.project.id });
+      await projectSidebar.openBoard(PROJECT_NAME);
+      const unsorted = column(page, 'Unsorted');
+      await expect(article(unsorted, 'Item U')).toBeVisible();
 
-    const colOne = column(page, 'Column One');
-    const colTwo = column(page, 'Column Two');
-    await pickUp(page, article(colOne, 'Item C'));
-    await hoverTo(page, await center(colTwo));
-    // C starts locked to Column One — the live cross-column preview only
-    // shows once the drag has actually popped out to Board layer; still
-    // locked, the ghost stays put in Column One.
-    await popOutFully(page);
-    // The live preview: C is now drawn in Column Two mid-drag.
-    await expect(article(colTwo, 'Item C')).toBeVisible();
+      const colOne = column(page, 'Column One');
+      const colTwo = column(page, 'Column Two');
+      await pickUp(page, article(colOne, 'Item C'));
+      await hoverTo(page, await center(colTwo));
+      // C starts locked to Column One — the live cross-column preview only
+      // shows once the drag has actually popped out to Board layer; still
+      // locked, the ghost stays put in Column One.
+      await popOutFully(page);
+      // The live preview: C is now drawn in Column Two mid-drag.
+      await expect(article(colTwo, 'Item C')).toBeVisible();
 
-    // Unsorted registers no region at all and Item U carries no
-    // workphase either, so this stays Board layer, over nothing — never
-    // popping *into* Column Two, which would otherwise make the release
-    // commit there instead of writing nothing.
-    await hoverTo(page, await center(article(unsorted, 'Item U')));
-    await release(page);
+      // Unsorted registers no region at all and Item U carries no
+      // workphase either, so this stays Board layer, over nothing — never
+      // popping *into* Column Two, which would otherwise make the release
+      // commit there instead of writing nothing.
+      await hoverTo(page, await center(article(unsorted, 'Item U')));
+      await release(page);
 
-    // Nothing was written, so C is back where it started — on screen and on the server.
-    await expect(article(colOne, 'Item C')).toBeVisible();
-    await expect(article(colTwo, 'Item C')).toHaveCount(0);
-    const c = await getC(request);
-    expect(c.workphaseId).toBe(scenario.colOnePhase.id);
-    expect(c.position).toBe(3.0);
-  });
+      // Nothing was written, so C is back where it started — on screen and on the server.
+      await expect(article(colOne, 'Item C')).toBeVisible();
+      await expect(article(colTwo, 'Item C')).toHaveCount(0);
+      const c = await getC(request);
+      expect(c.workphaseId).toBe(scenario.colOnePhase.id);
+      expect(c.position).toBe(3.0);
+    },
+  );
 });

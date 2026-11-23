@@ -10,15 +10,19 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('sidebar shows no projects in zero state', async ({ projectSidebar }) => {
+test('sidebar shows no projects in zero state', { tag: ['@area-project-tree'] }, async ({ projectSidebar }) => {
   await expect(projectSidebar.locator.getByText('No projects yet.')).toBeVisible();
 });
 
-test('project created via api appears in sidebar after refresh', async ({ page, projectSidebar, request }) => {
-  await seedProject(request, { name: 'My First Project' });
-  await page.reload();
-  await expect(projectSidebar.projectName('My First Project')).toBeVisible();
-});
+test(
+  'project created via api appears in sidebar after refresh',
+  { tag: ['@area-project-tree'] },
+  async ({ page, projectSidebar, request }) => {
+    await seedProject(request, { name: 'My First Project' });
+    await page.reload();
+    await expect(projectSidebar.projectName('My First Project')).toBeVisible();
+  },
+);
 
 test('TREE-5.5: creates a top-level project via the sidebar', async ({ page, projectSidebar }) => {
   await projectSidebar.newProjectButton.click();
@@ -28,34 +32,42 @@ test('TREE-5.5: creates a top-level project via the sidebar', async ({ page, pro
   await expect(projectSidebar.projectName('Test Project Alpha')).toBeVisible();
 });
 
-test('creates a subproject nested under a parent', async ({ page, projectSidebar }) => {
-  const row = projectSidebar.row('My First Project');
-  await row.hover();
-  await expect(row.getByTitle('Add subproject')).toBeVisible();
-  await row.getByTitle('Add subproject').click();
-  await expect(page.getByRole('heading', { name: 'New subproject' })).toBeVisible();
-  await expect(page.getByText('Under My First Project')).toBeVisible();
-  await page.getByPlaceholder('Subproject name').fill('Test Subproject Beta');
-  await page.getByRole('button', { name: 'Create subproject' }).click();
-  await expect(projectSidebar.projectName('Test Subproject Beta')).toBeVisible();
-});
+test(
+  'creates a subproject nested under a parent',
+  { tag: ['@area-project-tree'] },
+  async ({ page, projectSidebar }) => {
+    const row = projectSidebar.row('My First Project');
+    await row.hover();
+    await expect(row.getByTitle('Add subproject')).toBeVisible();
+    await row.getByTitle('Add subproject').click();
+    await expect(page.getByRole('heading', { name: 'New subproject' })).toBeVisible();
+    await expect(page.getByText('Under My First Project')).toBeVisible();
+    await page.getByPlaceholder('Subproject name').fill('Test Subproject Beta');
+    await page.getByRole('button', { name: 'Create subproject' }).click();
+    await expect(projectSidebar.projectName('Test Subproject Beta')).toBeVisible();
+  },
+);
 
-test('delete shows red deleting state then removes the project', async ({ page, projectSidebar, request }) => {
-  await seedProject(request, { name: 'To Be Deleted' });
-  await page.reload();
+test(
+  'delete shows red deleting state then removes the project',
+  { tag: ['@area-project-tree'] },
+  async ({ page, projectSidebar, request }) => {
+    await seedProject(request, { name: 'To Be Deleted' });
+    await page.reload();
 
-  await page.route('**/api/projects/*', async route => {
-    if (route.request().method() === 'DELETE') {
-      await new Promise(resolve => setTimeout(resolve, 500));
-    }
-    await route.continue();
-  });
+    await page.route('**/api/projects/*', async route => {
+      if (route.request().method() === 'DELETE') {
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      await route.continue();
+    });
 
-  await projectSidebar.deleteProject('To Be Deleted');
+    await projectSidebar.deleteProject('To Be Deleted');
 
-  await expect(projectSidebar.locator.getByText('Deleting…')).toBeVisible();
-  await expect(projectSidebar.projectName('To Be Deleted')).not.toBeVisible();
-});
+    await expect(projectSidebar.locator.getByText('Deleting…')).toBeVisible();
+    await expect(projectSidebar.projectName('To Be Deleted')).not.toBeVisible();
+  },
+);
 
 test('TREE-11.2: collapses and expands subprojects via the chevron', async ({ page, projectSidebar, request }) => {
   await seedProjects(request, [
@@ -76,12 +88,16 @@ test('TREE-11.2: collapses and expands subprojects via the chevron', async ({ pa
   await expect(projectSidebar.projectName('Hidden Child')).toBeVisible();
 });
 
-test('created project persists after page refresh', async ({ page, projectSidebar }) => {
-  await projectSidebar.newProjectButton.click();
-  await page.getByPlaceholder('Project name').fill('Persisted Project');
-  await page.getByRole('button', { name: 'Create project' }).click();
-  await expect(projectSidebar.projectName('Persisted Project')).toBeVisible();
+test(
+  'created project persists after page refresh',
+  { tag: ['@area-project-tree'] },
+  async ({ page, projectSidebar }) => {
+    await projectSidebar.newProjectButton.click();
+    await page.getByPlaceholder('Project name').fill('Persisted Project');
+    await page.getByRole('button', { name: 'Create project' }).click();
+    await expect(projectSidebar.projectName('Persisted Project')).toBeVisible();
 
-  await page.reload();
-  await expect(projectSidebar.projectName('Persisted Project')).toBeVisible();
-});
+    await page.reload();
+    await expect(projectSidebar.projectName('Persisted Project')).toBeVisible();
+  },
+);

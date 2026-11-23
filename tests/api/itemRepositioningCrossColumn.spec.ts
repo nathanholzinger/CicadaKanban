@@ -29,7 +29,7 @@ test.beforeEach(async ({ request }) => {
 });
 
 test.describe('1: extreme boundary moves within column 1', () => {
-  test('1.a — move C to before A', async ({ request }) => {
+  test('1.a — move C to before A', { tag: ['@area-item-positioning'] }, async ({ request }) => {
     await moveItem(request, scenario.items.C.id, { anchorId: scenario.items.A.id, side: 'before' });
 
     const updated = await fetchItem(request, scenario.items.C.id);
@@ -42,7 +42,7 @@ test.describe('1: extreme boundary moves within column 1', () => {
     expect(await fullOrder(request, scenario.workflow.id)).toBe('CABDE');
   });
 
-  test('1.b — move C to after E', async ({ request }) => {
+  test('1.b — move C to after E', { tag: ['@area-item-positioning'] }, async ({ request }) => {
     await moveItem(request, scenario.items.C.id, { anchorId: scenario.items.E.id, side: 'after' });
 
     const updated = await fetchItem(request, scenario.items.C.id);
@@ -72,7 +72,7 @@ test.describe('2: extreme boundary moves into column 2', () => {
     expect(await fullOrder(request, scenario.workflow.id)).toBe('ACBDE');
   });
 
-  test('2.b — move C to after D', async ({ request }) => {
+  test('2.b — move C to after D', { tag: ['@area-item-positioning'] }, async ({ request }) => {
     await moveItem(request, scenario.items.C.id, {
       anchorId: scenario.items.D.id,
       side: 'after',
@@ -117,7 +117,7 @@ test.describe('3: interior moves that stay in column 1 ("drop it back where it w
 });
 
 test.describe("4: interior moves into column 2 that land in C's existing gap", () => {
-  test('4.a — move C to after B', async ({ request }) => {
+  test('4.a — move C to after B', { tag: ['@area-item-positioning'] }, async ({ request }) => {
     await moveItem(request, scenario.items.C.id, {
       anchorId: scenario.items.B.id,
       side: 'after',
@@ -134,7 +134,7 @@ test.describe("4: interior moves into column 2 that land in C's existing gap", (
     expect(await fullOrder(request, scenario.workflow.id)).toBe('ABCDE');
   });
 
-  test('4.b — move C to before D', async ({ request }) => {
+  test('4.b — move C to before D', { tag: ['@area-item-positioning'] }, async ({ request }) => {
     await moveItem(request, scenario.items.C.id, {
       anchorId: scenario.items.D.id,
       side: 'before',

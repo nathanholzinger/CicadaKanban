@@ -37,42 +37,62 @@ test.describe('items visibility with inherited workflow', () => {
     childItemId = childItem.id;
   });
 
-  test('item created in parent project appears on the parent board', async ({ page, projectSidebar }) => {
-    await projectSidebar.openBoard('Parent Project');
+  test(
+    'item created in parent project appears on the parent board',
+    { tag: ['@area-boards-columns-unsorted', '@area-project-tree'] },
+    async ({ page, projectSidebar }) => {
+      await projectSidebar.openBoard('Parent Project');
 
-    await expect(article(column(page, 'Todo'), 'Parent-owned item')).toBeVisible();
-  });
+      await expect(article(column(page, 'Todo'), 'Parent-owned item')).toBeVisible();
+    },
+  );
 
-  test('item created in parent project is NOT shown on the child inherited board', async ({ page, projectSidebar }) => {
-    await projectSidebar.openBoard('Child Project');
+  test(
+    'item created in parent project is NOT shown on the child inherited board',
+    { tag: ['@area-boards-columns-unsorted', '@area-project-tree'] },
+    async ({ page, projectSidebar }) => {
+      await projectSidebar.openBoard('Child Project');
 
-    await expect(article(column(page, 'Todo'), 'Parent-owned item')).not.toBeVisible();
-  });
+      await expect(article(column(page, 'Todo'), 'Parent-owned item')).not.toBeVisible();
+    },
+  );
 
-  test('item created in child project appears on the child inherited board', async ({ page, projectSidebar }) => {
-    await projectSidebar.openBoard('Child Project');
+  test(
+    'item created in child project appears on the child inherited board',
+    { tag: ['@area-boards-columns-unsorted', '@area-project-tree'] },
+    async ({ page, projectSidebar }) => {
+      await projectSidebar.openBoard('Child Project');
 
-    await expect(article(column(page, 'Todo'), 'Child-owned item')).toBeVisible();
-  });
+      await expect(article(column(page, 'Todo'), 'Child-owned item')).toBeVisible();
+    },
+  );
 
-  test('BCU-1.5: item created in child project also appears on the parent board', async ({ page, projectSidebar }) => {
-    await projectSidebar.openBoard('Parent Project');
+  test(
+    'BCU-1.5: item created in child project also appears on the parent board',
+    { tag: ['@area-project-tree'] },
+    async ({ page, projectSidebar }) => {
+      await projectSidebar.openBoard('Parent Project');
 
-    await expect(article(column(page, 'Todo'), 'Child-owned item')).toBeVisible();
-  });
+      await expect(article(column(page, 'Todo'), 'Child-owned item')).toBeVisible();
+    },
+  );
 
-  test('moving an item via API is reflected on both boards', async ({ page, request, projectSidebar }) => {
-    // Move it to In Progress via API
-    await moveItem(request, childItemId, { workphaseId: inProgressWorkphaseId });
+  test(
+    'moving an item via API is reflected on both boards',
+    { tag: ['@area-boards-columns-unsorted', '@area-project-tree'] },
+    async ({ page, request, projectSidebar }) => {
+      // Move it to In Progress via API
+      await moveItem(request, childItemId, { workphaseId: inProgressWorkphaseId });
 
-    // Verify on parent board
-    await projectSidebar.openBoard('Parent Project');
-    await expect(article(column(page, 'In Progress'), 'Child-owned item')).toBeVisible();
+      // Verify on parent board
+      await projectSidebar.openBoard('Parent Project');
+      await expect(article(column(page, 'In Progress'), 'Child-owned item')).toBeVisible();
 
-    // Verify on child board
-    await projectSidebar.showBoard('Child Project');
-    await expect(article(column(page, 'In Progress'), 'Child-owned item')).toBeVisible();
-  });
+      // Verify on child board
+      await projectSidebar.showBoard('Child Project');
+      await expect(article(column(page, 'In Progress'), 'Child-owned item')).toBeVisible();
+    },
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────
@@ -100,29 +120,41 @@ test.describe('inherited workflow is read-only', () => {
     return page.locator('main').getByRole('button', { name: 'Owning Project' }).last();
   }
 
-  test('shows the "Inherited from" banner with a link to the owning project', async ({ page }) => {
-    await expect(page.getByText('Inherited from')).toBeVisible();
-    await expect(inheritedBannerLink(page)).toBeVisible();
-  });
+  test(
+    'shows the "Inherited from" banner with a link to the owning project',
+    { tag: ['@area-boards-columns-unsorted', '@area-project-tree'] },
+    async ({ page }) => {
+      await expect(page.getByText('Inherited from')).toBeVisible();
+      await expect(inheritedBannerLink(page)).toBeVisible();
+    },
+  );
 
-  test('board and workphase management controls are hidden in the inherited (read-only) view', async ({ page }) => {
-    const todoColumn = column(page, 'Todo');
-    await expect(todoColumn).toBeVisible();
-    // Column edit/delete, board create/rename/delete, and workphase management
-    // are all gated behind `readOnly` — none should be reachable here.
-    await expect(todoColumn.locator('[title="Delete column"]')).not.toBeVisible();
-    await expect(page.getByRole('button', { name: 'Manage workphases' })).not.toBeVisible();
-    await expect(page.getByRole('button', { name: '+ New board' })).not.toBeVisible();
-    await expect(page.getByRole('button', { name: '+ Add column' })).not.toBeVisible();
-  });
+  test(
+    'board and workphase management controls are hidden in the inherited (read-only) view',
+    { tag: ['@area-boards-columns-unsorted', '@area-project-tree'] },
+    async ({ page }) => {
+      const todoColumn = column(page, 'Todo');
+      await expect(todoColumn).toBeVisible();
+      // Column edit/delete, board create/rename/delete, and workphase management
+      // are all gated behind `readOnly` — none should be reachable here.
+      await expect(todoColumn.locator('[title="Delete column"]')).not.toBeVisible();
+      await expect(page.getByRole('button', { name: 'Manage workphases' })).not.toBeVisible();
+      await expect(page.getByRole('button', { name: '+ New board' })).not.toBeVisible();
+      await expect(page.getByRole('button', { name: '+ Add column' })).not.toBeVisible();
+    },
+  );
 
-  test('clicking the banner link navigates to the owning project board', async ({ page, projectSidebar }) => {
-    await inheritedBannerLink(page).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Owning Project' })).toBeVisible();
-    // The owning project's board is editable — workphase management is reachable
-    await projectSidebar.openBoardTab();
-    await expect(page.getByRole('button', { name: 'Manage workphases' })).toBeVisible();
-  });
+  test(
+    'clicking the banner link navigates to the owning project board',
+    { tag: ['@area-boards-columns-unsorted', '@area-project-tree'] },
+    async ({ page, projectSidebar }) => {
+      await inheritedBannerLink(page).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Owning Project' })).toBeVisible();
+      // The owning project's board is editable — workphase management is reachable
+      await projectSidebar.openBoardTab();
+      await expect(page.getByRole('button', { name: 'Manage workphases' })).toBeVisible();
+    },
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────
@@ -154,13 +186,17 @@ test.describe('child project with own workflow', () => {
     });
   });
 
-  test('BCU-1.5: item in child own workflow is not visible on parent board', async ({ page, projectSidebar }) => {
-    // On its own board first, so its absence from the parent's is not an item that never rendered.
-    await projectSidebar.openBoard('Child With Own Workflow');
-    await expect(article(column(page, 'Todo'), 'Child-only item')).toBeVisible();
+  test(
+    'BCU-1.5: item in child own workflow is not visible on parent board',
+    { tag: ['@area-project-tree'] },
+    async ({ page, projectSidebar }) => {
+      // On its own board first, so its absence from the parent's is not an item that never rendered.
+      await projectSidebar.openBoard('Child With Own Workflow');
+      await expect(article(column(page, 'Todo'), 'Child-only item')).toBeVisible();
 
-    await projectSidebar.openBoard('Parent With Workflow');
-    await expect(column(page, 'Todo')).toBeVisible();
-    await expect(article(page, 'Child-only item')).not.toBeVisible();
-  });
+      await projectSidebar.openBoard('Parent With Workflow');
+      await expect(column(page, 'Todo')).toBeVisible();
+      await expect(article(page, 'Child-only item')).not.toBeVisible();
+    },
+  );
 });
