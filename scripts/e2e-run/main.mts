@@ -24,18 +24,22 @@ const status = run(request, {
   env: process.env,
   playwright: (args, env) => {
     const result = spawnSync(process.execPath, [playwrightCli, ...args], { cwd: root, env, stdio: 'inherit' });
+    if (result.error) throw result.error;
     return result.status ?? 1;
   },
   list: args => {
-    // A run's own JSON report name would take the listing, so the listing prints to stdout.
+    // A run's own JSON report name or file would take the listing, so the listing prints to
+    // stdout. Playwright reads the file's variable first.
     const env = { ...process.env };
     delete env.PLAYWRIGHT_JSON_OUTPUT_NAME;
+    delete env.PLAYWRIGHT_JSON_OUTPUT_FILE;
     const result = spawnSync(process.execPath, [playwrightCli, ...args], {
       cwd: root,
       env,
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,
     });
+    if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`playwright --list failed:\n${result.stderr}${result.stdout}`);
     return parseListing(result.stdout);
   },

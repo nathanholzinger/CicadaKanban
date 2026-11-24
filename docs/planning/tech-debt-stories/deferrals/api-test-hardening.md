@@ -22,6 +22,12 @@ From the [E2E Smoke Suite](../e2e-smoke-suite.md)'s smoke selection ([Batch 1b](
 - **G1: a smoke sentinel for a body that isn't an object.** Seed one item with the checked helpers. Send `PUT /api/items/:id` a JSON array, and expect a JSON 400 saying `Request body must be a JSON object`. Then read the item and its activity, and check neither changed. A descriptive title and an area tag, with no case ID, since one route doesn't prove ATT-12.1; tagged `@smoke`. **Owner:** QA Engineer.
 - **G2: a smoke sentinel for a field of the wrong type.** The same shape, with a valid object body whose `title` is `7`, expecting a JSON 400 saying `title must be a string`, and the item and its activity unchanged. No case ID, for the same reason as G1, since one field doesn't prove ATT-12.3. **Owner:** QA Engineer.
 
+From the [E2E Smoke Suite's audit](../../../audits/code-quality-audit-e2e-smoke-suite.md) (2026-11-23), lines as of `1a173b85`: its #13, four questions for the Test Reviewer about `server/tests/contracts/requestEnforcement.test.ts` and `mcpTools.test.ts`, which Nathan deferred here. Each asks whether a test proves what its header says, so the first step is the Test Reviewer's verdict, as for R4. None fails today. Each is a way a later schema or route could go unprobed with no test failing.
+- **The fields check runs one way.** `requestEnforcement.test.ts:241-250` checks only that each of an entry's `fields` is a property of the contract's schema. A property the schema has and the entry lacks goes unprobed without failing, for example a key added to `itemMoveSchema`'s intersection outside `itemMoveFieldsSchema.shape`. The header (lines 4-5) says the probe covers every typed field. **Owner:** Coder/QA Engineer.
+- **The list is matched by schema name.** Entries are matched to the contract by schema name, not by operation, so a body schema two operations share would leave the second route unprobed. Today the contract's 24 body-taking operations have 24 distinct body schemas. **Owner:** Coder/QA Engineer.
+- **`pathOf` can quietly send a missing target.** `requestEnforcement.test.ts:281-296` picks the fixture id by the path's prefix. When `exists` is true and no prefix matches, it puts `missing` in the path. A "(a target that exists)" test (lines 309 and 335) would then send the same requests as its "no such target" twin, and still pass. Today every body-taking path with a parameter matches a prefix. A guard that throws when `exists` is true and a `{param}` matched no prefix would catch a later route. **Owner:** Coder/QA Engineer.
+- **The MCP comparison reads `type` off a nullable argument.** `mcpTools.test.ts:146-147` and `:249` read the argument's JSON Schema `type`, which a nullable argument doesn't have, since Zod emits `anyOf`. No tool advertises one today. It goes with W5 above, which is about the same `compare`. **Owner:** Coder/QA Engineer.
+
 ## Approach and phases
 
 To be groomed when it's scheduled.
@@ -30,7 +36,8 @@ To be groomed when it's scheduled.
 
 - `tests/api/apiRequestValidation.spec.ts`: ATT-12.2's oversized-body setup and limit assertion.
 - `server/tests/routes/workflows.test.ts`: TREE-10.6's source-phase Given, clone comparison and `settingsOf` helper.
-- `server/tests/contracts/mcpTools.test.ts`: W5's `compare`.
+- `server/tests/contracts/mcpTools.test.ts`: W5's `compare`, and the smoke suite audit's nullable argument (#13).
+- `server/tests/contracts/requestEnforcement.test.ts`: the smoke suite audit's #13, the fields check's direction, matching by operation, and `pathOf`'s guard.
 - `tests/api/apiRequestValidation.spec.ts`: N4's reorder-field check, in ATT-12.3.
 - `tests/api/`: G1's and G2's smoke sentinels, new tests, in a file that doesn't make smoke wait on the matrices' file.
 
@@ -39,6 +46,7 @@ To be groomed when it's scheduled.
 - **2026-11-21:** Received ATT-12.2's configured-limit improvement and TREE-10.6's source-settings assertions from the API contract compatibility follow-ups' independent test review. Nathan accepted both requests as valid and deferred them out of the migration epic's close. No test, catalog status or Automation line changed with this deferral.
 - **2026-11-22:** Received the follow-ups audit's request R4 (Nathan): W5, `mcpTools.test.ts::compare`'s one-way nullability check, and N4, ATT-12.3's reorder-field check. No test changed with this deferral.
 - **2026-11-23:** Received the E2E Smoke Suite's gaps G1 and G2 (Nathan): smoke sentinels for a body that isn't an object and a field of the wrong type. Both stay recorded gaps in smoke, which the gate covers. No test changed with this deferral.
+- **2026-11-23:** Received the E2E Smoke Suite audit's #13 (Nathan): four questions for the Test Reviewer about `requestEnforcement.test.ts` and `mcpTools.test.ts`. No test changed with this deferral.
 
 ## Open questions
 

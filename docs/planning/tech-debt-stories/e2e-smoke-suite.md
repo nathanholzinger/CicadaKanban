@@ -1,6 +1,6 @@
 # E2E Smoke Suite
 
-**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 3's review (Nathan), then the close; Batches 1 and 2 are committed
+**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance. Nathan scoped an audit for it (2026-11-23), whose Fix Now is Batch 4 · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 4a is built, awaiting review and commit; then 4b and 4c (Coder) and the close; Batches 1–3 are committed. The Architect adds the grep refusal to testing-strategy's Running the tests at 4a's stop
 
 ## Goal
 
@@ -113,7 +113,58 @@ Each batch ends with `npm run check` and a stop for review and commit.
    - `.claude/guides/testing-strategy.md`: "Running the tests" names the three runs and each one's worker count, which an explicit `E2E_WORKERS` overrides (decision 11), and `vitest related` for the unit loop (decision 10); a new section holds the smoke criteria, the seam map, the budget and the flaky rule; "How many tests a case gets" lifts one test per case (decision 8).
    - Which run each stop uses (decision 7): `.claude/guides/story-done-checklist.md`, `.claude/guides/audit-workflow.md` §8, and the Coder and QA Engineer personas.
    - Root `AGENTS.md`'s Running the App names the smoke and area commands, their worker counts and the full suite's 4, where it says five by default now, and `vitest related`.
-   - `docs/planning/mvp-deferrals.md`'s two "beyond one test per case" rows, for Nathan, and Drag Automation Deferrals' sequencing.
+   - `docs/planning/mvp-deferrals.md`'s drag row and Deferred stories lines, for Nathan (Open questions), and Drag Automation Deferrals' sequencing.
+4. **The audit's fixes** (Coder). The [audit report](../../audits/code-quality-audit-e2e-smoke-suite.md) numbers the findings: Fix Now #1–#12, and five Watch List items Nathan took because each rides along with one (W2, W4, W5, W6 and W8, 2026-11-23). #13 went to [API Test Hardening](deferrals/api-test-hardening.md); the other Watch List items end with the report.
+   - **Order:** `.claude/guides/audit-workflow.md` §8's, correctness, then a shared rule, then what's wrong about the code. A finding in a file an earlier batch already changes joins that batch, so each file is changed once: #5 is in 4a and #4 in 4b.
+   - **Each batch** runs `/code-review` at medium before its check-in, then `npm run check` and the runs below, then a stop for review and commit.
+
+   4a. **The runner's behavior: #3, #1, #2, #5, W4, W5 and W8,** in `scripts/e2e-run/`.
+     - **#3 first, since #1 and #2 change the same lines.** `run.mts` builds each phase's arguments once, `['test', ...selection, ...passthrough]`, and the listing is those plus `--list --reporter=json`, so the listing counts what the run runs. As Nathan ruled (2026-11-23), `args.mts::parseArgs` refuses `-g`, `--grep`, `-G` and `--grep-invert`, alone or with `=value`, in either mode, with exit 2 and a message: narrow an area by a suite name, or run `npx playwright test` for anything else. The Architect adds the rule beside `--workers` in testing-strategy's Running the tests at this batch's stop.
+     - **#1: a run that would test nothing fails** (Nathan, 2026-11-23).
+       - No run gets `--pass-with-no-tests`, smoke's or an area's. Nathan's reason: none of the ways a run is scoped should select nothing, so an empty run means its setup is wrong, and a failure says so. The flag waits until a run is ever built that may rightly be empty.
+       - **An area run whose names select no test that runs** exits 2 with a message saying so, as names with nothing to match already do (`run.mts:29-30`). Today it throws a stack trace instead. The listing moves ahead of smoke, so this failure comes before smoke's 27 s, not after.
+       - **The listing itself** may take `--pass-with-no-tests`, so that an empty answer comes back as a listing the script can read. Without it, the empty answer is Playwright's exit 1, which a broken spec file also gives. It changes no run's outcome.
+       - **Names that match nothing, or only declared skips,** fail.
+       - **Names whose every runnable test is tagged `@smoke`** don't fail: smoke runs those tests, and the run notes that the area had nothing beyond smoke and returns smoke's status. Telling this apart from the failing cases is the Coder's call. One way is a second listing without the `@smoke` invert, run only when the first comes back empty.
+       - **`run.test.mts` changes:**
+         - The all-skipped case (lines 116-121) expects exit 2 before smoke.
+         - The red-smoke case (95-101) expects the listing before smoke.
+         - New cases for a listing that comes back empty, and for an area whose runnable tests are all `@smoke`.
+     - **#2:** each phase's environment is built before its log line, and the line prints that environment's `E2E_WORKERS`, so a count the caller set is the one logged. A `run.test.mts` case: with `E2E_WORKERS=1`, both phases log 1.
+     - **#5:** `args.mts`'s header says `--only` counts anywhere among the options after the names, in area mode only, and names the refusal.
+     - **W4:** `main.mts` throws a spawn's `result.error` in both callbacks, and the listing's environment drops `PLAYWRIGHT_JSON_OUTPUT_FILE` beside `_NAME`, which Playwright reads first. About 3 lines. `main.mts` has no tests by design, so the hand runs below are its check.
+     - **W5:** `grep.mts` exports `tagPattern(tag)`, the whole-word match it already builds for area tags (`(?![\w-])`), and `run.mts` greps and inverts `@smoke` through it. `run.test.mts`'s five `--grep=@smoke` literals (lines 39, 54, 68, 70 and 128) follow.
+     - **W8:** `args.test.mts` gets the four-line `errorOf` the other scripts' `args.test.mts` files have, for its five casts, and its `resolveName` block (lines 42-66) moves to a new `areas.test.mts`.
+     - **Size and risk:** 4 runner files (`run.mts`, `main.mts`, `args.mts`, `grep.mts`) and 3 test files, one of them new. About 20 lines of runner code; the rest is tests. Only how the runner builds Playwright's command line, and what it logs, changes. No app code or Playwright test changes.
+     - **The stop's runs:**
+       - `npm run test:e2e:smoke`, and `npm run test:e2e:area -- TREE-4` (Batch 2's small one, about 45 s).
+       - The audit's scenarios by hand, each with its output:
+         - `npm run test:e2e:area -- TC-X` and `-- DRAG-77` each exit 2 with the message, before smoke starts.
+         - TREE-4 with `E2E_WORKERS=1` logs 1 worker for both phases.
+         - `npm run test:e2e:area -- TREE -g modal` exits 2 before anything runs.
+
+   4b. **The shared grammar and the copies: #10, #11, #12, #4 and W6.**
+     - **#10:** `scripts/check-docs/repoIndex.mts` exports the suite part as `CASE_SUITE` and builds `CASE_ID_TAIL` from it. `grep.mts` imports `CASE_ID` and `CASE_SUITE` and drops `SUITE_PART` and `ANY_ID`. `areas.mts` builds `SUITE_NAME` from `CASE_SUITE` with the `i` flag, since a command-line name takes any case. `e2e-run` already imports from `check-docs`, so the dependency direction doesn't change.
+     - **#11:** `check-reachability.mts` counts through `carriers.mts::countTests`.
+     - **W6:**
+       - `carriers.mts` exports `carriedIds(declaration)`, the IDs a test carries from its own and its `describe`s' openings. `carriersByCase` and `reachability.mts`'s two copies (lines 48 and 58) call it.
+       - `repoIndex.mts` gets `casePrefix(id)` beside `CASE_ID`, for its own line 57 and `reachability.mts` lines 31 and 60.
+       - `areas.mts` gets `areaTag(folder)` and `folderOfTag(tag)`, for `grep.mts:28` and `reachability.mts` lines 53 and 59.
+     - **#4:** `grep.mts`'s header, rewritten with the imports. An ID counts inside a colon-ended ID list anywhere in the title path, since Playwright greps the whole path. That's looser than `carriers.mts::leadingIds`, which reads only a title's opening. A `describe`'s tags follow that `describe`'s own title in the path. `grep.test.mts:6-7` says the same.
+     - **#12:** `PATCH /items/:id/move`'s two 400s call `refuse`, which is already imported (`routes/items.ts:313-316` and 320-323). `refuse` writes the same status and body, so no response changes.
+     - **Size and risk:** about 9 files, all in `scripts/` but the route. About 40 lines, most of them a call replacing an expression. The risk is the grep: rebuilt from the shared constants, it must select exactly the tests it did.
+     - **The stop's runs:**
+       - `npm run check:e2e-areas` reports 406 tests and no findings, as in Batch 3.
+       - `npm run test:e2e:area -- <name> --only --list` gives Batch 2's counts for the six areas and for DRAG-7, TREE-4 and TC-5a.
+       - #12 changes app code, so `npm run test:e2e:area -- TC`: smoke, then item-positioning, whose cases include the move's refusals. The drag specs send the move route only writes it accepts, so the drag area isn't touched.
+
+   4c. **What's wrong about the code: #6, #7, #8 and #9, with W2.**
+     - **#6:** `server/src/schemas/items.ts:4` names `parseTypedField` and `parseReferenceField`, which `routes/items.ts` reads an item's fields through.
+     - **#7:** `lib/mcpTools.ts:111` says anything else is forwarded as it is, "except that a `type` left out goes as `null`". `mcpTools.test.ts:323`'s title says the same: "an argument left out is not sent, except create_item's type, which goes as null; a null is sent". Its assertions don't change.
+     - **#8:** `parseParity.test.ts:265-267` says the surface is probed with the three it names and "two near misses (a wrong case and a trailing space)".
+     - **#9:** `mcpTools.test.ts:86-87`: "A field the REST schema leaves unknown claims no kind: it is skipped for kind and nullability, though its requiredness is still compared. No mapped field is one today."
+     - **W2:** `DEFAULT_WORKERS` (`tests/helpers/slots.ts`) and `AREA_MAX_WORKERS` (`scripts/e2e-run/workers.mts`) are the same ceiling, and each comment says the other changes with it. `slots.ts` drops its smoke clause, since `workers.mts` sets smoke's count and says why. `slots.ts` is in `tests/`, and Nathan cleared the Coder to edit it here (2026-11-23).
+     - **Size and risk:** 6 files, about 12 lines, comments and one test title. Nothing runs differently, so the stop runs `npm run check` alone, with no E2E run.
 
 ## Code map
 
@@ -128,6 +179,11 @@ Each batch ends with `npm run check` and a stop for review and commit.
 | `.claude/guides/story-done-checklist.md`, `.claude/guides/audit-workflow.md`, `.claude/personas/coder.md`, `.claude/personas/qa-engineer.md` | 3 | Which run each stop uses |
 | `AGENTS.md` | 3 | The smoke and area commands, the worker counts, and `vitest related` |
 | `docs/planning/mvp-deferrals.md` | 3 | The rows that lift with one test per case (Nathan) |
+| `scripts/e2e-run/run.mts`, `main.mts`, `args.mts`, and `run.test.mts`, `args.test.mts`, a new `areas.test.mts` | 4a | The listing and the run built from one argument list; the listing before smoke, and an area that would test nothing fails; the logged counts; the grep refusal; a spawn's error; `@smoke` as a whole word |
+| `scripts/e2e-run/grep.mts`, `areas.mts`, `reachability.mts`, `check-reachability.mts`, `scripts/check-docs/repoIndex.mts`, `scripts/report-catalog/carriers.mts` | 4a, 4b | `tagPattern`; `CASE_SUITE` and `casePrefix`; `carriedIds`; `areaTag` and `folderOfTag`; `countTests` called; `grep.mts`'s header |
+| `server/src/routes/items.ts` | 4b | The move's two 400s through `refuse` |
+| `server/src/schemas/items.ts`, `server/src/lib/mcpTools.ts`, `server/tests/contracts/mcpTools.test.ts`, `server/tests/contracts/parseParity.test.ts` | 4c | Comment, header and test-title text |
+| `tests/helpers/slots.ts`, `scripts/e2e-run/workers.mts` | 4c | The shared worker ceiling's comments |
 
 ## Acceptance
 
@@ -139,6 +195,7 @@ Each batch ends with `npm run check` and a stop for review and commit.
 - The reachability check passes and runs in `npm run check`.
 - The full suite's test list is unchanged: the same tests, the same 26 skips.
 - `npm run check` and `npm run test:e2e` pass.
+- Every required finding of the audit has a disposition in its Close-out, and #13 is in API Test Hardening's Inbound deferrals.
 
 ## Results — Batch 1c
 
@@ -251,6 +308,34 @@ Each batch ends with `npm run check` and a stop for review and commit.
 
 **Checks:** `npm run check` passed: 1,496 server, 1,110 client and 378 script tests, with type checks, lint (`check:docs` 581 files and `check:e2e-areas` 406 tests, no findings) and format. Log: `tests/output/batch3-check.log`. The first attempt, from a lowercase `c:` start directory, hit the known Vitest runner failure.
 
+## Results — Batch 4a
+
+**Session:** Coder, 2026-11-23, after the audit's report. Built, not committed. `/code-review` at medium found four nits and no defect; none changed the code, bar one wording (below).
+
+**What changed** (`scripts/e2e-run/`):
+- **#3:** `parseArgs` refuses `-g`, `--grep`, `-G` and `--grep-invert`, alone or with `=value`, in both modes, with exit 2: "`<flag>` is not passed through: narrow an area by a suite name, or run npx playwright test". It also refuses a short flag with its value attached (`-gmodal`), which is the same flag. `run.mts` builds each phase's arguments once, and the listing is those plus `--pass-with-no-tests --list --reporter=json`, so the listing counts what the run runs.
+- **#1:** the area is listed before smoke.
+  - Names that select nothing, or only declared skips, exit 2 with "the names and options select no test that runs", before smoke starts. They are also refused with `--only`. "And options" is there because a passthrough such as `--last-failed` can empty the listing too.
+  - When the first listing is empty and `--only` isn't set, a second listing without the `@smoke` invert tells the cases apart. If it has runnable tests, they are all smoke's: the run notes that, runs smoke alone and returns its status.
+  - The listing alone takes `--pass-with-no-tests`, and no run does.
+- **#2:** each phase's environment is built before its log line, which prints that environment's `E2E_WORKERS`.
+- **#5:** `args.mts`'s header says `--only` counts among the options after the names, in area mode only, and names the refusal.
+- **W4:** `main.mts` throws a spawn's `result.error` in both callbacks, and the listing's environment drops `PLAYWRIGHT_JSON_OUTPUT_FILE` beside `_NAME`. Playwright reads the file variable first (`runner/index.js:1495`).
+- **W5:** `grep.mts` exports `tagPattern(tag)`, which the area tags and `@smoke` both go through.
+- **W8:** `args.test.mts` has the four-line `errorOf`, and its `resolveName` block moved to the new `areas.test.mts`.
+
+**Tests:** 10 new `node:test` cases and the existing ones changed as the plan lists: the all-skipped case, the red-smoke case, and the listing before smoke. New cases cover a listing that comes back empty (with and without `--only`), an area whose tests are all smoke's (green and red), the logged counts with `E2E_WORKERS=1` and without, the listing's arguments equalling the run's, `tagPattern`, and the grep refusals in both modes. `npm run check` passed: 1,496 server, 1,110 client and 388 script tests, with type checks, lint (`check:e2e-areas`: 406 tests, 0 findings) and format. Log: `tests/output/batch4a-check.log`.
+
+**The stop's runs,** through `npm run`, output in `tests/output/batch4a-runs.log` (copy of the scratchpad's):
+- `test:e2e:smoke`: 2 workers, exit 0, 28.1 s.
+- `test:e2e:area -- TREE-4`: smoke on 2 workers, then 1 spec file on 1 worker, exit 0, 45.8 s.
+- `E2E_WORKERS=1` with `-- TREE-4`: logs `smoke: 1 worker` and `area: 1 spec file, 1 worker`, exit 0, 56.8 s.
+- `-- TC-X` and `-- DRAG-77`: each exit 2 with the message in under 2 s, so before smoke.
+- `-- TREE -g modal`: exit 2 in 0.4 s, nothing run. So do `smoke -G x` and `area TC-X --only`.
+- `-- TC-5a`, whose two tests are both `@smoke`: notes there is nothing beyond smoke, runs smoke on 2 workers, exit 0, 30.1 s.
+
+**Nits not taken:** an option value that starts with `-g` is refused as a grep (no real option has one); `E2E_WORKERS=0` is logged as set, and the caller's count still wins (Batch 2's rule); and the all-smoke note runs the whole smoke suite, not the area's part of it, as the plan has it.
+
 ## Open questions
 
 **For Nathan:**
@@ -271,3 +356,8 @@ Each batch ends with `npm run check` and a stop for review and commit.
 - **2026-11-23:** Decision 11 and the open questions worked into the batches. Batch 1d sets the full suite's 4 workers first, then measures trace by two full runs at 4 on the same tree, not against Batch 6a's run at 5 (decision 9). Batch 1f writes G1's and G2's sentinels, only if Nathan approves them. Batch 2's script sets each count through `E2E_WORKERS`, leaves one already set alone, and runs `test:e2e:smoke` too. Batch 3 writes the counts into testing-strategy and AGENTS.md. Acceptance checks the full suite's 4. Both open questions carry a recommendation.
 - **2026-11-23:** Nathan ruled on both open questions. G1 and G2 stay recorded gaps, which the gate covers through `requestEnforcement.test.ts` (decision 5). Their sentinels went to API Test Hardening, and Batch 1f is dropped. The full suite's 4 is the runner's default, `DEFAULT_WORKERS` in `tests/helpers/slots.ts`, which Batch 1d sets (decision 11).
 - **2026-11-23:** The Test Planner applied Batch 3's handoff. `docs/test-plans/README.md`, Which tests count, the bullet "One test per case, by default" is now "A case's tests cover its whole _Then_; a variant it doesn't name is optional". A variant the _Then_ doesn't name may get a test where the QA Engineer judges it worth its runtime, and its absence is never a gap; `Automated` still means the tests assert the whole _Then_.
+- **2026-11-23:** Nathan scoped an audit for this story ([report](../../audits/code-quality-audit-e2e-smoke-suite.md)). It covered the runner, and the API contract follow-ups' post-audit fix batches, which no audit had read. It left out, unread, the three commits that only tagged and skipped tests. Nathan took Fix Now #1–#12 and Watch List items W2, W4, W5, W6 and W8, each of which rides along with a Fix Now; they are Batch 4, with three questions for Nathan first. #13, four questions for the Test Reviewer about `requestEnforcement.test.ts` and `mcpTools.test.ts`, went to API Test Hardening. The header no longer says the story closes with no audit, and Acceptance checks the audit's close-out.
+- **2026-11-23:** Nathan ruled on Batch 4's three questions.
+  - The runner refuses a grep passed through (#3).
+  - No run gets `--pass-with-no-tests`, smoke's included, because a run that would test nothing means its setup is wrong. #1's fix therefore fails an area run whose names select no test that runs, before smoke, where the report proposed a note and exit 0. An area whose runnable tests are all `@smoke` still passes, since smoke runs them.
+  - The Coder edits W2's comment in `tests/helpers/slots.ts`.

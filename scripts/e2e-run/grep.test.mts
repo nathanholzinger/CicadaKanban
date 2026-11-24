@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { resolveName } from './areas.mts';
-import { grepFor } from './grep.mts';
+import { grepFor, tagPattern } from './grep.mts';
 
 // Playwright matches the pattern, case-insensitively, against the project, file and
 // `describe`s of a test, its title, then its tags, joined by spaces.
@@ -60,6 +60,18 @@ describe('grepFor: tags', () => {
   it('matches only the tag for an area that has no cases yet', () => {
     assert.ok(matches(['item-sheet'], pathOf('a title', '@area-item-sheet')));
     assert.ok(!matches(['item-sheet'], pathOf('DRAG-1.1: a title')));
+  });
+});
+
+describe('tagPattern', () => {
+  const has = (tag: string, titlePath: string): boolean => new RegExp(tagPattern(tag), 'i').test(titlePath);
+
+  it('matches a tag as a whole word, not as the start of a longer one', () => {
+    assert.ok(has('@smoke', pathOf('a title', '@smoke')));
+    assert.ok(has('@smoke', pathOf('a title', '@area-project-tree @smoke')));
+    assert.ok(!has('@smoke', pathOf('a title', '@smoked')));
+    assert.ok(!has('@smoke', pathOf('a title', '@smoke-slow')));
+    assert.ok(!has('@smoke', pathOf('a title', '@area-project-tree')));
   });
 });
 

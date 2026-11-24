@@ -11,6 +11,11 @@ const ANY_ID = String.raw`[A-Z]+-${SUITE_PART}\.\d+`;
 // What follows an ID of a list: more IDs, then the colon that ends it.
 const END_OF_LIST = String.raw`(?=(?:\s*,\s*${ANY_ID})*\s*:)`;
 
+/** A tag as a whole word: `@smoke` doesn't match `@smoke-slow`. */
+export function tagPattern(tag: string): string {
+  return String.raw`${tag}(?![\w-])`;
+}
+
 /** The `--grep` pattern, or null when no selector has an ID or a tag to match. */
 export function grepFor(selectors: readonly Selector[]): string | null {
   const ids = [
@@ -23,9 +28,7 @@ export function grepFor(selectors: readonly Selector[]): string | null {
   // A suite is a number of case IDs, and a tagged test has none, so only an area takes tags.
   const tags = [
     ...new Set(
-      selectors
-        .filter(({ suite }) => suite === null)
-        .map(({ area }) => String.raw`${AREA_TAG_PREFIX}${area.folder}(?![\w-])`),
+      selectors.filter(({ suite }) => suite === null).map(({ area }) => tagPattern(`${AREA_TAG_PREFIX}${area.folder}`)),
     ),
   ];
   const parts = [...(ids.length > 0 ? [String.raw`(?<![\w-])(?:${ids.join('|')})${END_OF_LIST}`] : []), ...tags];
