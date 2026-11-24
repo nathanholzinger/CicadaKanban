@@ -7,7 +7,7 @@ for when Epic 6 (Inbox) is built. Recorded 2026-07-17 while implementing finding
 ## Context
 
 Finding #1's soft-reference work made `items.workphaseId` tolerate null/misaligned
-values (see the `architecture-board-column-workflow` memory). The parallel
+values (see `server/src/db/AGENTS.md`). The parallel
 question one level up — what happens to items when their **project** is deleted —
 was deliberately deferred to Epic 6, because orphaned items need the Inbox to be
 visible.
@@ -30,12 +30,12 @@ Today `deleteProjectById` hard-deletes a project's items (subtree semantics, kep
 for now). Epic 6 adds a "this project has X items — reassign them?" flow that lets
 the user reassign `projectId` to a new project, or orphan them (`SET NULL`).
 Same FK-with-`ON DELETE SET NULL` treatment already applied to `workphaseId` — the
-capability is the same tool (see [[architecture-data-modeling]]), just applied to
+capability is the same tool (see `server/src/db/AGENTS.md`), just applied to
 `projectId`. Don't destroy items over a project deletion.
 
 ### 3. The root inbox is just a saved filter (`projectId IS NULL`)
-Not a hardcoded special surface — consistent with the board memory's "My
-Attention is just a saved filter." Falls out of Epic 6's inbox model for free. An
+Not a hardcoded special surface — consistent with "My Attention is a saved
+filter" (§5). Falls out of Epic 6's inbox model for free. An
 orphan has no project → no effective workflow → its `workphaseId` reads Unknown
 everywhere; it lives only in that inbox.
 
@@ -54,6 +54,29 @@ project:
 So cross-project movement is always a deliberate, whole-subtree operation, never a
 side effect of an edit. This is the counterpart to finding #11's guard: reparent
 stays within a project; changing projects is its own action that re-parents.
+
+### 5. Saved filter views and the Inbox
+- **Saved filter views** are named, reusable queries over items. They aggregate
+  across projects and workflows, since a list imposes no column layout (a board
+  never spans workflows).
+- **Two kinds of criteria:** field-based (assignee, project, status, type, date
+  and so on), and event-based: the user's relationship to item events ("has
+  unread priority events for me", "I'm mentioned", "recently assigned to me").
+  The event-based ones read `event_recipients` (`epic-8-decisions.md`); to the
+  user they're just another filter.
+- **Read/unread and priority-alert state are per-user properties of the item,**
+  not of a view. They show wherever the item appears, and opening an item from
+  any view clears its unread state for that user.
+- **"My Attention" is a saved filter,** not a hard-coded inbox. A user can save
+  several views.
+- **The notification badge** counts items matching "has unread priority events
+  for me", whatever the current view.
+- **Inline actions in a saved view:** expand and collapse, read details,
+  comment, edit the title or description, change the assignee, and change status
+  from a dropdown. Drag-to-reorder and workflow-relational actions need the board.
+- **Query scope:** a board reads its project plus every sub-project sharing the
+  same effective workflow, stopping at a sub-project with its own. The Inbox is
+  unrestricted, filtered by the user's criteria.
 
 ## Why deferred (not done with finding #1)
 

@@ -19,9 +19,10 @@ Each section says who fills it in. The skeleton at the end is for copying.
   - An item routed before this plan existed waits in the story's roadmap entry. Whoever writes the plan moves it here.
   - The story's audit confirms each one is done, or re-routed to a destination that names it.
 - **Approach and phases** *(plan writer)*. The design decisions, then the work in phases. Each phase ends with the gate and a stop for review and commit.
+  - A test the story's change breaks is fixed in the story. Skipping it, or routing it to a later story, is only for code that's still churning, such as drag specs that every tuning change would break again, since a deferred fix costs a re-chase later.
 - **Code map** *(whoever writes the code; usually the Coder)*.
   - Which symbols carry which decision. It's kept current while the story is open.
-  - It replaces decision IDs in comments: comments state the fact, and the plan says which decision produced it.
+  - Comments state the fact, and the plan says which decision produced it.
   - A cleanup refactor's Code map also holds each phase's "Makes dead" list, which its audit checks.
 - **Results** *(QA Engineer)*. One current resume packet for the test work, rewritten at each stop and replacing the last, so a fresh session can continue from it alone. What it holds is in `.claude/personas/qa-engineer.md`, "Sessions, Results and Runs".
 - **Review log** *(QA Engineer)*. Recorded word for word as they happen:
@@ -76,6 +77,8 @@ Each section says who fills it in. The skeleton at the end is for copying.
 ## A tech-debt story
 
 For work that changes how the code or the process is organized. If it also changes what the app does, it closes by the full story-done checklist, audit included, though its plan keeps this shape.
+
+**It gets no roadmap entry,** and neither does an audit story: a roadmap tracks feature stories only. Its sequencing goes in the plan's header, and a route to it waits for its plan.
 
 - **Sections:** Goal (with what's out of scope), Inbound deferrals (once anything is routed to it), Decisions, Work (in batches), Code map (the files touched), Acceptance, Open questions, Handoff (what later work inherits), and Amendments once anything changes after approval. Inbound deferrals and Open questions work as in a full story. A story that writes or changes tests for cases adds Results and a Review log, as a full story has them.
 - **Checks:** the gate, plus the story's own acceptance checks.

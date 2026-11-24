@@ -11,6 +11,7 @@ The sections run in the order the work happens: stories, then the test-plan pass
 
 ## Tests
 - [ ] **The end-of-epic test-plan pass.** The Test Planner re-reads each feature the epic touched against the finished wiki, adds, revises or deletes cases, and regroups suites where the story-by-story passes split them awkwardly (`docs/test-plans/README.md`).
+  - It's the Test Planner's one long session, so it keeps a resume packet in the epic's close-out. The packet is rewritten after each feature, replacing the last, so a usage cut loses one feature and a fresh session continues from the packet alone. It holds the features done and left; the cases added, revised and deleted, with any old → new IDs; the open questions; and the next feature.
 - [ ] If that pass moved cases between suites, the QA Engineer re-titles their tests with the new IDs before the coverage review runs, and the Coder may take the Vitest ones. Otherwise the review reports false gaps.
 - [ ] **One coverage review** after that (`.claude/guides/test-coverage-workflow.md`). The QA Engineer spawns a fresh Test Reviewer for it, and the Reconciler saves the review in `docs/audits/` and writes the statuses it settles. Its quality-flagged mappings and candidate cases are resolved, or routed to a destination that names them.
 - [ ] Every test-plan case in the features the epic touched is `Automated` or `Manual`, except `Planned` cases, and `Open` cases routed by ID to a later story whose plan or roadmap entry names them. None is `Pending PO`.
@@ -20,7 +21,7 @@ The sections run in the order the work happens: stories, then the test-plan pass
 
 ## Code Quality
 - [ ] **The epic-wide audit has run and is closed out** (`.claude/guides/audit-workflow.md`). Run it after the Tests section settles, so its Fix Now changes are protected by real regression coverage.
-- [ ] `npm audit fix` run in `server/` and `client/`; any remaining findings documented.
+- [ ] `npm audit fix` run in `server/` and `client/`; any remaining findings documented. Known and accepted: moderate findings in `server/` from drizzle-kit's bundled esbuild dev server, which is dev tooling with no production exposure. Revisit on the next drizzle-kit major upgrade.
 
 ## Cleanup
 - [ ] MCP tools in `server/src/mcp.ts` updated if the schema or API changed.

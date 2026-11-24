@@ -143,6 +143,7 @@ idx=$(mktemp -u); GIT_INDEX_FILE="$idx" git -c core.safecrlf=false add -A && GIT
 
 - **Server: a hard gate on chosen files, not a global bar.** `server/vitest.config.ts` lists the core files of the work in flight, each held to 80% statements, branches, functions and lines. Every other file is measured but can't fail the run. New work adds its core files to that list; nobody raises a global percentage.
 - **Client:** measured and reported, not gated.
+- **Vitest's text coverage table can drop a row** for a file whose name shares a prefix with a sibling's (`workflowTemplates.ts` beside `workflows.ts`). The gate is unaffected: read the HTML report or the exit code, not the table.
 - **At epic close,** 80% overall is attempted as a sanity check (`.claude/guides/epic-done-checklist.md`), and a shortfall needs a reason.
 
 ## What stays manual

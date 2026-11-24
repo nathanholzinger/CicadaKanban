@@ -65,9 +65,7 @@ items.parentId     // a soft reference to items.id: no FK, by design
 
 ## Migration Hygiene
 
-- [ ] Schema changes in `server/src/db/schema.ts` have a corresponding
-  migration file generated via `db:generate` and applied via `db:migrate` —
-  not just a schema edit with no migration
-- [ ] Migration files aren't hand-edited after being applied to the dev DB
+- [ ] Every schema change has its generated migration, and no applied migration
+  was hand-edited (`server/src/db/AGENTS.md`)
 - [ ] Nullable columns added for a migration period have a tracked plan to
   become `NOT NULL` once backfilled (or a documented reason they stay nullable)

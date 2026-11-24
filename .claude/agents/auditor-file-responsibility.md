@@ -28,4 +28,4 @@ This pass skims structure, not logic. Read file shape, imports and exports, and 
 
 - `.claude/guides/react-patterns.md`, the "Component Composition / Extraction" and "State Colocation" sections.
 - `.claude/guides/code-comments.md`, the "Module headers" section.
-- `.claude/guides/documentation-standards.md`, the "Where implementation knowledge lives" section.
+- `.claude/guides/documentation-standards.md`, the "Where knowledge lives" section.

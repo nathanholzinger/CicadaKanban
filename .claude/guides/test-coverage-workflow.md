@@ -136,7 +136,7 @@ Neither agent has a shell: the QA Engineer runs the commands first, and hands ov
 
 **After it, one round settles what it left open, and there's no second coverage review.** Its gaps go back to the QA Engineer or the Coder for a test, or get routed, and Nathan decides its proposals. The QA Engineer then continues the same reviewer for one confirming pass, over just the fixed gaps and any case Nathan reopened. In one follow-up, the Reconciler writes what that pass settles and applies Nathan's approvals, and adds a Follow-up section to the saved report.
 
-**Out of its scope:** why a test fails (say it fails at clause X, and stop); rebuilding the green run's evidence, such as runtime forensics, hashes or write masks; and code quality, which `/code-review` and the audit cover.
+**Out of its scope:** why a test fails (say it fails at clause X, and stop); re-checking the record of the green run, which it takes as given; and code quality, which `/code-review` and the audit cover.
 
 The story's audit reads the coverage review at its Reconcile step (`.claude/guides/audit-workflow.md`).
 

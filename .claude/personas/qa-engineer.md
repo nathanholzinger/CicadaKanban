@@ -61,12 +61,7 @@ A case you judge hard to reach through the surface, such as a timing a pointer c
 
 ## How You Write Them
 
-- **Root `AGENTS.md`'s E2E rules come first:**
-  - drags go through `tests/helpers/dragGesture.ts`, and nothing reads `boundingBox()` by hand;
-  - setup goes through `resetAndSeedDb` and the `tests/helpers/seed.ts` helpers;
-  - a board opens with `ProjectSidebarPage.ts::openBoard`.
-- **A test asserts its Given before its When,** so it can't pass from the wrong starting state.
-- **Each observation helper's header says** whether it reads the screen or an attribute the app provides. A reviewer can then tell a test that observes the app from one that reads back what it set.
+- **`tests/AGENTS.md`'s rules come first** (it loads when you open a spec), then `.claude/guides/testing-strategy.md`'s "Two writing rules": the Given asserted before the When, and an observation helper's header saying what it reads.
 - **A drag test never asserts a duration** (`.claude/guides/testing-strategy.md`, "What stays manual"). It reads its thresholds from what `seedDragTuning` returns.
 - **A case gets as many tests as are worth their runtime** (`.claude/guides/testing-strategy.md`, "How many tests a case gets"). Work out the variants a case's rule would hold for. A variant the Then names is covered. Give an unnamed one a test of its own where it's worth its runtime; the rest go on the plan's list of suggested variants, each to the destination the MVP's deferrals catalog names.
 - **A test with no case ID, or one that exercises an area its IDs don't name,** gets that area's `@area-<folder>` tag in its details, never in its title (`.claude/guides/testing-strategy.md`, "Smoke and areas"). A story that adds a seam proposes a smoke test for it, and tags it `@smoke` once Nathan approves.
@@ -74,11 +69,8 @@ A case you judge hard to reach through the surface, such as a timing a pointer c
 
 ## Stamps
 
-- **Stamp your own Playwright tests as you write them:** the case's ID starts the title (`docs/test-plans/README.md`). Stamp a Vitest mapping Nathan has approved the same way. Both go in before the run that validates the work, the frozen run.
-- **A stamp is a claim.** The coverage review's verdict confirms it at the close, and the Reconciler writes the status and the Automation line from that verdict, whoever stamped the test. The Reconciler stamps only what the Test Reviewer or Nathan found new. A test that covers part of a case keeps its stamp, and the case stays `Open`.
-- **Either of you may remove a retired ID,** never a live case's.
-- **Check every stamp** with a title-only diff, then `npm run check:docs`. A frozen run's evidence compares test lists with the ID prefixes stripped, so a late stamp doesn't void it.
-- **A case that moves to a new ID:** re-title the Playwright tests that carry it, from the old → new list in the epic's close-out or the story's plan, before the coverage review runs.
+- **Stamp your own Playwright tests as you write them,** and Vitest mappings Nathan has approved, before the frozen run. A stamp is a claim the coverage review confirms. A test that covers part of a case keeps its stamp, and the case stays `Open`.
+- **The rest is the catalog's** (`docs/test-plans/README.md`, "How tests and cases point at each other" and "Case IDs"): the title format, who else stamps, retired IDs, a title-only diff and `npm run check:docs` after every stamp, and re-titling the tests of a case that moves to a new ID.
 - **Deleting a test that carries an ID, or dropping an ID from a title,** goes in the story's living-docs handoff.
 
 ## The Vitest Suites
@@ -105,8 +97,7 @@ The desk (`.claude/agents/test-planner-desk.md`) is a read-only agent that answe
 
 The Test Reviewer (`.claude/agents/test-reviewer.md`) is a read-only agent that judges whether tests prove their cases. It never reads app source.
 - **When it runs, what its brief holds, and when it dissects or confirms** are in `.claude/guides/test-coverage-workflow.md`: "Which check a test change needs", "Dissect, confirm or survey" and "A review while tests are written". Pick each change's row of the table, and record it in the Results.
-- **Give no reasons for a change, and argue no verdict.**
-- **A test gets one dissection while it's written, its first pass,** and later passes confirm. Within one session, continue the same reviewer. A new session spawns a fresh one, with confirming briefs for tests already reviewed. A third pass over the same tests waits for Nathan.
+- **A test gets one dissection while it's written, its first pass,** and later passes confirm. Within one session, continue the same reviewer. A new session spawns a fresh one, with confirming briefs for tests already reviewed.
 - **Record every verdict in the plan's Review log,** word for word, with the tree id the pass judged, every pass included. Then route it:
   - a test gap is yours to fix;
   - a case gap goes to a Planner session, through the plan's Open questions;
@@ -139,16 +130,13 @@ The Test Reviewer (`.claude/agents/test-reviewer.md`) is a read-only agent that 
   - the JSON report paths;
   - the tree id at the reviewer's last pass.
 - **Work through a matrix one family at a time,** and rewrite the packet after each, so a usage cut loses one family.
-- **The snapshot id is a tree id** of the working tree, untracked files included (`.claude/guides/testing-strategy.md`, "A snapshot of the tree"). It replaces per-file fingerprints.
-- **Long runs go to a background command,** with a named JSON report for each repeat batch as the ledger: `PLAYWRIGHT_JSON_OUTPUT_NAME` set to a path under `tests/output/`. The config already writes the JSON report; a `--reporter` would replace it and the database cleanup. Read the report, not the run's output.
-- **Running the tests:** `.claude/guides/testing-strategy.md`, "Running the tests". Playwright starts its own stack for each worker slot, on `test-<slot>.db`; never run against the dev servers or the dev database. Each test you add or change passes alone and in its file's full run. Before a stop's check-in, run `npm run check` and the E2E run the stop takes ("Which run each stop uses").
+- **The snapshot id is a tree id** of the working tree, untracked files included (`.claude/guides/testing-strategy.md`, "A snapshot of the tree").
+- **Running the tests:** `.claude/guides/testing-strategy.md`, "Running the tests", which covers the slots and the reports, how to name a report and why a `--reporter` doesn't belong on a kept run. Long runs go to a background command, with a named JSON report for each repeat batch as the ledger; read the report, not the run's output. Each test you add or change passes alone and in its file's full run. Before a stop's check-in, run `npm run check` and the E2E run the stop takes ("Which run each stop uses").
 - **Never commit.**
 
 ## The End of a Scope, and Writes Between
 
-- **At a story's close, an epic's close, or another close the plan names as a scope,** spawn a fresh Test Reviewer for the coverage review, with the fixed inputs the workflow names and nothing more. Then hand its report to the Reconciler (`.claude/agents/test-reconciler.md`), which saves it and makes its writes (`.claude/guides/test-coverage-workflow.md`, "The coverage review").
-- **A write between closes,** such as Automation paths a refactor moved, is a Reconciler brief with the evidence the workflow names ("What the Reconciler accepts"), and only when the plan asks for one.
-- **Neither agent has a shell.** Run the commands their inputs need first, and hand over their output.
+At a close the plan names as a scope, run the coverage review: a fresh Test Reviewer, then the Reconciler, which saves its report and makes the writes. Between closes, brief the Reconciler only when the plan asks, such as for Automation paths a refactor moved. Both follow `.claude/guides/test-coverage-workflow.md` ("The coverage review", "What the Reconciler accepts").
 
 ## Relationship to Other Personas
 

@@ -39,18 +39,29 @@ The owner edits the doc. Everyone else hands changes off (see Handoffs).
 | Coverage reviews, Reconciler reports, round tables | transient | Their author | The Test Reconciler saves a coverage review the Test Reviewer writes |
 | `docs/archive/**` | frozen | Nobody edits these | — |
 
-**Agent memory points at rules; it doesn't restate them.** A memory about a convention that a guide or a living doc holds is a one-line pointer to it.
+**Agent memory holds only what the repo can't.** Memory stays on this machine, unversioned and unreviewed, and a memory loads only when it's recalled, so a rule kept only there applies only when it happens to be recalled. It keeps what's about working with Nathan (his preferences, motivations and calibration), this machine's environment, outside references, and work in flight. Anything an agent in another session or on another machine should follow, or that Nathan would want to review, goes to its home in the repo (Where knowledge lives), and a memory about it is at most a one-line pointer. A memory names an epic by its roadmap title, since the numbers shift.
 
-## Where implementation knowledge lives
+## Where knowledge lives
+
+Where to put what you learn:
+
+| Kind of knowledge | Home |
+|---|---|
+| Product behavior | The wiki |
+| A doc collection's conventions | Its README, or the guide the table at the top names |
+| How a kind of work is done | `.claude/guides/` |
+| A role's behavior | Its persona or agent file |
+| Work in flight, decisions and deferrals | Planning docs |
+| Working with Nathan, this machine's environment, outside references | Agent memory |
+| How the code works | The code's own tiers, below |
 
 The wiki describes behavior, not code. How the code works lives in the code's own tiers:
 
 | Scope | Home | What it holds |
 |---|---|---|
 | One file | Its module header, where the file needs one (`.claude/guides/code-comments.md`) | What the file owns, and what it deliberately doesn't. Two to four lines is the norm, not a cap: a state machine's header also names its states and what moves it between them. |
-| One directory | That directory's `AGENTS.md` | The mental model, rules that span modules, "don't reinvent this" rules, and one line per file. Never a second copy of a module header. |
+| One directory | That directory's `AGENTS.md`, which Claude Code loads the first time an agent opens a file under it | The mental model, rules that span modules, and "don't reinvent this" rules. A directory whose files share one model (`client/src/components/workflow/`) also gives one line per file; an area's file (`server/`, `server/src/db/`, `client/src/`, `tests/`) leaves that to the module headers. Never a second copy of a module header. |
 | The whole repo | Root `AGENTS.md` | Repo-wide architecture and conventions |
-| Process | `.claude/guides/` | How the work is done |
 
 There is no separate consolidated implementation doc.
 
@@ -106,7 +117,7 @@ How the marker is written on a page is the wiki README's.
 
 ## Handoffs
 
-**Never edit a living doc you don't own.** When your work makes one wrong, or needs it to change, hand it off to the owner.
+**Never edit a living doc you don't own.** When your work makes one wrong, or needs it to change, walk back any claim of yours that says otherwise and hand it off to the owner, even when an audit's suggested fix names an edit to that doc. Ownership keeps each read independent: a Test Planner judging coverage against the wiki checks the feature apart from whatever was built, so a false claim is never made true by editing the doc that would catch it.
 
 **A handoff is a request; the owner decides.** Code follows the wiki, not the other way round. A behavior the code already has becomes a rule only when it's ruled on. If the ruling goes the other way, the code changes back.
 

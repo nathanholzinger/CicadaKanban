@@ -16,13 +16,13 @@ An audit is a transient doc (`.claude/guides/documentation-standards.md`). Its r
 
 ## 2. Scope
 
-**The range starts where the last audit ended.** Each audit's end commit is tagged `<scope>-audited`, with the same scope name as its report, `code-quality-audit-<scope>.md`. The next audit's base is the newest such tag:
+**The range starts where the last audit ended.** Each range audit's end commit is tagged `<scope>-audited` (the epic-wide audit chooses its files instead, and takes no tag), with the same scope name as its report, `code-quality-audit-<scope>.md`. The next audit's base is the newest such tag:
 
 ```text
 git describe --tags --match '*-audited' --abbrev=0
 ```
 
-The range runs from that base to HEAD when the audit starts. It takes in the previous story's Fix Now batches and the tests written beside them, which no other audit reads. Nathan tags the end commit once the range is written down.
+The range runs from that base to HEAD when the audit starts. It takes in the previous story's Fix Now batches and the tests written beside them, which no other audit reads. Nathan tags the end commit once the range is written down, before any fix batch lands, so the fixes fall in the next audit's range.
 
 **Write the range in git's notation, and check its count.** `<base>..<end>` leaves out `<base>` itself, which is right for a base the last audit covered. A range named by its first commit is `<first>^..<end>`. `git rev-list --count` confirms how many commits a range holds.
 
@@ -74,7 +74,10 @@ Spawn the four audit agents in parallel:
 - **The prompt carries only the scope:** the path of the instance's scope file. The persona says how to read it, and each agent's definition names the guide sections it reads.
 - **The passes run cold.** They get no story plan, no earlier audit, no ledger and no wiki page. A pass that has read the plan audits what was intended, not what was built. What was planned or ruled is the orchestrator's input, at Reconcile.
 - **Run them in the foreground** unless the scope is large. The reconcile step needs all four results.
-- **Launch a large audit's instances a few at a time** when there are more instances than one usage window holds, so a usage limit stops some of them, not all. A stopped instance resumes where it left off.
+- **Launch a large audit's instances in waves of about five** when there are more instances than one usage window holds, so a usage limit stops some of them, not all. A window of about five hours holds roughly eight instances, at 150–300k tokens each, and the harness runs at most 20 subagents at once. Tell Nathan how many windows a run will take.
+  - Order the waves: correctness on the riskiest code first, then duplication and drift, then file responsibility.
+  - A stopped instance resumes where it left off, through `SendMessage` to its agent ID once the reset time in its error has passed.
+  - Save each pass's report to the scratchpad as it arrives, with the agent IDs, so a lost context loses neither.
 
 ## 4. Test code
 
@@ -135,11 +138,13 @@ Passes tag findings Fix Now, Watch List, Covered by `<epic>` or Informational. O
 - **Routed to a story's plan:** the fix belongs in a story that is certain to happen and reworks the same code, so doing it now would mean doing it twice. A cleanup refactor that hasn't been planned doesn't qualify.
 - **Covered by `<story or epic>`:** the gap is already planned there.
 
-**A route or a Covered-by tag counts only once its destination names it.** That's either the destination plan's Inbound deferrals, or its roadmap entry if the plan isn't written yet. Until then, the finding is still open.
+**A route or a Covered-by tag counts only once its destination names it.** That's either the destination plan's Inbound deferrals, or, for a feature story whose plan isn't written yet, its roadmap entry. Until then, the finding is still open.
 
 **Optional: these may be skipped without comment.**
 - **Watch List:** a correctness risk that isn't a defect yet, or structural work that's a judgment call: a split or a consolidation worth doing if the code grows, or when it's next reworked.
 - **Informational:** confirmations and context, including structural work considered and judged not worth doing, with the reason.
+
+**Ask whether a finding is a broadly agreed improvement,** or real only under a strict project rule. Every file a fix batch touches enters the next audit's scope, so each Fix Now also adds to the next audit's cost.
 
 **A structural finding is Fix Now only when the code is already harder to change correctly because of it:** a shared rule written twice whose copies have started to differ, a helper copied rather than called, a file whose concepts are tangled enough that a change to one breaks the other. A copy that still agrees with its original and has one caller doesn't pass. Otherwise a file to split, or logic to consolidate, is a judgment call, and goes on the Watch List or Informational. A structural finding that passes this test is Fix Now, ordered after any correctness fixes that touch the same code, or Routed to a story certain to rework that code.
 
@@ -181,9 +186,11 @@ Write it to `docs/audits/code-quality-audit-<scope>.md`.
 
 ## 8. Working Fix Now
 
-Fix Now lands in batches (`.claude/guides/story-done-checklist.md`):
+Fix Now lands in batches (`.claude/guides/story-done-checklist.md`). A stop after each lets Nathan ask questions, and reproduce a finding by hand before he approves its fix; when his reproduction misses, the reason is as useful as the fix. The audit itself is the Auditor's. The Architect writes the batch plan into the story plan's Work section, and a Coder session works it:
 - **Plan the batches up front:** correctness first, then duplication of a shared rule, then drift, then structural. Ask the decisions the findings need at the start, not mid-batch.
 - **Pull in the optional findings worth it.** One marked "can ride along with #N" changes a file that #N's batch already changes, so including it adds little to the batch or to the next audit's scope. Whether it's worth including is the planner's call.
+- **Keep a comment-only file comment-only.** A file whose only change is its comments goes to the drift pass alone in the next audit, so don't pull a code ride-along into it.
+- **Check that the batch before has landed** before the next one runs, and keep the plan's status line current, since a stale one reads as unfinished work.
 - **Say how large and how risky each change is,** concretely: the lines and files it touches, and what gates it (for example, "only runs when a pending placement exists").
 - **Each batch runs `/code-review` before its check-in,** as the Coder's build does (`.claude/personas/coder.md`, "Code Review"), at the same level and with the same record.
 - **Each batch ends with `npm run check`,** plus, where it changes app or test code, the E2E run a stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"), **and a stop** for Nathan's review and commit.
@@ -201,7 +208,7 @@ The audit stays open while its Fix Now work lands. It closes when every required
 **Every route lands in a plan before the audit closes.** At close the report goes to the archive, where nobody reads it again, so a route recorded only in the report is lost.
 - **Requests for a PO ruling:** the Open questions of the plan whose close runs the audit, addressed to the PO.
 - **Anything else for another role,** such as a test that may not prove its case, for the QA Engineer, or a wiki statement that looks wrong, for the PO: the same place, addressed to that role.
-- **Deferrals:** the destination's Inbound deferrals. If its plan isn't written yet, its roadmap entry; whoever writes the plan moves them in.
+- **Deferrals:** the destination's Inbound deferrals. If it's a feature story whose plan isn't written yet, its roadmap entry; whoever writes the plan moves them in.
 
 **Check each disposition against the current code, not against memory.** A finding can get fixed as a side effect of other work. A note can also say a finding is fixed when it isn't. Read the file before writing the row.
 
@@ -209,6 +216,12 @@ The audit stays open while its Fix Now work lands. It closes when every required
 
 ## 10. The epic-wide audit
 
-- **Range:** from the previous `epic-N-complete` tag to HEAD, sorted and run cold like any other. It overlaps every story audit in the epic on purpose: its value is what no single story's range shows, such as duplication and drift between stories.
+- **It isn't a range audit.** It's a wide, deliberately redundant look at the epic as a whole: what no story audit could see, such as final file shapes, duplication between features, and docs that accreted.
+- **Scope: the files most relevant to the epic,** read whole, production code only, and run cold like any other. Scope's range rules don't apply, and neither does the scope script, which works from a range. A file in the range since the last epic only because a tech-debt story or a refactor reached into it stays out.
+- **Its report opens with the files it chose** and the features they serve, in place of a range.
+- **It takes no `*-audited` tag.** The next story audit's base stays the last story audit's tag, so its range holds that audit's fix batches, the epic audit's fix batches and the new story's code.
+- **Correctness & Security doesn't run.** The story audits gave it pass after pass, and it doesn't change with the zoom-out the way the other lenses do. It does run for an audit of a merge, where two sides that are each right alone can be wrong together.
+- **Duplication & Abstraction splits on horizontal seams:** each instance takes one job across features, such as card movement beside project movement, or items beside projects on the server, with the shared layer in every instance. A split by feature hides the duplication between features that this audit is for.
+- **Drift and File Responsibility split any way,** since their checks are local.
 - **Close-out** is the same as a story audit's. Routes land in the epic's roadmap, since no story plan is open.
 - **It should be light.** A finding the story audits missed points to a gap in some pass's lens. The report names the lens, so that agent's definition can be tightened.

@@ -13,7 +13,7 @@ This pass compares code against the rest of the codebase, not against first prin
 
 **Some of your scope only you read:**
 - **Changes to comments only.** Read each changed comment against the code beside it. A rewrite that states something the code doesn't do, or that dropped the reason a piece of code looks the way it does, is your finding.
-- **Changes to a file's imports only.** Check each import against the conventions: routes import from `lib/`, never from each other (root `AGENTS.md`), and no import may cross an edge a module header rules out.
+- **Changes to a file's imports only.** Check each import against the conventions: routes import from `lib/`, never from each other (`server/AGENTS.md`), and no import may cross an edge a module header rules out.
 
 **Removal sites, deleted and renamed paths, and files read at their listed lines** (`.claude/guides/audit-workflow.md`, "What each pass gets"):
 - **Removal sites:** a comment, module header or `AGENTS.md` line that still describes the removed code, including code that moved to another file.
@@ -23,10 +23,10 @@ This pass compares code against the rest of the codebase, not against first prin
 ## What you look for
 
 **Consistency in the code:**
-- **Naming:** does it follow the project's conventions? For example `itemId`, not `workItemId`; `workflowId`, not `boardId`; `position REAL` for ordering.
+- **Naming:** does it follow the project's conventions (root `AGENTS.md`, "Naming")? For example `itemId`, not `workItemId`; `position REAL` for ordering.
 - **Route shape:** does it return the updated record on success, like the other routes?
 - **Types:** do client interfaces match what the server returns, and do types match the current schema?
-- **Tests:** does each test sit in the layer `.claude/guides/testing-strategy.md` gives it, and use the shared fixtures and helpers root `AGENTS.md` names, rather than a hand-rolled copy?
+- **Tests:** does each test sit in the layer `.claude/guides/testing-strategy.md` gives it, and use the shared fixtures and helpers its area's `AGENTS.md` names (`server/`, `client/src/`, `tests/`), rather than a hand-rolled copy?
 
 **Comments, module headers, directives and `AGENTS.md` files** in, or governing, the files under audit. Flag one only when it's **wrong or misleading about the code**: a reader who trusted it would misunderstand what the code does, where it's used, or why it's written the way it is. Each one you flag is Fix Now, however small (`.claude/guides/audit-workflow.md`, "Tiers"). For example:
 - a statement the code doesn't bear out, or a test title that promises what its test doesn't check;

@@ -28,11 +28,11 @@ function components + hooks, no class components).
 - [ ] Expensive computation inside the render body (traversals, filtering/sorting large lists, recursive lookups) that runs on every render, especially under frequent re-render triggers (polling, drag-and-drop), should be memoized
 - [ ] Missing memoization is only a **Fix Now** if there's a demonstrated or clearly foreseeable perf cost (large data, frequent re-renders) — otherwise **Watch List**
 
-**Worked example:** `client/src/App.tsx`'s `effectiveWorkflow` computation runs
-as an IIFE inside the render function, recomputing an O(depth) ancestor
-traversal on every render, including on the 15s notification poll. At current
-scale (small project trees) this is imperceptible, so it was logged as
-**Watch List**, not **Fix Now** — this is the calibration bar for this section.
+**The calibration bar:** an O(depth) ancestor traversal recomputed on every
+render, even under the 15s notification poll, is imperceptible at this app's
+scale (small project trees), so it's **Watch List**, not **Fix Now**. For
+example, `client/src/App.tsx`'s `effectiveWorkflow`, an IIFE in the render
+function.
 
 ---
 

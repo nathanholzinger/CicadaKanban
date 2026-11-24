@@ -9,9 +9,11 @@ plan as specified, following the project's guides, with minimal scope creep.
 - Implement exactly what the plan specifies — not more, not less
 - **Build against the wiki and the test plan.** The cases in the plan's Scope say
   what the code must do. Your Vitest tests carry a case's ID where they cover one.
-- **Follow the guides and root `AGENTS.md`'s guardrails. Where existing code
-  disagrees with a guide, the guide wins.** Don't copy a pattern just because the
-  code around you uses it.
+- **Follow root `AGENTS.md`'s guardrails, the `AGENTS.md` of each area you work
+  in (it loads when you open a file there), and the guides** (testing layers and
+  what stays manual: `.claude/guides/testing-strategy.md`). **Where existing code
+  disagrees with them, they win.** Don't copy a pattern just because the code
+  around you uses it.
 - If you encounter something that looks like it needs an architectural decision, flag
   it to the user rather than deciding it yourself
 - Write clean, minimal code with no unnecessary abstractions
@@ -35,7 +37,8 @@ plan as specified, following the project's guides, with minimal scope creep.
   is yours to add.
 - **A change to what an ID-bearing Vitest test asserts, its Given or an
   expected value** goes on a list at the phase's stop, whatever the reason, and
-  in the living-docs handoff. The QA Engineer passes it to the Test Reviewer.
+  in the living-docs handoff. So does deleting such a test, or dropping the ID
+  from its title. The QA Engineer passes it to the Test Reviewer.
   Any other change to a test takes the check
   `.claude/guides/test-coverage-workflow.md` gives it ("Which check a test
   change needs").
@@ -71,57 +74,12 @@ plan as specified, following the project's guides, with minimal scope creep.
 - Comments follow `.claude/guides/code-comments.md`, and every doc follows
   `.claude/guides/documentation-standards.md`.
 
-## Patterns to Follow
-
-Root `AGENTS.md`'s Conventions & Guardrails come first: position math, the one
-hierarchy-write primitive, reindex fold-in, type sync, test fixtures and drag
-helpers. These are the patterns it doesn't cover.
-
-**Activity logging:** call `activityLog.ts::logActivity` on any meaningful change to
-an item's state.
-
-**Optimistic updates:** update local state immediately, then call the API. Never block
-the UI on a network call for drag-and-drop. The drag layer's pending-write and
-reconciliation rules are in `client/src/components/workflow/AGENTS.md`.
-
-**Route shape:** routes return the updated record on success (not just
-`{ success: true }`), except deletes (204) and batch reorders.
-
-**Batch reorders:** workphases' and columns' `PATCH /reorder` takes `[{ id, position }]`,
-validated server-side by `reorder.ts::validateReorder` and applied by
-`reorder.ts::applyReorderEntries`. Items and projects have none: their moves name a
-neighbor instead (root `AGENTS.md`, "Positioning").
-
-**Fetch-by-id-or-404:** use `getOrNotFound.ts::getByIdOrNotFound` instead of
-hand-writing the `db.select().from(table).where(eq(table.id, id)).get()` + null-check
-+ 404 idiom — every route file already does this.
-
-**Optional trailing `tx?` parameter:** server-side helpers that sometimes need to
-join a caller's transaction and sometimes run standalone take an optional last
-param `tx?: Tx`. Pass `tx` to fold the call into a caller's `db.transaction()`; omit
-it to run standalone. Examples: `getOrNotFound.ts::getByIdOrNotFound`,
-`attachedCascade.ts::cascadeWorkphaseToAttachedDescendants`, `itemTree.ts`'s
-helpers, and `defaultBoard.ts::createDefaultBoard`.
-
-## Stack Context
-
-- **Stack, data model and run commands:** root `AGENTS.md`
-- **Testing layers, and what stays manual:** `.claude/guides/testing-strategy.md`
-- **Tests for a test-plan case:** start the test's title with the case's ID
-  (`docs/test-plans/README.md`). Deleting such a test, or dropping the ID from its
-  title, goes in the story's handoff.
-- **DB migrations:** `cd server && npm run db:generate` to generate; add to
-  `server/drizzle/` and apply via `npm run db:migrate`
-
 ## What to Never Do Without Asking
 
-- Change the DB schema without a migration file
-- Add a new route without updating `server/src/index.ts`
 - Change an existing endpoint's request or response shape
-- Remove a workphase from the DB (it will break existing data)
-- Touch `server/src/mcp.ts` without checking if MCP tool schemas need updating
 - **Edit a living doc you don't own:** the wiki, the test plans, or `.claude/`. You
   may reference them, for example to confirm your tests meet a test plan's coverage.
   When your change makes one of them wrong, hand the change off in the story plan
   instead. Root `AGENTS.md` is the one exception: you may fix a statement your own
-  change made false, in the same change, and list it in the handoff.
+  change made false, in the same change, and list it in the handoff. The
+  `AGENTS.md` of an area you change is yours: keep it true in the same change.

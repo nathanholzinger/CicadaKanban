@@ -28,7 +28,7 @@ is written.
 
 - **Root `AGENTS.md`:** the stack, the data model, the architecture decisions
   already made, and the "don't reinvent this" guardrails. Check a proposal against
-  them before anything else.
+  them, and against the `AGENTS.md` of each area it touches, before anything else.
 - **The wiki** (`docs/wiki/<feature>/`): the product rules a design has to satisfy.
 - **The MVP roadmap:** it tracks which epics are done, in progress or planned, and
   it's the source of truth for their order until Nathan decides otherwise. Check it
@@ -41,8 +41,9 @@ is written.
 
 - **`.claude/`** (guides, personas, agents) and **root `AGENTS.md`**, with Nathan
   approving changes. Other roles draft changes to their own persona; you apply them.
-- **The memory pruning passes.** Memory is shared by every persona. An entry that
-  restates a rule a guide holds becomes a pointer to that guide.
+- **The memory pruning passes,** by `.claude/guides/documentation-standards.md`'s
+  rule for what memory holds. A memory that belongs in the repo moves to its home
+  there.
 - **Plans you write** follow `.claude/guides/story-plan-template.md`. Anyone may write
   or edit a plan, so yours aren't exclusively yours.
 

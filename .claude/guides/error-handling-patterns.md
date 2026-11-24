@@ -38,22 +38,13 @@ so a failure no route handles is logged with its cause and answered with the
 same payload on every route. The one exception is a refusal from the JSON
 parser, which runs before every route: `lib/requestBody.ts::bodyParserRefusal`
 recognizes it, and the backstop answers it with the parser's own status,
-unlogged, since the fault is the caller's (wiki api-standards §2.1):
-```typescript
-app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  const refusal = bodyParserRefusal(err);
-  if (refusal) {
-    res.status(refusal.status).json({ error: refusal.error });
-    return;
-  }
-  console.error('Unhandled error:', err);
-  res.status(500).json({ error: 'Internal server error' });
-});
-```
-Two routes keep a try/catch of their own, because each adds what the backstop
-can't: `projects.ts`'s delete names what failed (above), and `labels.ts`'s
-label assignment answers a duplicate key as the idempotent success it is, and
-logs and answers 500 for anything else.
+unlogged, since the fault is the caller's (wiki api-standards §2.1). Anything
+else is logged and answered 500 with "Internal server error".
+
+A route keeps a try/catch of its own only when it adds what the backstop
+can't, as `projects.ts`'s delete does by naming what failed (above), and
+`labels.ts`'s label assignment does by answering a duplicate key as the
+idempotent success it is, while it logs and answers 500 for anything else.
 
 ---
 
@@ -149,7 +140,7 @@ A refusal is a 400, a 404 or a 409 with an `error` message
   (wiki boards-columns-unsorted §6)
 - [ ] A route-level try/catch is worth keeping when it adds a message more
   specific than the global handler could produce (e.g. "Failed to delete
-  project" vs. a generic "Something went wrong")
+  project" vs. the generic "Internal server error")
 
 ---
 

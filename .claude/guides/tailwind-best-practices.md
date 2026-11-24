@@ -13,21 +13,15 @@ Reference for auditing `.tsx`/`.css` files in this project (Tailwind v4, CSS-fir
 - [ ] One-off arbitrary values (`w-[420px]`, `min-h-[72px]`) are fine to leave if they don't repeat
 - [ ] Hex codes or raw values hardcoded in class strings → move to token
 
-**This project's tokens** (`client/src/index.css`):
-```css
-@theme {
-  --text-2xs: 0.5625rem;  /* 9px  */
-  --text-micro: 0.625rem; /* 10px */
-}
-```
+**This project's tokens:** the `@theme` block in `client/src/index.css`.
 
 ---
 
 ## 2. Extract Patterns into Components / Constants
 
 > Owned by the **Duplication & Abstraction** audit pass
-> (`.claude/personas/auditor-duplication-abstraction.md`), alongside logic and
-> hook duplication — not just a Tailwind-specific concern anymore.
+> (`.claude/agents/auditor-duplication-abstraction.md`), alongside logic and
+> hook duplication.
 
 **v4 pattern:** Exported string constants (like `pillUtils.ts`), not `@apply`.
 
@@ -35,8 +29,7 @@ Reference for auditing `.tsx`/`.css` files in this project (Tailwind v4, CSS-fir
 - [ ] Constants live in a co-located `*Utils.ts` file alongside the components that use them
 - [ ] Component-level JSX repetition → extract a sub-component
 
-**This project's constants** (`components/item-detail/pillUtils.ts`):
-`SECTION_LABEL`, `INPUT_BASE`, `SELECT_BASE`, `BTN_PRIMARY`, `BTN_CANCEL`, `BTN_ADD_TRIGGER`, `EMPTY_STATE`, `PILL`, `MINI`, and variants.
+**This project's constants:** the exports of `components/item-detail/pillUtils.ts`.
 
 ---
 

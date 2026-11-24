@@ -45,13 +45,27 @@ projects (tree via parent_id self-ref, depth-capped)
 | `items` | Kanban cards — tree via `parent_id`, derive workflow via `workphase → workflow` (no `workflow_id` on items directly) |
 | `item_types` | Descriptive labels: Epic, Story, Task (seeded) |
 | `agents` | Claude agent registrations (`claude_project_id`, `surface`, `repo_path`) |
-| `labels` / `item_labels` | Flat global tags, many-to-many. Provisional: the tag system is due to be replaced, so fix bugs here but don't consolidate or refactor it |
-| `chat_threads` / `chat_messages` | Agent conversation threads — **schema only, no API/UI yet** |
+| `labels` / `item_labels` | Flat global tags, many-to-many. Provisional: the tag system is due to be replaced, so fix bugs here but don't consolidate or refactor it || `chat_threads` / `chat_messages` | Agent conversation threads — **schema only, no API/UI yet** |
 | `attachments` | External file links per item (a label, a type and an optional URL), added and deleted in the item's Sheet |
 | `activity_log` | Audit trail on items |
 | `notifications` | Created when an item moves to a `triggers_notification` workphase, polled by frontend every 15s |
 
 ### Architecture decisions
+- **Items are generic:** `items.type` is a user-defined type (`item_types`), since the app
+  serves more than software work. No rule says which types nest, the depth cap exists for
+  display and never depends on type, and a feature such as attached or Quick Items is a
+  flag on items, never a constraint on types.
+- **Workphases are flat:** a workflow is an ordered list with no `parent_id`. Views of
+  different granularity come from columns covering ranges, and hierarchy's benefits are
+  team-scale. Don't add hierarchy to workphases.
+- **No cross-workflow kanban:** workflows' stage sets don't combine, so a board and its
+  columns are scoped to one workflow. A view across workflows is a list, not a board.
+- **Status is due to change:** the Quick Items epic replaces the terminal workphase
+  (`workphases.is_terminal`) with an item status outside the workflow. Until it's built,
+  fix cheap bugs in the terminal flag and the active/done split, but don't consolidate or
+  extend that code. Its rulings are in
+  <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
+  `docs/planning/epic-4-stories/epic-4-roadmap.md`.
 - **Workflow inheritance:** a project with no workflow of its own inherits its nearest
   ancestor's, and one with its own overrides it for its subtree (computed at runtime,
   `client/src/App.tsx` and `server/src/lib/workflowItems.ts`). Full rule:
@@ -70,20 +84,23 @@ projects (tree via parent_id self-ref, depth-capped)
   section below for the one-primitive guardrails; full rules live in
   `docs/wiki/item-attachment/README.md` and `docs/wiki/boards-columns-unsorted/README.md`.
   The depth cap's formula is wiki hierarchy-placement §6.
-- **Error handling:** a global Express error middleware (registered last) is the
-  backstop. Multi-step mutations run inside `db.transaction()`. Details:
-  `.claude/guides/error-handling-patterns.md`.
 
 ---
 
 ## Conventions & Guardrails
 
-These are the "don't reinvent this" rules that aren't obvious from reading any one file:
+These are the "don't reinvent this" rules that aren't obvious from reading any one file,
+and that span client and server. Each code area's own rules are in its `AGENTS.md`, which
+loads the first time you open a file there: `server/` (routes, request checks, the
+contract, server tests), `server/src/db/` (designing a table or a relationship),
+`client/src/`, `client/src/components/workflow/` (the board's drag layer) and `tests/`
+(E2E).
 
-- **One position math layer.** Client `hierarchy.ts`, server `positionResolver.ts` /
-  `itemTree.ts` are table-generic (items + projects), including the legal-parent and
-  neighbor checks (`itemTree.ts::parentRefusal`, `positionResolver.ts::anchorRefusal`).
-  Extend those, never duplicate inline. `itemPositionScope.ts` is the items-only half:
+- **One position math layer.** Reordering and reparenting are the same operations for a
+  project and for an item, so they share one implementation. Client `hierarchy.ts`, server
+  `positionResolver.ts` / `itemTree.ts` are table-generic (items + projects), including the
+  legal-parent and neighbor checks (`itemTree.ts::parentRefusal`,
+  `positionResolver.ts::anchorRefusal`). Extend those, never duplicate inline. `itemPositionScope.ts` is the items-only half:
   what an item's position compares against. Client `lib/hierarchyPlacement.ts` is the
   sibling layer one level up — the gap + depth rule (`flattenHierarchyOf`/
   `resolvePlacement`, wiki hierarchy-placement §1) that the board's Descendants layer
@@ -99,92 +116,32 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
   move can't disagree. Don't reimplement reparent/attach/workphase/depth-cap logic at
   the route level.
 - **Reindex disclosure must be folded in, never merged alone.** Any item-write or
-  project-write response may carry `reindexed: {id, position}[]` (server:
-  `positionResolver.ts::withReindexDisclosure`, which `routes/items.ts::respondWithItem`
-  and `routes/projects.ts::projectResponse` call). Every write
-  path folds it through `client/src/lib/positionedWrite.ts::applyWriteResponse`: the
-  board's item writes by way of
-  `client/src/components/workflow/itemWriteReconciliation.ts::completeItemWrite`, the
-  sidebar's project writes by way of
-  `client/src/components/sidebar/useProjectCollection.ts::foldWrite`. Answers for
-  different rows can land out of order, so the board and the sidebar both number each
-  write and ask the same file's `positionRecord` which rows a later-sent write has
-  already set. That's `applyWriteResponse`'s `newer`, the rows an older answer leaves as
-  they are. A write is numbered as it's sent, except the Sheet's: the board numbers its
-  answers as they land, for the reason at
-  `client/src/components/workflow/useItemManagement.ts::foldSheetAnswer`. The board
-  holds an item's workphase to the same rule, with the same file's `setLater` and
-  `recordSet` over its own record (`itemWriteReconciliation.ts`'s `workphaseSetBy`): an
-  older answer leaves the workphase of a row a later-sent write set, the written row or
-  one the cascade moved, and cascades nothing from it.
-- **Routes import from `lib/`, never from each other.** Shared domain logic lives in
-  `server/src/lib/`; route files stay thin.
+  project-write response may carry `reindexed: {id, position}[]`, and every client write
+  path folds it through `client/src/lib/positionedWrite.ts::applyWriteResponse`.
 - **Client API types come from the server's contract.** The server's Zod schemas
   generate `client/src/api/generated.ts`; regenerate with `npm run contracts:generate`
-  and verify with `npm run contracts:check`, never by editing the artifact. The UI's
-  aliases and request inputs live in `client/src/api/transportTypes.ts`. A row
-  `types.ts` still writes by hand is held to its wire declaration by
-  `server/tests/contracts/generationBoundary.test.ts`: equal to it, or narrower where
-  the UI names fewer values or leaves a field optional. The test fails when the wire
-  drops or retypes a field the row has. Root `npm ci` installs the isolated generator
-  workspace in `tools/api-contracts/`; consumers still compile with the application's
-  TypeScript version.
-- **Contract import direction:** `server/src/domain/` is neutral: it imports neither Zod
-  nor the database, and the shared tuples live there (`positioning.ts`, `columns.ts`).
-  `schemas/` imports only its own modules, `domain/` and Zod; `generationBoundary.test.ts`
-  enforces both. Position arithmetic and the hierarchy primitive take neutral types rather than
-  HTTP schemas. Client `PositionScope` derives from generated declarations; existing UI
-  optionality remains explicit. Generation and response validation tooling stay
-  developer-only. Contract tests discover actual mounted routes and compare them with the
-  registrations, so a new route lands with its contract: `routeDiscovery.test.ts` fails a
-  mounted route with none, and a registration no route answers.
-- **A request is checked in wiki api-standards §7's order, with the shared helpers:** the body as
-  a whole, then the row the path names, then each body field as the route reads it: present, its
-  type, its row (a reference's rules are wiki row-references §1 and §2). The body is
-  `lib/requestBody.ts::requireObjectBody`'s, the first handler of every operation in the contract
-  that takes one. A
-  path id is `getOrNotFound.ts::getByIdOrNotFound`'s 404; a body reference is `existsById`'s, a
-  400. A field's type is its schema's (`schemas/common.ts`'s `stringField`, `nullableStringField`
-  or `booleanField`, read with `parseTypedField`, `parseReferenceField` or `parseField`), and every
-  type message is `domain/fieldTypes.ts`'s. Never check a type or write its message inline, and
-  never hand `lib/` a field off `req.body`: a wrong type is stored converted (`7` as `"7.0"`) or
-  throws a 500. The checks in full: `.claude/guides/error-handling-patterns.md`.
-- **Every request schema of a write that takes a body is in
-  `server/tests/contracts/requestEnforcement.test.ts`'s list,** since the contract document and the
-  generated types gain a typed field whether or not the route reads it. The test sends `7`, and
-  `null`, to every field whose schema refuses it, and expects a 400 that names the field. A field
-  that takes both is skipped, so give one that shouldn't a probe of its own. The same test sends
-  every operation that takes a body, which it finds in the contract, a body that isn't an object,
-  an unreadable one and an oversize one, so a new such operation runs `requireObjectBody` first and
-  registers the 400 and 413.
-- **A contract test or a shared server test helper sends its requests through
-  `server/tests/http.ts::connect`,** never a bare `request(app)`. `connect` reuses one
-  listening server and its connections. A bare `request(app)` opens a new server and
-  connection for every request, and the contract suites send enough to use up Windows'
-  dynamic ports (`connect EADDRINUSE`). A route test's own requests may use `request(app)`.
-- **Never hand-write an Item or Project literal in a client test** — use
-  `client/src/test/itemFixture.ts::makeItem` or `projectFixture.ts::makeProject`.
-- **Never hand-roll a drag or read `boundingBox()` in an E2E spec** — use
-  `tests/helpers/dragGesture.ts`.
-- **Never hand-roll E2E setup** — reset with `tests/helpers/db.ts::resetAndSeedDb`,
-  create, read and move with the `tests/helpers/seed.ts` helpers, and open a board with
-  `ProjectSidebarPage.ts::openBoard`. The reset and the seed helpers fail on a refused
-  request, where a hand-rolled call lets the test carry on from the wrong state.
-  `openBoard` matches the Board tab exactly, where a loose match also hits "+ New board".
+  and verify with `npm run contracts:check`, never by editing the artifact.
 - **A test that covers a test-plan case starts its title with the case's ID**
   (`DRAG-5.5: …`) — see `docs/test-plans/README.md`.
 - **DB owns referential integrity** (CASCADE/SET NULL in `schema.ts`), **app owns
   behavior**. An item's dependent-row cleanup (labels, activity log, notifications,
-  attachments, chat) is DB-owned via `ON DELETE CASCADE` (migration `0009`) — a new
-  item-dependent table needs one FK, not a mirrored delete loop. The board+column cascade
-  (`server/src/lib/boardCascade.ts`), the workflow-delete chain
-  (`workflowCascade.ts::deleteWorkflowsById`) and a project's delete
-  (`projectCascade.ts::deleteProjectById`) are hand-rolled, and are candidates for the
-  same conversion. The `parent_id` subtree walk stays app-side by
-  design (soft ref, "are you sure" delete).
-- **Board-scoped drag/drop conventions** (pop machine, drop bands, pure modules) live in
-  `client/src/components/workflow/AGENTS.md` — read it before working in or reviewing
-  that directory.
+  attachments, chat) is DB-owned via `ON DELETE CASCADE` — a new item-dependent table
+  needs one FK, not a mirrored delete loop. The `parent_id` subtree walk stays app-side
+  by design (soft ref, "are you sure" delete).
+
+---
+
+## Naming
+
+- **The data object is an "item"** everywhere in data, routes, types, API functions and
+  MCP tools (`item_labels`, `/api/items`, `createItem`, `create_item`): "task" implies a
+  leaf, and "card" is a look, not a data concept.
+- **"Card" is only the board's draggable element,** in component names, props and
+  comments that mean the element itself (`KanbanCard.tsx`, `onCardClick`). A component
+  that creates the entity says "item" (`onCreateItem`).
+- **An item's UI forms are Stub, Card, Sheet and Headline,** UI names the wiki uses as
+  vocabulary, none of them a data-model change. Two components still carry old names:
+  `AttachedChildRow` is the Stub, and `ItemDetailPanel` is the Sheet.
 
 ---
 
@@ -208,29 +165,6 @@ These are the "don't reinvent this" rules that aren't obvious from reading any o
 
 ---
 
-## API Routes
-
-Base URL: `http://localhost:3001`
-
-| Prefix | Owns |
-|---|---|
-| `GET /api/health` | Health check |
-| `/api/projects` | Project CRUD + hierarchy move + depth cap |
-| `/api/workflows` | Workflow CRUD + full detail |
-| `/api/workflow-templates` | Read-only system templates |
-| `/api/workphases` | Workphase CRUD + reorder |
-| `/api/boards` | Board CRUD (resolved columns + Unsorted) |
-| `/api/columns` | Column CRUD + reorder |
-| `/api/items` | Item CRUD + move + comments |
-| `/api/agents` | Agent CRUD |
-| `/api/notifications` | Mark read / mark all read |
-| `/api/labels` | Label CRUD (global) |
-| `/api/attachments` | Attachment CRUD |
-| `/api/item-types` | Item type CRUD |
-| `/api/test` | Reset + seed DB; pin an item's position, or a project's position, created-at or parent — only when `ENABLE_TEST_ROUTES=true` |
-
----
-
 ## Repo Layout
 
 ```
@@ -248,9 +182,9 @@ KanbanApp/
 │   └── test-plans/      ← feature-organized test-case catalog, folder-aligned with wiki/ (a page of shared rules has none)
 ├── scripts/             ← repo tooling (check-docs, audit-scope)
 ├── tools/               ← API contract generation and checks (api-contracts/, see its README); developer-only, never imported at runtime
-├── server/src/          ← see module headers in lib/*.ts for what each shared module owns
-├── client/src/          ← see module headers; the drag layer's conventions are in components/workflow/AGENTS.md
-├── tests/               ← Playwright E2E (api/, helpers/, pages/, ui/)
+├── server/              ← src/ and tests/; its AGENTS.md holds the server's rules and the API route table, src/db/AGENTS.md how a table is designed
+├── client/src/          ← its AGENTS.md holds the client's rules; components/workflow/AGENTS.md the board's drag layer
+├── tests/               ← Playwright E2E (api/, helpers/, pages/, ui/); its AGENTS.md holds the spec rules
 └── bruno/               ← saved HTTP requests (manual API testing)
 ```
 
@@ -285,13 +219,10 @@ npm run dev
 - E2E tests (from project root), slower, so kept out of `check`:
   `npm run test:e2e:smoke` (the `@smoke` tests, under 90 s),
   `npm run test:e2e:area -- <area or suite>…` (smoke, then the rest of an area such as
-  `TREE`, or a suite such as `DRAG-7`) and `npm run test:e2e` (the full suite). Which
-  one a stop runs: `.claude/guides/testing-strategy.md`. Playwright starts its own
-  stack per worker slot, apart from the dev database: slot N is client `5180 + N` →
-  server `3010 + N` on `server/data/test-N.db`. Smoke runs on 2 workers, an area on up
-  to 4 by its spec files, and the full suite on 4; `E2E_WORKERS` overrides each, and a
-  run starts that many stacks only; `npm run test:e2e:serial` runs one worker. A run
-  never reuses a stack, so two E2E runs can't share the ports at once
+  `TREE`, or a suite such as `DRAG-7`) and `npm run test:e2e` (the full suite). Each
+  starts its own stacks, apart from the dev database, so two E2E runs can't share the
+  machine at once. Slots, workers and which run a stop uses:
+  `.claude/guides/testing-strategy.md`, "Running the tests"
 
 ---
 
@@ -300,6 +231,3 @@ npm run dev
 - `workflows.project_id` is nullable — query `SELECT * FROM workflows WHERE project_id
   IS NULL` to check for orphaned workflows.
 - No WebSocket/SSE — notifications polled every 15s. Fine for single-user local use.
-- `npm audit` in `server/`: moderate findings via drizzle-kit's bundled esbuild
-  dev-server. Accepted, not fixed (dev-tooling only, no production exposure). Revisit
-  on the next drizzle-kit major upgrade.

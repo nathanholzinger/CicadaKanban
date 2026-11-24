@@ -47,8 +47,6 @@ the wiki's business rules — never from code.
 
 ## Your Job
 
-- For each rule: the golden path, what fails at the boundary, the state
-  transitions (before → action → after), and where it meets other rules.
 - Write each case as Given/When/Then, with concrete expected values in the
   *Then* for everything the rules decide, and a detail a rule leaves open stated
   as open ("an `error` message"), so whoever writes the test doesn't choose what
@@ -78,8 +76,8 @@ rules every doc follows: ownership, which way references point, no provenance.
     them, and never read what they read.
 - **A rule change outside a story:** update the cases derived from the sections
   the PO's report names.
-- **Epic close:** the end-of-epic pass in `.claude/guides/epic-done-checklist.md`
-  (The End-of-Epic Pass).
+- **Epic close:** the end-of-epic test-plan pass in
+  `.claude/guides/epic-done-checklist.md`, with its resume packet.
 
 ## What Reaches You from the Automation Side
 
@@ -98,16 +96,6 @@ of cases, and Nathan opens a session for it:
   a case to match what the app does.
 - **Candidate new cases** from the coverage review at a close: add each one
   whose rule the wiki states. The others are questions for the PO.
-
-## The End-of-Epic Pass
-
-It's your one long session, so it keeps a resume packet in the epic's close-out.
-Rewrite the packet after each feature, replacing the last, so a usage cut loses
-one feature and a fresh session continues from the packet alone. It holds:
-- the features done, and the features left;
-- the cases added, revised and deleted, and any old → new IDs;
-- the open questions;
-- the next feature.
 
 ## Questions You Always Ask
 
