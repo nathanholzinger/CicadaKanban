@@ -10,6 +10,7 @@ What each test layer is for, where tests live, how coverage is gated, and what s
   - **`npm run test:e2e:smoke`** runs the smoke suite (Smoke and areas) on 2 workers, and stops at its first failure. It answers one question in under 90 seconds: did I break the wiring?
   - **`npm run test:e2e:area -- <name>… [--only]`** runs smoke, then every other test in the named areas or suites. A name is an area, by its test-plan folder or its case-ID prefix (`project-tree`, `TREE`), or a suite of one, by its ID (`DRAG-7`, `TC-5a`). A red smoke stops the run before the area starts. `--only` skips smoke, and runs the area's smoke tests with the rest. Other arguments go to Playwright.
   - **`npm run test:e2e`** runs the full suite.
+- **The smoke and area runs refuse a grep** (`-g`, `--grep`, `-G`, `--grep-invert`) with exit 2. Playwright keeps the last grep it's given, so one passed through would replace the run's own selection, not narrow it. Narrow an area by a suite name, and run anything else through `npx playwright test`. An area run whose names select no test that runs also exits 2, before smoke starts: a run that would test nothing means its names are wrong.
 - **Each worker has a slot,** numbered from 0, and each slot starts its own stack, never touching the dev database:
   - slot N's server on port `3010 + N`, against `server/data/test-N.db`, with the test routes enabled;
   - slot N's client on port `5180 + N`, proxying to it.
