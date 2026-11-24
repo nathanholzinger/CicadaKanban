@@ -3,6 +3,7 @@
 // three, and an area's count follows its spec files, the unit Playwright schedules by.
 
 export const SMOKE_WORKERS = 2;
+// The same ceiling as `DEFAULT_WORKERS` in `tests/helpers/slots.ts`, for the full suite: change the two together.
 const AREA_MAX_WORKERS = 4;
 
 /** 1 file → 1 worker, 2–4 → 2, 5–9 → 3, 10 or more → 4; 0 files have nothing to run. */

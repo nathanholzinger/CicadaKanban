@@ -8,9 +8,10 @@
 
 // Four workers by default, for every run that names no count: each worker starts
 // its own server and client, so more workers aren't always faster (the drag area
-// ran about 17% faster on four than on three, and smoke is slower on four). A
-// run that wants another count sets `E2E_WORKERS`, and the config starts that
-// many stacks only.
+// ran about 17% faster on four than on three). A run that wants another count
+// sets `E2E_WORKERS`, and the config starts that many stacks only.
+// `AREA_MAX_WORKERS` in `scripts/e2e-run/workers.mts` is the same ceiling, for an
+// area run: change the two together.
 const DEFAULT_WORKERS = 4;
 const SERVER_PORT_BASE = 3010;
 const CLIENT_PORT_BASE = 5180;

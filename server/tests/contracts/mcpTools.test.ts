@@ -83,8 +83,8 @@ const mappings: Record<string, Mapping> = {
 const lookupOperation = 'get /api/item-types';
 
 // ── The differences between a tool and its REST request, and why they stand ──
-// A field the REST schema leaves unknown claims no kind: it is skipped for kind and nullability, and listed by
-// the route's own behavior instead. No mapped field is one today.
+// A field the REST schema leaves unknown claims no kind: it is skipped for kind and nullability, though its
+// requiredness is still compared. No mapped field is one today.
 const documented = {
   requiredness: {
     'move_item.workphase_id':
@@ -320,7 +320,7 @@ describe('the adapters forward raw arguments and keep their exceptions', () => {
     expect(await sent('get_item', { item_id: 7 })).toEqual([{ path: '/items/7', method: 'GET' }]);
   });
 
-  it('an argument left out is not sent, and a null is', async () => {
+  it("an argument left out is not sent, except create_item's type, which goes as null; a null is sent", async () => {
     expect(await sent('update_item', { item_id: 'x' })).toEqual([{ path: '/items/x', method: 'PUT', body: {} }]);
     expect(await sent('update_item', { item_id: 'x', parent_id: null, description: null })).toEqual([
       { path: '/items/x', method: 'PUT', body: { parentId: null, description: null } },

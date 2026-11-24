@@ -108,7 +108,8 @@ export const mcpTools: McpTool[] = [
         ),
     }),
     call: async (args, api) => {
-      // A name or ID is looked up. Anything else is forwarded as it is, so the API's refusal reaches the agent.
+      // A name or ID is looked up. Anything else is forwarded as it is, so the API's refusal reaches the agent,
+      // except that a type left out goes as null.
       const requested = args!.type;
       const resolvedType =
         typeof requested === 'string' && requested !== '' ? await resolveItemType(api, requested) : (requested ?? null);

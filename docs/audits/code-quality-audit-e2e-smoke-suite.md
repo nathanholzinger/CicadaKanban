@@ -178,16 +178,16 @@ Each batch runs `/code-review`, then `npm run check`, then a stop for your revie
 
 | # | Required finding | Disposition |
 |---|---|---|
-| 1 | Zero-match listing crashes the area run | open |
-| 2 | Logged worker counts ignore a set `E2E_WORKERS` | open |
-| 3 | Listing and run order the caller's arguments differently | open |
-| 4 | `grep.mts` header: "opens with" and tag placement | open |
-| 5 | `args.mts` header: `--only` "wherever it is" | open |
-| 6 | `schemas/items.ts` header names `parseField` | open |
-| 7 | `create_item` comment and test title: a `type` left out | open |
-| 8 | `parseParity.test.ts`: "a near miss" | open |
-| 9 | `mcpTools.test.ts:86-87`: "listed by the route's own behavior" | open |
-| 10 | Case-ID grammar written three times | open |
-| 11 | `check-reachability.mts` recomputes `countTests` | open |
-| 12 | Move route's two hand-written 400s | open |
-| 13 | Test Reviewer questions for the QA Engineer (route to API Test Hardening) | open; proposed home named above, not yet written there |
+| 1 | Zero-match listing crashes the area run | Fixed, Batch 4a. Not as proposed: Nathan ruled no run gets `--pass-with-no-tests`, so names that select no runnable test exit 2 before smoke; an area whose tests are all smoke's runs smoke alone |
+| 2 | Logged worker counts ignore a set `E2E_WORKERS` | Fixed, Batch 4a |
+| 3 | Listing and run order the caller's arguments differently | Fixed, Batch 4a: both are built from one argument list, and `parseArgs` refuses a grep (Nathan) |
+| 4 | `grep.mts` header: "opens with" and tag placement | Fixed, Batch 4b |
+| 5 | `args.mts` header: `--only` "wherever it is" | Fixed, Batch 4a |
+| 6 | `schemas/items.ts` header names `parseField` | Fixed, Batch 4c |
+| 7 | `create_item` comment and test title: a `type` left out | Fixed, Batch 4c |
+| 8 | `parseParity.test.ts`: "a near miss" | Fixed, Batch 4c |
+| 9 | `mcpTools.test.ts:86-87`: "listed by the route's own behavior" | Fixed, Batch 4c |
+| 10 | Case-ID grammar written three times | Fixed, Batch 4b |
+| 11 | `check-reachability.mts` recomputes `countTests` | Fixed, Batch 4b |
+| 12 | Move route's two hand-written 400s | Fixed, Batch 4b |
+| 13 | Test Reviewer questions for the QA Engineer (route to API Test Hardening) | Deferred to [API Test Hardening](../planning/tech-debt-stories/deferrals/api-test-hardening.md)'s Inbound deferrals, which names it |

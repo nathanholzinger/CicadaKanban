@@ -264,7 +264,8 @@ describe('bounded structural parse parity', () => {
 
   // An agent's create and edit, and an item type's edit, read every field through their schemas, so each
   // stage's field parse is compared with the aggregate and the document. The surface is probed with the
-  // three it names and a near miss; an item type's name with the whitespace its `trim()` read.
+  // three it names and two near misses (a wrong case and a trailing space); an item type's name with the
+  // whitespace its `trim()` read.
   it('agent and item type fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
     const blank = [' ', ' \t\n', '\u00a0', '\ufeff', ' a '];
     const surfaces = ['chat', 'code', 'cowork', 'Chat', 'chat '];

@@ -1,10 +1,11 @@
 // Item request shapes, ordered compatibility errors, and serialized item/detail responses.
 // Entity existence, hierarchy policy, positioning and writes remain in the hierarchy primitive.
 //
-// A create's and an edit's fields are parsed one at a time (`common.ts::parseField`), at the stage
-// each one's 400 has always come at: those 400s interleave with row lookups, and a refusal's order is
-// part of the behavior. A field is the JSON type its description says, a string, a boolean or, where
-// it clears or files, null, and is refused when sent as another (wiki api-standards §2.2).
+// A create's and an edit's fields are parsed one at a time (`common.ts::parseTypedField`, and
+// `parseReferenceField` for a reference), at the stage each one's 400 has always come at: those 400s
+// interleave with row lookups, and a refusal's order is part of the behavior. A field is the JSON type
+// its description says, a string, a boolean or, where it clears or files, null, and is refused when sent
+// as another (wiki api-standards §2.2).
 
 import * as z from 'zod';
 import type { HierarchyRequest } from '../domain/hierarchyRequest.js';

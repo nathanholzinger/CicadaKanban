@@ -1,6 +1,6 @@
 # E2E Smoke Suite
 
-**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance. Nathan scoped an audit for it (2026-11-23), whose Fix Now is Batch 4 · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 4b is built, awaiting review and commit; then 4c (Coder) and the close; Batches 1–4a are committed. The Architect adds the grep refusal to testing-strategy's Running the tests at 4a's stop
+**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance. Nathan scoped an audit for it (2026-11-23), whose Fix Now is Batch 4 · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 4c is built, awaiting review and commit; then the close; Batches 1–4b are committed. The Architect adds the grep refusal to testing-strategy's Running the tests at 4a's stop
 
 ## Goal
 
@@ -353,6 +353,23 @@ Each batch ends with `npm run check` and a stop for review and commit.
 - **`check:e2e-areas`:** 406 tests, 0 findings.
 - **The grep rebuilt from the shared constants selects the tests it did.** `area <name> --only --list` was compared with the same expected sets as Batch 2, read from a fresh full JSON listing: 373, 69, 222, 203, 36, 108, 94, 7 and 2 for the six areas, DRAG-7, TREE-4 and TC-5a, with no extras and none missing.
 - **`npm run test:e2e:area -- TC`** (#12 changes app code): smoke on 2 workers, then item-positioning's 26 spec files on 4 workers, exit 0, 222.9 s. Log: `tests/output/batch4b-runs.log`.
+
+## Results — Batch 4c
+
+**Session:** Coder, 2026-11-24, after 4b's commit (`afce2264`). Built, not committed. `/code-review` at medium found four nits: three taken (a ragged comment wrap, an overlong comment line, and a comment whose "so" clause could be read as the null causing the API's refusal), one left (the two worker-ceiling comments say "for the full suite" and "for an area run", and both are true).
+
+**What changed**, comment and title text only:
+- **#6:** `schemas/items.ts`'s header names `common.ts::parseTypedField`, and `parseReferenceField` for a reference.
+- **#7:** `mcpTools.ts`'s `create_item` comment says anything else is forwarded as it is "except that a type left out goes as null". `mcpTools.test.ts`'s title says "an argument left out is not sent, except create_item's type, which goes as null; a null is sent". Its assertions are untouched.
+- **#8:** `parseParity.test.ts` says the surface is probed with the three it names and "two near misses (a wrong case and a trailing space)".
+- **#9:** `mcpTools.test.ts` says an open field "is skipped for kind and nullability, though its requiredness is still compared".
+- **W2:** `slots.ts` drops its smoke clause and says `AREA_MAX_WORKERS` is the same ceiling for an area run; `workers.mts` says `DEFAULT_WORKERS` is the same ceiling for the full suite. Each says to change the two together.
+
+**Checks:** nothing runs differently, so no E2E run. `npm run check` passed: 1,496 server, 1,110 client and 394 script tests, with type checks, lint (`check:docs` 582 files; `check:e2e-areas` 406 tests, 0 findings) and format. Log: `tests/output/batch4c-check.log`. No schema description changed, so no contract regeneration.
+
+**The audit's Close-out table** has a disposition for every required finding (Nathan cleared the Coder to fill it, 2026-11-24): #1–#12 fixed in Batches 4a–4c, and #13 deferred to API Test Hardening's Inbound deferrals, where it already is. The report's status stays open until the close archives it.
+
+**Left for the close:** the Architect's grep-refusal line in testing-strategy (4a). The close also holds the full-suite run and acceptance's three-run smoke timing.
 
 ## Open questions
 
