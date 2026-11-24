@@ -27,13 +27,18 @@ export function leadingIds(opening: string): string[] {
   return list === undefined ? [] : list.split(',').map(id => id.trim());
 }
 
+/** The IDs a test carries: those its own title and its `describe`s' titles open with. */
+export function carriedIds(declaration: TestDeclaration): string[] {
+  return [...declaration.within, declaration].flatMap(link => link.openings.flatMap(leadingIds));
+}
+
 export function carriersByCase(files: readonly TestFile[]): Map<string, Carriers> {
   const carriers = new Map<string, Carriers>();
   for (const file of files) {
     for (const declaration of file.declarations) {
       if (declaration.group) continue;
       const skipped = isSkipped(declaration);
-      for (const id of [...declaration.within, declaration].flatMap(link => link.openings.flatMap(leadingIds))) {
+      for (const id of carriedIds(declaration)) {
         let entry = carriers.get(id);
         if (!entry) {
           entry = { running: new Set(), skipped: new Set() };

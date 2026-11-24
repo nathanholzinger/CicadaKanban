@@ -1,15 +1,18 @@
-// One `--grep` for a set of selectors: a test whose title opens with a case ID of the area
-// or suite, or, for a whole area, that carries the area's tag. Playwright matches a grep against the test's
-// whole title path (project, file, `describe`s, title) followed by its tags, so an ID counts
-// only where it is in an ID list that ends in a colon, which is how `carriers.mts` reads a
-// title's IDs, and a tag only as a whole word. The pattern is matched case-insensitively.
+// One `--grep` for a set of selectors: a test that carries a case ID of the area or suite,
+// or, for a whole area, the area's tag. Playwright matches a grep against the test's whole
+// title path (project, file, each `describe`'s title and then its tags, then the test's
+// title and tags), so a pattern can't anchor to the start of a title. An ID counts wherever
+// it is in the path, in an ID list that ends in a colon, and a tag only as a whole word. That
+// is looser than `carriers.mts::leadingIds`, which reads a title's opening: a title such as
+// `after DRAG-7.3: foo` is selected here, and `check:e2e-areas` doesn't count its ID as
+// reached. The ID grammar is the catalog's (`repoIndex.mts`). The pattern is matched
+// case-insensitively.
 
-import { AREA_TAG_PREFIX, type Selector } from './areas.mts';
+import { CASE_ID, CASE_SUITE } from '../check-docs/repoIndex.mts';
+import { areaTag, type Selector } from './areas.mts';
 
-const SUITE_PART = String.raw`(?:\d+[a-z]?|[A-Z])`;
-const ANY_ID = String.raw`[A-Z]+-${SUITE_PART}\.\d+`;
 // What follows an ID of a list: more IDs, then the colon that ends it.
-const END_OF_LIST = String.raw`(?=(?:\s*,\s*${ANY_ID})*\s*:)`;
+const END_OF_LIST = String.raw`(?=(?:\s*,\s*${CASE_ID})*\s*:)`;
 
 /** A tag as a whole word: `@smoke` doesn't match `@smoke-slow`. */
 export function tagPattern(tag: string): string {
@@ -21,15 +24,13 @@ export function grepFor(selectors: readonly Selector[]): string | null {
   const ids = [
     ...new Set(
       selectors.flatMap(({ area, suite }) =>
-        area.prefix === null ? [] : [String.raw`${area.prefix}-${suite ?? SUITE_PART}\.\d+`],
+        area.prefix === null ? [] : [String.raw`${area.prefix}-${suite ?? CASE_SUITE}\.\d+`],
       ),
     ),
   ];
   // A suite is a number of case IDs, and a tagged test has none, so only an area takes tags.
   const tags = [
-    ...new Set(
-      selectors.filter(({ suite }) => suite === null).map(({ area }) => tagPattern(`${AREA_TAG_PREFIX}${area.folder}`)),
-    ),
+    ...new Set(selectors.filter(({ suite }) => suite === null).map(({ area }) => tagPattern(areaTag(area.folder)))),
   ];
   const parts = [...(ids.length > 0 ? [String.raw`(?<![\w-])(?:${ids.join('|')})${END_OF_LIST}`] : []), ...tags];
   return parts.length === 0 ? null : parts.join('|');

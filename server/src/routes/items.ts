@@ -310,17 +310,11 @@ router.patch('/:id/move', requireObjectBody, (req, res) => {
   if (!item) return;
 
   const parsed = parseItemMove(req.body);
-  if (!parsed.data) {
-    res.status(400).json({ error: parsed.error });
-    return;
-  }
+  if (!parsed.data) return refuse(res, parsed.error);
   const hierarchyReq = toHierarchyRequest(parsed.data);
 
   const error = validateHierarchyRequest(item, hierarchyReq);
-  if (error) {
-    res.status(400).json({ error });
-    return;
-  }
+  if (error) return refuse(res, error);
 
   let reindexed: ReindexedPosition[] = [];
   db.transaction(tx => {

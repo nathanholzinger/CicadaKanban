@@ -3,8 +3,9 @@ import { describe, it } from 'node:test';
 import { resolveName } from './areas.mts';
 import { grepFor, tagPattern } from './grep.mts';
 
-// Playwright matches the pattern, case-insensitively, against the project, file and
-// `describe`s of a test, its title, then its tags, joined by spaces.
+// Playwright matches the pattern, case-insensitively, against the test's title path joined by
+// spaces: the project, the file, each `describe`'s title and then its tags, then the test's
+// title and its tags.
 const matches = (names: string[], titlePath: string): boolean => {
   const grep = grepFor(names.map(name => resolveName(name)!));
   return grep !== null && new RegExp(grep, 'i').test(titlePath);
@@ -38,6 +39,10 @@ describe('grepFor: IDs', () => {
     assert.ok(!matches(['DRAG-7'], pathOf('delegates to DRAG-7.3 first: a title')));
     assert.ok(!matches(['DRAG-7'], pathOf('MYDRAG-7.3: a title')));
     assert.ok(!matches(['DRAG-7'], pathOf('X-DRAG-7.3: a title')));
+  });
+
+  it('matches an ID list that ends in a colon anywhere in the path, which leadingIds would not read', () => {
+    assert.ok(matches(['DRAG-7'], pathOf('after DRAG-7.3: a title')));
   });
 
   it('does not match a file name that looks like a suite', () => {

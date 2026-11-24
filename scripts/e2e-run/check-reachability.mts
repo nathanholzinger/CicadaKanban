@@ -5,6 +5,7 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { areaTableFindings, reachabilityFindings } from './reachability.mts';
+import { countTests } from '../report-catalog/carriers.mts';
 import { readCatalog, readTests } from '../report-catalog/sources.mts';
 import { TEST_PLANS_DIR } from '../check-docs/files.mts';
 
@@ -20,7 +21,7 @@ try {
     .map(entry => entry.name);
   const catalog = readCatalog(root);
   const files = readTests(root).filter(file => file.path.startsWith(PLAYWRIGHT_DIR));
-  tests = files.reduce((sum, file) => sum + file.declarations.filter(declaration => !declaration.group).length, 0);
+  tests = countTests(files).tests;
   findings = [
     ...areaTableFindings(
       folders,

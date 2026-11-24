@@ -39,11 +39,18 @@ export interface IndexSource {
 const CODE_FILE = /\.(?:tsx?|mts|cts|jsx?|mjs|cjs)$/;
 const SECTION_HEADING = /^#{1,6}\s+§?(\d+[a-z]?(?:\.\d+)*)\.?(?:\s|$)/;
 
-/** After a case ID's prefix: the suite part (digits with an optional letter, or one capital), then the number. */
-const CASE_ID_TAIL = String.raw`-(?:\d+[a-z]?|[A-Z])\.\d+`;
+/** A case ID's suite part (digits with an optional letter, or one capital), as regular-expression source. */
+export const CASE_SUITE = String.raw`(?:\d+[a-z]?|[A-Z])`;
+/** After a case ID's prefix: the suite part, then the number. */
+const CASE_ID_TAIL = String.raw`-${CASE_SUITE}\.\d+`;
 /** A case ID under any prefix, as regular-expression source. */
 export const CASE_ID = String.raw`[A-Z]+${CASE_ID_TAIL}`;
 const CASE_HEADING = new RegExp(String.raw`^##\s+(${CASE_ID})(?=\s|$)`);
+
+/** The prefix of a case ID: `DRAG` for `DRAG-7.3`. */
+export function casePrefix(id: string): string {
+  return id.slice(0, id.indexOf('-'));
+}
 
 export function buildIndex(source: IndexSource): RepoIndex {
   const sections = new Map([...source.wikiPages].map(([page, text]) => [page, headingSections(text)]));
@@ -54,7 +61,7 @@ export function buildIndex(source: IndexSource): RepoIndex {
     .sort((a, b) => b.length - a.length);
   const suiteCases = new Map([...source.suites].map(([file, text]) => [file, caseHeadings(text)]));
   const cases = new Set([...suiteCases.values()].flat());
-  const prefixes = [...new Set([...cases].map(id => id.slice(0, id.indexOf('-'))))].sort((a, b) => b.length - a.length);
+  const prefixes = [...new Set([...cases].map(casePrefix))].sort((a, b) => b.length - a.length);
 
   return {
     wikiSections: page => sections.get(page),

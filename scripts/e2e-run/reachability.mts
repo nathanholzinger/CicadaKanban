@@ -4,8 +4,9 @@
 // catalog report reads them, from the test or a `describe` around it), or from an
 // `@area-<folder>` tag on either.
 
-import { AREA_TAG_PREFIX, AREAS, type Area } from './areas.mts';
-import { leadingIds, type TestFile } from '../report-catalog/carriers.mts';
+import { AREA_TAG_PREFIX, AREAS, folderOfTag, type Area } from './areas.mts';
+import { casePrefix } from '../check-docs/repoIndex.mts';
+import { carriedIds, type TestFile } from '../report-catalog/carriers.mts';
 
 /** A case: the catalog folder of its suite, and its ID. */
 export interface CatalogRow {
@@ -28,7 +29,7 @@ export function areaTableFindings(
   const reported = new Set<string>();
   for (const { folder, id } of cases) {
     const area = areas.find(candidate => candidate.folder === folder);
-    const prefix = id.slice(0, id.indexOf('-'));
+    const prefix = casePrefix(id);
     if (area && area.prefix !== prefix && !reported.has(`${folder} ${prefix}`)) {
       reported.add(`${folder} ${prefix}`);
       findings.push(`${folder} has the case ${id}, but areas.mts gives it the prefix ${area.prefix ?? 'none'}`);
@@ -45,19 +46,21 @@ export function reachabilityFindings(files: readonly TestFile[], areas: readonly
 
   for (const file of files) {
     for (const declaration of file.declarations) {
-      const chain = [...declaration.within, declaration];
-      const areaTags = chain.flatMap(link => link.tags).filter(tag => tag.startsWith(AREA_TAG_PREFIX));
+      const areaTags = [...declaration.within, declaration]
+        .flatMap(link => link.tags)
+        .flatMap(tag => {
+          const folder = folderOfTag(tag);
+          return folder === null ? [] : [{ tag, folder }];
+        });
       const where = `${file.path}: "${declaration.openings[0]}"`;
 
-      for (const tag of areaTags) {
-        if (!folders.has(tag.slice(AREA_TAG_PREFIX.length)))
-          findings.push(`${where} is tagged ${tag}, which is no area`);
+      for (const { tag, folder } of areaTags) {
+        if (!folders.has(folder)) findings.push(`${where} is tagged ${tag}, which is no area`);
       }
       if (declaration.group) continue;
 
-      const ids = chain.flatMap(link => link.openings.flatMap(leadingIds));
-      const reached = areaTags.some(tag => folders.has(tag.slice(AREA_TAG_PREFIX.length)));
-      if (!reached && !ids.some(id => prefixes.has(id.slice(0, id.indexOf('-'))))) {
+      const reached = areaTags.some(({ folder }) => folders.has(folder));
+      if (!reached && !carriedIds(declaration).some(id => prefixes.has(casePrefix(id)))) {
         findings.push(
           `${where} is reached by no area: it needs a case ID of one, or an ${AREA_TAG_PREFIX}<folder> tag`,
         );

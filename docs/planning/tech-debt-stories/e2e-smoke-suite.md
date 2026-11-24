@@ -1,6 +1,6 @@
 # E2E Smoke Suite
 
-**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance. Nathan scoped an audit for it (2026-11-23), whose Fix Now is Batch 4 · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 4a is built, awaiting review and commit; then 4b and 4c (Coder) and the close; Batches 1–3 are committed. The Architect adds the grep refusal to testing-strategy's Running the tests at 4a's stop
+**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance. Nathan scoped an audit for it (2026-11-23), whose Fix Now is Batch 4 · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 4b is built, awaiting review and commit; then 4c (Coder) and the close; Batches 1–4a are committed. The Architect adds the grep refusal to testing-strategy's Running the tests at 4a's stop
 
 ## Goal
 
@@ -335,6 +335,24 @@ Each batch ends with `npm run check` and a stop for review and commit.
 - `-- TC-5a`, whose two tests are both `@smoke`: notes there is nothing beyond smoke, runs smoke on 2 workers, exit 0, 30.1 s.
 
 **Nits not taken:** an option value that starts with `-g` is refused as a grep (no real option has one); `E2E_WORKERS=0` is logged as set, and the caller's count still wins (Batch 2's rule); and the all-smoke note runs the whole smoke suite, not the area's part of it, as the plan has it.
+
+## Results — Batch 4b
+
+**Session:** Coder, 2026-11-24, after 4a's commit (`70220f73`). Built, not committed. `/code-review` at medium found nothing.
+
+**What changed:**
+- **#10:** `repoIndex.mts` exports `CASE_SUITE` and builds its private `CASE_ID_TAIL` from it. `grep.mts` imports `CASE_ID` and `CASE_SUITE` and has no `SUITE_PART` or `ANY_ID`. `areas.mts` builds `SUITE_NAME` from `CASE_SUITE` with the `i` flag.
+- **#11:** `check-reachability.mts` takes its test count from `carriers.mts::countTests`.
+- **W6:** `carriers.mts` exports `carriedIds(declaration)`, which `carriersByCase` and `reachability.mts` call. `repoIndex.mts` has `casePrefix(id)`, used by its own prefix list and by `reachability.mts` in two places. `areas.mts` has `areaTag(folder)` and `folderOfTag(tag)`, used by `grep.mts` and `reachability.mts`.
+- **#4:** `grep.mts`'s header and `grep.test.mts`'s comment now say what the pattern does: it takes an ID list that ends in a colon anywhere in the title path, which is looser than `leadingIds`, and a `describe`'s tags follow that `describe`'s own title. The header gives `after DRAG-7.3: foo` as the example, and a new case in `grep.test.mts` pins it.
+- **#12:** `PATCH /items/:id/move`'s two 400s call `refuse`. The response is unchanged.
+
+**Tests:** 6 new `node:test` cases, in `carriers.test.mts`, `repoIndex.test.mts`, `areas.test.mts` and `grep.test.mts`. `npm run check` passed: 1,496 server, 1,110 client and 394 script tests, with type checks, lint (`check:docs` 582 files; `check:e2e-areas` 406 tests, 0 findings) and format. Log: `tests/output/batch4b-check.log`.
+
+**The stop's runs:**
+- **`check:e2e-areas`:** 406 tests, 0 findings.
+- **The grep rebuilt from the shared constants selects the tests it did.** `area <name> --only --list` was compared with the same expected sets as Batch 2, read from a fresh full JSON listing: 373, 69, 222, 203, 36, 108, 94, 7 and 2 for the six areas, DRAG-7, TREE-4 and TC-5a, with no extras and none missing.
+- **`npm run test:e2e:area -- TC`** (#12 changes app code): smoke on 2 workers, then item-positioning's 26 spec files on 4 workers, exit 0, 222.9 s. Log: `tests/output/batch4b-runs.log`.
 
 ## Open questions
 

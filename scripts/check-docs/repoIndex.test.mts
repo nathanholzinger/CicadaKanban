@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { caseHeadings, declaredNames, headingSections } from './repoIndex.mts';
+import { casePrefix, caseHeadings, declaredNames, headingSections } from './repoIndex.mts';
 
 describe('headingSections', () => {
   it('reads numbered headings of every depth and form, outside fences', () => {
@@ -28,6 +28,14 @@ describe('headingSections', () => {
       '## 11. Real',
     ];
     assert.deepEqual([...headingSections(text.join('\n'))], ['11']);
+  });
+});
+
+describe('casePrefix', () => {
+  it('gives the letters before the first hyphen', () => {
+    assert.equal(casePrefix('DRAG-7.3'), 'DRAG');
+    assert.equal(casePrefix('TC-5a.1'), 'TC');
+    assert.equal(casePrefix('TC-X.2'), 'TC');
   });
 });
 

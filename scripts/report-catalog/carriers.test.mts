@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { parseScript, testDeclarations } from '../check-docs/extract.mts';
-import { carriersByCase, countTests, leadingIds, type TestFile } from './carriers.mts';
+import { carriedIds, carriersByCase, countTests, leadingIds, type TestFile } from './carriers.mts';
 
 const lines = (...parts: string[]): string => parts.join('\n');
 const file = (path: string, text: string): TestFile => ({
@@ -25,6 +25,25 @@ describe('leadingIds', () => {
     assert.deepEqual(leadingIds('X-1.2 a title'), []);
     assert.deepEqual(leadingIds('X-1.2 and X-1.3: a title'), []);
     assert.deepEqual(leadingIds('a title'), []);
+  });
+});
+
+describe('carriedIds', () => {
+  it('gives the IDs a test’s own title and its describes’ titles open with', () => {
+    const text = lines(
+      "describe('X-2.1: the group', () => {",
+      "  describe('deeper, no IDs', () => {",
+      "    it('Y-3.1, Y-3.2: the test', () => {});",
+      '  });',
+      '});',
+    );
+    const [, , test] = file('a.spec.ts', text).declarations;
+    assert.deepEqual(carriedIds(test), ['X-2.1', 'Y-3.1', 'Y-3.2']);
+  });
+
+  it('gives none for a test whose titles open with no ID list', () => {
+    const [test] = file('a.spec.ts', "it('an ID X-1.1: only in prose', () => {});").declarations;
+    assert.deepEqual(carriedIds(test), []);
   });
 });
 

@@ -3,6 +3,8 @@
 // none (or whose IDs don't name its area). `check-reachability.mts` holds this table to the
 // catalog: every folder has a row, and a folder's cases carry its prefix.
 
+import { CASE_SUITE } from '../check-docs/repoIndex.mts';
+
 export interface Area {
   /** The test-plan folder, which is also the tag's suffix: `@area-<folder>`. */
   folder: string;
@@ -21,10 +23,21 @@ export const AREAS: readonly Area[] = [
 
 export const AREA_TAG_PREFIX = '@area-';
 
+/** The tag of an area's tests: `@area-project-tree`. */
+export function areaTag(folder: string): string {
+  return `${AREA_TAG_PREFIX}${folder}`;
+}
+
+/** The folder an area tag names; null for any other tag. */
+export function folderOfTag(tag: string): string | null {
+  return tag.startsWith(AREA_TAG_PREFIX) ? tag.slice(AREA_TAG_PREFIX.length) : null;
+}
+
 /** What a name on the command line selects: a whole area, or one suite of it. */
 export type Selector = { area: Area; suite: null } | { area: Area; suite: string };
 
-const SUITE_NAME = /^([A-Za-z]+)-(\d+[A-Za-z]?|[A-Za-z])$/;
+// An ID's prefix and suite part; a name takes any case, so `tc-5A` and `tc-x` are suites.
+const SUITE_NAME = new RegExp(String.raw`^([A-Z]+)-(${CASE_SUITE})$`, 'i');
 
 /**
  * An area by folder (`project-tree`) or prefix (`TREE`, any case), or a suite by its ID

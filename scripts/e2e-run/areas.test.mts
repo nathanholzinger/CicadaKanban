@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { resolveName } from './areas.mts';
+import { areaTag, folderOfTag, resolveName } from './areas.mts';
+
+describe('areaTag and folderOfTag', () => {
+  it('make an area’s tag from its folder, and read the folder back', () => {
+    assert.equal(areaTag('project-tree'), '@area-project-tree');
+    assert.equal(folderOfTag(areaTag('project-tree')), 'project-tree');
+  });
+
+  it('read no folder from a tag that is not an area’s', () => {
+    assert.equal(folderOfTag('@smoke'), null);
+    assert.equal(folderOfTag('area-project-tree'), null);
+  });
+});
 
 describe('resolveName', () => {
   it('takes an area by its folder, or by its prefix in any case', () => {
