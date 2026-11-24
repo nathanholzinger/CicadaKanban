@@ -1,8 +1,8 @@
 // Pulls the checkable text out of a file: comments and test titles from code, and every
 // line outside a fenced block from Markdown or from a Bruno request's `docs` block. Ignore
 // markers come out separately, and are never checked themselves. `testDeclarations` reads
-// the same test calls for what they declare, for the catalog report: skips, the `describe`
-// around a test, and the ways a computed title can open.
+// the same test calls for what they declare, for the catalog report and the E2E area check:
+// skips, tags, the `describe` around a test, and the ways a computed title can open.
 
 import ts from 'typescript';
 
@@ -281,6 +281,11 @@ export interface TestDeclaration {
   group: boolean;
   /** Declared a skip, with `.skip`, `.fixme` or `.todo` on the call. */
   skipped: boolean;
+  /**
+   * Every string in the `tag` of the call's details object (`{ tag: ['@a', '@b'] }`), where
+   * a computed tag lists all its branches. Empty when the call has no details.
+   */
+  tags: string[];
   /** The `describe`s around the call, outermost first. */
   within: TestDeclaration[];
 }
@@ -303,6 +308,7 @@ export function testDeclarations(sourceFile: ts.SourceFile): TestDeclaration[] {
           openings: openingsOf(first, sourceFile),
           group: parts.root === 'describe' || parts.members.includes('describe'),
           skipped: parts.members.some(member => SKIP_MEMBERS.has(member)),
+          tags: tagsOf(node.arguments[1]),
           within,
         };
         found.push(declaration);
@@ -313,6 +319,21 @@ export function testDeclarations(sourceFile: ts.SourceFile): TestDeclaration[] {
   };
   visit(sourceFile, []);
   return found;
+}
+
+function tagsOf(details: ts.Expression | undefined): string[] {
+  if (!details || !ts.isObjectLiteralExpression(details)) return [];
+  const tags: string[] = [];
+  const collect = (node: ts.Node): void => {
+    if (ts.isStringLiteralLike(node)) tags.push(node.text);
+    else ts.forEachChild(node, collect);
+  };
+  for (const property of details.properties) {
+    if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name) && property.name.text === 'tag') {
+      collect(property.initializer);
+    }
+  }
+  return tags;
 }
 
 function isTitle(expression: ts.Expression): boolean {

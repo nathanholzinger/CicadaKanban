@@ -1,6 +1,6 @@
 # E2E Smoke Suite
 
-**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 2 (Coder); 1a–1c are committed and 1d is built, awaiting review
+**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 3 (Architect); Batch 1 is committed and Batch 2 is built, awaiting review
 
 ## Goal
 
@@ -207,6 +207,26 @@ Each batch ends with `npm run check` and a stop for review and commit.
 - **DRAG-8.2 failed again,** which Batch 1c said calls for investigation. Its file, `drag-8-carried-branch.spec.ts`, alone at one worker passed all 10 tests in both settings: 105.5 s with `--trace retain-on-failure` and 95.3 s with `--trace off` (about 10% slower). DRAG-8.2 and 8.3 failed only in the loaded, traced full run, and DRAG-8.2 passed in the full run without trace and in 1c's every run but the one with Visual Studio closing. So it is load-sensitive, not broken. It goes to Drag Automation Deferrals' timer analysis if it fails in a run without trace.
 
 **Checks:** `npm run check` passed with `slots.ts` as the only code change (server, client and 328 script tests). Log: `tests/output/trace-b1d-check.log`.
+
+## Results — Batch 2
+
+**Session:** Coder, 2026-11-23. Built, not committed. Batch 1 was re-checked first: the full `--list` is 560 tests with the same 26 skips as the 1a baseline (`tests/output/smoke-b1a-after-list.json`, no differences by file, title, project and expected status), `@smoke` selects 27, `DEFAULT_WORKERS` is 4 and `playwright.config.ts` stays at `on-first-retry`, as 1d's measurement ruled.
+
+**The commands:** `npm run test:e2e:smoke` and `npm run test:e2e:area -- <area or suite>… [--only] [playwright args]`, both through `scripts/e2e-run/main.mts`.
+- **Names** are an area by folder or prefix (`project-tree`, `TREE`, any case) or a suite by its ID (`DRAG-7`, `TC-5a`, `TC-X`). They are the arguments before the first option; everything else goes to Playwright, `--only` aside.
+- **The grep** is one pattern per run (`grep.mts`). An ID counts only inside a title's ID list that ends in a colon, the way `report-catalog` reads a title, so a prose mention doesn't select a test. A whole area also takes its `@area-<folder>` tag. A suite takes IDs only, since a tagged test has no suite number.
+- **The phases** (`run.mts`): smoke is `--grep @smoke --max-failures=1` on 2 workers, a caller's own `--max-failures` winning. A red smoke stops the run. The second phase is the area's grep with `--grep-invert @smoke`, on `areaWorkers(spec files)` from a `--list` over that same grep, skips excluded. `--only` runs one phase, the area's smoke-tagged tests included. A second phase with nothing to run is skipped with a note. Counts go through `E2E_WORKERS`, and one already set wins over both phases.
+- **The listing** drops `PLAYWRIGHT_JSON_OUTPUT_NAME` from its environment, so a run that names its evidence file can't have it overwritten by the listing's JSON.
+- **Playwright prints nothing to the terminal,** on any of the runs, because the config's reporters are the HTML, the JSON and the database cleanup. A red run shows as an exit code and in the report. That is the runner as it was; a console reporter is a runner change, so it's Nathan's call.
+
+**The reachability check:** `npm run check:e2e-areas`, run by `npm run lint` (so by `check`). It fails a Playwright test that has neither a case ID of an area nor an `@area-<folder>` tag, from the test or a `describe` around it, and a tag that names no area. It also holds `areas.mts` to the catalog: every test-plan folder has a row, and a folder's cases carry its row's prefix. To read tags, `check-docs/extract.mts::testDeclarations` gained `tags`. It reports 406 declared tests and no findings.
+
+**Verified against the real suite:**
+- `area <name> --only --list` lists exactly the tests whose title path carries the area's or suite's IDs, plus the tagged ones, for all six areas and for DRAG-7, TREE-4 and TC-5a: 373, 69, 222, 203, 36, 108, 94, 7 and 2 tests. The expected sets were read from the full JSON listing, not from the grep's own logic.
+- `npm run test:e2e:smoke`: 27 passed, exit 0, 27.2 s wall.
+- `npm run test:e2e:area -- TREE-4`: smoke on 2 workers, then TREE-4's other 6 tests (one is smoke) on 1 worker; 44.5 s wall, exit 0.
+
+**Tests:** 50 new `node:test` cases in `scripts/e2e-run/` (the worker table and the override, the stop after a red smoke, the grep against title paths, the names, the listing, the reachability and table checks) and one in `extract.test.mts`. `npm run check` passed: 378 script tests, with type checks, lint, docs and format. Log: `tests/output/batch2-check.log`.
 
 ## Open questions
 

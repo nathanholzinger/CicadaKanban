@@ -281,6 +281,21 @@ describe('testDeclarations', () => {
     );
   });
 
+  it('reads every string of a call’s tag details, computed branches included', () => {
+    const text = lines(
+      "test('a', { tag: ['@x', '@y'] }, () => {});",
+      "test('b', { tag: cond ? ['@x'] : [] }, () => {});",
+      "test('c', { tag: [...(cond ? ['@smoke'] : []), '@area'] }, () => {});",
+      "test('d', { annotation: { type: 'issue' } }, () => {});",
+      "test('e', () => {});",
+      "test.describe('g', { tag: '@g' }, () => {});",
+    );
+    assert.deepEqual(
+      declarationsOf(text).map(d => d.tags),
+      [['@x', '@y'], ['@x'], ['@smoke', '@area'], [], [], ['@g']],
+    );
+  });
+
   it('marks a declared skip: .skip, .fixme and .todo, on a test or on a describe', () => {
     const text = lines(
       "test.skip('s', () => {});",
