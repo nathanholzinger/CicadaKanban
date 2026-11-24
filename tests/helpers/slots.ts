@@ -6,9 +6,12 @@
 // The ports and files sit in a block clear of the dev (3001/5173) and deep
 // (3003/5175) stacks, so those can stay open during a run.
 
-// Five workers by default. `E2E_WORKERS` overrides it, and
-// the config starts that many stacks only.
-const DEFAULT_WORKERS = 5;
+// Four workers by default, for every run that names no count: each worker starts
+// its own server and client, so more workers aren't always faster (the drag area
+// ran about 17% faster on four than on three, and smoke is slower on four). A
+// run that wants another count sets `E2E_WORKERS`, and the config starts that
+// many stacks only.
+const DEFAULT_WORKERS = 4;
 const SERVER_PORT_BASE = 3010;
 const CLIENT_PORT_BASE = 5180;
 

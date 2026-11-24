@@ -1,6 +1,6 @@
 # E2E Smoke Suite
 
-**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 1d (QA Engineer); 1a–1c are committed
+**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 2 (Coder); 1a–1c are committed and 1d is built, awaiting review
 
 ## Goal
 
@@ -103,7 +103,8 @@ Each batch ends with `npm run check` and a stop for review and commit.
    1b. The smoke selection: the seam map and the Planner's consequences, each with the test proposed for it and that test's time, or a gap. This goes in the plan for Nathan to approve before the `@smoke` tags land.
    1c. The `@smoke` tags, then three consecutive runs of `npx playwright test --grep @smoke` at each of several worker counts (3, 4 and 5 first, then 1 and 2), each with its wall time, and the worker-budget measurements behind decision 11.
    1d. `DEFAULT_WORKERS` from 5 to 4 in `tests/helpers/slots.ts`, with its comment (decision 11), then `trace: 'retain-on-failure'`, measured by two full runs at 4 on the same tree: the first with the trace setting as it is, the second with `retain-on-failure`. Trace stays if the second is under 10% slower. Local runs have no retries, so today's `on-first-retry` records nothing and the first run is one without traces. It is also the full suite's first time at 4, recorded beside Batch 6a's 355 s at 5. Measuring trace at one worker count, on one tree, keeps the worker change out of its cost.
-   1e. Tag changes are details only, so a test's check is the gate (`.claude/guides/test-coverage-workflow.md` §3). The full suite's test list must not change.2. **The run commands and the reachability check** (Coder).
+   1e. Tag changes are details only, so a test's check is the gate (`.claude/guides/test-coverage-workflow.md` §3). The full suite's test list must not change.
+2. **The run commands and the reachability check** (Coder).
    - A script in `scripts/` that turns area and suite names into one `--grep` over case IDs and area tags. Unless `--only`, it runs smoke first, on 2 workers, and stops there if it fails. Then it runs the area's tests that aren't tagged `@smoke`, on the worker count from decision 11, counted from `--list` over that same grep (a declared skip doesn't count). A phase with nothing to run is skipped. It sets each phase's count through `E2E_WORKERS`, never `--workers`, which testing-strategy's Running the tests rules out, and an `E2E_WORKERS` already set wins over both phases' counts. It passes the rest of its arguments to Playwright. With `node:test` tests: the worker table (0 files, 1, 2–4, 5–9, 10 or more), the `E2E_WORKERS` override, and the stop after a red smoke.
    - `test:e2e:smoke` and `test:e2e:area` in the root `package.json`, both through the script. Smoke is the script's first phase alone, so its 2 workers and `--max-failures` are set in one place: an npm script can't set a variable inline on Windows.
    - The check that every test is reachable by an area, reading test titles and tags the way the catalog report does, in `npm run check`.
@@ -186,6 +187,26 @@ Each batch ends with `npm run check` and a stop for review and commit.
 **Still open:** the two request-rule gaps, G1 (a body that isn't an object) and G2 (a field of the wrong type), stay recorded gaps. Nathan hasn't chosen the two new API sentinels, so none was written.
 
 **Checks:** a metadata-only change, so the gate is the check (Batch 1e): the full list is unchanged and no assertion, title, case ID or skip changed. `npm run check` passed: server, client and 328 script tests, with type checks, lint, docs and format. Log: `tests/output/smoke-b1c-check.log`. It needs an uppercase `C:` start directory; the first attempt, from a lowercase one, hit the known Vitest runner failure.
+
+## Results — Batch 1d
+
+**Session:** QA Engineer, 2026-11-23, after 1c's commit. Built, not committed.
+
+**The default:** `DEFAULT_WORKERS` is 4 in `tests/helpers/slots.ts`, and its comment says why (each worker starts its own stack, so more aren't always faster) and that `E2E_WORKERS` overrides it. Nothing else read the old 5: `worker-isolation.spec.ts` takes its count from `workerCount()`. The docs that still say five (`AGENTS.md`, `testing-strategy.md`) are Batch 3's.
+
+**The trace measurement,** two full runs at 4 workers on the same tree, retries off, one after the other (`tests/output/trace-b1d-run1-off.json` and `trace-b1d-run2-retain.json`, each with a `.time.txt`):
+
+| Run | Trace setting | Wall | Passed | Failed | Skipped |
+|---|---|---:|---:|---:|---:|
+| 1 | `on-first-retry` (records nothing with no retries) | **362.6 s** | 534 | 0 | 26 |
+| 2 | `retain-on-failure` | **529.2 s** | 517 | 17 | 26 |
+
+- **Trace is not kept,** and `playwright.config.ts` stays at `on-first-retry`. Run 2 took 46% longer, against the 10% the rule allows. Failures aside, the 517 tests that passed in both runs took 1,262 s summed in run 1 and 1,731 s in run 2, 37% more, with a median per-test ratio of 1.39. `retain-on-failure` records a trace for every test and discards it after a pass, so every test pays for it.
+- **The full list is unchanged,** and 4 workers is the suite's first time at it: run 1 ran 560 tests, 534 passed and the same 26 skipped, as in 1c. Against Batch 6a's 355 s at five workers, four is 7.6 s (2%) slower wall.
+- **Run 2's 17 failures,** all drag specs, in `drag-7-hierarchy-modal`, `drag-7-modal-hold`, `drag-7-overflow-row`, `drag-8-carried-branch`, `drag-layer-transitions`, `drag-locked-contexts` and `drag-target-classification`: DRAG-7.10, 7.16 (two), 7.17, 7.4/7.2, 8.3, 8.2 (a 90 s timeout), 1.5 (two), 1.17, 1.33, 1.36, 1.20, 2.4, 2.17, 2.20 and 2.23. All 17 passed in run 1. Most are a wait or an expectation on a drag in flight, which a slower run can miss. **Not shown:** that tracing caused them. The machine was also running other applications, and run 2 was not repeated.
+- **DRAG-8.2 failed again,** which Batch 1c said calls for investigation. Its file, `drag-8-carried-branch.spec.ts`, alone at one worker passed all 10 tests in both settings: 105.5 s with `--trace retain-on-failure` and 95.3 s with `--trace off` (about 10% slower). DRAG-8.2 and 8.3 failed only in the loaded, traced full run, and DRAG-8.2 passed in the full run without trace and in 1c's every run but the one with Visual Studio closing. So it is load-sensitive, not broken. It goes to Drag Automation Deferrals' timer analysis if it fails in a run without trace.
+
+**Checks:** `npm run check` passed with `slots.ts` as the only code change (server, client and 328 script tests). Log: `tests/output/trace-b1d-check.log`.
 
 ## Open questions
 
