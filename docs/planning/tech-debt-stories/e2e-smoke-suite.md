@@ -1,6 +1,6 @@
 # E2E Smoke Suite
 
-**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 1 (QA Engineer)
+**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 1d (QA Engineer); 1a–1c are committed
 
 ## Goal
 
@@ -13,7 +13,7 @@ Give the build loop two fast ways to run the Playwright suite, so the full suite
 **Out of scope:**
 - Changing which tests exist or what they assert. A test gains tags; none is removed to make room for smoke.
 - The test-plan catalog. Smoke and area membership are about running tests, not business rules, so no case gains a status for them.
-- The runner, which Parallel E2E Workers built.
+- The runner's design, which Parallel E2E Workers built. Decision 11 changes only its default worker count.
 - Shortening the drag tests' timers, and running `npm run check`'s phases side by side. Left for later says where each went.
 
 ## What the numbers say
@@ -38,7 +38,7 @@ From Batch 6a's full run, at five workers:
 
 ## Decisions
 
-Proposed at grooming from the round table's leanings and Nathan's goals, with Nathan's rulings on decisions 2, 7 and 8 (2026-11-22), and decision 11 (2026-11-23).
+Proposed at grooming from the round table's leanings and Nathan's goals, with Nathan's rulings on decisions 2, 7 and 8 (2026-11-22), and decisions 5 and 11 (2026-11-23).
 
 1. **Three ways to run, and no fixed middle tier.**
    - **Smoke,** `npm run test:e2e:smoke`: the tests tagged `@smoke`. It stops at its first failure (`--max-failures`), since a red smoke run has already said what it needs to.
@@ -65,7 +65,7 @@ Proposed at grooming from the round table's leanings and Nathan's goals, with Na
    - the sidebar's tree drag, and the depth cap on a create;
    - boards and columns: a column's range, and Unsorted filing;
    - workflow inheritance on the project page;
-   - the API's request rules: a body that isn't an object, a field of the wrong type, and a reference that names no row.
+   - the API's request rules: a body that isn't an object, a field of the wrong type, and a reference that names no row. Smoke tests the reference only. The other two stay recorded gaps, since `server/tests/contracts/requestEnforcement.test.ts` covers them on every operation in `npm run check`, and their sentinels are deferred to [API Test Hardening](deferrals/api-test-hardening.md) (Nathan, 2026-11-23).
 6. **Keeping smoke stable and current:**
    - **One unexplained smoke failure** means investigation, not a skip or a retry to green.
    - **A test confirmed intermittent leaves smoke,** and stays in full. Its seam goes to another test, or onto the map as a gap. It comes back after a fix and 20 clean repeats (`--repeat-each 20`) at the default worker count.
@@ -76,12 +76,12 @@ Proposed at grooming from the round table's leanings and Nathan's goals, with Na
    - **A batch's stop,** an audit fix batch's included, that changes app or test code: smoke, plus the areas it touched. The full suite no longer runs at a batch's stop.
    - **A story's close:** the full suite, as the coverage review's green run, and again before sign-off if anything changed since.
 8. **One test per case lifts at this story's close** (Nathan). The QA Engineer may give a case more than one test where a variant is worth its runtime: the smoke budget and area runs keep the loop fast however large the full suite grows. No rule watches the full suite's time: Nathan calls a review when a run feels too long. Drag Automation Deferrals can then be scheduled.
-9. **Small runner aids, in:** `--max-failures` on the smoke run; `--last-failed` documented as a diagnosis aid, never a gate; and `trace: 'retain-on-failure'`, measured on a full run and kept if it adds under 10%, so a failure can be diagnosed without re-running it.
+9. **Small runner aids, in:** `--max-failures` on the smoke run; `--last-failed` documented as a diagnosis aid, never a gate; and `trace: 'retain-on-failure'`, measured by two full runs on the same tree, one with it and one without, and kept if it adds under 10%, so a failure can be diagnosed without re-running it.
 10. **The unit loop gets a quick run too** (Nathan). `vitest related <files>` (or `--changed`), run in the workspace the change is in, runs only the unit tests that import what changed. It's for use mid-change, as smoke is for E2E. `npm run check` stays the gate at every stop and at the close: `related` follows imports, so it misses what a change breaks without one, such as the contract tests that find routes at runtime, the docs check, and type errors in files whose tests didn't run.
 11. **Worker counts, and the two phases run one after the other** (Nathan, 2026-11-23). A run's workers each start a server and a client, so more workers aren't always faster: smoke, with its 27 tests, is as fast on 2 workers as on 3 and slower on 4 or 5.
    - **Smoke always gets 2 workers.**
    - **An area run's second phase gets `min(4, ceil(sqrt(spec files)))`,** counting the spec files that hold at least one test the phase will run, from `--list`. That is 1 file → 1 worker, 2–4 → 2, 5–9 → 3, 10 or more → 4.
-   - **The full suite gets 4.** It isn't measured yet, and where the 4 is set is an open question below.
+   - **The full suite gets 4,** as the runner's default: `DEFAULT_WORKERS` in `tests/helpers/slots.ts` (Nathan). So every run that names no count gets 4, a bare `npx playwright test --grep …` included. Batch 1d's runs are its first at 4.
    - **An explicit `E2E_WORKERS` overrides all three.**
    - **It's a rough rule, by design.** A file count can't see a file's size: a suite whose time is one long file gets workers it can't use (DRAG-1's fourth worker, say). That costs machine time, not wall time, and Nathan accepts it over tracking run times. The basis is in Batch 1c's Results: against the last full run's per-test times, the rule leaves none of 19 areas and suites more than 10% over the 4-worker estimate, where `round(sqrt)` left 5.
    - **No runner change.** The two phases run in turn because the runner's slots hold fixed ports, so two Playwright runs can't share them. The cost is smoke's 27 s on each area run.
@@ -102,17 +102,16 @@ Each batch ends with `npm run check` and a stop for review and commit.
    1a. Area tags on the 97 tests with no case ID, and on any ID-bearing test whose area its IDs don't name.
    1b. The smoke selection: the seam map and the Planner's consequences, each with the test proposed for it and that test's time, or a gap. This goes in the plan for Nathan to approve before the `@smoke` tags land.
    1c. The `@smoke` tags, then three consecutive runs of `npx playwright test --grep @smoke` at each of several worker counts (3, 4 and 5 first, then 1 and 2), each with its wall time, and the worker-budget measurements behind decision 11.
-   1d. `trace: 'retain-on-failure'`, measured on one full run against Batch 6a's.
-   1e. Tag changes are details only, so a test's check is the gate (`.claude/guides/test-coverage-workflow.md` §3). The full suite's test list must not change.
-2. **The run commands and the reachability check** (Coder).
-   - A script in `scripts/` that turns area and suite names into one `--grep` over case IDs and area tags. Unless `--only`, it runs smoke first, on 2 workers, and stops there if it fails. Then it runs the area's tests that aren't tagged `@smoke`, on the worker count from decision 11, counted from `--list` over that same grep. It passes the rest of its arguments to Playwright. With `node:test` tests, the worker table among them.
-   - `test:e2e:smoke` and `test:e2e:area` in the root `package.json`.
+   1d. `DEFAULT_WORKERS` from 5 to 4 in `tests/helpers/slots.ts`, with its comment (decision 11), then `trace: 'retain-on-failure'`, measured by two full runs at 4 on the same tree: the first with the trace setting as it is, the second with `retain-on-failure`. Trace stays if the second is under 10% slower. Local runs have no retries, so today's `on-first-retry` records nothing and the first run is one without traces. It is also the full suite's first time at 4, recorded beside Batch 6a's 355 s at 5. Measuring trace at one worker count, on one tree, keeps the worker change out of its cost.
+   1e. Tag changes are details only, so a test's check is the gate (`.claude/guides/test-coverage-workflow.md` §3). The full suite's test list must not change.2. **The run commands and the reachability check** (Coder).
+   - A script in `scripts/` that turns area and suite names into one `--grep` over case IDs and area tags. Unless `--only`, it runs smoke first, on 2 workers, and stops there if it fails. Then it runs the area's tests that aren't tagged `@smoke`, on the worker count from decision 11, counted from `--list` over that same grep (a declared skip doesn't count). A phase with nothing to run is skipped. It sets each phase's count through `E2E_WORKERS`, never `--workers`, which testing-strategy's Running the tests rules out, and an `E2E_WORKERS` already set wins over both phases' counts. It passes the rest of its arguments to Playwright. With `node:test` tests: the worker table (0 files, 1, 2–4, 5–9, 10 or more), the `E2E_WORKERS` override, and the stop after a red smoke.
+   - `test:e2e:smoke` and `test:e2e:area` in the root `package.json`, both through the script. Smoke is the script's first phase alone, so its 2 workers and `--max-failures` are set in one place: an npm script can't set a variable inline on Windows.
    - The check that every test is reachable by an area, reading test titles and tags the way the catalog report does, in `npm run check`.
    - `npx playwright test --list` through each area and one suite, compared with the titles' IDs and tags.
 3. **The process** (Architect, with Nathan's approval).
-   - `.claude/guides/testing-strategy.md`: "Running the tests" names the three runs, and `vitest related` for the unit loop (decision 10); a new section holds the smoke criteria, the seam map, the budget and the flaky rule; "How many tests a case gets" lifts one test per case (decision 8).
+   - `.claude/guides/testing-strategy.md`: "Running the tests" names the three runs and each one's worker count, which an explicit `E2E_WORKERS` overrides (decision 11), and `vitest related` for the unit loop (decision 10); a new section holds the smoke criteria, the seam map, the budget and the flaky rule; "How many tests a case gets" lifts one test per case (decision 8).
    - Which run each stop uses (decision 7): `.claude/guides/story-done-checklist.md`, `.claude/guides/audit-workflow.md` §8, and the Coder and QA Engineer personas.
-   - Root `AGENTS.md`'s Running the App names the smoke and area commands, and `vitest related`.
+   - Root `AGENTS.md`'s Running the App names the smoke and area commands, their worker counts and the full suite's 4, where it says five by default now, and `vitest related`.
    - `docs/planning/mvp-deferrals.md`'s two "beyond one test per case" rows, for Nathan, and Drag Automation Deferrals' sequencing.
 
 ## Code map
@@ -120,12 +119,13 @@ Each batch ends with `npm run check` and a stop for review and commit.
 | File | Batch | Change |
 |---|---|---|
 | `tests/ui/*.spec.ts`, `tests/api/*.spec.ts` | 1 | Area tags on tests with no case ID; `@smoke` on the selection |
+| `tests/helpers/slots.ts` | 1 | `DEFAULT_WORKERS` from 5 to 4, and its comment |
 | `playwright.config.ts` | 1 | `trace: 'retain-on-failure'`, if it measures cheap |
 | `scripts/` (a new run script and its tests) | 2 | Area and suite names to a `--grep`; the two phases and the worker count; the reachability check |
-| `package.json` | 2 | `test:e2e:smoke`, `test:e2e:area` |
-| `.claude/guides/testing-strategy.md` | 3 | The runs, `vitest related`, smoke's criteria, seam map, budget and flaky rule; one test per case lifted |
+| `package.json` | 2 | `test:e2e:smoke`, `test:e2e:area`, both through the script |
+| `.claude/guides/testing-strategy.md` | 3 | The runs and their worker counts, `vitest related`, smoke's criteria, seam map, budget and flaky rule; one test per case lifted |
 | `.claude/guides/story-done-checklist.md`, `.claude/guides/audit-workflow.md`, `.claude/personas/coder.md`, `.claude/personas/qa-engineer.md` | 3 | Which run each stop uses |
-| `AGENTS.md` | 3 | The smoke and area commands, and `vitest related` |
+| `AGENTS.md` | 3 | The smoke and area commands, the worker counts, and `vitest related` |
 | `docs/planning/mvp-deferrals.md` | 3 | The rows that lift with one test per case (Nathan) |
 
 ## Acceptance
@@ -134,13 +134,14 @@ Each batch ends with `npm run check` and a stop for review and commit.
 - Every seam on the map, and every consequence on the Planner's list, has a smoke test or a recorded gap.
 - For each area and one suite, `npm run test:e2e:area -- <name> --only --list` lists exactly the tests whose titles carry its IDs, plus those tagged for it.
 - An area run's worker count follows decision 11, pinned by the script's tests.
+- `npm run test:e2e` runs on 4 workers when no `E2E_WORKERS` is set.
 - The reachability check passes and runs in `npm run check`.
 - The full suite's test list is unchanged: the same tests, the same 26 skips.
 - `npm run check` and `npm run test:e2e` pass.
 
 ## Results — Batch 1c
 
-**Session:** QA Engineer, 2026-11-23, picking up a session that stopped at the usage limit with the tags mostly written. Batch 1a is committed as `00853e04`; Batch 1b's [selection](e2e-smoke-suite-selection.md) is the membership, taken as approved by Nathan's request to tag it. No commit made.
+**Session:** QA Engineer, 2026-11-23, picking up a session that stopped at the usage limit with the tags mostly written. Batch 1a is committed as `00853e04`; Batch 1b's [selection](e2e-smoke-suite-selection.md) is the membership, taken as approved by Nathan's request to tag it. Committed as `5460cf5e`.
 
 **What the earlier session left:** all 27 selected tests carried `@smoke`, but DRAG-6.8's tag sat on the loop's four variants, so `--grep @smoke` selected 30. It now tags only S25, "Escape … with write 1 still in flight". Prettier had also re-wrapped three tests into the `test(title, { tag }, fn)` form (TREE-4.7, TREE-5.3, DRAG-6.15's loop), which is a re-indent of unchanged bodies.
 
@@ -188,9 +189,7 @@ Each batch ends with `npm run check` and a stop for review and commit.
 
 ## Open questions
 
-**For Nathan:**
-- **G1 and G2.** Two focused API sentinels (recommended in the [selection](e2e-smoke-suite-selection.md)), or recorded gaps? New tests need their own authoring and review stop.
-- **Where the full suite's 4 workers is set.** `test:e2e` runs on `DEFAULT_WORKERS`, 5, in `tests/helpers/slots.ts`. Changing it is a one-line runner change; the alternative is for `test:e2e` to pass `E2E_WORKERS=4` and leave the runner alone. A full run at 4 isn't measured, and Batch 1d's full run is the natural place, though it also has to compare against Batch 6a's run at 5, so the two changes would blur.
+None.
 
 ## Handoff
 
@@ -202,3 +201,5 @@ Each batch ends with `npm run check` and a stop for review and commit.
 - **2026-11-22:** Nathan ruled on three of the grooming's questions. The 90 seconds include the stacks' start-up (decision 2). A batch's stop runs smoke and the areas it touched, and the full suite runs at the story's close (decision 7). One test per case lifts at the close (decision 8).
 - **2026-11-23:** Nathan routed Left for later's two items. Shortening the drag timers went to Drag Automation Deferrals as an analysis, since the specs already seed short timers of their own. `vitest related` came into this story as decision 10, written up in Batch 3. Running `check`'s phases side by side went to a new deferral story, Gate Run Time. No rule watches the full suite's time; Nathan calls a review when a run feels too long (decision 8). The three drag tests that failed in the API contract follow-ups' close run, DRAG-7.10's zoomed-in Free Card column variant, DRAG-7.29's side-highlight test and DRAG-8.1's, are skipped and deferred to Drag Automation Deferrals, so the suite now declares 26 skips.
 - **2026-11-23:** Nathan ruled on worker counts (decision 11): smoke always on 2 workers, an area run's second phase on `min(4, ceil(sqrt(spec files)))`, the full suite on 4, and the two phases one after the other, so no runner change now. The area run is therefore smoke first, then the area's other tests (decision 1). Decision 2 and the first acceptance line now measure smoke at its own two workers, not the default five. Side-by-side runs went to Left for later.
+- **2026-11-23:** Decision 11 and the open questions worked into the batches. Batch 1d sets the full suite's 4 workers first, then measures trace by two full runs at 4 on the same tree, not against Batch 6a's run at 5 (decision 9). Batch 1f writes G1's and G2's sentinels, only if Nathan approves them. Batch 2's script sets each count through `E2E_WORKERS`, leaves one already set alone, and runs `test:e2e:smoke` too. Batch 3 writes the counts into testing-strategy and AGENTS.md. Acceptance checks the full suite's 4. Both open questions carry a recommendation.
+- **2026-11-23:** Nathan ruled on both open questions. G1 and G2 stay recorded gaps, which the gate covers through `requestEnforcement.test.ts` (decision 5). Their sentinels went to API Test Hardening, and Batch 1f is dropped. The full suite's 4 is the runner's default, `DEFAULT_WORKERS` in `tests/helpers/slots.ts`, which Batch 1d sets (decision 11).

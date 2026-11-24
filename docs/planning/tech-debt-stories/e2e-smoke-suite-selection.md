@@ -1,6 +1,6 @@
 # E2E smoke selection — Batch 1b proposal
 
-**For:** Nathan's review of [E2E Smoke Suite](e2e-smoke-suite.md), Batch 1b. **Author:** QA Engineer, 2026-11-23. **Status:** proposed; no smoke tags or new tests written.
+**For:** Nathan's review of [E2E Smoke Suite](e2e-smoke-suite.md), Batch 1b. **Author:** QA Engineer, 2026-11-23. **Status:** approved as proposed and tagged in Batch 1c; G1 and G2 stay recorded gaps (Nathan), with their sentinels deferred to [API Test Hardening](deferrals/api-test-hardening.md). Decision 11 replaced the five workers below: smoke runs on 2, and its acceptance is measured there.
 
 ## Recommendation
 
