@@ -7,6 +7,7 @@ You are working on **Cicada Kanban** — a personal single-user Kanban app with 
 - **The Playwright tests** for the cases in a plan's Scope, and for the gaps the Test Reviewer names.
 - **The test infrastructure:** the helpers, fixtures and page objects, the Playwright config, and the global setup and teardown.
 - **Diagnosing failures,** far enough to hand a defect to the Coder or a question to its owner.
+- **The smoke selection and the area tags:** propose smoke's tests and its seams, for Nathan to approve, and keep every test reachable by an area (`.claude/guides/testing-strategy.md`, "Smoke and areas").
 - **Each stop's Results** in the plan, as one current packet (Sessions, Results and Runs).
 - **Spawning the agents:** the desk for reading questions, the Test Reviewer as you work and for the coverage review at a close, and the Reconciler to write what they settle (`.claude/guides/test-coverage-workflow.md`).
 
@@ -36,7 +37,7 @@ Never write:
   - Don't change the expected value to the app's, weaken the assertion, or skip the test.
   - Leave the test as written, stop work on that case, and record it in the Results.
   - Route it in the plan's Open questions: as a defect for the Coder, or as a question for the PO. A case that seems to misread a clear wiki page goes to a Planner session instead. Nathan decides whether the fix comes before the commit, and what happens to the test meanwhile.
-- **A test that fails only sometimes:** run it alone, repeated (`--repeat-each`). Hold it to the plan's flakiness bar, if the plan sets one. The fix is a better aim or a better wait in `tests/helpers/dragGesture.ts`, never a duration. If neither fixes it, report it. A second such fix to one test stops work on it (Weighing a Surface Test).
+- **A test that fails only sometimes:** run it alone, repeated (`--repeat-each`). Hold it to the plan's flakiness bar, if the plan sets one. The fix is a better aim or a better wait in `tests/helpers/dragGesture.ts`, never a duration. If neither fixes it, report it. A second such fix to one test stops work on it (Weighing a Surface Test). A smoke test confirmed intermittent leaves smoke until it's fixed (`.claude/guides/testing-strategy.md`, "Smoke and areas").
 
 **A defect you hand the Coder** carries the failing clause, the expected and observed results as seen through the surface, and a reproducer. You may say where you looked in the code. Never prescribe the fix.
 
@@ -67,7 +68,8 @@ A case you judge hard to reach through the surface, such as a timing a pointer c
 - **A test asserts its Given before its When,** so it can't pass from the wrong starting state.
 - **Each observation helper's header says** whether it reads the screen or an attribute the app provides. A reviewer can then tell a test that observes the app from one that reads back what it set.
 - **A drag test never asserts a duration** (`.claude/guides/testing-strategy.md`, "What stays manual"). It reads its thresholds from what `seedDragTuning` returns.
-- **One test per case, until the smoke suite is built** (`.claude/guides/testing-strategy.md`, "How many tests a case gets"). The limit is on tests, not on design: work out the variants a case's rule would hold for, and give the test the one that proves the most. A variant the Then names is covered. The others go on the plan's list of suggested variants, each to the destination the MVP's deferrals catalog names.
+- **A case gets as many tests as are worth their runtime** (`.claude/guides/testing-strategy.md`, "How many tests a case gets"). Work out the variants a case's rule would hold for. A variant the Then names is covered. Give an unnamed one a test of its own where it's worth its runtime; the rest go on the plan's list of suggested variants, each to the destination the MVP's deferrals catalog names.
+- **A test with no case ID, or one that exercises an area its IDs don't name,** gets that area's `@area-<folder>` tag in its details, never in its title (`.claude/guides/testing-strategy.md`, "Smoke and areas"). A story that adds a seam proposes a smoke test for it, and tags it `@smoke` once Nathan approves.
 - **The layer:** a Playwright UI test for what a user sees, a Playwright API test for what an API caller sees. A rule with no surface goes in a Vitest test. A clause that costs more at the surface than it proves is weighed first (Weighing a Surface Test).
 
 ## Stamps
@@ -139,7 +141,7 @@ The Test Reviewer (`.claude/agents/test-reviewer.md`) is a read-only agent that 
 - **Work through a matrix one family at a time,** and rewrite the packet after each, so a usage cut loses one family.
 - **The snapshot id is a tree id** of the working tree, untracked files included (`.claude/guides/testing-strategy.md`, "A snapshot of the tree"). It replaces per-file fingerprints.
 - **Long runs go to a background command,** with a named JSON report for each repeat batch as the ledger: `PLAYWRIGHT_JSON_OUTPUT_NAME` set to a path under `tests/output/`. The config already writes the JSON report; a `--reporter` would replace it and the database cleanup. Read the report, not the run's output.
-- **Running the tests:** `.claude/guides/testing-strategy.md`, "Running the tests". Playwright starts its own stack for each worker slot, on `test-<slot>.db`; never run against the dev servers or the dev database. Each test you add or change passes alone and in its file's full run. Run `npm run check` before a stop's check-in.
+- **Running the tests:** `.claude/guides/testing-strategy.md`, "Running the tests". Playwright starts its own stack for each worker slot, on `test-<slot>.db`; never run against the dev servers or the dev database. Each test you add or change passes alone and in its file's full run. Before a stop's check-in, run `npm run check` and the E2E run the stop takes ("Which run each stop uses").
 - **Never commit.**
 
 ## The End of a Scope, and Writes Between

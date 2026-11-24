@@ -1,6 +1,6 @@
 # E2E Smoke Suite
 
-**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 3 (Architect); Batch 1 is committed and Batch 2 is built, awaiting review
+**Type:** tech-debt story. It changes how the Playwright suite is organized and run, not what the app does, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-09 by the Architect, from the [E2E run time round table](../round-tables/e2e-run-time-and-smoke-suite.md) · **Groomed:** 2026-11-22 by the Architect, from the round table and Nathan's goals for it · **Sequenced:** on the runner from [Parallel E2E Workers](../../archive/e2e-parallel-workers.md); Epic 3.5 Story 10, which it waited for, has closed. [Drag Automation Deferrals](deferrals/drag-automation-deferrals.md) waits for it · **Ready for:** Batch 3's review (Nathan), then the close; Batches 1 and 2 are committed
 
 ## Goal
 
@@ -217,7 +217,7 @@ Each batch ends with `npm run check` and a stop for review and commit.
 - **The grep** is one pattern per run (`grep.mts`). An ID counts only inside a title's ID list that ends in a colon, the way `report-catalog` reads a title, so a prose mention doesn't select a test. A whole area also takes its `@area-<folder>` tag. A suite takes IDs only, since a tagged test has no suite number.
 - **The phases** (`run.mts`): smoke is `--grep @smoke --max-failures=1` on 2 workers, a caller's own `--max-failures` winning. A red smoke stops the run. The second phase is the area's grep with `--grep-invert @smoke`, on `areaWorkers(spec files)` from a `--list` over that same grep, skips excluded. `--only` runs one phase, the area's smoke-tagged tests included. A second phase with nothing to run is skipped with a note. Counts go through `E2E_WORKERS`, and one already set wins over both phases.
 - **The listing** drops `PLAYWRIGHT_JSON_OUTPUT_NAME` from its environment, so a run that names its evidence file can't have it overwritten by the listing's JSON.
-- **Playwright prints nothing to the terminal,** on any of the runs, because the config's reporters are the HTML, the JSON and the database cleanup. A red run shows as an exit code and in the report. That is the runner as it was; a console reporter is a runner change, so it's Nathan's call.
+- **Playwright prints nothing to the terminal,** on any of the runs, because the config's reporters are the HTML, the JSON and the database cleanup. A red run shows as an exit code and in the report. That is the runner as it was; a console reporter is a runner change, so it went to [E2E Console Reporter](deferrals/e2e-console-reporter.md), deferred (Nathan).
 
 **The reachability check:** `npm run check:e2e-areas`, run by `npm run lint` (so by `check`). It fails a Playwright test that has neither a case ID of an area nor an `@area-<folder>` tag, from the test or a `describe` around it, and a tag that names no area. It also holds `areas.mts` to the catalog: every test-plan folder has a row, and a folder's cases carry its row's prefix. To read tags, `check-docs/extract.mts::testDeclarations` gained `tags`. It reports 406 declared tests and no findings.
 
@@ -228,9 +228,35 @@ Each batch ends with `npm run check` and a stop for review and commit.
 
 **Tests:** 50 new `node:test` cases in `scripts/e2e-run/` (the worker table and the override, the stop after a red smoke, the grep against title paths, the names, the listing, the reachability and table checks) and one in `extract.test.mts`. `npm run check` passed: 378 script tests, with type checks, lint, docs and format. Log: `tests/output/batch2-check.log`.
 
+## Results — Batch 3
+
+**Session:** Architect, 2026-11-23, after Batch 2's commit (`9bd35cdf`). Built, not committed.
+
+**What changed:**
+- **`.claude/guides/testing-strategy.md`:**
+  - Running the tests now covers `vitest related`, the three Playwright runs and their names, each run's worker count and `E2E_WORKERS` over all of them, the silent terminal, the area run's shared report, and `--last-failed` for diagnosis only. It also says which run each stop uses.
+  - A new section, Smoke and areas, holds the areas and their tags, the reachability check, smoke's criteria and budget, the seams with G1 and G2 as gaps, and the rules that keep smoke stable and current. It lists seams, not tests: the `@smoke` tags are the membership.
+  - "How many tests a case gets" lifts one test per case.
+- **Which run each stop uses**, pointing to testing-strategy:
+  - `story-done-checklist.md`: the coverage review's green run is the full suite, an audit fix batch takes the stop's E2E run, and before sign-off the full suite passes again if anything changed. A tech-debt story that changed app or test code also passes the full suite, since a batch's stop no longer runs it.
+  - `audit-workflow.md` §8: the stop's E2E run replaces `test:e2e`.
+  - The Coder persona: the stop's area run, plus `vitest related` and smoke mid-phase.
+  - The QA Engineer persona: the stop's E2E run. It also now owns the smoke selection and the area tags, takes a smoke test that proves intermittent out of smoke, puts area tags on new tests, and loses the one-test-per-case limit.
+- **Root `AGENTS.md`:** the three commands, their worker counts, `check:e2e-areas` in lint, and `vitest related`.
+- **Drag Automation Deferrals:** sequenced for Nathan to schedule at this story's close, with an amendment.
+
+**Not changed:** `docs/planning/mvp-deferrals.md`, whose entries only Nathan edits (Open questions), and `docs/test-plans/README.md`, which is the Test Planner's (Handoff). The trace setting needed nothing written, since Batch 1d didn't keep it.
+
+**The lift's timing:** decision 8 lifts one test per case at the close, and Batch 3's guide text lifts it as soon as it's committed. Only the close's full run lies between.
+
+**Checks:** `npm run check` passed: 1,496 server, 1,110 client and 378 script tests, with type checks, lint (`check:docs` 581 files and `check:e2e-areas` 406 tests, no findings) and format. Log: `tests/output/batch3-check.log`. The first attempt, from a lowercase `c:` start directory, hit the known Vitest runner failure.
+
 ## Open questions
 
-None.
+**For Nathan:**
+- **`docs/planning/mvp-deferrals.md` and the lift.** Only Nathan edits an entry. He renamed the drag row "Drag automation not written now" (2026-11-23). "The same, outside the drag suites" reads "As the row above", so it follows with no edit. Two smaller changes are left, as the Architect proposes them:
+  - **The row's cell** still covers "a test variant the case's Then doesn't name", every one of them. The catalog's How to use it gives a finding in a listed area one line in its destination and nothing else, so as written it still rules out the tests the lift allows. Proposed: "a test variant the case's Then doesn't name that the QA Engineer judges not worth its runtime".
+  - **In Deferred stories,** Drag Automation Deferrals' "after the smoke suite" becomes ready for Nathan to schedule, and the E2E Smoke Suite's line goes at its close.
 
 ## Handoff
 
@@ -244,3 +270,4 @@ None.
 - **2026-11-23:** Nathan ruled on worker counts (decision 11): smoke always on 2 workers, an area run's second phase on `min(4, ceil(sqrt(spec files)))`, the full suite on 4, and the two phases one after the other, so no runner change now. The area run is therefore smoke first, then the area's other tests (decision 1). Decision 2 and the first acceptance line now measure smoke at its own two workers, not the default five. Side-by-side runs went to Left for later.
 - **2026-11-23:** Decision 11 and the open questions worked into the batches. Batch 1d sets the full suite's 4 workers first, then measures trace by two full runs at 4 on the same tree, not against Batch 6a's run at 5 (decision 9). Batch 1f writes G1's and G2's sentinels, only if Nathan approves them. Batch 2's script sets each count through `E2E_WORKERS`, leaves one already set alone, and runs `test:e2e:smoke` too. Batch 3 writes the counts into testing-strategy and AGENTS.md. Acceptance checks the full suite's 4. Both open questions carry a recommendation.
 - **2026-11-23:** Nathan ruled on both open questions. G1 and G2 stay recorded gaps, which the gate covers through `requestEnforcement.test.ts` (decision 5). Their sentinels went to API Test Hardening, and Batch 1f is dropped. The full suite's 4 is the runner's default, `DEFAULT_WORKERS` in `tests/helpers/slots.ts`, which Batch 1d sets (decision 11).
+- **2026-11-23:** The Test Planner applied Batch 3's handoff. `docs/test-plans/README.md`, Which tests count, the bullet "One test per case, by default" is now "A case's tests cover its whole _Then_; a variant it doesn't name is optional". A variant the _Then_ doesn't name may get a test where the QA Engineer judges it worth its runtime, and its absence is never a gap; `Automated` still means the tests assert the whole _Then_.

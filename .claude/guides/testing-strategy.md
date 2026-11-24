@@ -5,19 +5,62 @@ What each test layer is for, where tests live, how coverage is gated, and what s
 ## Running the tests
 
 - **`npm run check`** runs type-check, lint, format check, and the three unit suites: the server's and the client's on Vitest, and `scripts/`' on Node's `node:test`. It's the gate every phase runs.
-- **`npm run test:e2e`** runs Playwright on several workers at once, five by default (`tests/helpers/slots.ts`). Each worker has a slot, numbered from 0, and each slot starts its own stack, never touching the dev database:
+- **Mid-change, `npx vitest related <files> --run`,** in `server/` or `client/`, runs only the tests that import what changed. It follows imports, so it misses what a change breaks without one, such as a test that reads a file rather than importing it, the docs check, and a type error in a file whose tests didn't run. `check` stays the gate at every stop.
+- **Three Playwright runs,** each from the project root:
+  - **`npm run test:e2e:smoke`** runs the smoke suite (Smoke and areas) on 2 workers, and stops at its first failure. It answers one question in under 90 seconds: did I break the wiring?
+  - **`npm run test:e2e:area -- <name>… [--only]`** runs smoke, then every other test in the named areas or suites. A name is an area, by its test-plan folder or its case-ID prefix (`project-tree`, `TREE`), or a suite of one, by its ID (`DRAG-7`, `TC-5a`). A red smoke stops the run before the area starts. `--only` skips smoke, and runs the area's smoke tests with the rest. Other arguments go to Playwright.
+  - **`npm run test:e2e`** runs the full suite.
+- **Each worker has a slot,** numbered from 0, and each slot starts its own stack, never touching the dev database:
   - slot N's server on port `3010 + N`, against `server/data/test-N.db`, with the test routes enabled;
   - slot N's client on port `5180 + N`, proxying to it.
 
   The block stays clear of the dev stack (3001/5173) and the deep stack (3003/5175), so both can stay open during a run. A worker restarted after a failure keeps its slot, so it comes back to the same stack. Whole files are spread across the workers, and a file's tests run in order on one worker.
-- **`E2E_WORKERS`** sets the worker count, and a run starts that many stacks only. **`npm run test:e2e:serial`** runs one worker whatever `E2E_WORKERS` says, such as to tell whether a failure comes from load.
+- **More workers aren't always faster,** since each starts its own server and client. Smoke gets 2. An area's second phase gets `min(4, ceil(√files))`, counting the spec files it will run: 1 file gets 1 worker, 2–4 get 2, 5–9 get 3, and 10 or more get 4. The full suite gets 4, the default in `tests/helpers/slots.ts`.
+- **`E2E_WORKERS`** sets the count for any run, both phases of an area run included, and a run starts that many stacks only. **`npm run test:e2e:serial`** runs one worker whatever `E2E_WORKERS` says, such as to tell whether a failure comes from load.
   - Never set the count with Playwright's `--workers`. The stacks are started from `E2E_WORKERS`, so a higher `--workers` sends tests to slots with no stack, and a lower one leaves stacks unused.
-- **A run never reuses a stack.** A server or client whose port is taken fails the run, rather than joining a leftover server on the wrong database or moving to a port nobody routes to. So two E2E runs can't share the machine at once: start one only after the last has finished.
+- **A run never reuses a stack.** A server or client whose port is taken fails the run, rather than joining a leftover server on the wrong database or moving to a port nobody routes to. So two E2E runs can't share the machine at once: start one only after the last has finished. An area run's two phases run one after the other for the same reason.
+- **Playwright prints nothing to the terminal;** a smoke or area run adds only its own `e2e-run:` lines. Read a run's exit code, then its report.
 - **Each run leaves an HTML report in `tests/output/report/` and a JSON one with per-test durations,** in `tests/output/results.json` unless `PLAYWRIGHT_JSON_OUTPUT_NAME` names another path. Name it for a run whose evidence is kept, so a later run doesn't overwrite it. Once the servers stop, a reporter removes each slot's database files.
+  - An area run's phases write the same report, so it holds the last phase's. To keep smoke's as well, run `test:e2e:smoke` and then `test:e2e:area -- <name> --only`, each with its own report name.
   - A `--reporter` on the command line replaces all three reporters: that run leaves no JSON report, and its database files stay until the next run resets them. Leave it off a run whose evidence is kept.
+- **`npx playwright test --last-failed`** re-runs only the tests the last run failed. It's for diagnosis, never a stop's run.
 - **`npm run test:coverage`** runs the server suite with its coverage gate.
 
+**Which run each stop uses:**
+- **While building:** smoke, area runs and `vitest related`, as wanted.
+- **A phase's or a batch's stop that changes app or test code,** an audit fix batch's included: `npm run check`, then one area run naming each area the change touched. Those are the areas of the tests it changed, and the areas whose rules its code reaches. The run starts with smoke. The full suite doesn't run at a stop.
+- **A story's close, or an epic's:** the full suite, as the coverage review's green run (`.claude/guides/test-coverage-workflow.md`, "The coverage review"), and again before sign-off if anything changed since.
+
 There's no CI; everything runs locally.
+
+## Smoke and areas
+
+**An area is a test-plan folder and its case-ID prefix:** `DRAG`, `TREE`, `ATT`, `BCU` and `TC`, and `item-sheet`, which has no cases yet. A suite narrows one, by an ID's suite number: `DRAG-7` is the overflow row and the hierarchy modal.
+- **A test is in the areas its case IDs name.**
+- **A test with no case ID, or one that also exercises an area its IDs don't name,** carries that area's tag in its details: `test('…', { tag: ['@area-project-tree'] }, …)`. A tag never goes in a title, which still starts with its IDs. A suite is chosen by IDs only, so a tagged test runs with its area but with no suite.
+- **`npm run check:e2e-areas`,** which `lint` runs, fails a Playwright test no area reaches, and a tag that names no area. It also holds the area table in `scripts/e2e-run/areas.mts` to the catalog, so a new test-plan folder needs a row there.
+
+**The smoke suite is the tests tagged `@smoke`.** It answers one question: did I break the wiring?
+- **One test per seam,** the cheapest stable one that proves the seam end to end. Where a loop generates variants, the tag goes on the one variant chosen, not on the loop.
+- **A test for each consequence** a broken seam would have: a write persists; ordering and hierarchy survive it; an invalid action is refused with no write; a stop or cancel leaves no write; a refused write recovers visibly.
+- **Not in smoke:** a test that has failed in a recent run, and a test whose cost is its breadth, such as a matrix over every route.
+- **The budget:** under 90 seconds wall, the stacks' start-up included, as the slowest of three consecutive runs on its 2 workers with retries off. An overrun calls for a new selection, never a weaker assertion.
+
+**The seams,** each with a smoke test unless it's marked as a gap:
+- the API answers a read, and the app loads through the client's proxy;
+- each write the UI makes: an item's inline create, its Sheet edit and hierarchy edit, its move by drag and its delete; a project's create, top-level and child, its sidebar move and its parent edit; a board's create and edit; a column's create, range edit and drag reorder;
+- the reindex fold, through an item's create and Sheet writes and a project's three write paths;
+- the board drag: the Column and Board contexts, with a timed pop out and pop in; an expanded column's sub-rows; a Card zoomed into a section's Descendants, and an attach; a Stub picked up, popped out by distance and detached; the hierarchy modal opened from an overflow row by a click and by a hold, and a pickup inside it; the carried branch, with its pending preview; an invalid placement; the forced stop; a refused drop's recovery; and a cancel while an earlier write is pending;
+- the depth cap on a project's create;
+- Unsorted filing, with its attached workphase cascade;
+- workflow inheritance: an inherited board shows its items, and hides the management controls;
+- the API's request rules: a reference that names no row. **Gaps:** a body that isn't an object, and a field of the wrong type. `server/tests/contracts/requestEnforcement.test.ts` covers both on every operation, in `npm run check`.
+
+**Keeping it stable and current:**
+- **One unexplained smoke failure means investigation,** never a skip or a retry to green.
+- **A test confirmed intermittent leaves smoke,** and stays in the full suite. Its seam goes to another test, or becomes a gap. It comes back after a fix and 20 clean repeats (`--repeat-each 20`) at the default worker count.
+- **A story that adds a seam tags a smoke test for it,** and its close records smoke's time. One that pushes smoke over budget re-selects.
+- **The QA Engineer proposes the selection and the seams, and Nathan approves.** There's no Test Reviewer or Reconciler step, since smoke membership isn't catalog coverage. A test written for smoke needs Nathan's approval too, and carries a case ID only if its setup and assertions prove that case.
 
 ## The layers
 
@@ -42,9 +85,9 @@ There's no CI; everything runs locally.
 - Logic whose correctness doesn't depend on the surface gets a unit test next to it.
 - A shape-only check (a required field, an enum) is cheapest as a route test.
 
-**How many tests a case gets.** One, until the E2E smoke suite is built and the limit lifts. It limits how many tests are written and how long the suite runs, not how far a case's variants are thought through: the QA Engineer works out the variants, gives the test the one that proves the most, and defers the rest.
-- **A variant the case's *Then* names is part of the *Then*,** such as each cause or each layer it lists. The test covers each one, usually as a loop over one setup.
-- **A variant the *Then* doesn't name gets no test for now,** such as another origin, position or form the rule would also hold for. The plan lists it as a suggested variant, and it goes where the MVP's deferrals catalog says:
+**How many tests a case gets.** As many as are worth their runtime: smoke and the area runs keep the loop fast however large the full suite grows. The QA Engineer works out the variants a case's rule would hold for, and judges which earn a test.
+- **A variant the case's *Then* names is part of the *Then*,** such as each cause or each layer it lists. The tests cover each one, usually as a loop over one setup.
+- **A variant the *Then* doesn't name,** such as another origin, position or form the rule would also hold for, gets a test of its own where it's worth its runtime. The plan lists the rest as suggested variants, and they go where the MVP's deferrals catalog says:
   <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
   `docs/planning/mvp-deferrals.md`.
 - **A missing unnamed variant is never a gap.** A case is covered once its tests assert the whole *Then*.

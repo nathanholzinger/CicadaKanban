@@ -279,13 +279,19 @@ npm run dev
   `npm run dev:deep`, in `server/`, and `npm run dev:deep` in `client/` (client 5175 →
   server 3003 on `deep.db`, apart from the dev database)
 - Gates: `npm run check` (from project root) — type-check, lint (which runs
-  `check:docs`), format check, and unit tests across `client/`, `server/` and `scripts/`
-- E2E tests: `npm run test:e2e` (from project root) — slower, so kept out of `check`.
-  Playwright starts its own stack per worker slot, apart from the dev database: slot N
-  is client `5180 + N` → server `3010 + N` on `server/data/test-N.db`. `E2E_WORKERS`
-  sets the worker count (5 by default) and starts that many stacks only;
-  `npm run test:e2e:serial` runs one worker. A run never reuses a stack, so two E2E
-  runs can't share the ports at once
+  `check:docs` and `check:e2e-areas`), format check, and unit tests across `client/`,
+  `server/` and `scripts/`. Mid-change, `npx vitest related <files> --run` in `server/`
+  or `client/` runs only the tests that import what changed; `check` stays the gate
+- E2E tests (from project root), slower, so kept out of `check`:
+  `npm run test:e2e:smoke` (the `@smoke` tests, under 90 s),
+  `npm run test:e2e:area -- <area or suite>…` (smoke, then the rest of an area such as
+  `TREE`, or a suite such as `DRAG-7`) and `npm run test:e2e` (the full suite). Which
+  one a stop runs: `.claude/guides/testing-strategy.md`. Playwright starts its own
+  stack per worker slot, apart from the dev database: slot N is client `5180 + N` →
+  server `3010 + N` on `server/data/test-N.db`. Smoke runs on 2 workers, an area on up
+  to 4 by its spec files, and the full suite on 4; `E2E_WORKERS` overrides each, and a
+  run starts that many stacks only; `npm run test:e2e:serial` runs one worker. A run
+  never reuses a stack, so two E2E runs can't share the ports at once
 
 ---
 

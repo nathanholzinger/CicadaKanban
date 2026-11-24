@@ -1,6 +1,6 @@
 # Drag Automation Deferrals
 
-**Type:** tech-debt story · **Written:** 2026-11-13, from the [MVP test-process trim](../../../archive/mvp-test-process-trim.md) · **Sequenced:** after the [E2E Smoke Suite](../e2e-smoke-suite.md) · **Status:** a placeholder. Its catalog is raw, and grooming reads it for common themes before grouping the work by them
+**Type:** tech-debt story · **Written:** 2026-11-13, from the [MVP test-process trim](../../../archive/mvp-test-process-trim.md) · **Sequenced:** for Nathan to schedule once the [E2E Smoke Suite](../e2e-smoke-suite.md) closes, which lifts one test per case · **Status:** a placeholder. Its catalog is raw, and grooming reads it for common themes before grouping the work by them
 
 ## Goal
 
@@ -469,3 +469,4 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
 - **2026-11-18 — Conditional internal-test category proposal carried here (Test Planner).** Story 10's README handoff applies only its cost-exception pointer. The Handoff above preserves the proposed third category for Nathan's later consideration without approving it or assigning a test or case.
 - **2026-11-23 — Three tests skipped after the API contract follow-ups' close run (Nathan).** DRAG-7.10's zoomed-in Free Card column variant, DRAG-7.29's side-highlight test and DRAG-8.1's test failed once in that run. Each is skipped with its title, IDs and body intact and a comment saying why, and is recorded in the catalog's new section. The catalog's statuses are handed to the Reconciler.
 - **2026-11-23 — The drag timer analysis added (Nathan).** From the E2E Smoke Suite's grooming, in place of the round table's shorter timer profile. The catalog's new section holds it.
+- **2026-11-23 — Sequencing (E2E Smoke Suite, Batch 3).** The smoke suite and the area runs are built, and one test per case lifts at that story's close. This story is then Nathan's to schedule.

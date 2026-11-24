@@ -22,19 +22,19 @@ What happens when a story's code is complete, in order, and what must hold befor
    - A case it holds off on goes to the Test Reviewer, which weighs the internal tests, and Nathan decides.
    - A defect or a test hook goes to the Coder. A case gap goes to a Planner session, and a rule gap to the PO. All three go through the plan's Open questions.
    - The Coder's Vitest tests for the Scope's cases came in with the build.
-5. **The coverage review, once the tests are green.** The QA Engineer spawns a fresh Test Reviewer with the inputs `.claude/guides/test-coverage-workflow.md` fixes ("The coverage review"), among them the coverage report and a green run's record. It then hands the review to the Reconciler (`.claude/agents/test-reconciler.md`), which saves it and writes the statuses it settles. Running it earlier would map a test layout that step 4 is still changing.
+5. **The coverage review, once the tests are green.** The QA Engineer spawns a fresh Test Reviewer with the inputs `.claude/guides/test-coverage-workflow.md` fixes ("The coverage review"), among them the coverage report and the record of a green run of the full suite (`npm run test:e2e`). It then hands the review to the Reconciler (`.claude/agents/test-reconciler.md`), which saves it and writes the statuses it settles. Running it earlier would map a test layout that step 4 is still changing.
    - It gives a status to the Scope's cases, and to every case the story's test and catalog changes touch. It dissects what the story changed, and only surveys settled tests.
    - It acts on the coverage report's findings across the whole catalog, since a story can delete the only test for a case it never scoped.
    - It answers every open verdict in the Review log.
    - Gaps it finds go back to the QA Engineer for a Playwright test, or to the Coder for a Vitest test, or get routed. The QA Engineer then continues the same Test Reviewer for one confirming pass over only those, and the Reconciler writes what it settles. There's no second coverage review.
 6. **The story's audit** (`.claude/guides/audit-workflow.md`). It runs last, so it reads the finished code with its tests in place.
-   - Its Fix Now findings land in batches. Each runs `/code-review`, and ends with the gate and a stop for review and commit.
+   - Its Fix Now findings land in batches. Each runs `/code-review`, and ends with the gate, the E2E run a stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"), and a stop for review and commit.
    - A batch that changes a case's behavior or its tests gets its Playwright tests updated by the QA Engineer. Each test change takes the check `.claude/guides/test-coverage-workflow.md` gives it ("Which check a test change needs"), and the Reconciler writes what those checks settle, such as a moved path.
 7. **Sign off.** Nathan signs off, and the story plan, its audit and its coverage reviews move to `docs/archive/`.
 
 ## Before sign-off
 
-- `npm run check` passes, and so does `npm run test:e2e`.
+- `npm run check` passes, and so does the full suite, `npm run test:e2e`: the coverage review's green run, or a later one if anything changed since.
 - Every test-plan case in the story's Scope is `Automated` or `Manual`, or has been routed by ID to a later story whose plan or roadmap entry names it.
 - Every case the Reconciler moved from `Automated` to `Open` has its test again, or is routed the same way.
 - Every verdict in the Review log is answered.
@@ -47,6 +47,7 @@ What happens when a story's code is complete, in order, and what must hold befor
 
 A tech-debt story that also changes what the app does closes by the full checklist above, audit included. One that only reorganizes the code or the process closes on less:
 - the gate passes;
+- the full suite passes, if it changed app or test code;
 - its own acceptance checks pass;
 - its handoff is applied.
 

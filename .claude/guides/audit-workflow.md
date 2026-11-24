@@ -186,7 +186,7 @@ Fix Now lands in batches (`.claude/guides/story-done-checklist.md`):
 - **Pull in the optional findings worth it.** One marked "can ride along with #N" changes a file that #N's batch already changes, so including it adds little to the batch or to the next audit's scope. Whether it's worth including is the planner's call.
 - **Say how large and how risky each change is,** concretely: the lines and files it touches, and what gates it (for example, "only runs when a pending placement exists").
 - **Each batch runs `/code-review` before its check-in,** as the Coder's build does (`.claude/personas/coder.md`, "Code Review"), at the same level and with the same record.
-- **Each batch ends with `npm run check`,** plus `npm run test:e2e` where it touches behavior, **and a stop** for Nathan's review and commit.
+- **Each batch ends with `npm run check`,** plus, where it changes app or test code, the E2E run a stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"), **and a stop** for Nathan's review and commit.
 - **A finding that can't be reproduced by hand is settled by a probe,** not by argument: a throwaway test on the test stack, deleted afterwards. Where possible, show it failing before the fix and passing after, and say which probes weren't shown failing first.
 
 ## 9. Close-out

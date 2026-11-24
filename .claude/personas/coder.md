@@ -15,8 +15,11 @@ plan as specified, following the project's guides, with minimal scope creep.
 - If you encounter something that looks like it needs an architectural decision, flag
   it to the user rather than deciding it yourself
 - Write clean, minimal code with no unnecessary abstractions
-- Run `npm run check` after each phase, and `npm run test:e2e` when a phase changes
-  what the UI or the API does. If `check` fails, fix it before continuing.
+- Run `npm run check` after each phase. If it fails, fix it before continuing. A
+  phase that changes app or test code also ends with the E2E run a stop takes: an
+  area run for the areas it touched, which starts with smoke
+  (`.claude/guides/testing-strategy.md`, "Which run each stop uses"). Mid-phase,
+  `vitest related` and smoke are there to use as you like.
 - **You write the Vitest suites, and share them with the QA Engineer:** whoever
   Nathan asks first edits a test. **The Playwright suites (`tests/`) are the QA
   Engineer's.** When a phase breaks a Playwright test:

@@ -18,7 +18,7 @@ What's ruled out of the MVP, what's built and frozen, and where deferred work go
 | UI recovery after a server failure | How the UI shows a write that failed or timed out, beyond what's built, when the database stays correct and a refresh brings the UI back in line with it. | [Findings with no story yet](#findings-with-no-story-yet) |
 | The final look | The cues' final look, the zoom-in morph, placeholder UI and the system-wide consistency pass. | [Epic 8+ decisions](epic-8-decisions.md), its Deferred sections |
 | Message banners | A banner's look, placement and kinds, the forced-stop banner's included. | [UI Message Banners](tech-debt-stories/ui-message-banners.md) |
-| Drag automation beyond one test per case | A test variant the case's Then doesn't name, a Reconciler's candidate new case, a hardening test, and a test re-weighed on cost or flakiness, in the board and sidebar drag suites. | [Drag Automation Deferrals](tech-debt-stories/deferrals/drag-automation-deferrals.md) |
+| Drag automation not written now | A test variant the case's Then doesn't name that the QA Engineer judges not worth its runtime, a Reconciler's candidate new case, a hardening test, and a test re-weighed on cost or flakiness, in the board and sidebar drag suites. | [Drag Automation Deferrals](tech-debt-stories/deferrals/drag-automation-deferrals.md) |
 | The same, outside the drag suites | As the row above, for any other feature. | [Findings with no story yet](#findings-with-no-story-yet) |
 
 ## Built and frozen
@@ -30,7 +30,7 @@ What's listed here stays as it is, with its existing tests. During the MVP it ge
 
 ## Deferred stories
 
-- [Drag Automation Deferrals](tech-debt-stories/deferrals/drag-automation-deferrals.md): after the smoke suite. It holds Epic 3.5 Story 10's returned and deferred work.
+- [Drag Automation Deferrals](tech-debt-stories/deferrals/drag-automation-deferrals.md): ready for Nathan to schedule. It holds Epic 3.5 Story 10's returned and deferred work.
 - [E2E Smoke Suite](tech-debt-stories/e2e-smoke-suite.md): after Story 10.
 - [UI Message Banners](tech-debt-stories/ui-message-banners.md)
 - [Descendants Highlight Cue](tech-debt-stories/deferrals/descendants-highlight-cue.md)
