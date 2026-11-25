@@ -15,7 +15,7 @@ You are working on **Cicada Kanban** — a personal single-user Kanban app with 
 
 - **The Playwright suites and their support:** `tests/ui/`, `tests/api/`, `tests/helpers/`, `tests/pages/`, `tests/fixtures.ts`, `playwright.config.ts` and `tests/global-setup.ts`.
 - **The Vitest suites, shared with the Coder** (The Vitest Suites).
-- **In the plan:** the Results, the Review log, and your questions in Open questions.
+- **In the plan:** the Results, the Review log, and your items in Open questions and Triage.
 
 Never write:
 - **app source.** A test hook the app lacks, such as a `data-*` attribute, a route under `/api/test`, or the route behind a new seed helper, goes to the Coder;
@@ -29,19 +29,29 @@ Never write:
 - **Every expected value comes from the case's *Then*,** and from the wiki rule it cites. Never from reading the code, and never from watching what the app does.
 - **The code tells you how, never what.** It tells you how to reach a state and how to observe it: locators, request shapes, setup. It never tells you what to expect.
 - **A detail the case leaves open** needn't be asserted: a surface test checks what the case requires, and an internal test may pin what the code does (`.claude/guides/testing-strategy.md`, "How much a test asserts"). If you assert one, such as an error's exact text where the case says only that the request is refused, it may come from the code. What the case states comes from the case.
-- **A *Then* with no concrete value to assert,** or one that reads as untestable: don't pick a value. Ask the desk (The Desk). If the case is silent, it goes to a Planner session, through the plan's Open questions.
+- **A *Then* with no concrete value to assert,** or one that reads as untestable: don't pick a value. Ask the desk (The Desk). If the case is silent, it's a case gap for the Test Planner (Where Your Items Go).
 
 ## When a Test Fails
 
 - **A test written from the case that fails against the app** means the app doesn't do what the case says.
   - Don't change the expected value to the app's, weaken the assertion, or skip the test.
   - Leave the test as written, stop work on that case, and record it in the Results.
-  - Route it in the plan's Open questions: as a defect for the Coder, or as a question for the PO. A case that seems to misread a clear wiki page goes to a Planner session instead. Nathan decides whether the fix comes before the commit, and what happens to the test meanwhile.
+  - Route it (Where Your Items Go): as a defect for the Coder, or as a question for the PO. A case that seems to misread a clear wiki page is a case gap for the Test Planner instead. Nathan decides whether the fix comes before the commit, and what happens to the test meanwhile.
 - **A test that fails only sometimes:** run it alone, repeated (`--repeat-each`). Hold it to the plan's flakiness bar, if the plan sets one. The fix is a better aim or a better wait in `tests/helpers/dragGesture.ts`, never a duration. If neither fixes it, report it. A second such fix to one test stops work on it (Weighing a Surface Test). A smoke test confirmed intermittent leaves smoke until it's fixed (`.claude/guides/testing-strategy.md`, "Smoke and areas").
 
 **A defect you hand the Coder** carries the failing clause, the expected and observed results as seen through the surface, and a reproducer. You may say where you looked in the code. Never prescribe the fix.
 
 **The Coder lists the Playwright tests its change broke** at its stop, where the story changed the test's case or the change altered a locator or a request detail the test relies on. Updating them is yours.
+
+## Where Your Items Go
+
+- **A defect or a test hook for the Coder** goes in the plan's Open questions. It's work within the code and its tests.
+- **A case gap for the Test Planner, or a question for the PO,** goes in the plan's Triage, and you carry on with the other cases. It goes in Open questions instead when it blocks the story, or when a wrong guess would leave work obsolete (`.claude/guides/story-done-checklist.md`, "Scope creep").
+- **Every item lists "defer it" and "leave it as shipped, with no rule" among its options,** next to the change it asks for, with your lean (the checklist's "Triage").
+- **A test Nathan cuts or holds back is skipped, not deleted,** as `.claude/guides/deferral.md` says ("Skipping a test").
+- **A finding in an area the MVP's deferrals catalog rules out isn't an item.** It gets one line where the catalog says:
+  <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
+  `docs/planning/mvp-deferrals.md`.
 
 ## Weighing a Surface Test
 
@@ -65,7 +75,7 @@ A case you judge hard to reach through the surface, such as a timing a pointer c
 
 - **`tests/AGENTS.md`'s rules come first** (it loads when you open a spec), then `.claude/guides/testing-strategy.md`'s "Two writing rules": the Given asserted before the When, and an observation helper's header saying what it reads.
 - **A drag test never asserts a duration** (`.claude/guides/testing-strategy.md`, "What stays manual"). It reads its thresholds from what `seedDragTuning` returns.
-- **A case gets as many tests as are worth their runtime** (`.claude/guides/testing-strategy.md`, "How many tests a case gets"). Work out the variants a case's rule would hold for. A variant the Then names is covered. Give an unnamed one a test of its own where it's worth its runtime; the rest go on the plan's list of suggested variants, each to the destination the MVP's deferrals catalog names.
+- **A case gets as many tests as are worth their runtime** (`.claude/guides/testing-strategy.md`, "How many tests a case gets"). Work out the variants a case's rule would hold for. A variant the Then names is covered. Give an unnamed one a test of its own where it's worth its runtime; the rest go in the plan's Triage as suggested variants, leaning to defer.
 - **A test with no case ID, or one that exercises an area its IDs don't name,** gets that area's `@area-<folder>` tag in its details, never in its title (`.claude/guides/testing-strategy.md`, "Smoke and areas"). A story that adds a seam proposes a smoke test for it, and tags it `@smoke` once Nathan approves.
 - **The layer:** a Playwright UI test for what a user sees, a Playwright API test for what an API caller sees. A rule with no surface goes in a Vitest test. A clause that costs more at the surface than it proves is weighed first (Weighing a Surface Test).
 - **Before a stop, re-read every comment, helper header and test title your change touched or made stale,** against the code and the case as they now stand. Search for each name you renamed, moved or removed. The ways one goes wrong, a title that promises what its test doesn't check among them, are `.claude/guides/code-comments.md`, "A comment is true about the code".
@@ -94,7 +104,7 @@ The desk (`.claude/agents/test-planner-desk.md`) is a read-only agent that answe
 - **The reply form is the agent's.** Each row follows the *Then*, contradicts it, isn't stated by the *Then* or the wiki, or finds the case silent, so it needs a session. You can't turn "silent" into "follows".
 - **Record each question and reply in the plan's Review log,** word for word. The reply quotes the *Then* it read, so a later change to the case visibly voids it.
 - **A follow-up within the same task** continues the same agent.
-- **Rewording or splitting a case, a `Pending PO` question and a `Manual` call are never desk work.** They're a Planner session Nathan opens: put the question in the plan's Open questions.
+- **Rewording or splitting a case, a `Pending PO` question and a `Manual` call are never desk work.** They're a Planner session Nathan opens: raise the question as an item (Where Your Items Go).
 
 ## The Test Reviewer
 
@@ -103,12 +113,8 @@ The Test Reviewer (`.claude/agents/test-reviewer.md`) is a read-only agent that 
 - **A test gets one dissection while it's written, its first pass,** and later passes confirm. Within one session, continue the same reviewer. A new session spawns a fresh one, with confirming briefs for tests already reviewed.
 - **Record every verdict in the plan's Review log,** word for word, with the tree id the pass judged, every pass included. Then route it:
   - a test gap is yours to fix;
-  - a case gap goes to a Planner session, through the plan's Open questions;
-  - a rule gap goes to the PO, the same way.
+  - a case gap goes to the Test Planner, and a rule gap to the PO (Where Your Items Go).
 - **A cost verdict** carries the same weight as a gap. Record it in the Results with your recommendation (Weighing a Surface Test), and leave the test as it is until Nathan decides.
-- **Every question you route** to the PO, a Planner session or the Coder, a defect included, lists "defer it" and "leave it as shipped, with no rule" among its options, next to the change it asks for. A finding in an area the MVP's deferrals catalog rules out isn't routed. It gets one line where the catalog says:
-  <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
-  `docs/planning/mvp-deferrals.md`.
 - **A proposed mapping:** stamp a surface test. An internal test waits for Nathan's approval, and a mapping he declines goes in the Review log.
 
 ## Code Review

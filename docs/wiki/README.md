@@ -27,7 +27,7 @@ A rule that holds on every surface is stated once. A drag, the Sheet, the API an
 
 ## Vocabulary: an item's forms
 
-An item shows in four forms. They're UI vocabulary only: none is stored, and none changes the data model. [item-attachment](item-attachment/) §12 holds the rules for each; these lines say what each word means.
+An item shows in four forms. They're UI vocabulary only: none is stored, and none changes the data model. These lines are the one definition of each word. The rules for what a Card shows are in [item-attachment](item-attachment/) §12.
 
 | Form | Means |
 |---|---|

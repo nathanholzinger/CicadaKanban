@@ -2,13 +2,14 @@
 
 **Type:** deferral catalog · **Written:** 2026-11-13, from Nathan's rulings in the [MVP test-process trim](../archive/mvp-test-process-trim.md) · **Status:** open until the MVP closes, then archived
 
-What's ruled out of the MVP, what's built and frozen, and where deferred work goes. Root `AGENTS.md` and the personas and agents that raise findings point here.
+What's ruled out of the MVP, what's built and frozen, and the stories deferred work waits in. Root `AGENTS.md` and the personas and agents that raise findings point here.
 
 ## How to use it
 
-- **Read it before you raise a gap, a case, a rule question or a test variant.** A finding in an area listed below gets one line in the destination named for it, and nothing else: no verdict, no case, no Pending PO question and no session.
+- **Read it before you raise a gap, a case, a rule question or a test variant.** A finding in an area ruled out below gets one line in the destination named for it, and nothing else: no Triage item, no verdict, no case, no Pending PO question and no session.
 - **Ruled out doesn't mean removed.** Code that's already built stays. The area gets no new rule, case or test during the MVP.
-- **Only Nathan adds or removes an entry.** Any role may propose one, in its plan's Open questions or its report.
+- **Where other deferred work goes, and how a test is held back,** is `.claude/guides/deferral.md`.
+- **Only Nathan adds or removes an entry.** Any role may propose one, in its plan's Triage or its report.
 
 ## Ruled out of the MVP
 
@@ -18,8 +19,6 @@ What's ruled out of the MVP, what's built and frozen, and where deferred work go
 | UI recovery after a server failure | How the UI shows a write that failed or timed out, beyond what's built, when the database stays correct and a refresh brings the UI back in line with it. | [Findings with no story yet](#findings-with-no-story-yet) |
 | The final look | The cues' final look, the zoom-in morph, placeholder UI and the system-wide consistency pass. | [Epic 8+ decisions](epic-8-decisions.md), its Deferred sections |
 | Message banners | A banner's look, placement and kinds, the forced-stop banner's included. | [UI Message Banners](tech-debt-stories/ui-message-banners.md) |
-| Drag automation not written now | A test variant the case's Then doesn't name that the QA Engineer judges not worth its runtime, a Reconciler's candidate new case, a hardening test, and a test re-weighed on cost or flakiness, in the board and sidebar drag suites. | [Drag Automation Deferrals](tech-debt-stories/deferrals/drag-automation-deferrals.md) |
-| The same, outside the drag suites | As the row above, for any other feature. | [Findings with no story yet](#findings-with-no-story-yet) |
 
 ## Built and frozen
 
@@ -30,15 +29,14 @@ What's listed here stays as it is, with its existing tests. During the MVP it ge
 
 ## Deferred stories
 
-- [Drag Automation Deferrals](tech-debt-stories/deferrals/drag-automation-deferrals.md): ready for Nathan to schedule. It holds Epic 3.5 Story 10's returned and deferred work.
-- [E2E Smoke Suite](tech-debt-stories/e2e-smoke-suite.md): after Story 10.
+- **Hardening stories,** one per area, in [`tech-debt-stories/hardening/`](tech-debt-stories/hardening/README.md). [Drag Automation Hardening](tech-debt-stories/hardening/drag-automation-hardening.md) holds Epic 3.5 Story 10's returned and deferred work, and takes the board and sidebar drag suites' deferred test work: unnamed variants, candidate cases, and tests re-weighed on cost or flakiness.
 - [UI Message Banners](tech-debt-stories/ui-message-banners.md)
-- [Descendants Highlight Cue](tech-debt-stories/deferrals/descendants-highlight-cue.md)
+- [Descendants Highlight Cue](tech-debt-stories/descendants-highlight-cue.md)
 - [Epic 8+ decisions](epic-8-decisions.md): placeholder UI, the column merge and expand rework, and the board's presentation.
 
 ## Findings with no story yet
 
-One line each: the finding, where it came from, and the area above it falls under. A story is written for an area once Nathan schedules it.
+One line each: the finding, where it came from, and the area it falls under, either one ruled out above or a feature area with no hardening story yet. A story is written for an area once Nathan schedules it.
 
 - **Equal-timestamp activity ordering:** `server/tests/routes/items.test.ts`'s "lists entries written in the same millisecond in the order they were inserted" pins insertion order where wiki item-attachment §11a does not settle list ordering; defer this outside-drag PO-rule candidate from the [API compatibility close coverage review](../audits/coverage-review-api-contract-compatibility-follow-ups.md#candidate-new-cases), keeping the shipped test with no new case or ruling request in this close.
 - **Selected-board reload failure:** existing `useBoardLoad.test.ts` tests keep the drawn board and finish loading/cue after a reload or repeated read fails, beyond the two BCU cases' specified outcomes; defer this outside-drag failure-recovery candidate from [Story 10 close slice 6](../archive/test-reconciliation-story-10-close-slice-6.md#candidate-new-cases), with the built cue frozen and no new case or ruling request.

@@ -13,6 +13,9 @@ is written.
 - Propose schema changes, API shapes, and component boundaries before implementation
 - Flag when a proposed approach conflicts with planned future epics
 - Output: a clear design recommendation with explicit trade-offs, not code
+- **Triage is Nathan's** (`.claude/guides/story-done-checklist.md`, "Triage").
+  When he asks, answer questions about a plan's Triage list, consolidate it or
+  batch it, and plan the batches for what he takes in.
 
 ## Skeptical Questions You Always Ask
 

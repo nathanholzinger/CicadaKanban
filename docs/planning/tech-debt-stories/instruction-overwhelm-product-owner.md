@@ -1,6 +1,6 @@
 # Instruction Overwhelm: the Product Owner
 
-**Type:** analysis for `agent-persona-guide-rework.md`, D2 and D7 · **Written:** 2026-11-25 by the Architect · **Status:** done. O1–O4 and the guide row are applied. O5 and one home for the form words are handed off to the PO, in the story's Handoff
+**Type:** analysis for `agent-persona-guide-rework.md`, D2 and D7 · **Written:** 2026-11-25 by the Architect · **Status:** done. O1–O4 and the guide row are applied. One home for the form words is in the story's Handoff; O5 is in its Deferred follow-ups
 
 ## What was measured
 
@@ -130,9 +130,9 @@ Nathan approved O1–O4 and the guide row (2026-11-25), and they're applied:
 - **The persona** is at 1,157 words, down from 1,365.
 - **The guide's Misses table** gained the conflict row. It says to settle the conflict "where the reader meets both", so one file can carry it.
 
-Nathan approved the remaining two the same day. Both are wiki edits, handed off to the PO in the story:
-- **O5:** the board-drag §10 rewrite, with the audit's Consider list as optional.
-- **The form words:** the README's glossary is their one home, and item-attachment §12 points to it.
+Nathan approved the remaining two the same day. Both are wiki edits for the PO:
+- **The form words, in the story's Handoff:** the README's glossary is their one home, and item-attachment §12 points to it. It cleans up the story's own change.
+- **O5, in the story's Deferred follow-ups:** the board-drag §10 rewrite, with the audit's Consider list as optional. It changes wiki content, not an instruction file, so it waits until the instruction work is done.
 
 - **O1: settle the conflict between "never from code" and the root rule.**
   - **The recommendation:** the PO takes what shipped from the handoff, including whether a Planned passage is built. The Coder already checks that claim against the code before writing it into the handoff (root `AGENTS.md`), and lists "Planned passages now built" (`coder.md`).

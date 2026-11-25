@@ -1,6 +1,6 @@
 # E2E Console Reporter
 
-**Type:** tech-debt story, deferred. It changes what a Playwright run prints, not which tests run or what they assert, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-23 by the Coder, from Batch 2 of the [E2E Smoke Suite](../e2e-smoke-suite.md) · **Status:** deferred; Nathan will schedule it
+**Type:** tech-debt story, deferred. It changes what a Playwright run prints, not which tests run or what they assert, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-23 by the Coder, from Batch 2 of the [E2E Smoke Suite](../../archive/e2e-smoke-suite.md) · **Status:** deferred; Nathan will schedule it
 
 ## Goal
 

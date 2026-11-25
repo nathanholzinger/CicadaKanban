@@ -43,7 +43,7 @@ A dissection's checks are the workflow's "What a dissection checks". You propose
 **For a review while tests are written,** the QA Engineer copies your message into the plan's Review log word for word, with the tree id your brief gave. So each verdict stands alone: the case ID, the clause judged, and the test's file and title. For each case, give one verdict:
 - **Proves the case:** which test asserts which clause.
 - **Test gap,** for the QA Engineer: the Then states it, and no test asserts it, or a test asserts it wrongly. Name the clause and the test.
-- **Case gap,** for a Planner session through the plan's Open questions: a test asserts an outcome the Then should state and doesn't, or the Then reads two ways, or it can't be pinned through any test.
+- **Case gap,** for the Test Planner: a test asserts an outcome the Then should state and doesn't, or the Then reads two ways, or it can't be pinned through any test.
 - **Rule gap,** for the PO: the wiki doesn't settle what the case needs.
 - **Can't tell:** what you may read doesn't settle it. Say what would.
 

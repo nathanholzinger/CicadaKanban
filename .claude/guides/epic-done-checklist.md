@@ -13,10 +13,10 @@ The sections run in the order the work happens: stories, then the test-plan pass
 - [ ] **The end-of-epic test-plan pass.** The Test Planner re-reads each feature the epic touched against the finished wiki, adds, revises or deletes cases, and regroups suites where the story-by-story passes split them awkwardly (`docs/test-plans/README.md`).
   - It's the Test Planner's one long session, so it keeps a resume packet in the epic's close-out. The packet is rewritten after each feature, replacing the last, so a usage cut loses one feature and a fresh session continues from the packet alone. It holds the features done and left; the cases added, revised and deleted, with any old → new IDs; the open questions; and the next feature.
 - [ ] If that pass moved cases between suites, the QA Engineer re-titles their tests with the new IDs before the coverage review runs, and the Coder may take the Vitest ones. Otherwise the review reports false gaps.
-- [ ] **One coverage review** after that (`.claude/guides/test-coverage-workflow.md`). The QA Engineer spawns a fresh Test Reviewer for it, and the Reconciler saves the review in `docs/audits/` and writes the statuses it settles. Its quality-flagged mappings and candidate cases are resolved, or routed to a destination that names them.
+- [ ] **One coverage review** after that (`.claude/guides/test-coverage-workflow.md`). The QA Engineer spawns a fresh Test Reviewer for it, and the Reconciler saves the review in `docs/audits/` and writes the statuses it settles. Its quality-flagged mappings and candidate cases have Nathan's triage rulings, and each deferral has landed in a home that names it (`.claude/guides/deferral.md`).
 - [ ] Every test-plan case in the features the epic touched is `Automated` or `Manual`, except `Planned` cases, and `Open` cases routed by ID to a later story whose plan or roadmap entry names them. None is `Pending PO`.
 - [ ] A code coverage goal of 80%+ has been attempted. It's a holistic sanity check, separate from the hard per-file thresholds in `server/vitest.config.ts`, and deliberately not a blanket rule: some code is legitimately awkward to test. But we should know *why* if we don't meet 80%.
-- [ ] No skipped or pending tests left over from this epic.
+- [ ] Every skipped test has a `// Skipped:` comment saying its state, and a hardening story names its case (`.claude/guides/deferral.md`, "Skipping a test").
 - [ ] `npm run check` passes, and so does `npm run test:e2e`.
 
 ## Code Quality

@@ -161,13 +161,18 @@ contract, server tests), `server/src/db/` (designing a table or a relationship),
   it goes into a handoff, a status line, a plan or a memory, never taken from memory or a
   note. Work gets fixed as a side effect of other work, and a note can say something is
   fixed when it isn't.
-- **What's ruled out of the MVP, and where deferred work goes,** is tracked in
+- **What's ruled out of the MVP** is tracked in
   <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
   `docs/planning/mvp-deferrals.md`. Read it before raising a gap, a case, a rule
   question or a test variant. A behavior shipped while building isn't a rule until
-  Nathan rules it in.
-- **Closing a story:** `.claude/guides/story-done-checklist.md`. Plans follow
-  `.claude/guides/story-plan-template.md`.
+  Nathan rules it in. Where deferred work goes, and how a test is held back:
+  `.claude/guides/deferral.md`.
+- **How a story runs, from plan to sign-off:** `.claude/guides/story-done-checklist.md`.
+  Plans follow `.claude/guides/story-plan-template.md`.
+- **A fix that would change a level above your work is scope creep:** the plan, the wiki
+  or the test plan. Unless it blocks the story, or a wrong guess would leave work
+  obsolete, record it in the plan's Triage and carry on with your best reading. Nathan
+  triages once the tests are done.
 - **`docs/archive/` holds closed plans, audits and reports.** They're frozen and out of
   date by design. Skip them unless asked.
 
@@ -180,7 +185,7 @@ KanbanApp/
 ├── .mcp.json           ← MCP server config (points to server/src/mcp.ts)
 ├── .claude/
 │   ├── agents/          ← subagent definitions (harness-discovered path, don't relocate)
-│   ├── guides/          ← documentation standards, code comments, story plans and checklists, audit workflow, domain guides
+│   ├── guides/          ← documentation standards, code comments, story plans and checklists, deferred work, audit workflow, domain guides
 │   └── personas/
 ├── docs/
 │   ├── planning/        ← roadmaps, story plans, decisions docs — open work (transient)

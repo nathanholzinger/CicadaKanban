@@ -353,25 +353,13 @@ activity shows it too, isn't a rule yet (Open questions).
 
 ## 12. Representation follows state
 
-Naming used throughout the product and these pages (UI vocabulary only —
-none of it is stored):
+What Stub, Card, Sheet and Headline mean is in the
+[wiki README](../README.md)'s Vocabulary. A Card's contents:
 
-- **Stub** — an attached descendant rendered inside its ancestor's Card. A
-  title snippet, enough to identify the item. No independent board position.
-- **Card** — a Free item as the board's draggable unit: title, description
-  snippet, and a collapsible list of descendant Stubs.
 - **Planned:** a Card also shows its item's tags.
 - A Card's list of Stubs shows a set number of levels, and the
   hierarchy modal shows them all
   ([`../board-drag-interaction/`](../board-drag-interaction/) §9).
-- **Sheet** — the full item detail view
-  ([`../item-sheet/`](../item-sheet/)). The only place non-positional data
-  is edited.
-- **Headline** — an item's line in an Inbox list view (title + priority
-  tags).
-
-*Dossier* — a hypothetical richer-than-Sheet view — is named but
-undesigned.
 
 **A Card's list of Stubs stays collapsed or expanded as
 the user set it,** wherever the board draws the Card: after a move to

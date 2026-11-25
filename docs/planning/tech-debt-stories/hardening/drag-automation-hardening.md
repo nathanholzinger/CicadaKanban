@@ -1,6 +1,6 @@
-# Drag Automation Deferrals
+# Drag Automation Hardening
 
-**Type:** tech-debt story · **Written:** 2026-11-13, from the [MVP test-process trim](../../../archive/mvp-test-process-trim.md) · **Sequenced:** for Nathan to schedule once the [E2E Smoke Suite](../e2e-smoke-suite.md) closes, which lifts one test per case · **Status:** a placeholder. Its catalog is raw, and grooming reads it for common themes before grouping the work by them
+**Type:** hardening story · **Written:** 2026-11-13, from the [MVP test-process trim](../../../archive/mvp-test-process-trim.md) · **Sequenced:** for Nathan to schedule, now that the [E2E Smoke Suite](../../../archive/e2e-smoke-suite.md) it waited on has closed · **Status:** a placeholder. Its catalog is raw, and grooming reads it for common themes before grouping the work by them
 
 ## Goal
 
@@ -352,11 +352,11 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
 
 **All three involve an overflow row:** DRAG-7.29 waited for the highlight to name one, DRAG-8.1 for one to aim at, and DRAG-7.10's variant had entered a modal that a hold beside one opened. So 4i looks for a shared cause first.
 
-**What 4i settles for each:** reproduce it at five workers, alone with `--repeat-each 20` and then in a full drag area run. Decide whether the cause is the test's aim or wait, the load of the run, or the app. Restore the test once it passes 20 clean repeats, the [E2E Smoke Suite](../e2e-smoke-suite.md)'s bar for a flaky test's return. A fix to the app is a Coder's, in its own scope. None of the three is a smoke candidate until it's restored.
+**What 4i settles for each:** reproduce it at five workers, alone with `--repeat-each 20` and then in a full drag area run. Decide whether the cause is the test's aim or wait, the load of the run, or the app. Restore the test once it passes 20 clean repeats, the [E2E Smoke Suite](../../../archive/e2e-smoke-suite.md)'s bar for a flaky test's return. A fix to the app is a Coder's, in its own scope. None of the three is a smoke candidate until it's restored.
 
 ### E2E Smoke Suite — the drag timer analysis
 
-**Added 2026-11-23 (Nathan),** from the [E2E Smoke Suite](../e2e-smoke-suite.md)'s grooming. The [E2E run time round table](../../round-tables/e2e-run-time-and-smoke-suite.md) (its 2b) proposed a shorter test-only timer profile, on the premise that many drag tests waited on the app's default timers. They don't now: each spec seeds its own. Nathan asked instead for an analysis of where, and by how much, the drag tests' timers can be shortened further without making the tests flaky.
+**Added 2026-11-23 (Nathan),** from the [E2E Smoke Suite](../../../archive/e2e-smoke-suite.md)'s grooming. The [E2E run time round table](../../../archive/e2e-run-time-and-smoke-suite.md) (its 2b) proposed a shorter test-only timer profile, on the premise that many drag tests waited on the app's default timers. They don't now: each spec seeds its own. Nathan asked instead for an analysis of where, and by how much, the drag tests' timers can be shortened further without making the tests flaky.
 
 **What the specs set today:**
 - **The app's defaults** (`client/src/components/workflow/dragTuning.ts::DEFAULT_DRAG_TUNING`): a pop out after 500 ms held still; a pop in after 500 ms; a Card's zoom-in after a 500 ms dwell and an 800 ms delay; the hierarchy modal after a 500 ms hold and an 800 ms cue.

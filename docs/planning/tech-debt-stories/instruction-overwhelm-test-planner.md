@@ -110,6 +110,9 @@ V14, approved earlier and sorted by who needs each rule:
 Nathan approved T1–T5 (2026-11-25):
 - **T1, T2, T4 and T5 are applied.** `test-planner.md` is at 1,153 words.
 - **T3 is held.** The catalog has one ID range, which T4's handoff fixes, and no test title carries one. So a checker rule would guard a single instance.
+- **T4 is split.**
+  - The pointer in "How a case reads" is in the story's Handoff, since it's instruction text the story moved.
+  - The catalog fixes and the Reconciler's three statuses are in the story's Deferred follow-ups, until the instruction work is done.
 
 - **T1:** cut the Relationship section (D7). Fold "with the desk's reply in the plan's Review log" into "What Reaches You"'s desk bullet. That leaves about 1,190 words.
 - **T2:** keep "Where Cases Come From" as the persona's copy. The re-measure checks whether the next case-writing session writes Beyond the wiki notes.

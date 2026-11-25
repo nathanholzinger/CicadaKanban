@@ -130,7 +130,7 @@ How the marker is written on a page is the wiki README's.
 
 - **During a story:**
   - changes to the wiki, test plans or root `AGENTS.md` go in the story plan's living-docs handoff;
-  - questions for another role go in the plan's Open questions, addressed to that role;
+  - a question for another role goes in the plan's Triage, or in its Open questions when it blocks the work (`.claude/guides/story-done-checklist.md`, "Scope creep");
   - a ruling Nathan makes while the story is open goes into the wiki when he makes it, marked Planned if it isn't built yet, so the Test Planner can write cases before close. The plan's Amendments records it.
 - **At story close:** the owners apply the handoff, in the order `.claude/guides/story-done-checklist.md` sets.
 - **Outside a story:** the handoff goes in your report to Nathan.

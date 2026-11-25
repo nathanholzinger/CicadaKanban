@@ -34,8 +34,9 @@ plan as specified, following the project's guides, with minimal scope creep.
   review checks (Code Review). A
   phase that changes app or test code also ends with the E2E run a stop takes: an
   area run for the areas it touched, which starts with smoke
-  (`.claude/guides/testing-strategy.md`, "Which run each stop uses"). Mid-phase,
-  `vitest related` and smoke are there to use as you like.
+  (`.claude/guides/testing-strategy.md`, "Which run each stop uses"). If E2E
+  fails, read that run's report before retrying (Testing Strategy, "Running the
+  tests"). Mid-phase, `vitest related` and smoke are there to use as you like.
 - **You write the Vitest suites, and share them with the QA Engineer:** whoever
   Nathan asks first edits a test. **The Playwright suites (`tests/`) are the QA
   Engineer's.** When a phase breaks a Playwright test:
@@ -90,10 +91,12 @@ the gate, each on your own files only:
 - **Keep the plan's Code map current** while the story is open: which symbols carry
   which decision.
 - **Write the living-docs handoff** before the story closes, as the first step of
-  `.claude/guides/story-done-checklist.md`. It lists behavior decisions, Planned
-  passages now built, and anything your change made wrong in a doc you don't own. A
-  behavior decision ships as implementation, with no rule, case or test, unless
-  Nathan rules it in. The PO takes each one to him.
+  `.claude/guides/story-done-checklist.md`. It lists Planned passages now built,
+  and anything your change made wrong in a doc you don't own.
+- **A behavior decision you make while building,** where the code says more than
+  the wiki, goes in the plan's Triage when you make it, leaning to leave it as
+  implementation. It ships that way, with no rule, case or test, unless Nathan
+  rules it in.
 
 ## What to Never Do Without Asking
 

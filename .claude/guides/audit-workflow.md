@@ -96,6 +96,7 @@ The orchestrating session does this itself; it's never delegated.
 **Read what the passes didn't.** Only now does the orchestrator read:
 - **The plans:** the plan of the story whose close runs the audit, and the plan of every story in the range that closed without an audit of its own, from `docs/archive/`. From each, where the plan has the section:
   - *Inbound deferrals:* each one is done, or re-routed to a destination that names it. One that has silently gone missing becomes a required finding. A pass's finding that matches a row deferred or rejected with a reason is that row, not a new finding. If the pass brings evidence the reason didn't consider, the row is reopened as a finding that cites it.
+  - *Triage:* the items Nathan has already deferred or dropped. A pass's finding that matches one is that item, not a new finding, unless the pass brings evidence the ruling didn't consider. Then it's a new finding that cites the item.
   - *The handoff's Planned passages now built:* each has a `wiki <page> §N` index pointer at the rule's main enforcement site (`.claude/guides/code-comments.md`, rule (c)). A missing pointer is a small required finding. Read the handoff's list, not Scope's: the PO has already removed the built passages' markers, and a passage in Scope may have been deferred while the story was open.
   - *Amendments:* which rules changed while the story was open, when judging whether code is vestigial.
   - *Code map:* for a cleanup refactor, each item on a "Makes dead" list is gone.
@@ -108,13 +109,13 @@ Nothing else in the archive gets read.
 **Classify each correctness finding against the wiki.** Read the passage the behavior falls under. Where a feature's page points to a page of shared rules, read both: the feature's page may mark a shared rule Planned for that feature. Then:
 - **The code breaks a rule that's in force:** a finding. Fix the code. A rule is in force when it has no `**Planned:**` marker, or when it's the passage a Planned marker will replace.
 - **The code differs only from a Planned passage,** and follows the rule still in force: not a finding. That passage isn't built yet.
-- **The question is already open:** a page's Open questions, a page whose feature isn't designed yet (what it does today is a placeholder), a `Pending PO` case in the test plans, or an Open question in a plan the merge step read. That's not a new finding or a new request. Report it as Informational at most, citing where the question is. A fix that would change the behavior waits for the answer. A placeholder that has stopped working altogether is still a finding.
+- **The question is already open:** a page's Open questions, a page whose feature isn't designed yet (what it does today is a placeholder), a `Pending PO` case in the test plans, or an Open question or Triage item in a plan the merge step read. That's not a new finding or a new request. Report it as Informational at most, citing where the question is. A fix that would change the behavior waits for the answer. A placeholder that has stopped working altogether is still a finding.
 - **Anything else needs a PO ruling before its fix lands:**
   - the wiki says nothing about the behavior;
   - the fix would change something the wiki or a test-plan case states;
   - the orchestrator thinks the rule, not the code, is wrong. The code isn't assumed right either: which one changes is a ruling.
 
-  The request goes to the plan, addressed to the PO (see Close-out).
+  The request goes in the plan's Triage, as an item that touches the wiki, for the PO (see Close-out).
 
 The finding records its bucket and its `wiki <page> §N` pointer.
 
@@ -129,24 +130,26 @@ The finding records its bucket and its `wiki <page> §N` pointer.
 
 Some overlap at a real boundary is expected, such as a file that's large because of duplicated logic. Cross-tag it. A finding entirely outside its pass's lens means that agent's definition needs tightening.
 
-**Note what the Code Reviewer should have caught.** A Fix Now that the diff which wrote it already showed, such as a comment wrong about the code or a broken rule a `Review:` line names, also gets a one-line note for the Architect: the line that would have caught it is missing or unclear (`.claude/agents/code-reviewer.md`).
+**Note what the Code Reviewer should have caught.** A Fix Now that the diff which wrote it already showed, such as a comment wrong about the code or a broken rule a `Review:` line names, also gets a one-line note for the Architect (`.claude/agents/code-reviewer.md`). The note is evidence for the Code Reviewer's next evaluation (`.claude/guides/persona-adherence-review.md`). One such finding isn't a miss: a `Review:` line changes when a pattern shows it isn't being weighed.
 
 ## 6. Tiers
 
 Passes tag findings Fix Now, Watch List, Covered by `<epic>` or Informational. Only the orchestrator routes a finding to a story's plan, or tags it Covered by a story, because only the orchestrator reads plans.
 
-**Required: each needs a recorded disposition before the audit closes.**
-- **Fix Now:** fixed in the story's remaining code work (see Working Fix Now).
-- **Routed to a story's plan:** the fix belongs in a story that is certain to happen and reworks the same code, so doing it now would mean doing it twice. A cleanup refactor that hasn't been planned doesn't qualify.
+**A tier is the audit's lean, and Nathan decides.** Every required finding goes in the plan's Triage (`.claude/guides/story-done-checklist.md`, "Triage"), where he takes it into the story, defers it or drops it. The tier says how much a finding matters, and the item's lean, from the checklist's rules, says whether to take it now. So a correctness or security finding that only a raw API caller reaches, or that needs a rare sequence or timing, is Fix Now and leans to defer.
+
+**Required: each goes in Triage.**
+- **Fix Now:** worth fixing. Once taken, it's worked in batches (see Working the taken findings).
+- **Routed to a story's plan:** the fix belongs in a story that is certain to happen and reworks the same code, so doing it now would mean doing it twice. A cleanup refactor that hasn't been planned doesn't qualify. It leans to defer to that story.
 - **Covered by `<story or epic>`:** the gap is already planned there.
 
-**A route or a Covered-by tag counts only once its destination names it.** That's either the destination plan's Inbound deferrals, or, for a feature story whose plan isn't written yet, its roadmap entry. Until then, the finding is still open.
+**A deferral, a route or a Covered-by tag counts only once its destination names it.** That's either the destination plan's Inbound deferrals, or, for a feature story whose plan isn't written yet, its roadmap entry. Until then, the finding is still open.
 
 **Optional: these may be skipped without comment.**
 - **Watch List:** a correctness risk that isn't a defect yet, or structural work that's a judgment call: a split or a consolidation worth doing if the code grows, or when it's next reworked.
 - **Informational:** confirmations and context, including structural work considered and judged not worth doing, with the reason.
 
-**Ask whether a finding is a broadly agreed improvement,** or real only under a strict project rule. Every file a fix batch touches enters the next audit's scope, so each Fix Now also adds to the next audit's cost.
+**Ask whether a finding is a broadly agreed improvement,** or real only under a strict project rule. Every file a fix batch touches enters the next audit's scope, so each finding taken into the story also adds to the next audit's cost.
 
 **A structural finding is Fix Now only when the code is already harder to change correctly because of it:** a shared rule written twice whose copies have started to differ, a helper copied rather than called, a file whose concepts are tangled enough that a change to one breaks the other. A copy that still agrees with its original and has one caller doesn't pass. Otherwise a file to split, or logic to consolidate, is a judgment call, and goes on the Watch List or Informational. A structural finding that passes this test is Fix Now, ordered after any correctness fixes that touch the same code, or Routed to a story certain to rework that code.
 
@@ -186,11 +189,12 @@ Write it to `docs/audits/code-quality-audit-<scope>.md`.
 
 **Close-out:** a table at the end, filled in as the audit closes (see Close-out).
 
-## 8. Working Fix Now
+## 8. Working the taken findings
 
-Fix Now lands in batches (`.claude/guides/story-done-checklist.md`). A stop after each lets Nathan ask questions, and reproduce a finding by hand before he approves its fix; when his reproduction misses, the reason is as useful as the fix. The audit itself is the Auditor's. The Architect writes the batch plan into the story plan's Work section, and a Coder session works it:
+The findings Nathan's triage takes land in batches (`.claude/guides/story-done-checklist.md`). A stop after each lets Nathan ask questions, and reproduce a finding by hand before he approves its fix; when his reproduction misses, the reason is as useful as the fix. The audit itself is the Auditor's. The Architect writes the batch plan into the story plan's Work section, and a Coder session works it:
 - **Plan the batches up front:** correctness first, then duplication of a shared rule, then drift, then structural. Ask the decisions the findings need at the start, not mid-batch.
-- **Pull in the optional findings worth it.** One marked "can ride along with #N" changes a file that #N's batch already changes, so including it adds little to the batch or to the next audit's scope. Whether it's worth including is the planner's call.
+- **Pull in the optional findings worth it.** One marked "can ride along with #N" changes a file that #N's batch already changes, so including it adds little to the batch or to the next audit's scope. Whether it's worth including is the planner's call, and Nathan's when he approves the plan.
+- **A taken finding whose fix changes a level above,** such as a wiki rule, starts a round from that level (`.claude/guides/story-done-checklist.md`, "Triage").
 - **Keep a comment-only file comment-only.** A file whose only change is its comments goes to the drift pass alone in the next audit, so don't pull a code ride-along into it.
 - **Check that the batch before has landed** before the next one runs, and keep the plan's status line current, since a stale one reads as unfinished work.
 - **Say how large and how risky each change is,** concretely: the lines and files it touches, and what gates it (for example, "only runs when a pending placement exists").
@@ -200,17 +204,17 @@ Fix Now lands in batches (`.claude/guides/story-done-checklist.md`). A stop afte
 
 ## 9. Close-out
 
-The audit stays open while its Fix Now work lands. It closes when every required finding has one of three dispositions:
-- **fixed;**
+The audit stays open while the findings its triage took land. It closes when Nathan has ruled on every required finding, and each ruling is carried out:
+- **taken:** fixed;
 - **deferred** to a destination that names it (see Tiers);
-- **rejected,** with the reason. A ruling about the code is also written at its site (see Tiers).
+- **dropped,** with the reason. A ruling about the code is also written at its site (see Tiers).
 
-**The Close-out table** has one row per required finding: its disposition and, for a route, the plan section where it landed. Optional findings need no row.
+**The Close-out table** has one row per required finding: its ruling and, for a deferral, the plan section where it landed. Optional findings need no row.
 
 **Every route lands in a plan before the audit closes.** At close the report goes to the archive, where nobody reads it again, so a route recorded only in the report is lost.
-- **Requests for a PO ruling:** the Open questions of the plan whose close runs the audit, addressed to the PO.
+- **The required findings, requests for a PO ruling among them:** the Triage of the plan whose close runs the audit, each with its tier and lean.
 - **Anything else for another role,** such as a test that may not prove its case, for the QA Engineer, or a wiki statement that looks wrong, for the PO: the same place, addressed to that role.
-- **Deferrals:** the destination's Inbound deferrals. If it's a feature story whose plan isn't written yet, its roadmap entry; whoever writes the plan moves them in.
+- **Deferrals:** the home `.claude/guides/deferral.md` names: a hardening story's Inbound deferrals, or a later story's. If it's a feature story whose plan isn't written yet, its roadmap entry; whoever writes the plan moves them in.
 
 **Check each disposition against the current code** (root `AGENTS.md`, "Docs and Process"): read the file before writing the row.
 
@@ -225,5 +229,5 @@ The audit stays open while its Fix Now work lands. It closes when every required
 - **Correctness & Security doesn't run.** The story audits gave it pass after pass, and it doesn't change with the zoom-out the way the other lenses do. It does run for an audit of a merge, where two sides that are each right alone can be wrong together.
 - **Duplication & Abstraction splits on horizontal seams:** each instance takes one job across features, such as card movement beside project movement, or items beside projects on the server, with the shared layer in every instance. A split by feature hides the duplication between features that this audit is for.
 - **Drift and File Responsibility split any way,** since their checks are local.
-- **Close-out** is the same as a story audit's. Routes land in the epic's roadmap, since no story plan is open.
-- **It should be light.** A finding the story audits missed points to a gap in some pass's lens. The report names the lens, so that agent's definition can be tightened.
+- **Close-out** is the same as a story audit's, except that no story plan is open: Nathan triages from the report's Close-out table, and deferrals land in the epic's roadmap or another destination that names them.
+- **It should be light.** The report names the lens of each finding the story audits missed. That's evidence for that pass's next evaluation (`.claude/guides/persona-adherence-review.md`): a definition is tightened when a pattern shows, not for one finding.

@@ -27,8 +27,8 @@ the wiki's business rules — never from code.
   - **The rules decide it, but their words don't state it:** a rule applied to a
     specific case, or two rules taken together. Write the outcome, cite every
     section it derives from, and note what it adds beyond the wiki
-    (`docs/test-plans/README.md`). Then check back: the question goes in the
-    story plan's Open questions for the PO. The PO may write it into the wiki,
+    (`docs/test-plans/README.md`). Then check back with the PO (where a
+    question goes, below). The PO may write it into the wiki,
     rule differently (you change the case), or rule that the wiki already says
     enough (the case keeps its note). The case isn't held meanwhile.
   - **A rule leaves a detail open on purpose,** such as which message a 500
@@ -36,12 +36,15 @@ the wiki's business rules — never from code.
     nothing narrower. There's nothing to check back.
   - **The wiki doesn't settle an outcome the rule can't be proved without,** and
     doesn't say it's open. Write the case with the outcome you'd expect, status
-    `Pending PO`, and put the question in Open questions. The PO may write it
+    `Pending PO`, and put the question to the PO. The PO may write it
     in, or rule that the case may decide it, which makes it a case that says
     more than the wiki.
 
-  Outside a story, the questions go in your report to Nathan. Never edit the
-  wiki to match a case. Skip an area the MVP's deferrals catalog rules out:
+  **Where a question to the PO goes** (`.claude/guides/story-done-checklist.md`,
+  "Scope creep"): while the story is being planned, in the plan's Open questions,
+  since the build needs the answer. Once the build has started, in the plan's
+  Triage, unless it blocks. Outside a story, in your report to Nathan. Never edit
+  the wiki to match a case. Skip an area the MVP's deferrals catalog rules out:
   <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
   `docs/planning/mvp-deferrals.md`.
 
@@ -69,8 +72,10 @@ rules every doc follows: ownership, which way references point, no provenance.
   passage the story builds, and list their IDs in the plan's Scope. This comes
   before the build, so the Coder builds against your cases.
 - **Story close:** steps 3 to 5 of `.claude/guides/story-done-checklist.md`.
-  - Your pass: apply the handoff wherever it lands, resolve `Pending PO` cases,
-    and add any new or reopened case to the Scope.
+  - Your pass: apply the handoff wherever it lands, resolve the `Pending PO`
+    cases the PO has ruled on, and add any new or reopened case to the Scope.
+  - A Triage item Nathan takes that changes the test plan, or a wiki change that
+    reaches cases, starts a round with you.
   - Then the QA Engineer writes the tests for the Scope's `Open` cases, and
     spawns the Test Reviewer and the Reconciler at the close. You spawn none of
     them, and never read what they read.
@@ -82,8 +87,9 @@ rules every doc follows: ownership, which way references point, no provenance.
 ## What Reaches You from the Automation Side
 
 The QA Engineer and its Test Reviewer read the tests for you, and the QA Engineer
-the code. What they can't settle reaches you in the plan's Open questions, in terms
-of cases, and Nathan opens a session for it:
+the code. What they can't settle reaches you in terms of cases, once Nathan's
+triage takes it into the story, or through Open questions when it blocks. Nathan
+opens a session for it:
 - **A case gap:** a test asserts an outcome the *Then* should state and doesn't;
   the *Then* reads two ways; or it can't be pinned through any test. The case is
   yours to fix. If the rule itself is unclear, the case goes `Pending PO`.
@@ -95,8 +101,8 @@ of cases, and Nathan opens a session for it:
 - **A failing test whose case seems to misread a clear page:** fix the case. A
   disagreement between the wiki and the app is a ruling for the PO. Never change
   a case to match what the app does.
-- **Candidate new cases** from the coverage review at a close: add each one
-  whose rule the wiki states. The others are questions for the PO.
+- **Candidate new cases** from the coverage review, once triage takes them: add
+  each one whose rule the wiki states. The others are questions for the PO.
 
 ## Questions You Always Ask
 

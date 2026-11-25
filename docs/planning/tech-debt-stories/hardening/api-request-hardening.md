@@ -1,6 +1,6 @@
 # API Request Hardening
 
-**Type:** tech-debt story, deferred. A fix changes what a route accepts, so it closes by the full story-done checklist, audit included · **Written:** 2026-11-20 by the Architect, from the API contract migration's post-migration triage (Nathan) · **Status:** deferred; not scheduled · **Sequenced:** after the [post-migration decisions story](../../api-contract-migration/api-contract-compatibility-follow-ups.md), whose Batch 4 tightens the request schemas first, with a 400 for any field of the wrong type, and sets the pattern these follow
+**Type:** hardening story. A fix changes what a route accepts, so it closes by the full story-done checklist, audit included · **Written:** 2026-11-20 by the Architect, from the API contract migration's post-migration triage (Nathan) · **Status:** deferred; not scheduled · **Sequenced:** after the [post-migration decisions story](../../../archive/api-contract-compatibility-follow-ups.md), whose Batch 4 tightens the request schemas first, with a 400 for any field of the wrong type, and sets the pattern these follow
 
 ## Goal
 
@@ -14,7 +14,7 @@ Each item rated 4 in the triage: worth doing, but low priority. The rated-3 item
 
 ## Inbound deferrals
 
-From the API contract migration's post-migration triage (Nathan, 2026-11-20). The full entries are in [the migration's open questions](../../api-contract-migration/open-questions.md).
+From the API contract migration's post-migration triage (Nathan, 2026-11-20). The full entries are in [the migration's open questions](../../../archive/open-questions.md).
 
 - **OQ14: an agent-only edit logs "Assigned to unassigned".** `PUT /items/:id` with only `agentId` builds the text from `assigneeType`, which is still null; its metadata says `assigneeType: null` even when the stored type is `"agent"`, and an assignee-type-only edit logs `agentId: null` while keeping the stored agent (`routes/items.ts`, the assignment entry). The Sheet sends both fields, and no MCP tool exposes either. **For the PO:** whether the entry names the agent or the resulting assignment, and what its metadata means.
 - **OQ17: names and titles are stored with their padding.** A project name of `"  Padded  "` passes the check, which trims only to decide whether the name is blank, and is stored with its spaces, on create and edit; an item's title and a workflow's name too (`routes/projects.ts`, `items.ts`, `workflows.ts`). An item type's name is trimmed. The UI trims before it sends. **For the PO:** whether a stored name or title is trimmed (wiki project-tree §8 defines a name and is silent on padding).

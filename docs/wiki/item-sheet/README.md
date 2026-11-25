@@ -7,7 +7,7 @@
 Sheet follows, like a write from anywhere else)
 
 This page answers "what does an item's Sheet do." The Sheet is an item's
-full detail view ([`../item-attachment/`](../item-attachment/) §12). It
+full detail view (the [wiki README](../README.md)'s Vocabulary). It
 isn't designed yet. What it does today is a working placeholder,
 described under Open questions, so this page states no rules of its own,
 and no test case is derived from it. A write made from the Sheet follows

@@ -35,6 +35,71 @@ D1 - remove provenance. **Done (2026-11-24, the Architect with Nathan).** It fol
 D2 - review instruction files over 1000 words, and consider trimming them or pulling out sections as their own standalone files
 
 D3 - more rules around the current deferral stories. maybe rename them as 'hardening' stories. We want audit's review to be fairly liberal about finding defects and un-considered edge cases, or test reviews digging in to determine clauses that haven't been tested, but we don't want to spend an exhorbanant amount of time making sure the feature is guarded against every edge case so we will also be conservative of what we take now and chose to defer work to the hardening stories. Another version of this (but 'hardening' term might not make as much sense here) is finding defects and edge cases around features that are only currently implemented in a very bare way and will be fleshed out in a story/epic further down the roadmap
+- **What the Architect found (2026-11-25).**
+  - **Finding is already liberal.** Every audit pass reports whatever it finds, old code included, and the Test Reviewer names every clause of a Then.
+  - **Taking is conservative for tests, not for audits.** Unnamed variants, candidate cases and test-quality concerns defer by default. An audit's defect against a rule in force is Fix Now, and Routed needs a story certain to happen. Every story in `deferrals/` came from Nathan ruling at a triage or a close.
+  - **`deferrals/` holds three kinds of file:** hardening lists, a design story for a feature that's still bare (the Descendants highlight cue), and two unscheduled tooling stories. `cross-project-item-moves.md` is a raw audit finding with no header or source.
+  - **`mvp-deferrals.md`'s "Deferred stories"** misses 6 of the folder's 8 stories, and links the E2E Smoke Suite, which is archived.
+  - **H21:** of the drag specs' 13 skip sites, 7 comments name a plan or a batch ("batch 4j", "Drag Automation Deferrals"), and one skip has no comment.
+- **Groomed (Nathan, 2026-11-25).** Nathan set out how a story runs. It reshapes the Architect's proposals K1–K8, and Nathan answered the three questions that followed.
+  - **The levels:**
+    1. the story plan;
+    2. the wiki (the PO);
+    3. the test plan (the Test Planner);
+    4. the code (4a: the Coder, with `/code-review` and the Code Reviewer) and its tests (4b: the QA Engineer, with the Test Reviewer and the Code Reviewer). 4a and 4b are one level.
+  - **Saying more.** A level may say more than the one above it, when that's only more specific and doesn't disagree. Each time is a decision, with three options:
+    - don't say it: the level above is deliberately less specific;
+    - say it: this level needs the detail, and the level above stays as it is;
+    - say it: the level above missed it, and is updated to say the same.
+
+    Testing-strategy's layers, the PO's three options for a behavior shipped while building, and the Test Planner's Beyond the wiki notes are cases of it.
+  - **Scope creep is the third option:** a fix that means updating a higher level. 4a and 4b telling each other that the code misses a test's expectation, or that a test is wrong, isn't scope creep.
+  - **It's judged when it comes up.**
+    - **Fix now** when it blocks the story, or when a wrong guess would leave a modest amount of further work obsolete.
+    - **Otherwise, defer to triage:** record it in the plan's Triage section (new), and carry on with the best reading.
+  - **Triage, after 4b.**
+    - **Nathan rules each item:** take it into the story, defer it to a new home, or drop it.
+    - **He consults the Architect** when he has questions about the list, or wants it consolidated or batched.
+    - **A taken item starts a new round** at the highest level it touches. The loop ends when a triage takes nothing in.
+  - **Then the audit.**
+    - **It reads what triage already deferred or dropped** when it merges.
+    - **Its findings are a second triage list,** closed out the same way.
+    - **It's mostly about code quality, scalability and readability,** which seldom reach above level 4. A correctness or security finding is more often deferred than before.
+  - **A written lean is fine,** with Nathan the final decider.
+  - **Hardening** is the standard name for a home that isn't a roadmap epic or a planned story.
+  - **A scope-creep item or an audit finding isn't a miss,** whatever its ruling. Several roles and the reviews exist to produce them. A miss is a pattern of getting a rule wrong because it isn't being weighed, not a hard rule the reviews catch now and then.
+  - **K1–K8, as reshaped:**
+    - **K1, two kinds of deferral: stands.**
+      - *Hardening* is for a feature that works as its rules say: an edge case, a defect off the ordinary path, an untested clause, a test-quality concern, an unnamed variant. It goes to the area's hardening story.
+      - *Build-out* is for a placeholder or a bare first version that a later epic builds out. It goes to that epic's roadmap entry or plan: placeholder UI to `epic-8-decisions.md`, the Sheet to the Work Item Detail & Chat UI entry.
+      - Triage adds *drop*.
+    - **K2, a take-now test: replaced** by the level test above. Its criteria survive as the lean:
+      - lean take when data is lost or saved wrong, when a user hits it through the UI in ordinary use in what the story built or changed, or when a comment or test title is wrong about the code;
+      - lean defer otherwise.
+    - **K3, who decides:** Nathan, at triage.
+    - **K4, a new audit tier: dropped.** The audit's tiers are its lean, and defer is a triage outcome.
+    - **K5, the `hardening/` folder: stands.**
+      - `descendants-highlight-cue.md`, `e2e-console-reporter.md` and `gate-run-time.md` move up to `tech-debt-stories/`.
+      - `drag-automation-deferrals.md` becomes `drag-automation-hardening.md`.
+      - `cross-project-item-moves.md` gets a header and its source.
+    - **K6, short entries: stands.** Each Triage item and each hardening entry also names the highest level its fix touches.
+    - **K7, skip-and-defer: stands.**
+      - A cut test is skipped, not deleted.
+      - Its `// Skipped:` comment says the test's state and names no plan, batch or date.
+      - Its case stays `Open`, and the ID in its title routes it to the hardening story that names it.
+      - H21's line becomes "every skipped test has a `// Skipped:` comment, and a hardening story names its case".
+    - **K8, a guide: shrinks** to where deferred work goes. The levels, saying more, scope creep and triage go in `story-done-checklist.md`, which is already the story's ordered flow.
+  - **Calls the Architect made inside the rulings, for Nathan's approval with the batch plan:**
+    - **Every question to a higher level goes in Triage unless it blocks:** a case gap, a rule gap, a Test Planner check-back, and a behavior decision the code made.
+      - The Living-docs handoff keeps only its bookkeeping: passages built and superseded, implementation passages to place, cases affected, and Vitest changes.
+      - A behavior decision's lean is "leave as implementation", the PO's first option.
+    - **Open questions narrows** to what needs an answer for the work to go on: a blocking question, or a hand-off within level 4, such as a defect for the Coder.
+    - **The PO still removes the markers of built passages before the QA Engineer's tests,** since that's bookkeeping, not a rule change.
+    - **Root `AGENTS.md` gets one line on scope creep.** It's the one file every role loads, and the line has to be in context at the moment a miss in a level above shows.
+    - **A finding in an area ruled out of the MVP isn't a Triage item.** It gets its one line in the catalog, as today.
+    - **The audit's single-finding signals become evidence,** acted on only as a pattern (`persona-adherence-review.md`): §5's note on what the Code Reviewer should have caught, §10's lens gap, and D5's "a sign the Code Reviewer's rules have a gap" above.
+    - **`story-done-checklist.md` keeps its name,** since 12 living files link it. Its title and opening say it's the story's flow.
+  - **D4 inherits two pieces:** a fix-now scope-creep item is its "a decision that diverges the work stops for an answer", and a deferral to triage is its "decide, leave a note, may be overruled".
 
 D4 - update workflow. start creating branches to work in. Nathan is in charge of merging branches, but agents are allowed to commit their own work to the branch. Agents are allowed to make decisions themselves while they work but should always leave notes about the decision with the understanding that upon review it may be over-ruled. Decisions that have a significatnt divergance in the immediate work or follow up work, should still require a decision before moving forward. Maybe an agent can persist work between batches, stopping at each gate to run tests/check and record the decisions they made that can be overruled, but they can commit and continue to the next batch without a new prompt if there is no hard needs review or needs questions answered gates. This should only apply to working on the steps in a well defined plan and should have rules to make sure agent work doesn't creep beyond the scope of the story
 - **For D4 (the Architect, 2026-11-24): session length is the real token cost.** Measured over 22 recorded sessions, a typical request carries about 185k tokens of context, and every request resends everything the session has gathered. So a session's cost grows roughly with the square of its length: the longest ran 11,238 requests at about 333k tokens each. An agent that carries on from batch to batch in one long session gets steadily more expensive, while a fresh session per batch that starts from the plan resets it.
@@ -100,7 +165,7 @@ D6 - vertical division: one guide per domain, with labeled tier lines (Nathan, 2
 D7 - an overwhelm pass, later (Nathan, 2026-11-24). A rule in context can still go unapplied when too many apply at once. For each reader, count the rules that apply to a typical change; a reader whose list is long gets it ranked or cut. Start with tier 1's always-on core (root `AGENTS.md`, `coder.md`), since it applies to every decision.
 - **D2 and D7 run as one pass (Nathan, 2026-11-24).** 1,000 words is a smell test, not a target. A file over it is checked for two things: value that no longer pays for its tokens, and more rules than a reader can apply, where some get overlooked or work against each other. The always-loaded context (root `AGENTS.md`, `MEMORY.md` and the persona) is a small share of a request, so halving it saves perhaps 5% of the whole. Never cut valuable context just to get under 1,000. Trim where overwhelm is a risk, and split instructions out by domain where they don't always apply.
 - **Method (Nathan approved, 2026-11-24):** for each reader, inventory what it actually loads, check whether it followed the rules it had, and mine the audits for which rules it missed and whether each was in its context. Probes only settle a specific cut.
-- **The Coder pilot: done (2026-11-24),** in `instruction-overwhelm-coder-pilot.md`. Reach fails before overload does: at least 6 of 14 role sessions never loaded their persona, and no Coder session opened a guide `coder.md` points to. 48 of the last 77 Fix Now findings are wrong comments, a rule the Coder never had at writing time. Nathan approved P1–P5 (2026-11-24), applied in Batch 8; P6 (no cuts for overload yet) stands.
+- **The Coder pilot: done (2026-11-24),** in `instruction-overwhelm-coder-pilot.md`. At least 6 of 14 role sessions never loaded their persona. The pilot counted file opens. The Testing Strategy evaluation below also found guide passages returned by searches and shell commands. 48 of the last 77 Fix Now findings are wrong comments, a rule the Coder never had at writing time. Nathan approved P1–P5 (2026-11-24), applied in Batch 8; P6 (no cuts for overload yet) stands.
 - **The QA Engineer pass: done (2026-11-25),** in `instruction-overwhelm-qa-engineer.md`. Its persona loads and its rules are mostly followed. Its misses are wrong comments and titles (11 of 15 Fix Now in Playwright code), and reports Nathan can't follow: 11–12% of his messages in QA sessions ask what something means, against 0–2% elsewhere. Nathan approved Q1–Q4, applied in Batch 9.
 - **Across evaluations (Nathan, 2026-11-25).**
   - **A miss on its own isn't a failure:** redundant reviews and roles that focus on specific areas exist to catch it.
@@ -119,7 +184,7 @@ D7 - an overwhelm pass, later (Nathan, 2026-11-24). A rule in context can still 
   - **Nathan approved T1–T5 (2026-11-25).**
     - **T1:** the Relationship section is cut.
     - **T2:** the persona's copy of "Where Cases Come From" stays.
-    - **T4:** the handoffs are in Handoff.
+    - **T4:** the pointer in "How a case reads" is in Handoff. The catalog fixes and the Reconciler's three statuses are in Deferred follow-ups.
     - **T5:** the guide gained a trap: an IDE notice isn't a load.
     - **T3 is held.** The catalog has one ID range, which T4 fixes, so a checker rule would guard a single instance.
 - **The Product Owner pass: done (2026-11-25),** in `instruction-overwhelm-product-owner.md`.
@@ -129,7 +194,11 @@ D7 - an overwhelm pass, later (Nathan, 2026-11-24). A rule in context can still 
   - **The wiki audit found 2 Fix,** both in board-drag §10 text from before the page rules.
   - **The observed run passed its checks,** though it saw them first. It restated item-attachment §12's definitions as a README glossary, because the Architect's handoff wrongly said the wiki had none.
   - **Nathan approved O1–O4 and the guide's conflict row; all applied.** "Never from code" now covers what's built, and leads its section. The Relationship section and the gesture paragraph are trimmed.
-  - **O5 and the form words (Nathan, 2026-11-25):** both are in Handoff, for the PO. The board-drag §10 rewrite comes with the audit's optional list. The README's glossary is the words' one home, and item-attachment §12 points to it.
+  - **O5 and the form words (Nathan, 2026-11-25):**
+    - **The form words are in Handoff:** the README's glossary is their one home, and item-attachment §12 points to it.
+    - **O5 is in Deferred follow-ups,** since it changes wiki content, not an instruction file: the board-drag §10 rewrite, with the audit's optional list.
+
+- **Testing Strategy guide evaluated (2026-11-25).** Two of three sampled Coders and all three sessions in the earlier QA sample retrieved passages. Two retries to identify failed tests each produced a different result. Nathan approved keeping the run instructions together. The Coder’s stop instruction now directs it to the failed run’s report before a retry. [Evaluation and evidence](instruction-overwhelm-testing-strategy.md)
 
 D8 - what goes where, memory included (Nathan, 2026-11-24). Memory is private to this machine and unversioned: git doesn't track it, Nathan doesn't review it, sessions elsewhere (the cloud, claude.ai, another machine) never see it, and a memory's body loads only when it's recalled. So a rule kept only in memory applies only when it happens to be recalled.
 
@@ -172,8 +241,8 @@ From the Architect's read of all twelve guides (2026-11-24): instructions that m
 | H4 | The request-check order, the shared helpers and the type messages | error-handling "Refusing a Request", and root `AGENTS.md`'s two long guardrails (the check order, and `requestEnforcement.test.ts`'s list) | error-handling holds the full order; `server/AGENTS.md` (which loads with any server file) holds the short rule and the `requestEnforcement` list. Root no longer carries either | 1 | Done (2026-11-24) |
 | H5 | Every route or mutation has an answer to "what happens when this fails" | error-handling "Negative-Path Coverage", and the correctness agent's "what you look for" | The correctness agent. Cut from the guide | 3 | Done (2026-11-24): the correctness agent's "Graceful failure" holds it. routes-and-errors keeps only the `Audit (correctness)` calibration (Watch List, and which routes come first), and its "Surfacing the cause" has `Write` and `Review` lines only |
 | H6 | Test-writing rules written twice: Given before When, and an observation helper's header saying what it reads. Two differently worded lists of cost signals. Two who-writes-what tables | testing-strategy ("Two writing rules", "When a surface test costs more…", "Who writes which"), and test-coverage-workflow §2 and §5 | testing-strategy for the writing rules and the signals, test-coverage-workflow for the roles table, each pointing to the other | — | Done (2026-11-24): testing-strategy holds the writing rules and the one list of cost signals, which took in the dissection list's sharper wording. §5's checks 3, 4 and 7 point there. The roles table is test-coverage-workflow §2's, and testing-strategy's "Who writes which" keeps only who writes which suite |
-| H7 | How E2E runs work: slots, ports, workers, reports, `E2E_WORKERS`, `--reporter` | testing-strategy "Running the tests" (about a quarter of the guide), and root `AGENTS.md` "Running the App" | A running-the-tests reference (new, or `tests/README.md`). `AGENTS.md` keeps the commands. Bears on D2 | — | Partly done (2026-11-24): root and the QA persona no longer copy it, and testing-strategy holds it. Whether that quarter of testing-strategy becomes its own reference goes to D2 |
-| H8 | Deferral and routing: a route needs a destination that names it; a question offers "defer it" and "leave as shipped"; unnamed variants and candidate cases go to `mvp-deferrals.md`; skip-and-defer | audit-workflow §6 and §9, story-plan-template (Open questions, Inbound deferrals), testing-strategy, test-coverage-workflow §7, and memory (`feedback_mvp_defer_hardening`) | D3's hardening and deferral guide | | Open |
+| H7 | How E2E runs work: slots, ports, workers, reports, `E2E_WORKERS`, `--reporter` | testing-strategy "Running the tests" (about a quarter of the guide), and root `AGENTS.md` "Running the App" | A running-the-tests reference (new, or `tests/README.md`). `AGENTS.md` keeps the commands. Bears on D2 | — | Done (2026-11-25). Nathan kept “Running the tests” in Testing Strategy. The Coder’s E2E stop instruction points there for the original report before a retry. |
+| H8 | Deferral and routing: a route needs a destination that names it; a question offers "defer it" and "leave as shipped"; unnamed variants and candidate cases go to `mvp-deferrals.md`; skip-and-defer | audit-workflow §6 and §9, story-plan-template (Open questions, Inbound deferrals), testing-strategy, test-coverage-workflow §7, and memory (`feedback_mvp_defer_hardening`) | D3's hardening and deferral guide | | Done (2026-11-25), Batches 13–14: the story flow in `story-done-checklist.md`, and where deferred work goes in `deferral.md` |
 
 **A broad rule in a narrow home.**
 
@@ -201,7 +270,7 @@ From the Architect's read of all twelve guides (2026-11-24): instructions that m
 | # | Rule | Problem | Candidate | Tier | Decision |
 |---|---|---|---|---|---|
 | H20 | epic-done-checklist: "MCP tools in `server/src/mcp.ts` updated", "the Bruno collection covers new endpoints" | The tools live in `lib/mcpTools.ts`, and the contract tests already hold the MCP tools and the authored Bruno requests to the API | Reword to what the contract tests don't cover (a new endpoint's Bruno request), or drop | — | Done (2026-11-24): the MCP line is dropped, since `mcpTools.test.ts` and `server/AGENTS.md` hold it. The Bruno line asks only for a new endpoint's request |
-| H21 | epic-done-checklist: "No skipped or pending tests left over" | Conflicts with skip-and-defer, where a cut test stays skipped with a deferral record so it can be restored | D3 reconciles the two | | Open |
+| H21 | epic-done-checklist: "No skipped or pending tests left over" | Conflicts with skip-and-defer, where a cut test stays skipped with a deferral record so it can be restored | D3 reconciles the two | | Done (2026-11-25), Batch 14: the line asks for a `// Skipped:` comment and a hardening story naming the case |
 
 ## Always-loaded instructions to slice
 
@@ -304,7 +373,7 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 | M8 | Six audit memories: `feedback_audit_scope_tags`, `feedback_audit_value_scope`, `feedback_audit_run_sizing`, `feedback_epic_audit_seams`, `feedback_audit_fix_batches`, `feedback_story_audit_cadence` | Tag placement, run sizing, epic seams, comment-only files, who writes batch plans; one pointer | `audit-workflow.md` and `architect.md` (V7, V8). Alternative: keep the Why behind batches as a one-line memory | 3 | Approved |
 | M9 | `feedback_roadmap_features_only`, `feedback_fix_tests_unless_churning` | Planning rules | `architect.md` and `product-owner.md` for roadmaps; `story-plan-template.md` for broken tests | — | Approved |
 | M10 | `feedback_wiki_self_evident_boundaries` | What the wiki leaves out | `product-owner.md` | — | Approved |
-| M11 | `project_placeholder_ui_deferrals`, `feedback_mvp_defer_hardening` | Where deferrals go, and skip-and-defer | D3's deferral guide | | Waits on D3 |
+| M11 | `project_placeholder_ui_deferrals`, `feedback_mvp_defer_hardening` | Where deferrals go, and skip-and-defer | D3's deferral guide | | Done (2026-11-25), Batch 14: `deferral.md` holds both, and the memories are deleted |
 | M12 | `feedback_concurrent_coder_edits`, `feedback_drafts_delete_after_apply`, `feedback_story_grooming_shared` | Rules for sessions sharing the tree | The personas, or `documentation-standards.md` (V9). D4's branches and worktrees may change them | | Waits on D4 |
 | M13 | `feedback_shared_tree_math`, `feedback_test_plan_ownership_boundary` | A pointer, plus Nathan's reason | Fold the reason into the rule's home as a present-tense reason, then delete | 1 | Approved |
 | M14 | `feedback_standard_story_flow`, `feedback_tests_pin_unstated_specifics` | Pointers only | Delete (V8), after checking each guide holds its rule | — | Approved |
@@ -315,7 +384,7 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 | M19 | `project_two_position_values`, `project_code_review_trial` | Work in flight | Fine as memory until Epic 4's Story 3 and D5 settle them | | Keep. The code-review trial is settled by D5 (2026-11-25), and its memory is deleted |
 | M20 | (new) A reference memory | The Quick Items design doc in Google Docs | Memory, as a reference | | Dropped (Nathan, 2026-11-24): the design doc is out of date, and `epic-4-roadmap.md` is the source of truth. The roadmap no longer cites the doc, and `mvp-roadmap.md`'s Quick Items line points to the roadmap |
 
-**Applied (2026-11-24):** M1–M4, M6–M10 and M13–M16 landed in their homes and their memories are deleted: `MEMORY.md` went from 30 lines to 12, and M5 then took it to 11. M20 was dropped. Still open: M11 (D3) and M12 (D4). Corrections made as content moved:
+**Applied (2026-11-24):** M1–M4, M6–M10 and M13–M16 landed in their homes and their memories are deleted: `MEMORY.md` went from 30 lines to 12, and M5 then took it to 11. M20 was dropped. M11 landed with D3 (2026-11-25). Still open: M12 (D4). Corrections made as content moved:
 - the data-modeling memory listed boards, columns and workphases as DB cascades, but they're the hand-rolled deletes;
 - the toolchain memory's `loadBoard` example now lives in `workflow/useBoardLoad.ts`;
 - the epic-seams memory contradicted audit-workflow §10's range. Nathan ruled (2026-11-24): the epic-wide audit isn't a range audit. It chooses the files most relevant to the epic, for a wide, redundant look at the epic as a whole, and leaves out files that tech-debt stories or refactors reached into. It takes no `*-audited` tag, so the next story audit reaches back to the last story audit and takes in both audits' fixes. §10 and §2 say so.
@@ -384,7 +453,9 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
   - **New:** `instruction-overwhelm-test-planner.md`.
   - **T1:** `test-planner.md`'s Relationship section is cut, and its desk detail joins "What Reaches You".
   - **T5:** `persona-adherence-review.md`'s Reach traps gained the IDE notice.
-  - **T4:** Handoff has the Test Planner's catalog fixes and the Reconciler's three statuses.
+  - **T4:**
+    - Handoff has the Test Planner's pointer in "How a case reads";
+    - Deferred follow-ups has its catalog fixes and the Reconciler's three statuses.
   - **Words against HEAD:** `test-planner.md` 1,626 → 1,153; `test-planner-desk.md` 543 → 542.
 - **Batch 12, the Product Owner pass: done (2026-11-25), uncommitted.**
   - **The PO, in the observed run:** `docs/wiki/README.md` gained V32's gesture convention and a forms glossary.
@@ -394,10 +465,93 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
   - **The guide:** `persona-adherence-review.md`'s Misses table gained the conflict row.
   - **New:** `instruction-overwhelm-product-owner.md`.
   - **Words against HEAD:** `product-owner.md` 1,365 → 1,157.
+- **Batch 13, D3's story flow: done (2026-11-25), uncommitted.** The gate passes.
+  - **`story-done-checklist.md`,** retitled "Story Flow and Done Checklist":
+    - new sections for the levels, saying more, scope creep and triage, with the lean in Triage;
+    - the steps: the handoff keeps its bookkeeping, the PO's marker removal stays before the Playwright tests, step 6 is triage, and the audit's findings go to a second triage;
+    - Before sign-off: every Triage item has a ruling, carried out.
+  - **`story-plan-template.md`:**
+    - Open questions holds blocking scope creep and hand-offs within level 4;
+    - Triage is new, in both skeletons: who raised each item, the level it touches, its options, the lean, then Nathan's ruling;
+    - the handoff's behavior decisions are gone.
+  - **Root `AGENTS.md`:** "How a story runs" points to the checklist, and a new bullet says what scope creep is and where it goes.
+  - **`audit-workflow.md`:**
+    - §5 reads Triage's deferred and dropped items, sends a PO request to Triage, and makes the Code Reviewer note evidence;
+    - §6: a tier is the lean, and every required finding goes in Triage;
+    - §8 is "Working the taken findings", with a round for a fix that changes a level above;
+    - §9 closes out by ruling;
+    - §10 makes the lens note evidence, and its close-out triages from the report's table.
+  - **The personas:**
+    - **`coder.md`:** a behavior decision goes in Triage when it's made;
+    - **`qa-engineer.md`:** routing lines point to a new "Where Your Items Go";
+    - **`test-planner.md`:** "Where a question to the PO goes", plus a round from triage;
+    - **`product-owner.md`:** behavior decisions and questions arrive through Triage;
+    - **`architect.md`:** supports Nathan's triage.
+  - **The test guides and the rest:**
+    - `test-coverage-workflow.md` §7: concerns and candidates are Triage items, leaning to defer;
+    - `testing-strategy.md`: variants likewise, and the layers point to saying more;
+    - `documentation-standards.md`'s Handoffs, and `test-reviewer.md`'s case gap.
+  - **Calls made while writing it:**
+    - the lean lives in the checklist's Triage, its one reader-facing home, so Batch 14's guide doesn't repeat it;
+    - a round's tests close with a coverage review of the round's own changes;
+    - the Test Planner's questions to the PO go in Open questions while the story is being planned, since the build needs the answer, and in Triage once the build has started;
+    - the audit's tiers keep their names: the tier says how much a finding matters, and the lean says whether to take it now.
+  - **Words against HEAD:**
+    - checklist 1,045 → 1,815 (now well over the smell test, since it took in the whole flow; D2/D7 may split it);
+    - template 1,052 → 1,133;
+    - root 1,982 → 2,042;
+    - audit-workflow 4,218 → 4,445;
+    - `coder.md` 1,077 → 1,111;
+    - `qa-engineer.md` 2,542 → 2,611;
+    - `test-planner.md` 1,153 → 1,224;
+    - `product-owner.md` 1,157 → 1,200;
+    - `architect.md` 475 → 505;
+    - the rest changed by a phrase.
+- **Batch 14, where deferred work goes: done (2026-11-25), uncommitted.** The gate passes.
+  - **New `.claude/guides/deferral.md`, 743 words:**
+    - where it goes: hardening, build-out, placeholder UI (the Sheet apart), ruled out;
+    - a hardening story's header and entries;
+    - skipping a test;
+    - putting a cost question to Nathan.
+  - **The decision points point to it:** the checklist's Triage, audit-workflow §9, the template's skip line, testing-strategy's variants, test-coverage §7's candidates, the QA Engineer's "Where Your Items Go", the PO's option 2, and root `AGENTS.md`'s deferral bullet and Repo Layout.
+  - **The folder:**
+    - `deferrals/` is now `hardening/`, by `git mv`;
+    - `descendants-highlight-cue.md`, `e2e-console-reporter.md` and `gate-run-time.md` moved up to `tech-debt-stories/`;
+    - the drag story is `drag-automation-hardening.md`, retitled, and its Sequenced line says the smoke suite has closed;
+    - `cross-project-item-moves.md` has a header, a Goal, its source (the Epic 3.5 merge audit's #1) and an Approach line;
+    - the other hardening stories' Type lines say "hardening story";
+    - the README is rewritten.
+  - **Links:** 12 broken links in the moved stories now point to their archived targets. The archive's own links into `deferrals/` are left, since the archive is frozen.
+  - **`mvp-deferrals.md`:**
+    - "How to use it" points to the guide, and a proposal goes in Triage;
+    - "Deferred stories" points to the hardening folder, the stale smoke-suite link is gone, and the cue's link follows its move;
+    - "Findings with no story yet" also takes a feature area with no hardening story.
+  - **A call for Nathan to confirm or reverse:** the "Ruled out" table's two drag-automation rows are gone, "Drag automation not written now" and "The same, outside the drag suites".
+    - A ruled-out finding skips triage, but Batch 13 made unnamed variants and candidate cases Triage items, leaning to defer.
+    - Drag Automation Hardening's line in "Deferred stories" now names that work.
+  - **`epic-done-checklist.md`:**
+    - H21's line: every skipped test has a `// Skipped:` comment and a hardening story naming its case;
+    - the coverage review's line asks for triage rulings and landed deferrals.
+  - **Memory:** `feedback_mvp_defer_hardening` and `project_placeholder_ui_deferrals` are deleted, with their `MEMORY.md` lines (M11). The geometry line was already in testing-strategy's "What stays manual". `MEMORY.md` is 8 lines.
+  - **Words against HEAD:** `mvp-deferrals.md` 945 → 919, `epic-done-checklist.md` 607 → 625; root, the template and the personas changed by a phrase.
+  - **Seen, not fixed:** `positioning-on-create-and-edit.md` links two migration files that are now in `docs/archive/`.
+- **Handoffs from Batches 13–14:**
+  - **For the Test Planner,** in `docs/test-plans/README.md`, from Batch 13:
+    - a question to the PO goes in Open questions while the story is being planned, and in Triage once the build has started, unless it blocks (`story-done-checklist.md`, "Scope creep"). That covers "Past the wiki's edges"'s check-back and "`Pending PO`"'s question;
+    - "How a case reads"' silent case, and the Review log's routing line, send a case gap to Triage unless it blocks, not to "a Planner session through Open questions";
+    - from Batch 14: "A skipped test doesn't count" routes the case to the hardening story that names it.
+  - **For the PO,** in `docs/wiki/README.md`, from Batch 13: "At story close" lists "rulings on the behavior decisions it lists" among what the handoff carries. Behavior decisions now reach Nathan as Triage items, and a ruling that writes one in reaches the PO as a taken item.
+  - **For the QA Engineer,** from Batch 14: the drag specs' 8 skip comments, against `.claude/guides/deferral.md`, "Skipping a test".
+    - 4 name "Drag Automation Deferrals", now Drag Automation Hardening.
+    - 3 name "batch 4j" from an archived plan.
+    - DRAG-7.10's second skip, in `drag-7-hierarchy-modal.spec.ts`, has no comment.
+    - DRAG-3.16's comment, in `drag-band-contracts.spec.ts`, lacks the `// Skipped:` prefix.
 - **Next:**
-  - the PO's handoffs: board-drag §10, and one home for the form words;
-  - the Auditor, after the Code Reviewer's re-measure;
-  - the Architect last, run by a fresh agent rather than the Architect itself.
+  - two handoffs: the PO's one home for the form words, and the Test Planner's pointer in "How a case reads";
+  - the Architect evaluation is in progress, with a fresh agent reviewing the role.
+  - the Auditor follows the audit that re-measures the Code Reviewer after the Coder and QA Engineer changes.
+  - evaluate the Test Coverage Workflow guide across QA’s choice of check, the Test Reviewer’s verdict and the Reconciler’s catalog write. [Evaluation plan](instruction-overwhelm-test-coverage-workflow.md)
+  - resume the Testing Strategy measurement at the next ordinary Coder or QA opportunity. The Nov 25 follow-up found zero failed E2E runs, code-changing stops or QA case edits since the persona changes. [Measurement and baseline](instruction-overwhelm-testing-strategy.md)
 - **Load check: passed.** A subagent that opened a file in `client/src/components/workflow/` got `client/src/AGENTS.md` and the directory's own file, and one in `server/tests/` got `server/AGENTS.md`. So a parent area's file loads too.
 
 ## Code map
@@ -432,6 +586,14 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
   - **Item-attachment §12** drops its list of definitions and points to the README for the words. It keeps its rules about which form an item shows in, and the Card's rules in that list: the Planned tags line, and the levels its list of Stubs shows.
   - **Dossier** is §12's note ("named but undesigned"). Whether the glossary mentions it is your call.
   - **A page that cites §12 for a word** points to the README instead.
+- **For the Test Planner: the pointer in "How a case reads"** (`instruction-overwhelm-test-planner.md`, finding 2). It points to "Where cases come from" for a detail the case leaves open. That section's bullet says "Silence alone doesn't mean a detail is deliberately open", which reads against it. The two senses need telling apart:
+  - a detail a rule leaves open on purpose;
+  - an outcome the case doesn't need.
+
+## Deferred follow-ups
+
+The persona evaluations found these, but none of them changes an instruction file. They wait until the story's instruction work is done (Nathan, 2026-11-25).
+
 - **For the PO, from the wiki audit** (`instruction-overwhelm-product-owner.md`, finding 6):
   - **Board-drag §10 writes the preview's rules as the client's algorithm:**
     - "A previewed item is marked pending; its `position` is left alone";
@@ -452,7 +614,6 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 - **For the Test Planner, from the catalog audit** (`instruction-overwhelm-test-planner.md`, finding 5):
   - **TC-2.34** says a move that leaves the anchor out "appends instead". Wiki item-positioning says a move into another workphase with no anchor keeps the item's position, unchanged. Appending applies within the item's own workphase, as in TC-2.31. The case's Then holds; the comparison sentence is wrong.
   - **TC-2's preamble** writes "TC-2.27–2.30". Written as full IDs, a search finds TC-2.28 and TC-2.29 too.
-  - **"How a case reads"** points to "Where cases come from" for a detail the case leaves open. That section's bullet says "Silence alone doesn't mean a detail is deliberately open", which reads against it. The two senses need telling apart: a detail a rule leaves open on purpose, and an outcome the case doesn't need.
   - **The audit's judgment calls, for you to weigh at your next pass on these suites.** The audit didn't verify them.
     - **Outcomes decided beyond the cited sections' words, with no Beyond the wiki note:** TC-2.32, DRAG-7.2, 7.10, 7.15, 7.17, 7.32, 7.35, BCU-1.9, 1.10, TREE-2.12 and ATT-10.9. The note rule postdates them.
     - **Mechanism words in a Then:** ATT-10.9's "depth read", DRAG-7.14's "thresholds as parameters", and BCU-1.10's "board's item state".

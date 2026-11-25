@@ -79,7 +79,7 @@ Everyone who reads a case reads it this way: the Test Planner, the Planner desk,
 - **Judge a row in the case's own _Given_ and _When_.** A row set up in another state, or reached by another action, is a question about a different case.
 - **The _Then_ is the claim.** A row follows it when the _Then_ states the row's outcome, or when the _Then_'s words, as the cited wiki section defines them, state it. The wiki settles what the _Then_'s words mean, such as a term, a side or a direction. It adds no outcomes the _Then_ leaves out.
 - **When neither the _Then_ nor the wiki states a row's outcome,** ask whether the case's rule can be proved without it.
-  - If it can, the outcome is a detail the case leaves open (Where cases come from).
+  - If it can, the case doesn't need the outcome, so a test needn't assert it and its absence is no gap. That isn't a detail a rule leaves open on purpose, which the case states as open in its _Then_ (Where cases come from): silence alone doesn't make a detail open on purpose.
   - If it can't, the case is silent, and it goes to a Planner session through the story plan's Open questions. So does a _Then_ that reads two ways, and an outcome the wiki states that the _Then_ doesn't carry.
 
 ## Case IDs

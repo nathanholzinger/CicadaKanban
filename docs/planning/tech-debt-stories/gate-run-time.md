@@ -1,6 +1,6 @@
 # Gate Run Time
 
-**Type:** tech-debt story, deferred. It changes how `npm run check` runs, not what it checks, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-23 by the Architect, from the [E2E Smoke Suite](../e2e-smoke-suite.md)'s grooming (Nathan) · **Status:** deferred; scheduled once the gate grows too slow, as the E2E suite did
+**Type:** tech-debt story, deferred. It changes how `npm run check` runs, not what it checks, so it closes by the gate and its own acceptance, with no audit · **Written:** 2026-11-23 by the Architect, from the [E2E Smoke Suite](../../archive/e2e-smoke-suite.md)'s grooming (Nathan) · **Status:** deferred; scheduled once the gate grows too slow, as the E2E suite did
 
 ## Goal
 

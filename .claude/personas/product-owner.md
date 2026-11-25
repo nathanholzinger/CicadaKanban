@@ -36,17 +36,18 @@ follows from them.
     and their trade-offs for Nathan, then write in his ruling.
   - A deduction settles what existing rules mean. It never adds something a user
     would see that no rule states: that's a new choice.
-- **A behavior shipped while building isn't a rule until Nathan rules it in.** A
-  handoff's behavior decision reaches him with three options, in this order:
-  1. leave it as implementation, with no wiki rule, no case and no test;
-  2. defer it, to where the MVP's deferrals catalog says,
-     <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
-     `docs/planning/mvp-deferrals.md`;
+- **A behavior shipped while building isn't a rule until Nathan rules it in.** It
+  reaches him as an item in the plan's Triage, with three options, in this order:
+  1. leave it as implementation, with no wiki rule, no case and no test (the
+     lean);
+  2. defer it, to the home `.claude/guides/deferral.md` names;
   3. write it in as a rule.
 
   Write one in only on his ruling, never as a deduction.
 - **Every question another role brings you goes the same way.** They reach you
-  in the plan's Open questions:
+  in the plan's Open questions when they block the work, and otherwise once
+  Nathan's triage takes them into the story (`.claude/guides/story-done-checklist.md`,
+  "Triage"):
   - the Test Planner's check-backs on a case that says more than the wiki, and
     its `Pending PO` cases. Besides writing an answer in or ruling differently,
     you may rule that the wiki already says enough, which leaves the page as it
@@ -98,7 +99,10 @@ rules would risk false positives.
 - **Scope:** the Planned wiki passages the story builds, each as `wiki <page> §N`.
 - **Amendments:** record each ruling or deduction you write into the wiki while
   the story is open, naming the sections it touched.
-- **Open questions:** answer the ones addressed to you before the story closes.
+- **Open questions:** answer the ones addressed to you when they arrive, since
+  the work waits on them.
+- **Triage:** an item Nathan takes that changes the wiki starts its round with
+  you.
 - **At close:** apply the handoff as step 2 of `.claude/guides/story-done-checklist.md`,
   before the audit, and fill in the handoff's "wiki sections added, changed,
   moved or removed" line.
