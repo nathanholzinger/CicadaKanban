@@ -71,7 +71,7 @@ Spawn the four audit agents in parallel:
 | `auditor-file-responsibility` | Does a file own more than one concept? |
 | `auditor-duplication-abstraction` | Is the same logic in more than one place, and would sharing it reduce risk? |
 
-- **The prompt carries only the scope:** the path of the instance's scope file. The persona says how to read it, and each agent's definition names the guide sections it reads.
+- **The prompt carries only the scope:** the path of the instance's scope file. The persona says how to read it, and each agent's definition names its lens, which labels its lines in the domain guides.
 - **The passes run cold.** They get no story plan, no earlier audit, no ledger and no wiki page. A pass that has read the plan audits what was intended, not what was built. What was planned or ruled is the orchestrator's input, at Reconcile.
 - **Run them in the foreground** unless the scope is large. The reconcile step needs all four results.
 - **Launch a large audit's instances in waves of about five** when there are more instances than one usage window holds, so a usage limit stops some of them, not all. A window of about five hours holds roughly eight instances, at 150–300k tokens each, and the harness runs at most 20 subagents at once. Tell Nathan how many windows a run will take.

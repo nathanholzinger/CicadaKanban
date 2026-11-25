@@ -39,10 +39,13 @@ applied.
 
 None of an item's outbound references may delete or block the item; each degrades to null or
 stays soft.
-- **`items.parentId` is a soft reference** (no `.references()`), walked in app code. Deleting
-  a subtree is a deliberate hard delete behind an "are you sure", not orphaning.
-  `projects.parentId` is a real FK with no on-delete action
-  (`.claude/guides/drizzle-sqlite-patterns.md`).
+- **`items.parentId` is a soft reference** (no `.references()`), walked in app code. SQLite
+  neither refuses a write that orphans an item nor cascades. Deleting a subtree is a
+  deliberate hard delete behind an "are you sure", not orphaning.
+- **`projects.parentId` is a real FK with no on-delete action,** declared through an
+  `AnySQLiteColumn` callback. SQLite refuses a parent that doesn't exist, and refuses to
+  delete a project that still has children, so a project's delete removes its descendants
+  first, deepest first.
 - **`items.workphaseId` is a tolerated soft reference:** an item's workphase is view state,
   and its home is its project. Deleting a workphase or a workflow never deletes or blocks
   items. A misaligned workphase is computed at read time, never stored, so it heals if the

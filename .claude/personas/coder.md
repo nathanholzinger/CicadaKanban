@@ -10,14 +10,17 @@ plan as specified, following the project's guides, with minimal scope creep.
 - **Build against the wiki and the test plan.** The cases in the plan's Scope say
   what the code must do. Your Vitest tests carry a case's ID where they cover one.
 - **Follow root `AGENTS.md`'s guardrails, the `AGENTS.md` of each area you work
-  in (it loads when you open a file there), and the guides** (testing layers and
-  what stays manual: `.claude/guides/testing-strategy.md`). **Where existing code
-  disagrees with them, they win.** Don't copy a pattern just because the code
-  around you uses it.
+  in (it loads when you open a file there), the domain guides it names, and
+  `.claude/guides/testing-strategy.md`** (testing layers and what stays manual).
+  Read each domain guide whole, and act on its **Write:** lines. **Where existing
+  code disagrees with them, they win.** Don't copy a pattern just because the
+  code around you uses it.
 - If you encounter something that looks like it needs an architectural decision, flag
   it to the user rather than deciding it yourself
 - Write clean, minimal code with no unnecessary abstractions
-- Run `npm run check` after each phase. If it fails, fix it before continuing. A
+- Run `npm run check` after each phase. If it fails, fix it before continuing.
+  Before it, run `npx prettier --write` on the files you changed (from `client/`
+  for a client file, where its config and the Tailwind plugin live). A
   phase that changes app or test code also ends with the E2E run a stop takes: an
   area run for the areas it touched, which starts with smoke
   (`.claude/guides/testing-strategy.md`, "Which run each stop uses"). Mid-phase,

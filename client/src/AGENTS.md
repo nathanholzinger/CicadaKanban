@@ -64,3 +64,8 @@ doesn't exist yet.
   `className` expression:** `` `${base}${on ? ' leading-none' : ''}` `` becomes
   `borderleading-none` after `prettier --write`. Write the join in the template instead:
   `` on ? `${base} leading-none` : base ``.
+
+## Domain guides
+
+`.claude/guides/react-components.md`, `styling.md` and `code-readability.md`. Read each whole;
+your persona or agent says which of its labeled lines are yours.

@@ -296,6 +296,14 @@ not a drive-by lint fix. This UI consistency pass is the natural point to either
 that refactor for all three at once, or make a deliberate, documented call to
 suppress them too.
 
+**Also the place for design tokens and theming.** The client has 35 arbitrary font
+sizes (`text-[Npx]`) across 17 files: 26 are `text-[11px]`, which has no token, and 9
+are `text-[10px]`, though `index.css`'s `@theme` already defines that size as
+`text-micro`. The pass decides which recurring arbitrary values become `@theme`
+tokens. The app is dark-only, with no light theme or theme switch, so any theming
+starts here too. (The styling guide dropped its token, dark-mode and container-query
+checklists on 2026-11-24, since none of them described this app.)
+
 ---
 
 ## Deferred (not events-specific): column merging-expanding rework

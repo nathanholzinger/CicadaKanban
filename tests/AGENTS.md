@@ -14,3 +14,8 @@ workers): `.claude/guides/testing-strategy.md`, "Running the tests".
   localStorage (`dragGesture.ts::seedDragTuning`). The panel is retired once its values lock
   and become constants, and this mechanism goes with it, so the specs will need another way
   to learn the configured values.
+
+## Domain guides
+
+`.claude/guides/code-readability.md`. Read it whole; your persona or agent says which of its
+labeled lines are yours.

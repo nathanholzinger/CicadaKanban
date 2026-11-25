@@ -176,7 +176,7 @@ KanbanApp/
 ├── .mcp.json           ← MCP server config (points to server/src/mcp.ts)
 ├── .claude/
 │   ├── agents/          ← subagent definitions (harness-discovered path, don't relocate)
-│   ├── guides/          ← documentation standards, code comments, story plans and checklists, audit workflow, pattern/library guides
+│   ├── guides/          ← documentation standards, code comments, story plans and checklists, audit workflow, domain guides
 │   └── personas/
 ├── docs/
 │   ├── planning/        ← roadmaps, story plans, decisions docs — open work (transient)

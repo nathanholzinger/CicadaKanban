@@ -22,9 +22,8 @@ owns: read the header before assuming a helper doesn't exist yet.
   `defaultBoard.ts::createDefaultBoard` do.
 - **The MCP tools (`lib/mcpTools.ts`) wrap the REST API.** A REST change a tool wraps lands
   with the tool's change; `tests/contracts/mcpTools.test.ts` fails when the two disagree.
-- **Error handling:** a global Express error middleware, registered last, is the backstop.
-  Multi-step mutations run inside `db.transaction()`. Details:
-  `.claude/guides/error-handling-patterns.md`.
+- **A global Express error middleware, registered last in `src/index.ts`, is the backstop**
+  for a failure no route handles (`.claude/guides/routes-and-errors.md`).
 - **Contract import direction:** `src/domain/` is neutral: it imports neither Zod nor the
   database, and the shared tuples live there (`positioning.ts`, `columns.ts`). `schemas/`
   imports only its own modules, `domain/` and Zod; `generationBoundary.test.ts` enforces
@@ -54,7 +53,7 @@ owns: read the header before assuming a helper doesn't exist yet.
   `parseReferenceField` or `parseField`, and every type message is `domain/fieldTypes.ts`'s.
   Never check a type or write its message inline, and never hand `lib/` a field off
   `req.body`: a wrong type is stored converted (`7` as `"7.0"`) or throws a 500. The checks
-  in full: `.claude/guides/error-handling-patterns.md`, "Refusing a Request".
+  in full: `.claude/guides/routes-and-errors.md`, "Refusing a request".
 - **Every request schema of a write that takes a body is in
   `tests/contracts/requestEnforcement.test.ts`'s list,** since the contract document and the
   generated types gain a typed field whether or not the route reads it. The test sends `7`,
@@ -100,3 +99,8 @@ Base URL: `http://localhost:3001`
 | `/api/attachments` | Attachment CRUD |
 | `/api/item-types` | Item type CRUD |
 | `/api/test` | Reset + seed DB; pin an item's position, or a project's position, created-at or parent — only when `ENABLE_TEST_ROUTES=true` |
+
+## Domain guides
+
+`.claude/guides/routes-and-errors.md`, `database.md` and `code-readability.md`. Read each whole;
+your persona or agent says which of its labeled lines are yours.

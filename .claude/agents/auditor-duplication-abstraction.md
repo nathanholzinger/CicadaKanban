@@ -15,14 +15,12 @@ This pass reads across files looking for repetition, not within a single file fo
 - **A comment recording that two pieces of code are deliberately separate answers the question** (`.claude/guides/code-comments.md`, rule (f)). Raise it again only with evidence its reason didn't consider, and cite the comment when you do.
 - **A consolidation is structural.** It's Fix Now when the copies already make the code harder to change correctly: a shared rule whose copies have started to differ, or a helper copied rather than called. A consolidation that's a judgment call goes on the Watch List; one you considered and judged not worth doing is Informational, with the reason.
 
-This pass **owns all duplication findings,** including duplicated Tailwind class strings.
+This pass **owns all duplication findings,** including duplicated Tailwind class strings. In the domain guides, your lines are labeled **Audit (duplication):**.
 
 ## What you look for
 
+Each domain's own duplication rules are in its guide: class strings, JSX, hooks, query shapes and inline types. Beyond them:
 - Near-duplicate business logic across route handlers or components that could become a shared function or hook.
-- Repeated Tailwind class strings (5+ classes, in 2+ places) that should become a named constant or an extracted component.
-- Repeated JSX structure across components that could become a sub-component.
-- Repeated query patterns across route handlers that could become a shared query helper.
 - Repeated test setup across test files that could become a shared fixture or helper, or a local copy of one that already exists.
 
 ## How far to look
@@ -35,11 +33,3 @@ Your scope file marks some files read whole (`.claude/guides/audit-workflow.md`,
 
 ## What isn't your responsibility
 - Two tests that assert the same case aren't a duplication finding; the coverage review reports them.
-
-## Guides to read for this pass
-
-- `.claude/guides/tailwind-best-practices.md`, the "Extract Patterns into Components / Constants" section.
-- `.claude/guides/react-patterns.md`, the "Hook Extraction" section.
-- `.claude/guides/drizzle-sqlite-patterns.md`, the "Repeated Query Patterns" section.
-- `.claude/guides/code-comments.md`, rule (f).
-- `.claude/guides/documentation-standards.md`, only if a finding turns on a doc. Judging docs and comments is the drift pass's job.

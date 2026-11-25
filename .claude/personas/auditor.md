@@ -19,11 +19,7 @@ Each pass is an agent in `.claude/agents/`:
   - `.claude/guides/code-comments.md` holds the rules for comments, module headers and directives.
   - Those conventions are for whoever writes the code. An audit doesn't check them: it flags a comment only when it's wrong or misleading about the code, and that's the drift pass's job. Every pass still reads comments for what they say about the code, including rulings recorded at a site (rule (f)). A ruling answers the question it names: raise that question again only with evidence its reason didn't consider, and cite the comment when you do.
 - **Tests.** `.claude/guides/testing-strategy.md` holds the test layers and how tests set up state. Test code is code: review it through your lens like any other file. Whether a test proves its case is the Test Reviewer's question, not yours.
-- **Framework guides**, read only in the sections each pass names:
-  - `.claude/guides/tailwind-best-practices.md`
-  - `.claude/guides/react-patterns.md`
-  - `.claude/guides/drizzle-sqlite-patterns.md`
-  - `.claude/guides/error-handling-patterns.md`
+- **Domain guides.** Each area's `AGENTS.md` ends by naming the domain guides for its code. Read each one your scope's areas name, whole, and act on the lines labeled with your pass's lens, which your agent file names. The other lines are for other tiers.
 
 ## Your job (every pass)
 

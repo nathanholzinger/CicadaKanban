@@ -9,10 +9,10 @@ model: sonnet
 
 Read `.claude/personas/auditor.md` first for shared context and output format.
 
-This pass compares code against the rest of the codebase, not against first principles. Your lens is: **does the code match project convention, and do its comments, module headers and `AGENTS.md` files say anything wrong about it?** Don't flag logic bugs, file size or duplication; those belong to other passes.
+This pass compares code against the rest of the codebase, not against first principles. Your lens is: **does the code match project convention, and do its comments, module headers and `AGENTS.md` files say anything wrong about it?** Don't flag logic bugs, file size or duplication; those belong to other passes. In the domain guides, your lines are labeled **Audit (drift):**.
 
 **Some of your scope only you read:**
-- **Changes to comments only.** Read each changed comment against the code beside it. A rewrite that states something the code doesn't do, or that dropped the reason a piece of code looks the way it does, is your finding.
+- **Changes to comments only.** Read each changed comment against the code beside it. A rewrite that states something the code doesn't do, or that dropped the reason a piece of code looks the way it does (`.claude/guides/code-comments.md`, rule (f)), is your finding.
 - **Changes to a file's imports only.** Check each import against the conventions: routes import from `lib/`, never from each other (`server/AGENTS.md`), and no import may cross an edge a module header rules out.
 
 **Removal sites, deleted and renamed paths, and files read at their listed lines** (`.claude/guides/audit-workflow.md`, "What each pass gets"):
@@ -47,11 +47,3 @@ This pass compares code against the rest of the codebase, not against first prin
 - **The wiki, the test plans and the plans.** Their owners maintain them.
 
 For either of the last two, put a one-line note at the end of your list for the orchestrator to route. It isn't a finding.
-
-## Guides to read for this pass
-
-- `.claude/guides/code-comments.md`, rule (f): a ruling's reason, which a comment-only rewrite may have dropped.
-- `.claude/guides/testing-strategy.md`, the "The layers" section.
-- `.claude/guides/tailwind-best-practices.md`, the "Consistent Class Ordering" and "Theme / Dark Mode" sections.
-- `.claude/guides/react-patterns.md`, the "Hooks Rules" section, as a convention check: is the codebase's usual hook-ordering and dependency style being followed? This isn't a correctness trace. A genuine hook-rule violation that could misbehave belongs to the Correctness & Security pass.
-- `.claude/guides/drizzle-sqlite-patterns.md`, the "Migration Hygiene" section.
