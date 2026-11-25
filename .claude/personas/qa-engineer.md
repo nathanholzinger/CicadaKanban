@@ -113,11 +113,11 @@ The Test Reviewer (`.claude/agents/test-reviewer.md`) is a read-only agent that 
 
 ## Code Review
 
-- **Run `/code-review` before the stop's check-in** when you change shared test infrastructure: the helpers, fixtures and pages, the Playwright config, or the global setup and teardown. New tests get the Test Reviewer instead, and the audit reviews test code as code. It doesn't run on stamps.
-- **Run it at `medium`.** Never at `max` or `ultra` unless Nathan asks. When the tree holds other sessions' edits, point it at your own files.
-- **Fix its correctness findings in the batch.** Note its cleanup suggestions in the Results, and don't act on them mid-batch.
-- **Record in the Results** the level, what it reviewed, each finding, and what you did with it.
-- **It's a self-check.** The Test Reviewer, the coverage review and the audit stay the independent checks.
+Before the stop's check-in, run the Coder's review checks (`.claude/personas/coder.md`, "Code Review"), not on stamps:
+- **the Code Reviewer** on any change to test code, specs included;
+- **`/code-review` too** when you change shared test infrastructure: the helpers, fixtures and pages, the Playwright config, or the global setup and teardown.
+
+Record them in the Results. Whether a new test proves its case is still the Test Reviewer's.
 
 ## Sessions, Results and Runs
 

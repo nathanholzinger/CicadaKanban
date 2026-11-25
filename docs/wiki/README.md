@@ -20,9 +20,21 @@ The PO owns the wiki. Other roles hand changes off to the PO rather than editing
 A rule that holds on every surface is stated once. A drag, the Sheet, the API and an MCP tool call get the same answer unless the page says otherwise.
 
 **What a page doesn't hold:**
+- **The mechanics that tell one gesture from another,** such as the movement at which a press becomes a drag. A page says what a click does, what a drag is for, what isn't possible and how that's prevented, and assumes the boundary between them is self-evident. It becomes a rule only when user testing shows the boundary isn't, and then as a shared rule for every object that has to tell the two apart, never a line on one feature's page.
 - **Deliberation.** The options weighed, and how a question was settled, belong in planning docs, which are transient. A page keeps only the reason, in the present tense.
 - **History.** Past versions live in git: no provenance, no build status, and no narration of how things used to be.
 - **The future,** except as a Planned rule or an Open question (both below).
+
+## Vocabulary: an item's forms
+
+An item shows in four forms. They're UI vocabulary only: none is stored, and none changes the data model. [item-attachment](item-attachment/) §12 holds the rules for each; these lines say what each word means.
+
+| Form | Means |
+|---|---|
+| **Stub** | An attached descendant, drawn inside its ancestor's Card as a title snippet. It has no board position of its own |
+| **Card** | A Free item as the board's draggable unit: title, description snippet and a collapsible list of its descendants' Stubs. A compact Card is still a Card, not a fifth form |
+| **Sheet** | The item's full detail view, and the only place non-positional data is edited ([item-sheet](item-sheet/)) |
+| **Headline** | An item's line in an Inbox list view: title and priority tags |
 
 ## Writing a rule
 

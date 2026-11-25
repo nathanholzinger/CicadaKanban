@@ -129,6 +129,8 @@ The finding records its bucket and its `wiki <page> §N` pointer.
 
 Some overlap at a real boundary is expected, such as a file that's large because of duplicated logic. Cross-tag it. A finding entirely outside its pass's lens means that agent's definition needs tightening.
 
+**Note what the Code Reviewer should have caught.** A Fix Now that the diff which wrote it already showed, such as a comment wrong about the code or a broken rule a `Review:` line names, also gets a one-line note for the Architect: the line that would have caught it is missing or unclear (`.claude/agents/code-reviewer.md`).
+
 ## 6. Tiers
 
 Passes tag findings Fix Now, Watch List, Covered by `<epic>` or Informational. Only the orchestrator routes a finding to a story's plan, or tags it Covered by a story, because only the orchestrator reads plans.
@@ -192,7 +194,7 @@ Fix Now lands in batches (`.claude/guides/story-done-checklist.md`). A stop afte
 - **Keep a comment-only file comment-only.** A file whose only change is its comments goes to the drift pass alone in the next audit, so don't pull a code ride-along into it.
 - **Check that the batch before has landed** before the next one runs, and keep the plan's status line current, since a stale one reads as unfinished work.
 - **Say how large and how risky each change is,** concretely: the lines and files it touches, and what gates it (for example, "only runs when a pending placement exists").
-- **Each batch runs `/code-review` before its check-in,** as the Coder's build does (`.claude/personas/coder.md`, "Code Review"), at the same level and with the same record.
+- **Each batch runs the Coder's review checks before its check-in** (`.claude/personas/coder.md`, "Code Review"), with the same record.
 - **Each batch ends with `npm run check`,** plus, where it changes app or test code, the E2E run a stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"), **and a stop** for Nathan's review and commit.
 - **A finding that can't be reproduced by hand is settled by a probe,** as any defect is (`.claude/personas/coder.md`, "Your Job").
 

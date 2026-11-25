@@ -34,7 +34,7 @@ Each one has these lines:
 
 ## What a comment may say
 
-These rules are lettered so that reviews and audits can cite them. Test titles aren't comments, but they follow these rules too.
+These rules are lettered so that reviews and audits can cite them. Test titles aren't comments, but they follow these rules too. For each rule: **Review:** a breach in a comment or title the diff adds or changes.
 
 **(a) No provenance.** None of these:
 - story, epic, phase, audit-finding, ledger or plan-decision IDs;
@@ -89,7 +89,7 @@ Often the tag is the only thing wrong. When the tag stands in for a reason, writ
 
 ## Module headers
 
-A header says what the file owns, and what it deliberately doesn't where that's non-obvious. Which files get one:
+A header says what the file owns, and what it deliberately doesn't where that's non-obvious. **Review:** a file the diff adds without the header these rules give it, or a header it changes that breaks them. Which files get one:
 - **A module whose name doesn't already say what it owns.** `api/labels.ts` needs no header; a file named for a mechanism does.
 - **Every shared-logic module, whatever its name:** `server/src/lib/`, `client/src/lib/`, and the drag layer's modules in `client/src/components/workflow/`. Those are where a reader looks before writing a new helper.
 - **A test file only where its name doesn't say what it covers.**
@@ -102,7 +102,7 @@ An exported function whose contract isn't obvious from its name and types may ca
 
 ## Directive comments
 
-`eslint-disable…`, `@ts-expect-error`, `prettier-ignore` and `check-docs-ignore-next-line` are load-bearing:
+`eslint-disable…`, `@ts-expect-error`, `prettier-ignore` and `check-docs-ignore-next-line` are load-bearing. **Review:** a directive the diff adds or moves that breaks these:
 - **They sit on the exact line the tool expects.** For `eslint-disable-next-line`, that's the line directly above the one ESLint reports.
 - **Each carries a reason:**
   - `eslint-disable…`, `@ts-expect-error` and `check-docs-ignore-next-line` take it on the same line, after ` -- `.

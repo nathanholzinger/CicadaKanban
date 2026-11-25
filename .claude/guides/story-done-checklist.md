@@ -2,7 +2,7 @@
 
 What happens when a story's code is complete, in order, and what must hold before Nathan signs off. The order matters: each step reads what the one before it produced.
 
-**Before the build, the rules come first.** The PO writes the story's `**Planned:**` wiki passages, and the Test Planner writes their `Planned` cases. The Coder then builds against both, with the Vitest suites, and runs `/code-review` before each phase's check-in (`.claude/personas/coder.md`, "Code Review"). A discovery made while building, or an audit finding that keeps the code, works back to the PO and the Planner through the handoff, but a story isn't planned that way.
+**Before the build, the rules come first.** The PO writes the story's `**Planned:**` wiki passages, and the Test Planner writes their `Planned` cases. The Coder then builds against both, with the Vitest suites, and runs the review checks, `/code-review` and the Code Reviewer, before each phase's check-in (`.claude/personas/coder.md`, "Code Review"). A discovery made while building, or an audit finding that keeps the code, works back to the PO and the Planner through the handoff, but a story isn't planned that way.
 
 ## The steps
 
@@ -28,7 +28,7 @@ What happens when a story's code is complete, in order, and what must hold befor
    - It answers every open verdict in the Review log.
    - Gaps it finds go back to the QA Engineer for a Playwright test, or to the Coder for a Vitest test, or get routed. The QA Engineer then continues the same Test Reviewer for one confirming pass over only those, and the Reconciler writes what it settles. There's no second coverage review.
 6. **The story's audit** (`.claude/guides/audit-workflow.md`). It runs last, so it reads the finished code with its tests in place.
-   - Its Fix Now findings land in batches. Each runs `/code-review`, and ends with the gate, the E2E run a stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"), and a stop for review and commit.
+   - Its Fix Now findings land in batches. Each runs the review checks (`.claude/personas/coder.md`, "Code Review"), and ends with the gate, the E2E run a stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"), and a stop for review and commit.
    - A batch that changes a case's behavior or its tests gets its Playwright tests updated by the QA Engineer. Each test change takes the check `.claude/guides/test-coverage-workflow.md` gives it ("Which check a test change needs"), and the Reconciler writes what those checks settle, such as a moved path.
 7. **Sign off.** Nathan signs off, and the story plan, its audit and its coverage reviews move to `docs/archive/`.
 

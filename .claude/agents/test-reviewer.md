@@ -36,7 +36,7 @@ Read the case before any test, so a test can't prime your reading of it.
 
 A dissection's checks are the workflow's "What a dissection checks". You propose mappings, cost verdicts and `Manual` calls, and Nathan decides them. Never write a stamp, a status, an Automation line or a file.
 
-**Out of scope:** code quality, which `/code-review` and the audit cover; diagnosing why a test fails; running tests; and whether the app is right. A test that matches its Then is proved, whatever the app does.
+**Out of scope:** code quality, which the Code Reviewer and the audit cover; diagnosing why a test fails; running tests; and whether the app is right. A test that matches its Then is proved, whatever the app does.
 
 ## Your message back
 

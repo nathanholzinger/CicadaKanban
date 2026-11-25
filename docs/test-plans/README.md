@@ -66,11 +66,21 @@ The report checks lost coverage, running tests that carry a Manual case, stale A
 
 - **The _Then_ names concrete expected values** for outcomes the rules decide or the PO settles in the case, so whoever writes the test doesn't choose what to assert, and the Test Reviewer can check that the test asserts what the case says. A detail a rule deliberately leaves open is stated as open, such as "an `error` message", without choosing its exact words or expecting anything narrower.
 - **A title states the rule, never a bug.** A case that guards against a known mistake may say which mistake, in the present tense ("… so hovering over a covered member never moves it to the entry workphase"). It never says where or when the mistake was found.
-- **A value the wiki names goes by its name,** never as a literal: a tunable value, or a limit such as `CAP`. A test reads the configured value; a case never pins today's number.
+- **A value the wiki names goes by its name,** never as a literal: a tunable value, or a limit such as `CAP`. A test reads the configured value; a case never pins today's number. Read the same way, a _Then_ that names such a value means the configured one, so a row that pins today's number for it doesn't follow the _Then_.
 - **A `Manual` case is as specific as its rule allows.** Its _Then_ says what the person checking looks for, so two people checking it would judge the same thing.
 - **One status per case.** If part of a rule can be pinned to precise assertions and part can't, it's two cases.
 - **Current truth only.** No provenance, dates, story or audit IDs, build status, forward references, or "was" notes (`.claude/guides/documentation-standards.md`).
 - **Priority:** **P0** is must-pass correctness or data integrity, **P1** is important behavior, and **P2** is an edge case worth verifying.
+
+## How a case reads
+
+Everyone who reads a case reads it this way: the Test Planner, the Planner desk, the QA Engineer, the Test Reviewer and the Reconciler. It decides whether a test's row, an expected outcome checked against the case, follows the case.
+
+- **Judge a row in the case's own _Given_ and _When_.** A row set up in another state, or reached by another action, is a question about a different case.
+- **The _Then_ is the claim.** A row follows it when the _Then_ states the row's outcome, or when the _Then_'s words, as the cited wiki section defines them, state it. The wiki settles what the _Then_'s words mean, such as a term, a side or a direction. It adds no outcomes the _Then_ leaves out.
+- **When neither the _Then_ nor the wiki states a row's outcome,** ask whether the case's rule can be proved without it.
+  - If it can, the outcome is a detail the case leaves open (Where cases come from).
+  - If it can't, the case is silent, and it goes to a Planner session through the story plan's Open questions. So does a _Then_ that reads two ways, and an outcome the wiki states that the _Then_ doesn't carry.
 
 ## Case IDs
 

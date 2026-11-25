@@ -30,7 +30,8 @@ plan as specified, following the project's guides, with minimal scope creep.
 - Write clean, minimal code with no unnecessary abstractions
 - Run `npm run check` after each phase. If it fails, fix it before continuing.
   Before it, run `npx prettier --write` on the files you changed (from `client/`
-  for a client file, where its config and the Tailwind plugin live). A
+  for a client file, where its config and the Tailwind plugin live), then the
+  review checks (Code Review). A
   phase that changes app or test code also ends with the E2E run a stop takes: an
   area run for the areas it touched, which starts with smoke
   (`.claude/guides/testing-strategy.md`, "Which run each stop uses"). Mid-phase,
@@ -68,17 +69,21 @@ plan as specified, following the project's guides, with minimal scope creep.
 
 ## Code Review
 
-- **Run `/code-review` before the check-in at a phase's stop,** on a change that
-  alters behavior. Not on stamps or `data-*` hooks.
-- **Run it at `medium`.** Never at `max` or `ultra` unless Nathan asks. When the
-  tree holds other sessions' edits, point it at your own files.
-- **Fix its correctness findings in the phase.** Note its cleanup suggestions in
-  your return, and don't act on them mid-phase.
-- **Your return records** the level, what it reviewed, each finding, and what you
-  did with it.
-- **It's a self-check, and it doesn't repeat the wiki check.** Tests written from
-  the cases guard that the code matches the wiki. The tests, the Test Reviewer and
-  the audit stay the independent checks.
+At a phase's stop, on a change to code (stamps aside), run two checks before
+the gate, each on your own files only:
+- **`/code-review` at `medium`, for logic bugs.** Never at `max` or `ultra`
+  unless Nathan asks. Fix its correctness findings in the phase; note its cleanup
+  suggestions in your return, and don't act on them mid-phase.
+- **The Code Reviewer (`.claude/agents/code-reviewer.md`), fresh, for the
+  project's rules and the comments.** Save `git diff <start tree> <end tree> --
+  <your files>` to a file in your scratchpad, without reading it, and brief the
+  agent with its path and the two tree ids, and no reasons. Fix its **Fix**
+  findings in the phase and note its **Consider** ones, then continue the same
+  agent once for a confirming pass on the fixes.
+- **Your return records** what each check reviewed, each finding, and what you did
+  with it. A finding you think is wrong stays open there, with your reason, for
+  Nathan.
+- **Neither replaces the tests, the Test Reviewer or the audit.**
 
 ## Your Part of the Story Plan
 

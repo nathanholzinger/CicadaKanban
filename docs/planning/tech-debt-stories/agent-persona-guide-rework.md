@@ -45,7 +45,24 @@ D5 - three horizontal tiers of instructions (Nathan, 2026-11-24). Each tier is w
 3. **The Auditor: to review the whole.** Whole-file and cross-file questions: a file that grew a second concern, duplication across files, docs that drifted, correctness where files interact. It doesn't re-walk earlier tiers' rules line by line. A diff-level miss it finds is a finding, and a sign the Code Reviewer's rules have a gap.
 - **No self-review tier for the Coder.** A review in the same context re-confirms intent, and the gate already runs the mechanical checks.
 - **Why tiers:** a pass with fewer concerns does each one better, and some standards (duplication across files, a file's shape) can only be judged once the code exists. The exception is structural rules, which cost little up front and a lot to retrofit, so they're tier 1.
-- **The Code Reviewer settles the `/code-review` trial early** (memory `project_code_review_trial`). It can run `/code-review` for diff-local bugs and add the project's tier-2 rules on top. Its definition, when it runs (each phase's check-in and each audit fix batch) and what it records are still to plan. It also gives `code-comments.md`'s conventions an owner after the writer, which they lack today.
+- **The Code Reviewer settles the `/code-review` trial early.** It gives `code-comments.md`'s conventions an owner after the writer.
+- **Done (2026-11-25): `.claude/agents/code-reviewer.md`.** Nathan chose to build it while the Coder and QA Engineer miss analysis was fresh.
+  - **Why:** 59 of the 92 Fix Now findings in the two passes are comments, headers or titles wrong about the code, visible in the diff that wrote them. `/code-review` ran 19 times across the contract migration, and those audits still found 24 wrong comments; they found 2 logic bugs. So `/code-review` covers bugs, and the project's rules need their own reviewer.
+  - **A subagent can't run `/code-review`:** across 201 subagent transcripts, none made a Skill call itself. So the writer runs both checks before the gate: `/code-review` at `medium` for logic bugs, and the Code Reviewer for the project's rules and the comments. The trial is settled: keep both. Its memory is deleted, since `coder.md` holds the rule.
+  - **The agent:** a fresh, read-only `sonnet` subagent at each stop.
+    - It reads the writer's diff, saved to a file, and the code it touches, but never the plan or the reasons for the change.
+    - It checks the domain guides' and `code-comments.md`'s `Review:` lines, root and area `AGENTS.md`, and every comment the diff adds, changes or leaves stale.
+    - Its findings are **Fix**, which the writer fixes before the stop, or **Consider**, a judgment call for Nathan. One confirming pass follows.
+  - **Who runs it:** the Coder at every stop that changes code, the QA Engineer at every stop that changes test code, every audit fix batch, and the Architect when it writes code. `coder.md`'s "Code Review" holds the procedure; the others point there.
+  - **The audit is unchanged,** except that reconcile notes a Fix Now the writing diff showed, as a sign a `Review:` line is missing or unclear. The writers' self re-read rules (P2, Q2) stay until the re-measure.
+  - **Re-measure:** wrong-comment Fix Nows per audit, the agent's findings per stop, and its token use on its first story.
+  - **Replay (2026-11-25).** The agent's instructions, on `sonnet`, reviewed the contract follow-ups' Batch 4 (`5e3f9bb5`): 79 files and about 3,400 changed lines without generated files and docs. It used 264k tokens.
+    - **Caught 4 of the follow-ups audit's 17 Fix Nows:** the hand-written `isAttached` message, the stale `forbiddenPositionError` doc, and two dangling `CF7`/OQ legends. It also caught one the audit missed and the next audit found: `schemas/items.ts`'s header naming `parseField`.
+    - **Missed comments whose claim needs checking against the code:** a schema description against the route's truthiness check, a test title against its body, a self-contradicting comment, and three headers left stale.
+    - **Couldn't catch by design:** a file outside the diff, and a built passage's missing wiki pointer, which needs the plan.
+    - **Beyond the audit:** a provenance paragraph pasted into 10 case files, prose about other files' internals, and a repeated inline type, all convention breaches the audit doesn't check.
+    - **Then:** Nathan kept it on `sonnet`, and it gained two lines for the first two kinds of miss (Batch 10).
+    - **Its findings that overlap an audit finding match it,** and the two others checked against the code at `5e3f9bb5` hold: the paragraph is in all 10 case files, and `requestBody.ts`'s header leaves out the 415s its refusal list passes on. The rest weren't checked line by line.
 
 D6 - vertical division: one guide per domain, with labeled tier lines (Nathan, 2026-11-24)
 - **Domains,** keyed by the files a change touches: styling (Tailwind), React components, routes and errors, the database (Drizzle), tests, and comments and docs across all of them. Each guide names the paths it applies to.
@@ -85,6 +102,34 @@ D7 - an overwhelm pass, later (Nathan, 2026-11-24). A rule in context can still 
 - **Method (Nathan approved, 2026-11-24):** for each reader, inventory what it actually loads, check whether it followed the rules it had, and mine the audits for which rules it missed and whether each was in its context. Probes only settle a specific cut.
 - **The Coder pilot: done (2026-11-24),** in `instruction-overwhelm-coder-pilot.md`. Reach fails before overload does: at least 6 of 14 role sessions never loaded their persona, and no Coder session opened a guide `coder.md` points to. 48 of the last 77 Fix Now findings are wrong comments, a rule the Coder never had at writing time. Nathan approved P1–P5 (2026-11-24), applied in Batch 8; P6 (no cuts for overload yet) stands.
 - **The QA Engineer pass: done (2026-11-25),** in `instruction-overwhelm-qa-engineer.md`. Its persona loads and its rules are mostly followed. Its misses are wrong comments and titles (11 of 15 Fix Now in Playwright code), and reports Nathan can't follow: 11–12% of his messages in QA sessions ask what something means, against 0–2% elsewhere. Nathan approved Q1–Q4, applied in Batch 9.
+- **Across evaluations (Nathan, 2026-11-25).**
+  - **A miss on its own isn't a failure:** redundant reviews and roles that focus on specific areas exist to catch it.
+  - **What matters is evidence** that an agent pulls each instruction into context and weighs it while it works.
+  - **If raising one rule's visibility lowers another's** from one evaluation to the next, triage: rank what matters most, and keep that visible.
+  - **Nathan agrees with the changes so far:** the Coder's, the QA Engineer's, and the Code Reviewer.
+  - **The method is now a guide:** `.claude/guides/persona-adherence-review.md`, which Nathan calls on ad hoc. It sits in no process.
+- **The Test Planner pass: done (2026-11-25),** in `instruction-overwhelm-test-planner.md`. It's the guide's first run on a role with no audit history. Its evidence: the transcripts, an observed run on queued work (V14), the downstream readers' records, Nathan's messages, and an audit of five catalog suites (99 cases).
+  - **Reach failed before P1:** 2 of 6 sessions didn't load the persona. The V14 run, the first since P1, loaded it first.
+  - **The rules hold:**
+    - the V14 run followed every rule it touched;
+    - Nathan corrects the Test Planner rarely (about 6 of 118 messages ask what something meant);
+    - the catalog agrees with the wiki (1 finding in 99 cases).
+  - **The friction is judgment, in the hardest suites:** the desk's silent rows on DRAG-6 and DRAG-7.
+  - **No case carries a Beyond the wiki note.** The rule is from 2026-11-22, after the cases were written.
+  - **Nathan approved T1–T5 (2026-11-25).**
+    - **T1:** the Relationship section is cut.
+    - **T2:** the persona's copy of "Where Cases Come From" stays.
+    - **T4:** the handoffs are in Handoff.
+    - **T5:** the guide gained a trap: an IDE notice isn't a load.
+    - **T3 is held.** The catalog has one ID range, which T4 fixes, so a checker rule would guard a single instance.
+- **The Product Owner pass: done (2026-11-25),** in `instruction-overwhelm-product-owner.md`.
+  - **Reach failed before P1:** 136 of 253 wiki edits came from sessions without the persona. The observed run (`d3c031cc`) read it first.
+  - **Deducing versus deciding holds** with the persona loaded.
+  - **"Never from code" was broken with the persona loaded, in 6 episodes.** Two followed root `AGENTS.md`'s "check a done-claim against the current code", a conflict between two loaded rules.
+  - **The wiki audit found 2 Fix,** both in board-drag §10 text from before the page rules.
+  - **The observed run passed its checks,** though it saw them first. It restated item-attachment §12's definitions as a README glossary, because the Architect's handoff wrongly said the wiki had none.
+  - **Nathan approved O1–O4 and the guide's conflict row; all applied.** "Never from code" now covers what's built, and leads its section. The Relationship section and the gesture paragraph are trimmed.
+  - **O5 and the form words (Nathan, 2026-11-25):** both are in Handoff, for the PO. The board-drag §10 rewrite comes with the audit's optional list. The README's glossary is the words' one home, and item-attachment §12 points to it.
 
 D8 - what goes where, memory included (Nathan, 2026-11-24). Memory is private to this machine and unversioned: git doesn't track it, Nathan doesn't review it, sessions elsewhere (the cloud, claude.ai, another machine) never see it, and a memory's body loads only when it's recalled. So a rule kept only in memory applies only when it happens to be recalled.
 
@@ -200,13 +245,13 @@ These rows are instructions that could move to a slice by code area, or by task,
 | V10 | "Patterns to Follow" (about 250 words): activity logging, route shape, batch reorders, `getByIdOrNotFound`, `tx?`, optimistic updates | The server rules → `server/AGENTS.md`; optimistic updates → `client/src/AGENTS.md`. The routing paragraph and "Stack Context" fold into one line in Your Job. Alternative: the D6 domain guides, as `Write:` lines | 1 | Done (2026-11-24) |
 | V11 | The migration command, and "never change the schema without a migration" | `server/src/db/AGENTS.md` (H12) | 1 | Done (2026-11-24) |
 | V12 | **Stale:** "Touch `server/src/mcp.ts`…" (the tools live in `lib/mcpTools.ts`, and the contract tests check them). "Add a route without updating `index.ts`" (a new route also needs a contract registration, which `routeDiscovery.test.ts` enforces). "Remove a workphase from the DB" (deleting one leaves its items with a null workphase) | The first two fixed as they moved to `server/AGENTS.md`; the third dropped | 1 | Done (2026-11-24) |
-| V13 | "Code Review" (also in `architect.md` and `qa-engineer.md`) | `coder.md` is already its one home, which `architect.md` and `audit-workflow.md` point to. D5's Code Reviewer reshapes it | | Waits on D5 |
+| V13 | "Code Review" (also in `architect.md` and `qa-engineer.md`) | `coder.md` is already its one home, which `architect.md` and `audit-workflow.md` point to. D5's Code Reviewer reshapes it | 2 | Done (2026-11-25): `coder.md`'s "Code Review" holds both checks; the QA Engineer, the Architect, audit-workflow §8 and the story checklist point there |
 
 **`test-planner.md`**
 
 | # | Instruction | Candidate home | Tier | Decision |
 |---|---|---|---|---|
-| V14 | "The Desk" (about 250 words): the rules for how a case reads, carried by the Test Planner every session | `docs/test-plans/README.md` as "How a case reads", since the desk, the Test Reviewer and the Reconciler all read the README, and the reading rules bear on the Test Reviewer's judgment too. Then the persona and the desk point there. Alternative: the desk's own definition | — | Approved; waits on the Test Planner's handoff |
+| V14 | "The Desk" (about 250 words). Its heading makes general rules look desk-only, and the desk reads the persona for them | Sorted by who needs each rule (Nathan, 2026-11-25). The rules for reading a case go to `docs/test-plans/README.md` as "How a case reads": a row is judged in the case's own Given and When; the Then is the claim; an open detail versus a silent case. Every reader of a case needs them, the Test Planner too, and every reader already reads the README. The named-value rule merges into the README's existing "A value the wiki names goes by its name". The desk-only rules (never reword; the reply forms) are already in `test-planner-desk.md`. The persona drops the section, keeping one line on where the desk's answers go, and the desk reads the README instead of the persona | — | Done (2026-11-25): the README's "How a case reads" (the Test Planner), the persona's section deleted, and the desk pointed at the README |
 | V15 | The end-of-epic pass's resume packet | The epic checklist's test-plan pass, read only at epic close | — | Done (2026-11-24) |
 | V28 | Your Job's first bullet (golden path, boundary, transitions, where rules meet) | Dropped: "Questions You Always Ask" 1–4 says the same | — | Done (2026-11-24) |
 
@@ -231,7 +276,7 @@ These rows are instructions that could move to a slice by code area, or by task,
 |---|---|---|---|---|
 | V30 | Architect: what memory holds (D8's rule) | `documentation-standards.md`, which every writer follows: its memory line grew into the rule, and "Where knowledge lives" gained D8's table. The Architect keeps running the pruning passes | — | Done (2026-11-24) |
 | V31 | Both: "a roadmap tracks feature stories only" | `story-plan-template.md`, "A tech-debt story"; audit-workflow's roadmap-entry fallback now says it's for a feature story | — | Done (2026-11-24) |
-| V32 | PO: the gesture-boundary paragraph | The convention → `docs/wiki/README.md`, "What a page holds", where the Test Planner reads it. The PO's response (recommend no wiki change; bring a grey area to Nathan) stays in the persona | — | Approved; the convention waits on the PO's handoff |
+| V32 | PO: the gesture-boundary paragraph | The convention → `docs/wiki/README.md`, "What a page holds", where the Test Planner reads it. The PO's response (recommend no wiki change; bring a grey area to Nathan) stays in the persona | — | Done (2026-11-25): the convention is in the wiki README (the PO), and the persona keeps the PO's response with a pointer |
 | V33 | PO: Your Job's first bullet | Shortened to a pointer: "Questions You Always Ask" 1–3 say the same | — | Done (2026-11-24) |
 
 **Subagents**
@@ -267,7 +312,7 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 | M16 | `feedback_roadmap_is_truth` | The roadmap wins; memories name epics by title | The memory-naming half → D8's memory convention. The rest is already in `architect.md` and `product-owner.md` | — | Approved |
 | M17 | `project_move_vs_put_workflow_boundary`, `project_api_schema_conventions` | The cross-workflow rule and its route-vs-primitive split; the wiki/OpenAPI line | If they ever move: the hierarchy-primitive guardrail in root `AGENTS.md`, and the wiki README or `product-owner.md` | | Kept (Nathan, 2026-11-24) |
 | M18 | `project_branch_workflow` | Merge lessons | D4's guide, once it exists | | Kept until D4 (Nathan, 2026-11-24) |
-| M19 | `project_two_position_values`, `project_code_review_trial` | Work in flight | Fine as memory until Epic 4's Story 3 and D5 settle them | | Keep |
+| M19 | `project_two_position_values`, `project_code_review_trial` | Work in flight | Fine as memory until Epic 4's Story 3 and D5 settle them | | Keep. The code-review trial is settled by D5 (2026-11-25), and its memory is deleted |
 | M20 | (new) A reference memory | The Quick Items design doc in Google Docs | Memory, as a reference | | Dropped (Nathan, 2026-11-24): the design doc is out of date, and `epic-4-roadmap.md` is the source of truth. The roadmap no longer cites the doc, and `mvp-roadmap.md`'s Quick Items line points to the roadmap |
 
 **Applied (2026-11-24):** M1–M4, M6–M10 and M13–M16 landed in their homes and their memories are deleted: `MEMORY.md` went from 30 lines to 12, and M5 then took it to 11. M20 was dropped. Still open: M11 (D3) and M12 (D4). Corrections made as content moved:
@@ -277,7 +322,7 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 
 ## Work, in batches
 
-- **Batches 1–4 are committed (`3c7efe79`), batches 5–6 (`1d97b308`) and batch 7 (`9ec945e4`).**
+- **Batches 1–4 are committed (`3c7efe79`), batches 5–6 (`1d97b308`), batch 7 (`9ec945e4`) and batches 8–9 (`daa4d265`).**
 - **Batch 1, root `AGENTS.md`, `MEMORY.md` and the area files: done (2026-11-24).** Root went from 2,551 words to 1,891: about 900 moved out, and about 250 came in from memory (the Naming section and four architecture decisions). The four area files were created: `server/` 781 words, `server/src/db/` 598, `client/src/` 551 and `tests/` 147. `MEMORY.md` went from 607 words to 224. Pointers were updated in `coder.md`, `qa-engineer.md`, `architect.md`, `product-owner.md`, the drift agent, `documentation-standards.md`, `audit-workflow.md`, `story-plan-template.md`, `testing-strategy.md` and `epic-done-checklist.md`. Audit-scope's S1 group takes `server/AGENTS.md`.
 - **Batch 2, `coder.md`: done (2026-11-24).** 1,079 words → 820. "Patterns to Follow" and "Stack Context" moved to the area files, or folded into one routing line in Your Job; three stale "never without asking" lines were fixed as they moved or dropped. `server/AGENTS.md` is now 927 words, `server/src/db/AGENTS.md` 628 and `client/src/AGENTS.md` 567.
 - **Batch 3, the other personas: done (2026-11-24).**
@@ -305,20 +350,54 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
   - **The routing.** `server/AGENTS.md`, `client/src/AGENTS.md` and `tests/AGENTS.md` end by naming their domain guides, and `server/src/db/AGENTS.md` took the self-referential FK facts. `coder.md` acts on `Write:` lines and runs Prettier before the gate. `auditor.md` and the four audit agents act on their lens's `Audit` lines, and the agents' "Guides to read" lists are gone.
   - **Words against HEAD:** coder 878 → 917, auditor 795 → 821, correctness 554 → 483, duplication 538 → 470, drift 818 → 747, file responsibility 413 → 408, documentation-standards 2,248 → 2,460, `server/` 927 → 949, `server/src/db/` 628 → 671, `client/src/` 567 → 589, `tests/` 147 → 166. Root and audit-workflow each changed a phrase.
   - **`epic-8-decisions.md`'s UI consistency pass** took the token and theming question (H17, H18).
-- **Batch 8, the Coder pilot's P1–P5: done (2026-11-24), uncommitted.**
+- **Batch 8, the Coder pilot's P1–P5: done (2026-11-24).**
   - **P1:** root `AGENTS.md` says a role prompt loads its persona file first.
   - **P2:** `code-comments.md` gained "A comment is true about the code", with the drift agent's list of wrong-comment patterns and `Write`, `Review` and `Audit (drift)` lines; the drift agent points there. `coder.md` re-reads touched and stale comments before a stop.
   - **P3:** "Use what exists" is `coder.md`'s first rule.
   - **P4:** `coder.md`'s whole-guide pointers to `documentation-standards.md` and `testing-strategy.md` are gone; testing-strategy is pointed to where a new test is placed.
   - **P5:** `client/src/AGENTS.md`, "Writes", has the answer-ordering rule, routed to the guards that exist.
   - **Words against HEAD:** root 1,948 → 1,982, `coder.md` 917 → 1,021, `code-comments.md` 1,622 → 1,931, the drift agent 747 → 593, `client/src/` 589 → 676. `coder.md` is now just over the 1,000-word smell test, from two rules the pilot's evidence asked for.
-- **Batch 9, the QA Engineer pass's Q1–Q4: done (2026-11-25), uncommitted.**
+- **Batch 9, the QA Engineer pass's Q1–Q4: done (2026-11-25).**
   - **Q1:** `qa-engineer.md` asks for questions and reports to Nathan in plain words, standing alone.
   - **Q2:** `qa-engineer.md` re-reads touched and stale comments, helper headers and test titles before a stop.
   - **Q3:** `tests/AGENTS.md`'s helper rule covers any helper, and points to the helpers' own comments; most helper files have no header.
   - **Q4:** "Relationship to Other Personas" is cut from `qa-engineer.md`, and its one unique line moved to "When a Test Fails".
   - **Words against HEAD:** `qa-engineer.md` 2,621 → 2,604, `tests/AGENTS.md` 166 → 192.
-- **Next:** to discuss with Nathan.
+- **Batch 10, D5's Code Reviewer: done (2026-11-25), uncommitted.**
+  - **New:** `.claude/agents/code-reviewer.md`, 528 words.
+  - **The writers' side:**
+    - `coder.md`'s "Code Review" runs both checks;
+    - `qa-engineer.md`, `architect.md`, audit-workflow §8 and `story-done-checklist.md` point there;
+    - audit-workflow §5 notes what the Code Reviewer should have caught;
+    - `code-comments.md`'s conventions gained `Review:` lines;
+    - `test-reviewer.md`, test-coverage-workflow §7 and `documentation-standards.md` name the Code Reviewer.
+  - **Memory:** `project_code_review_trial` is deleted.
+  - **Words against HEAD:** `coder.md` 1,021 → 1,077, `qa-engineer.md` 2,604 → 2,542, `architect.md` 511 → 475, audit-workflow 4,170 → 4,218, `code-comments.md` 1,931 → 1,979; the rest changed by a phrase.
+  - **The agent is registered:** `code-reviewer` is in the Agent tool's list.
+  - **After the replay (Nathan, 2026-11-25):** the agent stays on `sonnet`, and gained two lines aimed at its misses. Each comment is read claim by claim against the code it describes, and each behavior the diff changes gets a search for the comments describing it. The next story measures it.
+  - **New guide:** `.claude/guides/persona-adherence-review.md`. It holds the evaluation method (reach, adherence, misses), what to change for each kind of evidence, and the displacement watch across evaluations.
+- **Batch 11, the Test Planner pass: done (2026-11-25), uncommitted.**
+  - **V14:**
+    - the Test Planner wrote "How a case reads" into `docs/test-plans/README.md`, in the observed run;
+    - `test-planner.md` dropped "The Desk", and its QA Engineer bullet says where the desk's answers go;
+    - `test-planner-desk.md` reads the README's section, not the persona.
+  - **New:** `instruction-overwhelm-test-planner.md`.
+  - **T1:** `test-planner.md`'s Relationship section is cut, and its desk detail joins "What Reaches You".
+  - **T5:** `persona-adherence-review.md`'s Reach traps gained the IDE notice.
+  - **T4:** Handoff has the Test Planner's catalog fixes and the Reconciler's three statuses.
+  - **Words against HEAD:** `test-planner.md` 1,626 → 1,153; `test-planner-desk.md` 543 → 542.
+- **Batch 12, the Product Owner pass: done (2026-11-25), uncommitted.**
+  - **The PO, in the observed run:** `docs/wiki/README.md` gained V32's gesture convention and a forms glossary.
+  - **O1 and O2:** `product-owner.md`'s "Never from code" leads "Where Rules Come From", and covers what's built.
+  - **O3:** the Relationship section became three sub-bullets on the questions that reach the PO.
+  - **O4:** the gesture paragraph is the PO's response.
+  - **The guide:** `persona-adherence-review.md`'s Misses table gained the conflict row.
+  - **New:** `instruction-overwhelm-product-owner.md`.
+  - **Words against HEAD:** `product-owner.md` 1,365 → 1,157.
+- **Next:**
+  - the PO's handoffs: board-drag §10, and one home for the form words;
+  - the Auditor, after the Code Reviewer's re-measure;
+  - the Architect last, run by a fresh agent rather than the Architect itself.
 - **Load check: passed.** A subagent that opened a file in `client/src/components/workflow/` got `client/src/AGENTS.md` and the directory's own file, and one in `server/tests/` got `server/AGENTS.md`. So a parent area's file loads too.
 
 ## Code map
@@ -335,6 +414,48 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 
 ## Handoff
 
-- **For the Test Planner:** move the Test Planner persona's "The Desk" section into `docs/test-plans/README.md` as "How a case reads" (V14). Every reader of a case reads the README: the desk, the Test Reviewer, the Reconciler and the QA Engineer. Once it lands, the Architect points the persona and the desk agent there.
-- **For the PO:** move the convention half of the PO persona's gesture-boundary paragraph into `docs/wiki/README.md`, "What a page holds" (V32). The wiki doesn't define the mechanics that separate one gesture from another, such as the movement at which a press becomes a drag. Such a rule comes only when user testing shows the boundary isn't self-evident, and then as a shared rule for every object that has to tell the two apart. Once it lands, the Architect trims the persona to the PO's response.
-- **For the PO:** the item tiers (Stub, Card, Sheet, Headline) are wiki vocabulary with no definition in the wiki. A glossary in `docs/wiki/README.md` would give them one; root `AGENTS.md`'s Naming section names them for the code.
+- **For the Test Planner: done (2026-11-25), and the Architect's half too.** Add a section "How a case reads" to `docs/test-plans/README.md`, beside "Writing a case" (V14). The rules for reading a case live in the Test Planner persona's "The Desk" section today, but every reader of a case needs them: the Test Planner, the desk, the QA Engineer, the Test Reviewer and the Reconciler. All of them already read the README. From that section:
+  - **These move:**
+    - judge a row in the case's own Given and When;
+    - the Then is the claim, and the wiki settles what its words mean but adds no outcomes;
+    - when neither states an outcome, whether the case's rule can be proved without it decides between a detail the case leaves open and a silent case.
+  - **This merges:** the rule that a value the Then names by name is the configured value joins the existing "A value the wiki names goes by its name" bullet, as its reading half.
+  - **These stay out:** "say what's missing, never how to reword it" and the reply wording. They're the desk's alone, and `.claude/agents/test-planner-desk.md` already holds them.
+
+  Once it lands, the Architect deletes the persona's section and points the desk agent at the README.
+- **For the PO: done (2026-11-25), and the Architect's half too.** Move the convention half of the PO persona's gesture-boundary paragraph into `docs/wiki/README.md`, "What a page holds" (V32). The wiki doesn't define the mechanics that separate one gesture from another, such as the movement at which a press becomes a drag. Such a rule comes only when user testing shows the boundary isn't self-evident, and then as a shared rule for every object that has to tell the two apart. Once it lands, the Architect trims the persona to the PO's response.
+- **For the PO: done (2026-11-25), but it left a duplicate.** The item tiers (Stub, Card, Sheet, Headline) are wiki vocabulary. A glossary in `docs/wiki/README.md` would give them one definition; root `AGENTS.md`'s Naming section names them for the code.
+  - **This premise was wrong:** item-attachment §12 already defined all four.
+  - **The README's new glossary restates §12,** so the words have two homes.
+- **For the PO: one home for the form words (Nathan, 2026-11-25).**
+  - **The home is the README's "Vocabulary: an item's forms",** since every page uses the words and every reader of the wiki starts there.
+  - **Item-attachment §12** drops its list of definitions and points to the README for the words. It keeps its rules about which form an item shows in, and the Card's rules in that list: the Planned tags line, and the levels its list of Stubs shows.
+  - **Dossier** is §12's note ("named but undesigned"). Whether the glossary mentions it is your call.
+  - **A page that cites §12 for a word** points to the README instead.
+- **For the PO, from the wiki audit** (`instruction-overwhelm-product-owner.md`, finding 6):
+  - **Board-drag §10 writes the preview's rules as the client's algorithm:**
+    - "A previewed item is marked pending; its `position` is left alone";
+    - "On the response, in this order: apply any reindex pairs, assign the authoritative position…";
+    - "Responses must be sequenced per item".
+
+    Rewrite them as what a user and an API caller see: the order shown, and that a stale answer never wins. Point to positioning §8 rather than restating it. "A rejection arriving at all means the two enforcement points have drifted" names how the app is built, and goes the same way.
+  - **Optional, for your next pass on these pages:** the audit's judgment calls, unverified.
+    - **Client races** written as read and write sequencing: project-tree §4, boards §3.
+    - **States only a direct database edit can reach,** given rules: project-tree §4, boards §9 and §10.
+    - **Seams between rules:**
+      - api-standards §7's check order leaves out the business-rule 400s and the 409s;
+      - boards §6 doesn't say which answer comes back for a range that breaks both refusals;
+      - api-standards §1's "a refusal writes nothing" doesn't cover a 413, 415 or 500.
+    - **Values found by feel, not called tunable:** the flash's 1.4 seconds and its pulses, and the project cap of 12.
+    - **Order rules without a worked example:** project-tree §1, and board-drag §7.1 and §7.2.
+    - **Shared rules restated:** the stale-read rule, on four pages; "items come along… show in Unsorted", in six sections.
+- **For the Test Planner, from the catalog audit** (`instruction-overwhelm-test-planner.md`, finding 5):
+  - **TC-2.34** says a move that leaves the anchor out "appends instead". Wiki item-positioning says a move into another workphase with no anchor keeps the item's position, unchanged. Appending applies within the item's own workphase, as in TC-2.31. The case's Then holds; the comparison sentence is wrong.
+  - **TC-2's preamble** writes "TC-2.27–2.30". Written as full IDs, a search finds TC-2.28 and TC-2.29 too.
+  - **"How a case reads"** points to "Where cases come from" for a detail the case leaves open. That section's bullet says "Silence alone doesn't mean a detail is deliberately open", which reads against it. The two senses need telling apart: a detail a rule leaves open on purpose, and an outcome the case doesn't need.
+  - **The audit's judgment calls, for you to weigh at your next pass on these suites.** The audit didn't verify them.
+    - **Outcomes decided beyond the cited sections' words, with no Beyond the wiki note:** TC-2.32, DRAG-7.2, 7.10, 7.15, 7.17, 7.32, 7.35, BCU-1.9, 1.10, TREE-2.12 and ATT-10.9. The note rule postdates them.
+    - **Mechanism words in a Then:** ATT-10.9's "depth read", DRAG-7.14's "thresholds as parameters", and BCU-1.10's "board's item state".
+    - **Sections relied on but not cited:** TREE-2.12 on project-tree §11, BCU-1.3 on api-standards §3, and TC-2.32 on item-positioning §2.2.
+    - **Build-status wording:** TREE-2.8's "temporary tuning panel".
+- **For the QA Engineer, at the next Reconciler run:** DRAG-7.10, DRAG-7.29 and DRAG-8.1 read `Open` in their suite's summary table and `Automated` on their own line. `npm run report:catalog` lists them under "Two statuses for one case".
