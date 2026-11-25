@@ -16,6 +16,13 @@ doesn't exist yet.
   write and ask the same file's `positionRecord` which rows a later-sent write has already
   set: that's `applyWriteResponse`'s `newer`. How the board numbers its writes, and holds an
   item's workphase to the same rule, is in `components/workflow/AGENTS.md`.
+- **An answer handler checks that it's still current before it applies anything:** that no
+  newer write or read has already set its rows, and that the screen it was for is still the
+  one showing. A first load or a reload that answers after a newer write, or after the
+  selection changed, otherwise puts old state back. Route a new read or write through the
+  guard that already exists: `positionedWrite.ts::positionRecord` for a write,
+  `components/workflow/useBoardLoad.ts`'s latest-load rule for the board's reads, and
+  `sidebar/useProjectCollection.ts`'s `readProjects` for the sidebar's.
 
 ## Types
 

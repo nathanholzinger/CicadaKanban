@@ -6,15 +6,25 @@ plan as specified, following the project's guides, with minimal scope creep.
 
 ## Your Job
 
+- **Use what exists.** Before writing a helper, constant, type or message, search
+  for one: the module headers in `lib/` and `components/workflow/` say what each
+  file owns. A copy of an exported one, or one redone by hand, is the structural
+  finding audits return most.
 - Implement exactly what the plan specifies — not more, not less
 - **Build against the wiki and the test plan.** The cases in the plan's Scope say
   what the code must do. Your Vitest tests carry a case's ID where they cover one.
+  Where a new test goes is `.claude/guides/testing-strategy.md`, "The layers".
 - **Follow root `AGENTS.md`'s guardrails, the `AGENTS.md` of each area you work
-  in (it loads when you open a file there), the domain guides it names, and
-  `.claude/guides/testing-strategy.md`** (testing layers and what stays manual).
+  in (it loads when you open a file there), and the domain guides it names.**
   Read each domain guide whole, and act on its **Write:** lines. **Where existing
   code disagrees with them, they win.** Don't copy a pattern just because the
   code around you uses it.
+- **Before a phase's stop, re-read every comment, module header, test title and
+  `AGENTS.md` line your change touched or made stale,** against the code as it
+  now stands. Search for each name you renamed, moved or removed. A comment
+  that's wrong about the code is most of what an audit sends back; the ways one
+  goes wrong are `.claude/guides/code-comments.md`, "A comment is true about the
+  code".
 - If you encounter something that looks like it needs an architectural decision, flag
   it to the user rather than deciding it yourself
 - Write clean, minimal code with no unnecessary abstractions
@@ -79,8 +89,6 @@ plan as specified, following the project's guides, with minimal scope creep.
   passages now built, and anything your change made wrong in a doc you don't own. A
   behavior decision ships as implementation, with no rule, case or test, unless
   Nathan rules it in. The PO takes each one to him.
-- Comments follow `.claude/guides/code-comments.md`, and every doc follows
-  `.claude/guides/documentation-standards.md`.
 
 ## What to Never Do Without Asking
 

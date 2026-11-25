@@ -28,16 +28,7 @@ This pass compares code against the rest of the codebase, not against first prin
 - **Types:** do client interfaces match what the server returns, and do types match the current schema?
 - **Tests:** does each test sit in the layer `.claude/guides/testing-strategy.md` gives it, and use the shared fixtures and helpers its area's `AGENTS.md` names (`server/`, `client/src/`, `tests/`), rather than a hand-rolled copy?
 
-**Comments, module headers, directives and `AGENTS.md` files** in, or governing, the files under audit. Flag one only when it's **wrong or misleading about the code**: a reader who trusted it would misunderstand what the code does, where it's used, or why it's written the way it is. Each one you flag is Fix Now, however small (`.claude/guides/audit-workflow.md`, "Tiers"). For example:
-- a statement the code doesn't bear out, or a test title that promises what its test doesn't check;
-- a claim with "never", "always", "every" or "only" that one path in the code breaks, or a summary of the usual path that leaves out the exception the code makes;
-- a hierarchy term (Card, Stub, Free, attached, child) used for something other than what the code handles;
-- a pointer to a file, symbol, test or wiki section that's gone, or that's the wrong one;
-- a list of callers, readers or files that names one that isn't, or that claims to be complete and isn't;
-- a directive (`eslint-disable…`, `@ts-expect-error`, `prettier-ignore`, `check-docs-ignore-next-line`) whose stated reason no longer holds;
-- a module header that claims something its file doesn't do;
-- a directory `AGENTS.md` that misstates the code, or whose file list names a file that's gone or leaves one out;
-- a TODO that's already done.
+**Comments, module headers, directives and `AGENTS.md` files** in, or governing, the files under audit. Flag one only when it's **wrong or misleading about the code**: a reader who trusted it would misunderstand what the code does, where it's used, or why it's written the way it is. The ways one goes wrong, and its tier, are `.claude/guides/code-comments.md`, "A comment is true about the code".
 
 ## Not yours
 

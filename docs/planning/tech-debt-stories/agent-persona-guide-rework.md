@@ -78,9 +78,13 @@ D6 - vertical division: one guide per domain, with labeled tier lines (Nathan, 2
   - **`tests/AGENTS.md` names code-readability too,** since E2E specs are TypeScript. `scripts/` and `tools/` have no area file, so no guide reaches them.
   - **The drift pass's hooks "convention check" is dropped.** Lint enforces the rules of hooks, and a stale value from an incomplete dependency array is react-components' `Audit (correctness)` line.
   - **routes-and-errors' "Surfacing the cause" has `Write` and `Review` lines only,** since the correctness agent's "Graceful failure" asks the audit question for all code, client included.
-- **Found along the way:** `react-hooks/exhaustive-deps` is only a warning in the client's lint config, and `npm run check` passes warnings, so an incomplete dependency array gets past the gate. React-components' hooks rule says so. Making it an error is Nathan's call.
+- **Found along the way:** `react-hooks/exhaustive-deps` is only a warning in the client's lint config, and `npm run check` passes warnings, so an incomplete dependency array gets past the gate. React-components' hooks rule says so. Nathan ruled that the gate fails on warnings: the tech-debt story `lint-warnings-fail-the-gate.md` (2026-11-24).
 
 D7 - an overwhelm pass, later (Nathan, 2026-11-24). A rule in context can still go unapplied when too many apply at once. For each reader, count the rules that apply to a typical change; a reader whose list is long gets it ranked or cut. Start with tier 1's always-on core (root `AGENTS.md`, `coder.md`), since it applies to every decision.
+- **D2 and D7 run as one pass (Nathan, 2026-11-24).** 1,000 words is a smell test, not a target. A file over it is checked for two things: value that no longer pays for its tokens, and more rules than a reader can apply, where some get overlooked or work against each other. The always-loaded context (root `AGENTS.md`, `MEMORY.md` and the persona) is a small share of a request, so halving it saves perhaps 5% of the whole. Never cut valuable context just to get under 1,000. Trim where overwhelm is a risk, and split instructions out by domain where they don't always apply.
+- **Method (Nathan approved, 2026-11-24):** for each reader, inventory what it actually loads, check whether it followed the rules it had, and mine the audits for which rules it missed and whether each was in its context. Probes only settle a specific cut.
+- **The Coder pilot: done (2026-11-24),** in `instruction-overwhelm-coder-pilot.md`. Reach fails before overload does: at least 6 of 14 role sessions never loaded their persona, and no Coder session opened a guide `coder.md` points to. 48 of the last 77 Fix Now findings are wrong comments, a rule the Coder never had at writing time. Nathan approved P1–P5 (2026-11-24), applied in Batch 8; P6 (no cuts for overload yet) stands.
+- **The QA Engineer pass: done (2026-11-25),** in `instruction-overwhelm-qa-engineer.md`. Its persona loads and its rules are mostly followed. Its misses are wrong comments and titles (11 of 15 Fix Now in Playwright code), and reports Nathan can't follow: 11–12% of his messages in QA sessions ask what something means, against 0–2% elsewhere. Nathan approved Q1–Q4, applied in Batch 9.
 
 D8 - what goes where, memory included (Nathan, 2026-11-24). Memory is private to this machine and unversioned: git doesn't track it, Nathan doesn't review it, sessions elsewhere (the cloud, claude.ai, another machine) never see it, and a memory's body loads only when it's recalled. So a rule kept only in memory applies only when it happens to be recalled.
 
@@ -273,7 +277,7 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 
 ## Work, in batches
 
-- **Batches 1–4 are committed (`3c7efe79`), and batches 5–6 (`1d97b308`).**
+- **Batches 1–4 are committed (`3c7efe79`), batches 5–6 (`1d97b308`) and batch 7 (`9ec945e4`).**
 - **Batch 1, root `AGENTS.md`, `MEMORY.md` and the area files: done (2026-11-24).** Root went from 2,551 words to 1,891: about 900 moved out, and about 250 came in from memory (the Naming section and four architecture decisions). The four area files were created: `server/` 781 words, `server/src/db/` 598, `client/src/` 551 and `tests/` 147. `MEMORY.md` went from 607 words to 224. Pointers were updated in `coder.md`, `qa-engineer.md`, `architect.md`, `product-owner.md`, the drift agent, `documentation-standards.md`, `audit-workflow.md`, `story-plan-template.md`, `testing-strategy.md` and `epic-done-checklist.md`. Audit-scope's S1 group takes `server/AGENTS.md`.
 - **Batch 2, `coder.md`: done (2026-11-24).** 1,079 words → 820. "Patterns to Follow" and "Stack Context" moved to the area files, or folded into one routing line in Your Job; three stale "never without asking" lines were fixed as they moved or dropped. `server/AGENTS.md` is now 927 words, `server/src/db/AGENTS.md` 628 and `client/src/AGENTS.md` 567.
 - **Batch 3, the other personas: done (2026-11-24).**
@@ -296,12 +300,25 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
   - **H6:** testing-strategy holds the writing rules and the one list of cost signals; test-coverage-workflow holds the roles table, and §5 points to the signals.
   - **V21's mapping half:** test-coverage-workflow §1 holds it, and the two test agents keep one line each.
   - Words against HEAD: root 1,891 → 1,948, `coder.md` 820 → 878, audit-workflow 4,211 → 4,165, testing-strategy 3,704 → 3,716, test-coverage-workflow 3,186 → 3,088, the Test Reviewer 770 → 734, the Reconciler 650 → 600.
-- **Batch 7, D6: done (2026-11-24), uncommitted.**
+- **Batch 7, D6: done (2026-11-24).**
   - **The guides.** The four pattern guides are renamed with `git mv` and rewritten as domain guides, and `code-readability.md` is new. Words: react-components 454 → 699, styling 597 → 231, database 424 → 504, routes-and-errors 1,446 → 1,332, code-readability 305. The five total 3,071, against the four's 2,921.
   - **The routing.** `server/AGENTS.md`, `client/src/AGENTS.md` and `tests/AGENTS.md` end by naming their domain guides, and `server/src/db/AGENTS.md` took the self-referential FK facts. `coder.md` acts on `Write:` lines and runs Prettier before the gate. `auditor.md` and the four audit agents act on their lens's `Audit` lines, and the agents' "Guides to read" lists are gone.
   - **Words against HEAD:** coder 878 → 917, auditor 795 → 821, correctness 554 → 483, duplication 538 → 470, drift 818 → 747, file responsibility 413 → 408, documentation-standards 2,248 → 2,460, `server/` 927 → 949, `server/src/db/` 628 → 671, `client/src/` 567 → 589, `tests/` 147 → 166. Root and audit-workflow each changed a phrase.
   - **`epic-8-decisions.md`'s UI consistency pass** took the token and theming question (H17, H18).
-- **Next:** D2 trims what's still over 1,000 words, then D7's overwhelm pass (G9).
+- **Batch 8, the Coder pilot's P1–P5: done (2026-11-24), uncommitted.**
+  - **P1:** root `AGENTS.md` says a role prompt loads its persona file first.
+  - **P2:** `code-comments.md` gained "A comment is true about the code", with the drift agent's list of wrong-comment patterns and `Write`, `Review` and `Audit (drift)` lines; the drift agent points there. `coder.md` re-reads touched and stale comments before a stop.
+  - **P3:** "Use what exists" is `coder.md`'s first rule.
+  - **P4:** `coder.md`'s whole-guide pointers to `documentation-standards.md` and `testing-strategy.md` are gone; testing-strategy is pointed to where a new test is placed.
+  - **P5:** `client/src/AGENTS.md`, "Writes", has the answer-ordering rule, routed to the guards that exist.
+  - **Words against HEAD:** root 1,948 → 1,982, `coder.md` 917 → 1,021, `code-comments.md` 1,622 → 1,931, the drift agent 747 → 593, `client/src/` 589 → 676. `coder.md` is now just over the 1,000-word smell test, from two rules the pilot's evidence asked for.
+- **Batch 9, the QA Engineer pass's Q1–Q4: done (2026-11-25), uncommitted.**
+  - **Q1:** `qa-engineer.md` asks for questions and reports to Nathan in plain words, standing alone.
+  - **Q2:** `qa-engineer.md` re-reads touched and stale comments, helper headers and test titles before a stop.
+  - **Q3:** `tests/AGENTS.md`'s helper rule covers any helper, and points to the helpers' own comments; most helper files have no header.
+  - **Q4:** "Relationship to Other Personas" is cut from `qa-engineer.md`, and its one unique line moved to "When a Test Fails".
+  - **Words against HEAD:** `qa-engineer.md` 2,621 → 2,604, `tests/AGENTS.md` 166 → 192.
+- **Next:** to discuss with Nathan.
 - **Load check: passed.** A subagent that opened a file in `client/src/components/workflow/` got `client/src/AGENTS.md` and the directory's own file, and one in `server/tests/` got `server/AGENTS.md`. So a parent area's file loads too.
 
 ## Code map

@@ -8,6 +8,10 @@ via deep links into Claude Desktop/Code projects. No auth system, runs on `local
 All Claude usage stays within the native claude.ai interface — no Anthropic API billing
 (deep links + local MCP server only).
 
+**When a prompt gives you a role** ("You are the Coder"), read that role's file in
+`.claude/personas/` before anything else: `coder.md`, `qa-engineer.md`, `test-planner.md`,
+`product-owner.md`, `architect.md` or `auditor.md`. The role's rules are there, not here.
+
 ## Stack
 - **Backend:** Node.js + Express + TypeScript (`server/`)
 - **Frontend:** React 19 + Vite + TypeScript + Tailwind CSS v4 (`client/`)
