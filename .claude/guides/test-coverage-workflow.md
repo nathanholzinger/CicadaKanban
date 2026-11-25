@@ -58,17 +58,11 @@ A test gets one of three depths of review.
 
 1. **The tests carrying a case's ID, alone or together, assert all of its Then.** Name each clause, and the test that asserts it. A clause no test asserts is a gap. A variant the Then doesn't name is never a gap (`.claude/guides/testing-strategy.md`, "How many tests a case gets").
 2. **Each expected value is the Then's.** A value the Then names by name, such as a tunable value or a limit, is read from the configuration, never pinned as today's number. A detail the Then leaves open may come from anywhere, and a test may pin one, such as an exact error message. That isn't a gap.
-3. **The test asserts its Given before its When.** A test that acts without confirming its starting state can pass for the wrong reason.
-4. **The test observes through the app.** Each observation helper's header says whether it reads the screen or an attribute the app provides. An assertion that reads back what the test set, or a value the test computed itself, proves nothing.
+3. **The test asserts its Given before its When** (`.claude/guides/testing-strategy.md`, "Two writing rules").
+4. **The test observes through the app.** An assertion that reads back what the test set, or a value the test computed itself, proves nothing. Each observation helper's header says what it reads (the same rules).
 5. **A correction after a red run still asserts the whole Then.** A weakened assertion, a widened tolerance, a dropped clause, a changed expected value or a skip is a gap, unless the Then supports the new form. A correction to how the test reaches its state or aims its gesture is fine if every clause still holds.
 6. **Which tests count** (`docs/test-plans/README.md`, "Which tests count, and what's manual"). A test through a surface counts as it is. An internal test counts only once Nathan approves its mapping. A skipped test never counts.
-7. **What a test costs against what it proves** (`.claude/guides/testing-strategy.md`, "When a surface test costs more than it proves"). Give a cost verdict for every test that shows one of these signals:
-   - a precision the Then doesn't state, such as an exact position, offset or timing where the Then names only an outcome;
-   - a wait or a step that buys no clause;
-   - one gesture repeated across variants that differ in the outcome and not in the gesture;
-   - a second correction to its aim or its timing, in the brief;
-   - a flakiness risk: a race against a held response or one of the app's clocks, or an aim at a narrow band;
-   - an assertion about how something looks, which the testing strategy's "What stays manual" leaves to a person.
+7. **What a test costs against what it proves.** Give a cost verdict for every test that shows one of the signals in `.claude/guides/testing-strategy.md`, "When a surface test costs more than it proves", weighed by that section's three questions. A second correction to a test's aim or timing comes in the brief.
 
    The verdict is **Keep**, **Simplify**, **Cut** or **Manual**. Name the clause, the cost, and the simpler form or the layer that would prove the same clause whole, or, for Cut, what would no longer be proved. A Cut or Manual that would leave a clause unproved says so: the case then stays `Open`, or goes `Manual`, as Nathan decides. A cost verdict carries the same weight as a gap, and is never a reason to accept a missing clause. Ask for more precision only where the Then states it.
 

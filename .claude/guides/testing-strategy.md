@@ -79,7 +79,7 @@ There's no CI; everything runs locally.
 - **The Coder writes the Vitest suites** as part of the build, server routes included. The QA Engineer may edit a Vitest test too, whoever Nathan asks first. It writes a new one only for a case held off at the surface, once Nathan approves.
 - **The QA Engineer writes the Playwright suites** from the test-plan cases, and owns their helpers, fixtures, pages, config and global setup (`.claude/personas/qa-engineer.md`).
 - **Neither edits a test to make it pass.**
-- **The Test Reviewer** (`.claude/agents/test-reviewer.md`) judges whether tests prove their cases, while they're written and in the coverage review at a close. **The Test Reconciler** (`.claude/agents/test-reconciler.md`) writes the catalog's statuses and Automation lines from what it settles. Which check each kind of test change needs is in `.claude/guides/test-coverage-workflow.md`, "Which check a test change needs".
+- **Who judges whether a test proves its case, and who writes the catalog,** is in `.claude/guides/test-coverage-workflow.md`, "Who does what", and so is which check each kind of test change needs.
 
 **Which layer a test belongs in:**
 - A rule a user or an API caller can see gets a test through that surface: Playwright, or a server route test.
@@ -97,11 +97,11 @@ There's no CI; everything runs locally.
 
 **When a surface test costs more than it proves.** The surface is the default layer, not a verdict on every clause. These are signals to weigh a test, not limits:
 - it runs for more than about 4 seconds on one worker, or waits out more than two of the app's clocks in a row;
-- it needs a complicated setup, a very precise action, or a very precise expectation;
+- it needs a complicated setup, a very precise action, or a very precise expectation, such as an exact position, offset or timing;
 - it has needed two corrections to its aim or its timing;
-- it repeats one gesture across a matrix of variants;
+- it repeats one gesture across variants that differ in the outcome, not in the gesture;
 - its failure needs a precision only a robot has, such as a cursor held perfectly still;
-- it races a held response or one of the app's clocks, where a slow run can change which side wins;
+- it races a held response or one of the app's clocks, where a slow run can change which side wins, or it aims at a narrow band it can miss;
 - it asserts how something looks (What stays manual), not what the user can do with it.
 
 A test that shows one gets three questions:
@@ -117,7 +117,7 @@ When the answers go against the test as written, the options are:
 
 The QA Engineer flags the signal and recommends an option before it writes the test, and Nathan decides (`.claude/personas/qa-engineer.md`, "Weighing a Surface Test"). Once a test is written, the Test Reviewer gives each one that shows a signal a cost verdict (`.claude/agents/test-reviewer.md`). A change to a case is the Test Planner's. An option changes which test proves a clause, never what the clause says: none of this lets a test drop part of its *Then*.
 
-**Two writing rules make a test cheap to review:**
+**Two writing rules make a test cheap to review,** and the Test Reviewer checks both (`.claude/guides/test-coverage-workflow.md`, "What a dissection checks"):
 - **A test asserts its Given before its When,** so it can't pass from the wrong starting state.
 - **Each observation helper's header says** whether it reads the screen or an attribute the app provides. A reviewer can then tell a test that observes the app from one that reads back what it set.
 

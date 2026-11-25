@@ -194,7 +194,7 @@ Fix Now lands in batches (`.claude/guides/story-done-checklist.md`). A stop afte
 - **Say how large and how risky each change is,** concretely: the lines and files it touches, and what gates it (for example, "only runs when a pending placement exists").
 - **Each batch runs `/code-review` before its check-in,** as the Coder's build does (`.claude/personas/coder.md`, "Code Review"), at the same level and with the same record.
 - **Each batch ends with `npm run check`,** plus, where it changes app or test code, the E2E run a stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"), **and a stop** for Nathan's review and commit.
-- **A finding that can't be reproduced by hand is settled by a probe,** not by argument: a throwaway test on the test stack, deleted afterwards. Where possible, show it failing before the fix and passing after, and say which probes weren't shown failing first.
+- **A finding that can't be reproduced by hand is settled by a probe,** as any defect is (`.claude/personas/coder.md`, "Your Job").
 
 ## 9. Close-out
 
@@ -210,7 +210,7 @@ The audit stays open while its Fix Now work lands. It closes when every required
 - **Anything else for another role,** such as a test that may not prove its case, for the QA Engineer, or a wiki statement that looks wrong, for the PO: the same place, addressed to that role.
 - **Deferrals:** the destination's Inbound deferrals. If it's a feature story whose plan isn't written yet, its roadmap entry; whoever writes the plan moves them in.
 
-**Check each disposition against the current code, not against memory.** A finding can get fixed as a side effect of other work. A note can also say a finding is fixed when it isn't. Read the file before writing the row.
+**Check each disposition against the current code** (root `AGENTS.md`, "Docs and Process"): read the file before writing the row.
 
 **Then the report moves to `docs/archive/`, and the scope folder is deleted:** the tags and the config rebuild it. For a story's audit, that happens at the story's sign-off. After the move, nothing edits the report. A later audit that finds the same thing says so in its own report.
 

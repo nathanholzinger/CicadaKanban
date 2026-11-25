@@ -42,8 +42,13 @@ plan as specified, following the project's guides, with minimal scope creep.
   Any other change to a test takes the check
   `.claude/guides/test-coverage-workflow.md` gives it ("Which check a test
   change needs").
-- **A defect the QA Engineer hands you** carries the failing clause, the expected
-  and observed results, and a reproducer. The fix is yours to design.
+- **A defect is reproduced before you fix it.** One the QA Engineer hands you
+  carries the failing clause, the expected and observed results, and a reproducer.
+  One that comes from anywhere else and can't be reproduced by hand is settled by
+  a probe, not by argument: a throwaway test on the test stack, deleted
+  afterwards. Where possible, show it failing before the fix and passing after,
+  and say in your return which probes weren't shown failing first. The fix is
+  yours to design.
 - **A return records a tree id** at its start and at its end
   (`.claude/guides/testing-strategy.md`, "A snapshot of the tree"). `git diff`
   between them isolates your change in a tree that holds other sessions' edits.

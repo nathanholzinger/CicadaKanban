@@ -17,6 +17,7 @@ Q1 - does prettier-preemptive-practice actually get used? If it does is it used 
   - **What's worth keeping:** three of its rules, staged in "Rules staged for rehoming" below.
 
 Q2 - does `react-patterns.md`'s "deeply nested conditional JSX (3+ levels of ternaries/`&&`) → extract named sub-components or early returns" belong there, or is it a more general rule (nested ternaries anywhere) that needs a broader home? It's a readability judgment of the same kind as R2 and R3.
+- **Answer (Nathan, 2026-11-24): general code readability.** It goes in D6's cross-cutting `code-readability.md`, with R2 and R3 (H9).
 
 ## Decisions
 
@@ -53,6 +54,25 @@ D6 - vertical division: one guide per domain, with labeled tier lines (Nathan, 2
 - **The simplest structure:** a guide is read whole by whoever works in its domain. No grep-based loading, and no file per tier. The case for the structure is quality and maintenance, not tokens: the right rules reach the right reader at the right time, and a rule stated once can't drift into copies, as H2's three thresholds did. A 1,000-word guide is about 0.7% of a typical request's context.
 - **The labels let each reader tell its lines from the rest.** An unlabeled rule is one a reader can misapply, as the drift agent does with the Tailwind dark-mode checklist (H18).
 - **Optional:** `check:docs` could confirm that every rule in a domain guide has at least one tier line, and that every `Audit` line names a lens that exists.
+- **Groomed (Nathan approved the Architect's recommendations, 2026-11-24):**
+  - **G1, the first pass's guides:** the four pattern guides, plus a new cross-cutting `code-readability.md` for every `.ts`/`.tsx` file, which holds H9 and R1–R3. The test guides wait, since the Test Reviewer already reviews tests and H6 dedupes them. So does `code-comments.md`, which gets its `Review:` lines with D5.
+  - **G2, names:** `react-components.md`, `styling.md`, `database.md`, `routes-and-errors.md` and `code-readability.md`. "— Audit Checklist" goes from the titles.
+  - **G3, area file or guide:**
+    - An area `AGENTS.md` holds facts about the code: the model, where things are, which primitive to use. Every tier holds code to it, and it has no tier lines.
+    - A domain guide holds the rules for judging code in its technology, with tier lines.
+    - An area file loads only when a file in its directory is opened. So a rule that's checked outside that directory keeps an `Audit` line in the guide, pointing to the area file. An example is the db file's self-referential FK rule, which applies to delete logic in `server/src/lib/`.
+  - **G4, routing:**
+    - Each area file ends with one line naming its domain guides. `server/AGENTS.md` names routes-and-errors and database, and `client/src/AGENTS.md` names react-components and styling. Both name code-readability.
+    - Each persona and agent names only the label it acts on.
+    - Area files load into subagents too, so this replaces V20's per-agent section lists and `auditor.md`'s framework-guide list.
+  - **G5, format:**
+    - A rule is one bold statement, with a labeled line under it for each tier that has a verb for it.
+    - Severity calibration (Fix Now or Watch List) goes in the `Audit` line.
+    - The lenses are `correctness`, `drift`, `responsibility` and `duplication`.
+  - **G6, order: D6 before D5.** The `Review:` lines are the Code Reviewer's rule set, so they're most of D5's groundwork. Until D5 lands they have no reader, and the audit catches what they would, as it does today.
+  - **G7, the rows it takes:** R1–R3, H2, H3, H5/V21, H9, H14, H16–H19 and V20, each decided in its row below. H15 is answered by the pass itself.
+  - **G8, no checker rule for tier lines,** unless labels start going missing.
+  - **G9, what follows:** D2 trims what's still over 1,000 words after D6, then D7's overwhelm pass.
 
 D7 - an overwhelm pass, later (Nathan, 2026-11-24). A rule in context can still go unapplied when too many apply at once. For each reader, count the rules that apply to a typical change; a reader whose list is long gets it ranked or cut. Start with tier 1's always-on core (root `AGENTS.md`, `coder.md`), since it applies to every decision.
 
@@ -70,7 +90,7 @@ D8 - what goes where, memory included (Nathan, 2026-11-24). Memory is private to
 | Working with Nathan (preferences, motivations, calibration), this machine's environment, outside references | Memory |
 
 - **The test for a borderline case:** should an agent in another session, on another machine or in the cloud follow this, or would Nathan want to review it? If yes, it goes in the repo. Memory keeps only what's about Nathan or this machine, plus pointers.
-- **The other direction (repo → memory):** nothing in the repo files reads as being about Nathan or this machine, so nothing moves that way. One addition memory lacks: a reference memory pointing at the Quick Items design doc in Google Docs.
+- **The other direction (repo → memory):** nothing in the repo files reads as being about Nathan or this machine, so nothing moves that way.
 - The M table below applies it to each memory.
 
 ## Rules staged for rehoming
@@ -79,9 +99,9 @@ A rule cut from an instruction file waits here until it's rehomed or cut for goo
 
 | # | Rule | Cut from | Kind | Candidate homes | Tier | Decision |
 |---|---|---|---|---|---|---|
-| R1 | An inline object type that repeats gets a name (`type X = {…}`), reused at each site, so the copies can't drift apart. The guide's examples are server code and tests, not React. | `prettier-preemptive-practice.md`, signal 3 of "too much" | Duplication | The duplication audit pass, as a bullet in its "What you look for" (it lists logic, queries, JSX, class strings and test setup, but not types). And/or `coder.md`, to catch it at writing time | | Open |
-| R2 | A className whose logic is buried among static classes: move the static classes into a named constant, and keep only the conditional or dynamic part inline. Prettier never wraps a className, so a long one stays long. | `prettier-preemptive-practice.md`, signal 2 of "too much" | Long-line readability code smell. The repeated-class-string half is already the duplication pass's, through `tailwind-best-practices.md` §2 | Open | | Open |
-| R3 | An inline object argument that makes Prettier spread a call one argument per line: name the object in a `const` above the call when that brings the call back onto one line. The same goes for a computed `${…}` in a template literal. | `prettier-preemptive-practice.md`, signal 4 of "too much" | Long-line readability code smell. A shape repeated across calls, such as `apiJson(…, { method: 'POST', … })` in four `client/src/api/` files, is a duplication finding instead, fixed with a shared helper | Open | | Open |
+| R1 | An inline object type that repeats gets a name (`type X = {…}`), reused at each site, so the copies can't drift apart. The guide's examples are server code and tests, not React. | `prettier-preemptive-practice.md`, signal 3 of "too much" | Duplication | The duplication audit pass, as a bullet in its "What you look for" (it lists logic, queries, JSX, class strings and test setup, but not types). And/or `coder.md`, to catch it at writing time | 1–3 | Decided (D6): `code-readability.md`, with `Write`, `Review` and `Audit (duplication)` lines |
+| R2 | A className whose logic is buried among static classes: move the static classes into a named constant, and keep only the conditional or dynamic part inline. Prettier never wraps a className, so a long one stays long. | `prettier-preemptive-practice.md`, signal 2 of "too much" | Long-line readability code smell. The repeated-class-string half is already the duplication pass's, through `tailwind-best-practices.md` §2 | `code-readability.md` | 1–2 | Decided (Nathan, 2026-11-24, Q2): `code-readability.md` |
+| R3 | An inline object argument that makes Prettier spread a call one argument per line: name the object in a `const` above the call when that brings the call back onto one line. The same goes for a computed `${…}` in a template literal. | `prettier-preemptive-practice.md`, signal 4 of "too much" | Long-line readability code smell. A shape repeated across calls, such as `apiJson(…, { method: 'POST', … })` in four `client/src/api/` files, is a duplication finding instead, fixed with a shared helper | `code-readability.md` | 1–2 | Decided (Nathan, 2026-11-24, Q2): `code-readability.md` |
 
 ## Rehoming candidates
 
@@ -92,40 +112,40 @@ From the Architect's read of all twelve guides (2026-11-24): instructions that m
 | # | Rule | Now in | Candidate home | Tier | Decision |
 |---|---|---|---|---|---|
 | H1 | A phase or batch ends with the gate, the E2E run a stop takes, and a stop for review and commit | story-plan-template (Approach and phases), story-done-checklist step 6, audit-workflow §8, testing-strategy "Which run each stop uses" | One "working in batches" home. D4 rewrites it anyway (branches, agents continuing between gates) | | Open |
-| H2 | Duplication rules, with three different thresholds for class strings: "2+ places" (tailwind §2), "5+ classes in 3+ places" (tailwind's smell test), "5+ classes, in 2+ places" (the agent) | tailwind §2, react "Hook Extraction", drizzle "Repeated Query Patterns", and the duplication agent's own list, which already restates each | The duplication agent's definition, with R1 and one threshold. The three guide sections go | | Open |
-| H3 | Multi-step writes run in one transaction, and every check runs before the first write | drizzle "Transaction Boundaries", error-handling "Every check runs before the first write", root `AGENTS.md` (Error handling) | The drizzle section, or a server write-patterns guide. The others point | | Open |
-| H4 | The request-check order, the shared helpers and the type messages | error-handling "Refusing a Request", and root `AGENTS.md`'s two long guardrails (the check order, and `requestEnforcement.test.ts`'s list) | error-handling. `AGENTS.md`, read every session, keeps one line pointing there | | Open |
-| H5 | Every route or mutation has an answer to "what happens when this fails" | error-handling "Negative-Path Coverage", and the correctness agent's "what you look for" | The correctness agent. Cut from the guide | | Open |
-| H6 | Test-writing rules written twice: Given before When, and an observation helper's header saying what it reads. Two differently worded lists of cost signals. Two who-writes-what tables | testing-strategy ("Two writing rules", "When a surface test costs more…", "Who writes which"), and test-coverage-workflow §2 and §5 | testing-strategy for the writing rules and the signals, test-coverage-workflow for the roles table, each pointing to the other | | Open |
-| H7 | How E2E runs work: slots, ports, workers, reports, `E2E_WORKERS`, `--reporter` | testing-strategy "Running the tests" (about a quarter of the guide), and root `AGENTS.md` "Running the App" | A running-the-tests reference (new, or `tests/README.md`). `AGENTS.md` keeps the commands. Bears on D2 | | Open |
+| H2 | Duplication rules, with three different thresholds for class strings: "2+ places" (tailwind §2), "5+ classes in 3+ places" (tailwind's smell test), "5+ classes, in 2+ places" (the agent) | tailwind §2, react "Hook Extraction", drizzle "Repeated Query Patterns", and the duplication agent's own list, which already restates each | The duplication agent's definition, with R1 and one threshold. The three guide sections go | 1–3 | Decided (D6): one class-string threshold, 5+ classes in 2+ places. Each domain's duplication rule lives in its guide with an `Audit (duplication)` line: class strings in styling, hooks in react-components, query shapes in database. The agent keeps its lens, plus business logic and test setup, which have no domain |
+| H3 | Multi-step writes run in one transaction, and every check runs before the first write | drizzle "Transaction Boundaries", error-handling "Every check runs before the first write", root `AGENTS.md` (Error handling) | The drizzle section, or a server write-patterns guide. The others point | | Goes with D6: database holds it. routes-and-errors' "every check runs before the first write" stays, as the request-side half, and points there |
+| H4 | The request-check order, the shared helpers and the type messages | error-handling "Refusing a Request", and root `AGENTS.md`'s two long guardrails (the check order, and `requestEnforcement.test.ts`'s list) | error-handling holds the full order; `server/AGENTS.md` (which loads with any server file) holds the short rule and the `requestEnforcement` list. Root no longer carries either | 1 | Done (2026-11-24) |
+| H5 | Every route or mutation has an answer to "what happens when this fails" | error-handling "Negative-Path Coverage", and the correctness agent's "what you look for" | The correctness agent. Cut from the guide | 3 | Goes with D6: the correctness agent holds it. The guide's "Negative-Path Coverage" shrinks to its `Audit (correctness)` calibration (Watch List, and which routes come first) |
+| H6 | Test-writing rules written twice: Given before When, and an observation helper's header saying what it reads. Two differently worded lists of cost signals. Two who-writes-what tables | testing-strategy ("Two writing rules", "When a surface test costs more…", "Who writes which"), and test-coverage-workflow §2 and §5 | testing-strategy for the writing rules and the signals, test-coverage-workflow for the roles table, each pointing to the other | — | Done (2026-11-24): testing-strategy holds the writing rules and the one list of cost signals, which took in the dissection list's sharper wording. §5's checks 3, 4 and 7 point there. The roles table is test-coverage-workflow §2's, and testing-strategy's "Who writes which" keeps only who writes which suite |
+| H7 | How E2E runs work: slots, ports, workers, reports, `E2E_WORKERS`, `--reporter` | testing-strategy "Running the tests" (about a quarter of the guide), and root `AGENTS.md` "Running the App" | A running-the-tests reference (new, or `tests/README.md`). `AGENTS.md` keeps the commands. Bears on D2 | — | Partly done (2026-11-24): root and the QA persona no longer copy it, and testing-strategy holds it. Whether that quarter of testing-strategy becomes its own reference goes to D2 |
 | H8 | Deferral and routing: a route needs a destination that names it; a question offers "defer it" and "leave as shipped"; unnamed variants and candidate cases go to `mvp-deferrals.md`; skip-and-defer | audit-workflow §6 and §9, story-plan-template (Open questions, Inbound deferrals), testing-strategy, test-coverage-workflow §7, and memory (`feedback_mvp_defer_hardening`) | D3's hardening and deferral guide | | Open |
 
 **A broad rule in a narrow home.**
 
 | # | Rule | Now in | Candidate home | Tier | Decision |
 |---|---|---|---|---|---|
-| H9 | Deeply nested conditionals (3+ levels) → named pieces or early returns | react-patterns "Component Composition / Extraction" | A general readability guide, with R2 and R3 (new). Q2 | | Open |
-| H10 | A defect that can't be reproduced by hand is settled by a throwaway test, shown failing before the fix | audit-workflow §8, for audit findings only | Any defect claim: `coder.md`, and the QA Engineer's defect reports | | Open |
-| H11 | Check a claim of "fixed" or "done" against the current code, not against memory or a note | audit-workflow §9, for Close-out rows only | Every status claim (handoffs, status lines, memory): every persona, or root `AGENTS.md` | | Open |
+| H9 | Deeply nested conditionals (3+ levels) → named pieces or early returns | react-patterns "Component Composition / Extraction" | A general readability guide, with R2 and R3 (new). Q2 | 1–2 | Decided (Nathan, 2026-11-24, Q2): general code readability, in D6's `code-readability.md`, with R2 and R3 |
+| H10 | A defect that can't be reproduced by hand is settled by a throwaway test, shown failing before the fix | audit-workflow §8, for audit findings only | Any defect claim: `coder.md`, and the QA Engineer's defect reports | 1 | Done (2026-11-24): `coder.md` holds it, for any defect that comes without a reproducer. Audit-workflow §8 points there. The QA Engineer's defects already carry a reproducer, so its persona doesn't change |
+| H11 | Check a claim of "fixed" or "done" against the current code, not against memory or a note | audit-workflow §9, for Close-out rows only | Every status claim (handoffs, status lines, memory): every persona, or root `AGENTS.md` | — | Done (2026-11-24): root `AGENTS.md`, "Docs and Process", which every session loads. Audit-workflow §9 points there |
 | H12 | Every schema change has a generated migration, and an applied migration is never hand-edited | drizzle "Migration Hygiene", read only by the drift pass, after the fact | `server/src/db/AGENTS.md`, which loads when the schema or a migration is opened. The drizzle guide's check points there | 1 | Done (2026-11-24) |
-| H13 | `projects.parentId` is a real FK that doesn't cascade, and `items.parentId` is a soft reference the app walks | drizzle "Self-Referential FK Caveat" | Root `AGENTS.md`'s data model, which holds half of it ("the `parent_id` subtree walk stays app-side") | | Open |
-| H14 | Prettier's auto-format is the standard: run `prettier --write` on changed files | tailwind §4 only, since the Prettier guide was cut | `coder.md`, or root `AGENTS.md`'s gates line. Tailwind's class-order spot-check goes, since the plugin sorts | | Open |
+| H13 | `projects.parentId` is a real FK that doesn't cascade, and `items.parentId` is a soft reference the app walks | drizzle "Self-Referential FK Caveat" | `server/src/db/AGENTS.md` holds both halves; root keeps "the `parent_id` subtree walk stays app-side" | 1 | Done (2026-11-24) |
+| H14 | Prettier's auto-format is the standard: run `prettier --write` on changed files | tailwind §4 only, since the Prettier guide was cut | `coder.md`, or root `AGENTS.md`'s gates line. Tailwind's class-order spot-check goes, since the plugin sorts | 1 | Goes with D6: `npm run check` already fails on unformatted code. Styling's class-order section goes, since the plugin sorts. The Coder's line becomes "run Prettier on what you changed before the gate" |
 | H15 | The four pattern guides (react, drizzle, tailwind, error-handling) are titled "Audit Checklist", and the Coder persona cites none of them (root `AGENTS.md` points at error-handling). Their writing-time rules reach code only after the fact | Those four guides | They become D6's domain guides, with labeled tier lines, read whole by the Coder, the Code Reviewer and the audit passes alike | 1–3 | Answered by D6 |
 
 **Sections no pass or persona reads.** Assign a reader, or cut.
 
 | # | Section | Note | Candidate | Tier | Decision |
 |---|---|---|---|---|---|
-| H16 | react-patterns "Memoization", "List Rendering" | No audit agent's guide list includes them | List Rendering (keys) to the correctness agent, Memoization to the file-responsibility or correctness agent, or cut | | Open |
-| H17 | tailwind §1 tokens, §3 `@apply`, §6 container queries, §8 dynamic class strings | The client has 32 `text-[Npx]` and no `@apply` or container queries. §8 is a real bug risk (Tailwind can't see `'bg-' + color`) | §8 to the correctness agent, §1 to the drift agent if wanted, cut §3 and §6 | | Open |
-| H18 | tailwind §7 Theme / Dark Mode | The drift agent reads it as a convention, but the app is dark-only (no `prefers-color-scheme` or `data-theme`), so it doesn't describe this project | Cut, or rewrite to the app's convention | | Open |
-| H19 | tailwind §5 Accessibility | Unread, and not about Tailwind. `mvp-deferrals.md` rules assistive tech out of the MVP, while keyboard use is a rule | Keep the keyboard half where the Coder reads it; the rest waits for a post-MVP accessibility home | | Open |
+| H16 | react-patterns "Memoization", "List Rendering" | No audit agent's guide list includes them | List Rendering (keys) to the correctness agent, Memoization to the file-responsibility or correctness agent, or cut | 1–3 | Decided (D6): both stay in react-components. List keys get `Write`, `Review` and `Audit (correctness)` lines. Memoization gets `Write` (only where the cost is real) and `Audit (correctness)`, which carries the calibration |
+| H17 | tailwind §1 tokens, §3 `@apply`, §6 container queries, §8 dynamic class strings | The client has 32 `text-[Npx]` and no `@apply` or container queries. §8 is a real bug risk (Tailwind can't see `'bg-' + color`) | §8 to the correctness agent, §1 to the drift agent if wanted, cut §3 and §6 | 1–3 | Decided (D6): §8 stays in styling, with `Write`, `Review` and `Audit (correctness)` lines. §1, §3 and §6 are cut. Tokens go to `epic-8-decisions.md`'s UI consistency pass, and "constants, not `@apply`" folds into the constants rule |
+| H18 | tailwind §7 Theme / Dark Mode | The drift agent reads it as a convention, but the app is dark-only (no `prefers-color-scheme` or `data-theme`), so it doesn't describe this project | Cut, or rewrite to the app's convention | — | Decided (D6): cut. The app is dark-only, and theming belongs to the UI consistency pass |
+| H19 | tailwind §5 Accessibility | Unread, and not about Tailwind. `mvp-deferrals.md` rules assistive tech out of the MVP, while keyboard use is a rule | Keep the keyboard half where the Coder reads it; the rest waits for a post-MVP accessibility home | 1–2 | Decided (D6): the keyboard half moves to react-components (a clickable non-button gets a role, focus and Enter/Space, and `focus:outline-none` never stands alone). The assistive-tech half is cut, since `mvp-deferrals.md` rules it out of the MVP |
 
 **Stale or conflicting, found along the way.**
 
 | # | Rule | Problem | Candidate | Tier | Decision |
 |---|---|---|---|---|---|
-| H20 | epic-done-checklist: "MCP tools in `server/src/mcp.ts` updated", "the Bruno collection covers new endpoints" | The tools live in `lib/mcpTools.ts`, and the contract tests already hold the MCP tools and the authored Bruno requests to the API | Reword to what the contract tests don't cover (a new endpoint's Bruno request), or drop | | Open |
+| H20 | epic-done-checklist: "MCP tools in `server/src/mcp.ts` updated", "the Bruno collection covers new endpoints" | The tools live in `lib/mcpTools.ts`, and the contract tests already hold the MCP tools and the authored Bruno requests to the API | Reword to what the contract tests don't cover (a new endpoint's Bruno request), or drop | — | Done (2026-11-24): the MCP line is dropped, since `mcpTools.test.ts` and `server/AGENTS.md` hold it. The Bruno line asks only for a new endpoint's request |
 | H21 | epic-done-checklist: "No skipped or pending tests left over" | Conflicts with skip-and-defer, where a cut test stays skipped with a deferral record so it can be restored | D3 reconciles the two | | Open |
 
 ## Always-loaded instructions to slice
@@ -153,7 +173,7 @@ These rows are instructions that could move to a slice by code area, or by task,
 | V26 | The API Routes table | 120 | Server | `server/AGENTS.md`. Alternative: stays as orientation | — | Approved |
 | V27 | "One hierarchy-write primitive" | 120 | Server writes, and plans | Stays in root: a plan decides where a write's logic goes, often before any server file is open | 1 | Approved: stays |
 
-**Bears on D6:** each area file can end with a routing line to its domain guides. Routing by path reaches subagents with no instruction at all, and could replace the routing line D6 gives each persona. For Nathan to rule on when D6 is groomed.
+**Bears on D6:** each area file can end with a routing line to its domain guides. Routing by path reaches subagents with no instruction at all, and could replace the routing line D6 gives each persona. Decided in D6's G4: area files name their guides, and each persona and agent names only its label.
 
 **`MEMORY.md` → the audit guide or a persona.** Only the index loads every session; a memory's body loads when it's recalled.
 
@@ -208,8 +228,8 @@ These rows are instructions that could move to a slice by code area, or by task,
 
 | # | Instruction | Candidate home | Tier | Decision |
 |---|---|---|---|---|
-| V20 | Each audit agent's "Guides to read" list of section names | Replaced by D6's `Audit (lens):` lines | | Open |
-| V21 | The correctness agent's "Graceful failure" (H5). "Why the mapping is guarded" is restated in the Test Reviewer, the Reconciler and `test-coverage-workflow.md` §1 | One home each | | Open |
+| V20 | Each audit agent's "Guides to read" list of section names | Replaced by D6's `Audit (lens):` lines | 3 | Decided (D6, G4): replaced by the area files' routing lines and each agent's label |
+| V21 | The correctness agent's "Graceful failure" (H5). "Why the mapping is guarded" is restated in the Test Reviewer, the Reconciler and `test-coverage-workflow.md` §1 | One home each | | Graceful failure goes with D6 (H5). "Why the mapping is guarded": done (2026-11-24). test-coverage-workflow §1 holds it, and the two agents keep one line each, pointing there |
 
 **Repeated across personas, for D7 rather than a slice:** "never edit a living doc you don't own" appears in six files; the "Relationship to Other Personas" sections in the Product Owner, Test Planner and QA Engineer personas describe the same edges from each side; and the `/code-review` procedure appears in three personas.
 
@@ -223,7 +243,7 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 | M2 | `naming_conventions` | "item" not "card", the tiers Stub/Card/Sheet/Headline, pending renames | Root `AGENTS.md` "Naming". The tier definitions → a glossary in the wiki README, by handoff to the Product Owner | 1 | Approved |
 | M3 | `project_hierarchy_decision` | Generic items, user-defined types, no type nesting rules, the depth cap is for display | Root `AGENTS.md`'s data model, with the reason as a clause | 1 | Approved |
 | M4 | `architecture_board_column_workflow` | Why flat, no cross-workflow kanban, project-owned boards, the Inbox and saved-filter design | Flat workphases and no cross-workflow kanban → root's architecture decisions. The soft `workphaseId` → `server/src/db/AGENTS.md`. The Inbox and saved filters → `epic-6-decisions.md` | 1 | Approved |
-| M5 | `architecture_events_notifications` | Schema design for a future epic | `epic-8-decisions.md`. Two copies of one design today; the memory itself says to re-check with Nathan where they differ | | Approved; waits on Nathan's reconciliation |
+| M5 | `architecture_events_notifications` | Schema design for a future epic | `epic-8-decisions.md`. Two copies of one design today; the memory itself says to re-check with Nathan where they differ | | Done (2026-11-24): Nathan ruled that the more recent note wins where they differ. The memory was the newer one, though the two barely differed. Its table sketch, preference cascade and read model are now `epic-8-decisions.md`'s "Schema sketch", and the memory is deleted. Seen but not fixed: that doc's Q5 (whether to test the MCP layer) is out of date, since `server/tests/contracts/mcpTools.test.ts` exists. That's for whoever grooms Epic 8 |
 | M6 | `toolchain_gotchas` | Shell quirks, React lint and Prettier quirks | The client quirks → `client/src/AGENTS.md`. EADDRINUSE and the shared test database → `server/AGENTS.md`. The coverage-table quirk → testing-strategy. The lowercase `c:\` and heredoc quirks stay, as this machine's environment | 1 | Approved |
 | M7 | `architecture_testing` | The tuning panel's future, the E2E seeding coupling | `seedDragTuning` → `tests/AGENTS.md`; the exported `app` → `server/AGENTS.md`; the panel's future → testing-strategy's "What isn't tested" | 1 | Approved |
 | M8 | Six audit memories: `feedback_audit_scope_tags`, `feedback_audit_value_scope`, `feedback_audit_run_sizing`, `feedback_epic_audit_seams`, `feedback_audit_fix_batches`, `feedback_story_audit_cadence` | Tag placement, run sizing, epic seams, comment-only files, who writes batch plans; one pointer | `audit-workflow.md` and `architect.md` (V7, V8). Alternative: keep the Why behind batches as a one-line memory | 3 | Approved |
@@ -238,25 +258,39 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 | M17 | `project_move_vs_put_workflow_boundary`, `project_api_schema_conventions` | The cross-workflow rule and its route-vs-primitive split; the wiki/OpenAPI line | If they ever move: the hierarchy-primitive guardrail in root `AGENTS.md`, and the wiki README or `product-owner.md` | | Kept (Nathan, 2026-11-24) |
 | M18 | `project_branch_workflow` | Merge lessons | D4's guide, once it exists | | Kept until D4 (Nathan, 2026-11-24) |
 | M19 | `project_two_position_values`, `project_code_review_trial` | Work in flight | Fine as memory until Epic 4's Story 3 and D5 settle them | | Keep |
-| M20 | (new) A reference memory | The Quick Items design doc in Google Docs | Memory, as a reference | | Approved; needs the doc's link |
+| M20 | (new) A reference memory | The Quick Items design doc in Google Docs | Memory, as a reference | | Dropped (Nathan, 2026-11-24): the design doc is out of date, and `epic-4-roadmap.md` is the source of truth. The roadmap no longer cites the doc, and `mvp-roadmap.md`'s Quick Items line points to the roadmap |
 
-**Applied (2026-11-24):** M1–M4, M6–M10 and M13–M16 landed in their homes and their memories are deleted: `MEMORY.md` went from 30 lines to 12. Still open: M5 (Nathan's reconciliation with `epic-8-decisions.md`), M20 (the link), M11 (D3) and M12 (D4). Corrections made as content moved:
+**Applied (2026-11-24):** M1–M4, M6–M10 and M13–M16 landed in their homes and their memories are deleted: `MEMORY.md` went from 30 lines to 12, and M5 then took it to 11. M20 was dropped. Still open: M11 (D3) and M12 (D4). Corrections made as content moved:
 - the data-modeling memory listed boards, columns and workphases as DB cascades, but they're the hand-rolled deletes;
 - the toolchain memory's `loadBoard` example now lives in `workflow/useBoardLoad.ts`;
 - the epic-seams memory contradicted audit-workflow §10's range. Nathan ruled (2026-11-24): the epic-wide audit isn't a range audit. It chooses the files most relevant to the epic, for a wide, redundant look at the epic as a whole, and leaves out files that tech-debt stories or refactors reached into. It takes no `*-audited` tag, so the next story audit reaches back to the last story audit and takes in both audits' fixes. §10 and §2 say so.
 
 ## Work, in batches
 
-- **Batch 1, root `AGENTS.md`, `MEMORY.md` and the area files: done (2026-11-24), uncommitted.** Root went from 2,551 words to 1,891: about 900 moved out, and about 250 came in from memory (the Naming section and four architecture decisions). The four area files were created: `server/` 781 words, `server/src/db/` 598, `client/src/` 551 and `tests/` 147. `MEMORY.md` went from 607 words to 224. Pointers were updated in `coder.md`, `qa-engineer.md`, `architect.md`, `product-owner.md`, the drift agent, `documentation-standards.md`, `audit-workflow.md`, `story-plan-template.md`, `testing-strategy.md` and `epic-done-checklist.md`. Audit-scope's S1 group takes `server/AGENTS.md`.
-- **Batch 2, `coder.md`: done (2026-11-24), uncommitted.** 1,079 words → 820. "Patterns to Follow" and "Stack Context" moved to the area files, or folded into one routing line in Your Job; three stale "never without asking" lines were fixed as they moved or dropped. `server/AGENTS.md` is now 927 words, `server/src/db/AGENTS.md` 628 and `client/src/AGENTS.md` 567.
-- **Batch 3, the other personas: done (2026-11-24), uncommitted.**
+- **Batches 1–4 are committed (`3c7efe79`).**
+- **Batch 1, root `AGENTS.md`, `MEMORY.md` and the area files: done (2026-11-24).** Root went from 2,551 words to 1,891: about 900 moved out, and about 250 came in from memory (the Naming section and four architecture decisions). The four area files were created: `server/` 781 words, `server/src/db/` 598, `client/src/` 551 and `tests/` 147. `MEMORY.md` went from 607 words to 224. Pointers were updated in `coder.md`, `qa-engineer.md`, `architect.md`, `product-owner.md`, the drift agent, `documentation-standards.md`, `audit-workflow.md`, `story-plan-template.md`, `testing-strategy.md` and `epic-done-checklist.md`. Audit-scope's S1 group takes `server/AGENTS.md`.
+- **Batch 2, `coder.md`: done (2026-11-24).** 1,079 words → 820. "Patterns to Follow" and "Stack Context" moved to the area files, or folded into one routing line in Your Job; three stale "never without asking" lines were fixed as they moved or dropped. `server/AGENTS.md` is now 927 words, `server/src/db/AGENTS.md` 628 and `client/src/AGENTS.md` 567.
+- **Batch 3, the other personas: done (2026-11-24).**
   - Auditor 858 → 795 words, Test Planner 1,725 → 1,626, QA Engineer 2,860 → 2,621.
   - The Architect and the Product Owner hold role behavior only.
   - Left for later: Code Review (D5), the Relationship sections (D7), and the Test Planner's Desk section (V14, the Test Planner's handoff).
-- **Batch 4, the Architect and the PO: done (2026-11-24), uncommitted.**
+- **Batch 4, the Architect and the PO: done (2026-11-24).**
   - Against HEAD, `architect.md` is 504 → 511 words: the memory rule left, and a check against area `AGENTS.md` files came in.
   - `product-owner.md` is 1,263 → 1,365. The gesture-boundary paragraph from memory stays until the PO's README handoff lands, which takes it back to about 1,290.
   - What memory holds now lives in `documentation-standards.md`, with D8's table under "Where knowledge lives".
+- **Batch 5, Nathan's rulings: done (2026-11-24), uncommitted.**
+  - M5: the events memory is folded into `epic-8-decisions.md`.
+  - M20: dropped. `epic-4-roadmap.md` no longer cites the design doc, and `mvp-roadmap.md`'s Quick Items line points to the roadmap.
+  - Q2: answered.
+  - D6: groomed (G1–G9).
+- **Batch 6, the guide rows outside D6: done (2026-11-24), uncommitted.**
+  - **H20:** the epic checklist's MCP line is dropped, and its Bruno line asks only for a new endpoint's request.
+  - **H10:** `coder.md` holds the probe rule for any defect without a reproducer, and audit-workflow §8 points there.
+  - **H11:** root `AGENTS.md`, "Docs and Process", holds "check a fixed or done claim against the current code", and audit-workflow §9 points there.
+  - **H6:** testing-strategy holds the writing rules and the one list of cost signals; test-coverage-workflow holds the roles table, and §5 points to the signals.
+  - **V21's mapping half:** test-coverage-workflow §1 holds it, and the two test agents keep one line each.
+  - Words against HEAD: root 1,891 → 1,948, `coder.md` 820 → 878, audit-workflow 4,211 → 4,165, testing-strategy 3,704 → 3,716, test-coverage-workflow 3,186 → 3,088, the Test Reviewer 770 → 734, the Reconciler 650 → 600.
+- **Next:** D6, which takes R1–R3, H2, H3, H5/V21's graceful-failure half, H9, H14, H16–H19 and V20.
 - **Load check: passed.** A subagent that opened a file in `client/src/components/workflow/` got `client/src/AGENTS.md` and the directory's own file, and one in `server/tests/` got `server/AGENTS.md`. So a parent area's file loads too.
 
 ## Code map
@@ -264,6 +298,9 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 - New: `server/AGENTS.md`, `server/src/db/AGENTS.md`, `client/src/AGENTS.md`, `tests/AGENTS.md`.
 - `scripts/audit-scope/config.mts` (S1's pattern) and `config.test.mts` (the area files' groups).
 - `docs/planning/epic-6-decisions.md` gained §5, the saved-filter and Inbox design.
+- `docs/planning/epic-8-decisions.md` gained "Schema sketch" (M5), and its memory pointers now point there or to `server/src/db/AGENTS.md`.
+- Batch 6: root `AGENTS.md`, `coder.md`, `audit-workflow.md` (§8, §9), `epic-done-checklist.md`, `testing-strategy.md`, `test-coverage-workflow.md` (§5), `test-reviewer.md` and `test-reconciler.md`.
+- `docs/planning/epic-4-stories/epic-4-roadmap.md` no longer cites the design doc, and `docs/planning/mvp-roadmap.md`'s Quick Items line points to it (M20).
 
 ## Acceptance
 

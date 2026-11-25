@@ -153,6 +153,10 @@ contract, server tests), `server/src/db/` (designing a table or a relationship),
   the mechanical rules.
 - **Never edit a living doc you don't own** (the wiki, the test plans). Hand the change
   off in the story plan instead.
+- **A claim that something is fixed or done is checked against the current code** before
+  it goes into a handoff, a status line, a plan or a memory, never taken from memory or a
+  note. Work gets fixed as a side effect of other work, and a note can say something is
+  fixed when it isn't.
 - **What's ruled out of the MVP, and where deferred work goes,** is tracked in
   <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
   `docs/planning/mvp-deferrals.md`. Read it before raising a gap, a case, a rule

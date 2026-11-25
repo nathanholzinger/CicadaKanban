@@ -4,10 +4,8 @@ Technical decisions and discussion captured so `mvp-roadmap.md` can stay
 high-level. Reference doc for when Epic 8 (Notifications / Inbox priority) is
 actually built — or when pieces slip into the **post-Epic-7 rework window**.
 
-Companion to the `architecture-events-notifications` memory note, which holds
-the detailed table shapes (events, event_recipients, notification_preferences,
-the priority cascade, unread model). **This doc is canonical for the decisions;
-the memory is the schema sketch.** Where they overlap, this doc wins.
+The table shapes (events, event_recipients, notification_preferences, the
+priority cascade and the read model) are in "Schema sketch", after the decisions.
 
 Decisions recorded 2026-07-17 while auditing Epic 3. Nothing here is built yet.
 
@@ -42,7 +40,7 @@ One unified events table (which also *is* the activity log) plus a per-recipient
 alerts join. Querying by `item_id` gives the activity feed; querying by
 `user_id` gives the personal notification feed — same data, two lenses. This
 supersedes both today's `notifications` table and the separate `activity_log`
-table. See the memory note for the column sketch.
+table. The columns are in "Schema sketch" below.
 
 ### 2. Notifications are NOT children of workflows — no `workflowId` FK
 An event may be *caused* by something workflow-related ("item landed in
@@ -94,8 +92,8 @@ the event.
 ### 5. Alert → event is an FK; events are append-only
 Events die only when their subject dies (item deleted → its events deleted →
 their alerts cascade). Reading sets `alert.read_at`; a new priority event on an
-already-read item inserts a fresh unread alert, re-surfacing the item. (Read
-model detail lives in the memory note.)
+already-read item inserts a fresh unread alert, re-surfacing the item. (The
+read model is in "Schema sketch".)
 
 ### 6. Semantic snapshot vs. performance denormalization — keep them distinct
 Decision 4 says the alert needs no semantic copy of event content. A feed query
@@ -107,6 +105,62 @@ can then drift from the event.
 
 ---
 
+## Schema sketch
+
+The table shapes behind the decisions above. Nothing is built: `notifications`
+is still the MVP stub.
+
+### Events and alerts (they replace both `notifications` and `activity_log`)
+
+```
+events                       -- the activity log; one row per thing that happened
+  id
+  type          -- status_changed, comment_added, assignee_changed, details_changed, ...
+  item_id       -- the subject. Nullable, for Level B (decision 3). No workflow_id FK (decision 2)
+  actor_type    -- user | agent | system
+  actor_id      -- no FK: the actor's identity is snapshotted ("Schema implications" below)
+  payload       -- JSON, snapshotted display values (names, not just ids):
+                --   {from_col_name, to_col_name}, {comment_text}, ...
+                --   so it survives the source workphase being renamed or deleted
+  created_at
+
+event_recipients             -- the alert: an event <-> user relationship
+  event_id      -- FK to events (cascade). The alert holds no content, only the reference
+  user_id
+  is_priority   -- set at insert, from the user's preferences at that moment
+  read_at       -- null = unread
+```
+
+### Notification preferences
+
+```
+notification_preferences
+  user_id
+  event_type
+  is_priority
+  project_id   nullable
+  item_id      nullable   -- any node in the item hierarchy
+```
+
+- **Resolution order (the most specific non-null wins):** the exact item, its
+  parent, the ancestor chain (a recursive CTE on `items.parent_id`), the
+  project, global, then a hardcoded system default. The walk runs once, when the
+  event is created.
+- **Reparenting:** item-level preferences follow the item; ancestor-level ones
+  change for future events; past events keep the `is_priority` they stored.
+
+### Unread and read
+
+- **Unread** is a priority alert with `read_at IS NULL`.
+- **The activity counter** counts non-priority unread alerts.
+- Reading an item marks all its alert rows read, priority and non-priority.
+- A new priority event on a read item inserts a new unread alert, so the item is
+  unread again.
+- The item-detail badge (the "3", expandable) queries events by `item_id`.
+  Whether it counts priority alerts only is Q3.
+
+---
+
 ## Open questions (resolve during Epic 8, not before)
 
 ### Q1. Two axes of "should this notify" — how do they combine? (load-bearing)
@@ -114,7 +168,7 @@ Today's only trigger is `workphases.triggersNotification` — a **workflow-autho
 signal ("arrival at this stage matters, alert on it"). The events/preferences
 design models the **recipient** axis ("*I* care about assignee changes /
 comments"), with the priority cascade (global < project < ancestor < item).
-These are orthogonal axes and the memory only has the second. Does workphase-level
+These are orthogonal axes, and the sketch's preference cascade models only the second. Does workphase-level
 "this stage triggers an alert" survive as one *input* to the preferences system,
 or get fully replaced by "user subscribes to event types"? **Lean: keep both** —
 an author saying "Review always pings" is genuinely independent of a user's
@@ -129,7 +183,7 @@ pings) — but decide it on purpose in the event model rather than by omission.
 
 ### Q3. Item badge count — priority-only or all activity?
 The item-detail alert badge (the "3" that expands to show relevant events) maps
-to querying events by `item_id`. The memory separates *priority-unread* (badge)
+to querying events by `item_id`. The sketch's read model separates *priority-unread* (badge)
 from *non-priority activity* (a distinct counter). Decide whether the item badge
 counts only priority alerts or all unread activity. Lean: priority-only.
 
@@ -203,7 +257,7 @@ confirmed vestigial and low-risk — but the current call is defer.)
 - The `event_recipients` (alert) row carries only `is_priority` (snapshot at
   insert) + `read_at` + an FK to the event — no content.
 - **Actor / authorship is a snapshot, not a live FK** (the assignment-vs-authorship
-  distinction — see the `architecture-data-modeling` memory). An event's `actor`
+  distinction in `server/src/db/AGENTS.md`). An event's `actor`
   identity is snapshotted so attribution survives the actor's deletion, exactly
   like chat message authorship. Related interim state: `chat_threads.agentId`
   landed as `ON DELETE SET NULL` on 2026-07-17 (keeps agents deletable while chat

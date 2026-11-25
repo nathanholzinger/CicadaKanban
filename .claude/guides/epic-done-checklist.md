@@ -24,8 +24,7 @@ The sections run in the order the work happens: stories, then the test-plan pass
 - [ ] `npm audit fix` run in `server/` and `client/`; any remaining findings documented. Known and accepted: moderate findings in `server/` from drizzle-kit's bundled esbuild dev server, which is dev tooling with no production exposure. Revisit on the next drizzle-kit major upgrade.
 
 ## Cleanup
-- [ ] MCP tools in `server/src/mcp.ts` updated if the schema or API changed.
-- [ ] The Bruno collection covers any new or changed endpoints.
+- [ ] Each endpoint the epic added has an authored Bruno request. `brunoRequests.test.ts` holds the existing requests to the contract, but doesn't ask for new ones.
 - [ ] Every TODO comment from this epic is resolved or turned into a tracked item.
 
 ## Versioning

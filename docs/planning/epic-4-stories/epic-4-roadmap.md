@@ -11,8 +11,6 @@ rulings, and stay a draft until the questions marked "Open, next" are
 ruled.
 
 Source material:
-- Design doc: "Quick Items and Buckets" (Google Docs, linked from
-  `docs/planning/mvp-roadmap.md`)
 - Open questions and leanings: [`../epic-4-decisions.md`](../epic-4-decisions.md)
   §9–§13. That file stays as written. A ruling is recorded here, by the
   question's number below, and names the section it answers.
@@ -152,8 +150,7 @@ rule says otherwise. Each names the question it answers.
 - **G19. A Free Quick Item with attached children becomes Done by itself
   when the last of them is checked** (Q19, option (b)). A full item
   never does, so no Card skips its later workphases. It's the last
-  story, and can be cut if the epic runs long. The design doc calls such
-  a parent a "quick item bucket".
+  story, and can be cut if the epic runs long.
 
 **What the rulings change that's worth a second look.** These follow from
 the rules above. Nathan hasn't ruled them one by one.
@@ -164,10 +161,8 @@ the rules above. Nathan hasn't ruled them one by one.
 - **G10 changes every Stub.** Today a Stub is a full item holding a copy
   of its parent's workphase. After the migration it holds a status and no
   workphase, and the workphase cascade goes.
-- **G19 narrows the design doc's "quick item bucket."** The doc lets any
-  item whose descendants are all Quick Items complete itself, and under
-  G10 that's every item whose descendants are all attached. G19 keeps it
-  to a Free Quick Item.
+- **G19 keeps self-completion to a Free Quick Item.** Under G10 every
+  item whose descendants are all attached would otherwise qualify.
 
 ---
 
@@ -623,8 +618,8 @@ Q21.
 
 ### Story 6 — A Quick Item that completes itself
 **Goal:** a Free Quick Item with attached children becomes Done by
-itself when the last of them is checked. The design doc calls this a
-quick item bucket. The last story, cut if the epic runs long.
+itself when the last of them is checked. The last story, cut if the epic
+runs long.
 
 **Builds:** G19.
 
