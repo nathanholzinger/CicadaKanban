@@ -198,7 +198,15 @@ D7 - an overwhelm pass, later (Nathan, 2026-11-24). A rule in context can still 
     - **The form words are in Handoff:** the README's glossary is their one home, and item-attachment §12 points to it.
     - **O5 is in Deferred follow-ups,** since it changes wiki content, not an instruction file: the board-drag §10 rewrite, with the audit's optional list.
 
+- **Architect evaluation complete (2026-11-25).** Across 12 historical recommendations Nathan found nine useful as given, corrected two that relied on unchecked premises, and had one outcome still open. The fresh D3 session loaded the persona first, checked its source material, and waited for approval on both batches. The first proposed change is to check the fact a recommendation or handoff depends on. [Evaluation and decisions for Nathan](instruction-overwhelm-architect.md#decisions-for-nathan)
+
 - **Testing Strategy guide evaluated (2026-11-25).** Two of three sampled Coders and all three sessions in the earlier QA sample retrieved passages. Two retries to identify failed tests each produced a different result. Nathan approved keeping the run instructions together. The Coder’s stop instruction now directs it to the failed run’s report before a retry. [Evaluation and evidence](instruction-overwhelm-testing-strategy.md)
+
+- **Test Coverage Workflow and its two agents evaluated (2026-11-25).** Two cases each received both intended reviews, and both catalog writes matched the closing verdict. The title-only control took the gate alone. The closing reviewer read the TREE-10.6 test diff before its catalog case. Nathan approved the §7 clarification. It now puts the catalog case and its cited wiki rules before the changed test lines. [Evaluation and evidence](instruction-overwhelm-test-coverage-workflow.md)
+
+- **Documentation Standards evaluated for Planned markers and handoffs (2026-11-25).** Across three passages, the Coder identified all three as built and recorded two in the plan’s handoff. Both directly observed PO requests were acted on in the same turn. Story 7 cleared its markers before sign-off. The Catalog Coverage Report story was archived with a chat handoff still outstanding. The Architect recommends keeping the guide wording and measuring the handoff through archive at the next eligible close. [Evaluation and evidence](instruction-overwhelm-documentation-standards.md)
+
+- **Story Flow and Done Checklist evaluation started (2026-11-27).** All four Triage entries in this story give options and a recommendation. The Architect who wrote the guide entered all four. The next measurement follows a different reader's first mid-story gap through routing and Nathan's decision where triage applies. [First measurement and plan](instruction-overwhelm-story-done-checklist.md)
 
 D8 - what goes where, memory included (Nathan, 2026-11-24). Memory is private to this machine and unversioned: git doesn't track it, Nathan doesn't review it, sessions elsewhere (the cloud, claude.ai, another machine) never see it, and a memory's body loads only when it's recalled. So a rule kept only in memory applies only when it happens to be recalled.
 
@@ -541,16 +549,33 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
     - "How a case reads"' silent case, and the Review log's routing line, send a case gap to Triage unless it blocks, not to "a Planner session through Open questions";
     - from Batch 14: "A skipped test doesn't count" routes the case to the hardening story that names it.
   - **For the PO,** in `docs/wiki/README.md`, from Batch 13: "At story close" lists "rulings on the behavior decisions it lists" among what the handoff carries. Behavior decisions now reach Nathan as Triage items, and a ruling that writes one in reaches the PO as a taken item.
-  - **For the QA Engineer,** from Batch 14: the drag specs' 8 skip comments, against `.claude/guides/deferral.md`, "Skipping a test".
+  - **For the QA Engineer,** from Batch 14: nine distinct skip sites in the drag specs need comment changes under `.claude/guides/deferral.md`, "Skipping a test".
     - 4 name "Drag Automation Deferrals", now Drag Automation Hardening.
     - 3 name "batch 4j" from an archived plan.
     - DRAG-7.10's second skip, in `drag-7-hierarchy-modal.spec.ts`, has no comment.
     - DRAG-3.16's comment, in `drag-band-contracts.spec.ts`, lacks the `// Skipped:` prefix.
+- **Batch 15, the drift evaluation's six changes: done (2026-11-25), uncommitted.** Nathan approved all six ([the evaluation's rulings](instruction-overwhelm-drift-pass.md#proposed-changes-for-nathan)).
+  - **New `.claude/guides/comment-truth.md`:** the "A comment is true about the code" rule, now naming contract descriptions. `code-comments.md` keeps a pointer section.
+  - **The drift pass** reads `comment-truth.md` whole, and is told it doesn't need `code-comments.md`.
+  - **`auditor.md`:** a pass doesn't open its own agent file, and needn't read the docs and comment conventions.
+  - **The pointers:** the Code Reviewer reads both comment guides, and `coder.md` and `qa-engineer.md` point to the new one.
+  - **`testing-strategy.md`'s layer rule** has an `Audit (drift):` line.
+  - **`documentation-standards.md`** names the guides that carry labels outside the area routing.
+  - **`server/AGENTS.md`:** the route-return exceptions and the labels and attachments rows are fixed.
+  - **Untouched:** `test-coverage-workflow.md`, which the D2/D7 session has open.
+- **Batch 16, the duplication evaluation's one change: done (2026-11-25), uncommitted.** Nathan approved it ([the evaluation's rulings](instruction-overwhelm-duplication-pass.md#proposed-changes-for-nathan)).
+  - **A copied helper is Fix Now only once its copy has started to differ or has more than one caller.** The duplication definition's "A consolidation is structural" now says so, and that a copy that still agrees and has one caller goes on the Watch List. `audit-workflow.md`'s structural rule names the condition in its example, so the phrase can't be cited without it. `auditor.md` already had it.
+  - **No other change:** the duplication rules stay where D6 put them, every pass keeps reading each guide whole, and the rule (f) pointer stays.
 - **Next:**
   - two handoffs: the PO's one home for the form words, and the Test Planner's pointer in "How a case reads";
-  - the Architect evaluation is in progress, with a fresh agent reviewing the role.
+  - Nathan's next Architect decision is whether to require checking the source behind a recommendation or handoff (A1). The remaining proposals and their evidence are in the [completed Architect evaluation](instruction-overwhelm-architect.md#decisions-for-nathan).
   - the Auditor follows the audit that re-measures the Code Reviewer after the Coder and QA Engineer changes.
-  - evaluate the Test Coverage Workflow guide across QA’s choice of check, the Test Reviewer’s verdict and the Reconciler’s catalog write. [Evaluation plan](instruction-overwhelm-test-coverage-workflow.md)
+  - at the next ordinary coverage review, measure whether the reviewer reads the catalog case and its cited rules before the test diff, chooses the correct review depth, and gives the Reconciler the evidence for each catalog write. [Decision and next measurement](instruction-overwhelm-test-coverage-workflow.md#decision-and-next-measurement)
+  - at the next story close that builds a Planned wiki passage, repeat the handoff measurement. The Nov 25 check found zero closes since the evaluation. In the Nov 22 API contract comparison, one Coder plan entry covered eight built passages, Nathan relayed it, and the PO cleared all eight before archive. [Documentation Standards measurement](instruction-overwhelm-documentation-standards.md#follow-up-measurement-2026-11-25)
+  - the agents start with the Consistency & Drift pass: a replay of its current wording on the follow-ups audit's server instances, against that audit's known findings and the Code Reviewer replay. [Evaluation plan](instruction-overwhelm-drift-pass.md) Nathan (2026-11-25): its line-by-line comment check stays, judged by what it turns up. Legitimate drift keeps it, only nits mean reducing or cutting it, and a few rare finds are a cost/benefit call for him. The replay ran (2026-11-25), and its six changes are Batch 15. **After the next real audit,** the Architect scores each drift finding from the report and transcripts: did the changed-comment read produce it, and was it legitimate or a nit? It also checks whether recall recovers with `comment-truth.md`. If it doesn't, the fallback is the list in the drift definition itself.
+  - the Duplication & Abstraction pass: the replay ran (2026-11-25). Recall was 12 of 12, so D6's move cost it nothing, and its one change is Batch 16. [Evaluation and results](instruction-overwhelm-duplication-pass.md)
+  - the Correctness & Security pass next: planted defects beside real findings in two past ranges, testing whether D6 cost it findings. Its two trees are set up. D6 moved its transaction and foreign-key subjects out of its definition, and added React and styling lines it never had. The old wording runs only if today's misses. [Evaluation plan](instruction-overwhelm-correctness-pass.md) File Responsibility follows from the next real audit's transcripts, without a replay.
+  - **For the Correctness & Security and File Responsibility evaluations:** whether a pass should read `audit-workflow.md` (27k) and `testing-strategy.md` (22k) whole. `auditor.md` sends every pass to both. In the duplication replay they were two of the three largest instruction reads, with the drag layer's `AGENTS.md`, and `testing-strategy.md` holds only drift's labelled line. Naming the sections a pass needs is the likely fix, weighed across all four passes.
   - resume the Testing Strategy measurement at the next ordinary Coder or QA opportunity. The Nov 25 follow-up found zero failed E2E runs, code-changing stops or QA case edits since the persona changes. [Measurement and baseline](instruction-overwhelm-testing-strategy.md)
 - **Load check: passed.** A subagent that opened a file in `client/src/components/workflow/` got `client/src/AGENTS.md` and the directory's own file, and one in `server/tests/` got `server/AGENTS.md`. So a parent area's file loads too.
 
@@ -565,6 +590,26 @@ D8 applied to each memory, from the Architect's read (2026-11-24). Memory lives 
 - D6: `.claude/guides/react-components.md`, `styling.md`, `database.md`, `routes-and-errors.md` (renamed) and `code-readability.md` (new); `documentation-standards.md`'s "Domain guides"; the routing lines in `server/AGENTS.md`, `client/src/AGENTS.md` and `tests/AGENTS.md`; `server/src/db/AGENTS.md`; `coder.md`, `auditor.md`, the four audit agents, audit-workflow §3, root `AGENTS.md`'s Repo Layout; and `epic-8-decisions.md`'s UI consistency pass.
 
 ## Acceptance
+
+## Triage
+
+- **Should comment create, label assignment and marking notifications read return the record?** (raised by the drift replay, found in `server/AGENTS.md`'s route rule; touches the code and its tests, and the API's response shape.)
+  - Today they return `{ success: true }`, where the convention says a route returns the updated record. Batch 15 documents them as exceptions, so the doc is true either way.
+  - **Options:** change the four routes to return the record; defer it; or leave it as shipped, with no rule.
+  - **Lean: defer it to API Request Hardening.** The client discards the label and notification bodies (`api/labels.ts` and `api/notifications.ts` call `apiVoid`), and only the MCP tool creates comments. A change alters a response shape the contract and the MCP tools describe.
+- **Should `DragTuningPanel.tsx`'s comment stop saying one descriptor draws every field?** (raised by the duplication replay as a drift hand-off; touches a comment only.)
+  - `client/src/components/DragTuningPanel.tsx:34-35` says "One descriptor drives every field … so the label/input row is rendered in exactly one place". The `forcedStopFlash` checkbox at 158-166 is drawn by hand. The 11-04 drift pass missed it.
+  - **Options:** correct the comment; draw the checkbox from the descriptor too; defer it; or leave it as shipped, with no rule.
+  - **Lean: take it, and correct the comment.** A wrong comment leans to take (`.claude/guides/comment-truth.md`), and the fix is one line.
+- **Should `itemTree.ts::parentRefusal` call `existsById` instead of writing out its body?** (raised by the duplication replay; touches the code only.)
+  - `server/src/lib/itemTree.ts:179` selects the parent by id and checks for null, which is `getOrNotFound.ts::existsById`'s body. `server/AGENTS.md` says a body reference is `existsById`'s. The copy still agrees, so it's on the Watch List, not Fix Now.
+  - **Options:** call `existsById`, which `itemTree.ts` can import without a cycle; defer it; or leave it as shipped, with no rule.
+  - **Lean: defer it to API Request Hardening,** whose subject is the request-check rules in `server/AGENTS.md`. Nothing goes wrong while the copy agrees.
+- **Should a template's phases in position order have one query?** (raised by the duplication replay; touches the code only.)
+  - The same select-where-order is written four times: `server/src/routes/workflows.ts:57-62`, `workflowTemplates.ts:14-19` and `:28-33`, and `db/deepSeed.ts:211-216`. A workflow's phases already have one, `workphaseOrder.ts::workphasesInOrder`.
+  - `deepSeed.ts:218` also reads the new workflow's phases unordered. That's harmless, since `createDefaultBoard` sorts them, and the read only finds phases by name.
+  - **Options:** add a `templatePhasesInOrder` beside `workphasesInOrder` and call it in all four; defer it; or leave it as shipped, with no rule.
+  - **Lean: defer it to `mvp-deferrals.md`'s "Findings with no story yet".** Templates are read-only in the MVP, so the copies have no reason to drift until templates can be edited.
 
 ## Handoff
 

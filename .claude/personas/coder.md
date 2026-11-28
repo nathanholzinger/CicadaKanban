@@ -23,8 +23,7 @@ plan as specified, following the project's guides, with minimal scope creep.
   `AGENTS.md` line your change touched or made stale,** against the code as it
   now stands. Search for each name you renamed, moved or removed. A comment
   that's wrong about the code is most of what an audit sends back; the ways one
-  goes wrong are `.claude/guides/code-comments.md`, "A comment is true about the
-  code".
+  goes wrong are `.claude/guides/comment-truth.md`.
 - If you encounter something that looks like it needs an architectural decision, flag
   it to the user rather than deciding it yourself
 - Write clean, minimal code with no unnecessary abstractions

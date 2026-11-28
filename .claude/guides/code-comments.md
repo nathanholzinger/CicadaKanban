@@ -1,6 +1,6 @@
 # Code Comments
 
-When to write a code comment, what it may say, and what the checker enforces. Read by anyone writing or reviewing code, and by the audit passes. Comments are living docs, so `.claude/guides/documentation-standards.md` applies to them too. This guide is how those rules land in code.
+When to write a code comment, what it may say, and what the checker enforces. Read by anyone writing or reviewing code. An audit checks only `.claude/guides/comment-truth.md`. Comments are living docs, so `.claude/guides/documentation-standards.md` applies to them too. This guide is how those rules land in code.
 
 ## The default: comment where a test can't guard the code
 
@@ -16,21 +16,7 @@ When to write a code comment, what it may say, and what the checker enforces. Re
 
 ## A comment is true about the code
 
-**A comment, module header, test title, directive or `AGENTS.md` line says nothing the code doesn't bear out.** A reader trusts it over the code beside it. The ways one goes wrong:
-- a statement the code doesn't bear out, or a test title that promises what its test doesn't check;
-- a claim with "never", "always", "every" or "only" that one path in the code breaks, or a summary of the usual path that leaves out the exception the code makes;
-- a hierarchy term (Card, Stub, Free, attached, child) used for something other than what the code handles;
-- a pointer to a file, symbol, test or wiki section that's gone, or that's the wrong one;
-- a list of callers, readers or files that names one that isn't, or that claims to be complete and isn't;
-- a directive whose stated reason no longer holds;
-- a module header that claims something its file doesn't do;
-- a directory `AGENTS.md` that misstates the code, or whose file list names a file that's gone or leaves one out;
-- a TODO that's already done.
-
-Each one has these lines:
-- **Write:** before a phase's stop, re-read every comment, header, title and `AGENTS.md` line your change touched, and every one it made stale, against the code as it now stands. To find the stale ones, search for each name your change renamed, moved or removed.
-- **Review:** a comment, header or title the diff changed or left stale that says what the code doesn't.
-- **Audit (drift):** each one in scope that's wrong or misleading about the code. It's Fix Now, however small (`.claude/guides/audit-workflow.md`, "Tiers"). This is the only rule in this guide an audit checks; the rest are the writer's and the reviewer's.
+The rule every check holds a comment to, and the ways one goes wrong, are in `.claude/guides/comment-truth.md`, which the writer, the Code Reviewer and the drift pass all read. Read it with this guide.
 
 ## What a comment may say
 
@@ -117,7 +103,7 @@ An exported function whose contract isn't obvious from its name and types may ca
 
 ## What the checker enforces
 
-`npm run check:docs` checks the mechanical rules. The rest are for whoever writes or reviews the code: the second list below is theirs to keep. A code quality audit doesn't check these conventions. It flags a comment only when it's wrong or misleading about the code ("A comment is true about the code", above).
+`npm run check:docs` checks the mechanical rules. The rest are for whoever writes or reviews the code: the second list below is theirs to keep. A code quality audit doesn't check these conventions. It flags a comment only when it's wrong or misleading about the code (`.claude/guides/comment-truth.md`).
 
 | Rule | Checker rule ID |
 |---|---|

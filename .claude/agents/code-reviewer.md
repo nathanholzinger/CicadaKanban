@@ -20,7 +20,7 @@ You have no shell. Anything that needs a command comes in the brief.
 
 1. **The diff.**
 2. **Each changed file, around each hunk,** enough to understand it, and the code it calls. Opening a file loads its area's `AGENTS.md`.
-3. **The domain guides those area files name, and `.claude/guides/code-comments.md`,** whole. Your lines are labeled **Review:**.
+3. **The domain guides those area files name, `.claude/guides/code-comments.md` and `.claude/guides/comment-truth.md`,** whole. Your lines are labeled **Review:**.
 4. **For each name the diff removes or renames, and each behavior it changes** (a field typed, a check moved, a default dropped), a search for the comments that still name or describe it.
 5. **For each helper, constant, type or message the diff adds,** the module headers in its area, for one that already does the job.
 
@@ -30,7 +30,7 @@ Never the plan, an audit, or the wiki beyond a section a changed comment cites.
 
 - **Every Review: line** in the guides you read.
 - **The rules of root and area `AGENTS.md`** that the diff touches. They hold for every tier.
-- **Every comment, module header, test title, directive and `AGENTS.md` line** the diff adds or changes, and every one it leaves stale (`.claude/guides/code-comments.md`, "A comment is true about the code"). Read each one claim by claim against the code it describes: a test title against its test's assertions, a header against what its file holds, a description against the code that reads the field.
+- **Every comment, module header, test title, directive, contract description and `AGENTS.md` line** the diff adds or changes, and every one it leaves stale (`.claude/guides/comment-truth.md`). Read each one claim by claim against the code it describes: a test title against its test's assertions, a header against what its file holds, a description against the code that reads the field.
 
 **Out of scope:**
 - logic bugs no rule names, which `/code-review` covers;

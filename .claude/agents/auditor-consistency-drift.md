@@ -12,7 +12,7 @@ Read `.claude/personas/auditor.md` first for shared context and output format.
 This pass compares code against the rest of the codebase, not against first principles. Your lens is: **does the code match project convention, and do its comments, module headers and `AGENTS.md` files say anything wrong about it?** Don't flag logic bugs, file size or duplication; those belong to other passes. In the domain guides, your lines are labeled **Audit (drift):**.
 
 **Some of your scope only you read:**
-- **Changes to comments only.** Read each changed comment against the code beside it. A rewrite that states something the code doesn't do, or that dropped the reason a piece of code looks the way it does (`.claude/guides/code-comments.md`, rule (f)), is your finding.
+- **Changes to comments only.** Read each changed comment against the code beside it. A rewrite that states something the code doesn't do, or that dropped the reason a piece of code looks the way it does, is your finding.
 - **Changes to a file's imports only.** Check each import against the conventions: routes import from `lib/`, never from each other (`server/AGENTS.md`), and no import may cross an edge a module header rules out.
 
 **Removal sites, deleted and renamed paths, and files read at their listed lines** (`.claude/guides/audit-workflow.md`, "What each pass gets"):
@@ -26,14 +26,14 @@ This pass compares code against the rest of the codebase, not against first prin
 - **Naming:** does it follow the project's conventions (root `AGENTS.md`, "Naming")? For example `itemId`, not `workItemId`; `position REAL` for ordering.
 - **Route shape:** does it return the updated record on success, like the other routes?
 - **Types:** do client interfaces match what the server returns, and do types match the current schema?
-- **Tests:** does each test sit in the layer `.claude/guides/testing-strategy.md` gives it, and use the shared fixtures and helpers its area's `AGENTS.md` names (`server/`, `client/src/`, `tests/`), rather than a hand-rolled copy?
+- **Tests:** does each test sit in the layer `.claude/guides/testing-strategy.md` gives it (its `Audit (drift):` line), and use the shared fixtures and helpers its area's `AGENTS.md` names (`server/`, `client/src/`, `tests/`), rather than a hand-rolled copy?
 
-**Comments, module headers, directives and `AGENTS.md` files** in, or governing, the files under audit. Flag one only when it's **wrong or misleading about the code**: a reader who trusted it would misunderstand what the code does, where it's used, or why it's written the way it is. The ways one goes wrong, and its tier, are `.claude/guides/code-comments.md`, "A comment is true about the code".
+**Comments, module headers, test titles, directives, contract descriptions and `AGENTS.md` files** in, or governing, the files under audit. Flag one only when it's **wrong or misleading about the code**: a reader who trusted it would misunderstand what the code does, where it's used, or why it's written the way it is. The ways one goes wrong, and its tier, are `.claude/guides/comment-truth.md`: read it whole. You don't need `code-comments.md`, whose conventions are the writer's.
 
 ## Not yours
 
-- **Comment conventions,** for a comment that's still true. The rules in `.claude/guides/code-comments.md` are for whoever writes the code: provenance or history wording, a pointer with no job, accurate prose about another file's internals, an unqualified reference, a module header that leaves something out or is missing. None of these is a finding unless it also makes the comment wrong.
-- **What `npm run check` reports,** the docs checker included: every rule in the "What the checker enforces" table of `.claude/guides/code-comments.md`. Don't report them again.
+- **Comment conventions,** for a comment that's still true: provenance or history wording, a pointer with no job, accurate prose about another file's internals, an unqualified reference, a module header that leaves something out or is missing. They're for whoever writes the code. None of these is a finding unless it also makes the comment wrong.
+- **What `npm run check` reports,** the docs checker included. Don't report them again.
 - **Whether a test proves its case.** That's the Test Reviewer's question.
 - **The wiki, the test plans and the plans.** Their owners maintain them.
 

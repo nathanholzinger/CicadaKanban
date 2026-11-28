@@ -15,11 +15,11 @@ Each pass is an agent in `.claude/agents/`:
 ## Guides
 
 - **Docs and comments.**
-  - `.claude/guides/documentation-standards.md` holds the rules for every doc.
-  - `.claude/guides/code-comments.md` holds the rules for comments, module headers and directives.
-  - Those conventions are for whoever writes the code. An audit doesn't check them: it flags a comment only when it's wrong or misleading about the code, and that's the drift pass's job. Every pass still reads comments for what they say about the code, including rulings recorded at a site (rule (f)). A ruling answers the question it names: raise that question again only with evidence its reason didn't consider, and cite the comment when you do.
+  - **The one comment rule an audit checks** is `.claude/guides/comment-truth.md`: a comment that's wrong or misleading about the code. It's the drift pass's job.
+  - **The conventions for docs and comments** (`.claude/guides/documentation-standards.md`, `.claude/guides/code-comments.md`) are for whoever writes the code. An audit doesn't check them, so a pass needn't read them.
+  - **Every pass still reads comments** for what they say about the code, including rulings recorded at a site. A ruling answers the question it names: raise that question again only with evidence its reason didn't consider, and cite the comment when you do.
 - **Tests.** `.claude/guides/testing-strategy.md` holds the test layers and how tests set up state. Test code is code: review it through your lens like any other file. Whether a test proves its case is the Test Reviewer's question, not yours.
-- **Domain guides.** Each area's `AGENTS.md` ends by naming the domain guides for its code. Read each one your scope's areas name, whole, and act on the lines labeled with your pass's lens, which your agent file names. The other lines are for other tiers.
+- **Domain guides.** Each area's `AGENTS.md` ends by naming the domain guides for its code. Read each one your scope's areas name, whole, and act on the lines labeled with your pass's lens. Your lens is in the instructions you started with, so there's no need to open your own agent file. The other lines are for other tiers.
 
 ## Your job (every pass)
 

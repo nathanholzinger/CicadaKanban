@@ -8,7 +8,7 @@ A doc's own conventions (how a wiki page is laid out, how a test case is written
 |---|---|
 | The wiki | `docs/wiki/README.md` |
 | Test plans | `docs/test-plans/README.md` |
-| Code comments and module headers | `.claude/guides/code-comments.md` |
+| Code comments and module headers | `.claude/guides/code-comments.md`, and `.claude/guides/comment-truth.md` for the rule every check holds a comment to |
 | Story and epic plans | `.claude/guides/story-plan-template.md` |
 | Closing a story | `.claude/guides/story-done-checklist.md` |
 | Audits | `.claude/guides/audit-workflow.md` |
@@ -67,7 +67,7 @@ There is no separate consolidated implementation doc.
 
 ## Domain guides
 
-A domain guide holds the rules for judging code in one technology: `react-components.md`, `styling.md`, `database.md` and `routes-and-errors.md`, plus `code-readability.md` for every TypeScript file. Each opens with the paths it applies to.
+A domain guide holds the rules for judging code in one technology: `react-components.md`, `styling.md`, `database.md` and `routes-and-errors.md`, plus `code-readability.md` for every TypeScript file. Each opens with the paths it applies to. Three more guides carry the same labels, and are read by name rather than through an area file: `comment-truth.md`, the one comment rule every tier checks; `code-comments.md`'s conventions, with `Review:` lines; and `testing-strategy.md`'s layer rule, with an `Audit (drift):` line.
 - **Each rule is stated once,** as a bold statement, with a labeled line for each tier that acts on it, and only those: **Write:** for the Coder, **Review:** for the Code Reviewer (`.claude/agents/code-reviewer.md`), and **Audit (<lens>):** for the audit pass with that lens: `correctness`, `drift`, `responsibility` or `duplication`. Fix Now or Watch List calibration goes in the `Audit` line. Where every rule in a section takes the same lines, the section states them once, at its top.
 - **A guide or an area file.** A directory's `AGENTS.md` holds facts about its code: the model, where things are, which primitive to use. Every tier holds code to them, so it has no labeled lines. It loads only when a file in its directory is opened, so a rule that's checked outside that directory keeps a line in a guide that points to it.
 - **Routing.** Each area's `AGENTS.md` ends by naming its domain guides. Whoever works there reads each one whole, and their persona or agent file names the label they act on.

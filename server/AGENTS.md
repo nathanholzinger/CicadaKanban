@@ -10,7 +10,8 @@ owns: read the header before assuming a helper doesn't exist yet.
 - **Routes import from `lib/`, never from each other.** Shared domain logic lives in
   `src/lib/`; route files stay thin.
 - **A route returns the updated record on success,** not just `{ success: true }`, except a
-  delete (204) and a batch reorder.
+  delete (204), a batch reorder, a comment's create, a label's assignment to an item, and
+  marking notifications read, which return `{ success: true }`.
 - **A meaningful change to an item's state is logged** with `lib/activityLog.ts::logActivity`.
 - **Batch reorders:** workphases' and columns' `PATCH /reorder` takes `[{ id, position }]`,
   validated by `reorder.ts::validateReorder` and applied by `reorder.ts::applyReorderEntries`.
@@ -95,8 +96,8 @@ Base URL: `http://localhost:3001`
 | `/api/items` | Item CRUD + move + comments |
 | `/api/agents` | Agent CRUD |
 | `/api/notifications` | Mark read / mark all read |
-| `/api/labels` | Label CRUD (global) |
-| `/api/attachments` | Attachment CRUD |
+| `/api/labels` | Labels (global): list, create, delete; an item's labels: list, assign, remove |
+| `/api/attachments` | An item's attachments: list, create; delete |
 | `/api/item-types` | Item type CRUD |
 | `/api/test` | Reset + seed DB; pin an item's position, or a project's position, created-at or parent — only when `ENABLE_TEST_ROUTES=true` |
 

@@ -104,7 +104,7 @@ At a scope's close (a story's, an epic's, a baseline, or a batch a plan names as
 Neither agent has a shell: the QA Engineer runs the commands first, and hands over their output.
 
 **Its scope:**
-- **Each test the range changed, sorted by its diff.** A new test, or one whose diff touches an assertion, a Given or an expected value, is dissected, whatever its verdicts while it was written said. A test changed only by a comment, title wording, a move, a rename, or a helper swap that keeps its state and every clause leaves its case's status as it was. The sort reads the diff, never the row the Results give the change.
+- **Each test the range changed, sorted by its diff.** Use the changed file paths and case IDs to find the affected catalog cases. Read each case and its cited wiki rules before inspecting the changed test lines. A new test, or one whose diff touches an assertion, a Given or an expected value, is dissected, whatever its verdicts while it was written said. A test changed only by a comment, title wording, a move, a rename, or a helper swap that keeps its state and every clause leaves its case's status as it was. The sort reads the diff, never the row the Results give the change.
 - **Each case whose Then changed in the range** is dissected.
 - **Each case in the plan's Scope, and every case the range's diffs touch, gets a status:** `Automated`, from this review's dissection or a settled status the range left standing, or `Open`, with the clause no test asserts.
 - **The settled tests in its footprint are surveyed:** those that carry a Scope case, or a case a changed test carries. Read them for the questions below, without judging them clause by clause.

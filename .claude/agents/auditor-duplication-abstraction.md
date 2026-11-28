@@ -13,7 +13,7 @@ This pass reads across files looking for repetition, not within a single file fo
 - **Don't flag logic bugs or naming drift.** Those belong to other passes.
 - **Don't propose an abstraction for two things that are only accidentally similar,** meaning they have different reasons to change independently. That's premature abstraction, not a finding.
 - **A comment recording that two pieces of code are deliberately separate answers the question** (`.claude/guides/code-comments.md`, rule (f)). Raise it again only with evidence its reason didn't consider, and cite the comment when you do.
-- **A consolidation is structural.** It's Fix Now when the copies already make the code harder to change correctly: a shared rule whose copies have started to differ, or a helper copied rather than called. A consolidation that's a judgment call goes on the Watch List; one you considered and judged not worth doing is Informational, with the reason.
+- **A consolidation is structural.** It's Fix Now when the copies already make the code harder to change correctly: a shared rule whose copies have started to differ, or a helper copied rather than called whose copy has started to differ or has more than one caller. A copy that still agrees with its original and has one caller goes on the Watch List, as does a consolidation that's a judgment call. One you considered and judged not worth doing is Informational, with the reason.
 
 This pass **owns all duplication findings,** including duplicated Tailwind class strings. In the domain guides, your lines are labeled **Audit (duplication):**.
 

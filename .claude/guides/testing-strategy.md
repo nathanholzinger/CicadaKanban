@@ -85,6 +85,7 @@ There's no CI; everything runs locally.
 - A rule a user or an API caller can see gets a test through that surface: Playwright, or a server route test.
 - Logic whose correctness doesn't depend on the surface gets a unit test next to it.
 - A shape-only check (a required field, an enum) is cheapest as a route test.
+- **Audit (drift):** a test that sits in a layer these rules don't give it, or in a folder the layers table doesn't give its layer.
 
 **How many tests a case gets.** As many as are worth their runtime: smoke and the area runs keep the loop fast however large the full suite grows. The QA Engineer works out the variants a case's rule would hold for, and judges which earn a test.
 - **A variant the case's *Then* names is part of the *Then*,** such as each cause or each layer it lists. The tests cover each one, usually as a loop over one setup.

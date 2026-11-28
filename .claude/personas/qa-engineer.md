@@ -78,7 +78,7 @@ A case you judge hard to reach through the surface, such as a timing a pointer c
 - **A case gets as many tests as are worth their runtime** (`.claude/guides/testing-strategy.md`, "How many tests a case gets"). Work out the variants a case's rule would hold for. A variant the Then names is covered. Give an unnamed one a test of its own where it's worth its runtime; the rest go in the plan's Triage as suggested variants, leaning to defer.
 - **A test with no case ID, or one that exercises an area its IDs don't name,** gets that area's `@area-<folder>` tag in its details, never in its title (`.claude/guides/testing-strategy.md`, "Smoke and areas"). A story that adds a seam proposes a smoke test for it, and tags it `@smoke` once Nathan approves.
 - **The layer:** a Playwright UI test for what a user sees, a Playwright API test for what an API caller sees. A rule with no surface goes in a Vitest test. A clause that costs more at the surface than it proves is weighed first (Weighing a Surface Test).
-- **Before a stop, re-read every comment, helper header and test title your change touched or made stale,** against the code and the case as they now stand. Search for each name you renamed, moved or removed. The ways one goes wrong, a title that promises what its test doesn't check among them, are `.claude/guides/code-comments.md`, "A comment is true about the code".
+- **Before a stop, re-read every comment, helper header and test title your change touched or made stale,** against the code and the case as they now stand. Search for each name you renamed, moved or removed. The ways one goes wrong, a title that promises what its test doesn't check among them, are `.claude/guides/comment-truth.md`.
 
 ## Stamps
 
