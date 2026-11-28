@@ -1,17 +1,17 @@
 # Epic 4 Story 1 — The Status Model
 
-**Type:** story · **Written:** 2026-11-12 by the Architect · **Status:** planning. D4 and D6 are ruled (2026-11-12). D1–D3 and D5 come next, and the plan is approved once they're made · **Sequenced:** after `positioning-on-create-and-edit.md` is decided and the API contract epic is built ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing). Nothing here is built before then.
+**Type:** story · **Written:** 2026-11-12 by the Architect · **Status:** planning. D4 and D6 are ruled. D3's shared Backlog and Active order is ruled (2026-11-28). D1, D2, the remaining D3 scope questions and D5 are open · **Sequenced:** after the positioning decisions and the API contract migration ([Epic 4 roadmap](epic-4-roadmap.md#sequencing)).
 
 ## Goal
 
 Every item holds a status, `backlog`, `active` or `done` (working names). A workflow's workphases subdivide Active and nothing else. Done stops being a property of a workphase, and the code stops reading the terminal flag. The terminal workphases and the flag's database columns stay until the epic's Story 7 (D6). An attached item stops holding a workphase, and holds a status it reads alongside its parent's.
 
-It builds the roadmap's ground rules G1–G6, G7, G9's 400, G10, G11, G14 and G15, and the answers Phase 0 gives to Q2, Q6, Q17 and Q22. It also takes the board's minimum: the change that keeps the board working once Done is a status (D4).
+It builds the roadmap's ground rules G1–G6, G7, G9's 400, G10, G11, G14, G15 and G20, and the answers Phase 0 gives to Q2, Q6, Q17 and Q22. It also takes the board's minimum: the change that keeps the board working once Done is a status (D4).
 
 **Out of scope:**
 - **The board's Backlog column, the Done column's new behaviors, and a Stub's done look** (G8's Backlog half, G12, G16, G17). They're Story 2's. This story takes only the board change that keeps the board working (D4).
 - **Deleting the terminal workphases and dropping the flag's database columns** (Story 7, D6). Until then a board can show its old "Done" workphase beside the new Done column.
-- **Two position values** (Story 3). This story changes which items hold the one position there is, and nothing else about positions.
+- **An independent sibling position.** Stories 1 and 2 use the existing single position. Story 3 decides whether to keep it or add a second value.
 - **A stored kind, and Free Quick Items** (Story 5). An attached item is treated as quick by being attached (G10), so this story needs no `kind` field unless D2 rules that attaching changes it (Q17).
 - **A Stub's checkbox** (Story 4). This story gives an attached item a status the API can set. The board's control for it comes later.
 - **A move between workflows** (G9). It keeps today's behavior, refused when it strands a Free item, and the wiki and cases go no further into it.
@@ -75,10 +75,9 @@ Nathan rules these, D2 with the PO, before Phase 1 starts. D4 and D6 shaped the 
 | What reads must check | Status and attachment first until Story 7. After it, `workphaseId` alone means Active and Free | Status and attachment, before `workphaseId`, always |
 | Q17's stored kind, if Nathan ties it to this | Attaching makes it quick | Attaching leaves it |
 
-**D3. Which items hold a position? (Q6).** *Nathan is picking at the recommendation.* It's in the roadmap's Q6, with its three things to pick at. Here it decides:
-- what `itemPositionScope.ts::classifyPositionScope` returns for a Backlog item, and where its scope comes from when it holds no workphase: the workflow its project uses;
-- whether Backlog to Active keeps the position (one shared order) or appends (two orders);
-- TC-5.15's `n`.
+**D3. Which items hold a board position? (Q6).** *Partly ruled.*
+- **Ruled (G20, Nathan, 2026-11-28).** Backlog and Active Free items share one order. Moving a Free item in either direction preserves its existing position if the write gives no placement and makes no other change that affects its position. This also applies when entering Active assigns a workphase by default. A move that names an anchor and side places the item as requested.
+- **Still open.** How does `itemPositionScope.ts::classifyPositionScope` find a Backlog item's scope without a workphase? Q6 recommends using the workflow its project owns or inherits. Decide the scope for a project without a workflow and apply the resulting membership rule to TC-5.15's `n`.
 
 **D4. How this story and Story 2 land.** *The decision with the most effect on this plan.*
 
@@ -118,10 +117,10 @@ The options:
 - **The status backfill** (G5, D6). Each Free item in a terminal workphase becomes Done, keeping its `completedAt` and its workphase. Every other Free item becomes Active, one with no workphase included, so it stays in needs-attention as it shows today, and nothing becomes Backlog by its own status. An attached item stores `backlog` and reads as its parent's (G11), so the backfill walks no tree.
 - **Writing an attached item's status earlier than its parent's.** It's accepted and stored, and it reads as the parent's. Reopening the parent shows it. That's the stored half of G11.
 - **A create that names a status and a workphase that disagree,** such as Backlog with a workphase, or a workphase with Done. It's refused with a 400.
-- **A Done item's position and `completedAt`.** Entering Done drops the position and sets `completedAt`. Leaving it clears `completedAt` and appends, as leaving a terminal workphase does today. Backlog to Active follows D3.
+- **A Done Free item's board position and `completedAt`.** Entering Done drops its board position and sets `completedAt`. Leaving it clears `completedAt` and appends, as leaving a terminal workphase does today. Backlog and Active transitions follow G20.
 - **What the API returns for an attached item:** its stored status and the status in effect. A filter by status, such as the Inbox's later, reads the one in effect.
 - **Entering Done and notifications.** A workphase can raise a notification when an item enters it. Recommendation: Done raises none, as no seeded Done workphase does today. Revisit with the Dashboard, Navigation & Notifications epic's events.
-- **Which writes may name a status.** The hierarchy primitive takes it, since status decides position and `completedAt`. Which entry points accept it follows `positioning-on-create-and-edit.md`'s Decision 4, as `workphaseId` does. MCP's `create_item` and `move_item` gain it.
+- **Which writes may name a status or workphase.** G14 settles create. On detach, `PUT /items/:id` currently ignores `workphaseId`, yet its refusal can tell the caller to supply one in the same write. Nathan and the PO decide whether update accepts the workphase on detach or the caller uses move. Under either answer, the refusal must offer a remedy the named endpoint accepts (Positioning on Create and Edit, Decision 4). The hierarchy primitive handles status because it determines board position and `completedAt`. MCP's `create_item` and `move_item` gain status.
 
 ### Phase 1 — The wiki *(PO)*
 
@@ -163,7 +162,7 @@ The Test Planner writes the new page's catalog, revises the cases under the chan
   - `columnRanges.ts` loses the done-and-active column rule and `findColumnsMixingTerminalAfterFlip`;
   - `GET /workflows/:id` returns status.
 - **MCP:** `create_item` and `move_item` take a status, and their descriptions stop saying an attached item takes its parent's workphase.
-- **Vitest:** route and lib tests for every rule above. The tests that assert the flag are deleted with it, and listed in the handoff.
+- **Vitest:** route and lib tests for every rule above. For G20, cover both directions and a status change with explicit placement. The tests that assert the flag are deleted with it, and listed in the handoff.
 
 **Stop:** the gate, review and commit.
 
@@ -226,14 +225,17 @@ Planned, and kept current once coding starts.
 - **2026-11-21 — OQ1 went back to the API contract migration (Nathan).** Its post-migration story's Batch 4 refuses a request field of the wrong type with a 400, so a create's `isAttached`, the workphase flags and a board's `showAttachedChildren` are checked there, before this story. `isTerminal` still retires here under G5.
 - **2026-11-20 — six items from the API contract migration's triage (Nathan).** OQ1, OQ2, OQ3, OQ5, OQ10 and Q2 joined the Inbound deferrals. Each sits in code this story rewrites.
 - **2026-11-12 — D4 and D6 ruled (Nathan).** This story takes the board's minimum, and the migration's destructive half moves to the epic's Story 7, with the templates' "Done" phases dropped here. The Goal, Out of scope, D2's table, Phase 3 and Phase 5 changed to match, and the roadmap's Stories 1, 2 and 7 were redrawn.
+- **2026-11-28 — Q6 partly ruled (Nathan).** A Backlog–Active transition alone keeps a Free item's board position in both directions. Story 3 will decide whether to add a separate sibling position.
 
 ## Open questions
 
-- **For Nathan:** D1 and D3, and D5 unless he leaves it to the PO.
+- **For Nathan:** D1, the remaining scope questions under D3, and D5 unless he leaves it to the PO.
 - **For Nathan, with the PO:** D2.
 
 ## Living-docs handoff
 
+- **For the PO and Test Planner:** reflect D5's detach decision and the remedy available to the caller in wiki item-attachment §2a and the corresponding cases.
+- **For the PO and Test Planner:** record G20 for a Free item moving Backlog → Active and Active → Backlog. In each direction, a status-only move preserves its position and a move requesting placement uses that placement.
 - **Behavior decisions made while building, for the PO to rule on:**
 - **Planned passages now built:**
 - **Passages superseded:**

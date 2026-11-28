@@ -20,35 +20,28 @@ Source material:
 
 ## Sequencing
 
-- **Planning runs ahead of the build.** Epic 3.5 is still open (Story 10's
-  batches 4c–4h), and the roadmap puts the API contract epic (Zod +
-  OpenAPI) between it and this one. Nothing here is built until Nathan
-  says the order has come round to it.
-- **The API contract epic comes first, by the roadmap.** Stories 1 and 3
-  change more request and response shapes than any others here, so they
-  gain the most from being written on its schemas.
+- **The API contract migration is complete.** It preserved the existing
+  item and project endpoints. Stories that change those endpoints now
+  update their Zod schemas and callers together.
 - **Each story follows the standard order:** wiki, then test plan, then
   code and Vitest, then the QA Engineer's Playwright tests, then the
   Reconciler and the audit.
-- **The order across this epic and its two neighbours** (Nathan,
-  2026-11-12):
-  1. **What a create and an edit take** is decided:
-     [`positioning-on-create-and-edit.md`](../tech-debt-stories/positioning-on-create-and-edit.md),
-     a tech-debt story with no build of its own.
-  2. **The API contract epic.** Its items and projects schemas build
-     that answer.
-  3. **Stories 1 and 2 here,** the status model. Story 1 follows step
-     1's answer for which write may name a status, a kind or a
-     workphase.
-  4. **Story 3 here, two position values.** It was the second half of
-     that tech-debt story, and Nathan folded it into this epic on
-     2026-11-12. It follows the status model because group 1 settles
-     which items hold a Free position. It precedes the Quick Item
-     stories so each of their new writes states both values once.
-  5. **Stories 4–6 here:** Stub checkboxes, Free Quick Items, and a
-     Quick Item that completes itself.
-  6. **Story 7 here, the migration's cleanup,** at any point after
-     Story 2. It depends on nothing else.
+- **Design before the build.** Nathan approved the shared create, update
+  and move placement rules on 2026-11-27. The positioning plan records the
+  decisions and remaining questions. [Positioning on Create and Edit](../tech-debt-stories/positioning-on-create-and-edit.md#decisions)
+- **Proposed build split** (Architect, 2026-11-27):
+  - **Story 1, the status model,** settles which item writes take status
+    and workphase, including what a detach through the Sheet's update
+    endpoint can supply and what its refusal tells the caller. Story 2
+    follows with the board behavior.
+  - **Story 3, item ordering and placement,** decides whether a Free item
+    needs a sibling order independent of its board order (Q23). Relative
+    placement on create and the shared item/project move request fit
+    either answer. Q25 and Q27 apply that choice to writes and responses.
+  - **Stories 4–6** use those contracts for Stub checkboxes, Free Quick
+    Items and self-completion. Story 5 owns the board's create and
+    convert actions under Q21.
+- **Story 7, the migration cleanup,** can run at any point after Story 2.
 
 ---
 
@@ -84,6 +77,10 @@ rule says otherwise. Each names the question it answers.
   `completedAt` stays, set when a Free item becomes Done.
 - **G6. A full item made Active with no workphase named takes its
   workflow's first workphase** (Q3).
+- **G20. Backlog and Active Free items share one position context**
+  (Q6, Nathan, 2026-11-28). A move in either direction keeps the item's
+  current position when the status change is the only change affecting
+  placement. An anchor and side can place it elsewhere in the same write.
 
 **What a board shows**
 
@@ -179,7 +176,7 @@ builds the answer.
 | Q3 | Made Active with no workphase named | Ruled: G6 |
 | Q4 | The terminal flag, and its migration | Ruled: G5. Split between Stories 1 and 7 |
 | Q5 | Backlog and Done on a board | Ruled: G8. Placement is Story 2's plan's |
-| Q6 | Which items hold a position | **Open.** Nathan leans to the recommendation and wants to pick at it |
+| Q6 | Which items hold a board position | Backlog and Active share one order (G20). Scope without a workphase or workflow remains open |
 | Q7 | What needs-attention flags | Ruled: G7 |
 | Q8 | A move between workflows | Ruled: G9 |
 | Q9 | An attached item's workphase | Ruled: G10 |
@@ -194,7 +191,7 @@ builds the answer.
 | Q20 | The start datetime | Ruled: out of this epic, to the Tags & Type System epic |
 | Q21 | Creating a Quick Item | Open, in Story 5's plan |
 | Q22 | The names | Open. Locked before Story 1's build starts |
-| Q23–Q28 | Two position values | Open, after Q6 |
+| Q23–Q28 | One or two stored item positions | Open in Story 3. Q23 decides whether to add an independent sibling order |
 | Q29 | The status a create gives | Ruled: G14 |
 
 ### Open in the status model
@@ -251,27 +248,20 @@ builds the answer.
   Active takes the first workphase (G6).
 - **Lands in:** Story 1 (the rule) and Story 5 (the stored kind).
 
-**Q6. Which items hold a position?**
-- **State:** open. Nathan leans to the recommendation and wants to pick
-  at it before it's final (2026-11-12).
-- **Recommendation:** Backlog and Active Free items share one order,
-  "the workflow's items that aren't Done". A move between Backlog and
-  Active keeps the item's position. Done items hold none and read by
-  `completedAt`, as today.
-- **TC-5.15 is fixed here:** the magnitude threshold's `n` counts the
-  items that aren't Done.
-- **To pick at:**
-  - **Where the scope comes from.** Today it's found through the item's
-    workphase. A Backlog item may hold none (Q2), so the scope has to
-    come from the workflow its project uses, and a project that uses no
-    workflow needs an answer of its own.
-  - **Whether one shared order is what a user wants.** An item made
-    Active lands in its column at the place its Backlog order gives it,
-    an order made in a different list. The alternative is two orders,
-    with a move between them appended.
-  - **Free Quick Items share it,** since they sit in the first
-    workphase's column among the full items.
-- **Lands in:** Story 1. Group 6 builds on the answer.
+**Q6. Which items hold a board position?**
+- **Ruled for Backlog and Active (G20).** If A, B and C are in that
+  order and B changes from Backlog to Active, B keeps its position
+  between A and C. The same holds when B goes back to Backlog. A move
+  that also requests placement follows that placement.
+- **Scope still to settle in Story 1.** Today the item's workphase
+  identifies its workflow. For a Backlog item without a workphase, the
+  recommendation is to use the workflow its project owns or inherits.
+  A project that uses no workflow still needs a rule.
+- **Other Story 1 details.** Done reads by `completedAt` (G15–G16).
+  The recommendation is to drop a Free item's board position on entry
+  to Done. TC-5.15 concerns which rows the reindex threshold counts.
+  Free Quick Items are expected to use the shared order when shown
+  among full items (G13).
 
 **For Story 1's plan,** from rulings whose details weren't ruled one by
 one:
@@ -358,89 +348,70 @@ one:
     it Unsorted, with a `needsAttention` flag, and Nathan calls it the
     needs-attention column.
 
-### Group 6 — Two position values
+### Group 6 — Item ordering and placement
 
-Carried in from `positioning-on-create-and-edit.md` on 2026-11-12, where
-these were its decisions 5–9.
+**Q23. Does a Free item need an independent place among its siblings?**
+Nathan left this open for Story 3 on 2026-11-28. Stories 1 and 2 use
+the existing single position. Q6 settles the Backlog and Active order
+under either design.
 
-**Nathan's direction (2026-10-22):** an item gets at least two stored
-positions:
-- **its order among its siblings,** all of its parent's children,
-  attached or Free;
-- **its order among its fellow Free items,** the order the board shows
-  today.
+- **Keep one stored position.** An attached child has a place among its
+  parent's attached children. A positioned Free item has a place in the
+  workflow order. A children's list can show the two groups or sort the
+  whole list by an existing field such as creation time.
+- **Add a sibling position.** A parent can have one manually ordered
+  list of all its children, attached and Free. Two Free siblings could
+  even appear as A, B in the parent's list and B, A on the board.
+  Each write then needs to say which order it affects, and each reindex
+  needs to identify the order it renumbered.
 
-**Why, in Nathan's words:** "there will be contexts outside of the board
-where all children should be displayed amongst each other regardless of
-attached/detached status."
+Epic 3.5's Story 9 raised the two-list alternative. The earlier direction
+(2026-10-22) favored two positions because “there will be contexts outside
+of the board where all children should be displayed amongst each other
+regardless of attached/detached status.” At grooming, decide whether
+those views need an independent *manual* order. Wiki item-positioning
+§1 and §2 describe the existing model. Its first Open question is Q23.
 
-**What it replaces.** wiki item-positioning §1 says an item's position is
-one scalar, and §2 compares it in one scope chosen by the item's state:
-its parent's attached children, the workflow's Free items, or none. So a
-detached child has no place among its parent's other children. That
-page's first Open question asks whether a Free child needs one. Nathan's
-direction answers yes, and the PO states it.
+**Q24. Each order's scope** (was decision 5)
+- With one value, attachment and the status model determine its scope.
+  With two, the proposed sibling order covers all of a parent's children
+  across statuses. For a root item, the recommendation is to order it
+  among its project's root items. Whether roots need this position is open.
+- Q6 governs the Free board order under either design. A project changing
+  workflows stays deferred under G9 (wiki item-positioning's second Open
+  question).
 
-**Q23. Interleaved, or two lists? And only two values?**
-- Epic 3.5's Story 9 note left an alternative open: show a parent's
-  children as two lists, attached and Free, and keep one value. It also
-  asked whether more than two values are ever needed.
-- **Recommendation:** confirm interleaved, which is how the direction
-  above reads. Build exactly two values, and no mechanism for a third
-  until a third order exists.
-
-**Q24. Each value's scope** (was decision 5)
-- The sibling value compares among a parent's children. A top-level
-  item's compares among its project's top-level items, or it has none.
-  The Free value compares among the workflow's Free items, as Q6 redraws
-  that scope.
-- **Recommendation for the sibling value:** every item holds one,
-  whatever its status, kind or attachment, so it has no null case. A
-  top-level item's siblings are its project's other top-level items.
-  That is what a project's one position already is, so the two share
-  code (root `AGENTS.md`, "One position math layer").
-- **Recommendation for the Free value:** its null cases follow the
-  status model. Under Q6 as recommended, a Done item holds none, an
-  attached item holds none, and every other Free item holds one.
-- **Still open under any ruling:** what a project's coming to use a
-  different workflow does to its items' Free positions (wiki
-  item-positioning's second Open question). Today such an item's scope
-  is `"none"`. It's a move between workflows, so G9 leaves it as it is,
-  for the Sheet's epic.
-
-**Q25. Which writes set which value** (was decision 6)
-- A reorder among siblings, a board move, a reparent, an attach and a
-  detach each set one value, both, or neither. So do this epic's new
-  writes: a status change, a check, an uncheck and a change of kind.
-- **Recommendation:** a write sets a value only when it names a place in
-  that order. Otherwise the value is kept. An item entering an order it
-  wasn't in is appended. So a detach keeps the item's place among its
-  siblings and takes its Free position from the drop, and an attach
-  drops the Free value.
+**Q25. Which writes affect each order?** (was decision 6)
+- Cover create, reorder, reparent, attach, detach, status change, check,
+  uncheck and change of kind. G20 applies whichever model is chosen.
+- With one value, a move has one resulting scope. With two, the
+  recommendation is to keep a place in each order the item stays in
+  unless the write requests another place there. For example, detaching
+  could keep the sibling position and use the drop to set the Free
+  position. Entering an order without explicit placement would append.
 
 **Q26. What each surface reads** (was decision 7)
-- **Recommendation:** the board's Free lists read the Free value. A
-  Card's list reads the sibling value and shows only the attached
-  children. Today's attached-children scope then goes away: it's the
-  sibling order with the Free children left out. The Sheet's children
-  list and MCP read the sibling value with every child in.
-- **Ruled with Q18,** which asks where a checked Stub reads in that same
-  list.
+- The board's Free lists read the board order. With one value, the
+  Card's Stubs read the attached-child order. With two, they could read
+  the sibling order filtered to attached children, and the Sheet or MCP
+  could read the full sibling list.
+- Settle the Card's reading order with Q18, which asks where a checked
+  Stub appears.
 
 **Q27. The API's shape** (was decision 8)
-- Both values in a response, `positionScope` redefined or replaced, how
-  a move names which order its neighbor is in, and reindex disclosure
-  for each order (wiki positioning §7).
-- **Recommendation:** decide it in Story 3's plan, after Q24–Q26, on the
-  API contract epic's schemas.
+- Apply Q23–Q26 to the item and project contracts. With one value,
+  the server can derive an item's order from its resulting state.
+  With two, decide how a create or move identifies the intended order,
+  how the response represents the positions and `positionScope`, and
+  how it discloses a reindex in either order (wiki positioning §7).
 
-**Q28. The migration** (was decision 9)
-- Every existing item needs a sibling value. Attached children already
-  hold one.
-- **Recommendation:** a Free child is appended after its parent's
-  attached children, in creation order, so no attached child's position
-  changes. Top-level items take their board order, with Done ones after,
-  by completion time.
+**Q28. Does the chosen model require a data migration?** (was decision 9)
+- Keeping the single value requires no sibling-position backfill.
+- If Story 3 adds sibling positions, the proposed starting order keeps
+  attached children in their existing order and appends Free children
+  by creation time. Root items would take board order, with Done items
+  after them by completion time, if Q24 gives root items a sibling
+  position.
 
 ---
 
@@ -457,7 +428,7 @@ and Story 7 takes the migration's deletions.
 
 ### Story 1 — The status model
 **Plan:** [`story-1-status-model.md`](story-1-status-model.md) (planning;
-its Phase 0 decides Q2, Q6 and Q22).
+its Phase 0 decides Q2, the remaining Q6 scope questions and Q22).
 
 **Goal:** every item holds a status. Done stops being a property of a
 workphase, and an attached item stops holding a workphase. Every write
@@ -471,7 +442,7 @@ never broken between stories, and no spec is skipped. It sets each
 item's status from today's data and deletes nothing, and Story 7 takes
 the deletions (the plan's D6).
 
-**Builds:** G1–G6, G7, G9's 400, G10, G11, G14 and G15, and the answers
+**Builds:** G1–G6, G7, G9's 400, G10, G11, G14, G15 and G20, and the answers
 to Q2, Q6 and Q17.
 
 **Inbound, from `epic-4-decisions.md`:**
@@ -516,14 +487,15 @@ column; this story finishes the board's side of the status model.
 
 **Depends on:** Story 1.
 
-### Story 3 — Two position values
+### Story 3 — Item ordering and placement
 **Plan:** [`story-3-two-position-values.md`](story-3-two-position-values.md)
 (a placeholder; it holds the API contract migration's OQ8, and takes
 the Inbound below when it's groomed).
 
-**Goal:** an item holds two stored positions, one among all its
-siblings and one among its fellow Free items. Every write says which it
-sets, and every surface says which it reads.
+**Goal:** decide whether to keep one stored item position or add an
+independent sibling position. Define placement for the chosen model,
+including how to create beside a neighbor and how items and projects
+name a neighbor on a move.
 
 **Builds:** Q23–Q28.
 
@@ -534,15 +506,15 @@ app does, so it closes by the full story-done checklist, audit included.
 **Projects are in scope.** Item and project positions share one
 anchor-and-side layer, and their tree operations are kept symmetrical. A
 project has no attached or Free state, so its one position is already a
-sibling order. The items' sibling value is the same kind of value and
-shares the projects' code where it can. The Free order stays items-only.
+sibling order. If items gain a separate sibling position, it can share
+the projects' positioning code. The Free order stays items-only.
 
 **Out of scope:** the resolution math itself, which is wiki positioning
-§3's coarsest fit and its fallbacks, and §6's reindex. The second value
-reuses them.
+§3's coarsest fit and its fallbacks, and §6's reindex. Both designs
+use the existing resolver.
 
 **Inbound,** carried in with the story. Each was routed to it because
-its answer changes with two values. The first six came from A6's plan
+its answer may change with the chosen model. The first six came from A6's plan
 (`a6-audit-guidance-and-first-run.md`, Open questions) on 2026-10-22.
 
 - **For the PO: does a workphase write disclose its reindex?** (A6
@@ -552,26 +524,23 @@ its answer changes with two values. The first six came from A6's plan
   Wiki positioning §7 and item-positioning §5.1 list only item writes.
   If Q4 retires the flag, Story 1 removes the backfill and the question
   with it.
-- **For the PO: a project move naming both `prevId` and `nextId`** (A6
-  first-run audit) uses `prevId` and ignores `nextId`, which wiki
-  project-tree §6 doesn't state. The API contract epic's Story 1 decides
-  whether that's refused, and whether the two moves share one shape.
-  What's left for this story is Q27's half: with two orders, a move has
-  to say which order its neighbor is in.
+- **A project move naming both `prevId` and `nextId`** (A6 first-run
+  audit) places by `prevId` and checks only that `nextId` exists.
+  Nathan approved a single `anchorId` and `side` for both trees in the
+  positioning plan. If Q23 adds an independent order, Q27 decides how
+  to identify it. Projects have just the sibling order.
 - **For the Test Planner: wiki item-positioning §2's third `"none"`
   case** (the Coder, A6 batch 3a), an item filed in a workphase of a
   workflow its project doesn't use, has no case among TC-2.13 to
   TC-2.17. `workflows.test.ts`'s positionScope test checks it and
   carries no ID. TC-7.18 states it for an item left in its old workflow
   by a project move, and its route test is `Automated` (A6's Reconciler
-  run, 2026-10-22). The scope cases are rewritten once, against the new
-  §2.
+  run, 2026-10-22). Review the scope cases against the model Q23 selects.
 - **For the Test Planner: TC-3.4's setup has a parent with a workphase**
   (the Coder, A6 batch 3a). Its ID is on the test for a parent with none
   (wiki item-positioning §3: the scope is the parent's children, not a
   workphase). If that variation wants a case of its own, the test's ID
-  follows. The sibling scope widens to every child, so TC-3.4 is
-  rewritten.
+  follows. If the sibling scope widens to every child, revise TC-3.4.
 - **For the PO: an anchor with two faults** (the Coder, A6 batch 3d).
   wiki positioning §2 lists four ways a neighbor fails and orders none.
   A neighbor outside the scope that also has no position is now refused
@@ -579,9 +548,8 @@ its answer changes with two values. The first six came from A6's plan
   "outside the scope" depends on which order the anchor names.
 - **For the Test Planner: TC-7.10 and an item that ends with no
   workphase** (the Coder, A6 batch 3d). The new test carries the ID: an
-  item with no workphase has no scope for a neighbor to be in. A child
-  with no workphase gains a sibling scope under this story, so the
-  premise changes.
+  item with no workphase has no scope for a neighbor to be in. Revisit
+  that premise if Q23 gives a Free child a sibling position.
 - **For Nathan: whether `Item.positionScope` becomes required** (A6
   re-run, `docs/audits/code-quality-audit-a6-rerun.md` #12, routed
   2026-10-23; `client/src/types.ts:55–57`). Nathan ruled on 2026-10-21
@@ -589,8 +557,8 @@ its answer changes with two values. The first six came from A6's plan
   returns an item, and each attaches it: `routes/items.ts::respondWithItem`,
   `GET /items/:id` and its children, the board and the workflow detail.
   The client typechecks with it required, which would let the compiler
-  guard `isStub`. Q27 redefines or replaces the field, so the type is
-  settled once, with it.
+  guard `isStub`. Q27 considers the field and its type together under
+  the chosen model.
 - **Nathan's note on dual position values,** from Epic 3.5's Story 9,
   which he took out of that roadmap on 2026-10-28. It's Q23.
 
@@ -665,18 +633,18 @@ For sizing. Each owner makes its own changes, from a story's handoff.
 
 - **The wiki (PO):**
   - a page for the status model and Quick Items, new;
-  - item-positioning §2, §5 and §6, then §1, §2 and §3 again for two
-    values, and its first Open question comes off;
-  - positioning §2 and §7, for which order a neighbor is in and what
-    each order's reindex discloses;
+  - item-positioning §2, §5 and §6 for the status model. Story 3 answers
+    its first Open question and revises §1–§3 if it adds a sibling order;
+  - positioning §2 for relative placement, and §7 if Q23 changes what
+    a reindex must disclose;
   - item-attachment §2, §2a, §9, §10 and §14, and its Open question on a
     project that uses no workflow;
   - boards-columns-unsorted §3, §6, §8 and §10;
   - board-drag-interaction §2's rule 6, §6.1, and its Open question on
     zooming into a done Card.
 - **The test plans (Test Planner):** the cases under those sections, and
-  a catalog for the new page. Story 3 rewrites the scope cases (TC-2.13
-  to TC-2.17, TC-3.4, TC-7.10 and TC-7.18) against the new §2.
+  a catalog for the new page. Story 3 reviews the scope cases (TC-2.13
+  to TC-2.17, TC-3.4, TC-7.10 and TC-7.18) for changes under Q23.
 - **Root `AGENTS.md` (Architect):** the data model's notes on the
   terminal flag, the `items` row, the hierarchy-write primitive's reach,
   and "One position math layer".
