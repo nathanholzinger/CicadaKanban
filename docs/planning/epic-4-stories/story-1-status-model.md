@@ -39,7 +39,7 @@ Each was routed to Epic 4 before this plan existed, and the roadmap's Story 1 en
 - **`epic-4-decisions.md` §12:**
   - **TC-5.15** (A3's Open question 18). The magnitude threshold's `n` counts done items. It's fixed by D3's scope: `n` counts the items that aren't Done.
   - **TC-6.11 and TC-6.13.** Retired with the terminal flag (G5). TC-6.11's tests are the three backfill tests under `describe('isTerminal flip')` in `server/tests/routes/workphases.test.ts`. They carry no ID, and they go with the backfill.
-  - **ATT-5.11, first half.** A write that names a workphase for an item whose project uses no workflow is refused with a 400 (G9). Its second half goes to the Sheet's epic by ID, and Phase 7 checks that `epic-7-decisions.md` names it.
+  - **ATT-5.11, first half.** A write that names a workphase for an item whose project uses no workflow is refused with a 400 (G9). The [Cross-Project Item Moves hardening story](../tech-debt-stories/hardening/cross-project-item-moves.md) owns the second half, whether a Free item moving into or out of such a project crosses workflows.
   - **ATT-1.15** (routed after this plan was written, from Epic 3.5 Story 10's close, 2026-11-17). An older child answer can't undo the parent's workphase cascade. With the cascade gone (§9, above), the Test Planner revises or retires the case. Its one open gap, the no-workphase variant's Unsorted fields, goes with it if that variant does.
 - **BCU-3.4** (the terminal-flag refusal; `epic-4-decisions.md` §12 records its leaving that list). Retired with the flag.
 - **The A6 audit's #44 and #45, with the re-run's #24 and #25** (`docs/audits/code-quality-audit-a6.md`, `code-quality-audit-a6-rerun.md`; approved for this rework on 2026-10-21 and 2026-10-23):
@@ -130,7 +130,7 @@ The PO writes the decisions in as `**Planned:**` passages, on a new status-model
 
 ### Phase 2 — The test plan *(Test Planner)*
 
-The Test Planner writes the new page's catalog, revises the cases under the changed sections, retires TC-6.11, TC-6.13 and BCU-3.4 once the passages drop their rules, and fills in Scope's cases. ATT-5.11's second half is re-routed to the Sheet's epic by ID.
+The Test Planner writes the new page's catalog, revises the cases under the changed sections, retires TC-6.11, TC-6.13 and BCU-3.4 once the passages drop their rules, and fills in Scope's cases. For ATT-5.11, cover G9's explicit-workphase refusal and record the second half's deferral to Cross-Project Item Moves.
 
 **Stop:** Nathan reviews the cases.
 
@@ -197,7 +197,7 @@ By the story-done checklist:
 5. the audit;
 6. Nathan signs off.
 
-`epic-7-decisions.md` must name ATT-5.11's second half before the Reconciler runs.
+At close the Reconciler checks ATT-5.11 against both dispositions. Story 1 covers G9's refusal, and Cross-Project Item Moves names the outstanding reparent question by ID.
 
 ## Code map
 
@@ -226,6 +226,7 @@ Planned, and kept current once coding starts.
 - **2026-11-20 — six items from the API contract migration's triage (Nathan).** OQ1, OQ2, OQ3, OQ5, OQ10 and Q2 joined the Inbound deferrals. Each sits in code this story rewrites.
 - **2026-11-12 — D4 and D6 ruled (Nathan).** This story takes the board's minimum, and the migration's destructive half moves to the epic's Story 7, with the templates' "Done" phases dropped here. The Goal, Out of scope, D2's table, Phase 3 and Phase 5 changed to match, and the roadmap's Stories 1, 2 and 7 were redrawn.
 - **2026-11-28 — Q6 partly ruled (Nathan).** A Backlog–Active transition alone keeps a Free item's board position in both directions. Story 3 will decide whether to add a separate sibling position.
+- **2026-11-28 — ATT-5.11 handoff (Nathan).** Cross-Project Item Moves owns the reparent question so it can be settled independently of the optional Sheet dropdown.
 
 ## Open questions
 

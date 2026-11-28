@@ -1,91 +1,16 @@
-# Epic 7+ Deferred Decisions — Sheet-Level "Move to Project", and the Activity Log
+# Epic 7+ Deferred Decisions — The Sheet, Activity Log and Item Deletion
 
-Technical decisions and open questions captured so `mvp-roadmap.md` can stay
-high-level. Recorded 2026-09-10 during Epic 3.5 test planning; nothing here
-is built yet.
+## Open questions for the Sheet
 
----
+### Q1. Should the Sheet offer a Move to Project dropdown?
 
-## Context: where this came from
+The existing Sheet parent picker lists items in the current project. A separate dropdown could let a user move an item to another project, including one on a different workflow. The Work Item Detail & Chat UI epic can build the dropdown or defer it until later.
 
-Epic 3.5 lifts the same-project reparent constraint for the **board drag
-gesture** ([`../wiki/item-attachment/`](../wiki/item-attachment/README.md)
-§9). That's safe on a board because a board is scoped to one workflow — any
-two projects visible on it already share the workflow, so every workphase
-the moved subtree references stays valid.
+If the dropdown is taken up, use the rules from [Cross-Project Item Moves](tech-debt-stories/hardening/cross-project-item-moves.md). That story owns the API, the subtree cascades and **ATT-5.11's second half** (moves into or out of a project with no effective workflow). Resolve the cases the dropdown needs before offering those destinations. Today the API accepts a reparent between distinct effective workflows only when the entire moved subtree ends Attached. See [wiki item-attachment §9](../wiki/item-attachment/README.md#9-cross-project-reparenting).
 
-The same wiki page is deliberately gesture-agnostic: its rules "hold
-identically whether the change came from a drag, the Sheet's checkbox, the
-child badge, or an MCP tool call." That leaves a case no board gesture can
-reach but a non-board entry point can: **a reparent whose target parent
-lives in a project on a different workflow.** The wiki says cross-workflow
-moves "belong to the Sheet-level 'move to project' action (Epic 7)" and
-writes no rule for what the API does with such a request today.
+### Q2. What destination would the dropdown offer?
 
-Test planning for Epic 3.5 deliberately wrote **no case** for this — there
-is no settled rule to derive one from. It's parked here instead.
-
----
-
-## Open questions
-
-### Q1. What does the API do with a cross-*workflow* reparent request?
-
-Once the Sheet lets an item be reparented to anything via a dropdown, a user
-can pick a parent in a project on a different workflow. The moved subtree's
-`workphaseId`s then reference workphases that don't exist in the new
-workflow.
-
-Options, not yet weighed:
-
-- **Reject at the API** until Epic 7's remapping UI exists — the simplest
-  interim guard, and consistent with "the two enforcement points must agree"
-  (the Sheet dropdown would filter such parents out).
-- **Accept and remap** — Epic 7's actual job: present the workphase-remapping
-  problem to the user (which workphase in the new workflow does each old one
-  map to?), then commit the reparent + remap + project cascade atomically.
-- **Accept and null out** `workphaseId` on the moved subtree (`SET NULL`
-  semantics, "Unknown status") — cheap, but produces items that don't render
-  on any board until the user fixes each one.
-
-Whichever lands, the same rule must hold at both the Sheet (before the
-option is offered) and the API (on the write) — see
-[`../wiki/item-attachment/`](../wiki/item-attachment/README.md) §7.
-
-**Decided 2026-09-10 (Epic 3.5 Story 1): accept, and neither remap nor
-null out.** The API takes the reparent as-is — the item gets the new
-project, every `workphaseId` in the moved subtree stays what it was, and
-the board's Unsorted → "Unknown status" bucket (which already handles a
-foreign-but-existing `workphaseId`, not only a null one) shows the items
-until a user re-files them. An item should be able to move to any
-project; the board's needs-attention surface exists precisely to display
-an item it recognizes as the project's but can't place in a workphase.
-Recorded in the wiki at
-[`../wiki/item-attachment/`](../wiki/item-attachment/README.md) §9 and
-[`../wiki/item-positioning/`](../wiki/item-positioning/README.md) §7.3
-(items left holding a foreign workphase have their position nulled; a
-later re-file assigns a fresh one).
-
-**What's left for Epic 7** is therefore only the UI: a "move to project"
-action that presents the remapping choice and issues the same reparent
-plus per-item workphase moves — on top of the accepting API, not instead
-of it. The "accept and null out" option is dropped: it would discard
-information the "Unknown status" bucket can display, for no gain.
-
-### Q2. Does "move to project" also cover *non-reparenting* project changes?
-
-A top-level item moved to a different project (no parent involved) has the
-same cross-workflow remapping problem. Worth deciding whether Epic 7's
-action is "move to project" (item-level, parent optional) or "reparent
-anywhere" (parent-level, project follows) — they're the same remapping
-problem with different UI framing.
-
-*Added 2026-10-06 (Architect, from A5d):* a project-level change has the same
-problem. A project that comes to use a different workflow, by a move in the
-sidebar or by overriding the one it inherits (A5d's G8), keeps its items' old
-workphases, and they show in Unsorted. Nathan deferred re-filing them
-(2026-10-05). Whatever re-files an item's subtree should serve a project's
-items too.
+If included, decide whether the user picks a parent in another project, the project itself as a destination for a top-level item, or either. Reparenting already derives the project from the new parent. Moving directly to a project root and any workphase choices depend on the hardening story's rulings.
 
 ---
 
@@ -145,6 +70,4 @@ a user can see what a delete takes.
 
 - whether a delete takes every dependent row, or some outlive it, such as
   activity a user may want to keep;
-- how "closed" fits the status model the Quick Items epic proposes
-  ([`epic-4-decisions.md`](epic-4-decisions.md) §13, where Done is one of
-  three statuses), and so what a delete is still for.
+- how closing an item relates to the Done status, and when a user would still delete it. [Quick Items ground rules](epic-4-stories/epic-4-roadmap.md#settled-ground-rules)

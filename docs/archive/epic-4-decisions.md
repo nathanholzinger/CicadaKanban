@@ -1,10 +1,10 @@
 # Epic 4 Decisions — Quick Items and the Status Rework
 
-Open questions and leanings for Epic 4.
+**Decision log closed 2026-11-28.** The [Quick Items roadmap](../planning/epic-4-stories/epic-4-roadmap.md) and its stories carry the current rulings and open questions. The [scheduled start](../planning/epic-5-decisions.md#deferred-from-the-quick-items-epic-the-start-datetime) and the [column rework](../planning/epic-8-decisions.md) have their own destinations. [Cross-Project Item Moves](../planning/tech-debt-stories/hardening/cross-project-item-moves.md) owns cross-workflow re-filing and ATT-5.11's second half. The notes below record the original proposals.
 
 Sections 1–8 (API schema, validation and documentation conventions) moved on
 2026-09-26 to the API contract epic, when that work became its own epic ahead
-of Epic 4. Its plans are in `docs/planning/api-contract-migration/README.md`. The sections below keep
+of Epic 4. Its decisions are in the [archived migration plan](README.md). The sections below keep
 their numbers so existing references to §9–§11 still resolve.
 
 ---

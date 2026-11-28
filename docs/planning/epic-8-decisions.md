@@ -395,7 +395,7 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
   - It shows only the project's own items, not those of its descendants that inherit the same workflow. The owner's board shows them all.
   - Boards are due to become project-owned, paired with URL routing (root `AGENTS.md`), which would rework this view.
 - **A board's show-attached-children setting:** whether Cards open with their attached children showing.
-- **A project that uses no workflow** (A5c's G4), its own or an ancestor's, has no board. An item created there with no workphase shows nowhere. `epic-4-decisions.md` §12's ATT-5.11 asks a related question about workflow-less projects, which that epic's status model may settle.
+- **A project that uses no workflow** (A5c's G4), its own or an ancestor's, has no board. An item created there with no workphase shows nowhere. For ATT-5.11, Quick Items G9 covers a write that names a workphase. The Free-item reparent question belongs to [Cross-Project Item Moves](tech-debt-stories/hardening/cross-project-item-moves.md).
 
 **A5c's calls 1, 3 and 5 stayed on the page:** the last board's 409, a column that can always be deleted, and the overlap 400. Nathan ruled each stays only if the code already does it, and A5c's batch 3 tests show it does.
 

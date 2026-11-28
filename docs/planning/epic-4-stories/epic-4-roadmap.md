@@ -11,9 +11,7 @@ rulings, and stay a draft until the questions marked "Open, next" are
 ruled.
 
 Source material:
-- Open questions and leanings: [`../epic-4-decisions.md`](../epic-4-decisions.md)
-  §9–§13. That file stays as written. A ruling is recorded here, by the
-  question's number below, and names the section it answers.
+- The original §9–§13 proposals are in the [archived decision log](../../archive/epic-4-decisions.md). The numbered decisions below give the current rulings and open questions.
 - Epic entry: `docs/planning/mvp-roadmap.md` § Epic 4
 
 ---
@@ -28,7 +26,7 @@ Source material:
   Reconciler and the audit.
 - **Design before the build.** Nathan approved the shared create, update
   and move placement rules on 2026-11-27. The positioning plan records the
-  decisions and remaining questions. [Positioning on Create and Edit](../tech-debt-stories/positioning-on-create-and-edit.md#decisions)
+  decisions and where the remaining questions landed. [Positioning on Create and Edit](../../archive/positioning-on-create-and-edit.md#decisions)
 - **Proposed build split** (Architect, 2026-11-27):
   - **Story 1, the status model,** settles which item writes take status
     and workphase, including what a detach through the Sheet's update
@@ -91,19 +89,16 @@ rule says otherwise. Each names the question it answers.
 - **G8. A board shows Done, and may show Backlog** (Q5). Done is
   probably required and Backlog probably optional, a board's own choice.
   Neither merges into a column with a workphase, for now.
-- **G9. A move between workflows keeps today's behavior** (Q8). This
-  epic changes nothing about it, and the wiki, the test plans and the
-  tests go no further into it than they do now. It's deferred to the
-  Sheet's epic, which adds the first control that makes such a move.
-  (Nathan wrote "story 7"; read here as that epic, the roadmap's Epic
-  7.)
+- **G9. A move between workflows keeps today's behavior** (Q8). The
+  [Cross-Project Item Moves hardening story](../tech-debt-stories/hardening/cross-project-item-moves.md)
+  owns further rules and implementation for moving and re-filing a subtree.
   - **The board decides which workphases it can place,** and an item
     holding any other shows in needs-attention, as today.
   - **One thing does change:** a write that names a workphase for an
     item whose project uses no workflow is refused with a 400. Today
     it's accepted. This is ATT-5.11's first half.
-  - **ATT-5.11's second half stays unanswered,** and goes to the Sheet's
-    epic by ID.
+  - **ATT-5.11's second half is open in hardening.** Does moving a Free
+    item into or out of a project with no effective workflow count as crossing workflows?
 
 **The Done column**
 
@@ -621,9 +616,8 @@ The epic closes by the epic-done checklist: an epic-wide audit and a
 Reconciler run. The checklist allows no `Pending PO` case at close, and
 two are routed here today:
 - **TC-6.13** is retired with the terminal flag (G5).
-- **ATT-5.11** has its first half answered (G9). Its second half is
-  re-routed to the Sheet's epic, and that routing counts once
-  `epic-7-decisions.md` names the case. Not yet written there.
+- **ATT-5.11** has its first half answered (G9). Cross-Project Item Moves
+  names the second half by ID. Story 1's close checks that disposition.
 
 ---
 
@@ -657,9 +651,9 @@ For sizing. Each owner makes its own changes, from a story's handoff.
   already moved to `epic-8-decisions.md`.
 - **The start datetime** (§10): to the Tags & Type System epic
   (`epic-5-decisions.md`, "Deferred from the Quick Items epic").
-- **What a move between workflows should do to an item** (G9), with
-  ATT-5.11's second half: to the Sheet's epic, which adds the first
-  control that makes one. `epic-7-decisions.md` doesn't name either yet.
+- **Cross-workflow re-filing and ATT-5.11's second half** (G9) belong to
+  [Cross-Project Item Moves](../tech-debt-stories/hardening/cross-project-item-moves.md).
+  The [Sheet plan](../epic-7-decisions.md) may use those rules for a Move to Project dropdown or defer the control.
 - **How "closed" fits the status model** (`epic-7-decisions.md`, on
   deleting an item): that epic's question. Story 1 gives it the three
   statuses to answer against.

@@ -4,15 +4,15 @@
 
 ## Goal
 
-Keep the client's items in step with the server after a write that moves an item into another project.
+Define what happens to an item and its subtree when a move changes their project. Implement the agreed rules in the shared hierarchy write and make the board and Sheet agree with a fresh server read after a successful move. The existing board gesture and API already reach this work. A future Sheet dropdown is one possible caller.
 
 ## Inbound deferrals
 
-From the Epic 3.5 merge audit, finding #1, word for word.
+Entry 1 comes from the Epic 3.5 merge audit, finding #1.
 
 ### 1. A cross-project response leaves descendant projects stale in the client
 
-**Locations:** `client/src/components/workflow/itemWriteReconciliation.ts:103-138`, `:169-181`; server cascade at `server/src/lib/itemHierarchy.ts:415-425`; consumer at `client/src/components/item-detail/ParentSection.tsx:18-20`.
+**Locations:** `client/src/components/workflow/itemWriteReconciliation.ts::completeItemWrite`, `server/src/lib/itemHierarchy.ts::applyHierarchyRequest` and `client/src/components/item-detail/ParentSection.tsx::buildParentOptions`.
 
 The server changes the entire subtree's `projectId`, including detached descendants, but returns only the written row. `completeItemWrite` upserts that row and mirrors the attached-only workphase cascade. It never mirrors the project cascade. This happens with one successful answer and an unchanged workphase; no reversed response order is needed.
 
@@ -24,6 +24,36 @@ The server changes the entire subtree's `projectId`, including detached descenda
 
 **Wiki bucket:** breaks an in-force rule, wiki item-attachment §9, applied by wiki board-drag-interaction §6. The missing project cascade is distinct from the frozen policy deciding which out-of-order answer wins position/workphase.
 
+### 2. Moving items between effective workflows, including ATT-5.11
+
+Nathan routed Quick Items G9 and the second half of ATT-5.11 here on 2026-11-28. The first half stays with Quick Items Story 1, which will refuse an explicit workphase for an item whose project uses no workflow. [Quick Items G9](../../epic-4-stories/epic-4-roadmap.md#settled-ground-rules) · [ATT-5 cases](../../../test-plans/item-attachment/att-5-cross-project-reparenting.md)
+
+**What an item write does today.** Reparenting takes the new parent's project. Every descendant changes project, including detached children and their branches. A workphase change propagates only down attached links. Across two distinct effective workflows the server refuses a subtree that would contain a Free item after the write, even if the caller supplies a destination workphase for the moving item. An entirely attached result can cross. The guard skips the workflow comparison when either project has no effective workflow. That last behavior is the open case. See `server/src/lib/itemHierarchy.ts:123` and `:434`, wiki item-attachment §2a and §9, and wiki item-positioning §7.3.
+
+**Questions for the PO and Nathan.** These answers determine which rules, endpoints and tests change.
+
+| Situation | Decision or behavior to verify |
+|---|---|
+| The projects share an effective workflow, including through inheritance | Preserve the board's cross-project attach. Also check an API reparent where the moving item stays Free. Include a detached branch with attached children of its own. Trace project membership through the whole tree and workphase inheritance only through the affected links. |
+| The projects use different workflows | Decide whether to keep the current refusal for a Free root or detached descendant, or support re-filing. If allowed, decide how *each* Free item gets a valid destination when descendants started in different workphases. Compare an explicit mapping, a destination default and retaining an unresolved item for Unsorted. Include missing or already-foreign workphases. |
+| One or both projects have no effective workflow | **ATT-5.11, second half.** For no workflow → workflow and the reverse, does a Free reparent count as crossing workflows? What happens to an existing workphase, an omitted one or an explicitly named one under G9? Also distinguish two workflow-less projects. Trace where the moved item can be found when the destination has no board. |
+| A top-level item changes project without choosing a parent | Today's item move derives the project from the target parent. Decide whether direct project reassignment should exist and, if so, what happens to the parent link, attachment, and subtree when the destination is a project root. |
+| A project changes effective workflow | Moving a project in the sidebar, adding an overriding workflow or deleting an inherited workflow can affect many items without changing their project IDs. Identify the inheriting project subtree, stopping at a local override. Decide whether the same re-filing rule can serve those items, including old workphases that were deleted. See wiki project-tree §6 and §10. |
+
+For each allowed transition, follow the moving item, an attached descendant and a detached branch through status, workphase, position scope and `completedAt`. Check anchor legality in the resulting scope, reindex disclosure, board visibility (including Unsorted), and which changes warrant activity or notifications. Use the status and ordering rules in force when scheduled, including any Quick Item rules already introduced. Retain the existing cycle and subtree depth checks when a new parent is involved.
+
 ## Approach and phases
 
-To be groomed when it's scheduled.
+1. At grooming, the PO and Nathan settle the open cases in entry 2 against the status and positioning models then in force. The PO records changed rules in the wiki and the Test Planner maps them to cases. The existing client defect in entry 1 already has a rule.
+2. The Coder fixes entry 1 and implements any approved move behavior through the shared hierarchy primitive used by item update and move. If re-filing is approved, validate the whole subtree and its destination before committing the project, hierarchy, workphase and position changes together.
+3. QA checks the persisted subtree and what the board and Sheet show immediately after the same write. Use the API for cases a board scoped to one workflow cannot reach.
+
+## Acceptance
+
+- A successful same-workflow reparent of a mixed subtree updates the project of the moving item and every descendant. The board collection, Sheet parent candidates and a fresh read agree, including for the detached branch.
+- For each ruled workflow transition, the cases specify the result for the moving item and its descendants. A refused write leaves the tree, ordering, activity and notifications intact. A successful one applies the agreed side effects once and discloses any reindex to the client.
+- The Test Planner records the ruling for ATT-5.11's second half and reconciles the affected ATT-5 and item-positioning cases. Any wider re-filing work still deferred has a named destination.
+
+## Handoff
+
+The Work Item Detail & Chat UI epic may offer a Move to Project dropdown or defer it. If it offers one, its available destinations and any re-filing choices must agree with what the API can commit. The Sheet epic owns that UI decision.

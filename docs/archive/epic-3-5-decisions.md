@@ -1,5 +1,7 @@
 # Epic 3.5+ Deferred Decisions — Drag-and-Drop Attach/Detach Gesture
 
+**Closed 2026-11-28.** The attach and detach gestures have automated checks for their saved results, drag feel stays manual, and the drag specs share `tests/helpers/dragGesture.ts`. The [wiki glossary](../wiki/README.md) defines Stub, Card, Sheet and Headline. Nathan closed the rename suggestion after checking usage. `AttachedChildRow` consistently renders a Stub and `ItemDetailPanel` the Sheet, so their existing names, props and accessible labels stay. Dossier remains a post-MVP idea to revisit only if the Sheet outgrows its purpose. The notes below record the original discussion.
+
 Technical decisions and discussion captured so `mvp-roadmap.md` can stay
 high-level. Reference doc for when Epic 3.5 (the board drag gesture to
 attach/detach, split out of Epic 3 per audit finding #13) is actually built.
