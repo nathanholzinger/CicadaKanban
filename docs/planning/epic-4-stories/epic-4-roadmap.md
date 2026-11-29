@@ -5,10 +5,10 @@ of work that carries its own test-plan cases. Implementation detail lives
 outside this file: each story gets its own plan under this folder when it's
 picked up.
 
-**Status: planning (opened 2026-11-12).** Most of the status model is
-ruled (Settled ground rules). The stories were redrawn after those
-rulings, and stay a draft until the questions marked "Open, next" are
-ruled.
+**Status: planning (opened 2026-11-12).** The status model is ruled
+(Settled ground rules, and Story 1's Phase 0). The stories stay a draft
+until each is groomed. Q15's drop rule, Q18, Q21 and Q23–Q28 are open in
+the stories they land in.
 
 Source material:
 - The original §9–§13 proposals are in the [archived decision log](../../archive/epic-4-decisions.md). The numbered decisions below give the current rulings and open questions.
@@ -28,10 +28,10 @@ Source material:
   and move placement rules on 2026-11-27. The positioning plan records the
   decisions and where the remaining questions landed. [Positioning on Create and Edit](../../archive/positioning-on-create-and-edit.md#decisions)
 - **Proposed build split** (Architect, 2026-11-27):
-  - **Story 1, the status model,** settles which item writes take status
-    and workphase, including what a detach through the Sheet's update
-    endpoint can supply and what its refusal tells the caller. Story 2
-    follows with the board behavior.
+  - **Story 1, the status model,** adds optional status to item create, update
+    and move, and the workphase to update, so a Sheet detach through PUT can
+    name its workphase (its plan's D5). Story 2 follows with the rest of the
+    board's behavior.
   - **Story 3, item ordering and placement,** decides whether a Free item
     needs a sibling order independent of its board order (Q23). Relative
     placement on create and the shared item/project move request fit
@@ -51,40 +51,54 @@ rule says otherwise. Each names the question it answers.
 **The status model**
 
 - **G1. Every item holds one of three statuses:** `backlog`, `active`
-  or `done`, whatever its kind (Q1). The names are working names (Q22).
-- **G2. Backlog is the default.** An item never reads as having no
-  status. Whether that's a stored default or a null read as Backlog is
-  Story 1's plan's call. The Architect recommends a required column that
-  defaults to `backlog`, so no reader has to handle a null.
-- **G3. A workflow subdivides Active, and nothing else.** Backlog and
-  Done sit outside every workflow. A workflow may still have a workphase
-  of its own named "Backlog" or "Done". It's an ordinary workphase: an
-  item moves from the Backlog status into it, and out of it to the Done
-  status.
-- **G4. An item owns its status and its kind, quick or full.** A full
-  item also owns its workphase (Q1).
-- **G5. The terminal flag goes** (Q4). Story 1 sets each item's status
-  from today's data, so an item in a terminal workphase becomes Done,
-  and drops the seeded templates' "Done" phases. Story 7 deletes the
-  terminal workphases and the flag's database columns. Until then a
+  or `done`, whatever its tracking mode. Their labels are Backlog, Active and Done (Q1, Q22).
+- **G2. Backlog is the stored default.** Every item has a non-null status.
+  Item create, update and move allow `status` to be omitted. A supplied value
+  must be `backlog`, `active` or `done`. Invalid values return 400. The default
+  applies on create when neither status nor a workphase is named (G14).
+- **G3. A workflow subdivides Active.** Backlog and Done have no current
+  workphase. A workflow can still have an ordinary workphase named
+  "Backlog" or "Done". An Active item in either phase remains Active
+  until its status changes.
+- **G4. An item owns its status and tracking choice, `quick` or `workflow`.**
+  A workflow-tracked item also owns its workphase (Q1).
+- **G5. Done is an item status.** Story 1 reads the old terminal flag once
+  to backfill existing items under D5, switches completion to item status,
+  and drops the seeded templates' "Done" phases (Q4). Before Epic 4 closes,
+  Story 7 deletes the formerly flagged workphases and drops the terminal
+  flag from workphases and workflow template phases. Until then a
   board can show its old "Done" workphase beside the new Done column,
   which is awkward and harmless (Story 1's plan, D6). It retires
   boards-columns-unsorted §6's rule that no column mixes done and
   active, the terminal-flag refusal (BCU-3.4), TC-6.11 and TC-6.13. The
   Test Planner retires the cases once the wiki drops the rules.
-  `completedAt` stays, set when a Free item becomes Done.
-- **G6. A full item made Active with no workphase named takes its
-  workflow's first workphase** (Q3).
-- **G20. Backlog and Active Free items share one position context**
-  (Q6, Nathan, 2026-11-28). A move in either direction keeps the item's
-  current position when the status change is the only change affecting
-  placement. An anchor and side can place it elsewhere in the same write.
+  `completedAt` stays. It follows an item's own status, attached or not:
+  set when the status becomes Done, and cleared when it leaves (Story 1's
+  plan, D5).
+- **G6. A Free workflow-tracked item entering Active without a named workphase
+  starts at its effective workflow's first workphase** (Q2, Q3). Leaving Active
+  clears its workphase. Q2 covers the destination for a detach.
+- **G21. An item can be created without a project. Workflow tracking requires
+  an owned or inherited workflow with at least one workphase** (Nathan,
+  2026-11-28). Resolve the project's effective workflow first. If it has zero
+  phases, the item can be Active and behaves as Quick regardless of its saved
+  `trackingMode`. If the project loses access to the workflow entirely, Nathan
+  favors Quick behavior. Story 5 owns that fallback and recovery.
+  The Inbox epic designs the controls for items outside board scope.
+- **G20. Free Backlog and Active items share one order per effective workflow**
+  (Q6, Nathan, 2026-11-28). Their projects may own or inherit it. An item
+  with a missing or foreign workphase still belongs to its project's workflow order.
+  The workflow ID still scopes that order when the workflow has zero phases.
+  Removing the last phase or adding the first preserves existing positions.
+  A Free item without a project or effective workflow has no workflow order.
+  A move between Backlog and Active keeps its position unless another part of
+  the write requests or requires placement. An anchor and side can place it elsewhere.
 
 **What a board shows**
 
-- **G7. A board reads an item's status first, then its kind, then its
-  workphase** (Q7). The needs-attention column holds only a Free, Active,
-  full item whose workphase the board can't place. A Backlog item, a Done
+- **G7. A board reads an item's status first, then the tracking mode in effect,
+  then its workphase** (Q7). The Unsorted column holds only a Free, Active,
+  workflow-tracked item whose workphase the board can't place. A Backlog item, a Done
   item and a Quick Item are never in it.
 - **G8. A board shows Done, and may show Backlog** (Q5). Done is
   probably required and Backlog probably optional, a board's own choice.
@@ -93,7 +107,7 @@ rule says otherwise. Each names the question it answers.
   [Cross-Project Item Moves hardening story](../tech-debt-stories/hardening/cross-project-item-moves.md)
   owns further rules and implementation for moving and re-filing a subtree.
   - **The board decides which workphases it can place,** and an item
-    holding any other shows in needs-attention, as today.
+    holding any other shows in Unsorted when G7 applies.
   - **One thing does change:** a write that names a workphase for an
     item whose project uses no workflow is refused with a 400. Today
     it's accepted. This is ATT-5.11's first half.
@@ -111,48 +125,63 @@ rule says otherwise. Each names the question it answers.
   and the list draws no side highlight** (Q12). This is the PO's
   recommendation, as `epic-4-decisions.md` §12 records it.
 
-**Attachment and kind**
+**Attachment and tracking**
 
-- **G10. An attached item is always treated as a Quick Item. A Free item
-  is quick or full** (Q9, Q16, Q17). It's treated so whatever its stored
-  kind says. Whether attaching changes the stored kind is open, with Q2.
-  An attached item's workphase plays no part, so `epic-4-decisions.md`
-  §9's question, copy or inherit, no longer arises.
-- **G11. An attached item holds a status of its own, and reads as the
-  later of its own and its parent's** (Q14). The order is Backlog,
-  Active, Done. So it's never earlier than its parent: a parent's move
-  to a later status takes each attached descendant that would be left
-  behind, and one already at that status or past it is unchanged. The
-  move writes nothing to the descendants. A parent moved forward and
-  then back shows them as they were.
+- **G10. An attached item behaves as Quick and keeps its saved tracking mode.**
+  Attaching clears the item's workphase. On detach its saved tracking mode
+  applies when the required workflow is available (Q2, Q9, Q16, Q17, G21).
+- **G11. An attached item's effective status is the later of its own
+  status and its parent's effective status** (Q14). The order is Backlog,
+  Active, Done. The API accepts and stores an earlier status for the child.
+  The UI omits choices earlier than the parent's effective status. Moving a
+  parent forward or back recomputes what its attached descendants show without
+  rewriting their own statuses. After an attachment-only detach, the child's
+  stored status becomes its effective status.
 - **G12. An attached Done item shows where its Free ancestor shows,** in
   that Card's list, drawn as done: struck through, greyed, or another cue.
-- **G13. A Free, Active Quick Item shows in the first workphase of its
-  project's workflow** (Q15). Its Card has a checkbox that makes it Done,
-  and the Card can also be dragged to Done.
+- **G13. When the project's effective workflow has workphases, its first workphase
+  is where a board shows a Free, Active Quick Item** (Q15). Its Card has a checkbox
+  that makes it Done, and the Card can also be dragged to Done. Story 5 owns Quick
+  Card placement on a board whose workflow has no first phase.
 - **G14. A create may name a status, a workphase, both or neither**
   (Q29). One that names neither makes a Backlog item (G2). One that
   names only a workphase makes an Active item there, which is what the
   board's add-card in a column sends. One that names Active and no
-  workphase follows G6.
-- **G18. A Quick Item keeps every feature a full item has today** (Q13):
-  its description, labels, comments, attachments and Sheet. Kind changes
+  workphase follows G6 when Workflow tracking applies. Explicit Backlog or Done
+  with a named workphase returns 400. The message explains that workphases
+  apply only to Active items. An update or a move follows the same rule
+  (Story 1's plan, D5): naming a workphase for a Free item with status left
+  out makes it Active there, and explicit Backlog or Done with a named
+  workphase returns the same 400. Naming a workphase for an item that stays
+  attached returns a 400 (G10).
+- **G18. A Quick Item keeps every feature a workflow-tracked item has today** (Q13):
+  its description, labels, comments, attachments and Sheet. Tracking mode changes
   only how its status is set and how it's drawn. The Sheet's epic may
-  later make some new features full-item only.
+  later make some new features specific to Workflow tracking.
 - **G19. A Free Quick Item with attached children becomes Done by itself
-  when the last of them is checked** (Q19, option (b)). A full item
+  when the last of them is checked** (Q19, option (b)). A workflow-tracked item
   never does, so no Card skips its later workphases. It's the last
   story, and can be cut if the epic runs long.
+
+**Requests**
+
+- **G22. A request missing information takes the default; a request with
+  contradicting information is refused** (Nathan, 2026-11-29). Where a
+  request leaves something out, the rules' default fills it, as G2's
+  Backlog and D2's detach fallback do. Where two of its fields contradict
+  each other, it's a 400, since the server can't know which side the caller
+  meant, as G14's status-and-workphase conflict is. Story 1's Phase 1
+  writes it into wiki api-standards.
 
 **What the rulings change that's worth a second look.** These follow from
 the rules above. Nathan hasn't ruled them one by one.
 
 - **G2 changes A5a's R5.** A top-level create may still omit its
-  workphase (2026-09-30). Such an item is now a Backlog item, where today
-  it shows in Unsorted.
-- **G10 changes every Stub.** Today a Stub is a full item holding a copy
-  of its parent's workphase. After the migration it holds a status and no
-  workphase, and the workphase cascade goes.
+  workphase (2026-09-30). Such an item is now a Backlog item, shown in
+  Story 1's Backlog column, where today it shows in Unsorted.
+- **G10 changes every Stub.** Today a Stub shows an item holding a copy
+  of its parent's workphase. Story 1 drops the workphase cascade, clears the
+  phase on attachment and ignores existing copies. Story 7 clears those copies.
 - **G19 keeps self-completion to a Free Quick Item.** Under G10 every
   item whose descendants are all attached would otherwise qualify.
 
@@ -167,116 +196,80 @@ builds the answer.
 | # | Question | State |
 |---|---|---|
 | Q1 | Where a status lives | Ruled: G1, G4 |
-| Q2 | A workphase outside Active, or on an attached item | **Open. Nathan takes it to the PO** |
+| Q2 | A workphase outside Active, or on an attached item | Ruled in D2. Leaving Active or attaching clears the workphase |
 | Q3 | Made Active with no workphase named | Ruled: G6 |
 | Q4 | The terminal flag, and its migration | Ruled: G5. Split between Stories 1 and 7 |
 | Q5 | Backlog and Done on a board | Ruled: G8. Placement is Story 2's plan's |
-| Q6 | Which items hold a board position | Backlog and Active share one order (G20). Scope without a workphase or workflow remains open |
+| Q6 | Which items hold a board position | Ruled in G20 and D3, including initial placement during the upgrade |
 | Q7 | What needs-attention flags | Ruled: G7 |
 | Q8 | A move between workflows | Ruled: G9 |
 | Q9 | An attached item's workphase | Ruled: G10 |
 | Q10–Q12 | The done column | Ruled: G15, G16, G17 |
-| Q13 | What `kind` changes | Ruled: G18 |
+| Q13 | What the tracking choice changes | Ruled: G18 |
 | Q14 | An attached item's status | Ruled: G11 |
 | Q15 | A Free Quick Item on a board | Ruled: G13. Whether it drops anywhere but Done is open |
-| Q16 | Kinds nesting under kinds | Ruled: G10 |
-| Q17 | Kind through attachment | Half ruled: G10. The stored kind follows Q2 |
+| Q16 | Tracking modes for nested items | Ruled: G10 |
+| Q17 | Tracking mode through attachment | Ruled in G10. Attachment preserves the saved mode |
 | Q18 | Where a checked Stub shows | Open, ruled with Q26. Not needed for Story 1 |
 | Q19 | A parent that completes itself | Ruled: G19 |
 | Q20 | The start datetime | Ruled: out of this epic, to the Tags & Type System epic |
 | Q21 | Creating a Quick Item | Open, in Story 5's plan |
-| Q22 | The names | Open. Locked before Story 1's build starts |
+| Q22 | The names | Ruled in Story 1's D1 |
 | Q23–Q28 | One or two stored item positions | Open in Story 3. Q23 decides whether to add an independent sibling order |
 | Q29 | The status a create gives | Ruled: G14 |
 
-### Open in the status model
+### Status, attachment and ordering
 
 **Q2. Does a workphase outlive Active, or attachment?**
-- **State:** open. Nathan wants to discuss it with the PO, as a question
-  of what a user expects (2026-11-12). What follows is the Architect's
-  input to that discussion.
-- Nathan's question: if a user moves an item to Done by accident, or
-  attaches it by accident, and then reverts, where do they expect it to
-  land? The answer decides whether a last workphase is kept.
-- **(a) Cleared.** A workphase is held only by a Free, Active, full item.
-- **(b) Kept as a memory.** It's read only for a Free, Active, full item.
-  A write that makes the item one again and names no workphase restores
-  it if the workflow still has it, and otherwise gives the first.
-- **Each slip, and how it's undone:**
 
-  | The slip | The undo | Does the undo name where the item lands? |
-  |---|---|---|
-  | A full Card dragged to Done | Dragged back to a column | Yes, the column |
-  | A full Card dropped on another Card, so it's attached | The Stub dragged out to a column | Yes, the column |
-  | A Quick Card's box checked | Unchecked | It needs none: the first workphase (G13) |
-  | A Stub's box checked | Unchecked | It needs none |
-  | A full Card attached by accident | Detached with the Sheet's toggle | No |
-  | A status changed through MCP | Changed back | Today MCP's move names a workphase |
+Ruled by Nathan on 2026-11-28. Leaving Active or becoming attached clears the workphase. A Free item returning to Active with Workflow tracking starts at the first workphase when the caller omits a destination (G6).
 
-- **The Architect's recommendation: (a).** Every undo a user can make by
-  hand in this epic names its landing place, except the Sheet's detach
-  toggle. That one already has a rule that works without a memory: the
-  item takes the workphase it was shown in, its Free ancestor's (wiki
-  item-attachment §2a), or the first workphase when that ancestor holds
-  none. So a kept workphase would have no reader yet. It would also go
-  stale whenever a workphase is deleted or a project comes to use
-  another workflow.
-- **When (a) would be reopened:** when the Sheet's epic adds a control
-  that reopens a full item without naming a workphase. That's the first
-  undo where "back where it was" and "the first workphase" differ.
-- **Lands in:** Story 1.
+| Action | Destination under Story 1 |
+|---|---|
+| Drag a Done Card or an attached Stub onto a named workphase column, or detach through the Sheet naming a phase | Use the valid workphase the write names. |
+| Reopen a Free workflow-tracked item through a status-only MCP move | Use the first workphase in its effective workflow. |
+| Detach through the Sheet with no named phase, resulting in a Free, Active, workflow-tracked item | Take the nearest former Free ancestor's displayed phase if it belongs to the destination workflow. Otherwise use the destination workflow's first phase. |
 
-**Q17. Does attaching change an item's stored kind?**
-- **State:** half ruled. G10 says an attached item is treated as a Quick
-  Item whatever its kind says. Whether the stored value changes is
-  undecided, and Nathan expects it to follow Q2 (2026-11-12).
-- **(a) Attaching makes it quick, for good.** Detached, it's a Free Quick
-  Item until something makes it full.
-- **(b) The stored kind is left alone.** It's what the item is when it's
-  Free.
-- **The Architect's recommendation: (b).** A full Card dropped on another
-  Card by accident and dragged back out is a full Card again. It also
-  keeps `kind` out of Story 1: until Story 5 every Free item is full,
-  and every attached item is quick by being attached.
-- **Under either:** an item's kind can also be edited directly while
-  it's Free. Full to quick clears the workphase, and quick to full while
-  Active takes the first workphase (G6).
-- **Lands in:** Story 1 (the rule) and Story 5 (the stored kind).
+On an attachment-only detach, use the child's own status (G11). If its effective workflow has zero phases, it behaves as Quick and needs no workphase (G21).
+
+**Q17. Does attaching change an item's stored tracking mode?**
+
+Ruled by Nathan on 2026-11-28. An attached item behaves as Quick and keeps its saved mode. A detached Workflow item resumes Workflow tracking when its project owns or inherits a workflow with at least one workphase. Story 1 applies the attachment and empty-workflow rules. Story 5 introduces `trackingMode` storage and the public field. It also handles a stored Workflow choice whose project loses its workflow (G21).
+
+A Free item can change its tracking mode. Choosing Quick clears its workphase. Choosing Workflow requires an effective workflow with at least one phase and assigns its first workphase while Active (G6, G21).
 
 **Q6. Which items hold a board position?**
 - **Ruled for Backlog and Active (G20).** If A, B and C are in that
   order and B changes from Backlog to Active, B keeps its position
   between A and C. The same holds when B goes back to Backlog. A move
   that also requests placement follows that placement.
-- **Scope still to settle in Story 1.** Today the item's workphase
-  identifies its workflow. For a Backlog item without a workphase, the
-  recommendation is to use the workflow its project owns or inherits.
-  A project that uses no workflow still needs a rule.
-- **Other Story 1 details.** Done reads by `completedAt` (G15–G16).
-  The recommendation is to drop a Free item's board position on entry
-  to Done. TC-5.15 concerns which rows the reindex threshold counts.
-  Free Quick Items are expected to use the shared order when shown
-  among full items (G13).
+- **Membership follows the project's effective workflow.** Free Backlog and Active
+  items in projects that own or inherit the same workflow share its order, including
+  items with no workphase or a foreign one. Free Quick Items participate under the
+  same rule. A projectless item or one whose project has no effective workflow has
+  no workflow order. G7 separately governs which items appear in Unsorted.
+- **Initial placement on upgrade (D3).** In each effective workflow, preserve the
+  established order. Append eligible items with no comparable position, including a
+  null or foreign rank, by `createdAt` ascending and then `id` ascending.
+- **Story 1 details.** TC-5.15 uses G20 membership for the workflow threshold
+  count. Done reads by completion time (G15–G16). Entering Done clears a Free
+  item's stored board position (Story 1's D5).
 
-**For Story 1's plan,** from rulings whose details weren't ruled one by
-one:
-- **The migration's items** (G5). The Architect's recommendation: each
-  Free item in a terminal workphase becomes Done. Every other Free item
-  becomes Active, one with no workphase included, so it stays in
-  needs-attention as it shows today and nothing moves out of sight.
-  Nothing becomes Backlog by its own status. An attached item stores the
-  default and reads as its parent's (G11), so the migration walks no
-  tree.
-- **Entering Done and notifications** (G5). A workphase can raise a
-  notification when an item enters it. A Done workphase that did so has
-  no successor, unless entering Done can raise one.
-- **A create that names a status and a workphase that disagree** (G14),
-  such as Backlog with a workphase. The Architect's recommendation: a
-  400.
-- **What the API returns for an attached item** (G11): the status it
-  stores and the status in effect. A filter by status, such as the
-  Inbox's, reads the one in effect, which walks up from each attached
-  item, at most to the depth cap.
+**Ruled in Story 1's D5** (Nathan, 2026-11-28 and 2026-11-29), from rulings
+whose details weren't ruled one by one:
+- **Starting statuses for existing items** (G5, G21). A Free item already
+  completed under the old terminal flag starts as Done. Every other item
+  starts as Active, attached items included, so none starts as Backlog. An
+  attached item reads its parent's effective status under G11, as it does today.
+- **Entering Done and notifications** (G5). Story 1 adds no notification
+  rule: entering Done raises none, and a workphase that triggers one still
+  does. Status events wait for the Dashboard, Navigation & Notifications
+  epic (`epic-8-decisions.md`, Q6).
+- **Status response fields (D5, ruled 2026-11-28).** Item reads and write responses
+  include the item's own `status` and the server-computed, read-only `effectiveStatus`
+  (G11), including on nested rows. An Inbox can display that value even when its
+  filter returns a child without its parent. The proposed Inbox status filter uses
+  the effective value.
 
 ### Group 4 — Quick Items
 
@@ -284,7 +277,7 @@ one:
 - G13 rules where it shows, its checkbox, and its drag to Done.
 - **To be decided** (Nathan, 2026-11-12): whether it can be dropped on
   any column other than Done at all.
-- **Ruled, if it can:** the drop makes it a full item in that column's
+- **Ruled, if it can:** the drop makes it a workflow-tracked item in that column's
   workphase.
 - **Recommendation:** allow it. The alternative is that every other column
   refuses it, which adds a kind of invalid target to the drag's
@@ -314,7 +307,7 @@ one:
 **Q19. A parent that completes itself**
 - **Ruled (Nathan, 2026-11-12):** option (b), now G19. The other options
   were out of the epic, a setting on any item, and every item, which
-  under G10 would let a full Card skip from "In Progress" to Done when
+  under G10 would let a workflow-tracked Card skip from "In Progress" to Done when
   its last Stub is checked.
 - **For Story 6's plan:** does unchecking a child reopen the parent, and
   does a Free Quick Item child count, or only attached ones.
@@ -327,21 +320,21 @@ one:
   write, which Story 1 gives it.
 
 **Q21. How is a Quick Item created?**
-- Which controls offer it, and what a new item's kind defaults to.
+- Which controls offer it, and which tracking mode a new item defaults to.
 - **Recommendation:** decide it in Story 5's plan. Nothing else depends
   on it.
 
 **Q22. The names**
-- **The three statuses:** Nathan leans to Backlog, Active and Done
-  (2026-11-12), and keeps it an open item to lock before Story 1's build
-  starts. The PO needs them one step sooner, to write Story 1's wiki
-  page.
-- **Two more names to lock with them:**
-  - an item's two kinds. Nathan says quick and full; the MVP roadmap's
-    entry says `kanban | quick`;
-  - the column for what a board can't place. The wiki and the API call
-    it Unsorted, with a `needsAttention` flag, and Nathan calls it the
-    needs-attention column.
+- **Ruled, Nathan, 2026-11-28.** Use **Backlog**, **Active** and **Done** for
+  status labels and `backlog`, `active` and `done` in the API.
+- **Inbox** names the cross-project query view. An item without a project
+  can appear in any matching Inbox. Use **No Project** for a missing
+  project and **No Workflow** for the absence of an owned or inherited workflow.
+- **Unsorted** is the board column. Keep the API's `unsorted` field and
+  `needsAttention` flag.
+- **Tracking** is the UI label. The API field is `trackingMode`, with values
+  `quick` and `workflow`. The existing `items.type` names a descriptive item
+  type, such as Story or Task.
 
 ### Group 6 — Item ordering and placement
 
@@ -378,7 +371,7 @@ those views need an independent *manual* order. Wiki item-positioning
 
 **Q25. Which writes affect each order?** (was decision 6)
 - Cover create, reorder, reparent, attach, detach, status change, check,
-  uncheck and change of kind. G20 applies whichever model is chosen.
+  uncheck and change of tracking mode. G20 applies whichever model is chosen.
 - With one value, a move has one resulting scope. With two, the
   recommendation is to keep a place in each order the item stays in
   unless the write requests another place there. For example, detaching
@@ -422,14 +415,21 @@ takes the board's minimum, Story 2 narrows to what's left of the board,
 and Story 7 takes the migration's deletions.
 
 ### Story 1 — The status model
-**Plan:** [`story-1-status-model.md`](story-1-status-model.md) (planning;
-its Phase 0 decides Q2, the remaining Q6 scope questions and Q22).
+[Story 1 plan](story-1-status-model.md). Phase 0's decisions, D1–D6, are ruled.
 
-**Goal:** every item holds a status. Done stops being a property of a
-workphase, and an attached item stops holding a workphase. Every write
+**Goal:** every item holds a status. Done becomes an item status, and an
+attached item's workphase plays no part while attached. Every write
 that changes a status or a workphase goes through the hierarchy-write
-primitive. The board keeps working: it shows a Done column read from
-status, and a drop on it makes an item Done.
+primitive. The board keeps working: it shows a Backlog and a Done column
+read from status, and a drop on either sets that status.
+
+Story 1 uses the D1 status names in the API and board. Unsorted's **Unknown workphase**
+group identifies Free, Active items using Workflow tracking whose phase is missing or
+foreign. An item in an empty workflow behaves as Quick. Activity history distinguishes
+status changes from workphase moves and preserves
+the meaning of entries recorded before the migration. Item detail reports the
+project's `effectiveWorkflowId`, and the workflow read splits into the workflow
+with its workphases and a separate item list (the plan's D5).
 
 **How it lands with Story 2** (Nathan, 2026-11-12, the plan's D4): this
 story takes the board's minimum, so the board and the E2E suite are
@@ -437,8 +437,9 @@ never broken between stories, and no spec is skipped. It sets each
 item's status from today's data and deletes nothing, and Story 7 takes
 the deletions (the plan's D6).
 
-**Builds:** G1–G6, G7, G9's 400, G10, G11, G14, G15 and G20, and the answers
-to Q2, Q6 and Q17.
+**Builds:** G1–G6, G7, G8's minimum (an always-shown Backlog column and the
+Done column), G9's 400, G10, G11, G14, G15, G20, G21 and G22, and the
+answers to Q2, Q6 and Q17.
 
 **Inbound, from `epic-4-decisions.md`:**
 - §9 closes under G10 and G11. The workphase cascade goes, and nothing
@@ -452,23 +453,22 @@ to Q2, Q6 and Q17.
 - the API contract migration's triage (2026-11-20): OQ2, OQ3, OQ5 and
   OQ10, with their evidence in the plan's Inbound.
 
-**Depends on:** the API contract epic. **Unblocks:** every story here.
+**Depends on:** the API contract migration, now complete. **Unblocks:** every story here.
 **Verified by:** API tests, and the board's Playwright tests it breaks,
 fixed in the story.
 
-**Open:** it needs no stored `kind` unless Q17 rules that attaching
-changes it. If it does, the column arrives here.
-
 ### Story 2 — The board under the status model
-**Goal:** a board can show Backlog, a Done list reads newest first, and
-a Stub is drawn by its own status. Story 1 gave the board its Done
-column; this story finishes the board's side of the status model.
+**Goal:** a board chooses whether to show Backlog, a Backlog list takes a
+manual order, a Done list reads newest first, and a Stub is drawn by its
+own status. Story 1 gave the board minimal Backlog and Done columns; this
+story finishes the board's side of the status model.
 
-**Builds:** G8's Backlog half, G12, G16 and G17.
+**Builds:** G8's Backlog choice, G12, G16 and G17.
 
 **For its plan:**
-- where the Backlog column sits, how a board turns it on, and whether
+- where the Backlog column sits, how a board turns it on or off, and whether
   Backlog and Done reorder among a board's columns;
+- a manual order within the Backlog list, which Story 1's column doesn't take;
 - how a newest-first Done list breaks a tie, and where an item previewed
   into it reads. Today a tie reads in creation order and a previewed
   item reads last (wiki item-positioning §6).
@@ -513,17 +513,20 @@ its answer may change with the chosen model. The first six came from A6's plan
 (`a6-audit-guidance-and-first-run.md`, Open questions) on 2026-10-22.
 
 - **For the PO: does a workphase write disclose its reindex?** (A6
-  first-run audit, `docs/audits/code-quality-audit-a6.md`.)
+  first-run audit, [archived](../../archive/code-quality-audit-a6.md).)
   `PUT /workphases/:id`'s terminal-flag backfill appends items without
-  disclosing the reindex it can trigger (`routes/workphases.ts:141`).
-  Wiki positioning §7 and item-positioning §5.1 list only item writes.
-  If Q4 retires the flag, Story 1 removes the backfill and the question
-  with it.
+  disclosing the reindex it can trigger
+  (`routes/workphases.ts::backfillItemsForTerminalFlip`). Wiki positioning §7
+  and item-positioning §5.1 list only item writes. Q4 retires the flag (G5),
+  so Story 1 removes the backfill and the question with it. Drop this item
+  at grooming once Story 1 has shipped.
 - **A project move naming both `prevId` and `nextId`** (A6 first-run
   audit) places by `prevId` and checks only that `nextId` exists.
   Nathan approved a single `anchorId` and `side` for both trees in the
   positioning plan. If Q23 adds an independent order, Q27 decides how
-  to identify it. Projects have just the sibling order.
+  to identify it. Projects have just the sibling order. If a pair of
+  neighbors survives anywhere, G22 refuses one that disagrees rather than
+  picking `prevId`.
 - **For the Test Planner: wiki item-positioning §2's third `"none"`
   case** (the Coder, A6 batch 3a), an item filed in a workphase of a
   workflow its project doesn't use, has no case among TC-2.13 to
@@ -541,23 +544,26 @@ its answer may change with the chosen model. The first six came from A6's plan
   A neighbor outside the scope that also has no position is now refused
   as outside the scope, for items as for projects. With two scopes,
   "outside the scope" depends on which order the anchor names.
-- **For the Test Planner: TC-7.10 and an item that ends with no
-  workphase** (the Coder, A6 batch 3d). The new test carries the ID: an
-  item with no workphase has no scope for a neighbor to be in. Revisit
-  that premise if Q23 gives a Free child a sibling position.
-- **For Nathan: whether `Item.positionScope` becomes required** (A6
-  re-run, `docs/audits/code-quality-audit-a6-rerun.md` #12, routed
-  2026-10-23; `client/src/types.ts:55–57`). Nathan ruled on 2026-10-21
+- **For the Test Planner, TC-7.10.** One of its server tests assumes an item with
+  no workphase has no comparison scope. Story 1 revisits that premise under D3, which gives a
+  Free Backlog or Active item its project's workflow order. Story 3 revisits the
+  case for a sibling order if Q23 adds one.
+- **For Nathan: whether the UI's `Item.positionScope` becomes required** (A6
+  re-run, [archived](../../archive/code-quality-audit-a6-rerun.md) #12, routed
+  2026-10-23; `client/src/types.ts`'s `Item`). Nathan ruled on 2026-10-21
   that it stays optional. The re-run then traced every route that
   returns an item, and each attaches it: `routes/items.ts::respondWithItem`,
-  `GET /items/:id` and its children, the board and the workflow detail.
-  The client typechecks with it required, which would let the compiler
-  guard `isStub`. Q27 considers the field and its type together under
-  the chosen model.
+  `GET /items/:id` and its children, the board and the workflow detail
+  (the workflow's item list, after Story 1's D5). The API contract
+  migration has since made it required on the wire (`schemas/items.ts`'s
+  `itemSchema`), so only the UI model's type is open. A required type would
+  let the compiler guard `isStub`. Q27 considers the field and its type
+  together under the chosen model.
 - **Nathan's note on dual position values,** from Epic 3.5's Story 9,
   which he took out of that roadmap on 2026-10-28. It's Q23.
 
-**Depends on:** Stories 1 and 2, and the API contract epic.
+**Depends on:** Stories 1 and 2. The API contract migration it also
+needed is complete.
 **Unblocks:** Stories 4–6, and the Sheet's children list.
 
 ### Story 4 — Stub checkboxes
@@ -570,12 +576,22 @@ its parent's status allows.
 2 if it's wanted sooner. Q18's order waits for Story 3.
 
 ### Story 5 — Free Quick Items
-**Goal:** a Free item can be a Quick Item. Its kind is stored, it shows
-as a Card with a checkbox in the first workphase's column, and it can be
-created and converted from the board.
+**Goal:** a Free item can be a Quick Item. Its tracking mode is stored. On a board
+with workphases it shows as a Card with a checkbox in the first workphase's
+column. The board offers creation and conversion.
 
-**Builds:** G13 and G18, and the answers to Q15, Q17's stored kind and
-Q21.
+Label the mode selector **Tracking** and expose `trackingMode` in the item
+contract with values `quick` and `workflow`. Store the mode in this story and
+verify that an attach/detach round trip retains the user's choice (Q17).
+The existing `items.type` continues to describe what the item is.
+
+**Builds:** G13, G18, G21's tracking rules, and the answers to Q15, Q17's
+stored choice and Q21. Require at least one phase for explicit selection of
+Workflow tracking. Verify Quick behavior in an empty workflow with each saved
+mode. Settle how an Active Quick Card is presented when there is no first phase,
+and how existing items are filed when the first phase becomes available. Story 5
+also handles loss and restoration of workflow access. A missing or foreign item
+workphase in a populated workflow follows G7 when Workflow tracking applies.
 
 **Depends on:** Stories 1–3.
 
@@ -591,8 +607,8 @@ runs long.
 ### Story 7 — The migration's cleanup
 **Goal:** the old model's leftovers go. The terminal workphases are
 deleted, so no board shows a double Done, and the terminal flag's
-database columns are dropped. Under Q2's (a), attached items' copied
-workphases are cleared.
+database columns are dropped. Clear the remaining legacy workphase copies on
+attached items (Q2, D6).
 
 **Split out of Story 1** (Nathan, 2026-11-12, that plan's D6), so no
 user data is deleted in the story that changes what the data means.
@@ -627,15 +643,17 @@ For sizing. Each owner makes its own changes, from a story's handoff.
 
 - **The wiki (PO):**
   - a page for the status model and Quick Items, new;
-  - item-positioning §2, §5 and §6 for the status model. Story 3 answers
+  - item-positioning §2, §5, §6 and §7.4 for the status model. Story 3 answers
     its first Open question and revises §1–§3 if it adds a sibling order;
   - positioning §2 for relative placement, and §7 if Q23 changes what
     a reindex must disclose;
-  - item-attachment §2, §2a, §9, §10 and §14, and its Open question on a
-    project that uses no workflow;
-  - boards-columns-unsorted §3, §6, §8 and §10;
-  - board-drag-interaction §2's rule 6, §6.1, and its Open question on
-    zooming into a done Card.
+  - item-attachment §2, §2a, §9, §10, §11a, §12 and §14, and its Open
+    question on a project that uses no workflow;
+  - boards-columns-unsorted §3, §6, §8 and §10, with the Backlog and Done
+    columns;
+  - board-drag-interaction §2's rule 6, §6.1, the drops on the Backlog and
+    Done columns, and its Open question on zooming into a done Card;
+  - the item and workflow reads, which no page describes yet (Story 1's D5).
 - **The test plans (Test Planner):** the cases under those sections, and
   a catalog for the new page. Story 3 reviews the scope cases (TC-2.13
   to TC-2.17, TC-3.4, TC-7.10 and TC-7.18) for changes under Q23.
@@ -647,6 +665,8 @@ For sizing. Each owner makes its own changes, from a story's handoff.
 
 ## Routed out of this epic
 
+- [Retire the seeded quick workflow template](../tech-debt-stories/retire-quick-workflow-template.md)
+  follows Free Quick Items. Story 1 still removes the seeded Done phases under D6.
 - **The column merging-expanding rework** (`epic-4-decisions.md` §11):
   already moved to `epic-8-decisions.md`.
 - **The start datetime** (§10): to the Tags & Type System epic
@@ -659,3 +679,10 @@ For sizing. Each owner makes its own changes, from a story's handoff.
   statuses to answer against.
 - **How the Backlog and Done columns finally look:** the board's
   presentation rework, with the rest of `epic-8-decisions.md`'s list.
+- **Events for status changes,** such as entering Done: the Dashboard,
+  Navigation & Notifications epic (`epic-8-decisions.md`, Q6). Story 1 adds
+  no notification rule.
+- [HTTP Verb Convention for Writes](../tech-debt-stories/http-verb-convention.md):
+  whether partial edits move from PUT to PATCH, decided after Story 1.
+- [Filters for a Workflow's Item List](../tech-debt-stories/workflow-items-filters.md):
+  filters on the item list Story 1 adds, starting with Done.

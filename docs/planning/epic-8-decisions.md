@@ -227,6 +227,16 @@ tends to surface immediately on next use rather than silently in production.
 Decide whether the translation-layer risk is worth the refactor-then-test
 cost, or whether this stays an accepted gap.
 
+### Q6. Do item status changes emit events?
+Epic 4's status model makes Backlog, Active and Done item statuses, apart
+from the workphases ([Story 1's plan](epic-4-stories/story-1-status-model.md#phase-0--decisions), D5).
+`workphases.triggersNotification` still fires when an item moves into such a
+phase, but becoming Done fires nothing, since Done is no longer a workphase.
+An attached item's effective status also changes with its parent's, with no
+write to the child. Nathan deferred both here (2026-11-29). Decide whether
+entering Done, any status change, or an attached item's effective-status
+change emits an event. This replaces Q2's cascade, which Story 1 removes.
+
 ---
 
 ## Now vs. Epic 8 (what NOT to do now)

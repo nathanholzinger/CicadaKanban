@@ -1,130 +1,190 @@
 # Epic 4 Story 1 — The Status Model
 
-**Type:** story · **Written:** 2026-11-12 by the Architect · **Status:** planning. D4 and D6 are ruled. D3's shared Backlog and Active order is ruled (2026-11-28). D1, D2, the remaining D3 scope questions and D5 are open · **Sequenced:** after the positioning decisions and the API contract migration ([Epic 4 roadmap](epic-4-roadmap.md#sequencing)).
+**Type:** story · **Written:** 2026-11-12 by the Architect · **Status:** planning. Phase 0's decisions, D1–D6, are ruled · **Sequenced:** first in Epic 4. The positioning decisions and the API contract migration it waited on are complete ([Epic 4 roadmap](epic-4-roadmap.md#sequencing)).
 
 ## Goal
 
-Every item holds a status, `backlog`, `active` or `done` (working names). A workflow's workphases subdivide Active and nothing else. Done stops being a property of a workphase, and the code stops reading the terminal flag. The terminal workphases and the flag's database columns stay until the epic's Story 7 (D6). An attached item stops holding a workphase, and holds a status it reads alongside its parent's.
+Every item holds a status, `backlog`, `active` or `done`. A workflow's workphases subdivide Active. Done stops being a property of a workphase. The backfill reads the old terminal flag once. The running app uses item status, and Story 7 removes the terminal workphases and the flag columns (D6). An attached item has its own status and reads as the later of that status and its parent's effective status. Attaching clears its workphase and preserves its tracking choice.
 
-It builds the roadmap's ground rules G1–G6, G7, G9's 400, G10, G11, G14, G15 and G20, and the answers Phase 0 gives to Q2, Q6, Q17 and Q22. It also takes the board's minimum: the change that keeps the board working once Done is a status (D4).
+It builds the roadmap's ground rules G1–G6, G7, G8's minimum, G9's 400, G10, G11, G14, G15, G20, G21 and G22, and the answers Phase 0 gives to Q2, Q6, Q17 and Q22. It also takes the board's minimum: the change that keeps the board working once Backlog and Done are statuses (D4).
 
 **Out of scope:**
-- **The board's Backlog column, the Done column's new behaviors, and a Stub's done look** (G8's Backlog half, G12, G16, G17). They're Story 2's. This story takes only the board change that keeps the board working (D4).
+- **A board's choice to show Backlog, the Backlog column's place and manual order, the Done column's new behaviors, and a Stub's done look** (G8's Backlog choice, G12, G16, G17). They're Story 2's. This story takes only the board change that keeps the board working: a Backlog and a Done column read from status (D4).
+- **Filters on a workflow's item list.** Story 1 adds the list unfiltered (D5). [Filters for a Workflow's Item List](../tech-debt-stories/workflow-items-filters.md) adds them.
+- **The verb of the item edit.** `PUT /items/:id` stays a partial edit under its current verb. [HTTP Verb Convention for Writes](../tech-debt-stories/http-verb-convention.md) decides whether it becomes PATCH.
+- **Notifications for status changes.** Story 1 adds no notification rule (D5). They wait for the Dashboard, Navigation & Notifications epic.
 - **Deleting the terminal workphases and dropping the flag's database columns** (Story 7, D6). Until then a board can show its old "Done" workphase beside the new Done column.
 - **An independent sibling position.** Stories 1 and 2 use the existing single position. Story 3 decides whether to keep it or add a second value.
-- **A stored kind, and Free Quick Items** (Story 5). An attached item is treated as quick by being attached (G10), so this story needs no `kind` field unless D2 rules that attaching changes it (Q17).
+- **Stored `trackingMode` and Free Quick Items** (Story 5). Story 1 applies Quick behavior on attachment and when the project’s effective workflow has zero workphases. Story 5 introduces storage and preserves the saved mode through attachment (G10, Q17).
 - **A Stub's checkbox** (Story 4). This story gives an attached item a status the API can set. The board's control for it comes later.
-- **A move between workflows** (G9). It keeps today's behavior, refused when it strands a Free item, and the wiki and cases go no further into it.
+- **Cross-workflow re-filing** (G9). Preserve the current guard between distinct effective workflows. Story 1 owns the 400 for an explicitly named workphase with no effective workflow. Cross-Project Item Moves owns the remaining reparent and cascade rules.
 
 ## Scope
 
 - **Wiki passages** *(the PO fills this in at Phase 1)*. Expected to touch:
   - a new page for the status model;
-  - item-attachment §2, §2a, §10, §12 and §14, and its Open question on a project that uses no workflow;
-  - item-positioning §2, §5 and §6;
+  - item-attachment §2, §2a, §9 (what an attached descendant carries), §10, §11a (activity), §12 and §14, and its Open question on a project that uses no workflow;
+  - item-positioning §2, §5, §6 and §7.4;
   - boards-columns-unsorted §3, §6, §8 and §10;
-  - board-drag-interaction, for the Done column and Stubs, as far as D4 brings the board into this story.
+  - board-drag-interaction, for the Backlog and Done columns and Stubs, as far as D4 brings the board into this story;
+  - the item and workflow reads (D5). No wiki page describes `GET /items/:id`'s workflow field or `GET /workflows/:id` yet, so the PO places them.
 - **Test-plan cases** *(the Test Planner fills this in at Phase 2)*:
-  - fixed: TC-5.15;
-  - answered: ATT-5.11's first half;
-  - retired: TC-6.11, TC-6.13 and BCU-3.4;
+  - to fix and cover: TC-5.15;
+  - ruled, to implement: ATT-5.11's first half;
+  - revised: ATT-10.1's refusal when a create names neither a project nor a parent;
+  - revised or replaced: ATT-9.1, by D5's refusal of a workphase for an item that stays attached (OQ5);
+  - revised or retired with the cascade: ATT-1.15;
+  - revised: TC-7.10, whose server test assumes an item with no workphase has no anchor scope (D3), and the BCU-5 cases that name the renamed Unknown workphase group;
+  - to retire with their rules: TC-6.11, TC-6.13 and BCU-3.4;
   - new: the new page's catalog;
   - revised: the cases under the sections above.
 
 ## Inbound deferrals
 
-Each was routed to Epic 4 before this plan existed, and the roadmap's Story 1 entry lists it here.
+Each is also listed in the roadmap's Story 1 entry. Most were routed to Epic 4 before this plan existed. Each item that came later says when.
 
 - **`epic-4-decisions.md` §9: an attached item's workphase, copy or inherit.** It closes under G10 and G11. The workphase cascade (`attachedCascade.ts::cascadeWorkphaseToAttachedDescendants`) goes, and nothing is written in its place.
 - **`epic-4-decisions.md` §12:**
-  - **TC-5.15** (A3's Open question 18). The magnitude threshold's `n` counts done items. It's fixed by D3's scope: `n` counts the items that aren't Done.
+  - **TC-5.15** (A3's Open question 18). The workflow magnitude threshold currently counts Done Free items. Derive `n` from the workflow membership in D3. Attached siblings retain their own ordering scope, including a checked Stub.
   - **TC-6.11 and TC-6.13.** Retired with the terminal flag (G5). TC-6.11's tests are the three backfill tests under `describe('isTerminal flip')` in `server/tests/routes/workphases.test.ts`. They carry no ID, and they go with the backfill.
   - **ATT-5.11, first half.** A write that names a workphase for an item whose project uses no workflow is refused with a 400 (G9). The [Cross-Project Item Moves hardening story](../tech-debt-stories/hardening/cross-project-item-moves.md) owns the second half, whether a Free item moving into or out of such a project crosses workflows.
   - **ATT-1.15** (routed after this plan was written, from Epic 3.5 Story 10's close, 2026-11-17). An older child answer can't undo the parent's workphase cascade. With the cascade gone (§9, above), the Test Planner revises or retires the case. Its one open gap, the no-workphase variant's Unsorted fields, goes with it if that variant does.
 - **BCU-3.4** (the terminal-flag refusal; `epic-4-decisions.md` §12 records its leaving that list). Retired with the flag.
-- **The A6 audit's #44 and #45, with the re-run's #24 and #25** (`docs/audits/code-quality-audit-a6.md`, `code-quality-audit-a6-rerun.md`; approved for this rework on 2026-10-21 and 2026-10-23):
-  - **#44 and #25: the workflow-membership rule written four ways,** in `routes/items.ts` (twice), `routes/boards.ts` through `getBoardScopeItems`, and `routes/workflows.ts`. Each builds an `isTerminalOf` lookup for `withPositionScope`. With the flag gone, the lookup changes, and the four become one `withPositionScopes(rows, workphaseRows)` in `itemPositionScope.ts`, the shape the re-run proposed.
-  - **#45 and #24: the active/done split in three homes,** the terminal-flag backfill (`routes/workphases.ts::backfillItemsForTerminalFlip`), `POST /items` and `itemHierarchy.ts::applyHierarchyRequest`. The backfill goes with the flag. The other two become one rule in the primitive, read by status, with the check before the append, so a move into Done no longer fires a reindex it discards (#24).
+- **[A6 audit](../../archive/code-quality-audit-a6.md) #44 and #45, and [re-run](../../archive/code-quality-audit-a6-rerun.md) #24 and #25:**
+  - **#44 and #25:** item writes, item detail and children, board detail and workflow detail each supply workflow information to `withPositionScope`. Under D5 the workflow detail's items move to the new item list. Share the D3 classifier across them. It must work for an item whose project owns or inherits a workflow even when the item has no workphase.
+  - **#45 and #24:** the terminal-flip backfill goes with the flag. Share the status/placement decision between `itemHierarchy.ts::resolveCreatePlacement` (already called by `POST /items`) and `applyHierarchyRequest`. Decide whether the item enters a positioned order before resolving placement, so entering Done cannot trigger a discarded reindex.
 - **Story 6.1's C-6b** (the card-list facts derived in three places, `epic-8-decisions.md`'s column-rework item 2) is due "when the done-column rework settles `isTerminal`". It's Story 2's under the roadmap's split. Under D4 the client's `isTerminal` reads change here, so Phase 5 says whether C-6b comes with them.
-- **From the API contract migration's post-migration triage** (Nathan, 2026-11-20). Each is current behavior the migration preserved and captured, in code this story rewrites. The full entries are in [the migration's open questions](../api-contract-migration/open-questions.md).
+- **From the completed API contract migration** (Nathan, 2026-11-20). These are deliberate changes to behavior captured in the compatibility corpus. See [the archived questions](../../archive/open-questions.md) and [their dispositions](../../archive/api-contract-compatibility-follow-ups.md).
   - **OQ2: a rename and a move in one `PUT` write the old title into the notification.** The route writes the title, then calls `applyHierarchyRequest` with the row read before that write, and the notification text is built from that row's title. MCP's `update_item`, given a title and an attach change, reaches it. Pass the title being written; the PO confirms the text names the new title.
-  - **OQ3: a move to no workphase is logged `Moved from "Todo" to "unknown"`,** where the "from" side writes `"none"` for no workphase. A drop on Unsorted does it. The PO picks the words; ATT-9.11's corpus snapshot pins today's string.
-  - **OQ5: `workphaseId: null` on a write that leaves an item attached** is refused with ATT-9.1's message when the parent has a workphase. G10 (an attached item holds no workphase) settles it. The corpus case "ATT-9.1: item attached child rejects explicit null workphase" is retitled or retired with ATT-9.1.
+  - **OQ3:** a move explicitly setting `workphaseId: null` logs `Moved from "Todo" to "unknown"`. Unsorted is a drag source. The PO picks the words for a workphase being cleared. ATT-9.11's corpus snapshot pins today's string.
+  - **OQ5: `workphaseId: null` on a write that leaves an item attached** is refused with ATT-9.1's message when the parent has a workphase. G10 removes the need to match a parent’s workphase. D2 clears the workphase on attachment. The corpus case "ATT-9.1: item attached child rejects explicit null workphase" is retitled or retired with ATT-9.1. D5's update and move rule closes it: `null` is accepted, and a named workphase is refused.
   - **OQ10: the corpus's `foreign-item` fixture** (`server/tests/contracts/compatibilityFixture.ts`) moves only the parent into another workflow's workphase. That leaves its attached child in a workphase its parent isn't in, a state no write produces. This story changes what an attached item holds, so its corpus updates rebuild the fixture.
 
 ## Approach and phases
 
 ### Phase 0 — Decisions
 
-Nathan rules these, D2 with the PO, before Phase 1 starts. D4 and D6 shaped the phases, and are ruled. D1–D3 change what this story's passages and rules say, but not its phases.
+All six are ruled. D1 settles the names, D2 the workphase and tracking rules, D3 the Free order and its migration, D4 and D6 the board split and cleanup timing, and D5 the status, write and read rules.
 
-**D1. The names (the roadmap's Q22).** *Blocks Phase 1.*
-- **The three statuses.** Nathan leans to Backlog, Active and Done, as the API's `backlog`, `active` and `done`.
-- **The two kinds.** Nathan says quick and full; the MVP roadmap's entry says `kanban | quick`. This story names the kind only in the wiki, since it stores none (Q17).
-- **The column for what a board can't place.** The wiki and the API call it Unsorted, with a `needsAttention` flag. Nathan calls it the needs-attention column. A rename touches the API field names, so it's cheapest here, while Story 1 is reshaping the board response anyway.
-- **A collision to weigh:** the seeded workflow template called "quick" (Todo, Done). After G5 it's a one-workphase template called "quick", beside a Quick Item kind.
+**D1. The names (the roadmap's Q22).** *Ruled, Nathan, 2026-11-28.*
+- **Status and view.** The status labels are **Backlog**, **Active** and **Done**. The API values are `backlog`, `active` and `done`. **Inbox** names the cross-project query view. A saved Inbox can include items both with and without projects.
+- **Project and workflow filters (ruled).** Use **No Project** for an item with `projectId: null` and **No Workflow** for a project that neither owns nor inherits a workflow. A root project with no workflow of its own meets that condition. A child project can inherit a workflow.
+- **Tracking (ruled).** Use **Tracking** in the UI and `trackingMode` in the API. Its values are `quick` for checking an item off and `workflow` for tracking it through workphases while Active. Both modes have the same item properties (G18). The existing `items.type` references a descriptive entry in `item_types`, such as Task or Story. A Task can use either tracking mode.
+- **Board terminology (ruled).** Keep **Unsorted** for the column, `unsorted` for the board response field and `needsAttention` for its badge flag. Rename its **Unknown status** group to **Unknown workphase**. Under G7 these are Free, Active items using Workflow tracking in a workflow with at least one phase. The item's own workphase is missing or foreign. Valid workphases outside the board's column ranges still appear under their own names.
+- **Seeded workflow template.** Retire the `quick` template after Free Quick Items are available. The [deferred template story](../tech-debt-stories/retire-quick-workflow-template.md) owns the removal and the test fixtures that rely on it. D6 still removes the seeded Done phases here.
 
-**D2. Does a workphase outlive Active, or attachment? (Q2, with Q17).** *Nathan takes it to the PO.* The options and the slip-and-undo table are under the roadmap's Q2. What each answer changes here:
+**D2. What survives leaving Active or becoming attached? (Q2, Q17).** *Ruled, Nathan, 2026-11-28.*
 
-| | (a) Cleared | (b) Kept as a memory |
-|---|---|---|
-| A write that leaves Active, or attaches | Clears `workphaseId` | Leaves it |
-| Making an item Active, naming no workphase | The first workphase (G6) | The kept one if the workflow still has it, else the first |
-| Story 7's cleanup, for attached items | Clears their copied workphase | Keeps it, never updated |
-| Story 7's cleanup, for Done items | Their old terminal workphase is deleted, so it's cleared | The same |
-| What reads must check | Status and attachment first until Story 7. After it, `workphaseId` alone means Active and Free | Status and attachment, before `workphaseId`, always |
-| Q17's stored kind, if Nathan ties it to this | Attaching makes it quick | Attaching leaves it |
+| Action | Workphase after the write |
+|---|---|
+| A Free item leaves Active for Backlog or Done | Clear `workphaseId`. A later status-only return to Active with Workflow tracking starts at the effective workflow's first workphase (G6). |
+| An item becomes attached | Clear `workphaseId`. While attached it behaves as Quick. Preserve the saved `trackingMode` so it applies again on detach when the workflow is available. Story 5 introduces storage and the Tracking control. |
+| A detach leaves a Free, Active, workflow-tracked item and names a valid destination workphase | Use that workphase. A Stub dropped on a workphase column lands in the phase the board sends. |
+| The same detach omits the workphase | Use the workphase the Stub was displayed in under its nearest Free ancestor **before** detaching, if it belongs to the destination workflow. Otherwise use that workflow's first workphase. This also covers nested Stubs and a detach that reparents in the same write. |
 
-**D3. Which items hold a board position? (Q6).** *Partly ruled.*
-- **Ruled (G20, Nathan, 2026-11-28).** Backlog and Active Free items share one order. Moving a Free item in either direction preserves its existing position if the write gives no placement and makes no other change that affects its position. This also applies when entering Active assigns a workphase by default. A move that names an anchor and side places the item as requested.
-- **Still open.** How does `itemPositionScope.ts::classifyPositionScope` find a Backlog item's scope without a workphase? Q6 recommends using the workflow its project owns or inherits. Decide the scope for a project without a workflow and apply the resulting membership rule to TC-5.15's `n`.
+The fallback to the first workphase replaces today's refusal when the displayed ancestor has no phase. A detach that changes only attachment uses the child's own status (D5). If the destination workflow has zero phases, the detached item uses Quick tracking and needs no workphase (D5). The one-time Story 1 upgrade retains old workphase references (D6). Readers ignore legacy copied or terminal values while attached or outside Active, and Story 7 clears the remaining attached copies and deletes the legacy terminal phases. [Current detach rule](../../wiki/item-attachment/README.md#2a-the-workphase-a-write-leaves-an-item-in)
+
+**D3. Which Free items share a position? (Q6).** *Ruled, Nathan, 2026-11-28.*
+- **One order per effective workflow (G20).** Include every Free Backlog or Active item whose project owns or inherits that workflow, regardless of tracking mode or stored workphase. An item with a missing or foreign workphase belongs to its project's order. A Free item without a project or effective workflow has no workflow order. Free Done items are outside it, and attached children use their own sibling order.
+- **Moving within the order.** Changing only Backlog ↔ Active preserves the position, including when entering Active assigns a default workphase. An explicit anchor and side request a new position. Board filters, column boundaries and Unsorted do not change membership. G7 still decides which items the board displays in Unsorted.
+- **Today and after the change.** Today `classifyPositionScope` reports `none` for a Free item with a missing, foreign or terminal workphase. The resolver's `positionScopeFor` follows the stored workphase's workflow. A null phase gives it no Free candidates, and a foreign phase can put the row in another workflow's query. For Story 1, use the same project inheritance as `workflowItems.ts` for both reads and writes. No workphase lookup is needed to include a row. Use that membership for anchors, append, reindex and TC-5.15's threshold count.
+- **Legacy placement.** Within each effective workflow, preserve the relative order of already-positioned eligible items. Append eligible items with no comparable position, including a null position or a rank from a foreign workflow, oldest `createdAt` first and then by ascending `id` for ties. Apply this once during the migration. Story 3 owns the separate sibling-position question.
+- **Empty workflow and ordering (ruled, Nathan, 2026-11-28).** Free Backlog and Active items keep their shared order while the workflow their projects own or inherit has zero workphases. Removing the last phase and adding the first phase both preserve the items' positions. D3 uses the effective workflow ID for ordering. D5 uses the phase count to determine whether Workflow tracking is available.
 
 **D4. How this story and Story 2 land.** *The decision with the most effect on this plan.*
 
-Under any answer to D2, this story breaks the board as it's built today:
+The status cutover affects the board's Done gesture, attached items and consumers of the terminal flag.
 - **The board's Done gesture stops making an item Done.** Once the server reads status rather than the terminal flag, a drop on a terminal workphase's column is an ordinary workphase move. The client still draws that column as a done list, ordered by completion and with no reorder, so the item looks done while it's Active.
 - **Attached items lose the cascade.** The board client gathers every item out of the board response's sub-rows, `uncovered` and `invalidItems` (`useBoardLoad.ts`), and finds attached items in the sub-row of the workphase they copied. An attached item created with no workphase lands in `invalidItems`, and its board raises `needsAttention`.
-- **The client reads `isTerminal`** in about a dozen files for the done list's order, bands and shuffle. Eight UI spec files, two drag helpers and four API spec files rely on a Done column.
+- **The board and its callers read `isTerminal`** in the UI row types, column rendering, drag bands, regions, placement and item management. The affected Vitest, contract and Playwright fixtures build Done through workphases today.
 
 The options:
 - **(A) Expand here, contract in Story 2.** This story adds `status` and runs the server's rules on it, but keeps the terminal workphases and the cascade, kept in step by a temporary shim: a write to Done also files the item in a terminal workphase. Story 2 moves the board over, then deletes the shim and the flag. The board never breaks, at the price of throwaway code with two meanings of "done" at once.
 - **(B) Back to back.** This story is server-only, as the roadmap's first draft had it, and Story 2 follows at once. The board, and the E2E suite with it, is broken in between, and the specs that break are skipped. That's Story 8's code-first route, which left Story 10 its catch-up.
 - **(C) One story.** Stories 1 and 2 merge. Nothing breaks, and nothing is thrown away, but it's the epic's largest story by far.
 - **(D) This story takes the board's minimum.** The server half as planned, plus the smallest board change that keeps every surface working:
-  - the board response carries each item's status, lists attached items by tree, not by workphase, and counts only a Free, Active, full item toward `needsAttention` (G7);
+  - the board response carries each item's status, lists attached items by tree, and counts only a Free, Active, workflow-tracked item toward `needsAttention` (G7);
   - the board shows a Done column after its configured columns, reading status rather than a terminal workphase. A drop on it is a status write. It keeps today's done-list rules: no manual order, oldest first, a set-down writes nothing;
+  - the board shows a Backlog column before its configured columns, reading status. A drop on it writes `status: backlog` and keeps the item's position (G20). Its list reads in G20's order and takes no manual order.
   - an old terminal workphase's column, which stays until Story 7 (D6), is drawn as an ordinary column.
 
-  Story 2 keeps the Backlog column, newest-first (G16), the zoom into a done Card (G17), the side highlight in a done list, a Stub's done look (G12), and C-6b.
+  Story 2 keeps a board's choice to show Backlog, the Backlog column's place and manual order, newest-first (G16), the zoom into a done Card (G17), the side highlight in a done list and a Stub's done look (G12). It owns C-6b unless the Phase 5 changes already require the shared card-list derivation.
 
-**Ruled: (D)** (Nathan, 2026-11-12), as the Architect recommended. Main never holds a broken board, no spec is skipped, and there's no shim to write and then delete. The Done column is the one board feature this story can't do without, since the terminal workphases it replaces are gone.
-- **A Coder's option worth sizing in Phase 3:** the board response synthesizes the Done column as a column with a reserved id, so the drag layer keeps treating it as a done card list. Its region's `isTerminal` becomes "is the Done column", and its drop sends a status in place of a workphase.
+**Ruled: (D)** (Nathan, 2026-11-12). The board and its producers and consumers switch together. The status-based Done column replaces the old gesture. D6 keeps existing terminal workphase rows as ordinary workphases until Story 7.
+- **The minimum includes a Backlog column** (Nathan, 2026-11-29). Without one, a Free Backlog item shows nowhere on the board: G7 keeps it out of Unsorted, and the board is the app's only item view. Story 1 makes such items reachable from the UI, through a Sheet detach of any child created after the upgrade (G2's default and D5's detach rule), and through a bare MCP create. The column is always shown, before the configured columns, until Story 2 gives the board its choice and settles where the column sits.
+- **A Coder's option worth sizing in Phase 3:** the board response synthesizes the Backlog and Done columns as columns with reserved ids, so the drag layer treats Done as a done card list and Backlog as a list in G20's order with no manual reorder. The Done region's `isTerminal` becomes "is the Done column", and each column's drop sends a status in place of a workphase.
 - **The roadmap's Story 1 and Story 2 entries** are redrawn to match.
 
 **D6. Does the destructive half of the migration wait for a follow-up story?** *Nathan's suggestion (2026-11-12).*
-- **Nothing guards a workphase's name.** G3 allows a workflow its own "Backlog" or "Done" workphase. The migration deleted the terminal workphases because they were Done in the old model, not because of their names.
+- **Nothing guards a workphase's name.** G3 allows a workflow its own "Backlog" or "Done" workphase. Identify legacy terminal phases by their flag. Story 7 owns their deletion.
 - **The suggestion:** leave existing workflows as they are, so a board can show its old "Done" workphase beside the new Done column. Verify the new behavior on a new test board without the doubles, and verify that the doubles look awkward but break nothing. The migration becomes its own story.
-- **What can't wait: the status backfill.** The new `status` column defaults to `backlog` (G2), and a board reads status first (G7). Added with no backfill, every existing item reads as Backlog and leaves its column. So this story still sets each existing item's status from today's data, by D5. It's a backfill and deletes nothing: every item keeps its workphase.
+- **The status backfill belongs in Story 1.** G2 gives new items a Backlog default. Applying that default to all existing items would move them out of their current board columns (G7). The migration sets each existing item's status from its current data under D5 and preserves its workphase reference.
 - **After the backfill, the old "Done" columns are empty.** Their items are Done, so they show in the new Done column. The old column stays as an ordinary workphase, and a card dropped on it is an Active item there.
 - **What Story 7 takes:**
   - deleting the terminal workphases;
   - dropping the flag's database columns, which this story's code stops reading;
-  - under D2's (a), clearing attached items' copied workphases, which nothing reads after this story.
+  - clearing the remaining copied workphases on attached items (D2).
 - **Ruled: split** (Nathan, 2026-11-12), with the exception below, as the Architect recommended. No user data is deleted in the same story that changes what the data means, and the doubles are harmless once the backfill has run.
 - **The exception, taken here:** drop the "Done" phase from the two seeded workflow templates. They're system data, not anyone's work. Otherwise every new workflow is born with the double, and a new test board without one is just a new workflow.
 
-**D5. Smaller rules, for this story's wiki.** The Architect's recommendations. Nathan rules them with D1–D3, or leaves them to the PO's Phase 1:
-- **The status backfill** (G5, D6). Each Free item in a terminal workphase becomes Done, keeping its `completedAt` and its workphase. Every other Free item becomes Active, one with no workphase included, so it stays in needs-attention as it shows today, and nothing becomes Backlog by its own status. An attached item stores `backlog` and reads as its parent's (G11), so the backfill walks no tree.
-- **Writing an attached item's status earlier than its parent's.** It's accepted and stored, and it reads as the parent's. Reopening the parent shows it. That's the stored half of G11.
-- **A create that names a status and a workphase that disagree,** such as Backlog with a workphase, or a workphase with Done. It's refused with a 400.
-- **A Done Free item's board position and `completedAt`.** Entering Done drops its board position and sets `completedAt`. Leaving it clears `completedAt` and appends, as leaving a terminal workphase does today. Backlog and Active transitions follow G20.
-- **What the API returns for an attached item:** its stored status and the status in effect. A filter by status, such as the Inbox's later, reads the one in effect.
-- **Entering Done and notifications.** A workphase can raise a notification when an item enters it. Recommendation: Done raises none, as no seeded Done workphase does today. Revisit with the Dashboard, Navigation & Notifications epic's events.
-- **Which writes may name a status or workphase.** G14 settles create. On detach, `PUT /items/:id` currently ignores `workphaseId`, yet its refusal can tell the caller to supply one in the same write. Nathan and the PO decide whether update accepts the workphase on detach or the caller uses move. Under either answer, the refusal must offer a remedy the named endpoint accepts (Positioning on Create and Edit, Decision 4). The hierarchy primitive handles status because it determines board position and `completedAt`. MCP's `create_item` and `move_item` gain status.
+**D5. Status and write rules for this story's wiki.** *Ruled, Nathan, 2026-11-28 and 2026-11-29.*
+- **The rule behind D5's defaults and refusals (Nathan, 2026-11-29; the roadmap's G22).** A request that leaves something out takes the default the rules give it. A request whose fields contradict each other is refused with a 400, since the server can't know which side the caller meant. G14's create conflict, the attached-workphase refusal and D2's detach fallback each follow it. Phase 1 writes it into wiki api-standards as a general rule.
+- **Project membership (Nathan, 2026-11-28).** Allow creation without a project. A status-only write to Active has no project prerequisite. Assign a default workphase under G6 only when Workflow tracking applies. An explicit workphase still needs an effective workflow (G9). A child takes its parent's project and a supplied project ID must identify a real project.
+- **Selecting Workflow tracking (G21).** Resolve the workflow the resulting project owns or inherits. Explicitly selecting Workflow requires that workflow to contain at least one workphase. If the project later loses access to the workflow entirely, Nathan favors Quick behavior. Story 5 owns that fallback and recovery, and Cross-Project Item Moves owns the subtree consequences.
+- **Status storage and request validation (ruled, Nathan, 2026-11-28).** `items.status` is `NOT NULL DEFAULT 'backlog'`. `status` is optional on `POST /items`, `PUT /items/:id` and `PATCH /items/:id/move`. On create, omitting both status and workphase stores `backlog`, including for a projectless item. Naming only a valid workphase stores `active` (G14). The create default applies only on POST. On all three endpoints, a supplied status must be exactly `backlog`, `active` or `done`. An invalid value, including explicit null, returns HTTP 400 without writing.
+- **One-time backfill for existing items (ruled, Nathan, 2026-11-29)** (G5, D6). Read the database as it stood before the upgrade.
+  - **A Free item whose old workphase had `is_terminal = 1`:** store `done` and preserve `completedAt`. One with no `completedAt` takes its `updatedAt`.
+  - **Every other Free item,** including one with no workphase: store `active`, and clear any `completedAt`.
+  - **An attached item:** store `active` as well. While attached it reads as its parent's effective status under G11, as it does today. An attachment-only detach under an Active parent leaves it Active, also as today, where `backlog` would drop every existing Stub into Backlog on detach. A child created after the upgrade defaults to Backlog (G2), so an old Stub and a new one detach differently.
+  - **The upgrade makes no Backlog item,** since none exists before it.
+
+  Story 1 preserves the old workphase references during the backfill. From then on, item status determines completion. Story 7 removes the formerly flagged phases and the flag columns before Epic 4 closes.
+- **Setting an attached item's own status (ruled, Nathan, 2026-11-28).** An API write that accepts status may set the child's own status earlier than its parent's effective status. Store the requested value. G11 still determines the child's effective status while attached. The UI omits choices earlier than the parent's effective status.
+- **Status response fields (ruled, Nathan, 2026-11-28).** Return the item's own `status` and a read-only `effectiveStatus` wherever the API returns an item, including write responses and nested item rows. The server computes `effectiveStatus` from G11 even when the response omits the ancestors. For a Free item the fields are equal. The UI displays `effectiveStatus` directly.
+- **Status on detach (ruled, Nathan, 2026-11-28).** When a write changes only attachment from attached to Free, the child keeps its stored status. A Backlog child displayed as Active under its parent reads as Backlog after detach. D2 selects a workphase only if the result is Free, Active and workflow-tracked.
+- **Conflicting create inputs (ruled, Nathan, 2026-11-28).** When `POST /items` names a workphase and explicitly sets `status` to `backlog` or `done`, return HTTP 400 and create no item. The message explains that a named `workphaseId` requires Active status. A valid named workphase with `status` omitted still implies Active (G14).
+- **Active in a workflow with zero phases (ruled, Nathan, 2026-11-28).** A project can own or inherit an empty workflow (TREE-10.7). Creating a Free item as Active or moving it to Active succeeds with no workphase assigned. It behaves as Quick regardless of its saved `trackingMode`. Preserve that preference while the workflow is empty. Apply this when the last phase is removed as well. G7 excludes these items from **Unknown workphase** and from `needsAttention` for a missing phase. A missing or foreign item workphase in a workflow that has phases still follows G7.
+- **Done and completion (ruled, Nathan, 2026-11-29).**
+  - **`completedAt` follows the item's own status, attached or not.** A write that changes its own status to Done sets it, and one that changes it from Done clears it. A write that leaves the status Done keeps it (G15). Attaching or detaching doesn't touch it. This changes G5's "set when a Free item becomes Done".
+  - **A Free Done item holds no board position or workphase.** Entering Done, or detaching while Done, clears both (D2).
+  - **Leaving Done** takes the destination order if there is one: an explicit placement is honored, otherwise the item is appended.
+  - **An attached item keeps its sibling position** whatever its status. Backlog and Active transitions follow G20.
+- **Notifications (ruled, Nathan, 2026-11-29: not yet).** Story 1 adds no notification rule. Entering Done raises none, since Done isn't a workphase. A write that changes an item's workphase to one whose `triggersNotification` is set raises one, as today. Notifications for status changes wait for the Dashboard, Navigation & Notifications epic, whose decisions doc holds the question (`epic-8-decisions.md`, Q6).
+- **What PUT and move take (ruled, Nathan, 2026-11-29).** The split is by the kind of data, not by the field.
+  - **`PUT /items/:id` takes the item's own values:** title, description, assignment, parent, attachment, status and workphase.
+  - **`PATCH /items/:id/move` takes the same hierarchy values plus placement relative to another item** (anchor and side), since a drop changes values and placement in one write.
+  - **Neither takes a raw position:** it stays ignored on create and edit and refused on move.
+  - **Leaving a field out of either keeps it,** unless another field in the same write changes it by rule (D2, G6).
+  - **Which PUTs reach the primitive:** one that names parent, attachment, status or workphase goes through it. One that edits only title, description or assignment doesn't.
+  - **A detach through PUT may name its destination workphase** (D2's explicit destination). Leaving it out takes D2's fallback, so no detach needs a refusal or a remedy.
+  - Story 3 owns create anchors and the changes to move placement. [Positioning decisions](../../archive/positioning-on-create-and-edit.md#decisions)
+- **A named workphase on an update or a move (ruled, Nathan, 2026-11-29).** G14's create rule applies to PUT and move as well.
+  - **A write that names a workphase for a Free item and leaves status out** makes it Active there.
+  - **One that names a workphase with an explicit `backlog` or `done`** returns the create's 400 and writes nothing.
+  - **A write that leaves an item attached and names a workphase** returns a 400, since an attached item holds none (G10). Naming `null` is accepted. This replaces ATT-9.1's refusal and closes OQ5.
+  - **A board drag out of the Done column sends `status: active` with its workphase.** Under D6 the item's stored workphase can equal the one the drop names, and the client leaves an unchanged workphase out of the request.
+- **A child's create (ruled, Nathan, 2026-11-29; follows from G14 and G10).** Today a detached child's create that names no workphase takes the one its parent is shown in, and is refused when that has none. An attached child's create takes its parent's workphase, and naming a different one is refused.
+  - **A detached child's create follows G14 like any Free create.** Naming neither status nor workphase makes a Backlog item. Naming only `active` starts at the effective workflow's first workphase (G6), not the parent's. The shown-phase rule and its refusal go. D2's displayed-phase fallback stays for a detach, where the item was already on screen.
+  - **An attached child's create holds no workphase** (G10). One that names a workphase returns the same 400 as an update or move that leaves an item attached. Naming `null`, or leaving it out, is accepted.
+- **Reads (ruled, Nathan, 2026-11-29).** The stored workphase can't say which workflow an item belongs to: under D2 it's null for Backlog, Done and attached items, and under D6 a legacy row can hold an old copy. Many projects use a workflow only by inheritance.
+  - **`GET /items/:id` returns `effectiveWorkflowId` in place of `workflowId`:** the workflow the item's project owns or inherits, or null for No Project or No Workflow.
+  - **`GET /workflows/:id` returns the workflow and its workphases, with no items.** An agent looking up phase IDs no longer receives every item with them.
+  - **`GET /workflows/:id/items` returns its items:** every item of every project that owns or inherits the workflow, in every status, attached items included, each with `status`, `effectiveStatus`, `positionScope` and `depth`. An item filed into this workflow's workphases from a project on another workflow belongs to its own project's workflow. This is the board's item set without G7's placement, so one membership serves both reads, and the list chosen by stored workphase goes.
+  - **MCP:** `get_workflow` returns the workflow and its workphases, and a new `list_workflow_items` returns the items.
+  - **The list is unfiltered in Story 1.** [Filters for a Workflow's Item List](../tech-debt-stories/workflow-items-filters.md) adds filters, starting with Done.
+  - The PO documents both reads for REST and MCP readers. The board's G7 placement stays distinct.
 
 ### Phase 1 — The wiki *(PO)*
 
-The PO writes the decisions in as `**Planned:**` passages, on a new status-model page and in the sections Scope lists, and fills in Scope's wiki passages. It needs D1's names. The roadmap's ground rules and Phase 0's answers are the source. Nothing in the code changes.
+The PO writes the decisions in as `**Planned:**` passages, on a new status-model page and in the sections Scope lists, and fills in Scope's wiki passages. The roadmap's ground rules and Phase 0's answers are the source. Nothing in the code changes.
+
+Define status, workphase and Tracking together. Use the same terms in the item contract, MCP descriptions and board UI. Story 5 introduces the Tracking control and public `trackingMode` field.
+
+For each item write, record accepted inputs, omission versus explicit null, conflicting combinations, and what the answer returns after a successful write. Use wiki api-standards §1, §2.2 and §7 for error shape, field types and validation order. Settle OQ2's notification title and OQ3's cleared-workphase wording here.
+
+Write G22 into wiki api-standards beside §2.3: a request that leaves something out takes the default its feature's rules give, and a request whose fields contradict each other is refused with a 400. Then each Story 1 refusal of contradicting fields can point to it.
+
+Also write in D5's reads (item detail's `effectiveWorkflowId`, and the workflow read with its item list) for REST and MCP readers. Write D4's Backlog column into boards-columns-unsorted and board-drag-interaction, beside the Done column.
 
 **Stop:** Nathan reviews the passages.
 
@@ -132,70 +192,99 @@ The PO writes the decisions in as `**Planned:**` passages, on a new status-model
 
 The Test Planner writes the new page's catalog, revises the cases under the changed sections, retires TC-6.11, TC-6.13 and BCU-3.4 once the passages drop their rules, and fills in Scope's cases. For ATT-5.11, cover G9's explicit-workphase refusal and record the second half's deferral to Cross-Project Item Moves.
 
+Map the D2/D3/D5 outcomes to writes and subsequent reads. Include a status-only move in both directions under G20, an explicit placement, an attached chain whose effective status changes without a descendant write, a projectless create and an Active create or status-only move in an owned or inherited zero-phase workflow. Distinguish expected behavior from the compatibility snapshots that will change.
+
+Pair two G7 cases. In an empty workflow the Active item behaves as Quick and a missing phase raises no board badge. With at least one workphase, a Free Active item using Workflow tracking whose own phase is missing appears under **Unknown workphase**. Story 5 checks the empty-workflow behavior for both saved tracking values.
+
+For status validation, cover POST, PUT and move with a valid status and with explicit null, a wrong type and an unknown enum value. Verify each invalid request returns 400 and writes nothing. On omission, cover a bare create, a workphase-only create, a metadata edit and a reorder of an Active item.
+
+For the create conflict, use a valid workphase in the project's effective workflow. Pair it with `backlog` and then `done`. Both requests must return 400, explain the status/workphase conflict and leave no item or write side effects. With `active` or with status omitted, the same Free item create succeeds in that workphase.
+
+For D2, exercise a Free item leaving and re-entering Active without a named phase, then an attach and detach. Compare an explicit column drop, an unnamed detach under a nested Stub, and a detach where the former ancestor supplies no usable phase. Verify the resulting workphase on a fresh read.
+
+Start with an Active child attached to an Active parent. Use the API to set the child to Backlog. Assert `status: backlog` and `effectiveStatus: active` on the write and on a direct read of that child. Check the same pair when the child is nested in a response. After an attachment-only detach, both fields read `backlog` and the workphase is null.
+
+For D3, use two projects sharing an inherited workflow and a third using its own. Give one Free item no phase and another a phase from the third project. Check their reported scope and which rows participate in placement and reindex. Cover a Free item with no project or effective workflow and keep the attached sibling order separate.
+
+Record the positions of Free Backlog and Active items in the same workflow. Remove its last workphase, verify the items still report workflow scope with the same positions, then add its first workphase and verify both again.
+
+For the update and move rule, name a workphase on PUT and on move for a Backlog item and for a Done item, first with status left out and then with an explicit `backlog` or `done`. The first makes the item Active there; the second returns 400 and writes nothing. Name a workphase for an item that stays attached (400) and `null` (accepted). Detach through PUT with a named workphase and without one.
+
+For a child's create: create a detached child with neither status nor workphase (Backlog), and with `active` alone (the first workphase, whatever its parent shows). Create an attached child naming a workphase (400), and naming none (accepted, no workphase).
+
+For completion, set an attached child's own status to Done, detach it, and check its `completedAt` survives both. Reopen a Done item and check `completedAt` clears and the item is appended, or placed where an anchor says.
+
+For the reads, check `effectiveWorkflowId` for an item whose project owns its workflow, one that inherits it, one with No Workflow and one with No Project. Check `GET /workflows/:id` carries no items. Check `GET /workflows/:id/items` holds Backlog, Active, Done and attached items from owning and inheriting projects, and leaves out an item from another workflow's project filed into its phases.
+
+For the Backlog column, drop an Active item on it and check the write is `status: backlog` with the position kept. Check the column lists Backlog items in G20's order.
+
 **Stop:** Nathan reviews the cases.
 
 ### Phase 3 — Schema and migration *(Coder)*
 
-- **Schema:** `items.status`, required, defaulting to `backlog` (G2). The code stops reading `workphases.isTerminal` and `workflow_template_phases.isTerminal`. `types.ts` is synced by hand, or from the contract if the API contract epic's OD1 has replaced that.
+- **Contract baseline.** The Zod migration is complete. Status values shared by the DB, hierarchy code and HTTP schemas belong in a neutral `server/src/domain/` module, following the position-scope tuple. `server/src/schemas/` imports only Zod, neutral domain modules and other schemas. The hierarchy primitive takes domain input. Operation metadata lives in `schemas/contract/`. [Contract tooling](../../../tools/api-contracts/README.md)
+- **Schema.** Define `items.status` in `server/src/db/schema.ts` as a non-null column with the `backlog` default. Generate the Drizzle migration with the server's `npm run db:generate`. Keep the terminal flag columns available to the backfill and Story 7. Choose the D4 board response shape before updating the generated clients.
 - **A SQL migration** in `server/drizzle/`, in this order:
-  1. add the column, and backfill each item's status by D5;
+  1. Add the status column and backfill it under D5. Apply D3 separately in each effective workflow. Keep existing comparable items in order. Append newly eligible items with null or noncomparable ranks by `createdAt` ascending, then `id` ascending.
   2. delete the seeded templates' "Done" phases (D6's exception).
 
-  Nothing else is deleted. Story 7 deletes the terminal workphases, drops the flag's columns, and under D2's (a) clears attached items' copied workphases.
-- **The seeds:** `runMigrations.ts`'s templates, `deepSeed.ts`, and the server tests' fixtures.
-- **A migration test** over a seeded database with every case: Done Free items, active ones with and without a workphase, attached items under each, a column covering only Done.
-- **Sizing for D4:** the Coder sizes the synthesized-column option before Phase 5 starts.
-
-**Stop:** the gate, review and commit.
+  Nothing else is deleted. Story 7 deletes the terminal workphases, drops the flag's columns, and clears any remaining workphase copies on attached items.
+- **The seeds and the fixtures that build Done:**
+  - `runMigrations.ts`'s templates, `deepSeed.ts`, and the server tests' fixtures. `server/tests/fixtures.ts` builds a terminal "Done" phase.
+  - The Playwright helpers. `tests/helpers/boardDragScenario.ts` and `boardDragSurface.ts` pick the template's "Done" phase, which D6's exception deletes. `apiWriteScenario.ts` sends and expects `isTerminal`.
+- **Preserving an intentionally empty project.** The startup backfill in `runMigrations.ts` currently assigns every item without a project to “Default Project” when it finds a workflow without an owner. Verify that a legitimately created item without a project keeps that state across startup, including an upgrade with a legacy ownerless workflow.
+- **A migration test** over a seeded database with every case: Done Free items, one with no `completedAt`, active ones with and without a workphase, attached items under each (stored `active`, and reading their parent's effective status), a column covering only Done. Include comparable ranks, a foreign rank, a null rank and equal creation times. Verify that each workflow preserves its established order and appends the remaining eligible rows in D3 order.
+- **Build/check-in order for Phases 3–5.** These phases are work packages for the same status cutover. Land an independently green slice where possible. A new SQLite column can appear in a handler's raw row before the strict response schema accepts it. Carry coupled producer, contract, client and fixture changes in the same check-in, including affected existing specs. At each app/test check-in run the root `npm run check`, then the touched E2E areas per the testing strategy. D4 keeps the board and the E2E suite working at every check-in.
 
 ### Phase 4 — The server's rules *(Coder)*
 
 - **The hierarchy primitive** (`itemHierarchy.ts`) takes a status:
-  - `validateHierarchyRequest` and `resolveCreate` refuse what D5 and G9 refuse;
-  - `applyHierarchyRequest` sets `completedAt` and the position by status, in one place (#45, #24), and applies D2 to `workphaseId`;
-  - `attachedCascade.ts` is deleted, and nothing writes down the tree.
-- **The status in effect:** one function, the later of an attached item's own status and its parent's in effect, walking up at most to the depth cap. It lives beside `itemTree.ts`'s walks.
-- **Positions:** `itemPositionScope.ts` classifies by status (D3), and the four lookups become one `withPositionScopes` (#44, #25). TC-5.15's `n` counts only the items that aren't Done.
+  - `validateHierarchyRequest` and `resolveCreate` refuse what D5 and G9 refuse. ATT-9.1's check, that an attached item's named workphase match its parent's, becomes D5's refusal of any named workphase for an item that stays attached. The refusal for a detach whose former ancestor shows no workphase (`noShownWorkphaseError`) goes, replaced by D2's fallback. `resolveCreateWorkphase` follows D5's child-create bullet;
+  - `resolveCreatePlacement` and `applyHierarchyRequest` share the status-dependent position and completion rules (#45, #24). The primitive clears the workphase when leaving Active or attaching. Resolve the project's owned or inherited workflow before checking its phases. If it has none, use Quick behavior and skip default phase assignment. When a detach needs a workphase, apply D2's explicit destination, former displayed phase and first-phase fallback in that order.
+  - remove `attachedCascade.ts` and its workphase propagation. G11 computes effective status without writing descendants. An attachment-only detach uses the child's stored status to determine its resulting status and workphase. Preserve the existing all-descendant project update when a reparent changes project.
+- **Effective status.** Compute `effectiveStatus` in one server helper beside `itemTree.ts`, using the item's own status and its attached ancestor chain up to the depth cap. A filtered result can omit those ancestors.
+- **Notifications.** Entering Done raises none (D5). Preserve workphase-triggered notifications. For OQ2, verify a combined rename and qualifying move uses the PO-approved title inside the same transaction.
+- **Activity history.** Distinguish a change of item status from a move between workphases within Active. When one write changes both, its activity must make both changes intelligible. Today `itemHierarchy.ts::applyHierarchyRequest` writes workphase moves as `status_change` with `fromWorkphaseId` and `toWorkphaseId`. `POST /items` also uses that event type for “Created”. Verify that an upgraded history still describes those rows as a workphase move and a creation, respectively. OQ3 owns the wording for a move to no workphase.
+- **Positions.** Apply D3 to both `classifyPositionScope` (wire label) and `positionScopeFor` (rows used by the resolver). Use the resulting project's effective workflow for the subject and its owning and inheriting projects for candidate rows. Anchor validation, append, reindex and the threshold count must see the same order. Retain `ItemWrite.reindexed` when the resolver renumbers rows.
+- **Inputs.** In `schemas/items.ts`, use the shared status enum as an optional, non-nullable input on create, update and move. Preserve omission in the request parser so G14 can resolve a workphase-only create and updates never receive the create default. Extend `hierarchyFieldsSchema`, `itemMoveIntentSchema`, the ordered parser, `toHierarchyRequest` and the neutral `HierarchyRequest` so a status-only move reaches the primitive. On PUT, read `status` and `workphaseId` too, and pass them to the primitive, including on an edit that changes only one of them. Anchor and side stay off PUT. Apply D5's update and move rule for a named workphase on both endpoints. Preserve the metadata-only edit path. POST and PUT use staged field parsing. Keep the object-body check, target 404, ordered field/reference/business 400s and no-write-on-refusal behavior. Unknown fields on loose write objects stay ignored unless explicitly forbidden.
+- **Outputs.** Require both status fields in the shared strict `itemSchema` so `ItemWrite`, `ItemChild` and `ItemDetail` inherit them. Populate both fields in each producer, including board detail and the workflow's item list. `effectiveStatus` is a computed response field. Preserve depth, `positionScope`, activity and reindex disclosures where their contract defines them. Apply D5's reads: `effectiveWorkflowId` replaces item detail's `workflowId`, and the workflow read splits, with D6's legacy workphase references ignored for membership. Size D4 against `boardDetailSchema`: a resolved workphase column currently requires real range endpoints, an `entryWorkphaseId` and workphase sub-rows. Give Done and the attached tree a truthful response shape without manufacturing workphase data.
 - **Routes:**
-  - `POST /items` takes a status (G14);
-  - `PUT /workphases/:id` loses the flag and its backfill (`backfillItemsForTerminalFlip`);
+  - `POST /items` takes an optional status (G14) and allows a create without a project or parent (D5). Update the REST contract, MCP's create description and the compatibility cases for the former refusal and for D5's child-create bullet. `create_item`'s workphase description loses the shown-phase rule. Cover creating an Active item and setting an existing item to Active without a project or workphase. Keep G9's refusal for an explicitly named workphase;
+  - remove `isTerminal` from workphase create/update inputs, runtime decisions and public workphase/template-phase outputs. Project the retained DB field out of responses, including nested workflow, board and template reads. Update workflow copy/seed paths. Remove the flip backfill and its workphase-specific 400 metadata. Retain unrelated column-overlap errors;
   - `columnRanges.ts` loses the done-and-active column rule and `findColumnsMixingTerminalAfterFlip`;
-  - `GET /workflows/:id` returns status.
-- **MCP:** `create_item` and `move_item` take a status, and their descriptions stop saying an attached item takes its parent's workphase.
-- **Vitest:** route and lib tests for every rule above. For G20, cover both directions and a status change with explicit placement. The tests that assert the flag are deleted with it, and listed in the handoff.
+  - `GET /workflows/:id` drops its items. The new `GET /workflows/:id/items` returns them under D5's membership, with `status` and `effectiveStatus` on each row, and lands with its contract registration (`routeDiscovery.test.ts`). `workflowItems.ts::getWorkflowItems` goes. `server/AGENTS.md`'s route table names the item list in the same change.
+- **MCP and Bruno.** Update both the advertised input and REST adapter for `create_item` and `move_item`. Today `move_item` requires `workphase_id` and reports a workphase in its success text. Support a status-only move, preserve existing workphase calls, and describe `move_item` as placing an item next to another, optionally changing its values in the same write. Expose optional status and workphase in `update_item`, and say a detach may name its workphase. `get_item`'s description names `effectiveWorkflowId`. `get_workflow` returns the workflow and its workphases, and a new `list_workflow_items` tool returns its items. Preserve raw argument forwarding and REST-owned validation. Refresh affected examples in `bruno/`, including the workphase create that currently sends `isTerminal`, and add a request for the workflow's item list.
+- **Generation and verification.** After changing the server schemas and registrations, run `npm run contracts:generate` and `npm run contracts:check` from the root. Commit `server/contracts/openapi.json` and `client/src/api/generated.ts` with the changes. Use the existing request-enforcement and parse-parity suites for shape, wrong types, explicit null and invalid enum strings. Exercise real writes, strict responses and side effects through the compatibility corpus. Update OQ5 and rebuild OQ10's foreign-item fixture. Check MCP parity, stdio advertisements and Bruno requests. Review each intentional snapshot difference against the ruled behavior.
 
-**Stop:** the gate, review and commit.
+**Stop:** use the Phase 3 check-in rule for any slice that can land here.
 
 ### Phase 5 — The board's minimum *(Coder)*
 
-- **The board response:** each item's status, attached items listed by tree, `needsAttention` by G7, and the Done column (D4).
+- **The board response:** each item's `status` and `effectiveStatus`, attached items listed by tree, Unsorted membership and `needsAttention` by G7 using the tracking behavior in effect, and the Backlog and Done columns (D4).
+- **Client contract consumers.** Update the narrowed create/update/move inputs in `client/src/api/transportTypes.ts`, the API wrappers and the UI models in `client/src/types.ts` against the regenerated declarations. Update `makeItem` and drag fixtures. Preserve the UI's optional `positionScope` and the wire response's required field. `transportTypes.ts`'s item detail picks `effectiveWorkflowId` in place of `workflowId`. `api/workflows.ts::fetchWorkflow` and the UI's `WorkflowWithDetails` follow the split; nothing in the UI calls them today. Verify `useBoardLoad` collects Done items and attached descendants from the new response even when they have no workphase sub-row.
 - **The client:**
-  - the Done column draws from status, and a drop on it writes `status: done`;
+  - update the **Unknown workphase** heading, its tooltip and the `unknownStatusItems` prop and selector names. The tooltip should tell the user to choose a workphase. Carry the wording through component tests and the Playwright specs that find this group;
+  - the Done column draws from status, and a drop on it writes `status: done`. A drag out of it sends `status: active` with its workphase (D5);
+  - the Backlog column draws from status, before the configured columns, in G20's order. A drop on it writes `status: backlog` and keeps the position, and the list takes no manual reorder (D4);
   - the done list keeps today's rules;
   - an old terminal workphase's column is an ordinary column until Story 7 deletes it;
-  - the client's `isTerminal` reads become reads of "is the Done column", and C-6b comes with them if the Coder finds it cheaper now than in Story 2.
+  - replace workphase-flag reads in rendering, drag targets and placement with the appropriate status or Done-column check. C-6b stays in Story 2 unless cheaper here;
+  - remove the obsolete descendant-workphase mirror in `itemWriteReconciliation.ts`. When a parent write changes what attached descendants display, refresh the affected view to obtain their server-computed `effectiveStatus`. Keep `applyWriteResponse` and its reindex fold on every write. Preserve the frozen out-of-order rules for still-applicable fields.
 - **Hands-on, by Nathan:** a new test board, with no double, for the new behavior, and an existing board, with its old "Done" column, to see the double is only awkward.
 - **Vitest** for the client's pure modules, as the drag layer's `AGENTS.md` requires.
 
-**Stop:** the gate, review and commit.
+**Stop:** verify the integrated contract, API and board under the Phase 3 check-in rule. Record the Coder's handoff, including changed ID-bearing Vitest tests and any tests retired with their rules.
 
-### Phase 6 — The Playwright tests *(QA Engineer)*
+### Phase 6 — Handoff and verification *(PO, Test Planner, QA Engineer)*
 
-- **The Scope's `Open` cases,** API cases first.
-- **The specs this story breaks,** fixed here: about a dozen files that rely on a Done column, and `tests/helpers/boardDragScenario.ts` and `boardDragSurface.ts`. A test a story breaks is fixed in that story, unless the code is still being reworked.
-- **The Test Reviewer** for every changed ID-bearing test.
+- The PO applies the handoff and clears the built Planned passages. The Test Planner updates affected cases, including ATT-1.15 and the ATT-5.11 split, then returns the remaining Open cases to QA.
+- QA covers the Scope's Open cases, API cases first. Run the affected board, Sheet and drag paths with the shared helpers. Verify the Backlog and Done drops, a drag out of Done, the new Unsorted label, effective child status and a fresh read. Cover the item and workflow reads with API specs. The Test Reviewer checks changed ID-bearing tests, including the Coder's Vitest changes.
 
-**Stop:** a green full run, review and commit.
+**Stop:** run the full `npm run test:e2e` for the coverage review after the affected areas pass. Server Vitest runs share a database. Run the gate and Playwright sequentially.
 
 ### Phase 7 — Close
 
-By the story-done checklist:
-1. the Coder's handoff;
-2. the PO clears the Planned markers;
-3. the Test Planner's pass;
-4. the Reconciler;
-5. the audit;
-6. Nathan signs off.
+Follow the [story-done checklist](../../../.claude/guides/story-done-checklist.md). After the green full run, complete the coverage review and Reconciler pass, then Nathan's triage and any taken work. Audit the finished story, disposition its findings, verify the root gate and full-suite evidence and obtain Nathan's sign-off before archiving.
 
 At close the Reconciler checks ATT-5.11 against both dispositions. Story 1 covers G9's refusal, and Cross-Project Item Moves names the outstanding reparent question by ID.
 
@@ -207,13 +296,19 @@ Planned, and kept current once coding starts.
 |---|---|
 | `schema.ts::items` (`status`) | G1, G2 |
 | `itemHierarchy.ts::validateHierarchyRequest`, `resolveCreate` | G9's 400, D5's refusals, G14 |
-| `itemHierarchy.ts::applyHierarchyRequest` | The active/done split, once (#45, #24); D2 |
+| `itemHierarchy.ts::resolveCreatePlacement`, `applyHierarchyRequest` | Shared position/completion rules for create and move (#45, #24), including D2 |
+| `itemHierarchy.ts::resolveCreateWorkphase` | D5's child create: G14 for a detached child, G10's refusal for an attached one |
 | the status-in-effect walk, beside `itemTree.ts` | G11 |
-| `itemPositionScope.ts::classifyPositionScope`, `withPositionScopes` | D3; #44, #25 |
+| `itemPositionScope.ts::classifyPositionScope`, `positionScopeFor` and read helpers | D3 on reads and writes (#44, #25) |
 | `attachedCascade.ts` | Deleted (G10) |
 | `routes/workphases.ts::backfillItemsForTerminalFlip` | Deleted (G5) |
 | `columnRanges.ts::findColumnsMixingTerminalAfterFlip` | Deleted (G5) |
-| `routes/boards.ts` | G7; D4's Done column and attached items |
+| `routes/boards.ts` | G7; D4's Backlog and Done columns and attached items |
+| `routes/items.ts` (PUT inputs, `GET /:id`) | D5's PUT fields and update/move rule; `effectiveWorkflowId` |
+| `routes/workflows.ts` (`GET /:id`, new `GET /:id/items`) | D5's split workflow read |
+| `workflowItems.ts::getWorkflowItems` | Deleted (D5: the list follows project membership) |
+| `schemas/items.ts`, `schemas/boards.ts`, `schemas/workflows.ts`, `schemas/workphases.ts`, `schemas/workflowTemplates.ts` and their contract registrations | Item writes and projections, board/detail shapes and terminal-flag removal |
+| `mcpTools.ts`, `api/transportTypes.ts`, `useBoardLoad.ts` | MCP advertisement and adapters, client input types, board reads |
 
 ## Results
 
@@ -227,16 +322,52 @@ Planned, and kept current once coding starts.
 - **2026-11-12 — D4 and D6 ruled (Nathan).** This story takes the board's minimum, and the migration's destructive half moves to the epic's Story 7, with the templates' "Done" phases dropped here. The Goal, Out of scope, D2's table, Phase 3 and Phase 5 changed to match, and the roadmap's Stories 1, 2 and 7 were redrawn.
 - **2026-11-28 — Q6 partly ruled (Nathan).** A Backlog–Active transition alone keeps a Free item's board position in both directions. Story 3 will decide whether to add a separate sibling position.
 - **2026-11-28 — ATT-5.11 handoff (Nathan).** Cross-Project Item Moves owns the reparent question so it can be settled independently of the optional Sheet dropdown.
+- **2026-11-28 — D1 and project membership (Nathan).** Keep Inbox for the view and Unsorted and its badge for the board. D5 now covers creating an item without a project and the project requirement for Active. Removing the seeded `quick` template has a separate story.
+- **2026-11-28 — Revised project rule and tracking names (Nathan).** The project prerequisite for Active is withdrawn. Selecting Workflow tracking requires an effective workflow. Quick and Workflow are the two values, and No Project and No Workflow are the filter labels. The field name and the fallback when a workflow becomes unavailable remain open.
+- **2026-11-28 — Tracking field name (Nathan).** D1 adopts **Tracking** for the UI label and `trackingMode` for the API field.
+- **2026-11-28 — Naming changes land with the feature that uses them (Nathan).** Story 1 owns the shared vocabulary, the Unknown workphase group and the status/workphase distinction in activity history. Story 5 owns the Tracking control and API field. Q17 can bring storage forward.
+- **2026-11-28 — Architect's post-migration review.** Phases now use the shipped Zod contract, generated artifacts, MCP adapters, current compatibility suites and story-close order. D5 calls out the existing empty-workflow and detail-read cases. Product rulings remain in Phase 0.
+- **2026-11-28 — Status names and Free position scope (Nathan).** D1 names Backlog, Active and Done. D3 groups Free Backlog and Active items by their project’s effective workflow, including a missing or foreign workphase. D2 compares the workphase, tracking and detach choices. D5 follows this discussion.
+- **2026-11-28 — D2 and D3 ruled (Nathan).** Clear the phase on leaving Active or attaching, preserve tracking, and use D2's destination order on detach. The upgrade appends eligible legacy items with no comparable position by creation time, then ID, within each effective workflow.
+- **2026-11-28 — D5 status on detach (Nathan).** Detaching through the attachment toggle keeps the child's own status. The parent's contribution to effective status ends when the child becomes Free.
+- **2026-11-28 — D5 attached-status writes (Nathan).** The API accepts a child's own status earlier than the parent's effective status. This choice is available through the API only.
+- **2026-11-28 — D5 status response fields (Nathan).** Item reads and write responses include the server-computed `effectiveStatus` alongside the item's own `status`, including for children returned without their ancestors.
+- **2026-11-28 — D5 storage and write validation (Nathan).** Store a non-null status with a Backlog default. Item create, update and move accept optional status and reject an invalid value with 400. G14 supplies Active on a workphase-only create.
+- **2026-11-28 — D5 create conflict (Nathan).** A create naming a workphase with explicit Backlog or Done returns 400. The message explains that workphases apply only to Active items.
+- **2026-11-28 — D5 empty workflow (Nathan).** Active is allowed in an owned or inherited workflow with zero phases. The item behaves as Quick regardless of saved mode. Workflow tracking requires at least one phase.
+- **2026-11-28 — D3 empty-workflow ordering (Nathan).** The effective workflow ID continues to scope Free Backlog and Active positions even while the workflow has zero phases.
+- **2026-11-29 — Migration and epic end state clarified (Nathan).** The old terminal flag is an input to the one-time status backfill. Story 7 completes its removal within Epic 4. The proposed starting statuses for existing items remain open in D5.
+- **2026-11-29 — D5 ruled, and D4's minimum takes a Backlog column (Nathan).**
+  - **Backfill:** attached items are stored `active` too, so no item starts as Backlog.
+  - **Completion:** `completedAt` follows an item's own status, attached or not.
+  - **Notifications:** Story 1 adds no notification rule.
+  - **PUT and move:** PUT takes the item's own values, workphase included, and move adds placement relative to another item. G14's workphase rule applies to update and move.
+  - **Reads:** item detail returns `effectiveWorkflowId`, and the workflow read splits into the workflow and its item list.
+  - **The Backlog column:** a Free Backlog item had nowhere to show on the board until Story 2, so Story 1's board takes a minimal Backlog column.
+  - **New tech-debt stories:** two take the HTTP verb convention and the item list's filters.
+  - Out of scope, Scope, Phase 0, the guidance for Phases 2–5, the Code map and Open questions changed to match.
+- **2026-11-29 — Architect's sweep after Phase 0.**
+  - **Header:** says the work Story 1 waited on is complete.
+  - **Scope:** adds item-attachment §9, item-positioning §7.4, ATT-1.15, TC-7.10 and the BCU-5 cases. It notes that no wiki page describes the item and workflow reads yet.
+  - **D5:** gains a child-create bullet derived from G14 and G10, for Nathan to confirm.
+  - **Phases 1–6:** carry D5's reads, the Backlog column, the refusals the primitive drops or replaces, the Playwright helpers that build Done from a template phase, and the `server/AGENTS.md` route table.
+  - **The Inbound OQ5 entry** says D5 closes it.
+- **2026-11-29 — D5's child create ruled, and a general rule for requests (Nathan).** Both parts of the child-create bullet stand. Nathan set the rule they follow: a request missing information takes the default, and a request with contradicting information is refused. It's the roadmap's G22, and Phase 1 hands it to wiki api-standards.
 
 ## Open questions
 
-- **For Nathan:** D1, the remaining scope questions under D3, and D5 unless he leaves it to the PO.
-- **For Nathan, with the PO:** D2.
+- **For the PO, in Phase 1:** OQ2's notification title and OQ3's words for a cleared workphase. Story 5 owns recovery when a workflow becomes usable, and the Inbox epic owns its projectless controls.
+
+## Triage
 
 ## Living-docs handoff
 
-- **For the PO and Test Planner:** reflect D5's detach decision and the remedy available to the caller in wiki item-attachment §2a and the corresponding cases.
-- **For the PO and Test Planner:** record G20 for a Free item moving Backlog → Active and Active → Backlog. In each direction, a status-only move preserves its position and a move requesting placement uses that placement.
+- **For the PO and Test Planner:** update boards-columns-unsorted §10 and the BCU-5 cases that describe the renamed group. Verify that a Free, Active item using Workflow tracking in a workflow with phases but missing its own workphase reads as Active in the API and appears under **Unknown workphase** on its board. Cover a status-only change, a workphase-only move and pre-migration history in the status-model catalog. Review ATT-8 under item-attachment §11a where a hierarchy write also moves the item.
+- **For the PO and Test Planner:** record the child's own status on an attachment-only detach, D2's named and unnamed workphase destinations, and D5's accepted inputs on PUT and move in wiki item-attachment §2a and the corresponding cases.
+- **For the PO and Test Planner:** record D3's project-derived membership and G20's Backlog ↔ Active preservation in wiki item-positioning. Cover eligible missing and foreign workphases, inherited and separate workflows, and a move requesting placement. Revise the TC-7.10 server test that assumes a missing workphase always leaves an item without an anchor scope.
+- **For the PO:** G22's rule for missing and contradicting request fields, in wiki api-standards (Phase 1).
+- **For the PO and Test Planner:** record D4's Backlog column beside the Done column in boards-columns-unsorted and board-drag-interaction, and D5's item and workflow reads, with their cases.
+- **For the Architect at close:** update the root project context for item status, attachment, the reach of the hierarchy primitive (its guardrail names the fields a PUT routes through it) and position scopes once the implementation is verified.
 - **Behavior decisions made while building, for the PO to rule on:**
 - **Planned passages now built:**
 - **Passages superseded:**

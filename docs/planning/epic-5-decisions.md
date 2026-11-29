@@ -229,11 +229,9 @@ events-specific): column merging-expanding rework"). When the move
 happens, on a timer or worked out at read, is a design of its own.
 
 **What Epic 4 gives it:** three statuses on every item, Backlog, Active
-and Done (working names), with the workflow subdividing Active. A move
-from Backlog to Active is an ordinary status write, and a full item made
-Active with no workphase named takes its workflow's first workphase.
-So the start datetime needs no status rules of its own, only what
-triggers the write.
+and Done, with the workflow subdividing Active. A move from Backlog to Active
+is an ordinary status write. Epic 4 owns workphase selection when that write
+names no destination. The start datetime only needs to trigger the write.
 
 **Open for this epic:**
 - whether it moves the item at the time, by a server timer, or the item
