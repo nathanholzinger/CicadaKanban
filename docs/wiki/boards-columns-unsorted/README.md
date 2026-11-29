@@ -2,7 +2,9 @@
 
 **Test suite:** [`../../test-plans/boards-columns-unsorted/`](../../test-plans/boards-columns-unsorted/)
 
-**Related:** [`../board-drag-interaction/`](../board-drag-interaction/)
+**Related:** [`../item-status/`](../item-status/) (the status a board
+places an item by) ·
+[`../board-drag-interaction/`](../board-drag-interaction/)
 (dragging items on a board) · [`../item-positioning/`](../item-positioning/)
 (how a column orders its items) · [`../project-tree/`](../project-tree/)
 (which workflow a project uses) ·
@@ -42,12 +44,41 @@ deletes its columns, and no item changes (§2).
 editing or deleting a board or a column never changes an item. MCP tools
 work at the workphase level, and boards don't affect them.
 
+**Planned:** Boards and columns are a presentation layer over an item's
+status and workphase. Replaces "a presentation layer over an item's
+`workphaseId`". No item stores a board or a column, so creating, editing
+or deleting one still changes no item.
+
 ## 3. What a board shows
 
 **`GET /api/boards/:id` returns the items of every project that uses the
 board's workflow** ([`../project-tree/`](../project-tree/) §10). The
 items include those whose workphase is none, or isn't one of the
 workflow's, which is how they reach Unsorted (§10).
+
+**Planned:** A board places each item by its status first, then how it's
+tracked ([`../item-status/`](../item-status/) §2.3), then its workphase:
+- an Attached item shows as a Stub in its nearest Free ancestor's Card;
+- a Free Backlog item shows in the Backlog column, and a Free Done item
+  in the Done column (§3b);
+- a Free Active item tracked by Workflow shows in the column covering its
+  workphase, and in Unsorted when no column can place it (§10);
+- what a board shows for a Free Active item tracked by Quick isn't a rule
+  yet (Open questions).
+
+`GET /api/boards/:id` returns every item the board shows, in every
+status, each with its `status` and `effectiveStatus`
+([`../item-status/`](../item-status/) §3.3). They're the items of the
+workflow's list (§3a). An item whose workphase is none, or isn't one of
+the workflow's, reaches Unsorted only when it's a Free, Active item
+tracked by Workflow, and a Backlog or Done item shows in its status's
+column instead. Replaces "which is how they reach Unsorted (§10)".
+
+**Planned:** A project that comes to use a different workflow brings its
+items with it: its Backlog and Done items show in their status's columns
+on the new workflow's boards, and only its Free, Active items still
+holding the old workflow's workphases are in Unsorted. Replaces "so
+they're in Unsorted".
 
 **A project that comes to use a different workflow brings its items with
 it,** for example when it moves under an ancestor with another workflow,
@@ -78,6 +109,60 @@ back a workphase, a parent or an order the user has already changed, and
 the board would show what the server no longer holds, with nothing
 erroring. The sidebar holds the same
 ([`../project-tree/`](../project-tree/) §4).
+
+## 3a. What a workflow's reads return
+
+**Planned:** `GET /api/workflows/:id` returns the workflow and its
+workphases, and no items. A caller that reads a workflow to find
+workphase ids isn't sent every item of every project that uses it.
+
+**Planned:** `GET /api/workflows/:id/items` returns every item of every
+project that uses the workflow ([`../project-tree/`](../project-tree/)
+§10), in every status, Attached items included. Each item carries its
+`status`, its `effectiveStatus`
+([`../item-status/`](../item-status/) §5), its `positionScope`
+([`../item-positioning/`](../item-positioning/) §2) and its depth in the
+hierarchy. An item filed in one of the workflow's workphases from a
+project that uses another workflow belongs to its own project's
+workflow, so it isn't in this list. An item with no project, or whose
+project uses no workflow, is in no workflow's list. The list isn't
+filtered, and it promises no order: a caller orders by `position` within
+each `positionScope`.
+
+**Planned:** The MCP tools match: `get_workflow` returns the workflow
+and its workphases, and `list_workflow_items` its items.
+
+**Planned:** A board's items are this list, placed by §3 and §10. One
+rule says which items belong to a workflow, and the board decides only
+where each shows.
+
+## 3b. The Backlog and Done columns
+
+**Planned:** Every board shows a Backlog column before its columns and a
+Done column after them, whatever columns the board has, read from item
+status ([`../item-status/`](../item-status/) §1). They aren't among the
+board's columns: no column write makes, edits, reorders or deletes them,
+and a board with no column shows only these two.
+
+**Planned:** The Backlog column lists the Free Backlog items of the
+projects that use the board's workflow, in the workflow's order
+([`../item-positioning/`](../item-positioning/) §2). The Done column
+lists their Free Done items by completion, oldest first
+([`../item-positioning/`](../item-positioning/) §6). An Attached item is
+in neither list: it shows as a Stub in its nearest Free ancestor's Card.
+
+**Planned:** Neither column offers a placement by drag. A Card dropped on the
+Backlog column becomes Backlog and keeps its position, and one dropped on
+the Done column becomes Done and holds none
+([`../item-status/`](../item-status/) §4.2;
+[`../board-drag-interaction/`](../board-drag-interaction/) §5). A Card
+set back down in the list it's in writes nothing. A Backlog item still
+holds its place in the workflow's order, and a write that names an anchor
+places it there ([`../item-positioning/`](../item-positioning/) §2).
+
+**Planned:** A workphase named "Backlog" or "Done" is an ordinary
+workphase with an ordinary column, and an item in it is Active
+([`../item-status/`](../item-status/) §2.1).
 
 ## 4. A column covers a range of workphases
 
@@ -143,6 +228,14 @@ shows then isn't a rule yet (Open questions). No other workphase write
 can break either rule: a new workphase is covered by no column, and a
 delete only takes coverage away (§8).
 
+**Planned:** No rule depends on a workphase being done: a workphase has
+no Done setting ([`../item-status/`](../item-status/) §2.1), and Done is
+the board's own column (§3b). Replaces the section's title, "or mix done
+and active", its second rule, "No column covers both a terminal and a
+non-terminal workphase", the refusals for a range covering both and for a
+change to a workphase's terminal flag, and "or a column covering both" in
+the reorder paragraph. Two columns still never cover the same workphase.
+
 ## 7. A board's column order is its own
 
 **A board's columns are reordered by dragging a column,** and the order
@@ -186,6 +279,11 @@ workphases (§6).
 
 **A change to a workphase's terminal flag is checked against columns**
 (§6).
+
+**Planned:** A workphase write is never checked against columns for a
+done setting, since a workphase has none. Replaces "A change to a
+workphase's terminal flag is checked against columns (§6)" and "or a
+column covering both terminal and non-terminal workphases (§6)".
 
 ## 9. Broken columns
 
@@ -253,6 +351,26 @@ board shows it inside its nearest Free ancestor's Card, never in Unsorted
 by itself. It's in Unsorted only inside that ancestor's Card, when the
 ancestor is.
 
+**Planned:** Unsorted holds what the board can't place, by §3's order:
+- **`invalidItems`** lists each Free, Active item tracked by Workflow that
+  the board shows (§3) whose `workphaseId` is missing, or isn't one of
+  the workflow's. A board heads that group **Unknown workphase**. A
+  Backlog item and a Done item are never in it: they hold no workphase,
+  and show in their status's column (§3b).
+- **An item with no workphase** gets there by having its workphase
+  deleted (§8), or by a write that names `null` for an Active item
+  ([`../item-status/`](../item-status/) §4.3). A create that names no
+  workphase makes a Backlog item, which isn't there
+  ([`../item-attachment/`](../item-attachment/) §14).
+- **An Attached item** holds no workphase, so it's never in
+  `invalidItems`. It shows inside its nearest Free ancestor's Card, and
+  is in Unsorted only inside that Card, when the ancestor is.
+
+Replaces `invalidItems`'s "each item the board shows (§3) whose
+`workphaseId` is missing, or isn't one of the workflow's", the first
+bullet under "Unsorted holds what the board can't place", and the
+paragraph on an Attached item.
+
 **Unsorted is drag-source only.** A drag can start there, and nothing
 drops into it ([`../board-drag-interaction/`](../board-drag-interaction/)
 §3, §4).
@@ -299,3 +417,6 @@ Not settled. Don't derive test cases from anything in this section. Everything o
   ([`../project-tree/`](../project-tree/) §10), has no board. An item
   created there with no workphase
   ([`../item-attachment/`](../item-attachment/) §14) shows nowhere.
+- **A Free, Active item tracked by Quick with no workphase (§3, §10).**
+  What a board shows for it is
+  [`../item-status/`](../item-status/)'s open question.

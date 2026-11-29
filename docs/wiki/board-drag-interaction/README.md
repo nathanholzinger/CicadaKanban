@@ -2,7 +2,9 @@
 
 **Test suite:** [`../../test-plans/board-drag-interaction/`](../../test-plans/board-drag-interaction/)
 
-**Related:** [`../item-attachment/`](../item-attachment/) (what the gesture
+**Related:** [`../item-status/`](../item-status/) (what a drop on a
+status writes) · [`../item-attachment/`](../item-attachment/) (what the
+gesture
 is allowed to produce) · [`../item-positioning/`](../item-positioning/)
 (what an item's position compares against) ·
 [`../positioning/`](../positioning/) (how the resulting position
@@ -227,6 +229,19 @@ While the item is in-context:
      A release here names no card, so rule 3's side highlight has no
      slot to show. Which Card it names here, and how it's drawn, isn't a
      rule yet (Open questions).
+
+  **Planned:** Replaces rule 6's "A done column or sub-row has no slot to
+  choose": the Done column and the Backlog column have none. The Done
+  column's Free items carry no position and are ordered by completion
+  ([`../item-positioning/`](../item-positioning/) §7.4). The Backlog
+  column's items hold positions, but the column offers no placement by
+  drag, so
+  the ghost doesn't follow rule 1's shuffle there either: an item dragged
+  in from another column rests where its kept position places it among
+  the Backlog items, and one with no position to keep rests last (§10). A
+  card already in either list, set back down, writes nothing, and a
+  release in either names no card, so rule 3's side highlight has no slot
+  to show (Open questions).
 
   **Why not the half of the hovered card:** the gap is drawn from list
   order, so choosing the side by which half of a card the carried card's
@@ -595,6 +610,21 @@ as a workphase change; ordering there is by completion time.
 (A done *Card's* Stubs do keep positions, and **are** anchorable — §7
 applies inside a done card normally.)
 
+**Planned:** Replaces §5's rules for a terminal (done) region: the
+bottom-only zone above, and the paragraph below. The Done column and the
+Backlog column each collapse to a single band on the board itself,
+labeled "Move to Done" and "Move to Backlog", whatever their card count,
+with a bottom-only zone of `h + gap` when they hold cards. A drop on the
+Done column writes `status: done`, and one on the Backlog column writes
+`status: backlog`, with no anchor
+([`../item-status/`](../item-status/) §4.2). A drop on the Done column
+holds no position, and one on the Backlog column keeps the item's
+([`../item-positioning/`](../item-positioning/) §2.1), so an item from
+elsewhere previews last in the Done list and at its kept position among
+the Backlog items (§10). A Card, a Stub or an item from Unsorted may be
+dropped on either, and it becomes a Free item with that status. Neither
+column offers a positioned insert.
+
 **A terminal (done) region collapses to a single band on the board itself,
 unconditionally, regardless of card count** — the same single-band
 treatment as a genuinely empty region above, labeled by the workphase's own
@@ -694,6 +724,12 @@ item by gap and depth among the Card's Stubs (§7). An item brought in
 — starts in the last gap, so a release right after the zoom attaches it
 as the **last child**. Moving the cursor first places it anywhere else
 among the Card's Stubs, at any depth the gap offers (§7.1).
+
+**Planned:** Replaces "inheriting the new parent's workphase" in the
+section's first sentence, and "the workphase inheritance" below: the
+attached item holds no workphase and keeps its own status, and reads as
+the later of its own and its new parent's
+([`../item-status/`](../item-status/) §5).
 
 An attach's consequences — the reparent, the workphase inheritance, the `projectId` cascade if the two
 cards are in different projects, the legality of a done parent — are all
@@ -990,7 +1026,25 @@ wasn't already in. This matters for a parent sitting in a *non-entry*
 workphase of a merged column: detaching its child in place must not
 silently walk that child back to the entry workphase.
 
+**Planned:** Replaces "Detaching in place keeps the inherited workphase".
+A Stub holds no workphase, and counts, for a drop's resolution
+([`../item-positioning/`](../item-positioning/) §4), as in the workphase
+its Card is shown in. Set down in the column that holds its Card, it ends
+Free and Active in that workphase, as a position-only reorder, and isn't
+walked back to a merged column's entry workphase when its Card sits in
+another of the column's workphases. Set down in another workphase column
+it ends Active in that column's workphase, on the Backlog column it ends
+Backlog, and on the Done column Done
+([`../item-status/`](../item-status/) §4.2). **Why Active in place:** it's
+set down in a column of Active items, and its own status, which may be
+Backlog, isn't what it showed under its Card
+([`../item-status/`](../item-status/) §5).
+
 **A detach writes `isAttached: false` and leaves `parentId` untouched.**
+
+**Planned:** A detach by drag also names the status of the column the
+item is set down in: `active` for a workphase column, with its workphase,
+`backlog` for the Backlog column and `done` for the Done column.
 
 ## 9. Depth overflow and the hierarchy modal
 

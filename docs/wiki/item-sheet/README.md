@@ -2,7 +2,8 @@
 
 **Test suite:** [`../../test-plans/item-sheet/`](../../test-plans/item-sheet/)
 
-**Related:** [`../item-attachment/`](../item-attachment/) and
+**Related:** [`../item-status/`](../item-status/),
+[`../item-attachment/`](../item-attachment/) and
 [`../item-positioning/`](../item-positioning/) (the rules a write from the
 Sheet follows, like a write from anywhere else)
 
@@ -40,6 +41,9 @@ Not settled. Don't derive test cases from anything in this section. Everything o
 - **After a reparent.** The Sheet reads the item again, so what it
   shows of the item's depth, its children and the add-child control
   follows the new place.
+- **The item's status.** Whether the Sheet shows an item's status and its
+  effective status, and how it sets one
+  ([`../item-status/`](../item-status/) §3, §5).
 - **What the Sheet draws over.** It draws above the board and every
   modal on it, the notifications bell's open list included, its backdrop
   dimming them.

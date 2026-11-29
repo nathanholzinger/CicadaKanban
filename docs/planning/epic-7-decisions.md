@@ -6,7 +6,7 @@
 
 The existing Sheet parent picker lists items in the current project. A separate dropdown could let a user move an item to another project, including one on a different workflow. The Work Item Detail & Chat UI epic can build the dropdown or defer it until later.
 
-If the dropdown is taken up, use the rules from [Cross-Project Item Moves](tech-debt-stories/hardening/cross-project-item-moves.md). That story owns the API, the subtree cascades and **ATT-5.11's second half** (moves into or out of a project with no effective workflow). Resolve the cases the dropdown needs before offering those destinations. Today the API accepts a reparent between distinct effective workflows only when the entire moved subtree ends Attached. See [wiki item-attachment §9](../wiki/item-attachment/README.md#9-cross-project-reparenting).
+If the dropdown is taken up, use the rules from [Cross-Project Item Moves](tech-debt-stories/hardening/cross-project-item-moves.md). That story owns the API and the subtree cascades. ATT-5.11's second half, moves into or out of a project with no effective workflow, was ruled in Quick Items Story 1 (wiki item-attachment §9). Resolve the cases the dropdown needs before offering those destinations. Today the API accepts a reparent between distinct effective workflows only when the entire moved subtree ends Attached. See [wiki item-attachment §9](../wiki/item-attachment/README.md#9-cross-project-reparenting).
 
 ### Q2. What destination would the dropdown offer?
 
@@ -41,6 +41,39 @@ Nothing more is built for it before this epic.
 
 The wiki carries this under item-attachment's Open questions until it's
 decided.
+
+### Q5. Does the activity log need a pattern as its actions multiply?
+
+Raised by Nathan on 2026-11-29, while Epic 4's status model added a new
+kind of entry. The log grows with every kind of write, and nothing here
+asks whether it should be built to.
+
+**What it holds today** (from [Epic 4 Story 1's plan](epic-4-stories/story-1-status-model.md), Phase 4,
+and [`epic-8-decisions.md`](epic-8-decisions.md), decision 2):
+- one `status_change` event type serves both a move between workphases
+  and an item's creation ("Created");
+- a workphase move keeps `fromWorkphaseId` and `toWorkphaseId` in a JSON
+  `metadata` blob, as soft references;
+- each write's wording is its own string, and the compatibility corpus
+  pins some of them (ATT-9.11).
+
+**What Epic 4 adds:** [`../wiki/item-status/`](../wiki/item-status/README.md)
+§7.1 gives a change of status its own entry, beside the workphase entry.
+It's built in that story only if the Architect finds the log's pattern
+carries it; otherwise it waits here.
+
+**Open:**
+
+- whether entries need a framework or pattern that scales with a growing
+  number of kinds of action, such as typed events with a defined payload
+  and one place that writes them, instead of each route writing its own;
+- whether that is this epic's work or the events model's. Epic 8's
+  decision 1 replaces `activity_log` with a unified events table, so one
+  of the two owns it, and the other follows;
+- how entries recorded before a redesign keep reading as they were
+  recorded (item-status §7.1);
+- how an entry's wording is chosen and kept, so a rename or a new action
+  doesn't reword old entries.
 
 ---
 

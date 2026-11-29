@@ -237,6 +237,12 @@ write to the child. Nathan deferred both here (2026-11-29). Decide whether
 entering Done, any status change, or an attached item's effective-status
 change emits an event. This replaces Q2's cascade, which Story 1 removes.
 
+[`../wiki/item-status/`](../wiki/item-status/README.md) §7.2 holds Story 1's
+notification rulings, all marked Planned until this epic builds them: a
+workphase set to raise notifications still does, the notification names
+the item's title as the write leaves it, and a status change raises none.
+Confirm or replace them with the events model.
+
 ---
 
 ## Now vs. Epic 8 (what NOT to do now)
@@ -405,7 +411,7 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
   - It shows only the project's own items, not those of its descendants that inherit the same workflow. The owner's board shows them all.
   - Boards are due to become project-owned, paired with URL routing (root `AGENTS.md`), which would rework this view.
 - **A board's show-attached-children setting:** whether Cards open with their attached children showing.
-- **A project that uses no workflow** (A5c's G4), its own or an ancestor's, has no board. An item created there with no workphase shows nowhere. For ATT-5.11, Quick Items G9 covers a write that names a workphase. The Free-item reparent question belongs to [Cross-Project Item Moves](tech-debt-stories/hardening/cross-project-item-moves.md).
+- **A project that uses no workflow** (A5c's G4), its own or an ancestor's, has no board. An item created there with no workphase shows nowhere. For ATT-5.11, Quick Items Story 1 refuses a write that names a workphase there, and rules that a reparent into or out of such a project isn't cross-workflow (wiki item-attachment §2a, §9).
 
 **A5c's calls 1, 3 and 5 stayed on the page:** the last board's 409, a column that can always be deleted, and the overlap 400. Nathan ruled each stays only if the code already does it, and A5c's batch 3 tests show it does.
 

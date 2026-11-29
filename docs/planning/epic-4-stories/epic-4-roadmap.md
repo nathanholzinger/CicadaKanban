@@ -99,7 +99,9 @@ rule says otherwise. Each names the question it answers.
 - **G7. A board reads an item's status first, then the tracking mode in effect,
   then its workphase** (Q7). The Unsorted column holds only a Free, Active,
   workflow-tracked item whose workphase the board can't place. A Backlog item, a Done
-  item and a Quick Item are never in it.
+  item and a Quick Item are never in it, except that an Active item behaving as
+  Quick in a workflow with no workphase may or may not be (not ruled, Nathan, 2026-11-29;
+  no work makes such an item findable before the Inbox epic).
 - **G8. A board shows Done, and may show Backlog** (Q5). Done is
   probably required and Backlog probably optional, a board's own choice.
   Neither merges into a column with a workphase, for now.
@@ -111,8 +113,12 @@ rule says otherwise. Each names the question it answers.
   - **One thing does change:** a write that names a workphase for an
     item whose project uses no workflow is refused with a 400. Today
     it's accepted. This is ATT-5.11's first half.
-  - **ATT-5.11's second half is open in hardening.** Does moving a Free
-    item into or out of a project with no effective workflow count as crossing workflows?
+  - **ATT-5.11's second half is ruled** (Nathan, 2026-11-29). A project
+    with no effective workflow isn't a workflow to cross. A Free item
+    moving into or out of one isn't refused as cross-workflow, and the
+    write clears the workphase of an item moved out into one. Wiki
+    item-attachment §9 holds it. Nathan expects to allow cross-workflow
+    moves eventually, and to revisit this then.
 
 **The Done column**
 
@@ -135,8 +141,8 @@ rule says otherwise. Each names the question it answers.
   Active, Done. The API accepts and stores an earlier status for the child.
   The UI omits choices earlier than the parent's effective status. Moving a
   parent forward or back recomputes what its attached descendants show without
-  rewriting their own statuses. After an attachment-only detach, the child's
-  stored status becomes its effective status.
+  rewriting their own statuses. After an attachment-only detach, the child keeps
+  its own stored status (Story 1's plan, D5).
 - **G12. An attached Done item shows where its Free ancestor shows,** in
   that Card's list, drawn as done: struck through, greyed, or another cue.
 - **G13. When the project's effective workflow has workphases, its first workphase
@@ -445,7 +451,7 @@ answers to Q2, Q6 and Q17.
 - §9 closes under G10 and G11. The workphase cascade goes, and nothing
   is written in its place;
 - §12's TC-5.15 fix, and the retiring of TC-6.11, TC-6.13 and BCU-3.4;
-- §12's ATT-5.11, first half only (G9);
+- §12's ATT-5.11, both halves (G9);
 - §12's ATT-1.15, revised or retired with the cascade (G10);
 - the A6 audit's #44 and #45, with the re-run's #24 and #25: the
   workflow-membership rule written four ways, and the active/done split's
@@ -458,6 +464,9 @@ answers to Q2, Q6 and Q17.
 fixed in the story.
 
 ### Story 2 — The board under the status model
+**Plan:** [`story-2-board-under-status-model.md`](story-2-board-under-status-model.md)
+(a stub; it holds the wiki rulings Story 1's Phase 1 leaves for it).
+
 **Goal:** a board chooses whether to show Backlog, a Backlog list takes a
 manual order, a Done list reads newest first, and a Stub is drawn by its
 own status. Story 1 gave the board minimal Backlog and Done columns; this
@@ -567,6 +576,9 @@ needed is complete.
 **Unblocks:** Stories 4–6, and the Sheet's children list.
 
 ### Story 4 — Stub checkboxes
+**Plan:** [`story-4-stub-checkboxes.md`](story-4-stub-checkboxes.md)
+(a stub; it holds the wiki rulings Story 1's Phase 1 leaves for it).
+
 **Goal:** a Stub has a checkbox that sets its own status, within what
 its parent's status allows.
 
@@ -576,6 +588,9 @@ its parent's status allows.
 2 if it's wanted sooner. Q18's order waits for Story 3.
 
 ### Story 5 — Free Quick Items
+**Plan:** [`story-5-free-quick-items.md`](story-5-free-quick-items.md)
+(a stub; it holds the wiki rulings Story 1's Phase 1 leaves for it).
+
 **Goal:** a Free item can be a Quick Item. Its tracking mode is stored. On a board
 with workphases it shows as a Card with a checkbox in the first workphase's
 column. The board offers creation and conversion.
@@ -596,6 +611,9 @@ workphase in a populated workflow follows G7 when Workflow tracking applies.
 **Depends on:** Stories 1–3.
 
 ### Story 6 — A Quick Item that completes itself
+**Plan:** [`story-6-self-completing-quick-item.md`](story-6-self-completing-quick-item.md)
+(a stub; it holds the wiki ruling Story 1's Phase 1 leaves for it).
+
 **Goal:** a Free Quick Item with attached children becomes Done by
 itself when the last of them is checked. The last story, cut if the epic
 runs long.
@@ -605,6 +623,9 @@ runs long.
 **Depends on:** Stories 4 and 5.
 
 ### Story 7 — The migration's cleanup
+**Plan:** [`story-7-migration-cleanup.md`](story-7-migration-cleanup.md)
+(a stub; no new wiki rule is expected).
+
 **Goal:** the old model's leftovers go. The terminal workphases are
 deleted, so no board shows a double Done, and the terminal flag's
 database columns are dropped. Clear the remaining legacy workphase copies on
@@ -632,8 +653,9 @@ The epic closes by the epic-done checklist: an epic-wide audit and a
 Reconciler run. The checklist allows no `Pending PO` case at close, and
 two are routed here today:
 - **TC-6.13** is retired with the terminal flag (G5).
-- **ATT-5.11** has its first half answered (G9). Cross-Project Item Moves
-  names the second half by ID. Story 1's close checks that disposition.
+- **ATT-5.11** is ruled in both halves (G9), and Story 1's wiki and cases
+  carry it. Re-filing between two workflows that each have workphases
+  stays with Cross-Project Item Moves.
 
 ---
 
@@ -671,7 +693,7 @@ For sizing. Each owner makes its own changes, from a story's handoff.
   already moved to `epic-8-decisions.md`.
 - **The start datetime** (§10): to the Tags & Type System epic
   (`epic-5-decisions.md`, "Deferred from the Quick Items epic").
-- **Cross-workflow re-filing and ATT-5.11's second half** (G9) belong to
+- **Cross-workflow re-filing** (G9) belongs to
   [Cross-Project Item Moves](../tech-debt-stories/hardening/cross-project-item-moves.md).
   The [Sheet plan](../epic-7-decisions.md) may use those rules for a Move to Project dropdown or defer the control.
 - **How "closed" fits the status model** (`epic-7-decisions.md`, on
@@ -686,3 +708,6 @@ For sizing. Each owner makes its own changes, from a story's handoff.
   whether partial edits move from PUT to PATCH, decided after Story 1.
 - [Filters for a Workflow's Item List](../tech-debt-stories/workflow-items-filters.md):
   filters on the item list Story 1 adds, starting with Done.
+- [Ordering of the API's Item Lists](../tech-debt-stories/api-list-ordering.md):
+  whether the API sorts its lists or promises no order, such as the item
+  list Story 1 adds, which promises none.

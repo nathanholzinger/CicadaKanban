@@ -389,6 +389,21 @@ workphases, so they show in Unsorted on the new workflow's boards
 ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3). How
 they're re-filed isn't a rule yet (Open questions).
 
+**Planned:** An item uses its project's workflow. A read of an item
+returns `effectiveWorkflowId`, the workflow its project uses, or `null`
+for an item with no project or whose project uses no workflow, and
+carries no `workflowId`. **Why:** an item's workphase can't say which
+workflow it belongs to. It's none for a Backlog, Done or Attached item, a
+stale one can name another workflow's, and many projects use a workflow
+only by inheriting it. What a workflow's own reads return is
+[`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3a's.
+
+**Planned:** Replaces "so they show in Unsorted on the new workflow's
+boards": a project's Backlog and Done items show in their status's
+columns on the new workflow's boards, and only its Free, Active items
+still holding the old workflow's workphases are in Unsorted
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3).
+
 **`DELETE /api/workflows/:id` deletes the workflow with its boards and
 their columns, its workphases and its notifications, and never an
 item.** An item holding one of its workphases survives with none, and
