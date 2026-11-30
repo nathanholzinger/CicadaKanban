@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { resetAndSeedDb } from './db';
 import {
+  addDonePhase,
   seedTemplatedWorkflow,
   pickWorkphases,
   seedPositionedItems,
@@ -49,13 +50,14 @@ export interface Scenario {
   items: Record<'X' | 'A' | 'B' | 'C', { id: string }>;
 }
 
-// Flow workflow (Todo / In Progress / Review / Done) on its 1:1 default
-// board. X in Todo at 2.5; A, B, C in In Progress at 1, 2, 3 — so a
+// Flow workflow (Todo / In Progress / Review, with a Done phase added) on its default
+// board, one column to a phase. X in Todo at 2.5; A, B, C in In Progress at 1, 2, 3 — so a
 // workphase-only move of X lands it *between* B and C by its kept position,
 // which is what tells the middle band apart from either edge band.
 export async function seed(request: APIRequestContext): Promise<Scenario> {
   await resetAndSeedDb();
-  const { project, workflow } = await seedTemplatedWorkflow(request, PROJECT);
+  const { project, workflow: templated } = await seedTemplatedWorkflow(request, PROJECT);
+  const workflow = await addDonePhase(request, templated);
   const [todo, inProgress, review, done] = pickWorkphases(workflow, 'Todo', 'In Progress', 'Review', 'Done');
   const board = await fetchDefaultBoard(request, workflow.id);
   const items = await seedPositionedItems(request, [

@@ -258,6 +258,8 @@ export function seedDeepData(): DeepSeedSummary {
           description: node.description ?? null,
           position: isFree ? nextFreePosition(workphaseId) : siblingPosition,
           isAttached: isFree ? 0 : 1,
+          // Every seeded item is stored Active, a Stub included.
+          status: 'active',
           createdAt: at,
           updatedAt: at,
         })

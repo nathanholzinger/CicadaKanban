@@ -20,7 +20,7 @@ function seedWorkflowTemplates(now: number) {
     .values({
       id: quickId,
       name: 'quick',
-      description: 'Simple two-step workflow for quick tasks',
+      description: 'Single-phase workflow for quick tasks',
       createdAt: now,
     })
     .run();
@@ -33,15 +33,6 @@ function seedWorkflowTemplates(now: number) {
         position: 1.0,
         triggersNotification: 0,
         isTerminal: 0,
-        createdAt: now,
-      },
-      {
-        id: randomUUID(),
-        templateId: quickId,
-        name: 'Done',
-        position: 2.0,
-        triggersNotification: 0,
-        isTerminal: 1,
         createdAt: now,
       },
     ])
@@ -83,15 +74,6 @@ function seedWorkflowTemplates(now: number) {
         position: 3.0,
         triggersNotification: 1,
         isTerminal: 0,
-        createdAt: now,
-      },
-      {
-        id: randomUUID(),
-        templateId: flowId,
-        name: 'Done',
-        position: 4.0,
-        triggersNotification: 0,
-        isTerminal: 1,
         createdAt: now,
       },
     ])

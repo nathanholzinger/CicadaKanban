@@ -667,6 +667,8 @@ export interface components {
       /** @constant */
       success: true;
     };
+    /** @enum {string} */
+    ItemStatus: 'backlog' | 'active' | 'done';
     Item: {
       id: components['schemas']['Id'];
       type: components['schemas']['Id'] | null;
@@ -677,6 +679,7 @@ export interface components {
       description: string | null;
       position: number | null;
       isAttached: number;
+      status: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -694,6 +697,7 @@ export interface components {
       description: string | null;
       position: number | null;
       isAttached: number;
+      status: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -712,6 +716,7 @@ export interface components {
       description: string | null;
       position: number | null;
       isAttached: number;
+      status: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -733,6 +738,7 @@ export interface components {
       description: string | null;
       position: number | null;
       isAttached: number;
+      status: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;

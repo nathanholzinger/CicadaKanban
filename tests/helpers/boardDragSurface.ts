@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { resetAndSeedDb } from './db';
 import {
+  addDonePhase,
   columnForWorkphase,
   deleteColumn,
   fetchDefaultBoard,
@@ -28,7 +29,8 @@ import type { DragTuning } from '../../client/src/components/workflow/dragTuning
 // measured from the DOM, independently of the app's placement and clamp results.
 export async function seedBoardFixture(request: APIRequestContext, name: string) {
   await resetAndSeedDb();
-  const { project, workflow } = await seedTemplatedWorkflow(request, name);
+  const { project, workflow: templated } = await seedTemplatedWorkflow(request, name);
+  const workflow = await addDonePhase(request, templated);
   const [todo, doing, review, done] = pickWorkphases(workflow, 'Todo', 'In Progress', 'Review', 'Done');
   return { project, workflow, board: await fetchDefaultBoard(request, workflow.id), todo, doing, review, done };
 }

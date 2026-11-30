@@ -35,7 +35,7 @@ describe('workflow creation bootstraps a default board', () => {
 
   it('BCU-1.1: a new board starts with one column per workphase, in the workflow’s order', async () => {
     const { workflow, workphaseIds } = await templatedWorkflow('flow');
-    expect(workphaseIds).toHaveLength(4);
+    expect(workphaseIds).toHaveLength(3);
 
     // The board made with the workflow, and one made afterwards by POST /api/boards.
     const [first] = await boardsOf(workflow.id);
@@ -266,11 +266,11 @@ describe('DELETE /api/boards/:id', () => {
   });
 
   it('BCU-1.3: deleting a board that isn’t its workflow’s last deletes its columns', async () => {
-    const { workflow } = await templatedWorkflow('quick');
+    const { workflow } = await templatedWorkflow('flow');
     const [kept] = await boardsOf(workflow.id);
     const doomed = await createBoard(workflow.id, { name: 'Second' });
     const doomedColumnIds = (await readBoard(doomed.id)).columns.map(c => c.id);
-    expect(doomedColumnIds).toHaveLength(2);
+    expect(doomedColumnIds).toHaveLength(3);
     const keptBefore = await readBoard(kept.id);
 
     expect((await request(app).delete(`/api/boards/${doomed.id}`)).status).toBe(204);

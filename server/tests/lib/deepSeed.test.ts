@@ -77,6 +77,13 @@ describe('seedDeepData', () => {
     expect(free.some(i => i.parentId !== null)).toBe(true);
   });
 
+  it('stores every seeded item Active', () => {
+    seedDeepData();
+    const rows = db.select().from(items).all();
+    expect(rows.length).toBeGreaterThan(0);
+    for (const item of rows) expect(item.status, item.title).toBe('active');
+  });
+
   it('gives the root project a workflow with a board that has a column per workphase', () => {
     const { rootProjectId } = seedDeepData();
     const workflow = db.select().from(workflows).where(eq(workflows.projectId, rootProjectId)).get();
@@ -85,7 +92,8 @@ describe('seedDeepData', () => {
     const board = db.select().from(boards).where(eq(boards.workflowId, workflow!.id)).get();
     expect(phases.length).toBeGreaterThan(0);
     // The workphases are the "flow" template's, flags included.
-    expect(phases.filter(p => p.isTerminal === 1).map(p => p.name)).toEqual(['Done']);
+    expect(phases.map(p => p.name)).toEqual(['Todo', 'In Progress', 'Review']);
+    expect(phases.filter(p => p.isTerminal === 1)).toEqual([]);
     expect(phases.find(p => p.name === 'Review')?.triggersNotification).toBe(1);
     expect(board).toBeDefined();
     expect(db.select().from(columns).where(eq(columns.boardId, board!.id)).all()).toHaveLength(phases.length);

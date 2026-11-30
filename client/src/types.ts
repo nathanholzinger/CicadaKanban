@@ -46,6 +46,9 @@ export interface Workphase {
 // never re-derived from isAttached && parentId.
 export type PositionScope = components['schemas']['PositionScope'];
 
+// The item's own status, as the API returns it.
+export type ItemStatus = components['schemas']['ItemStatus'];
+
 export interface Item {
   id: string;
   type: string | null;
@@ -62,6 +65,7 @@ export interface Item {
   assigneeType: string | null;
   agentId: string | null;
   isAttached: number;
+  status: ItemStatus;
   createdAt: number;
   updatedAt: number;
   // Set when a detached/root item's workphase became terminal (done); null

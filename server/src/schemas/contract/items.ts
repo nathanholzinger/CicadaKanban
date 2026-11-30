@@ -10,6 +10,7 @@ import {
   itemMoveFieldsSchema,
   itemMoveSchema,
   itemSchema,
+  itemStatusSchema,
   itemUpdateSchema,
   itemWriteSchema,
 } from '../items.js';
@@ -101,6 +102,7 @@ export const itemContract = {
     ItemUpdate: itemUpdateSchema,
     CommentCreate: commentCreateSchema,
     CommentCreated: commentCreatedSchema,
+    ItemStatus: itemStatusSchema,
     Item: itemSchema,
     ItemChild: itemChildSchema,
     ItemDetail: itemDetailSchema,

@@ -1,0 +1,321 @@
+// Migration 0012 (`drizzle/0012_item_status.sql`): a database is migrated to 0011 by drizzle's migrator, seeded
+// with each case the status backfill and the workflow-order placement name, then migrated to 0012 by the same
+// migrator. It runs on a database of its own, never the shared test one.
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const drizzleDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../drizzle');
+
+let sqlite: InstanceType<typeof Database>;
+const scratchDirs: string[] = [];
+
+// The migrations folder as it stood after migration `index`: the journal's entries up to it, and their files.
+function foldersUpTo(index: number): string {
+  const journal = JSON.parse(fs.readFileSync(path.join(drizzleDir, 'meta/_journal.json'), 'utf8'));
+  const entries = journal.entries.filter((entry: { idx: number }) => entry.idx <= index);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'status-migration-'));
+  scratchDirs.push(dir);
+  fs.mkdirSync(path.join(dir, 'meta'));
+  fs.writeFileSync(path.join(dir, 'meta/_journal.json'), JSON.stringify({ ...journal, entries }));
+  for (const entry of entries)
+    fs.copyFileSync(path.join(drizzleDir, `${entry.tag}.sql`), path.join(dir, `${entry.tag}.sql`));
+  return dir;
+}
+
+// Applies what the folder holds that the database hasn't, as the server does at start-up.
+function migrateWith(folder: string) {
+  migrate(drizzle(sqlite), { migrationsFolder: folder });
+}
+
+function insert(table: string, row: Record<string, unknown>) {
+  const columns = Object.keys(row);
+  sqlite
+    .prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`)
+    .run(...Object.values(row));
+}
+
+const addProject = (id: string, parentId: string | null = null) =>
+  insert('projects', { id, parent_id: parentId, name: id, position: 1, created_at: 1, updated_at: 1 });
+const addWorkflow = (id: string, projectId: string) =>
+  insert('workflows', { id, project_id: projectId, name: id, created_at: 1, updated_at: 1 });
+const addPhase = (id: string, workflowId: string, position: number, isTerminal = 0) =>
+  insert('workphases', {
+    id,
+    workflow_id: workflowId,
+    name: id,
+    position,
+    triggers_notification: 0,
+    is_terminal: isTerminal,
+    created_at: 1,
+  });
+type LegacyItem = {
+  id: string;
+  parent_id?: string;
+  project_id?: string;
+  workphase_id?: string;
+  position?: number;
+  is_attached?: number;
+  created_at?: number;
+  updated_at?: number;
+  completed_at?: number;
+};
+const addItem = (row: LegacyItem) =>
+  insert('items', {
+    type: null,
+    parent_id: null,
+    project_id: null,
+    workphase_id: null,
+    title: row.id,
+    description: null,
+    position: null,
+    is_attached: 0,
+    assignee_type: null,
+    agent_id: null,
+    created_at: 1,
+    updated_at: 1,
+    completed_at: null,
+    ...row,
+  });
+const addTemplate = (
+  name: string,
+  description: string,
+  phases: [name: string, position: number, terminal: 0 | 1][],
+) => {
+  insert('workflow_templates', { id: `template-${name}`, name, description, created_at: 1 });
+  for (const [phase, position, terminal] of phases) {
+    insert('workflow_template_phases', {
+      id: `${name}-${phase}`,
+      template_id: `template-${name}`,
+      name: phase,
+      position,
+      triggers_notification: 0,
+      is_terminal: terminal,
+      created_at: 1,
+    });
+  }
+};
+
+function itemRow(id: string) {
+  return sqlite
+    .prepare(
+      `SELECT status, position, completed_at AS completedAt, workphase_id AS workphaseId, project_id AS projectId,
+        updated_at AS updatedAt FROM items WHERE id = ?`,
+    )
+    .get(id) as {
+    status: string;
+    position: number | null;
+    completedAt: number | null;
+    workphaseId: string | null;
+    projectId: string | null;
+    updatedAt: number;
+  };
+}
+const templatePhases = (name: string) =>
+  (
+    sqlite
+      .prepare(
+        `SELECT p.name AS name FROM workflow_template_phases p JOIN workflow_templates t ON t.id = p.template_id
+         WHERE t.name = ? ORDER BY p.position`,
+      )
+      .all(name) as { name: string }[]
+  ).map(phase => phase.name);
+
+beforeEach(() => {
+  sqlite = new Database(':memory:');
+  // As `runMigrations` applies them: a migration rebuilds tables, which foreign keys would refuse mid-way.
+  sqlite.pragma('foreign_keys = OFF');
+});
+
+afterEach(() => {
+  sqlite.close();
+  for (const dir of scratchDirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+describe('migration 0012: item status', () => {
+  it('stores each item its starting status and each workflow its order, and leaves the rest as it was', () => {
+    migrateWith(foldersUpTo(11));
+
+    // P1 owns W1, its child P1c inherits it; P2 owns W2; P4 uses no workflow.
+    addProject('P1');
+    addProject('P1c', 'P1');
+    addProject('P2');
+    addProject('P4');
+    addWorkflow('W1', 'P1');
+    addWorkflow('W2', 'P2');
+    addPhase('todo1', 'W1', 1);
+    addPhase('doing1', 'W1', 2);
+    addPhase('done1', 'W1', 3, 1);
+    addPhase('todo2', 'W2', 1);
+    addPhase('done2', 'W2', 2, 1);
+    insert('boards', {
+      id: 'board1',
+      workflow_id: 'W1',
+      name: 'Board',
+      position: 1,
+      show_attached_children: 1,
+      created_at: 1,
+      updated_at: 1,
+    });
+    insert('columns', {
+      id: 'doneColumn',
+      board_id: 'board1',
+      name: null,
+      start_workphase_id: 'done1',
+      end_workphase_id: 'done1',
+      display_mode: 'merged',
+      position: 1,
+      created_at: 1,
+    });
+
+    // Done: a completion time kept, none taking the last update, and a terminal phase of another workflow's.
+    addItem({ id: 'doneA', project_id: 'P1', workphase_id: 'done1', completed_at: 500, updated_at: 900 });
+    addItem({ id: 'doneB', project_id: 'P1', workphase_id: 'done1', updated_at: 700 });
+    addItem({ id: 'doneForeign', project_id: 'P1', workphase_id: 'done2', updated_at: 800 });
+    // Active, with positions to keep. A stray completion time goes.
+    addItem({ id: 'doing', project_id: 'P1', workphase_id: 'doing1', position: 1, completed_at: 40 });
+    addItem({ id: 'todo', project_id: 'P1', workphase_id: 'todo1', position: 2 });
+    // No workphase, but a position from before it lost it, in the project that inherits W1.
+    addItem({ id: 'unfiledKept', project_id: 'P1c', position: 5 });
+    // No position to keep, or one ranked in another workflow, take the end of W1's order: the oldest first,
+    // and the lower id among equal creation times.
+    addItem({ id: 'unfiled-2', project_id: 'P1', created_at: 100 });
+    addItem({ id: 'unfiled-1', project_id: 'P1c', created_at: 100 });
+    addItem({ id: 'foreignRank', project_id: 'P1', workphase_id: 'todo2', position: 1, created_at: 50 });
+    // W2's order is its own, whatever W1's holds.
+    addItem({ id: 'w2Kept', project_id: 'P2', workphase_id: 'todo2', position: 4 });
+    addItem({ id: 'w2New', project_id: 'P2', created_at: 10 });
+    // No workflow to order in: a project that uses none, and no project at all.
+    addItem({ id: 'noWorkflow', project_id: 'P4', position: 3 });
+    addItem({ id: 'noProject' });
+    // Attached, under a Free item and under a Done one that holds a stray completion time: Active, in their
+    // parent's order, whatever the workphase they copied.
+    addItem({ id: 'stub', parent_id: 'todo', project_id: 'P1', workphase_id: 'todo1', position: 1, is_attached: 1 });
+    addItem({
+      id: 'stubOfDone',
+      parent_id: 'doneA',
+      project_id: 'P1',
+      workphase_id: 'done1',
+      position: 1,
+      is_attached: 1,
+      completed_at: 123,
+    });
+
+    insert('activity_log', {
+      id: 'moved',
+      item_id: 'todo',
+      type: 'status_change',
+      content: 'Moved from "Todo" to "Doing"',
+      metadata: null,
+      created_at: 1,
+    });
+    addTemplate('quick', 'Simple two-step workflow for quick tasks', [
+      ['Todo', 1, 0],
+      ['Done', 2, 1],
+    ]);
+    addTemplate('flow', 'Standard development workflow', [
+      ['Todo', 1, 0],
+      ['In Progress', 2, 0],
+      ['Review', 3, 0],
+      ['Done', 4, 1],
+    ]);
+    addTemplate('mine', 'A template of my own', [
+      ['Todo', 1, 0],
+      ['Finished', 2, 1],
+    ]);
+
+    migrateWith(foldersUpTo(12));
+
+    expect(itemRow('doneA')).toMatchObject({ status: 'done', completedAt: 500, workphaseId: 'done1', updatedAt: 900 });
+    expect(itemRow('doneB')).toMatchObject({ status: 'done', completedAt: 700, workphaseId: 'done1' });
+    expect(itemRow('doneForeign')).toMatchObject({ status: 'done', completedAt: 800, workphaseId: 'done2' });
+    expect(itemRow('doing')).toMatchObject({ status: 'active', completedAt: null, workphaseId: 'doing1' });
+    expect(itemRow('stub')).toMatchObject({ status: 'active', position: 1, workphaseId: 'todo1' });
+    expect(itemRow('stubOfDone')).toMatchObject({
+      status: 'active',
+      completedAt: null,
+      position: 1,
+      workphaseId: 'done1',
+    });
+    expect(itemRow('noWorkflow')).toMatchObject({ status: 'active', position: 3, projectId: 'P4' });
+    expect(itemRow('noProject')).toMatchObject({ status: 'active', position: null, projectId: null });
+    // Nothing starts Backlog.
+    expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM items WHERE status = 'backlog'`).get()).toEqual({ n: 0 });
+
+    // W1: the positions that were kept stay, and what had none follows them.
+    expect(itemRow('doing').position).toBe(1);
+    expect(itemRow('todo').position).toBe(2);
+    expect(itemRow('unfiledKept').position).toBe(5);
+    expect(itemRow('foreignRank').position).toBe(6);
+    expect(itemRow('unfiled-1').position).toBe(7);
+    expect(itemRow('unfiled-2').position).toBe(8);
+    // W2 starts its own count after its own last.
+    expect(itemRow('w2Kept').position).toBe(4);
+    expect(itemRow('w2New').position).toBe(5);
+
+    // Only status, completion time and position moved: no update time changed, and the board, its column and
+    // the old phases stay as they were.
+    expect(itemRow('foreignRank').updatedAt).toBe(1);
+    expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM columns WHERE start_workphase_id = 'done1'`).get()).toEqual({
+      n: 1,
+    });
+    expect(sqlite.prepare(`SELECT is_terminal AS t FROM workphases WHERE id = 'done1'`).get()).toEqual({ t: 1 });
+    expect(sqlite.prepare(`SELECT content FROM activity_log WHERE id = 'moved'`).get()).toEqual({
+      content: 'Moved from "Todo" to "Doing"',
+    });
+
+    // The two seeded templates lose their Done phase, and nothing else is theirs to lose.
+    expect(templatePhases('quick')).toEqual(['Todo']);
+    expect(templatePhases('flow')).toEqual(['Todo', 'In Progress', 'Review']);
+    expect(templatePhases('mine')).toEqual(['Todo', 'Finished']);
+    expect(sqlite.prepare(`SELECT description FROM workflow_templates WHERE name = 'quick'`).get()).toEqual({
+      description: 'Single-phase workflow for quick tasks',
+    });
+    expect(sqlite.prepare(`SELECT description FROM workflow_templates WHERE name = 'mine'`).get()).toEqual({
+      description: 'A template of my own',
+    });
+
+    // The working tables it needed are gone.
+    expect(sqlite.prepare(`SELECT name FROM sqlite_temp_master WHERE name LIKE 'status_migration_%'`).all()).toEqual(
+      [],
+    );
+  });
+
+  it('shares one order among the projects that use a workflow, and gives a project that owns another its own', () => {
+    migrateWith(foldersUpTo(11));
+    addProject('root');
+    addProject('override', 'root');
+    addProject('inheriting', 'override');
+    addWorkflow('rootFlow', 'root');
+    addWorkflow('firstFlow', 'override');
+    addWorkflow('secondFlow', 'override');
+    addItem({ id: 'inRoot', project_id: 'root', created_at: 1 });
+    addItem({ id: 'inOverride', project_id: 'override', created_at: 2 });
+    addItem({ id: 'inInheriting', project_id: 'inheriting', created_at: 3 });
+    addItem({ id: 'inRoot2', project_id: 'root', created_at: 4 });
+
+    migrateWith(foldersUpTo(12));
+
+    // `override` and `inheriting` share one workflow's order and `root` has another's.
+    expect(['inRoot', 'inRoot2'].map(id => itemRow(id).position)).toEqual([1, 2]);
+    expect(['inOverride', 'inInheriting'].map(id => itemRow(id).position)).toEqual([1, 2]);
+  });
+
+  it('applies to a database with no rows, and leaves every later insert a Backlog item', () => {
+    migrateWith(foldersUpTo(12));
+
+    addItem({ id: 'later' });
+    expect(itemRow('later').status).toBe('backlog');
+    expect(
+      (sqlite.prepare(`PRAGMA table_info('items')`).all() as { name: string; notnull: number }[]).find(
+        column => column.name === 'status',
+      ),
+    ).toMatchObject({ notnull: 1 });
+  });
+});

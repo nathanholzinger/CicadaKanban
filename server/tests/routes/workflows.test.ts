@@ -12,6 +12,7 @@ import {
   createBoard,
   createColumn,
   createItem,
+  addTemplatePhase,
   findTemplateByName,
   boardsOf,
   readBoard,
@@ -297,12 +298,7 @@ describe('POST /api/workflows', () => {
       .post('/api/workflows')
       .send({ name: 'W', projectId: project.id, templateId: flow.id });
     expect(alone.status).toBe(201);
-    expect(alone.body.workphases.map((p: { name: string }) => p.name)).toEqual([
-      'Todo',
-      'In Progress',
-      'Review',
-      'Done',
-    ]);
+    expect(alone.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo', 'In Progress', 'Review']);
   });
 
   it('TREE-10.11: refuses a create that names both ahead of checking that either exists', async () => {
@@ -325,7 +321,7 @@ describe('POST /api/workflows', () => {
       .post('/api/workflows')
       .send({ name: 'W', projectId: project.id, templateId: flow.id, sourceWorkflowId: null });
     expect(res.status).toBe(201);
-    expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo', 'In Progress', 'Review', 'Done']);
+    expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo', 'In Progress', 'Review']);
   });
 
   it('TREE-10.10: creates from the source workflow when templateId is null', async () => {
@@ -341,14 +337,22 @@ describe('POST /api/workflows', () => {
 
   it('TREE-10.5: clones phases from a template when templateId is given', async () => {
     const project = await createProject();
+    // The seeded templates hold no terminal phase, so one is added to carry the flag across.
+    addTemplatePhase('flow', { name: 'Closed', isTerminal: true });
     const flow = await findTemplateByName('flow');
+    expect(flow.workphases.at(-1)).toMatchObject({ name: 'Closed', isTerminal: 1 });
     const res = await request(app).post('/api/workflows').send({
       name: 'From Template',
       projectId: project.id,
       templateId: flow.id,
     });
     expect(res.status).toBe(201);
-    expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo', 'In Progress', 'Review', 'Done']);
+    expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual([
+      'Todo',
+      'In Progress',
+      'Review',
+      'Closed',
+    ]);
     expect(res.body.workphases.map((p: { triggersNotification: number }) => p.triggersNotification)).toEqual([
       0, 0, 1, 0,
     ]);
@@ -363,7 +367,7 @@ describe('POST /api/workflows', () => {
     const boards = await boardsOf(res.body.id);
     expect(boards).toHaveLength(1);
     const detail = await readBoard(boards[0].id);
-    expect(detail.columns.map(c => c.displayName)).toEqual(['Todo', 'In Progress', 'Review', 'Done']);
+    expect(detail.columns.map(c => c.displayName)).toEqual(['Todo', 'In Progress', 'Review', 'Closed']);
   });
 
   it('TREE-10.6: clones phases from an existing workflow when sourceWorkflowId is given', async () => {

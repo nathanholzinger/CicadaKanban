@@ -22,10 +22,8 @@ test(
     });
     expect(workflowRes.status()).toBe(201);
     const workflow = await workflowRes.json();
-    expect(workflow.workphases).toHaveLength(2);
+    expect(workflow.workphases).toHaveLength(1);
     expect(workflow.workphases[0].name).toBe('Todo');
-    expect(workflow.workphases[1].name).toBe('Done');
-    expect(workflow.workphases[1].isTerminal).toBe(1);
   },
 );
 

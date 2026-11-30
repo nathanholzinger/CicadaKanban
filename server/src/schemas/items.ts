@@ -9,6 +9,7 @@
 
 import * as z from 'zod';
 import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
+import { itemStatuses } from '../domain/itemStatus.js';
 import type { Side } from '../domain/positioning.js';
 import { fieldTypeMessage } from '../domain/fieldTypes.js';
 import { referenceShapeMessage } from '../domain/references.js';
@@ -149,6 +150,8 @@ export const commentCreateSchema = z.looseObject({
 });
 export const commentCreatedSchema = z.strictObject({ success: z.literal(true) });
 
+export const itemStatusSchema = z.enum(itemStatuses);
+
 export const itemSchema = z.strictObject({
   id: idSchema,
   type: idSchema.nullable(),
@@ -159,6 +162,7 @@ export const itemSchema = z.strictObject({
   description: z.string().nullable(),
   position: z.number().nullable(),
   isAttached: z.number().int(),
+  status: itemStatusSchema,
   assigneeType: z.string().nullable(),
   agentId: idSchema.nullable(),
   createdAt: timestampSchema,

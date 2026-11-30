@@ -1,9 +1,11 @@
+import type { APIRequestContext } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { API } from '../helpers/api';
 import { resetAndSeedDb } from '../helpers/db';
 import { column, titlesIn } from '../helpers/boardLocators';
 import { atFraction, hoverTo, pickUp, release } from '../helpers/dragGesture';
 import {
+  addDonePhase,
   seedBareWorkflow,
   addWorkphases,
   reorderWorkphases,
@@ -13,12 +15,12 @@ import {
   seedTemplatedWorkflow,
 } from '../helpers/seed';
 
-// This file's templated workflows use "quick" (Todo/Done) rather than the
-// seed helper's "flow" default, so its workphases exist at workflow-creation
-// time — the auto-bootstrapped default board then gets real 1:1 columns from
-// the start, rather than an all-Unsorted board.
-function createTemplatedWorkflow(request: import('@playwright/test').APIRequestContext, projectName: string) {
-  return seedTemplatedWorkflow(request, projectName, 'quick');
+// This file's templated workflows use "quick" rather than the seed helper's "flow" default. Its Todo
+// phase exists at workflow-creation time, so the auto-bootstrapped default board starts with a real
+// column rather than an all-Unsorted board. A Done phase, and the column over it, are added after.
+async function createTemplatedWorkflow(request: APIRequestContext, projectName: string) {
+  const { project, workflow } = await seedTemplatedWorkflow(request, projectName, 'quick');
+  return { project, workflow: await addDonePhase(request, workflow) };
 }
 
 // ─────────────────────────────────────────────────────────────────

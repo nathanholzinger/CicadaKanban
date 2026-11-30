@@ -51,7 +51,6 @@ test.describe('workflow creation', () => {
       await expect(column(page, 'Todo')).toBeVisible();
       await expect(column(page, 'In Progress')).toBeVisible();
       await expect(column(page, 'Review')).toBeVisible();
-      await expect(column(page, 'Done')).toBeVisible();
     },
   );
 
@@ -72,7 +71,7 @@ test.describe('workflow creation', () => {
 
       // Should get the same workphases as Source Project's flow workflow
       await expect(column(page, 'Todo')).toBeVisible();
-      await expect(column(page, 'Done')).toBeVisible();
+      await expect(column(page, 'Review')).toBeVisible();
     },
   );
 

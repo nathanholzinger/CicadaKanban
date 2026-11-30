@@ -1,4 +1,4 @@
-// makeItem: the one Item factory for tests. Never hand-write a 15-field Item literal.
+// makeItem: the one Item factory for tests. Never hand-write an Item literal.
 
 import type { Item } from '../types';
 
@@ -26,6 +26,7 @@ export function makeItem(id: string, overrides: Partial<Item> = {}): Item {
     assigneeType: null,
     agentId: null,
     isAttached,
+    status: 'active',
     createdAt: 0,
     updatedAt: 0,
     completedAt: null,

@@ -18,6 +18,7 @@ export const AREAS: readonly Area[] = [
   { folder: 'item-attachment', prefix: 'ATT' },
   { folder: 'item-positioning', prefix: 'TC' },
   { folder: 'item-sheet', prefix: null },
+  { folder: 'item-status', prefix: 'STAT' },
   { folder: 'project-tree', prefix: 'TREE' },
 ];
 

@@ -23,7 +23,6 @@ test(
       'Todo',
       'In Progress',
       'Review',
-      'Done',
     ]);
     expect(detail.columns.every((c: { displayMode: string }) => c.displayMode === 'merged')).toBe(true);
   },

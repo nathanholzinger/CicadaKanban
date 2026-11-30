@@ -59,6 +59,19 @@ export async function seedTemplatedWorkflow(
   return { project, workflow: await seedWorkflow(request, project.id, name, templateName) };
 }
 
+// A terminal "Done" phase for a templated workflow, added the way a user adds a phase: a workphase flagged
+// terminal, then a column over it on the default board. A template has none, so a spec that needs a Done list
+// on a templated board builds one with this. Returns the workflow with the phase.
+export async function addDonePhase(request: APIRequestContext, workflow: SeededWorkflow): Promise<SeededWorkflow> {
+  const data = { workflowId: workflow.id, name: 'Done', isTerminal: true };
+  const done = await checkedJson(
+    await request.post(`${API}/workphases`, { data }),
+    `POST /workphases ${JSON.stringify(data)}`,
+  );
+  await seedColumn(request, workflow.id, done.id);
+  return { ...workflow, workphases: [...workflow.workphases, done] };
+}
+
 // A workflow with no phases yet — pair with addWorkphases below to build one
 // up incrementally.
 export async function seedBareWorkflow(

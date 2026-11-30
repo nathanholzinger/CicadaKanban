@@ -85,6 +85,13 @@
       "when": 1786000000000,
       "tag": "0011_parentless_items_not_attached",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796003165041,
+      "tag": "0012_item_status",
+      "breakpoints": true
     }
   ]
 }

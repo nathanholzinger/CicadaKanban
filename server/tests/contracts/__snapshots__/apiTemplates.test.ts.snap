@@ -32,7 +32,7 @@ exports[`workflow template and health compatibility corpus > detail: the flow te
     "workphases": [
       {
         "createdAt": 1800000000000,
-        "id": "<workflow_template_phases:seed:3>",
+        "id": "<workflow_template_phases:seed:2>",
         "isTerminal": 0,
         "name": "Todo",
         "position": 1,
@@ -41,7 +41,7 @@ exports[`workflow template and health compatibility corpus > detail: the flow te
       },
       {
         "createdAt": 1800000000000,
-        "id": "<workflow_template_phases:seed:4>",
+        "id": "<workflow_template_phases:seed:3>",
         "isTerminal": 0,
         "name": "In Progress",
         "position": 2,
@@ -50,21 +50,12 @@ exports[`workflow template and health compatibility corpus > detail: the flow te
       },
       {
         "createdAt": 1800000000000,
-        "id": "<workflow_template_phases:seed:5>",
+        "id": "<workflow_template_phases:seed:4>",
         "isTerminal": 0,
         "name": "Review",
         "position": 3,
         "templateId": "<flowTemplate>",
         "triggersNotification": 1,
-      },
-      {
-        "createdAt": 1800000000000,
-        "id": "<workflow_template_phases:seed:6>",
-        "isTerminal": 1,
-        "name": "Done",
-        "position": 4,
-        "templateId": "<flowTemplate>",
-        "triggersNotification": 0,
       },
     ],
   },
@@ -83,7 +74,7 @@ exports[`workflow template and health compatibility corpus > detail: the quick t
   },
   "response": {
     "createdAt": 1800000000000,
-    "description": "Simple two-step workflow for quick tasks",
+    "description": "Single-phase workflow for quick tasks",
     "id": "<quickTemplate>",
     "name": "quick",
     "workphases": [
@@ -93,15 +84,6 @@ exports[`workflow template and health compatibility corpus > detail: the quick t
         "isTerminal": 0,
         "name": "Todo",
         "position": 1,
-        "templateId": "<quickTemplate>",
-        "triggersNotification": 0,
-      },
-      {
-        "createdAt": 1800000000000,
-        "id": "<workflow_template_phases:seed:2>",
-        "isTerminal": 1,
-        "name": "Done",
-        "position": 2,
         "templateId": "<quickTemplate>",
         "triggersNotification": 0,
       },
@@ -156,7 +138,7 @@ exports[`workflow template and health compatibility corpus > list: both template
   "response": [
     {
       "createdAt": 1800000000000,
-      "description": "Simple two-step workflow for quick tasks",
+      "description": "Single-phase workflow for quick tasks",
       "id": "<quickTemplate>",
       "name": "quick",
       "workphases": [
@@ -166,15 +148,6 @@ exports[`workflow template and health compatibility corpus > list: both template
           "isTerminal": 0,
           "name": "Todo",
           "position": 1,
-          "templateId": "<quickTemplate>",
-          "triggersNotification": 0,
-        },
-        {
-          "createdAt": 1800000000000,
-          "id": "<workflow_template_phases:seed:2>",
-          "isTerminal": 1,
-          "name": "Done",
-          "position": 2,
           "templateId": "<quickTemplate>",
           "triggersNotification": 0,
         },
@@ -188,7 +161,7 @@ exports[`workflow template and health compatibility corpus > list: both template
       "workphases": [
         {
           "createdAt": 1800000000000,
-          "id": "<workflow_template_phases:seed:3>",
+          "id": "<workflow_template_phases:seed:2>",
           "isTerminal": 0,
           "name": "Todo",
           "position": 1,
@@ -197,7 +170,7 @@ exports[`workflow template and health compatibility corpus > list: both template
         },
         {
           "createdAt": 1800000000000,
-          "id": "<workflow_template_phases:seed:4>",
+          "id": "<workflow_template_phases:seed:3>",
           "isTerminal": 0,
           "name": "In Progress",
           "position": 2,
@@ -206,21 +179,12 @@ exports[`workflow template and health compatibility corpus > list: both template
         },
         {
           "createdAt": 1800000000000,
-          "id": "<workflow_template_phases:seed:5>",
+          "id": "<workflow_template_phases:seed:4>",
           "isTerminal": 0,
           "name": "Review",
           "position": 3,
           "templateId": "<flowTemplate>",
           "triggersNotification": 1,
-        },
-        {
-          "createdAt": 1800000000000,
-          "id": "<workflow_template_phases:seed:6>",
-          "isTerminal": 1,
-          "name": "Done",
-          "position": 4,
-          "templateId": "<flowTemplate>",
-          "triggersNotification": 0,
         },
       ],
     },

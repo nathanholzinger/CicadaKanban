@@ -1,6 +1,7 @@
 import { test, expect } from '../fixtures';
 import { resetAndSeedDb } from '../helpers/db';
 import {
+  addDonePhase,
   seedTemplatedWorkflow,
   pickWorkphases,
   seedItem,
@@ -27,7 +28,8 @@ test.describe('item positioning on the board', () => {
     projectSidebar,
   }) => {
     const name = 'Done Order Project';
-    const { project, workflow } = await seedTemplatedWorkflow(request, name);
+    const { project, workflow: templated } = await seedTemplatedWorkflow(request, name);
+    const workflow = await addDonePhase(request, templated);
     const [todo, done] = pickWorkphases(workflow, 'Todo', 'Done');
     const d1 = await seedItem(request, { title: 'D1', projectId: project.id, workphaseId: todo.id });
     const d2 = await seedItem(request, { title: 'D2', projectId: project.id, workphaseId: todo.id });

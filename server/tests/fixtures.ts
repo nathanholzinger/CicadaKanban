@@ -3,7 +3,8 @@ import request from 'supertest';
 import { eq } from 'drizzle-orm';
 import { app } from '../src/index.js';
 import { db, sqlite } from '../src/db/index.js';
-import { columns, items, projects } from '../src/db/schema.js';
+import { randomUUID } from 'crypto';
+import { columns, items, projects, workflowTemplatePhases, workflowTemplates } from '../src/db/schema.js';
 import { connect } from './http.js';
 
 // The body of a setup request whose status is asserted. A refused create that handed back its
@@ -80,8 +81,33 @@ export async function findTemplateByName(name: 'quick' | 'flow') {
   return res.body.find((t: { name: string }) => t.name === name);
 }
 
-// A project with a workflow built from the "quick" (Todo, Done) or "flow"
-// (Todo, In Progress, Review, Done) template, so its default board starts with
+// Adds a phase to a seeded template by writing the row, for the tests of a template no write produces: the
+// API reads templates only, and a seeded one holds no terminal phase.
+export function addTemplatePhase(
+  template: 'quick' | 'flow',
+  phase: { name: string; isTerminal?: boolean; triggersNotification?: boolean },
+) {
+  const { id: templateId } = db.select().from(workflowTemplates).where(eq(workflowTemplates.name, template)).get()!;
+  const last = db
+    .select({ position: workflowTemplatePhases.position })
+    .from(workflowTemplatePhases)
+    .where(eq(workflowTemplatePhases.templateId, templateId))
+    .all();
+  db.insert(workflowTemplatePhases)
+    .values({
+      id: randomUUID(),
+      templateId,
+      name: phase.name,
+      position: Math.max(0, ...last.map(p => p.position)) + 1,
+      triggersNotification: phase.triggersNotification ? 1 : 0,
+      isTerminal: phase.isTerminal ? 1 : 0,
+      createdAt: Date.now(),
+    })
+    .run();
+}
+
+// A project with a workflow built from the "quick" (Todo) or "flow"
+// (Todo, In Progress, Review) template, so its default board starts with
 // real 1:1 columns.
 export async function templatedWorkflow(template: 'quick' | 'flow', projectOverrides: Record<string, unknown> = {}) {
   const project = await createProject(projectOverrides);

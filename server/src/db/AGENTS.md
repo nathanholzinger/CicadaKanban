@@ -7,6 +7,13 @@ types; root `AGENTS.md` holds the data model's shape.
 apply it with `npm run db:migrate`, in `server/`. A migration is never hand-edited once it's
 applied.
 
+- **The generator diffs against the newest snapshot in `drizzle/meta/`.** Migrations 0001–0010 have
+  no snapshots of their own, so `0011_snapshot.json` stands in for the schema they left, and each
+  generated migration adds its own. A data backfill is appended to the generated file before it's
+  applied, as `0012_item_status.sql` does.
+- **A rename needs a terminal.** `db:generate` stops to ask whether a column or table was renamed
+  or is new, and can't be answered from a script.
+
 ## The database owns referential integrity, the app owns behavior
 
 - **The database** declares referential integrity with FK on-delete actions (`ON DELETE

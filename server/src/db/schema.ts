@@ -1,6 +1,7 @@
 // Drizzle table definitions — source of truth for the data model.
 
 import { sqliteTable, text, integer, real, primaryKey, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { defaultItemStatus, itemStatuses } from '../domain/itemStatus.js';
 
 // ============================================================
 // Item Types (user-defined, purely descriptive)
@@ -132,6 +133,9 @@ export const items = sqliteTable('items', {
   // a top-level item's is clear (wiki item-attachment §1). The column default is
   // set, which only a child wants, so every insert states the flag.
   isAttached: integer('is_attached').notNull().default(1),
+  // The item's own status, never null (wiki item-status §1). An insert that states none gets
+  // `defaultItemStatus`.
+  status: text('status', { enum: itemStatuses }).notNull().default(defaultItemStatus),
   assigneeType: text('assignee_type'), // app-level: 'human' | 'agent'
   agentId: text('agent_id').references(() => agents.id, { onDelete: 'set null' }),
   createdAt: integer('created_at').notNull(),
