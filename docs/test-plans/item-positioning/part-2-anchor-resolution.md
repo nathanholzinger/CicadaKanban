@@ -1,6 +1,6 @@
 # TC-2 — Anchor and side resolution
 
-**Next ID:** TC-2.36
+**Next ID:** TC-2.47
 
 The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a locally ordered list. What the board adds is [DRAG-6](../board-drag-interaction/drag-6-preview-reconciliation.md)'s.
 
@@ -38,6 +38,17 @@ The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a l
 | TC-2.33 | A Free item's true neighbor, or its anchor, can be in another project on the same workflow | P1 | Automated |
 | TC-2.34 | An anchor given as an empty string names no item, and is refused | P2 | Automated |
 | TC-2.35 | An unread scope field supplies no move intent | P1 | Automated |
+| TC-2.36 | An item created with no anchor is placed after the scope's true last item | P1 | Planned, replaces TC-2.6 |
+| TC-2.37 | An anchor with no position, or one that doesn't exist, is rejected | P1 | Planned, replaces TC-2.8 |
+| TC-2.38 | A Free item's comparison scope is its project's workflow, whatever workphase it holds or lacks | P0 | Planned, replaces TC-2.10 |
+| TC-2.39 | `positionScope` is `"workflow"` for a Free Backlog or Active item in a project that uses a workflow | P1 | Planned, replaces TC-2.14 |
+| TC-2.40 | `positionScope` is `"none"` for a Free Done item | P1 | Planned, replaces TC-2.15 |
+| TC-2.41 | `positionScope` is `"none"` for a Free item with no project, or whose project uses no workflow | P1 | Planned, replaces TC-2.16 |
+| TC-2.42 | `positionScope` is `"workflow"` for a parentless item that holds the attachment flag | P1 | Planned, replaces TC-2.17 |
+| TC-2.43 | A parent's workphase or status change leaves its attached children's positions alone | P0 | Planned, replaces TC-2.25 |
+| TC-2.44 | An unread scope field supplies no move intent, and a move names at least one of five things | P1 | Planned, replaces TC-2.35 |
+| TC-2.45 | A workflow that loses its last workphase, or gains its first, leaves its Free items' positions alone | P1 | Planned |
+| TC-2.46 | Projects that use one workflow share one order, and a project that owns another has its own | P0 | Planned |
 
 ---
 
@@ -296,3 +307,91 @@ The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a l
 *Given* Free item `X` in non-terminal workphase `W1` at position `2.37`, and another non-terminal workphase `W2` of the same workflow, *when* a move carries only `scopeWorkphaseIds: [null]`, *then* it answers 400 with a JSON `error` identifying the missing move intent and naming `workphaseId`, `parentId`, `isAttached` and `anchorId` as the four things a move can name, and every stored row is unchanged. The message's exact words are not pinned. *When* a move instead names `workphaseId: W2` alongside `scopeWorkphaseIds` holding `[null]`, `[]`, a string or `9`, *then* each answers 200, `X.workphaseId` is `W2`, and `X.position` is still exactly `2.37`, as when the unread field is omitted. The scope field supplies no workphase, parent, attachment or placement instruction.
 
 **Automation test:** `tests/api/itemUnreadFields.spec.ts`
+
+## TC-2.36 — An item created with no anchor is placed after the scope's true last item
+
+**Priority:** P1 · **Status:** Planned, replaces TC-2.6 · **Rule:** wiki positioning §3, wiki item-positioning §2
+
+*Given* a workflow whose true last Free Backlog or Active item is at `4.2`, in any of its workphases or in none, *when* a top-level Free item is created in a project that uses it, as Backlog or as Active in any workphase, with no anchor, *then* its position is `5`, as if placed after that item ([TC-2.4](part-2-anchor-resolution.md)). A create that names nothing makes a Backlog item ([STAT-4.1](../item-status/stat-4-a-create.md)), which takes the same place.
+
+**Automation test:** —
+
+## TC-2.37 — An anchor with no position, or one that doesn't exist, is rejected
+
+**Priority:** P1 · **Status:** Planned, replaces TC-2.8 · **Rule:** wiki positioning §2, wiki item-positioning §7.1
+
+*Given* a Free Done item `D`, with no position, *when* a move names `D` as its anchor, *then* the request is rejected with a 400, and nothing in it is written: no status change, no workphase change and no position. *And when* a move names an anchor id that no item has, *then* it's rejected the same way. No fallback ignores the anchor and appends instead.
+
+**Automation test:** —
+
+## TC-2.38 — A Free item's comparison scope is its project's workflow, whatever workphase it holds or lacks
+
+**Priority:** P0 · **Status:** Planned, replaces TC-2.10 · **Rule:** wiki item-positioning §2
+
+*Given* a workflow with workphases `W1` and `W2`, and in a project that uses it Free Active items `A` (`1.0`) and `C` (`3.0`) in `W1`, `B` (`2.0`) in `W2`, Free Backlog item `E` (`4.0`) with no workphase, and Free Active item `F` (`5.0`) with no workphase, and an attached child of `A` at `1.2`, *when* an item is placed after `A` in `W1`, *then* its position is `1.5`: `A`'s true neighbor is `B`, in another workphase, whether the column shows `W1` alone or both. *When* an item is placed after `F`, *then* its position is `6`: `F` is the true last item of the scope though it holds no workphase, and a move may name `E` or `F` as its anchor. The attached child is scoped to its parent, so it's no neighbor of a Free item.
+
+**Automation test:** —
+
+## TC-2.39 — `positionScope` is `"workflow"` for a Free Backlog or Active item in a project that uses a workflow
+
+**Priority:** P1 · **Status:** Planned, replaces TC-2.14 · **Rule:** wiki item-positioning §2
+
+*Given* Free items, top-level or detached children, in a project that uses a workflow: an Active item in one of its workphases, a Backlog item with no workphase, an Active item with no workphase, and an Active item holding a workphase of another workflow, *when* each is read through the API, *then* each one's `positionScope` is `"workflow"`.
+
+**Automation test:** —
+
+## TC-2.40 — `positionScope` is `"none"` for a Free Done item
+
+**Priority:** P1 · **Status:** Planned, replaces TC-2.15 · **Rule:** wiki item-positioning §2, wiki item-positioning §6
+
+*Given* a Free Done item, in a project that uses a workflow, *when* it is read through the API, *then* its `positionScope` is `"none"`, and its `position` is `null`.
+
+**Automation test:** —
+
+## TC-2.41 — `positionScope` is `"none"` for a Free item with no project, or whose project uses no workflow
+
+**Priority:** P1 · **Status:** Planned, replaces TC-2.16 · **Rule:** wiki item-positioning §2
+
+*Given* a Backlog or Active Free item with no project, and one in a project that uses no workflow, its own or an ancestor's, *when* each is read through the API, *then* its `positionScope` is `"none"`, and its `position` is `null`: the same value as a Free Done item's, for a different reason. An Attached child instead remains in its parent's attached-sibling scope ([TC-2.13](part-2-anchor-resolution.md)), even when it has no project.
+
+**Automation test:** —
+
+## TC-2.42 — `positionScope` is `"workflow"` for a parentless item that holds the attachment flag
+
+**Priority:** P1 · **Status:** Planned, replaces TC-2.17 · **Rule:** wiki item-positioning §2
+
+*Given* a direct database edit has left a Backlog or Active item in a project that uses a workflow with no `parentId` and its attachment flag set, *when* its `positionScope` is computed, *then* it is `"workflow"`, not `"attached-siblings"`, which needs both the flag and a parent. A create, edit or move cannot make this stored state ([ATT-1.8](../item-attachment/att-1-free-attached-state.md), [ATT-1.14](../item-attachment/att-1-free-attached-state.md)).
+
+**Automation test:** —
+
+## TC-2.43 — A parent's workphase or status change leaves its attached children's positions alone
+
+**Priority:** P0 · **Status:** Planned, replaces TC-2.25 · **Rule:** wiki item-positioning §2.1, wiki item-status §5
+
+*Given* attached child `X` of Free Active item `P` at position `p`, *when* `P` moves to another workphase, is set to `backlog`, and is set to `done`, *then* after each write `X.position` is still `p`, and `X`'s row is otherwise as it was: `X` is scoped to its parent either way, and nothing is written to it. The Done case is also [TC-6.15](part-6-active-done-split.md)'s.
+
+**Automation test:** —
+
+## TC-2.44 — An unread scope field supplies no move intent, and a move names at least one of five things
+
+**Priority:** P1 · **Status:** Planned, replaces TC-2.35 · **Rule:** wiki item-positioning §2.2, wiki item-positioning §2, wiki api-standards §2.2
+
+*Given* Free Active item `X` in workphase `W1` at position `2.37`, and another workphase `W2` of the same workflow, *when* a move carries only `scopeWorkphaseIds: [null]`, *then* it answers 400 with a JSON `error` identifying the missing move intent and naming `workphaseId`, `parentId`, `isAttached`, `status` and `anchorId` as the five things a move can name, and every stored row is unchanged. The message's exact words are not pinned. *When* a move instead names `workphaseId: W2` alongside `scopeWorkphaseIds` holding `[null]`, `[]`, a string or `9`, *then* each answers 200, `X.workphaseId` is `W2`, and `X.position` is still exactly `2.37`, as when the unread field is omitted. The scope field supplies no workphase, parent, attachment, status or placement instruction.
+
+**Automation test:** —
+
+## TC-2.45 — A workflow that loses its last workphase, or gains its first, leaves its Free items' positions alone
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §2, wiki item-status §2.3
+
+*Given* a workflow whose single workphase `Todo` holds Free Active items `A` (`1.0`) and `C` (`3.0`), and a Free Backlog item `B` (`2.0`), all in one project, *when* `Todo` is deleted, *then* `A`, `B` and `C` keep `1.0`, `2.0` and `3.0`, and each one's `positionScope` is still `"workflow"`. An item placed after `A` is at `1.5`, between `A` and `B`. *When* a workphase is then created in the workflow, *then* all three still have the same positions and scope.
+
+**Automation test:** —
+
+## TC-2.46 — Projects that use one workflow share one order, and a project that owns another has its own
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-positioning §2, wiki project-tree §10
+
+*Given* project `P`, which owns workflow `W`, its child project `Q`, which inherits `W`, and project `R`, which owns workflow `W2`, and Free items: `A`, Backlog with no workphase, in `P`; `B`, Active in a workphase of `W`, in `Q`; `C`, Active in `P` and holding a workphase of `W2` by a direct database edit; and `E`, Active in a workphase of `W2`, in `R`, *when* a move names `B` as the anchor for `A`, *then* it is accepted, and `A` is placed beside `B`. *When* a move names `E` as the anchor for `A`, *then* it is refused with a 400, and `A` is unchanged. *When* a reindex fires in `W`'s scope, *then* `A`, `B` and `C` are renumbered together, in their combined order, and `E` is not. `C`'s `positionScope` is `"workflow"`. An Attached child's position is compared only with its parent's other attached children, whatever project they are in.
+
+**Automation test:** —

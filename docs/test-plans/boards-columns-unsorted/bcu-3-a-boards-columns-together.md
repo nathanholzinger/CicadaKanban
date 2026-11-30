@@ -1,6 +1,6 @@
 # BCU-3 — A board's columns together
 
-**Next ID:** BCU-3.7
+**Next ID:** BCU-3.8
 
 **The setup,** for the cases that name it: workflow `WF` with non-terminal workphases `W1`, `W2` and `W3` and terminal workphases `D1` and `D2`, in that order, and board `B` of `WF`, holding only the columns each case names.
 
@@ -12,6 +12,7 @@
 | BCU-3.4 | A terminal-flag change that would leave a column covering both terminal and non-terminal workphases is refused | P1 | Automated |
 | BCU-3.5 | A board's column order is its own, and changes no column's coverage | P1 | Automated |
 | BCU-3.6 | Dragging a column reorders the board's columns | P1 | Automated |
+| BCU-3.7 | A column write may cover any workphases, whatever their names | P1 | Planned, replaces BCU-3.2 |
 
 ---
 
@@ -62,3 +63,11 @@
 *Given* a board showing columns `A`, `C` and `E`, in that order, each holding items, *when* column `E` is dragged to before `A` and released, *then* the board shows `E`, `A`, `C`, and still does after a reload. Each column shows the same items as before.
 
 **Automation test:** `tests/ui/boards-layer.spec.ts`
+
+## BCU-3.7 — A column write may cover any workphases, whatever their names
+
+**Priority:** P1 · **Status:** Planned, replaces BCU-3.2 · **Rule:** wiki boards-columns-unsorted §6, wiki item-status §2.1
+
+*Given* workflow `WF` with workphases `Todo`, `Doing`, `Done` and `Review`, in that order, where `Done` is an ordinary workphase, and board `B` of `WF` holding only the columns each case names, *when* a column is created on `B` from `Doing` to `Done`, *then* it is accepted, and covers `Doing` and `Done`. *Given* column `A` on `B` from `Todo` to `Doing`, *when* `A` is edited to run from `Todo` to `Done`, *then* it is accepted, and covers `Todo`, `Doing` and `Done`. No range is refused for the workphases it holds; two columns on one board covering the same workphase is still refused ([BCU-3.1](bcu-3-a-boards-columns-together.md)).
+
+**Automation test:** —

@@ -1,6 +1,6 @@
 # BCU-1 — Boards and what they show
 
-**Next ID:** BCU-1.11
+**Next ID:** BCU-1.13
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
@@ -14,6 +14,8 @@
 | BCU-1.8 | A shared change begun on another board refreshes the board currently selected | P1 | Automated |
 | BCU-1.9 | A failed switch cannot show the previous board under the selected board's name or controls | P0 | Automated |
 | BCU-1.10 | A board read cannot undo a write whose answer was applied while it ran | P0 | Automated |
+| BCU-1.11 | A board places each item by its status first, then how it's tracked, then its workphase | P0 | Planned |
+| BCU-1.12 | A project that comes to use another workflow brings its Backlog and Done items to that workflow's Backlog and Done columns | P1 | Planned |
 
 ---
 
@@ -118,7 +120,7 @@ This holds even though the successful write's follow-up load starts after the se
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §3, wiki board-drag-interaction §10
 
-*Given* workflow `WF` with non-terminal workphases `W1, W2`, selected and loaded board `A` with column `CA` covering both, board `B` with separate columns `CB1` for `W1` and `CB2` for `W2`, and Free items `X` in `W1` and `Y` in `W2`, *when* a move of `X` to `W2` is sent from `A`, the user selects `B`, and `B`'s read captures `X` still in `W1` before the move is saved, with its answer held, *then*, once the successful move answer has been applied, `X` holds `workphaseId = W2` in the board's item state.
+*Given* workflow `WF` with workphases `W1, W2`, selected and loaded board `A` with column `CA` covering both, board `B` with separate columns `CB1` for `W1` and `CB2` for `W2`, and Free items `X` in `W1` and `Y` in `W2`, *when* a move of `X` to `W2` is sent from `A`, the user selects `B`, and `B`'s read captures `X` still in `W1` before the move is saved, with its answer held, *then*, once the successful move answer has been applied, `X` holds `workphaseId = W2` in the board's item state.
 
 *When* the held `B` read then arrives, *then* its older snapshot applies nothing and cannot restore `X.workphaseId = W1` or show `X` in `CB1`. `B` stays selected and loading until a current read completes it. *When* that read arrives with `X` in `W2`, *then* loading ends and `B` shows empty `CB1` and `CB2` containing both `X` and `Y`, matching the saved workphases. `CA` never replaces `B`'s columns, and selection never returns to `A`.
 
@@ -127,3 +129,19 @@ This holds even though the successful write's follow-up load starts after the se
 *Given* that same-board reload belongs to a stopped item drag of `Y`, with its flash waiting for the board and `Y` visible in the final view, and no new drag or separate reload starts, *when* the older snapshot arrives after `X`'s move answer, *then* loading and the waiting flash are not completed by it. Reading again belongs to the same reload and does not cancel or start the flash window. *When* the current board finally draws, *then* `Y`'s flash window opens exactly once with its full configured length `F`; no part of `F` was spent waiting for either read. The window's subsequent lifetime is [DRAG-6.27](../board-drag-interaction/drag-6-preview-reconciliation.md)'s, and its painted pulses are [DRAG-6.30](../board-drag-interaction/drag-6-preview-reconciliation.md)'s.
 
 **Automation test:** `client/src/components/workflow/useBoardLoad.test.ts`, `tests/ui/board-read-order.spec.ts`
+
+## BCU-1.11 — A board places each item by its status first, then how it's tracked, then its workphase
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki boards-columns-unsorted §3, wiki boards-columns-unsorted §10, wiki item-status §2.3
+
+*Given* workflow `WF` with workphases `Todo`, `Doing` and `Review`, a board of `WF` with columns covering `Todo` and `Doing`, and in a project that uses `WF`: Free Backlog item `B`, Free Done item `D`, Free Active item `X` in `Doing`, Free Active item `U` with no workphase, and `S`, a Stub attached to `X`, *when* the board is read and drawn, *then* `GET /api/boards/:id` returns all five items, each with its `status` and `effectiveStatus`. The board shows `B` in its Backlog column, `D` in its Done column, `X` in the column covering `Doing` with `S` as a Stub inside its Card, and `U` in Unsorted. Unsorted's `invalidItems` lists `U` alone. A Backlog or Done item is never in Unsorted, whatever workphase it holds.
+
+**Automation test:** —
+
+## BCU-1.12 — A project that comes to use another workflow brings its Backlog and Done items to that workflow's Backlog and Done columns
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki boards-columns-unsorted §3, wiki project-tree §10
+
+*Given* project `P1`, with no workflow of its own, under project `Q1` on workflow `WF1`, holding Free Backlog item `B`, Free Done item `D` and Free Active item `X` at workphase `w1` of `WF1`, and project `Q2` on workflow `WF2`, *when* `P1` is moved under `Q2`, *then* a board of `WF1` no longer returns any of them, and a board of `WF2` shows `B` in its Backlog column and `D` in its Done column. `X`, Active and still holding `w1`, is listed under Unsorted there ([TC-7.20](../item-positioning/part-7-board-placement-intents.md)).
+
+**Automation test:** —

@@ -1,6 +1,6 @@
 # ATT-8 — Hierarchy changes are logged
 
-**Next ID:** ATT-8.5
+**Next ID:** ATT-8.6
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
@@ -8,6 +8,7 @@
 | ATT-8.2 | A write that changes neither the parent nor the attachment logs no hierarchy entry | P2 | Automated |
 | ATT-8.3 | Creating an item with a parent records that parent in the new item's activity | P2 | Automated |
 | ATT-8.4 | A hierarchy change that also changes the workphase logs the workphase change too | P2 | Automated |
+| ATT-8.5 | A hierarchy change that also changes the status or the workphase logs those changes too | P2 | Planned, replaces ATT-8.4 |
 
 ---
 
@@ -49,3 +50,11 @@
 *Given* Free item `X` in workphase `W1`, and item `P` in workphase `W2`, *when* `X` is attached to `P` and inherits `W2`, both by editing `X` and by moving it, *then* `X`'s activity has its hierarchy entry ([ATT-8.1](att-8-hierarchy-changes-logged.md)) and, separately, the entry a workphase change logs.
 
 **Automation test:** `server/tests/routes/items.hierarchy.test.ts`
+
+## ATT-8.5 — A hierarchy change that also changes the status or the workphase logs those changes too
+
+**Priority:** P2 · **Status:** Planned, replaces ATT-8.4 · **Rule:** wiki item-attachment §11a, wiki item-status §7.1
+
+*Given* Free Active item `X` in workphase `W1`, and item `P`, *when* `X` is attached to `P` and its workphase is cleared, both by editing `X` and by moving it, *then* `X`'s activity has its hierarchy entry ([ATT-8.1](att-8-hierarchy-changes-logged.md)) and, separately, a workphase entry naming `W1` and no workphase, and no status entry. *When* the write also names `status: done`, *then* it has a status entry too, naming `active` and `done`.
+
+**Automation test:** —

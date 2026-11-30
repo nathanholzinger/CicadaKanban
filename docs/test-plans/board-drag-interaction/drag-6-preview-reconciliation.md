@@ -1,6 +1,6 @@
 # DRAG-6 — Optimistic preview, reconciliation, and failure
 
-**Next ID:** DRAG-6.32
+**Next ID:** DRAG-6.33
 
 The generic client rules (the ordinal preview, pending isn't `null`, the reconciliation order, the tie-break) are in [`../item-positioning/part-2-anchor-resolution.md`](../item-positioning/part-2-anchor-resolution.md) and [`../item-positioning/part-5a-client-reconciliation.md`](../item-positioning/part-5a-client-reconciliation.md). This suite holds what the board adds: applying the placement on release, the pending marker, showing a response that disagrees with the preview as the server saved it, sequencing responses for the same or different items, and resyncing on failure. A placement can carry a `parentId` (an attach), and every rule here applies to it unchanged.
 
@@ -34,6 +34,7 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 | DRAG-6.29 | Answers for different items preserve positions set by the later write | P0 | Automated |
 | DRAG-6.30 | The forced-stop banner fades and its active item flash has two amber pulses | P1 | Manual |
 | DRAG-6.31 | A pending row pulses from its own configured strength without pulsing nested rows or the line | P1 | Manual |
+| DRAG-6.32 | The Backlog column previews an incoming item at its kept position, and one with none last | P1 | Planned |
 
 ---
 
@@ -296,3 +297,11 @@ The banner's appearance follows this pattern for either cause explanation, after
 A pending Card pulses only its own content. A Stub without pending state keeps its own steady strength; a pending Stub pulses on its own. When parent and child are both pending, each pulses relative to its own strength, without multiplying the parent's pulse into the child's. The drop line keeps full strength and does not pulse, including beside a pending Mid Card or Stub. When pending state clears, that row's pulse ends while any current tier strength remains. Pending-state ownership is [DRAG-6.23](drag-6-preview-reconciliation.md)'s and [DRAG-6.24](drag-6-preview-reconciliation.md)'s. No animation duration or final styling is prescribed.
 
 **Automation test:** none — manual: a person checks the painted pulse endpoints and isolation of nested content and the drop line at the current configured values; pending and tier states are separate assertions.
+
+## DRAG-6.32 — The Backlog column previews an incoming item at its kept position, and one with none last
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10, wiki board-drag-interaction §5, wiki item-positioning §7.4
+
+*Given* a Backlog column rendering `B1` (`1.0`) and `B2` (`3.0`), and Free Active Card `X` at position `2.0` in a workphase column, *when* `X` is released in the Backlog column ([DRAG-3.27](drag-3-card-column-bands.md)), *then* the preview and the pending marker place `X` between `B1` and `B2`, where its kept position falls, and the response leaves it there. *Given* instead Free Done Card `D` with no position, *when* `D` is released in the Backlog column, *then* the preview and the pending marker place `D` after `B2`, last, matching the append fallback the write resolves to ([DRAG-6.10](drag-6-preview-reconciliation.md)). The response leaves it there.
+
+**Automation test:** —

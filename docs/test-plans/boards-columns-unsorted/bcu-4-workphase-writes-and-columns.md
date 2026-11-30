@@ -1,8 +1,8 @@
 # BCU-4 — What a workphase write does to columns
 
-**Next ID:** BCU-4.8
+**Next ID:** BCU-4.9
 
-**The setup,** for the cases that name it: workflow `WF` with non-terminal workphases `W1`, `W2`, `W3` and `W4`, in that order, and a board of `WF` with two columns: `A`, from `W1` to `W3`, and `B`, covering `W4` alone.
+**The setup,** for the cases that name it: workflow `WF` with workphases `W1`, `W2`, `W3` and `W4`, in that order, and a board of `WF` with two columns: `A`, from `W1` to `W3`, and `B`, covering `W4` alone.
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
@@ -13,6 +13,7 @@
 | BCU-4.5 | After a workphase reorder, what each column covers follows the new order | P1 | Automated |
 | BCU-4.6 | A reorder that puts a column's start after its end leaves it broken, worked out on every read | P1 | Automated |
 | BCU-4.7 | A workphase reorder isn't checked against a board's columns | P2 | Automated |
+| BCU-4.8 | A workphase reorder isn't checked against a board's columns | P2 | Planned, replaces BCU-4.7 |
 
 ---
 
@@ -71,3 +72,11 @@
 *Given* workflow `WF` with non-terminal workphases `W1`, `W2`, `W3` and `W4`, and terminal workphase `D1`, in that order, and a board of `WF` with columns `A`, from `W1` to `W2`, and `C`, from `W3` to `W4`, *when* the workphases are reordered to `W1, W3, W2, W4, D1`, *then* it's accepted, and `A` and `C` both cover `W3` and `W2`. *Starting again, when* they're reordered to `W1, D1, W2, W3, W4`, *then* it's accepted, and `A` covers `W1`, `D1` and `W2`, terminal and non-terminal workphases both. What the board shows in either state isn't asserted.
 
 **Automation test:** `server/tests/routes/workphases.test.ts`
+
+## BCU-4.8 — A workphase reorder isn't checked against a board's columns
+
+**Priority:** P2 · **Status:** Planned, replaces BCU-4.7 · **Rule:** wiki boards-columns-unsorted §8, wiki boards-columns-unsorted §6
+
+*Given* workflow `WF` with workphases `W1`, `W2`, `W3`, `W4` and `Done`, in that order, where `Done` is an ordinary workphase, and a board of `WF` with columns `A`, from `W1` to `W2`, and `C`, from `W3` to `W4`, *when* the workphases are reordered to `W1, W3, W2, W4, Done`, *then* it's accepted, and `A` and `C` both cover `W3` and `W2`. *Starting again, when* they're reordered to `W1, Done, W2, W3, W4`, *then* it's accepted, and `A` covers `W1`, `Done` and `W2`. What the board shows in either state isn't asserted.
+
+**Automation test:** —

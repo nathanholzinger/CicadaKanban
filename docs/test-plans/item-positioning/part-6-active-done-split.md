@@ -1,6 +1,6 @@
 # TC-6 — Active/done split
 
-**Next ID:** TC-6.14
+**Next ID:** TC-6.21
 
 | ID      | Case                                                                              | Priority | Status     |
 | ------- | --------------------------------------------------------------------------------- | -------- | ---------- |
@@ -14,6 +14,13 @@
 | TC-6.10 | Done items completed at the same moment read in creation order                    | P2       | Automated  |
 | TC-6.11 | Changing a workphase's terminal flag applies the split to the items already in it | P1       | Open       |
 | TC-6.13 | Several Free items made done, or reopened, by one flag change                     | P2       | Pending PO |
+| TC-6.14 | A Free Done item has no stored position                                           | P0       | Planned, replaces TC-6.3 |
+| TC-6.15 | Attached children keep their positions when their parent's status changes         | P0       | Planned, replaces TC-6.5 |
+| TC-6.16 | `positionScope` stays `"attached-siblings"` when a parent's status changes        | P0       | Planned, replaces TC-6.6 |
+| TC-6.17 | A Free item that leaves Done takes the append fallback, or the anchor's place      | P1       | Planned, replaces TC-6.9 |
+| TC-6.18 | A write that moves a Free item between Backlog and Active keeps its position       | P0       | Planned |
+| TC-6.19 | A Free item that enters Done drops its position, and no other position changes     | P1       | Planned |
+| TC-6.20 | An Attached child keeps its position whatever its own status                        | P1       | Planned |
 
 ---
 
@@ -94,5 +101,61 @@
 **Priority:** P2 · **Status:** Pending PO
 
 *Given* workphase `W` holding Free items `X1` (`1.0`) and `X2` (`2.0`), with `X2` created first, *when* `W` is made terminal and later non-terminal again ([TC-6.11](part-6-active-done-split.md)), *then* — **question for the PO:** making `W` terminal completes both in one write. Should both receive the same `completedAt`, making the done list read `X2, X1` by creation order ([TC-6.10](part-6-active-done-split.md)), or should the write preserve their former position order through different completion times? Clearing the flag reopens both, and wiki item-positioning §2 gives each a fresh position by the append fallback, but doesn't say in which order. Do they come back as `X1, X2`, their order before, or as `X2, X1`, if that is the done list's order?
+
+**Automation test:** —
+
+## TC-6.14 — A Free Done item has no stored position
+
+**Priority:** P0 · **Status:** Planned, replaces TC-6.3 · **Rule:** wiki item-positioning §6, wiki item-positioning §2.1
+
+*Given* an item, *when* it becomes a Free Done item, whether it's created Done, made Done by a write or detached while Done, *then* its `position` is `null`, and its `positionScope` is `"none"`.
+
+**Automation test:** —
+
+## TC-6.15 — Attached children keep their positions when their parent's status changes
+
+**Priority:** P0 · **Status:** Planned, replaces TC-6.5 · **Rule:** wiki item-positioning §6, wiki item-positioning §2.1
+
+*Given* attached child `X` of `P` at position `p`, *when* `P` is made Done, *then* `X.position` is still `p`, and `X.completedAt` stays `null`. Only a Free item loses its position on entering Done.
+
+**Automation test:** —
+
+## TC-6.16 — `positionScope` stays `"attached-siblings"` when a parent's status changes
+
+**Priority:** P0 · **Status:** Planned, replaces TC-6.6 · **Rule:** wiki item-positioning §6, wiki item-positioning §2
+
+*Given* attached child `X` of `P`, *when* `P` is made Done, *then* `X`'s `positionScope` is still `"attached-siblings"`, not `"none"`.
+
+**Automation test:** —
+
+## TC-6.17 — A Free item that leaves Done takes the append fallback, or the anchor's place
+
+**Priority:** P1 · **Status:** Planned, replaces TC-6.9 · **Rule:** wiki item-positioning §2, wiki item-positioning §2.1, wiki item-positioning §6
+
+*Given* a Free Done item with no position, in a workflow whose true last Free Backlog or Active item is at `6.0`, *when* a write names `status: active`, or `status: backlog`, with no anchor, *then* its position is `7`, by the append fallback. No earlier position comes back. *When* the write names an anchor and a side instead, *then* the item is placed there, in the workflow's order.
+
+**Automation test:** —
+
+## TC-6.18 — A write that moves a Free item between Backlog and Active keeps its position
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-positioning §2.1
+
+*Given* Free Backlog item `X` at a position the append fallback wouldn't produce, such as `2.37`, with no workphase, in a project that uses a workflow, *when* a write names only `status: active`, so `X` is filed in the first workphase, *then* `X.position` is exactly `2.37`. *When* a write names only `status: backlog`, *then* it is still `2.37`. *When* a write names only a workphase for the Backlog item, making it Active there, *then* it is still `2.37`. *When* a write names an anchor and a side as well, *then* `X` is placed there instead.
+
+**Automation test:** —
+
+## TC-6.19 — A Free item that enters Done drops its position, and no other position changes
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §2.1, wiki item-positioning §5.1, wiki positioning §6
+
+*Given* a workflow whose Free Backlog and Active items sit where the next append would cross the magnitude threshold, and Free Active item `X` among them, *when* a write makes `X` Done, *then* `X.position` is `null`, no other item's position changes, and the write discloses no reindex. A write that places nothing triggers neither of a reindex's two causes, an insert or an append, so the scope's next append having crossed the threshold changes nothing.
+
+**Automation test:** —
+
+## TC-6.20 — An Attached child keeps its position whatever its own status
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §6
+
+*Given* attached child `X` of `P` at sibling-scoped position `p`, *when* `X`'s own status is set to `done`, then `backlog`, then `active`, *then* after each write `X.position` is still `p` and its `positionScope` is still `"attached-siblings"`.
 
 **Automation test:** —

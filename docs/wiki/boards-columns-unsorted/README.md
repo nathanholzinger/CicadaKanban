@@ -76,9 +76,10 @@ column instead. Replaces "which is how they reach Unsorted (§10)".
 
 **Planned:** A project that comes to use a different workflow brings its
 items with it: its Backlog and Done items show in their status's columns
-on the new workflow's boards, and only its Free, Active items still
-holding the old workflow's workphases are in Unsorted. Replaces "so
-they're in Unsorted".
+on the new workflow's boards, and only its Free, Active items that use
+Workflow tracking and still hold the old workflow's workphases are in
+Unsorted. Replaces "still holding workphases of the old one, so they're
+in Unsorted".
 
 **A project that comes to use a different workflow brings its items with
 it,** for example when it moves under an ancestor with another workflow,

@@ -1,6 +1,6 @@
 # TC-7 — Placement intents from the board gesture
 
-**Next ID:** TC-7.21
+**Next ID:** TC-7.25
 
 Which gesture or band produces which request is [`../board-drag-interaction/`](../board-drag-interaction/INDEX.md)'s. These cases hold the request's form and what the server resolves it to. A placement that takes a path wiki item-positioning §2 already has, as an empty region, a done column and the middle band do, is asserted with the DRAG case that makes the request: [DRAG-3.3](../board-drag-interaction/drag-3-card-column-bands.md), [DRAG-3.9](../board-drag-interaction/drag-3-card-column-bands.md), [DRAG-3.10](../board-drag-interaction/drag-3-card-column-bands.md) and [DRAG-4.12](../board-drag-interaction/drag-4-attach-and-stub-placement.md). What a legal parent is, and what attaching means, is [`../item-attachment/`](../item-attachment/INDEX.md)'s.
 
@@ -18,6 +18,10 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 | TC-7.18 | An item in a workphase its project's workflow doesn't use has `positionScope` `"none"` | P1 | Automated |
 | TC-7.19 | The cross-workflow reparent that's allowed nulls no position | P1 | Automated |
 | TC-7.20 | An item a project move leaves in another workflow's workphase shows in Unsorted | P1 | Automated |
+| TC-7.21 | A Free item moved between a project that uses no workflow and one that uses a workflow enters or leaves the order | P1 | Planned |
+| TC-7.22 | A Done Card's Stubs are anchorable and place normally | P0 | Planned, replaces TC-7.15 |
+| TC-7.23 | An item holding a workphase its project's workflow doesn't use is in that workflow's order | P1 | Planned, replaces TC-7.18 |
+| TC-7.24 | A status-only move to Backlog keeps the item's position, and gives one with none the append fallback | P0 | Planned |
 
 ---
 
@@ -120,3 +124,35 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 *Given* project `P1`, which has no workflow of its own, under project `Q1` on workflow `WF1`; Free item `X` in `P1` at workphase `w1` of `WF1`; and project `Q2` on workflow `WF2`, *when* `P1` is moved under `Q2`, *then* the move is accepted, `X.workphaseId` is still `w1`, and a board of `WF2` lists `X` under Unsorted.
 
 **Automation test:** `server/tests/routes/items.crossProject.test.ts`
+
+## TC-7.21 — A Free item moved between a project that uses no workflow and one that uses a workflow enters or leaves the order
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §7.3, wiki item-positioning §2.1, wiki item-attachment §9
+
+*Given* project `P0`, which uses no workflow, holding Free Backlog item `X` and Free Active item `Y`, each with no position, and project `P1` on a workflow whose true last Free Backlog or Active item is at `6.0`, with item `B` in `P1`, *when* `X` is reparented under `B` and stays Free, with no anchor, *then* `X`'s position is `7`, by the append fallback, and its `positionScope` is `"workflow"`. *When* `Y` is reparented the same way, *then* its position is `8`. *When* `X` is reparented back under an item in `P0`, *then* its position is `null` and its `positionScope` is `"none"`. *When* the first write names an anchor and a side for `X`, *then* `X` is placed there.
+
+**Automation test:** —
+
+## TC-7.22 — A Done Card's Stubs are anchorable and place normally
+
+**Priority:** P0 · **Status:** Planned, replaces TC-7.15 · **Rule:** wiki item-positioning §7.4
+
+*Given* Free Done Card `P`, with no position and `completedAt` set, and attached children `S1` (`1.0`) and `S2` (`2.0`), *when* an item is attached to `P` with `{anchorId: S1, side: after}`, *then* it's accepted, and the item's position is `1.5`, among `P`'s attached children. `P` itself can't be an anchor ([TC-2.37](part-2-anchor-resolution.md)); its Stubs can. The rest of the attach is [ATT-6.4](../item-attachment/att-6-attaching-to-done-parent.md)'s.
+
+**Automation test:** —
+
+## TC-7.23 — An item holding a workphase its project's workflow doesn't use is in that workflow's order
+
+**Priority:** P1 · **Status:** Planned, replaces TC-7.18 · **Rule:** wiki item-positioning §2
+
+*Given* Free Active item `X`, left in workphase `w1` of `WF1` in a project now on `WF2` by [TC-7.20](part-7-board-placement-intents.md)'s project move, *when* `X` is read through the API, *then* its `positionScope` is `"workflow"`, and it is in `WF2`'s order: a placement for another item may name `X` as its anchor, and a reindex of `WF2`'s scope renumbers it. What the move does to its `position` isn't asserted.
+
+**Automation test:** —
+
+## TC-7.24 — A status-only move to Backlog keeps the item's position, and gives one with none the append fallback
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-positioning §7.4, wiki item-positioning §7.5, wiki item-positioning §2.1
+
+*Given* Free Active item `X` in a workphase at position `2.37`, and Free Done item `D` with no position, in a workflow whose true last Free Backlog or Active item is at `6.0`, *when* a move names only `status: backlog` for `X`, as a drop on the Backlog column does, *then* `X` is Backlog, with no workphase, and its position is exactly `2.37`. *When* a move names only `status: backlog` for `D`, *then* `D` is Backlog, and its position is `7`, by the append fallback. A move that names only `status: done` is [TC-6.14](part-6-active-done-split.md)'s.
+
+**Automation test:** —

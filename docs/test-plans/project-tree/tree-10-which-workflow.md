@@ -1,6 +1,6 @@
 # TREE-10 — Which workflow a project uses
 
-**Next ID:** TREE-10.14
+**Next ID:** TREE-10.17
 
 Which workflow a project uses is read through the boards: a board of that workflow lists the project's items, and no other workflow's board does. A project with no workflow of its own using its nearest ancestor's is [BCU-1.5](../boards-columns-unsorted/bcu-1-boards-and-what-they-show.md)'s.
 
@@ -19,6 +19,9 @@ Which workflow a project uses is read through the boards: a board of that workfl
 | TREE-10.11 | A create naming both a template and a source workflow is refused, and nothing is created | P2 | Automated |
 | TREE-10.12 | A workflow create whose project names no project is refused, and nothing is created | P2 | Automated |
 | TREE-10.13 | Deleting an owned or ownerless workflow removes its dependents and preserves every item | P0 | Automated |
+| TREE-10.14 | A workflow created from a template starts with a copy of the template's workphases | P1 | Planned, replaces TREE-10.5 |
+| TREE-10.15 | A workflow created from another workflow starts with a copy of that workflow's workphases | P1 | Planned, replaces TREE-10.6 |
+| TREE-10.16 | An item's read returns the workflow its project uses as `effectiveWorkflowId` | P0 | Planned |
 
 ---
 
@@ -127,3 +130,27 @@ Which workflow a project uses is read through the boards: a board of that workfl
 This holds both when `W` is owned by project `P` and when the starting data has `W` with no owning project. No project is deleted. A project's choice of workflow after the delete is the separate rule in [TREE-10.3](tree-10-which-workflow.md).
 
 **Automation test:** `server/tests/routes/workflows.test.ts`
+
+## TREE-10.14 — A workflow created from a template starts with a copy of the template's workphases
+
+**Priority:** P1 · **Status:** Planned, replaces TREE-10.5 · **Rule:** wiki project-tree §10, wiki item-status §2.1
+
+*Given* project `P`, with no workflow of its own, and template `T`, with workphases, *when* a workflow is created for `P` naming `T` by `templateId`, *then* it's accepted, and the new workflow's workphases are a copy of `T`'s: the same names, in `T`'s order, each with its counterpart's settings. None carries a Done setting, since a workphase has none.
+
+**Automation test:** —
+
+## TREE-10.15 — A workflow created from another workflow starts with a copy of that workflow's workphases
+
+**Priority:** P1 · **Status:** Planned, replaces TREE-10.6 · **Rule:** wiki project-tree §10, wiki item-status §2.1
+
+*Given* top-level project `Q`, owning workflow `W1`, with workphases, and project `P`, with no workflow of its own, *when* workflow `W2` is created for `P` naming `W1` by `sourceWorkflowId`, *then* it's accepted, and `W2`'s workphases are a copy of `W1`'s: the same names, in `W1`'s order, each with its counterpart's settings, and none with a Done setting. They're `W2`'s own: `W1` still has its workphases, unchanged. *When* one of `W2`'s workphases is renamed, *then* its counterpart in `W1` keeps its name.
+
+**Automation test:** —
+
+## TREE-10.16 — An item's read returns the workflow its project uses as `effectiveWorkflowId`
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki project-tree §10
+
+*Given* project `P`, owning workflow `WF`, its child `Q`, with no workflow of its own, project `R`, owning workflow `WF2`, and project `P0`, which uses none, and items `i` in `P`, `j` in `Q`, `k` in `R`, `m` in `P0`, `n` with no project, and `s`, a Stub in `Q`, *when* each is read with `GET /api/items/:id`, *then* `i`'s `effectiveWorkflowId` is `WF`'s id, and so are `j`'s, which inherits it, and `s`'s. `k`'s is `WF2`'s. `m`'s and `n`'s are `null`. The answer carries no `workflowId`. The value is the same whatever an item's status, and whatever workphase it holds or lacks.
+
+**Automation test:** —

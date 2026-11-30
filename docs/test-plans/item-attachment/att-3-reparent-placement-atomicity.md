@@ -1,6 +1,6 @@
 # ATT-3 — Reparent placement and atomic commit
 
-**Next ID:** ATT-3.12
+**Next ID:** ATT-3.15
 
 What a placement looks like (an anchor and a side, first and last, the append fallback) and which number it resolves to are item-positioning's ([part 7](../item-positioning/part-7-board-placement-intents.md)). This suite holds the attachment side: that a reparent re-resolves, reparenting a Free item, the sequencing, and the atomic commit.
 
@@ -14,6 +14,9 @@ What a placement looks like (an anchor and a side, first and last, the append fa
 | ATT-3.9 | Reparenting and attaching are separate: omitting the attachment flag keeps the item's state | P0 | Automated |
 | ATT-3.10 | A Free item's reparent leaves its position alone unless it carries an anchor | P1 | Automated |
 | ATT-3.11 | A top-level item reparented without the attachment flag becomes a detached child | P1 | Automated |
+| ATT-3.12 | One write, one commit: every field lands together | P0 | Planned, replaces ATT-3.6 |
+| ATT-3.13 | On failure, nothing changed | P0 | Planned, replaces ATT-3.7 |
+| ATT-3.14 | Reparenting and attaching are separate: omitting the attachment flag keeps the item's state | P0 | Planned, replaces ATT-3.9 |
 
 ---
 
@@ -85,3 +88,32 @@ What a placement looks like (an anchor and a side, first and last, the append fa
 *Given* top-level item `X` in workphase `W1` at workflow position `p`, and item `B` in workphase `W2` of the same workflow, *when* a write gives `X` parent `B` and doesn't mention the attachment flag, whether it edits `X` or moves it, *then* `X` is a detached child of `B`: its flag is clear, and it's still Free, in `W1`, at position `p`. No reparent attaches by default.
 
 **Automation test:** `server/tests/routes/items.hierarchy.test.ts`
+
+## ATT-3.12 — One write, one commit: every field lands together
+
+**Priority:** P0 · **Status:** Planned, replaces ATT-3.6 · **Rule:** wiki item-attachment §6, wiki item-status §2.1
+
+*Given* Free Active Card `X` in workphase `W1` with attached child `X1`, and Card `B` in workphase `W2` with attached children, *when* one write attaches `X` to `B` at an anchored slot, *then* a single read afterward shows all of these, and no read shows only some of them: `X.parentId = B`, `X` attached, `X` holding no workphase, its own status still `active`, and `X.position` resolved in `B`'s attached-sibling scope. `X1`'s row is as it was: nothing was cascaded to it. If `X` and `B` are in different projects, the new `projectId` on `X` and its subtree lands in the same commit ([ATT-5.14](att-5-cross-project-reparenting.md)).
+
+**Automation test:** —
+
+## ATT-3.13 — On failure, nothing changed
+
+**Priority:** P0 · **Status:** Planned, replaces ATT-3.7 · **Rule:** wiki item-attachment §6
+
+*Given* the fixture of [ATT-3.12](att-3-reparent-placement-atomicity.md), *when* the write is rejected, for example because `B` fails the depth cap ([ATT-4.4](att-4-legal-parent-depth-cap.md)) or the anchor is outside the resulting scope ([TC-7.10](../item-positioning/part-7-board-placement-intents.md)), *then* `X` and every descendant are exactly as before: the same `parentId`, attachment flag, `status`, `workphaseId`, `position`, `projectId` and `completedAt`. No state exists in which `X` was reparented but still holds a position from its old sibling list. What the board does with a rejection is [DRAG-6.6](../board-drag-interaction/drag-6-preview-reconciliation.md)'s.
+
+**Automation test:** —
+
+## ATT-3.14 — Reparenting and attaching are separate: omitting the attachment flag keeps the item's state
+
+**Priority:** P0 · **Status:** Planned, replaces ATT-3.9 · **Rule:** wiki item-attachment §4, wiki item-attachment §2, wiki item-status §4.4
+
+*Given* Free Active item `X`, a detached child of `A`, Attached item `Y` under `A`, and item `B`, *when* each is reparented to `B` by a write that carries `parentId` and no attachment flag, *then*:
+
+- `X.parentId = B`, and `X` is still Free: it keeps its own status and workphase, stays in the workflow-wide position scope, and renders as a Card;
+- `Y.parentId = B`, and `Y` is still Attached: it holds no workphase, keeps its own status, and is positioned among `B`'s attached siblings ([ATT-3.1](att-3-reparent-placement-atomicity.md)).
+
+*And when* the write carries the flag as well, *then* every combination is accepted: Free to Free, Free to Attached, Attached to Free, and Attached to Attached, each landing in the state the flag names. A top-level item is [ATT-3.11](att-3-reparent-placement-atomicity.md)'s.
+
+**Automation test:** —

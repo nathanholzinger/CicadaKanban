@@ -1,6 +1,6 @@
 # ATT-10 — Creating an item
 
-**Next ID:** ATT-10.10
+**Next ID:** ATT-10.13
 
 The rules every write is held to hold for a create too. A parentless create's attachment flag is [ATT-1.14](att-1-free-attached-state.md)'s, a create's workphase is [ATT-9](att-9-workphase-a-write-leaves.md)'s, a child's project is [ATT-5.6](att-5-cross-project-reparenting.md)'s and [ATT-5.7](att-5-cross-project-reparenting.md)'s, a parent's legality is [ATT-4.10](att-4-legal-parent-depth-cap.md)'s, and the activity entry is [ATT-8.3](att-8-hierarchy-changes-logged.md)'s.
 
@@ -15,6 +15,9 @@ The rules every write is held to hold for a create too. A parentless create's at
 | ATT-10.7 | The Sheet's add-child control stays drawn but disabled at or past the item cap | P1 | Automated |
 | ATT-10.8 | After a reparent, the add-child control follows the item's new depth | P1 | Automated |
 | ATT-10.9 | An older depth read cannot enable adding a child after a later reparent reaches the cap | P1 | Automated |
+| ATT-10.10 | A create names its project, its parent, both or neither, and is accepted in each case | P1 | Planned, replaces ATT-10.1 |
+| ATT-10.11 | A child is created Attached unless the create clears the flag, and an Attached child holds no workphase | P1 | Planned, replaces ATT-10.2 |
+| ATT-10.12 | The Sheet allows adding a child that reaches exactly the item cap | P1 | Planned, replaces ATT-10.6 |
 
 ---
 
@@ -101,3 +104,33 @@ A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project
 *When* the held shallower answer then arrives, *then* `X`'s current saved parent remains `T` at resulting depth `CAP`, and the control stays drawn and disabled with the same reason. It takes no click or keyboard focus, and cannot open a child-create input or send a create request. No child is created by either reparent or by applying either read. If the Sheet remains open, this holds there without closing and reopening it; the case does not prescribe whether a reparent keeps it open. Answering the reads in their original order ends with the same disabled control after the second reparent's read.
 
 **Automation test:** `tests/ui/item-create-cap.spec.ts`, `client/src/components/ItemDetailPanel.test.tsx`
+
+## ATT-10.10 — A create names its project, its parent, both or neither, and is accepted in each case
+
+**Priority:** P1 · **Status:** Planned, replaces ATT-10.1 · **Rule:** wiki item-attachment §14, wiki row-references §2
+
+*Given* project `P1` holding item `P`, *when* a create names:
+
+- `P1` and no parent, *then* the new item is top-level in `P1`, with `parentId` null;
+- `P1` and `P`, *then* it's accepted, and the new item is a child of `P` in `P1`;
+- neither a project nor a parent, *then* it's accepted, and the new item is top-level, with `projectId` null, as a create naming `projectId: null` makes. Its status and workphase follow [STAT-4.9](../item-status/stat-4-a-create.md).
+
+A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project other than the parent's is [ATT-5.7](att-5-cross-project-reparenting.md)'s.
+
+**Automation test:** —
+
+## ATT-10.11 — A child is created Attached unless the create clears the flag, and an Attached child holds no workphase
+
+**Priority:** P1 · **Status:** Planned, replaces ATT-10.2 · **Rule:** wiki item-attachment §14, wiki item-attachment §2a, wiki item-status §4.1
+
+*Given* Free Active item `P` in workphase `W1` of workflow `WF`, and workphase `W2` of `WF`, *when* a create names `P` as the parent and doesn't mention the attachment flag, *then* the new item is attached to `P`, with no workphase, with its own status `backlog` and with `positionScope` `"attached-siblings"`. *When* the create instead clears the flag and names `W2`, *then* the new item is a detached child of `P`: Free, Active in `W2`, with `positionScope` `"workflow"`. A detached child created with no workphase is [STAT-4.8](../item-status/stat-4-a-create.md)'s, and an Attached child that names one is [ATT-9.15](att-9-workphase-a-write-leaves.md)'s.
+
+**Automation test:** —
+
+## ATT-10.12 — The Sheet allows adding a child that reaches exactly the item cap
+
+**Priority:** P1 · **Status:** Planned, replaces ATT-10.6 · **Rule:** wiki item-attachment §14, wiki item-attachment §8, wiki hierarchy-placement §6
+
+*Given* parent item `P` at absolute depth `CAP - 1`, with root items at depth 1 and `CAP` the board's item cap, *when* its Sheet is opened, *then* the add-child control is present and enabled. Activating it offers a child create under `P`; submitting a valid title creates the child at exactly `CAP`. It is Attached to `P` and holds no workphase, as in [ATT-10.11](att-10-creating-an-item.md). A legal final level is not disabled by counting the root one level too deep. The control uses the server's item cap, not the project cap.
+
+**Automation test:** —

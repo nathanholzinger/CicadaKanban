@@ -166,11 +166,20 @@ transition" row, and adds the status model's writes:
   ([`../item-attachment/`](../item-attachment/) §9).
 
 In each of these a write that names an anchor and a side places the item
-there instead of keeping its position. An anchor for an item that ends in
-no order, a Free Done item or one with no project or whose project uses
+there instead of keeping its position. An anchor for a Free item that
+ends in no order, one that's Done or has no project or whose project uses
 no workflow, is refused with a 400, and nothing in the write changes,
 since it's outside the item's resulting scope
-([`../positioning/`](../positioning/) §2).
+([`../positioning/`](../positioning/) §2). An Attached item is always in
+its siblings' order (§6), so an anchor for it is never refused for that
+reason.
+
+**Planned:** A write that keeps an item's position or drops it resolves
+no position, so neither of [`../positioning/`](../positioning/) §6's
+triggers fires: it reindexes nothing, and its answer discloses no reindex
+(§5.1). That holds when the scope's next append would have crossed the
+magnitude threshold. A write that places the item, by an anchor or the
+append fallback, can trigger one, and discloses it.
 
 ### 2.2 What a move must name
 
@@ -441,6 +450,13 @@ refuses: one outside the resulting scope, one that doesn't exist, one
 with no position, such as a done item (§7.4), and the moving item
 itself. A request that names an anchor means that anchor.
 
+**Planned:** Replaces "not the workphase change, not the cascade": nothing
+in the request commits, not the reparent, not the attachment, not the
+status or workphase change. A parent's status or workphase change writes
+nothing to its attached descendants
+([`../item-status/`](../item-status/) §5), so there's no cascade to hold
+back.
+
 ### 7.2 Reparenting re-resolves position, and the order matters
 
 A reparent-with-placement always resolves a fresh position, and always
@@ -515,7 +531,14 @@ write that keeps the item's position (§2.1), and its band produces no
 anchor request ([`../boards-columns-unsorted/`](../boards-columns-unsorted/)
 §3b). A Backlog item is still placed by an anchor, as any item in the
 workflow's order is (§2). A done Card's Stubs stay anchorable, as the
-paragraph below says.
+next paragraph says.
+
+**Planned:** Replaces §7.4's second paragraph. A done Card's Stubs are
+anchorable, and unaffected. An Attached child holds no workphase
+([`../item-attachment/`](../item-attachment/) §2a) and keeps its position
+whatever its status (§6). Its scope is its parent's attached children
+(§3), which has nothing to do with the parent's status, so placement
+inside a done Card's Stub list works normally.
 
 ### 7.5 The column's middle band is §2's workphaseId-only move
 

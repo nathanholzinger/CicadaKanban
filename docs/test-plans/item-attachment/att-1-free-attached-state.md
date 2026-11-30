@@ -1,6 +1,6 @@
 # ATT-1 — Free / Attached state model
 
-**Next ID:** ATT-1.17
+**Next ID:** ATT-1.24
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
@@ -18,6 +18,13 @@
 | ATT-1.14 | A create can't set the attachment flag without a parent, and a parentless create stores it clear | P0 | Automated |
 | ATT-1.15 | An older child answer cannot undo a later parent workphase cascade | P0 | Open |
 | ATT-1.16 | A Card's list keeps the user's choice until the page reloads | P1 | Open |
+| ATT-1.17 | A top-level item is always Free | P1 | Planned, replaces ATT-1.1 |
+| ATT-1.18 | A detached child is Free, exactly as Free as a top-level item | P0 | Planned, replaces ATT-1.2 |
+| ATT-1.19 | An Attached child holds no workphase, and a parent's workphase change writes nothing to its descendants | P0 | Planned, replaces ATT-1.3 |
+| ATT-1.20 | An Attached child keeps its position and its scope when its parent's status changes | P0 | Planned, replaces ATT-1.4 |
+| ATT-1.21 | A Stub under a Done parent reads as Done by derivation, with nothing stored | P1 | Planned, replaces ATT-1.5 |
+| ATT-1.22 | A detached child is not affected by its parent moving or changing status | P0 | Planned, replaces ATT-1.6 |
+| ATT-1.23 | The state consequences always move together | P0 | Planned, replaces ATT-1.7 |
 
 ---
 
@@ -150,5 +157,65 @@ No read shows one consequence flipped and another not.
 | Off → on | Collapsed, child hidden | Expanded, child drawn |
 
 *When* the page is reloaded while staying on that board, *then* every list starts again from the board's current setting, including `C` and `E`: with the setting on, all three lists are expanded and their children drawn; with it off, all three are collapsed and their children hidden. Neither explicit choice survives the page reload.
+
+**Automation test:** —
+
+## ATT-1.17 — A top-level item is always Free
+
+**Priority:** P1 · **Status:** Planned, replaces ATT-1.1 · **Rule:** wiki item-attachment §1, wiki item-positioning §2, wiki item-status §5
+
+*Given* an item with no item-parent (`parentId` empty), *when* its state is read, *then* it is Free in every consequence: its own status governs it, so its `effectiveStatus` equals its `status`. Its `positionScope` is `"workflow"` when it is Backlog or Active in a project that uses a workflow, and `"none"` when it is Done, has no project, or its project uses no workflow. It renders as a Card. Free isn't a state it can leave while it has no parent.
+
+**Automation test:** —
+
+## ATT-1.18 — A detached child is Free, exactly as Free as a top-level item
+
+**Priority:** P0 · **Status:** Planned, replaces ATT-1.2 · **Rule:** wiki item-attachment §1, wiki item-positioning §2, wiki item-status §5
+
+*Given* a child item whose `parentId` names a parent and whose attachment flag is clear, *when* its state is read, *then* it behaves exactly as a top-level item does ([ATT-1.17](att-1-free-attached-state.md)): its own status governs it, its `positionScope` follows its status and project as a top-level item's does, and it renders as a Card on the board, not as a Stub inside its parent. Only its place in the hierarchy differs.
+
+**Automation test:** —
+
+## ATT-1.19 — An Attached child holds no workphase, and a parent's workphase change writes nothing to its descendants
+
+**Priority:** P0 · **Status:** Planned, replaces ATT-1.3 · **Rule:** wiki item-attachment §2, wiki item-status §2.1, wiki item-status §4.4
+
+*Given* Free Active item `P` in `W1`, with attached child `C1`, `C1` with attached child `C2`, and `C1` also with a detached child `D` in `W1`, *when* `P` moves to `W2`, and then to `W1` again, *then* `C1` and `C2` hold no workphase before and after, at every depth. The rows of `C1`, `C2` and `D` are exactly as they were: their workphase, status, position, `completedAt` and modification timestamp. `D` is unaffected for its own reason ([ATT-1.22](att-1-free-attached-state.md)).
+
+**Automation test:** —
+
+## ATT-1.20 — An Attached child keeps its position and its scope when its parent's status changes
+
+**Priority:** P0 · **Status:** Planned, replaces ATT-1.4 · **Rule:** wiki item-attachment §2, wiki item-positioning §6, wiki item-status §5
+
+*Given* attached child `X` of Free Active item `P`, with a sibling-scoped position `p`, *when* `P` is set to `done`, and then to `active`, *then* `X`'s `position` is still `p`, its `positionScope` is still `"attached-siblings"`, and its `completedAt` is still null: its own status didn't change. The position half is also item-positioning's ([TC-6.15](../item-positioning/part-6-active-done-split.md), [TC-6.16](../item-positioning/part-6-active-done-split.md)).
+
+**Automation test:** —
+
+## ATT-1.21 — A Stub under a Done parent reads as Done by derivation, with nothing stored
+
+**Priority:** P1 · **Status:** Planned, replaces ATT-1.5 · **Rule:** wiki item-attachment §2, wiki item-status §5
+
+*Given* attached child `C`, whose own status is `active`, of Free Done item `P`, *when* `C` is read, *then* its `effectiveStatus` is `done`, so it reads as Done, purely because of its parent's status: its own `status` is still `active`, its `completedAt` is null, and nothing else on `C` records that it's Done. *When* `P` is later set to `active`, *then* `C` reads Active again. Neither change writes anything on `C`: its row, modification timestamp included, is exactly as it was.
+
+**Automation test:** —
+
+## ATT-1.22 — A detached child is not affected by its parent moving or changing status
+
+**Priority:** P0 · **Status:** Planned, replaces ATT-1.6 · **Rule:** wiki item-attachment §2, wiki item-status §5
+
+*Given* a detached child `D` of `P`, Active in workphase `W_D` at position `p_D`, *when* `P` moves to a different workphase, is set to `done`, and is set to `active` again, *then* `D`'s `status`, `effectiveStatus`, `workphaseId`, `position` and `completedAt` are all exactly unchanged. *And given* `D` is Done with `completedAt` set, *then* the same holds.
+
+**Automation test:** —
+
+## ATT-1.23 — The state consequences always move together
+
+**Priority:** P0 · **Status:** Planned, replaces ATT-1.7 · **Rule:** wiki item-attachment §1, wiki item-attachment §2a, wiki item-status §4.4, wiki item-status §4.5
+
+*Given* a Free item, *when* it becomes Attached (it acquires a parent with the attachment flag set), *then* in the same change its workphase is cleared, its own status is as it was, its `positionScope` becomes `"attached-siblings"` with a fresh sibling-scoped position ([TC-2.20](../item-positioning/part-2-anchor-resolution.md)), and it renders as a Stub inside the Card of its nearest Free ancestor, not as a Card.
+
+*And given* an Attached item, *when* it becomes Free (a detach), *then* in the same change it keeps its own status, and is filed in a workphase only when it is Active and tracked by Workflow ([ATT-9.17](att-9-workphase-a-write-leaves.md)). Its `positionScope` becomes `"workflow"`, with a fresh workflow-scoped position ([TC-2.19](../item-positioning/part-2-anchor-resolution.md)), when it is Backlog or Active in a project that uses a workflow, and `"none"` otherwise. It renders as a Card.
+
+No read shows one consequence flipped and another not.
 
 **Automation test:** —

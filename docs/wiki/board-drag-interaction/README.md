@@ -611,7 +611,11 @@ as a workphase change; ordering there is by completion time.
 applies inside a done card normally.)
 
 **Planned:** Replaces §5's rules for a terminal (done) region: the
-bottom-only zone above, and the paragraph below. The Done column and the
+bottom-only zone above, the "Done columns accept attach-drops and
+card-drops" paragraph, and the paragraph below. It also narrows "A
+positional region (1 or more real cards, not terminal)" to a region with
+one or more real cards that is neither the Done column nor the Backlog
+column, since each of those has its own single band. The Done column and the
 Backlog column each collapse to a single band on the board itself,
 labeled "Move to Done" and "Move to Backlog", whatever their card count,
 with a bottom-only zone of `h + gap` when they hold cards. A drop on the

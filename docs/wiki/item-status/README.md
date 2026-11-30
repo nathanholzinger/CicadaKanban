@@ -102,12 +102,17 @@ Workflow again once detached.
 **Planned:** `status` is optional on a create (`POST /api/items`), an
 edit (`PUT /api/items/:id`) and a move (`PATCH /api/items/:id/move`).
 When a write carries it, it must be exactly `backlog`, `active` or
-`done`. Anything else is refused with a 400 that names the field and the
-three values it takes, and nothing is written: another JSON type
-([`../api-standards/`](../api-standards/) §2.2), a string that isn't one
-of the three, an empty string, `Done` in another case, and `null`.
-`null` is the wrong type here, since the field takes no `null`, and it
-isn't read as left out.
+`done`. Anything else is refused with a 400, and nothing is written.
+The message depends on which check refuses it, in
+[`../api-standards/`](../api-standards/) §7's order:
+- **Another JSON type, `null` included,** is the wrong type
+  ([`../api-standards/`](../api-standards/) §2.2), and the message says
+  `status must be a string`. The field takes no `null`, so `null` is
+  refused here, and isn't read as left out.
+- **A string that isn't one of the three,** such as an empty string or
+  `Done` in another case, is a value the field's rule refuses
+  ([`../api-standards/`](../api-standards/) §2.5), and the message names
+  the field and the three values it takes.
 
 **Why not fall back to the default for a value it can't read:** the
 write would succeed with a status the caller didn't send, and nothing
@@ -205,13 +210,17 @@ A Done item moved with `{ "status": "backlog", "workphaseId": "<Review>" }`
 is refused, and stays Done.
 
 **Planned:** A placement and a result with no place in an order
-contradict each other. A move that names an anchor for an item that ends
-Done, or with no project, or whose project uses no workflow, is refused
-with a 400, and nothing is written
+contradict each other. A move that names an anchor for a Free item that
+ends Done, or has no project, or whose project uses no workflow, is
+refused with a 400, and nothing is written
 ([`../api-standards/`](../api-standards/) §2.3a;
 [`../item-positioning/`](../item-positioning/) §2.1). **Why:** the caller
 asked for the item to sit beside another, and the item can't sit in any
-order.
+order. An Attached item always sits among its siblings, whatever its
+status, so an anchor for one is never refused for that reason
+([`../item-positioning/`](../item-positioning/) §6), and an Attached
+child made Done is placed beside its siblings as any other write places
+it.
 
 **Planned:** A write that leaves an item Attached and names a workphase
 is refused with a 400, since an Attached item holds none

@@ -487,7 +487,18 @@ story finishes the board's side of the status model.
   with them;
 - Story 6.1's C-6b: the card-list facts derived in three places
   (`epic-8-decisions.md`, the column rework's item 2), unless Story 1
-  takes it with its `isTerminal` reads.
+  takes it with its `isTerminal` reads;
+- a Stub's stale `effectiveStatus`, deferred out of Story 1 (Nathan,
+  2026-11-29). A parent's status write changes what its Attached
+  descendants read, so an older answer for a child could put back an
+  `effectiveStatus` read before the write. Story 1's ATT-1.15 guarded the
+  same hazard under the workphase cascade and is retired with it (G10).
+  No wiki rule says what the client does, and nothing draws an effective
+  status until a Stub does, so the hazard can't be tested before this
+  story's done look. Needs the PO's rule, where the Stub's look is written
+  (wiki item-attachment §12), and a Test Planner case that replaces
+  ATT-1.15's check. If Story 4's checkbox is the first to draw it, it moves
+  there.
 
 **Depends on:** Story 1.
 

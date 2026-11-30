@@ -32,16 +32,22 @@ It builds the roadmap's ground rules G1–G6, G7, G8's minimum, G9's 400, G10, G
   - wiki row-references §2 (leaving a workphase out).
   - **Planned, and not built here:** wiki item-status §2.2's second passage (the **Tracking** label and `trackingMode`), which Story 5 builds, and §7.2, which waits for notifications to be built out in Epic 8. Its title passage is built here only if the OQ2 fix lands. Wiki item-sheet's Open question on the item's status has no Planned passage.
   - **Not touched:** wiki item-attachment §12. Its Stub and done looks are Stories 2 and 4's.
-- **Test-plan cases** *(the Test Planner fills this in at Phase 2)*:
-  - to fix and cover: TC-5.15;
-  - ruled, to implement: ATT-5.11, both halves (G9's refusal, and a project with no workflow isn't a workflow to cross; wiki item-attachment §2a, §9);
-  - revised: ATT-10.1's refusal when a create names neither a project nor a parent;
-  - revised or replaced: ATT-9.1, by D5's refusal of a workphase for an item that stays attached (OQ5);
-  - revised or retired with the cascade: ATT-1.15;
-  - revised: TC-7.10, whose server test assumes an item with no workphase has no anchor scope (D3), and the BCU-5 cases that name the renamed Unknown workphase group;
-  - to retire with their rules: TC-6.11, TC-6.13 and BCU-3.4;
-  - new: the new page's catalog;
-  - revised: the cases under the sections above.
+- **Test-plan cases** *(the Test Planner, Phase 2)*. Every case here is `Planned`, written beside the live case it replaces. At close the PO clears the built passages' markers, the cases become `Open`, and the Test Planner deletes each replaced or retired live case and repoints the links to it.
+  - **The new page's catalog, [`item-status/`](../../test-plans/item-status/INDEX.md):**
+    - built here: STAT-1.1–1.5 (§1, §2.1, §2.3), STAT-2.1 (§2.2's first passage), STAT-3.1–3.8, STAT-4.1–4.9, STAT-5.1–5.8, STAT-6.1–6.8, STAT-7.1–7.6 and STAT-8.1–8.5;
+    - built here if the Architect confirms §7.1: STAT-9.1–9.6;
+    - built here if OQ2's fix lands: STAT-10.2;
+    - planned, not built here: STAT-2.2 (§2.2's second passage) and STAT-10.1 and STAT-10.3 (§7.2, Epic 8).
+  - **item-attachment:** ATT-1.17–1.23, ATT-3.12–3.14, ATT-4.15, ATT-5.11 (ruled, both halves: its first half is ATT-9.22), ATT-5.13–5.15, ATT-5.17, ATT-6.4–6.6, ATT-7.9–7.13, ATT-8.5, ATT-9.14–9.22, ATT-10.10–10.12 and ATT-12.10. ATT-5.16 joins them only if the Coder builds the clear on the way out of a project that uses no workflow (wiki item-attachment §9; Phase 4).
+  - **item-positioning:** TC-2.36–2.46, TC-5.16 and TC-5.17 (the fix of TC-5.15), TC-6.14–6.20 and TC-7.21–7.24. TC-7.10 stays as written, and its server test's fixture is the QA Engineer's (Living-docs handoff).
+  - **boards-columns-unsorted:** BCU-1.11–1.12, BCU-3.7, BCU-4.8, BCU-5.8–5.14, BCU-7.1–7.5 and BCU-8.1–8.3.
+  - **project-tree:** TREE-10.14–10.16.
+  - **board-drag-interaction:** DRAG-3.26–3.35, DRAG-4.36–4.40, DRAG-5.17–5.24 and DRAG-6.32.
+  - **Live cases deleted at close, each with its replacement:**
+    - item-attachment: ATT-1.1–1.7 by ATT-1.17–1.23; ATT-1.12 by STAT-8.5; ATT-3.6, 3.7 and 3.9 by ATT-3.12–3.14; ATT-4.9 by ATT-4.15; ATT-5.1, 5.2 and 5.10 by ATT-5.13–5.15; ATT-6.1–6.3 by ATT-6.4–6.6; ATT-7.2, 7.4, 7.5, 7.6 and 7.7 by ATT-7.9–7.13; ATT-8.4 by ATT-8.5; ATT-9.1–9.5, 9.7, 9.10 and 9.11 by ATT-9.14–9.21; ATT-9.6 by STAT-4.8; ATT-10.1, 10.2 and 10.6 by ATT-10.10–10.12; ATT-10.3 by STAT-4.1; ATT-12.3 by ATT-12.10;
+    - item-positioning: TC-2.6, 2.8, 2.10, 2.14–2.17, 2.25 and 2.35 by TC-2.36–2.44; TC-5.4 and 5.15 by TC-5.16 and 5.17; TC-6.1 and 6.2 by STAT-8.1 and 8.2; TC-6.3, 6.5, 6.6 and 6.9 by TC-6.14–6.17; TC-7.15 and 7.18 by TC-7.22 and 7.23;
+    - boards-columns-unsorted, project-tree and board-drag-interaction: BCU-3.2 by BCU-3.7; BCU-4.7 by BCU-4.8; BCU-5.2–5.7 by BCU-5.8–5.13; TREE-10.5 and 10.6 by TREE-10.14 and 10.15; DRAG-3.5 by DRAG-3.35; DRAG-3.9, 3.10, 3.17, 3.18, 3.20, 3.23 and 3.24 by DRAG-3.26 and 3.28–3.33; DRAG-4.1, 4.3, 4.13, 4.15 and 4.34 by DRAG-4.36–4.40; DRAG-5.1–5.4, 5.9, 5.14 and 5.15 by DRAG-5.17–5.23.
+  - **Live cases deleted at close, with no replacement:** TC-6.11, TC-6.13, BCU-3.3 and BCU-3.4, whose rules go with the terminal flag (G5), and ATT-1.15, whose cascade goes (G10).
 
 ## Inbound deferrals
 
@@ -396,6 +402,26 @@ Planned, and kept current once coding starts.
   - **Backlog reordering.** Backlog and Active share one order (G20), and Nathan expects users to prioritize the backlog by reordering. Wiki item-positioning §2 holds the shared order, and a write that names an anchor places a Backlog item. D4's minimum column offers no placement by drag, and Story 2 adds it. The wording in boards-columns-unsorted §3b, item-positioning §7.4 and board-drag-interaction §2 rule 6 and §5 now says "offers no placement by drag" and not "takes no manual order", so it doesn't read as a limit on the order. Nathan confirmed the drag stays with Story 2.
   - **`GET /workflows/:id/items` promises no order,** which Nathan accepted. A new tech-debt story, [Ordering of the API's Item Lists](../tech-debt-stories/api-list-ordering.md), decides when the API sorts and when it promises nothing.
   - **A move that names an anchor for an item left in no order is a 400** (Nathan confirmed). Wiki item-status §4.2 now states it as a contradiction (api-standards §2.3a), beside item-positioning §2.1.
+- **2026-11-29 — Phase 2: the cases written (Test Planner).**
+  - **Scope's cases are filled in,** with the old-to-new IDs of every live case a new one replaces.
+  - **BCU-3.2 and BCU-3.3 join the retired cases.** Wiki boards-columns-unsorted §6 drops the refusal of a column covering both done and active workphases, so BCU-3.2 is replaced by BCU-3.7 and BCU-3.3 is deleted at close, beside BCU-3.4. BCU-4.7's setup built a terminal workphase, so BCU-4.8 replaces it.
+  - **ATT-1.15 is retired, with no replacement.** Its cascade goes (G10), and the stale-answer hazard it guarded has a successor that no wiki rule states yet (Triage).
+  - **ATT-5.11 is finalized in place as its second half's "into a project that uses a workflow" case.** Its first half is ATT-9.22, the way out is ATT-5.16, and a move between two places that use no workflow is ATT-5.17. ATT-5.16 is in Scope only if the Coder builds the clear (Phase 4).
+  - **Rules that moved pages keep their cases with the rule.** `completedAt` is wiki item-status §6 now, so TC-6.1 and TC-6.2 are replaced by STAT-8.1 and STAT-8.2, and ATT-1.12 by STAT-8.5. A detached child's create is item-status §4.1's, so ATT-9.6 is replaced by STAT-4.8 and ATT-10.3 by STAT-4.1.
+  - **The Architect's follow-up.** DRAG-3.5 changes its rule, since the Backlog column has a single band as the Done column does, so DRAG-3.35 replaces it. The "non-terminal" and "active scope" wording in BCU-1.10, BCU-2's and BCU-4's setups, TC-5.5 and TC-5.13 is true in both models, so it was reworded in place and those cases keep their IDs. BCU-3's and ATT-9's setups, the three INDEX descriptions that name a terminal workphase, and the links from live cases to replaced ones change at close.
+- **2026-11-29 — The Test Planner's three check-backs answered (PO).** Each is now in the wiki, so no case is held for it.
+  - **An anchor is refused for a Free item only (STAT-5.7).** An Attached child keeps its place among its siblings whatever its status, so an anchor for one made Done is accepted. Wiki item-status §4.2 said "an item that ends Done", wider than item-positioning §2.1 and §6 meant. Both now say a Free item, and that an Attached item is never refused for this reason. **For the Test Planner:** STAT-5.7's Beyond-the-wiki note is covered, and its Rule line gains wiki item-status §4.2.
+  - **A wrong type gets api-standards §2.2's message, and a wrong string gets the three values (STAT-3.2, STAT-3.3).** Wiki item-status §3.1 had asked both of a wrong type. The type check runs before the value check (api-standards §7), so `7`, `true`, `{}`, `["done"]` and `null` get `status must be a string`, and `"Done"`, `""` and `" done"` get a message naming `status` and `backlog`, `active` and `done`. **For the Test Planner:** STAT-3.3 can pin its message, and STAT-3.2's keeps naming the three values.
+  - **A write that places nothing reindexes nothing (TC-6.19).** Positioning §6's two triggers are an insert and an append, and a write that drops or keeps a position does neither, so entering Done discloses no reindex whatever the scope holds. Wiki item-positioning §2.1 now says so. **For the Test Planner:** TC-6.19's Beyond-the-wiki note is covered, and its Rule line gains item-positioning §2.1's new passage.
+- **2026-11-29 — The Architect's five stale passages (PO).** Each described the old model with no Planned passage replacing it, so each gained one. The old text stays until built.
+  - **board-drag-interaction §5.** The Planned passage now also replaces the "Done columns accept attach-drops and card-drops" paragraph, since a drop on Done is a status write (item-positioning §7.4), and narrows "A positional region (1 or more real cards, not terminal)" to one that's neither the Done nor the Backlog column. That is the wiki side of DRAG-3.5.
+  - **item-positioning §7.1.** A Planned passage replaces "not the workphase change, not the cascade" with the status, attachment and workphase changes, and says there's no cascade to hold back (item-status §5).
+  - **item-positioning §7.4.** A Planned passage replaces the second paragraph: an Attached child holds no workphase, and keeps its position whatever its status. The rule stands, and only the wording changes. The first Planned paragraph also said the paragraph "below", and now says "next".
+  - **project-tree §10.** The Planned passage now replaces "still holding the old workflow's workphases, so they show in Unsorted" whole. A Backlog or Done item holds no workphase and shows in its status's column, and only a Free, Active item that uses Workflow tracking holds an old workphase and shows in Unsorted. boards-columns-unsorted §3's passage says the same, so the two pages agree.
+- **2026-11-29 — The PO's answers applied, and the stale-answer case deferred (Test Planner, Nathan).**
+  - **STAT-5.7 and TC-6.19 lost their Beyond-the-wiki notes.** STAT-5.7's Rule line now cites item-status §4.2 and item-positioning §2.1 and §6, and says the refusal is a Free item's, pointing at STAT-5.6. TC-6.19's cites positioning §6 beside item-positioning §2.1, and says a write that places nothing triggers neither cause of a reindex.
+  - **STAT-3.3 pins `status must be a string`** for `7`, `true`, `{}`, `["done"]` and `null`. STAT-3.2 keeps naming `status` and the three values, for the strings.
+  - **The stale-`effectiveStatus` case goes to Story 2** (Nathan). It's in the Inbound of the roadmap's Story 2 entry, and the Triage item carries the ruling.
 
 ## Open questions
 
@@ -405,6 +431,9 @@ Planned, and kept current once coding starts.
 
 ## Triage
 
+- **A stale `effectiveStatus` after an older child answer** (raised by the Test Planner; touches the wiki and the test plan). ATT-1.15 is retired with the cascade it guarded. Its hazard has a successor: a parent's status write changes what its Attached descendants read, and an older answer for a child could put back an `effectiveStatus` read before the write. No wiki rule says what the client does, and Story 1's board draws no effective status. Options: write the rule and a case now; defer both to the story that first draws an effective status on a Stub (Story 2's done look or Story 4's checkbox); leave it unruled. Lean: defer.
+  - **Ruling (Nathan, 2026-11-29): defer to the story that draws it.** Landed in the Inbound of the roadmap's Story 2 entry, since its done look is the first to draw a Stub's effective status. It stays there until its plan is written.
+
 ## Living-docs handoff
 
 - **For the PO and Test Planner:** update boards-columns-unsorted §10 and the BCU-5 cases that describe the renamed group. Verify that a Free, Active item using Workflow tracking in a workflow with phases but missing its own workphase reads as Active in the API and appears under **Unknown workphase** on its board. Cover a status-only change, a workphase-only move and pre-migration history in the status-model catalog. Review ATT-8 under item-attachment §11a where a hierarchy write also moves the item.
@@ -412,7 +441,10 @@ Planned, and kept current once coding starts.
 - **For the PO and Test Planner:** record D3's project-derived membership and G20's Backlog ↔ Active preservation in wiki item-positioning. Cover eligible missing and foreign workphases, inherited and separate workflows, and a move requesting placement. Revise the TC-7.10 server test that assumes a missing workphase always leaves an item without an anchor scope.
 - **For the PO:** G22's rule for missing and contradicting request fields, in wiki api-standards (Phase 1).
 - **For the PO and Test Planner:** record D4's Backlog column beside the Done column in boards-columns-unsorted and board-drag-interaction, and D5's item and workflow reads, with their cases.
-- **For the Architect at close:** update the root project context for item status, attachment, the reach of the hierarchy primitive (its guardrail names the fields a PUT routes through it) and position scopes once the implementation is verified.
+- **For the QA Engineer:** TC-7.10 stays as written, but its server test assumes a Free item with no workphase has no anchor scope. Under D3 a Backlog or Active item in a project that uses a workflow is in its order whatever workphase it holds, so the test's fixture changes. Each ID-bearing test whose case is replaced is re-titled with the new ID once the replacing case is `Open`; the tests of TC-6.11, TC-6.13 and BCU-3.4 go with the backfill, and those of ATT-1.15 and BCU-3.3 are retired with their cases.
+- **For the Architect at close:** update the root project context for item status, attachment, the reach of the hierarchy primitive (its guardrail names the fields a PUT routes through it) and position scopes once the implementation is verified. Two passages in root `AGENTS.md` name the old model and change then, not before, since they describe today's code:
+  - **The `items` row of the Tables list** says an item derives its workflow via `workphase → workflow`. Once Backlog, Done and Attached items hold no workphase, an item uses its project's workflow (wiki project-tree §10).
+  - **"Status is due to change"** under Architecture decisions, which the built status model retires.
 - **Behavior decisions made while building, for the PO to rule on:**
 - **Planned passages now built:**
 - **Passages superseded:**
