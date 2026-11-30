@@ -18,19 +18,19 @@ import {
 // read, and the reindex scopes.
 
 describe('position resolution', () => {
-  async function setupTwoPhases(doneOverrides: Record<string, unknown> = {}) {
+  async function setupTwoPhases() {
     const {
       project,
       workflow,
-      phases: [todo, done],
-    } = await workflowWithPhases(['Todo', { name: 'Done', isTerminal: true, ...doneOverrides }]);
-    return { project, workflow, todo, done };
+      phases: [todo, review],
+    } = await workflowWithPhases(['Todo', 'Review']);
+    return { project, workflow, todo, review };
   }
 
   async function setupThreePhases() {
-    const { project, workflow, todo, done } = await setupTwoPhases();
+    const { project, workflow, todo, review } = await setupTwoPhases();
     const inProgress = await createWorkphase(workflow.id, { name: 'In Progress' });
-    return { project, workflow, todo, inProgress, done };
+    return { project, workflow, todo, inProgress, review };
   }
 
   const fetchItem = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
@@ -148,11 +148,11 @@ describe('position resolution', () => {
   });
 
   it('TC-6.9: a reopened done item takes the append fallback, not the position it had before', async () => {
-    const { project, todo, done } = await setupTwoPhases();
+    const { project, todo } = await setupTwoPhases();
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     expect(x.position).toBe(1.0);
     await itemAt(project.id, todo.id, 6.0, 'E');
-    expect((await move(x.id, { workphaseId: done.id })).body.position).toBeNull();
+    expect((await move(x.id, { status: 'done' })).body.position).toBeNull();
 
     const res = await move(x.id, { workphaseId: todo.id });
     expect(res.status).toBe(200);
@@ -224,12 +224,10 @@ describe('position resolution', () => {
     expect(typeof child.position).toBe('number'); // TC-2.18: position's shape is unchanged (number|null)
   });
 
-  it('TC-2.18, TC-6.1, TC-6.3: POST into a terminal workphase gets no position, but a completedAt timestamp', async () => {
-    const { project, done } = await setupTwoPhases();
+  it('TC-2.18, TC-6.1, TC-6.3: POST a Done item gets no position, but a completedAt timestamp', async () => {
+    const { project } = await setupTwoPhases();
     const before = Date.now();
-    const res = await request(app)
-      .post('/api/items')
-      .send({ title: 'Shipped', projectId: project.id, workphaseId: done.id });
+    const res = await request(app).post('/api/items').send({ title: 'Shipped', projectId: project.id, status: 'done' });
     const after = Date.now();
     expect(res.status).toBe(201);
     expect(res.body.position).toBeNull(); // TC-2.18: the other half of position's number|null shape
@@ -268,15 +266,18 @@ describe('position resolution', () => {
     expect(res.body.positionScope).toBe('workflow');
   });
 
-  it('ATT-7.4, TC-6.3: detaching into a terminal workphase clears position and sets completedAt', async () => {
-    const { project, done } = await setupTwoPhases();
-    const parent = await createItem({ projectId: project.id, workphaseId: done.id, title: 'Parent' });
-    const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child' }); // attached, inherits Done, keeps a position
+  it('ATT-7.4, TC-6.3: detaching a Done child clears its position, and it keeps the completedAt it had', async () => {
+    const { project, todo } = await setupTwoPhases();
+    const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
+    // Attached and Done on its own: it keeps a sibling position, and a completedAt of its own.
+    const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child', status: 'done' });
+    expect(child).toMatchObject({ position: 1.0 });
+    expect(child.completedAt).toBeGreaterThan(0);
 
     const res = await put(child.id, { isAttached: false });
     expect(res.status).toBe(200);
     expect(res.body.position).toBeNull();
-    expect(res.body.completedAt).toBeGreaterThan(0);
+    expect(res.body.completedAt).toBe(child.completedAt);
   });
 
   it('ATT-3.1, TC-2.21: reparenting while staying attached reassigns a fresh position scoped to the new parent', async () => {
@@ -433,9 +434,9 @@ describe('position resolution', () => {
   });
 
   it('TC-2.8: move rejects a non-existent anchorId, and writes neither the workphase nor a position', async () => {
-    const { project, todo, done } = await setupTwoPhases();
+    const { project, todo, review } = await setupTwoPhases();
     const a = await createItem({ projectId: project.id, workphaseId: todo.id });
-    const res = await move(a.id, { anchorId: 'no-such-item', side: 'after', workphaseId: done.id });
+    const res = await move(a.id, { anchorId: 'no-such-item', side: 'after', workphaseId: review.id });
     expect(res.status).toBe(400);
     expect(await fetchItem(a.id)).toMatchObject({ workphaseId: todo.id, position: a.position, completedAt: null });
   });
@@ -458,9 +459,9 @@ describe('position resolution', () => {
   });
 
   it('TC-2.8: move rejects anchoring to a done item (no position to anchor against)', async () => {
-    const { project, todo, done } = await setupTwoPhases();
+    const { project, todo } = await setupTwoPhases();
     const active = await createItem({ projectId: project.id, workphaseId: todo.id });
-    const doneItem = await createItem({ title: 'Done item', projectId: project.id, workphaseId: done.id });
+    const doneItem = await createItem({ title: 'Done item', projectId: project.id, status: 'done' });
     const before = getRow(active.id);
 
     const res = await move(active.id, { anchorId: doneItem.id, side: 'after' });
@@ -541,23 +542,23 @@ describe('position resolution', () => {
     });
   });
 
-  it('TC-6.1, TC-6.3: moving into a terminal workphase clears position and sets completedAt', async () => {
-    const { project, todo, done } = await setupTwoPhases();
+  it('TC-6.1, TC-6.3: making an item Done clears its position and workphase, and sets completedAt', async () => {
+    const { project, todo } = await setupTwoPhases();
     const item = await createItem({ projectId: project.id, workphaseId: todo.id });
 
     const before = Date.now();
-    const res = await move(item.id, { workphaseId: done.id });
+    const res = await move(item.id, { status: 'done' });
     const after = Date.now();
     expect(res.status).toBe(200);
-    expect(res.body.position).toBeNull();
+    expect(res.body).toMatchObject({ status: 'done', position: null, workphaseId: null });
     expect(res.body.completedAt).toBeGreaterThanOrEqual(before); // the time of the write
     expect(res.body.completedAt).toBeLessThanOrEqual(after);
   });
 
-  it('TC-6.2, TC-6.9: moving out of a terminal workphase clears completedAt and assigns a fresh position', async () => {
-    const { project, todo, done } = await setupTwoPhases();
+  it('TC-6.2, TC-6.9: reopening a Done item clears completedAt and assigns a fresh position', async () => {
+    const { project, todo } = await setupTwoPhases();
     const existing = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Existing' }); // position 1.0
-    const item = await createItem({ title: 'Shipped', projectId: project.id, workphaseId: done.id });
+    const item = await createItem({ title: 'Shipped', projectId: project.id, status: 'done' });
     expect(item.completedAt).toBeGreaterThan(0);
 
     const res = await move(item.id, { workphaseId: todo.id });
@@ -583,13 +584,13 @@ describe('position resolution', () => {
   // one response catch a batching mistake that only shows up with more than
   // one workphaseId involved.
   it('GET attaches positionScope to the item and to every child in its children array', async () => {
-    const { project, todo, done } = await setupTwoPhases();
+    const { project, todo } = await setupTwoPhases();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     const attachedChild = await createItem({ projectId: project.id, parentId: parent.id, title: 'Attached Child' });
     const detachedChild = await createItem({
       projectId: project.id,
       parentId: parent.id,
-      workphaseId: done.id,
+      status: 'done',
       isAttached: false,
       title: 'Detached Child',
     });
@@ -613,8 +614,8 @@ describe('position resolution', () => {
   });
 
   it('TC-2.15: GET returns positionScope = "none" for a done item', async () => {
-    const { project, done } = await setupTwoPhases();
-    const item = await createItem({ title: 'Shipped', projectId: project.id, workphaseId: done.id });
+    const { project } = await setupTwoPhases();
+    const item = await createItem({ title: 'Shipped', projectId: project.id, status: 'done' });
 
     const res = await request(app).get(`/api/items/${item.id}`);
     expect(res.status).toBe(200);
@@ -667,16 +668,12 @@ describe('position resolution', () => {
       ]);
     });
 
-    // positionScopeFor's workflow-wide scope includes terminal workphase ids
-    // with no isTerminal filter, so a done item (position: null) is a scope
-    // member by workphaseId alone. SQLite sorts NULL first in ASC order, so
-    // a reindex that orders by position without its own isNotNull filter
-    // would give that done item a real position, when a done item has none.
-    // The neighbor lookups are safe on their own (gt()/lt() against a real
-    // value never match a null); the reindex's order-and-renumber pass is
-    // the one step that needs the filter.
+    // A Done item (position: null) is no member of its workflow's scope, and a reindex that ordered by
+    // position without its own isNotNull filter would give a null-positioned member a real position all the
+    // same, as SQLite sorts NULL first in ASC order. The scope's own status filter keeps it out; this pins
+    // that its row, and no pair of the disclosure, is touched.
     it('TC-5.5: excludes a done item from an active-scope reindex', async () => {
-      const { project, todo, inProgress, done } = await setupThreePhases();
+      const { project, todo, inProgress } = await setupThreePhases();
 
       const itemT1 = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'T1' });
       const itemT2 = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'T2' });
@@ -685,7 +682,7 @@ describe('position resolution', () => {
       const itemP1 = await createItem({ projectId: project.id, workphaseId: inProgress.id, title: 'P1' });
       setItemPosition(itemP1.id, 5.0);
 
-      const doneItem = await createItem({ title: 'Shipped', projectId: project.id, workphaseId: done.id });
+      const doneItem = await createItem({ title: 'Shipped', projectId: project.id, status: 'done' });
       expect(doneItem.position).toBeNull();
       expect(doneItem.completedAt).toBeGreaterThan(0);
 

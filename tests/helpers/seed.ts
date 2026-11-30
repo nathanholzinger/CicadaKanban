@@ -59,17 +59,22 @@ export async function seedTemplatedWorkflow(
   return { project, workflow: await seedWorkflow(request, project.id, name, templateName) };
 }
 
-// A terminal "Done" phase for a templated workflow, added the way a user adds a phase: a workphase flagged
-// terminal, then a column over it on the default board. A template has none, so a spec that needs a Done list
-// on a templated board builds one with this. Returns the workflow with the phase.
-export async function addDonePhase(request: APIRequestContext, workflow: SeededWorkflow): Promise<SeededWorkflow> {
-  const data = { workflowId: workflow.id, name: 'Done', isTerminal: true };
-  const done = await checkedJson(
+// An ordinary workphase added to a templated workflow the way a user adds a phase: a workphase, then a column
+// over it on the default board. A template's phases are the ones it names, so a spec that needs a further column
+// builds it with this. Returns the workflow with the phase. A Done list isn't built this way: it's the board's own,
+// listing the items whose status is Done (wiki boards-columns-unsorted §3b).
+export async function addPhaseColumn(
+  request: APIRequestContext,
+  workflow: SeededWorkflow,
+  name: string,
+): Promise<SeededWorkflow> {
+  const data = { workflowId: workflow.id, name };
+  const phase = await checkedJson(
     await request.post(`${API}/workphases`, { data }),
     `POST /workphases ${JSON.stringify(data)}`,
   );
-  await seedColumn(request, workflow.id, done.id);
-  return { ...workflow, workphases: [...workflow.workphases, done] };
+  await seedColumn(request, workflow.id, phase.id);
+  return { ...workflow, workphases: [...workflow.workphases, phase] };
 }
 
 // A workflow with no phases yet — pair with addWorkphases below to build one
@@ -170,6 +175,34 @@ export interface SeededItem {
 // its parent, a fixture item that never existed.
 export async function seedItem(request: APIRequestContext, data: Record<string, unknown>): Promise<SeededItem> {
   return checkedJson(await request.post(`${API}/items`, { data }), `POST /items ${JSON.stringify(data)}`);
+}
+
+// A Free item that is Done: created, then given the status by a move, as a user completes one. Returns the
+// answer to the move, which carries its `completedAt`.
+export async function seedDoneItem(
+  request: APIRequestContext,
+  data: Record<string, unknown>,
+): Promise<SeededItem & { completedAt: number }> {
+  const created = await seedItem(request, data);
+  return checkedJson(
+    await request.patch(`${API}/items/${created.id}/move`, { data: { status: 'done' } }),
+    `PATCH /items/${created.id}/move to Done`,
+  );
+}
+
+// A Free item the board can't place: Active, with no workphase, in a project that uses a workflow. A create
+// with no workphase is a Backlog item, and one that names `active` starts at the workflow's first workphase, so
+// this item is made by a write that names both (wiki item-status §4.3). It shows in Unsorted, under "Unknown
+// workphase" (wiki boards-columns-unsorted §10).
+export async function seedUnknownWorkphaseItem(
+  request: APIRequestContext,
+  data: Record<string, unknown>,
+): Promise<SeededItem> {
+  const created = await seedItem(request, data);
+  return checkedJson(
+    await request.patch(`${API}/items/${created.id}/move`, { data: { status: 'active', workphaseId: null } }),
+    `PATCH /items/${created.id}/move to Active with no workphase`,
+  );
 }
 
 // PATCH /items/:id/move with the status asserted, for a setup move that must have

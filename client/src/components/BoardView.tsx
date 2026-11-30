@@ -8,6 +8,7 @@ import type { ItemType, Column } from '../types';
 import { fetchItemTypes } from '../api/itemTypes';
 import BoardColumn from './BoardColumn';
 import UnsortedBucket from './UnsortedBucket';
+import StatusColumn from './StatusColumn';
 import ColumnEditorModal from './ColumnEditorModal';
 import KanbanCard from './KanbanCard';
 import HierarchyModal from './HierarchyModal';
@@ -18,7 +19,7 @@ import { useBoardManagement } from './workflow/useBoardManagement';
 import { useBoardLoad } from './workflow/useBoardLoad';
 import { useWorkphaseManagement } from './workflow/useWorkphaseManagement';
 import { useColumnManagement } from './workflow/useColumnManagement';
-import { hasUnknownStatusItem } from './workflow/itemListOps';
+import { hasUnknownWorkphaseItem } from './workflow/itemListOps';
 import { useItemManagement } from './workflow/useItemManagement';
 import { useBoardDnd } from './workflow/useBoardDnd';
 import { DragSessionContext, PlacementsContext } from './workflow/DragSessionContext';
@@ -106,7 +107,8 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     childCounts,
     getWorkphaseItems,
     getMergedColumnItems,
-    getUnknownStatusItems,
+    getStatusItems,
+    getUnknownWorkphaseItems,
     getAttachedChildren,
     handleCreateItem,
     handleItemUpdated,
@@ -209,6 +211,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     writes,
     getWorkphaseItems,
     getMergedColumnItems,
+    getStatusItems,
     getAttachedChildren,
     onColumnDrop,
     loadBoard,
@@ -381,6 +384,16 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                           }
                           className="flex min-h-0 flex-1 items-stretch gap-4 overflow-x-auto pb-4"
                         >
+                          <StatusColumn
+                            status="backlog"
+                            items={getStatusItems('backlog')}
+                            itemTypes={itemTypes}
+                            childCounts={childCounts}
+                            getAttachedChildren={getAttachedChildren}
+                            defaultExpanded={attachedChildrenDefault}
+                            onCardClick={setSelectedItemId}
+                          />
+
                           {board.columns.map(column => (
                             <BoardColumn
                               key={column.id}
@@ -398,13 +411,23 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                             />
                           ))}
 
+                          <StatusColumn
+                            status="done"
+                            items={getStatusItems('done')}
+                            itemTypes={itemTypes}
+                            childCounts={childCounts}
+                            getAttachedChildren={getAttachedChildren}
+                            defaultExpanded={attachedChildrenDefault}
+                            onCardClick={setSelectedItemId}
+                          />
+
                           <UnsortedBucket
                             uncoveredWorkphases={board.unsorted.uncovered.map(r => r.workphase)}
-                            unknownStatusItems={getUnknownStatusItems(workphases.map(w => w.id))}
+                            unknownWorkphaseItems={getUnknownWorkphaseItems(workphases.map(w => w.id))}
                             getWorkphaseItems={getWorkphaseItems}
                             needsAttention={
                               board.unsorted.uncovered.length > 0 ||
-                              hasUnknownStatusItem(
+                              hasUnknownWorkphaseItem(
                                 items,
                                 workphases.map(w => w.id),
                               )

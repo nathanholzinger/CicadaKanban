@@ -461,6 +461,28 @@
         }
       }
     },
+    "/api/workflows/{id}/items": {
+      "get": {
+        "operationId": "listWorkflowItems",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowItemList" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
     "/api/workphases": {
       "post": {
         "operationId": "createWorkphase",
@@ -504,8 +526,8 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Workphase" } } }
           },
           "400": {
-            "description": "The body is refused, or the flip would leave a column spanning both kinds, which it names",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkphaseConflict" } } }
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "404": {
             "description": "Existing error response",
@@ -1348,6 +1370,7 @@
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "isAttached": { "type": "boolean" },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "status": { "$ref": "#/components/schemas/ItemStatus" },
           "anchorId": { "$ref": "#/components/schemas/Id" },
           "side": {},
           "position": { "not": {} }
@@ -1382,7 +1405,8 @@
                 "properties": { "isAttached": {} },
                 "required": ["isAttached"],
                 "additionalProperties": {}
-              }
+              },
+              { "type": "object", "properties": { "status": {} }, "required": ["status"], "additionalProperties": {} }
             ]
           },
           {
@@ -1419,6 +1443,10 @@
           "projectId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "status": {
+            "description": "Left out, the create is Backlog, or Active when it names a workphase (wiki item-status §4.1).",
+            "$ref": "#/components/schemas/ItemStatus"
+          },
           "isAttached": {
             "description": "A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused.",
             "type": "boolean"
@@ -1439,7 +1467,9 @@
           "assigneeType": { "description": "A string or null.", "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
-          "isAttached": { "type": "boolean" }
+          "isAttached": { "type": "boolean" },
+          "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "status": { "$ref": "#/components/schemas/ItemStatus" }
         },
         "additionalProperties": {}
       },
@@ -1475,6 +1505,7 @@
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
@@ -1498,6 +1529,7 @@
           "position",
           "isAttached",
           "status",
+          "effectiveStatus",
           "assigneeType",
           "agentId",
           "createdAt",
@@ -1520,6 +1552,7 @@
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
@@ -1544,6 +1577,7 @@
           "position",
           "isAttached",
           "status",
+          "effectiveStatus",
           "assigneeType",
           "agentId",
           "createdAt",
@@ -1567,6 +1601,7 @@
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
@@ -1579,7 +1614,7 @@
           },
           "positionScope": { "$ref": "#/components/schemas/PositionScope" },
           "depth": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
-          "workflowId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "effectiveWorkflowId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "children": { "type": "array", "items": { "$ref": "#/components/schemas/ItemChild" } },
           "activity": { "type": "array", "items": { "$ref": "#/components/schemas/Activity" } }
         },
@@ -1594,6 +1629,7 @@
           "position",
           "isAttached",
           "status",
+          "effectiveStatus",
           "assigneeType",
           "agentId",
           "createdAt",
@@ -1601,7 +1637,7 @@
           "completedAt",
           "positionScope",
           "depth",
-          "workflowId",
+          "effectiveWorkflowId",
           "children",
           "activity"
         ],
@@ -1620,6 +1656,7 @@
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
@@ -1644,6 +1681,7 @@
           "position",
           "isAttached",
           "status",
+          "effectiveStatus",
           "assigneeType",
           "agentId",
           "createdAt",
@@ -1830,19 +1868,18 @@
           "description": { "type": ["string", "null"] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
-          "workphases": { "type": "array", "items": { "$ref": "#/components/schemas/Workphase" } },
-          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ItemChild" } }
+          "workphases": { "type": "array", "items": { "$ref": "#/components/schemas/Workphase" } }
         },
-        "required": ["id", "projectId", "name", "description", "createdAt", "updatedAt", "workphases", "items"],
+        "required": ["id", "projectId", "name", "description", "createdAt", "updatedAt", "workphases"],
         "additionalProperties": false
       },
+      "WorkflowItemList": { "type": "array", "items": { "$ref": "#/components/schemas/ItemChild" } },
       "WorkphaseCreate": {
         "type": "object",
         "properties": {
           "workflowId": { "description": "Required: an existing workflow.", "$ref": "#/components/schemas/Id" },
           "name": { "type": "string", "description": "Required: a missing or empty name is refused. A string." },
-          "triggersNotification": { "description": "A boolean. Left out, it is off.", "type": "boolean" },
-          "isTerminal": { "description": "A boolean. Left out, it is off.", "type": "boolean" }
+          "triggersNotification": { "description": "A boolean. Left out, it is off.", "type": "boolean" }
         },
         "required": ["workflowId", "name"],
         "additionalProperties": {}
@@ -1851,11 +1888,7 @@
         "type": "object",
         "properties": {
           "name": { "description": "A string; an empty one is stored.", "type": "string" },
-          "triggersNotification": { "description": "A boolean.", "type": "boolean" },
-          "isTerminal": {
-            "description": "A boolean. A change of status re-files the workphase's items as done or active, and is refused when a column would then span a terminal and a non-terminal workphase.",
-            "type": "boolean"
-          }
+          "triggersNotification": { "description": "A boolean.", "type": "boolean" }
         },
         "additionalProperties": {}
       },
@@ -1879,16 +1912,9 @@
           "name": { "type": "string" },
           "position": { "type": "number" },
           "triggersNotification": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
-          "isTerminal": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
         },
-        "required": ["id", "workflowId", "name", "position", "triggersNotification", "isTerminal", "createdAt"],
-        "additionalProperties": false
-      },
-      "WorkphaseConflict": {
-        "type": "object",
-        "properties": { "error": { "type": "string" }, "conflictingColumnId": { "$ref": "#/components/schemas/Id" } },
-        "required": ["error"],
+        "required": ["id", "workflowId", "name", "position", "triggersNotification", "createdAt"],
         "additionalProperties": false
       },
       "WorkphaseDeleteReport": {
@@ -2084,6 +2110,9 @@
           "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "columns": { "type": "array", "items": { "$ref": "#/components/schemas/ResolvedColumn" } },
           "unsorted": { "$ref": "#/components/schemas/BoardUnsorted" },
+          "backlog": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "done": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "attached": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
           "itemDepthCap": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
         },
         "required": [
@@ -2096,6 +2125,9 @@
           "updatedAt",
           "columns",
           "unsorted",
+          "backlog",
+          "done",
+          "attached",
           "itemDepthCap"
         ],
         "additionalProperties": false
@@ -2286,10 +2318,9 @@
           "name": { "type": "string" },
           "position": { "type": "number" },
           "triggersNotification": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
-          "isTerminal": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
         },
-        "required": ["id", "templateId", "name", "position", "triggersNotification", "isTerminal", "createdAt"],
+        "required": ["id", "templateId", "name", "position", "triggersNotification", "createdAt"],
         "additionalProperties": false
       },
       "WorkflowTemplate": {

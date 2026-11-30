@@ -59,8 +59,10 @@ and [`epic-8-decisions.md`](epic-8-decisions.md), decision 2):
 
 **What Epic 4 adds:** [`../wiki/item-status/`](../wiki/item-status/README.md)
 §7.1 gives a change of status its own entry, beside the workphase entry.
-It's built in that story only if the Architect finds the log's pattern
-carries it; otherwise it waits here.
+Story 1 builds it, with a type for each meaning: a creation, a workphase
+move and a status change. Entries written before the upgrade keep
+`status_change` and aren't re-typed, so a redesign inherits one legacy
+type that means either a creation or a workphase move.
 
 **Open:**
 

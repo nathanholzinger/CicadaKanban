@@ -226,25 +226,21 @@ export function seedDeepData(): DeepSeedSummary {
     // ── Items ──
     // Free items (Cards and Free children) are ordered across every workphase of the workflow,
     // as an append by the API would place them (wiki item-positioning §2).
-    const nextFreePosition = (workphaseId: string) =>
+    const nextFreePosition = () =>
       resolveAppendPosition(
         items,
-        positionScopeFor({ isAttached: false, parentId: null, workphaseId }, undefined, tx),
+        positionScopeFor({ isAttached: false, parentId: null, projectId: rootProjectId }, undefined, tx),
         tx,
       );
     let deepestItemDepth = 0;
 
     // `level` is the node's depth below its parent's nearest Free ancestor, and `nodeLevel` its
     // own, counted from the nearest Free ancestor (0 at a Card or a Free child).
-    function insertNode(
-      node: SeedNode,
-      parent: { id: string; workphaseId: string } | null,
-      level: number,
-      siblingPosition: number,
-    ) {
+    function insertNode(node: SeedNode, parent: { id: string } | null, level: number, siblingPosition: number) {
       const isFree = parent === null || node.free === true;
       const nodeLevel = isFree ? 0 : level;
-      const workphaseId = isFree ? phaseId(node.workphase ?? 'Todo') : parent.workphaseId;
+      // A Free item is filed in a workphase, and a Stub holds none (wiki item-status §2.1).
+      const workphaseId = isFree ? phaseId(node.workphase ?? 'Todo') : null;
       const id = randomUUID();
       const at = stamp();
       tx.insert(items)
@@ -256,7 +252,7 @@ export function seedDeepData(): DeepSeedSummary {
           workphaseId,
           title: node.title,
           description: node.description ?? null,
-          position: isFree ? nextFreePosition(workphaseId) : siblingPosition,
+          position: isFree ? nextFreePosition() : siblingPosition,
           isAttached: isFree ? 0 : 1,
           // Every seeded item is stored Active, a Stub included.
           status: 'active',
@@ -265,7 +261,7 @@ export function seedDeepData(): DeepSeedSummary {
         })
         .run();
       deepestItemDepth = Math.max(deepestItemDepth, nodeLevel);
-      (node.children ?? []).forEach((child, i) => insertNode(child, { id, workphaseId }, nodeLevel + 1, i + 1));
+      (node.children ?? []).forEach((child, i) => insertNode(child, { id }, nodeLevel + 1, i + 1));
     }
     SEED_CARDS.forEach(card => insertNode(card, null, 0, 0));
 

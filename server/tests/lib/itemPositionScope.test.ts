@@ -3,39 +3,35 @@ import { classifyPositionScope } from '../../src/lib/itemPositionScope.js';
 
 describe('classifyPositionScope', () => {
   it('classifies an attached child with a parent as attached-siblings', () => {
-    expect(classifyPositionScope({ isAttached: true, parentId: 'p1', workphaseId: 'w1' }, false)).toBe(
+    expect(classifyPositionScope({ isAttached: true, parentId: 'p1', status: 'active' }, true)).toBe(
       'attached-siblings',
     );
   });
 
-  it('classifies an attached child as attached-siblings even under a terminal cascade', () => {
-    // The attached-siblings branch precedes the terminal check in source
-    // order, so an attached child never falls into 'none' just because its
-    // (cascaded) workphase turned terminal — its scope stays (parentId,
-    // isAttached), since an attached child keeps its position.
-    expect(classifyPositionScope({ isAttached: true, parentId: 'p1', workphaseId: 'w1' }, true)).toBe(
-      'attached-siblings',
-    );
+  it('classifies an attached child as attached-siblings whatever its own status', () => {
+    // The attached-siblings branch precedes the status check, so an attached child never falls into
+    // 'none' just because it's Done: its scope stays (parentId, isAttached), since an attached child
+    // keeps its position.
+    expect(classifyPositionScope({ isAttached: true, parentId: 'p1', status: 'done' }, true)).toBe('attached-siblings');
   });
 
-  it('classifies a null-workphase item as none (unsorted, not currently ordered)', () => {
-    expect(classifyPositionScope({ isAttached: false, parentId: null, workphaseId: null }, null)).toBe('none');
+  it('classifies a Free Done item as none (ordered by completedAt)', () => {
+    expect(classifyPositionScope({ isAttached: false, parentId: null, status: 'done' }, true)).toBe('none');
   });
 
-  it('TC-7.18: classifies a detached/root item in a workphase outside its workflow as none', () => {
-    // The lookup answers null for a workphase its project's workflow doesn't use.
-    expect(classifyPositionScope({ isAttached: false, parentId: null, workphaseId: 'w1' }, null)).toBe('none');
+  it('classifies a Free item whose project uses no workflow, or that has no project, as none', () => {
+    expect(classifyPositionScope({ isAttached: false, parentId: null, status: 'active' }, false)).toBe('none');
+    expect(classifyPositionScope({ isAttached: false, parentId: null, status: 'backlog' }, false)).toBe('none');
   });
 
-  it('classifies a detached/root item in a terminal workphase as none (done, ordered by completedAt)', () => {
-    expect(classifyPositionScope({ isAttached: false, parentId: null, workphaseId: 'w1' }, true)).toBe('none');
-  });
-
-  it('classifies a detached/root item in a non-terminal workphase as workflow', () => {
-    expect(classifyPositionScope({ isAttached: false, parentId: null, workphaseId: 'w1' }, false)).toBe('workflow');
+  it('TC-7.18: classifies a Free Backlog or Active item as workflow, whatever workphase it holds or lacks', () => {
+    // The classification reads the project's workflow and the status, never a stored workphase, so an
+    // item holding another workflow's workphase, or none, is in its own project's workflow's order.
+    expect(classifyPositionScope({ isAttached: false, parentId: null, status: 'active' }, true)).toBe('workflow');
+    expect(classifyPositionScope({ isAttached: false, parentId: null, status: 'backlog' }, true)).toBe('workflow');
   });
 
   it('classifies an attached-but-parentless item as workflow, not attached-siblings', () => {
-    expect(classifyPositionScope({ isAttached: true, parentId: null, workphaseId: 'w1' }, false)).toBe('workflow');
+    expect(classifyPositionScope({ isAttached: true, parentId: null, status: 'active' }, true)).toBe('workflow');
   });
 });

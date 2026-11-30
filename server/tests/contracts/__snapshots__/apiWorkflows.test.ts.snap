@@ -754,7 +754,7 @@ exports[`workflow compatibility corpus > create: a refused create writes no work
 }
 `;
 
-exports[`workflow compatibility corpus > create: a source workflow copies its phases and flags, and the default board gets a column for each 1`] = `
+exports[`workflow compatibility corpus > create: a source workflow copies its phases, and the default board gets a column for each 1`] = `
 {
   "changes": {
     "boards": {
@@ -845,7 +845,7 @@ exports[`workflow compatibility corpus > create: a source workflow copies its ph
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:3>",
-          "is_terminal": 1,
+          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -876,7 +876,6 @@ exports[`workflow compatibility corpus > create: a source workflow copies its ph
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:1>",
-        "isTerminal": 0,
         "name": "Todo",
         "position": 1,
         "triggersNotification": 0,
@@ -885,7 +884,6 @@ exports[`workflow compatibility corpus > create: a source workflow copies its ph
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:2>",
-        "isTerminal": 0,
         "name": "Active",
         "position": 2,
         "triggersNotification": 1,
@@ -894,7 +892,6 @@ exports[`workflow compatibility corpus > create: a source workflow copies its ph
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:3>",
-        "isTerminal": 1,
         "name": "Done",
         "position": 3,
         "triggersNotification": 0,
@@ -1019,7 +1016,7 @@ exports[`workflow compatibility corpus > create: a source workflow with a null t
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:3>",
-          "is_terminal": 1,
+          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -1051,7 +1048,6 @@ exports[`workflow compatibility corpus > create: a source workflow with a null t
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:1>",
-        "isTerminal": 0,
         "name": "Todo",
         "position": 1,
         "triggersNotification": 0,
@@ -1060,7 +1056,6 @@ exports[`workflow compatibility corpus > create: a source workflow with a null t
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:2>",
-        "isTerminal": 0,
         "name": "Active",
         "position": 2,
         "triggersNotification": 1,
@@ -1069,7 +1064,6 @@ exports[`workflow compatibility corpus > create: a source workflow with a null t
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:3>",
-        "isTerminal": 1,
         "name": "Done",
         "position": 3,
         "triggersNotification": 0,
@@ -1166,7 +1160,6 @@ exports[`workflow compatibility corpus > create: a source workflow with one phas
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:1>",
-        "isTerminal": 0,
         "name": "Foreign phase",
         "position": 1,
         "triggersNotification": 0,
@@ -1200,7 +1193,7 @@ exports[`workflow compatibility corpus > create: a template and a source workflo
 }
 `;
 
-exports[`workflow compatibility corpus > create: a template copies its phases and flags, and the default board gets a column for each 1`] = `
+exports[`workflow compatibility corpus > create: a template copies its phases, and the default board gets a column for each 1`] = `
 {
   "changes": {
     "boards": {
@@ -1322,7 +1315,6 @@ exports[`workflow compatibility corpus > create: a template copies its phases an
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:1>",
-        "isTerminal": 0,
         "name": "Todo",
         "position": 1,
         "triggersNotification": 0,
@@ -1331,7 +1323,6 @@ exports[`workflow compatibility corpus > create: a template copies its phases an
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:2>",
-        "isTerminal": 0,
         "name": "In Progress",
         "position": 2,
         "triggersNotification": 0,
@@ -1340,7 +1331,6 @@ exports[`workflow compatibility corpus > create: a template copies its phases an
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:3>",
-        "isTerminal": 0,
         "name": "Review",
         "position": 3,
         "triggersNotification": 1,
@@ -1538,7 +1528,6 @@ exports[`workflow compatibility corpus > create: a template with a null source w
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:1>",
-        "isTerminal": 0,
         "name": "Todo",
         "position": 1,
         "triggersNotification": 0,
@@ -1547,7 +1536,6 @@ exports[`workflow compatibility corpus > create: a template with a null source w
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:2>",
-        "isTerminal": 0,
         "name": "In Progress",
         "position": 2,
         "triggersNotification": 0,
@@ -1556,7 +1544,6 @@ exports[`workflow compatibility corpus > create: a template with a null source w
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:3>",
-        "isTerminal": 0,
         "name": "Review",
         "position": 3,
         "triggersNotification": 1,
@@ -2430,7 +2417,6 @@ exports[`workflow compatibility corpus > create: the other template 1`] = `
       {
         "createdAt": 1800000060000,
         "id": "<workphases:new:1>",
-        "isTerminal": 0,
         "name": "Todo",
         "position": 1,
         "triggersNotification": 0,
@@ -2730,36 +2716,9 @@ exports[`workflow compatibility corpus > delete: a workflow with a notification,
             "workphase_id": null,
           },
           "before": {
-            "workphase_id": "<active>",
-          },
-          "id": "<attachedChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
             "workphase_id": "<todo>",
           },
           "id": "<detachedChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<todo>",
-          },
-          "id": "<anchorChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<done>",
-          },
-          "id": "<doneItem>",
         },
       ],
     },
@@ -2816,7 +2775,7 @@ exports[`workflow compatibility corpus > delete: a workflow with a notification,
         {
           "created_at": 1800000000000,
           "id": "<done>",
-          "is_terminal": 1,
+          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -2902,34 +2861,7 @@ exports[`workflow compatibility corpus > delete: a workflow with items filed in 
           "before": {
             "workphase_id": "<todo>",
           },
-          "id": "<attachedChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<todo>",
-          },
           "id": "<detachedChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<todo>",
-          },
-          "id": "<anchorChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<done>",
-          },
-          "id": "<doneItem>",
         },
       ],
     },
@@ -2971,7 +2903,7 @@ exports[`workflow compatibility corpus > delete: a workflow with items filed in 
         {
           "created_at": 1800000000000,
           "id": "<done>",
-          "is_terminal": 1,
+          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -3752,6 +3684,301 @@ exports[`workflow compatibility corpus > edit: an object name is refused as mist
 }
 `;
 
+exports[`workflow compatibility corpus > items: a missing workflow, with no id format check 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/workflows/not-a-uuid/items",
+  },
+  "response": {
+    "error": "Workflow not found",
+  },
+  "status": 404,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > items: a workflow of another project lists only the items of that project 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/workflows/<foreignWorkflow>/items",
+  },
+  "response": [
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 0,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<foreignItem>",
+      "isAttached": 0,
+      "parentId": null,
+      "position": 1,
+      "positionScope": "workflow",
+      "projectId": "<foreignProject>",
+      "status": "active",
+      "title": "Foreign item",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": "<foreignPhase>",
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > items: a workflow with no item of any project that uses it 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/workflows/<templatedWorkflow>/items",
+  },
+  "response": [],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > items: an item filed in another workflow's workphase belongs to its own project's workflow 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/workflows/<foreignWorkflow>/items",
+  },
+  "response": [
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 0,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<foreignItem>",
+      "isAttached": 0,
+      "parentId": null,
+      "position": 1,
+      "positionScope": "workflow",
+      "projectId": "<foreignProject>",
+      "status": "active",
+      "title": "Foreign item",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": "<foreignPhase>",
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workflow compatibility corpus > items: every item of the projects that use the workflow, in every status, attached ones included 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": undefined,
+    "method": "get",
+    "path": "/api/workflows/<workflow>/items",
+  },
+  "response": [
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 0,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<prevItem>",
+      "isAttached": 0,
+      "parentId": null,
+      "position": 1,
+      "positionScope": "workflow",
+      "projectId": "<project>",
+      "status": "active",
+      "title": "Previous",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": "<todo>",
+    },
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 0,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<movingItem>",
+      "isAttached": 0,
+      "parentId": null,
+      "position": 2,
+      "positionScope": "workflow",
+      "projectId": "<project>",
+      "status": "active",
+      "title": "Moving",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": "<todo>",
+    },
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 0,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<nextItem>",
+      "isAttached": 0,
+      "parentId": null,
+      "position": 3,
+      "positionScope": "workflow",
+      "projectId": "<project>",
+      "status": "active",
+      "title": "Next",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": "<todo>",
+    },
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 0,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<parentItem>",
+      "isAttached": 0,
+      "parentId": null,
+      "position": 4,
+      "positionScope": "workflow",
+      "projectId": "<project>",
+      "status": "active",
+      "title": "Parent",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": "<todo>",
+    },
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 1,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<attachedChild>",
+      "isAttached": 1,
+      "parentId": "<movingItem>",
+      "position": 1,
+      "positionScope": "attached-siblings",
+      "projectId": "<project>",
+      "status": "active",
+      "title": "Attached child",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": null,
+    },
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 1,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<detachedChild>",
+      "isAttached": 0,
+      "parentId": "<movingItem>",
+      "position": 5,
+      "positionScope": "workflow",
+      "projectId": "<project>",
+      "status": "active",
+      "title": "Detached child",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": "<todo>",
+    },
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 1,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<anchorChild>",
+      "isAttached": 1,
+      "parentId": "<parentItem>",
+      "position": 1,
+      "positionScope": "attached-siblings",
+      "projectId": "<project>",
+      "status": "backlog",
+      "title": "Anchor child",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": null,
+    },
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": null,
+      "createdAt": 1800000000000,
+      "depth": 0,
+      "description": null,
+      "effectiveStatus": "active",
+      "id": "<unsortedItem>",
+      "isAttached": 0,
+      "parentId": null,
+      "position": 6,
+      "positionScope": "workflow",
+      "projectId": "<project>",
+      "status": "active",
+      "title": "Unsorted",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": null,
+    },
+    {
+      "agentId": null,
+      "assigneeType": null,
+      "completedAt": 1800000000000,
+      "createdAt": 1800000000000,
+      "depth": 0,
+      "description": null,
+      "effectiveStatus": "done",
+      "id": "<doneItem>",
+      "isAttached": 0,
+      "parentId": null,
+      "position": null,
+      "positionScope": "none",
+      "projectId": "<project>",
+      "status": "done",
+      "title": "Completed",
+      "type": null,
+      "updatedAt": 1800000000000,
+      "workphaseId": null,
+    },
+  ],
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workflow compatibility corpus > read: a missing workflow, with no id format check 1`] = `
 {
   "changes": {},
@@ -3768,7 +3995,7 @@ exports[`workflow compatibility corpus > read: a missing workflow, with no id fo
 }
 `;
 
-exports[`workflow compatibility corpus > read: a workflow made from a template, with no items 1`] = `
+exports[`workflow compatibility corpus > read: a workflow made from a template 1`] = `
 {
   "changes": {},
   "request": {
@@ -3780,7 +4007,6 @@ exports[`workflow compatibility corpus > read: a workflow made from a template, 
     "createdAt": 1800000000000,
     "description": null,
     "id": "<templatedWorkflow>",
-    "items": [],
     "name": "Templated workflow",
     "projectId": "<movingProject>",
     "updatedAt": 1800000000000,
@@ -3788,7 +4014,6 @@ exports[`workflow compatibility corpus > read: a workflow made from a template, 
       {
         "createdAt": 1800000000000,
         "id": "<workphases:seed:1>",
-        "isTerminal": 0,
         "name": "Todo",
         "position": 1,
         "triggersNotification": 0,
@@ -3797,7 +4022,6 @@ exports[`workflow compatibility corpus > read: a workflow made from a template, 
       {
         "createdAt": 1800000000000,
         "id": "<workphases:seed:2>",
-        "isTerminal": 0,
         "name": "In Progress",
         "position": 2,
         "triggersNotification": 0,
@@ -3806,7 +4030,6 @@ exports[`workflow compatibility corpus > read: a workflow made from a template, 
       {
         "createdAt": 1800000000000,
         "id": "<workphases:seed:3>",
-        "isTerminal": 0,
         "name": "Review",
         "position": 3,
         "triggersNotification": 1,
@@ -3819,7 +4042,7 @@ exports[`workflow compatibility corpus > read: a workflow made from a template, 
 }
 `;
 
-exports[`workflow compatibility corpus > read: a workflow of another project holds only what is filed in it 1`] = `
+exports[`workflow compatibility corpus > read: a workflow of another project holds only its own workphases 1`] = `
 {
   "changes": {},
   "request": {
@@ -3831,27 +4054,6 @@ exports[`workflow compatibility corpus > read: a workflow of another project hol
     "createdAt": 1800000000000,
     "description": null,
     "id": "<foreignWorkflow>",
-    "items": [
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 0,
-        "description": null,
-        "id": "<foreignItem>",
-        "isAttached": 0,
-        "parentId": null,
-        "position": 1,
-        "positionScope": "workflow",
-        "projectId": "<foreignProject>",
-        "status": "backlog",
-        "title": "Foreign item",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<foreignPhase>",
-      },
-    ],
     "name": "Foreign workflow",
     "projectId": "<foreignProject>",
     "updatedAt": 1800000000000,
@@ -3859,7 +4061,6 @@ exports[`workflow compatibility corpus > read: a workflow of another project hol
       {
         "createdAt": 1800000000000,
         "id": "<foreignPhase>",
-        "isTerminal": 0,
         "name": "Foreign phase",
         "position": 1,
         "triggersNotification": 0,
@@ -3872,7 +4073,7 @@ exports[`workflow compatibility corpus > read: a workflow of another project hol
 }
 `;
 
-exports[`workflow compatibility corpus > read: a workflow with its workphases and every item filed in them 1`] = `
+exports[`workflow compatibility corpus > read: a workflow with its workphases, and no items 1`] = `
 {
   "changes": {},
   "request": {
@@ -3884,160 +4085,6 @@ exports[`workflow compatibility corpus > read: a workflow with its workphases an
     "createdAt": 1800000000000,
     "description": null,
     "id": "<workflow>",
-    "items": [
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 0,
-        "description": null,
-        "id": "<prevItem>",
-        "isAttached": 0,
-        "parentId": null,
-        "position": 1,
-        "positionScope": "workflow",
-        "projectId": "<project>",
-        "status": "backlog",
-        "title": "Previous",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
-      },
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 0,
-        "description": null,
-        "id": "<movingItem>",
-        "isAttached": 0,
-        "parentId": null,
-        "position": 2,
-        "positionScope": "workflow",
-        "projectId": "<project>",
-        "status": "backlog",
-        "title": "Moving",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
-      },
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 0,
-        "description": null,
-        "id": "<nextItem>",
-        "isAttached": 0,
-        "parentId": null,
-        "position": 3,
-        "positionScope": "workflow",
-        "projectId": "<project>",
-        "status": "backlog",
-        "title": "Next",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
-      },
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 0,
-        "description": null,
-        "id": "<parentItem>",
-        "isAttached": 0,
-        "parentId": null,
-        "position": 4,
-        "positionScope": "workflow",
-        "projectId": "<project>",
-        "status": "backlog",
-        "title": "Parent",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
-      },
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 1,
-        "description": null,
-        "id": "<attachedChild>",
-        "isAttached": 1,
-        "parentId": "<movingItem>",
-        "position": 1,
-        "positionScope": "attached-siblings",
-        "projectId": "<project>",
-        "status": "backlog",
-        "title": "Attached child",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
-      },
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 1,
-        "description": null,
-        "id": "<detachedChild>",
-        "isAttached": 0,
-        "parentId": "<movingItem>",
-        "position": 5,
-        "positionScope": "workflow",
-        "projectId": "<project>",
-        "status": "backlog",
-        "title": "Detached child",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
-      },
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 1,
-        "description": null,
-        "id": "<anchorChild>",
-        "isAttached": 1,
-        "parentId": "<parentItem>",
-        "position": 1,
-        "positionScope": "attached-siblings",
-        "projectId": "<project>",
-        "status": "backlog",
-        "title": "Anchor child",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
-      },
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": 1800000000000,
-        "createdAt": 1800000000000,
-        "depth": 0,
-        "description": null,
-        "id": "<doneItem>",
-        "isAttached": 0,
-        "parentId": null,
-        "position": null,
-        "positionScope": "none",
-        "projectId": "<project>",
-        "status": "backlog",
-        "title": "Completed",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<done>",
-      },
-    ],
     "name": "Main workflow",
     "projectId": "<project>",
     "updatedAt": 1800000000000,
@@ -4045,7 +4092,6 @@ exports[`workflow compatibility corpus > read: a workflow with its workphases an
       {
         "createdAt": 1800000000000,
         "id": "<todo>",
-        "isTerminal": 0,
         "name": "Todo",
         "position": 1,
         "triggersNotification": 0,
@@ -4054,7 +4100,6 @@ exports[`workflow compatibility corpus > read: a workflow with its workphases an
       {
         "createdAt": 1800000000000,
         "id": "<active>",
-        "isTerminal": 0,
         "name": "Active",
         "position": 2,
         "triggersNotification": 1,
@@ -4063,83 +4108,10 @@ exports[`workflow compatibility corpus > read: a workflow with its workphases an
       {
         "createdAt": 1800000000000,
         "id": "<done>",
-        "isTerminal": 1,
         "name": "Done",
         "position": 3,
         "triggersNotification": 0,
         "workflowId": "<workflow>",
-      },
-    ],
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workflow compatibility corpus > read: an item of a project that does not use the workflow has no scope 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "get",
-    "path": "/api/workflows/<foreignWorkflow>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<foreignWorkflow>",
-    "items": [
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 0,
-        "description": null,
-        "id": "<movingItem>",
-        "isAttached": 0,
-        "parentId": null,
-        "position": 2,
-        "positionScope": "none",
-        "projectId": "<project>",
-        "status": "backlog",
-        "title": "Moving",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<foreignPhase>",
-      },
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 0,
-        "description": null,
-        "id": "<foreignItem>",
-        "isAttached": 0,
-        "parentId": null,
-        "position": 1,
-        "positionScope": "workflow",
-        "projectId": "<foreignProject>",
-        "status": "backlog",
-        "title": "Foreign item",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<foreignPhase>",
-      },
-    ],
-    "name": "Foreign workflow",
-    "projectId": "<foreignProject>",
-    "updatedAt": 1800000000000,
-    "workphases": [
-      {
-        "createdAt": 1800000000000,
-        "id": "<foreignPhase>",
-        "isTerminal": 0,
-        "name": "Foreign phase",
-        "position": 1,
-        "triggersNotification": 0,
-        "workflowId": "<foreignWorkflow>",
       },
     ],
   },

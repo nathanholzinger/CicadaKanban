@@ -19,6 +19,9 @@ type Board = {
     invalidItems: { id: string; positionScope: string; title?: string }[];
     needsAttention: boolean;
   };
+  backlog: { id: string; positionScope: string }[];
+  done: { id: string; positionScope: string }[];
+  attached: { id: string; positionScope: string }[];
   itemDepthCap: number;
 };
 
@@ -39,21 +42,22 @@ describe('what a board shows, from the fixture', () => {
     const [work] = board.columns;
     expect([work.displayName, work.broken, work.entryWorkphaseId]).toEqual(['Work', false, ids.todo]);
     expect(workphasesOf(work.subRows)).toEqual([ids.todo, ids.active]);
-    // The items filed in them: every item of the project in Todo, its attached child and its detached children
-    // included, and none in Active. The moving item is filed outside the workflow, so it isn't here.
+    // The Free Active items filed in them: those of the project in Todo, its detached child included, and none in
+    // Active. The moving item is filed outside the workflow, so it isn't here, and an Attached item is in the
+    // board's attached list, whatever its Card shows.
     const [todoRow, activeRow] = work.subRows;
     expect(idsOf(todoRow.items)).toEqual(
-      idsOf(
-        [ids.prevItem, ids.nextItem, ids.parentItem, ids.attachedChild, ids.detachedChild, ids.anchorChild].map(id => ({
-          id,
-        })),
-      ),
+      idsOf([ids.prevItem, ids.nextItem, ids.parentItem, ids.detachedChild].map(id => ({ id }))),
     );
     expect(activeRow.items).toEqual([]);
-    // Done is covered by no column, so it is Unsorted, with the completed item filed in it.
+    expect(idsOf(board.attached)).toEqual([ids.attachedChild, ids.anchorChild].sort());
+    // The phase named Done is covered by no column, so it is Unsorted, and holds nothing: the completed item
+    // is Done, so it's in the board's done list, with no workphase.
     expect(workphasesOf(board.unsorted.uncovered)).toEqual([ids.done]);
-    expect(board.unsorted.uncovered[0].items.map(item => item.id)).toEqual([ids.doneItem]);
-    // An item with no workphase, and one filed in another workflow's, are invalid: "Unknown status".
+    expect(board.unsorted.uncovered[0].items).toEqual([]);
+    expect(board.done.map(item => item.id)).toEqual([ids.doneItem]);
+    expect(board.backlog).toEqual([]);
+    // An Active item with no workphase, and one filed in another workflow's, are invalid: "Unknown workphase".
     expect(idsOf(board.unsorted.invalidItems)).toEqual([ids.movingItem, ids.unsortedItem].sort());
     expect(board.unsorted.needsAttention).toBe(true);
     expect(board.itemDepthCap).toBe(ITEM_DEPTH_CAP);
@@ -67,21 +71,25 @@ describe('what a board shows, from the fixture', () => {
         ...board.columns.flatMap(column => column.subRows.flatMap(row => row.items)),
         ...board.unsorted.uncovered.flatMap(row => row.items),
         ...board.unsorted.invalidItems,
+        ...board.backlog,
+        ...board.done,
+        ...board.attached,
       ].map(item => [item.id, item.positionScope]),
     );
     expect(Object.fromEntries(scopes)).toEqual({
-      // Free items in an active workphase are ordered against the workflow's.
+      // Free Active items are ordered against the workflow's, whatever workphase each holds, or lacks: a stored
+      // workphase doesn't say which workflow an item belongs to.
       [ids.prevItem]: 'workflow',
       [ids.nextItem]: 'workflow',
       [ids.parentItem]: 'workflow',
       [ids.detachedChild]: 'workflow',
+      [ids.unsortedItem]: 'workflow',
+      [ids.movingItem]: 'workflow',
       [ids.anchorChild]: 'attached-siblings',
       // An attached child is ordered among its siblings, wherever its parent is filed.
       [ids.attachedChild]: 'attached-siblings',
-      // A completed item, one with no workphase and one outside the workflow have no order to compare.
+      // A completed item has no order to compare: it is ordered by completedAt.
       [ids.doneItem]: 'none',
-      [ids.unsortedItem]: 'none',
-      [ids.movingItem]: 'none',
     });
   });
 
@@ -146,7 +154,7 @@ describe('what a board shows, from the fixture', () => {
     const inheriting = await createItem({ projectId: ids.childProject, workphaseId: ids.todo, title: 'Inheriting' });
     // A project outside this workflow's subtree has its item on no board of it, even one with no workphase.
     const own = await createProject({ name: 'Own workflow project' });
-    await createItem({ projectId: own.id, title: 'No workphase' });
+    await createItem({ projectId: own.id, title: 'No workphase', status: 'active', workphaseId: null });
     const board = await readBoard(ids.board);
     expect(board.columns[0].subRows[0].items.map(item => item.id)).toContain(inheriting.id);
     expect(board.unsorted.invalidItems.map(item => item.title ?? '')).not.toContain('No workphase');
@@ -155,6 +163,9 @@ describe('what a board shows, from the fixture', () => {
       ...board.columns.flatMap(column => column.subRows.flatMap(row => row.items)),
       ...board.unsorted.uncovered.flatMap(row => row.items),
       ...board.unsorted.invalidItems,
+      ...board.backlog,
+      ...board.done,
+      ...board.attached,
     ].map(item => item.id);
     expect(everyId).not.toContain(ids.foreignItem);
     const foreign = await readBoard(ids.foreignBoard);
@@ -170,19 +181,12 @@ describe('what a board shows, from the fixture', () => {
     // The column now starts at Active, the next workphase it covered.
     expect(workphasesOf(work.subRows)).toEqual([ids.active]);
     expect(work.entryWorkphaseId).toBe(ids.active);
-    // Every item that was filed in Todo lost its workphase, and is still the board's by its project.
+    // Every Free Active item that was filed in Todo lost its workphase, and is still the board's by its project.
+    // An Attached item held none, so it's where it was, in the attached list.
     expect(idsOf(board.unsorted.invalidItems)).toEqual(
-      [
-        ids.movingItem,
-        ids.unsortedItem,
-        ids.prevItem,
-        ids.nextItem,
-        ids.parentItem,
-        ids.attachedChild,
-        ids.detachedChild,
-        ids.anchorChild,
-      ].sort(),
+      [ids.movingItem, ids.unsortedItem, ids.prevItem, ids.nextItem, ids.parentItem, ids.detachedChild].sort(),
     );
+    expect(idsOf(board.attached)).toEqual([ids.attachedChild, ids.anchorChild].sort());
   });
 
   it("lists a workflow's boards in the order they were made, and a column's order follows a reorder", async () => {

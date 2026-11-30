@@ -35,7 +35,12 @@ vi.mock('../api/agents', () => ({
 }));
 
 // X, open in the panel, with one attached child and a candidate parent P.
-const detail: ItemDetail = { ...makeItem('X'), children: [makeItem('C', { parentId: 'X' })], activity: [] };
+const detail: ItemDetail = {
+  ...makeItem('X'),
+  effectiveWorkflowId: 'wf',
+  children: [makeItem('C', { parentId: 'X' })],
+  activity: [],
+};
 const boardItems = [makeItem('X'), makeItem('P'), makeItem('C', { parentId: 'X' })];
 
 // What a write answers when a reindex fired: the written row and the pairs.

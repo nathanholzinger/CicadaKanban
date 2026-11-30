@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { Item } from '../types';
 import UnsortedBucket from './UnsortedBucket';
-import { getUnknownStatusItemsFrom, hasUnknownStatusItem } from './workflow/itemListOps';
+import { getUnknownWorkphaseItemsFrom, hasUnknownWorkphaseItem } from './workflow/itemListOps';
 import { makeItem } from '../test/itemFixture';
 
 // The bucket for a board whose workflow has one workphase, `w1`, that a column covers: what `BoardView`
@@ -11,9 +11,9 @@ function bucket(items: Item[]) {
   return (
     <UnsortedBucket
       uncoveredWorkphases={[]}
-      unknownStatusItems={getUnknownStatusItemsFrom(items, ['w1'])}
+      unknownWorkphaseItems={getUnknownWorkphaseItemsFrom(items, ['w1'])}
       getWorkphaseItems={() => []}
-      needsAttention={hasUnknownStatusItem(items, ['w1'])}
+      needsAttention={hasUnknownWorkphaseItem(items, ['w1'])}
       itemTypes={[]}
       childCounts={{}}
       getAttachedChildren={() => []}
@@ -24,24 +24,23 @@ function bucket(items: Item[]) {
 }
 
 describe('ATT-9.3: an attached item shows with its parent, whatever its own workphaseId says', () => {
-  it('is not listed in Unsorted', () => {
-    // An attached item whose own workphaseId has drifted to none, under a parent that is filed.
+  it('is not listed in Unsorted, and raises nothing there', () => {
+    // An attached item whose own workphaseId is none, under a parent that is filed.
     const parent = makeItem('a', { workphaseId: 'w1' });
     const stub = makeItem('x', { parentId: 'a', workphaseId: null });
     const { container, rerender } = render(bucket([parent]));
     expect(container).toBeEmptyDOMElement();
 
-    // Flagged for attention, the bucket opens but still lists no Card for it.
+    // An Attached item is in no list of its own and is never an unknown one: the bucket stays closed.
     rerender(bucket([parent, stub]));
-    expect(screen.getByRole('group', { name: 'Unsorted' })).toBeInTheDocument();
-    expect(screen.queryByText('Item x')).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 });
 
-describe('Unknown status, read from the live items', () => {
-  it('lists an item of no status with its title as it is now, counts it, and flags the bucket', () => {
+describe('Unknown workphase, read from the live items', () => {
+  it('lists an item of no workphase with its title as it is now, counts it, and flags the bucket', () => {
     const { rerender } = render(bucket([makeItem('u', { workphaseId: null, title: 'Before' })]));
-    expect(screen.getByText('Unknown status')).toBeInTheDocument();
+    expect(screen.getByText('Unknown workphase')).toBeInTheDocument();
     expect(screen.getByText('Before')).toBeInTheDocument();
     expect(screen.getByText('needs attention')).toBeInTheDocument();
 
@@ -50,7 +49,25 @@ describe('Unknown status, read from the live items', () => {
     expect(screen.queryByText('Before')).not.toBeInTheDocument();
   });
 
-  it('closes when its only item is deleted or given a status', () => {
+  it('tells the user to choose a workphase', () => {
+    render(bucket([makeItem('u', { workphaseId: null })]));
+    expect(screen.getByText('Unknown workphase')).toHaveAttribute(
+      'title',
+      expect.stringContaining('choose a workphase'),
+    );
+  });
+
+  it('holds only Free, Active items: a Backlog or Done item with no workphase is in its own list', () => {
+    const { container } = render(
+      bucket([
+        makeItem('b', { status: 'backlog', workphaseId: null }),
+        makeItem('d', { status: 'done', workphaseId: null, position: null }),
+      ]),
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('closes when its only item is deleted or given a workphase', () => {
     const { container, rerender } = render(bucket([makeItem('u', { workphaseId: null })]));
     expect(screen.getByRole('group', { name: 'Unsorted' })).toBeInTheDocument();
 

@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { API as BASE } from '../helpers/api';
-import { seedTemplatedWorkflow, pickWorkphases, seedItem, moveItem, fetchItem } from '../helpers/seed';
+import { seedTemplatedWorkflow, pickWorkphases, seedItem, moveItem, fetchItem, updateItem } from '../helpers/seed';
 
 test.beforeAll(async () => {
   await resetAndSeedDb();
 });
 
 test(
-  'attached child inherits parent workphase on create and follows on move; detached child does not',
+  "an attached child holds no workphase on create and a parent's move writes nothing to it; a detached child keeps its own",
   { tag: ['@area-item-attachment'] },
   async ({ request }) => {
     const { project, workflow } = await seedTemplatedWorkflow(request, 'Cascade Move Project');
@@ -17,7 +17,7 @@ test(
     const parent = await seedItem(request, { title: 'Parent', projectId: project.id, workphaseId: todo.id });
 
     const attachedChild = await seedItem(request, { title: 'Attached Child', parentId: parent.id });
-    expect(attachedChild.workphaseId).toBe(todo.id);
+    expect(attachedChild.workphaseId).toBeNull();
     expect(attachedChild.isAttached).toBe(1);
 
     const detachedChild = await seedItem(request, {
@@ -28,36 +28,32 @@ test(
     });
     expect(detachedChild.isAttached).toBe(0);
 
-    // Move the parent — attached child follows, detached child stays put.
+    // Move the parent — it writes nothing to either child.
     await moveItem(request, parent.id, { workphaseId: inProgress.id });
 
     const movedAttached = await fetchItem(request, attachedChild.id);
-    expect(movedAttached.workphaseId).toBe(inProgress.id);
+    expect(movedAttached.workphaseId).toBeNull();
 
     const movedDetached = await fetchItem(request, detachedChild.id);
     expect(movedDetached.workphaseId).toBe(todo.id);
   },
 );
 
-test(
-  "reattaching a child snaps it to the parent's current workphase",
-  { tag: ['@area-item-attachment'] },
-  async ({ request }) => {
-    const { project, workflow } = await seedTemplatedWorkflow(request, 'Reattach Project');
-    const [todo, inProgress] = pickWorkphases(workflow, 'Todo', 'In Progress');
+test('reattaching a child clears the workphase it held', { tag: ['@area-item-attachment'] }, async ({ request }) => {
+  const { project, workflow } = await seedTemplatedWorkflow(request, 'Reattach Project');
+  const [todo, inProgress] = pickWorkphases(workflow, 'Todo', 'In Progress');
 
-    const parent = await seedItem(request, { title: 'Parent', projectId: project.id, workphaseId: inProgress.id });
-    const child = await seedItem(request, {
-      title: 'Child',
-      parentId: parent.id,
-      isAttached: false,
-      workphaseId: todo.id,
-    });
+  const parent = await seedItem(request, { title: 'Parent', projectId: project.id, workphaseId: inProgress.id });
+  const child = await seedItem(request, {
+    title: 'Child',
+    parentId: parent.id,
+    isAttached: false,
+    workphaseId: todo.id,
+  });
 
-    const reattached = await (await request.put(`${BASE}/items/${child.id}`, { data: { isAttached: true } })).json();
-    expect(reattached.workphaseId).toBe(inProgress.id);
-  },
-);
+  const reattached = await updateItem(request, child.id, { isAttached: true });
+  expect(reattached.workphaseId).toBeNull();
+});
 
 test('rejects reparenting an item to its own descendant', { tag: ['@area-item-attachment'] }, async ({ request }) => {
   const { project } = await seedTemplatedWorkflow(request, 'Cycle Guard Project');

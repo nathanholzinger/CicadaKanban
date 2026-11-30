@@ -1,5 +1,11 @@
 import { test, expect } from '../fixtures';
-import { columnForWorkphase, fetchItem, seedItem, seedPositionedItems } from '../helpers/seed';
+import {
+  columnForWorkphase,
+  fetchItem,
+  seedItem,
+  seedPositionedItems,
+  seedUnknownWorkphaseItem,
+} from '../helpers/seed';
 import { column, dragOverlay, dragRegion, itemRow } from '../helpers/boardLocators';
 import {
   awaitDragContext,
@@ -35,7 +41,7 @@ import {
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 
-test.use({ viewport: { width: 1800, height: 1000 } });
+test.use({ viewport: { width: 2400, height: 1000 } });
 
 for (const pop of [false, true]) {
   test(
@@ -130,7 +136,7 @@ for (const expanded of [false, true]) {
             position: 4,
           },
         ]);
-        await seedItem(request, { title: 'U', projectId: s.project.id });
+        await seedUnknownWorkphaseItem(request, { title: 'U', projectId: s.project.id });
         const merged = expanded ? await mergeRange(request, s.board, s.todo.id, s.doing.id, 'expanded') : null;
         const own = merged
           ? subrowRegionKey(merged, s.todo.id)
@@ -236,7 +242,7 @@ test(
     const sent = await settledWrites(page, writes);
     expectOneMove(sent, x.id, relation);
     const saved = await fetchItem(request, x.id);
-    expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: s.todo.id });
+    expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
     expect(saved.position).toBeGreaterThan((await fetchItem(request, s1.id)).position);
     expect(saved.position).toBeLessThan((await fetchItem(request, s2.id)).position);
   },
@@ -348,7 +354,7 @@ for (const expanded of [false, true]) {
       expect(await settledWrites(page, writes)).toHaveLength(1);
       expect(writes[0].body).toMatchObject({ parentId: q.id, isAttached: true });
       expect(writes[0].body).not.toHaveProperty('position');
-      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: q.id, isAttached: 1, workphaseId: s.doing.id });
+      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: q.id, isAttached: 1, workphaseId: null });
     },
   );
 }

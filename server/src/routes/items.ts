@@ -1,13 +1,13 @@
 import { Router, type Response } from 'express';
 import { db } from '../db/index.js';
-import { items, workphases, activityLog, projects, itemTypes, agents } from '../db/schema.js';
+import { items, activityLog, projects, itemTypes, agents } from '../db/schema.js';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { namesARow } from '../domain/references.js';
 import { hierarchyDepth, parentRefusal, walkItemDescendants } from '../lib/itemTree.js';
 import { withReindexDisclosure, type ReindexedPosition } from '../lib/positionResolver.js';
-import { isTerminalLookup, withPositionScope } from '../lib/itemPositionScope.js';
+import { itemFactsReader } from '../lib/itemFacts.js';
 import {
   applyHierarchyRequest,
   getParent,
@@ -33,29 +33,11 @@ import {
 
 const router = Router();
 
-// The `isTerminalOf` withPositionScope needs, for the single-item routes
-// below — a plain per-call lookup, since each only ever scopes one row. It
-// answers for the workphases of the workflow the item's project uses, and null
-// for any other: an item in another workflow's workphase has no position scope
-// (wiki item-positioning §2). GET /:id looks up its own item+children batch
-// instead (see below).
-function isTerminalOfProject(projectId: string | null): (workphaseId: string) => boolean | null {
-  const workflowId = projectId ? effectiveWorkflowIdForProject(projectId) : null;
-  return workphaseId => {
-    const workphase = db
-      .select({ isTerminal: workphases.isTerminal, workflowId: workphases.workflowId })
-      .from(workphases)
-      .where(eq(workphases.id, workphaseId))
-      .get();
-    return workphase && workphase.workflowId === workflowId ? Boolean(workphase.isTerminal) : null;
-  };
-}
-
 // Every item write responds with the fresh row, and with the reindex it triggered when
 // one fired (wiki item-positioning §5.1).
 function respondWithItem(res: Response, id: string, reindexed: ReindexedPosition[], status = 200): void {
   const row = db.select().from(items).where(eq(items.id, id)).get()!;
-  res.status(status).json(withReindexDisclosure(withPositionScope(row, isTerminalOfProject(row.projectId)), reindexed));
+  res.status(status).json(withReindexDisclosure(itemFactsReader()(row), reindexed));
 }
 
 // Get a single item with its children and activity log
@@ -68,25 +50,9 @@ router.get('/:id', (req, res) => {
 
   const rawChildren = db.select().from(items).where(eq(items.parentId, req.params.id)).all();
 
-  // One batched lookup covering the item's own workphase and every child's,
-  // instead of a query per row — also folds in the workflowId derivation
-  // below, which needs the same rows.
-  const workphaseIds = [item.workphaseId, ...rawChildren.map(c => c.workphaseId)].filter(
-    (id): id is string => id !== null,
-  );
-  const workphaseRows = workphaseIds.length
-    ? db
-        .select({ id: workphases.id, isTerminal: workphases.isTerminal, workflowId: workphases.workflowId })
-        .from(workphases)
-        .where(inArray(workphases.id, workphaseIds))
-        .all()
-    : [];
-  // Only the workphases of the workflow the item's project uses count: a child
-  // shares its parent's project.
-  const projectWorkflowId = item.projectId ? effectiveWorkflowIdForProject(item.projectId) : null;
-  const isTerminalOf = isTerminalLookup(workphaseRows.filter(w => w.workflowId === projectWorkflowId));
-
-  const children = rawChildren.map(child => ({ ...withPositionScope(child, isTerminalOf), depth: depth + 1 }));
+  // One reader for the item and its children, which share a project and so a workflow.
+  const facts = itemFactsReader();
+  const children = rawChildren.map(child => ({ ...facts(child), depth: depth + 1 }));
 
   const activity = db
     .select()
@@ -97,10 +63,11 @@ router.get('/:id', (req, res) => {
     .orderBy(activityLog.createdAt, sql`rowid`)
     .all();
 
-  // Derive workflowId from the item's workphase for MCP tool convenience
-  const workflowId = item.workphaseId ? (workphaseRows.find(w => w.id === item.workphaseId)?.workflowId ?? null) : null;
+  // The workflow the item's project uses, since a stored workphase can't say which workflow an item
+  // belongs to (wiki item-status §2.1).
+  const effectiveWorkflowId = item.projectId ? effectiveWorkflowIdForProject(item.projectId) : null;
 
-  res.json({ ...withPositionScope(item, isTerminalOf), workflowId, depth, children, activity });
+  res.json({ ...facts(item), effectiveWorkflowId, depth, children, activity });
 });
 
 // Create an item, in the project it names or its parent's (wiki item-attachment §14). The
@@ -129,14 +96,11 @@ router.post('/', requireObjectBody, (req, res) => {
   const parent = parentRef ? (getParent(parentRef) ?? null) : null;
   const projectField = parseReferenceField(itemCreateSchema, 'projectId', projectId);
   if ('error' in projectField) return refuse(res, projectField.error);
-  // A create that leaves its project out, or names null, takes its parent's. An empty string
+  // A create that leaves its project out, or names null, takes its parent's, or has none. An empty string
   // names no project, so it is refused below, not read as left out (wiki row-references §1).
-  const resolvedProjectId = projectField.value ?? parent?.projectId;
-  if (resolvedProjectId === undefined || resolvedProjectId === null) {
-    return refuse(res, 'projectId is required (or provide a parentId to inherit it)');
-  }
+  const resolvedProjectId = projectField.value ?? parent?.projectId ?? null;
   // A project that names no row would otherwise surface as an opaque FK-violation 500.
-  if (!existsById(projects, resolvedProjectId)) {
+  if (resolvedProjectId !== null && !existsById(projects, resolvedProjectId)) {
     return refuse(res, 'projectId does not reference an existing project');
   }
 
@@ -160,6 +124,9 @@ router.post('/', requireObjectBody, (req, res) => {
 
   const workphaseField = parseReferenceField(itemCreateSchema, 'workphaseId', workphaseId);
   if ('error' in workphaseField) return refuse(res, workphaseField.error);
+  // A status is one of the three values; left out, the create's own default applies (wiki item-status §4.1).
+  const statusField = parseTypedField(itemCreateSchema, 'status', req.body.status);
+  if ('error' in statusField) return refuse(res, statusField.error);
   // The flag is a boolean, or left out for the create's own default (wiki api-standards §2.2).
   const attachedField = parseTypedField(itemCreateSchema, 'isAttached', req.body.isAttached);
   if ('error' in attachedField) return refuse(res, attachedField.error);
@@ -168,9 +135,10 @@ router.post('/', requireObjectBody, (req, res) => {
     projectId: resolvedProjectId,
     isAttached: attachedField.value,
     workphaseId: workphaseField.value,
+    status: statusField.value,
   });
   if ('error' in resolution) return refuse(res, resolution.error);
-  const { attached, workphaseId: resolvedWorkphaseId } = resolution;
+  const { attached, status, workphaseId: resolvedWorkphaseId } = resolution;
   const descriptionField = parseTypedField(itemCreateSchema, 'description', req.body.description);
   if ('error' in descriptionField) return refuse(res, descriptionField.error);
   const assigneeField = parseTypedField(itemCreateSchema, 'assigneeType', req.body.assigneeType);
@@ -184,7 +152,7 @@ router.post('/', requireObjectBody, (req, res) => {
   db.transaction(tx => {
     const { position, completedAt } = resolveCreatePlacement(
       tx,
-      { attached, parentId: parentRef, workphaseId: resolvedWorkphaseId, now },
+      { attached, parentId: parentRef, projectId: resolvedProjectId, status, now },
       reindexed,
     );
 
@@ -195,6 +163,7 @@ router.post('/', requireObjectBody, (req, res) => {
         parentId: parentRef,
         projectId: resolvedProjectId,
         workphaseId: resolvedWorkphaseId,
+        status,
         title: titleField.value,
         description: descriptionField.value || null,
         position,
@@ -207,15 +176,9 @@ router.post('/', requireObjectBody, (req, res) => {
       })
       .run();
 
-    logActivity(
-      id,
-      'status_change',
-      typeField.value ? `Created as ${typeField.value}` : 'Created',
-      {
-        workphaseId: resolvedWorkphaseId,
-      },
-      tx,
-    );
+    // A create records one entry, the item's creation, and none for the status or workphase it starts with
+    // (wiki item-status §7.1).
+    logActivity(id, 'created', typeField.value ? `Created as ${typeField.value}` : 'Created', undefined, tx);
     if (parent) logCreatedUnderParent(tx, id, parent, attached);
   });
 
@@ -223,27 +186,24 @@ router.post('/', requireObjectBody, (req, res) => {
 });
 
 // Update an item's details. This is the Sheet's edit endpoint: title,
-// description, assignment — and, via `parentId`/`isAttached`, the same
+// description, assignment — and, via `parentId`/`isAttached`/`status`/`workphaseId`, the same
 // hierarchy change PATCH /:id/move performs, through the same primitive
-// (lib/itemHierarchy.ts) so the two can't drift. Workphase and anchor
-// placement aren't accepted here.
+// (lib/itemHierarchy.ts) so the two can't drift. Anchor placement isn't accepted here.
 router.put('/:id', requireObjectBody, (req, res) => {
   const item = getByIdOrNotFound(items, req.params.id, res, 'Item not found');
   if (!item) return;
 
-  const { agentId, parentId, isAttached } = req.body;
+  const { agentId, parentId, isAttached, workphaseId, status } = req.body;
 
   // A title that is named is a string with something in it, as POST requires.
   const titleField = parseTypedField(itemUpdateSchema, 'title', req.body.title);
   if ('error' in titleField) return refuse(res, titleField.error);
 
-  // Only run the hierarchy primitive when the parent link or attach flag is
-  // actually in the request. A title/description-only PUT must NOT: it
-  // would silently relocate an attached child whose workphase has diverged
-  // from its parent's, dragging its subtree along.
+  // Only run the hierarchy primitive when the parent link, the attach flag, the status or the workphase is
+  // actually in the request. A title/description-only PUT takes no hierarchy path.
   let hierarchyReq: HierarchyRequest | null = null;
-  if (parentId !== undefined || isAttached !== undefined) {
-    const shape = parseHierarchyShape({ parentId, isAttached });
+  if (parentId !== undefined || isAttached !== undefined || workphaseId !== undefined || status !== undefined) {
+    const shape = parseHierarchyShape({ parentId, isAttached, workphaseId, status });
     if (!shape.data) return refuse(res, shape.error);
     hierarchyReq = toHierarchyRequest(shape.data);
     const error = validateHierarchyRequest(item, hierarchyReq);
@@ -279,7 +239,11 @@ router.put('/:id', requireObjectBody, (req, res) => {
   db.transaction(tx => {
     tx.update(items).set(updates).where(eq(items.id, req.params.id)).run();
 
-    if (hierarchyReq) reindexed = applyHierarchyRequest(tx, item, hierarchyReq).reindexed;
+    // The primitive reads the row for what the notification names, so it takes the title this write sets
+    // (wiki item-status §7.2).
+    if (hierarchyReq) {
+      reindexed = applyHierarchyRequest(tx, title !== undefined ? { ...item, title } : item, hierarchyReq).reindexed;
+    }
 
     if (assigneeType !== undefined || agentId !== undefined) {
       logActivity(
@@ -298,7 +262,7 @@ router.put('/:id', requireObjectBody, (req, res) => {
   respondWithItem(res, req.params.id, reindexed);
 });
 
-// Move an item: workphase, parent, attachment, and placement, in any
+// Move an item: workphase, parent, attachment, status and placement, in any
 // combination, committed as one transaction. Placement is `{anchorId, side}`,
 // resolved server-side against true current data, never a client-computed
 // value (see positionResolver.ts); no caller names a final position

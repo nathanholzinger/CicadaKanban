@@ -74,6 +74,7 @@ import {
   type DescendantsRegion,
   type DragRegion,
   type Point,
+  type StatusList,
 } from './dragRegions';
 import {
   cardWidthOf,
@@ -101,6 +102,7 @@ import { EVERY_LEVEL, descendantsChildrenOf } from './descendantsSection';
 import {
   renderedIsStub,
   renderedParentId,
+  renderedStatus,
   renderedWorkphaseId,
   withPendingParents,
   type Placement,
@@ -149,8 +151,9 @@ export interface BoardDndDeps {
   placements: Placements;
   previewPlacement: (itemId: string, placement: Placement | null) => void;
   writes: ItemWriteTracker;
-  getWorkphaseItems: (workphaseId: string, isTerminal?: boolean) => Item[];
-  getMergedColumnItems: (coveredWorkphaseIds: readonly string[], isTerminal?: boolean) => Item[];
+  getWorkphaseItems: (workphaseId: string) => Item[];
+  getMergedColumnItems: (coveredWorkphaseIds: readonly string[]) => Item[];
+  getStatusItems: (status: StatusList) => Item[];
   /** A Descendants region's own "others" list — the parent's other attached children, placement-aware. */
   getAttachedChildren: (parentId: string) => Item[];
   /**
@@ -590,13 +593,14 @@ export function useBoardDnd(deps: BoardDndDeps) {
   //
   // A call of its own, never merged with `BoardColumn.tsx`'s render lists:
   // both already read the same selectors (`getMergedColumnItems`,
-  // `getWorkphaseItems`), so the release list and the rendered list can't
+  // `getWorkphaseItems`, `getStatusItems`), so the release list and the rendered list can't
   // disagree.
   function regionItems(region: CardListRegion): Item[] {
-    const { getMergedColumnItems, getWorkphaseItems } = latest.current;
+    const { getMergedColumnItems, getWorkphaseItems, getStatusItems } = latest.current;
+    if (region.statusList) return getStatusItems(region.statusList);
     return region.kind === 'column'
-      ? getMergedColumnItems(region.coveredWorkphaseIds, region.isTerminal)
-      : getWorkphaseItems(region.targetWorkphaseId, region.isTerminal);
+      ? getMergedColumnItems(region.coveredWorkphaseIds)
+      : getWorkphaseItems(region.coveredWorkphaseIds[0]);
   }
 
   // Where a drag starts, and its session (wiki board-drag-interaction §1). A
@@ -663,7 +667,11 @@ export function useBoardDnd(deps: BoardDndDeps) {
     // server applies in the new workphase), and a Stub whose detach or
     // attach hadn't landed yet would start in the wrong layer.
     const { placements } = deps;
-    const activeItem = { ...stored, workphaseId: renderedWorkphaseId(stored, placements) };
+    const activeItem = {
+      ...stored,
+      workphaseId: renderedWorkphaseId(stored, placements),
+      status: renderedStatus(stored, placements),
+    };
     const parentId = renderedParentId(stored, placements);
 
     // Depths and cycles are counted over the tree as the writes still in
@@ -729,7 +737,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
       // Where the drag started: the Card's own list, at the ordinal the
       // sort already gives it. What `isIdentity` compares a release against,
       // at every layer.
-      origin: { workphaseId: activeItem.workphaseId ?? undefined, slot: 'existing' },
+      origin: { workphaseId: activeItem.workphaseId ?? undefined, status: activeItem.status, slot: 'existing' },
       containingCardId: null,
       branch,
     });
@@ -877,9 +885,9 @@ export function useBoardDnd(deps: BoardDndDeps) {
     // No fresh geometry at release — `regionsRef` already holds exactly
     // what the machine's own final state needs, scoped to `current.pop`'s
     // own contextKey/hover by the last sample. `over` only means anything
-    // while locked in a column/sub-row or a Descendants layer (the Board-layer
+    // while locked in a column/sub-row/status list or a Descendants layer (the Board-layer
     // band is `placementFor`'s own branch); a bare container hover or
-    // a done region's own card both fall back to the same no-anchor slot
+    // a status list's own card both fall back to the same no-anchor slot
     // `placementFor`'s in-context branch already uses mid-drag, so `over`
     // only ever narrows toward a specific anchor, never introduces a new
     // kind of answer. A Stub's drag ends the same way: `origin` is what

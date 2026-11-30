@@ -42,7 +42,7 @@ describe('independent mounted-route coverage', () => {
     const testRoutes = routes.filter(key => key.includes(' /api/test/'));
     expect(testRoutes).toEqual(enabled ? excluded : []);
     const business = routes.filter(key => !testRoutes.includes(key));
-    expect(business).toHaveLength(54);
+    expect(business).toHaveLength(55);
     const paths = createContractDocument().paths;
     assertRouteCoverage(business, registered(paths));
     const missing = structuredClone(paths);

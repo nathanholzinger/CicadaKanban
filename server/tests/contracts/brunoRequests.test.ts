@@ -61,6 +61,7 @@ const brunoRequests: {
   { file: 'projects/delete-project.bru', variables: f => ({ projectId: f.movingProject }), status: 204 },
   { file: 'workflows/list-workflows.bru', variables: f => ({ projectId: f.project }), status: 200 },
   { file: 'workflows/get-workflow.bru', variables: f => ({ workflowId: f.workflow }), status: 200 },
+  { file: 'workflows/list-workflow-items.bru', variables: f => ({ workflowId: f.workflow }), status: 200 },
   {
     file: 'workflows/create-workflow.bru',
     variables: f => ({ projectId: f.movingProject, templateId: f.quickTemplate }),
@@ -222,13 +223,13 @@ describe('the authored Bruno collection is the table', () => {
     return found.sort();
   };
 
-  // The counts are the figures M1's independent inventory recorded (26 request files, 13 with a body). The first
+  // The counts are the collection's inventory (27 request files, 13 with a body). The first
   // comparison catches a request and a row that drift apart; these hold the inventory to what was accounted for, and
   // show that the body is found at all.
-  it('every authored request is a row, and every row is an authored request: 26 of them, 13 with a body', async () => {
+  it('every authored request is a row, and every row is an authored request: 27 of them, 13 with a body', async () => {
     const files = await requestFiles();
     expect(files).toEqual(brunoRequests.map(row => row.file).sort());
-    expect(files).toHaveLength(26);
+    expect(files).toHaveLength(27);
     const withBody = [];
     for (const file of files) if (/^body:json \{/m.test(await readFile(bruno(file), 'utf8'))) withBody.push(file);
     expect(withBody).toHaveLength(13);

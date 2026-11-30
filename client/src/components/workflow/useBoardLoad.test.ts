@@ -26,7 +26,6 @@ const phase = (id: string, name: string, position: number): Workphase => ({
   name,
   position,
   triggersNotification: 0,
-  isTerminal: 0,
   createdAt: 0,
 });
 
@@ -34,11 +33,19 @@ const phase = (id: string, name: string, position: number): Workphase => ({
 // column covers both, board B has a column for each.
 const x1 = (title: string) => makeItem('X1', { title, workphaseId: 'W1' });
 const x2 = makeItem('X2', { title: 'Second', workphaseId: 'W2' });
-const boardOf = (id: string, columns: Array<{ id: string; rows: Array<{ workphase: Workphase; items: Item[] }> }>) =>
+const boardOf = (
+  id: string,
+  columns: Array<{ id: string; rows: Array<{ workphase: Workphase; items: Item[] }> }>,
+  lists: Partial<Pick<BoardWithDetails, 'backlog' | 'done' | 'attached'>> = {},
+) =>
   ({
     id,
     columns: columns.map(c => ({ id: c.id, subRows: c.rows })),
     unsorted: { uncovered: [], invalidItems: [], needsAttention: false },
+    backlog: [],
+    done: [],
+    attached: [],
+    ...lists,
     itemDepthCap: 4,
   }) as unknown as BoardWithDetails;
 const boardA = (x1Title = 'Old') =>
@@ -89,6 +96,40 @@ function mountLoader(first: string | null) {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+// The response places each item in exactly one list, and the load hands the item state all of them: a Done or
+// Backlog item and an Attached one have no sub-row to be read from, and the load builds no region for them.
+describe('what a load hands the item state', () => {
+  it('collects the Backlog, Done and Attached lists beside the sub-rows, unsorted and invalid items', async () => {
+    const backlog = makeItem('BL', { status: 'backlog', workphaseId: null, position: 1 });
+    const done = makeItem('DN', { status: 'done', workphaseId: null, position: null, completedAt: 5 });
+    const attached = makeItem('AT', { parentId: 'X1', workphaseId: null });
+    vi.mocked(fetchBoard).mockResolvedValueOnce(
+      boardOf('A', [{ id: 'CA', rows: [{ workphase: phase('W1', 'Ready', 1), items: [x1('Only')] }] }], {
+        backlog: [backlog],
+        done: [done],
+        attached: [attached],
+      }),
+    );
+    const { replaceItems } = mountLoader('A');
+
+    await waitFor(() => expect(replaceItems).toHaveBeenCalledOnce());
+
+    expect(replaceItems.mock.calls[0][0].map(item => item.id)).toEqual(['X1', 'BL', 'DN', 'AT']);
+  });
+
+  it('derives the workflow’s workphases from the columns alone, whatever the lists hold', async () => {
+    const done = makeItem('DN', { status: 'done', workphaseId: 'W-old-done', position: null });
+    vi.mocked(fetchBoard).mockResolvedValueOnce(
+      boardOf('A', [{ id: 'CA', rows: [{ workphase: phase('W1', 'Ready', 1), items: [] }] }], { done: [done] }),
+    );
+    const { setWorkphases } = mountLoader('A');
+
+    await waitFor(() => expect(setWorkphases).toHaveBeenCalledOnce());
+
+    expect(setWorkphases.mock.calls[0][0].map(w => w.id)).toEqual(['W1']);
+  });
 });
 
 describe('BCU-1.7: a late load for another board cannot replace the selected board or complete its loading or cue', () => {

@@ -1,11 +1,10 @@
 // Range coverage/overlap/broken-column detection, range validation and the
-// Unsorted bucket for board columns. Shrink-on-workphase-delete and the
-// terminal-flip check also live here.
+// Unsorted bucket for board columns. Shrink-on-workphase-delete also lives here.
 
 import { db, type Tx } from '../db/index.js';
 import { boards, columns, workphases } from '../db/schema.js';
 import { eq, inArray } from 'drizzle-orm';
-import { buildRankMap, getOrderedWorkphases, workphasesInOrder } from './workphaseOrder.js';
+import { getOrderedWorkphases } from './workphaseOrder.js';
 
 type Workphase = typeof workphases.$inferSelect;
 type ColumnRow = typeof columns.$inferSelect;
@@ -61,15 +60,14 @@ type ColumnRangeValidation =
 
 // The range check for a column being created or updated: both endpoints belong to this
 // workflow, start doesn't come after end (wiki boards-columns-unsorted §5), the
-// range doesn't overlap a sibling column, and it doesn't span a terminal and a
-// non-terminal workphase (wiki boards-columns-unsorted §6).
+// range doesn't overlap a sibling column. A column may cover any contiguous run of workphases, since
+// Done is a column of its own (wiki boards-columns-unsorted §6).
 // `siblingColumns` must leave out the column being updated, which would overlap itself;
 // on failure, `status`/`body` are ready to hand straight to `res`.
 export function validateColumnRange(
   range: ColumnRange,
   rankMap: Map<string, number>,
   siblingColumns: { id: string; name: string | null; startWorkphaseId: string; endWorkphaseId: string }[],
-  orderedWorkphases: Workphase[],
 ): ColumnRangeValidation {
   if (!rankMap.has(range.startWorkphaseId) || !rankMap.has(range.endWorkphaseId)) {
     return {
@@ -91,21 +89,6 @@ export function validateColumnRange(
         error: `Range overlaps existing column "${conflict.name ?? conflict.id}"`,
         conflictingColumnId: conflict.id,
       },
-    };
-  }
-
-  // A column can't span both a terminal (done) and a non-terminal (active)
-  // workphase (wiki boards-columns-unsorted §6): done items have no stored
-  // position at all (ordered by completedAt instead), so a column spanning the
-  // boundary would have no coherent order to show.
-  const covered = getCoveredWorkphases(range, orderedWorkphases, rankMap);
-  const hasTerminal = covered.some(w => w.isTerminal);
-  const hasNonTerminal = covered.some(w => !w.isTerminal);
-  if (hasTerminal && hasNonTerminal) {
-    return {
-      ok: false,
-      status: 400,
-      body: { error: 'A column cannot span both a terminal (done) and a non-terminal workphase' },
     };
   }
 
@@ -187,39 +170,4 @@ export function shrinkColumnsForDeletedWorkphase(
   }
 
   return { shrunkColumns, deletedColumns };
-}
-
-// Read-only check for `PUT /workphases/:id` flipping `isTerminal`: simulates
-// the flip against every column covering `flippedWorkphaseId` and returns
-// the ones that would end up spanning both a terminal and a non-terminal
-// workphase (wiki boards-columns-unsorted §6) — the same invariant
-// `validateColumnRange` enforces at column create/update time, just checked
-// from the workphase side instead. Call with plain `db` *before* opening a
-// transaction (nothing has been written yet, so a conflict can still just
-// 400) — the caller only commits the flip once this returns empty.
-export function findColumnsMixingTerminalAfterFlip(
-  client: DbClient,
-  workflowId: string,
-  flippedWorkphaseId: string,
-  newIsTerminal: boolean,
-): ColumnRow[] {
-  const workflowBoards = client.select().from(boards).where(eq(boards.workflowId, workflowId)).all();
-  if (workflowBoards.length === 0) return [];
-
-  const boardIds = workflowBoards.map(b => b.id);
-  const allColumns = client.select().from(columns).where(inArray(columns.boardId, boardIds)).all();
-  if (allColumns.length === 0) return [];
-
-  const orderedWorkphases = workphasesInOrder(workflowId, client).map(w =>
-    w.id === flippedWorkphaseId ? { ...w, isTerminal: newIsTerminal ? 1 : 0 } : w,
-  );
-  const rankMap = buildRankMap(orderedWorkphases);
-
-  return allColumns.filter(col => {
-    const covered = getCoveredWorkphases(col, orderedWorkphases, rankMap);
-    if (!covered.some(w => w.id === flippedWorkphaseId)) return false;
-    const hasTerminal = covered.some(w => w.isTerminal);
-    const hasNonTerminal = covered.some(w => !w.isTerminal);
-    return hasTerminal && hasNonTerminal;
-  });
 }

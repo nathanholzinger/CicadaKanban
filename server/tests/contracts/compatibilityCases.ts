@@ -112,16 +112,29 @@ export const compatibilityCases: CompatibilityCase[] = [
   itemMove('item unknown fields alone do not express intent', () => ({ surprise: true })),
   itemMove('item unknown fields ignored alongside workphase', f => ({ workphaseId: f.active, surprise: true }), 200),
   itemMove(
-    'ATT-1.3, ATT-1.6, TC-2.24: item workphase-only cascades attached descendants and notifies',
+    'ATT-1.3, ATT-1.6, TC-2.24: item workphase-only writes nothing to its descendants and notifies',
     f => ({ workphaseId: f.active }),
     200,
   ),
   itemMove('ATT-9.11: item explicit null workphase clears it', () => ({ workphaseId: null }), 200),
   itemMove(
-    'TC-6.1, TC-6.3: item terminal workphase clears position and sets completion',
-    f => ({ workphaseId: f.done }),
+    'TC-6.1, TC-6.3: item done status clears position and workphase and sets completion',
+    () => ({ status: 'done' }),
     200,
   ),
+  itemMove('item status alone is intent', () => ({ status: 'backlog' }), 200),
+  itemMove('item status null is refused as another type', () => ({ status: null })),
+  itemMove('item status of a wrong type is refused', () => ({ status: 7 })),
+  itemMove('item status that is not one of the three is refused', () => ({ status: 'finished' })),
+  itemMove('item workphase with Backlog is refused as contradicting', f => ({
+    workphaseId: f.active,
+    status: 'backlog',
+  })),
+  itemMove('item done with an anchor is refused, since it holds no place in an order', f => ({
+    status: 'done',
+    anchorId: f.prevItem,
+    side: 'after',
+  })),
   itemMove(
     'TC-6.2, TC-6.9: item reopening appends and clears completion',
     f => ({ workphaseId: f.todo }),
@@ -129,8 +142,14 @@ export const compatibilityCases: CompatibilityCase[] = [
     'doneItem',
   ),
   itemMove(
-    'ATT-9.1: item attached child rejects explicit null workphase',
+    'ATT-9.1: item attached child accepts explicit null workphase',
     () => ({ workphaseId: null }),
+    200,
+    'attachedChild',
+  ),
+  itemMove(
+    'ATT-9.1: item attached child rejects a named workphase',
+    f => ({ workphaseId: f.todo }),
     400,
     'attachedChild',
   ),

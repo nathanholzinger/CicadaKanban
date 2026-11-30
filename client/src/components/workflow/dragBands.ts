@@ -1,6 +1,6 @@
 // The reservation/band math for a card-list region
 // (wiki board-drag-interaction §5) — reservationFor/bandBoundaries/bandFor
-// turn a region's own isTerminal/cardCount into pixel boundaries;
+// turn a region's own statusList/cardCount into pixel boundaries;
 // distanceOutside is the pop threshold's optional distance term. The
 // board's own band policy, not a fact about what a region *is*
 // structurally (that's dragRegions.ts).
@@ -19,7 +19,7 @@ export interface ShortCardMetrics {
   heightPx: number;
   gapPx: number;
 }
-export type BandRegion = Pick<CardListRegion, 'contentRect' | 'isTerminal' | 'cardCount'>;
+export type BandRegion = Pick<CardListRegion, 'contentRect' | 'statusList' | 'cardCount'>;
 
 // What the band reservation looks like for a card list, everything short of
 // actual pixels-on-a-rect: the shape (which of the three cases below), the
@@ -32,13 +32,13 @@ export type BandRegion = Pick<CardListRegion, 'contentRect' | 'isTerminal' | 'ca
 export interface Reservation {
   /**
    * 'positional': real cards, positions apply — two zones, a real divider.
-   * 'terminal': a done region with cards — one bottom-only zone, sized for
-   * the ghost that always previews last there. 'empty' / 'none': nothing
+   * 'status': the Backlog or Done list with cards — one bottom-only zone, sized for
+   * the ghost that previews last there. 'empty' / 'none': nothing
    * else here — one zone spanning the whole region, only the label
-   * distinguishing a still-positional empty region from a done one with
+   * distinguishing a still-positional empty region from a status list with
    * nothing in it yet (both render identically today).
    */
-  shape: 'positional' | 'empty' | 'terminal' | 'none';
+  shape: 'positional' | 'empty' | 'status' | 'none';
   /** The label box's own height. */
   zoneHeight: number;
   /** Where the divider sits (and the band boundary resolves against) — positional only; 0 otherwise (nothing to divide). */
@@ -49,16 +49,15 @@ export interface Reservation {
 // nothing to shift out of the way; a region with exactly one card brings both
 // edges in to `(heightPx + gapPx) / 2` instead of the normal `heightPx`, so
 // the card stays a real, unlabeled middle band rather than being bisected
-// into top/bottom with nothing left between; a done region with cards reserves one bottom-only
-// zone of `heightPx + gapPx`, exactly where its ghost (which always
-// previews last there) lands.
+// into top/bottom with nothing left between; a status list with cards reserves one bottom-only
+// zone of `heightPx + gapPx`, exactly where its ghost (which previews last there) lands.
 export function reservationFor(
-  region: Pick<CardListRegion, 'isTerminal' | 'cardCount'>,
+  region: Pick<CardListRegion, 'statusList' | 'cardCount'>,
   metrics: ShortCardMetrics,
 ): Reservation {
   const { heightPx, gapPx } = metrics;
-  if (region.cardCount === 0) return { shape: region.isTerminal ? 'none' : 'empty', zoneHeight: heightPx, edge: 0 };
-  if (region.isTerminal) return { shape: 'terminal', zoneHeight: heightPx + gapPx, edge: 0 };
+  if (region.cardCount === 0) return { shape: region.statusList ? 'none' : 'empty', zoneHeight: heightPx, edge: 0 };
+  if (region.statusList) return { shape: 'status', zoneHeight: heightPx + gapPx, edge: 0 };
   const edge = region.cardCount === 1 ? (heightPx + gapPx) / 2 : heightPx;
   return { shape: 'positional', zoneHeight: (heightPx + gapPx) / 2, edge };
 }
@@ -67,7 +66,7 @@ export function reservationFor(
 // `contentRect` (never the visible-clipped `rect`: a boundary scrolled out
 // of view stays exactly where its content put it, reachable only by
 // scrolling to it). Null collapses to a single band spanning the whole
-// region: a done region (positions never apply) or a genuinely empty one
+// region: a status list (it offers no placement by drag) or a genuinely empty one
 // (nothing to be before/after) — `reservationFor`'s non-'positional'
 // shapes.
 export function bandBoundaries(region: BandRegion, metrics: ShortCardMetrics): { top: number; bottom: number } | null {

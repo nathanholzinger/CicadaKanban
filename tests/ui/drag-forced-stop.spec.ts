@@ -63,7 +63,7 @@ import {
 } from '../helpers/stopRun';
 import { settledWrites, watchWrites, type RecordedWrite } from '../helpers/requestHarness';
 
-test.use({ viewport: { width: 1600, height: 900 } });
+test.use({ viewport: { width: 2200, height: 900 } });
 
 test.beforeEach(async () => {
   await resetAndSeedDb();
@@ -146,8 +146,8 @@ async function columnScene(
     earlier: async c => {
       const held = await holdForcedStopCause(page, c);
       if (c === 'failed-column-reorder') {
-        // Done's handle is carried to the first column and let go: the reorder is the held write.
-        await pickUp(page, column(page, 'Done').getByTitle('Drag to reorder'));
+        // Shipped's handle is carried to the first column and let go: the reorder is the held write.
+        await pickUp(page, column(page, 'Shipped').getByTitle('Drag to reorder'));
         await hoverTo(page, await atFraction(todo, 0.1));
         await release(page);
       } else {
@@ -186,9 +186,9 @@ async function savedPlace(request: APIRequestContext, id: string) {
   return { parentId, workphaseId, position };
 }
 
-// Done's drag handle carried to the first column and let go: a column reorder, which is the held write.
-async function reorderDoneFirst(page: Page) {
-  await pickUp(page, column(page, 'Done').getByTitle('Drag to reorder'));
+// Shipped's drag handle carried to the first column and let go: a column reorder, which is the held write.
+async function reorderShippedFirst(page: Page) {
+  await pickUp(page, column(page, 'Shipped').getByTitle('Drag to reorder'));
   await hoverTo(page, await atFraction(column(page, 'Todo'), 0.1));
   await release(page);
 }
@@ -250,7 +250,7 @@ async function treeScene(
     earlier: async c => {
       const heldCause = await holdForcedStopCause(page, c);
       if (c === 'failed-column-reorder') {
-        await reorderDoneFirst(page);
+        await reorderShippedFirst(page);
         if (place === 'modal') await openModal();
         initial = await rows();
       } else {
@@ -406,7 +406,7 @@ for (const part of ['fully visible', 'fade'] as const) {
       const onBanner = await center(stopBanner(page));
       await page.mouse.click(onBanner.x, onBanner.y);
       await expectBannerSays(page, cause);
-      const elsewhere = await atFraction(column(page, 'Done'), 0.8);
+      const elsewhere = await atFraction(column(page, 'Shipped'), 0.8);
       await page.mouse.click(elsewhere.x, elsewhere.y);
       await expectBannerSays(page, cause);
     } else {
@@ -652,14 +652,15 @@ for (const place of HIDDEN_PLACES) {
   });
 }
 
-// The column the stop interrupts: Review's handle is carried toward the first slot, which is where the
-// column drag is when the stop lands.
+// The column the stop interrupts: Review's handle is carried toward the first column slot, which is where the
+// column drag is when the stop lands. The Backlog list, which is no column, always stands before it.
 async function dragReviewTowardFirst(page: Page) {
   await pickUp(page, column(page, 'Review').getByTitle('Drag to reorder'));
-  // The first column as the board draws it now, which a column reorder still in flight may have changed.
-  await hoverTo(page, await atFraction(page.locator('main [role="group"]').first(), 0.1));
-  // The columns slide by transform, so the painted order is read: Review is over the first slot.
-  await expect.poll(async () => (await paintedColumnNames(page))[0]).toBe('Review');
+  // The first column as the board draws it now, after the Backlog list, which a column reorder still in flight
+  // may have changed.
+  await hoverTo(page, await atFraction(page.locator('main [role="group"]').nth(1), 0.1));
+  // The columns slide by transform, so the painted order is read: Review is over the first column slot.
+  await expect.poll(async () => (await paintedColumnNames(page))[1]).toBe('Review');
 }
 
 // The columns' names by their painted place, left to right. Reads the screen.
@@ -678,7 +679,8 @@ async function paintedColumnNames(page: Page): Promise<string[]> {
 const columnNames = (page: Page) =>
   page.locator('main [role="group"]').evaluateAll(els => els.map(el => el.getAttribute('aria-label')));
 
-const SERVER_COLUMNS = ['Todo', 'In Progress', 'Review', 'Done'];
+// The board's own Backlog and Done lists bracket its columns.
+const SERVER_COLUMNS = ['Backlog', 'Todo', 'In Progress', 'Review', 'Shipped', 'Done'];
 
 for (const cause of CAUSES) {
   test(
@@ -736,7 +738,7 @@ test(
     const onBanner = await center(stopBanner(page));
     await page.mouse.click(onBanner.x, onBanner.y);
     await expectBannerSays(page, cause);
-    const elsewhere = await atFraction(column(page, 'Done'), 0.8);
+    const elsewhere = await atFraction(column(page, 'Shipped'), 0.8);
     await page.mouse.click(elsewhere.x, elsewhere.y);
     await expectBannerSays(page, cause);
 

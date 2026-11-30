@@ -1,5 +1,5 @@
 // The drag's region vocabulary: the boxes a drag can be in — a merged column's body,
-// one sub-row of an expanded column, or a Card's Descendants layer — their
+// one sub-row of an expanded column, the Backlog or Done list, or a Card's Descendants layer — their
 // kinds and parent chain, the one spelling of each region's DOM key and attributes
 // (the key builders, `parseRegionKey`, `dragRegionProps`, `CARD_LIST_REGION_SELECTOR`),
 // and hit-testing by containment (`containsPoint`, `cardListAt`). Pure: it reads no
@@ -10,7 +10,7 @@
 // (wiki board-drag-interaction §1).
 //
 // Each region names its parent layer in `parentRegionKey`: null for a
-// column/sub-row, and the containing column/sub-row for a Card's Descendants
+// column/sub-row/status list, and the containing card list for a Card's Descendants
 // layer. Popping out lands there, and Board's hit test reaches only the card lists
 // (`cardListAt`).
 // `DragRegion` is a discriminated union on `kind`: each kind carries only
@@ -32,7 +32,7 @@ export interface Point {
 }
 
 interface RegionCommon {
-  /** `column:<id>` / `subrow:<columnId>:<workphaseId>` / `descendants:<id>` — also the DOM attribute value. */
+  /** `column:<id>` / `subrow:<columnId>:<workphaseId>` / `status:<backlog|done>` / `descendants:<id>` — also the DOM attribute value. */
   key: string;
   rect: Rect;
   /**
@@ -56,28 +56,39 @@ interface RegionCommon {
   boundsRect?: Rect;
 }
 
-// A card-list region — a merged column's list or an expanded column's
-// sub-row: a flat list of Free items (Cards), the context for Free items.
+// The two lists the board draws from item status, apart from its columns (wiki boards-columns-unsorted §3b).
+export type StatusList = 'backlog' | 'done';
+
+// A card-list region — a merged column's list, an expanded column's
+// sub-row, or the Backlog or Done list: a flat list of Free items (Cards), the context for Free items.
 // Named for the property every consumer actually tests rather than for the
 // column it happens to resemble: Free items are the ones with a workphase
-// and a workflow-scoped position, which is why this kind alone has bands, a
-// target workphase, and an anchor+side within-action. A Descendants region
-// holds Stubs (attached — none of that applies): a Stub *list*, not a card
-// list. Board is a card list's parent layer unconditionally:
+// and a workflow-scoped position, which is why a workphase list has bands, a
+// target workphase, and an anchor+side within-action (the Backlog and Done lists
+// have bands too, collapsed to one, and name a status instead of a workphase).
+// A Descendants region holds Stubs (attached — none of that applies): a Stub
+// *list*, not a card list. Board is a card list's parent layer unconditionally:
 // `parentRegionKey` is always null, never a branch elsewhere has to ask.
 export interface CardListRegion extends RegionCommon {
-  kind: 'column' | 'subrow';
+  kind: 'column' | 'subrow' | 'status';
   /** The dnd-kit droppable id a drop in this region resolves against. */
   containerId: string;
-  columnId: string;
+  /** The column this list is of: null for the Backlog and Done lists, which no column is. */
+  columnId: string | null;
+  /** The workphases the list holds: none for the Backlog and Done lists. */
   coveredWorkphaseIds: string[];
   /**
    * The workphase a non-member takes on entry — the merged column's entry
-   * workphase, or the sub-row's exact one (wiki board-drag-interaction §5).
+   * workphase, or the sub-row's exact one (wiki board-drag-interaction §5). Null for the
+   * Backlog and Done lists, whose drop names a status.
    */
-  targetWorkphaseId: string;
-  /** A done region: no positioned inserts, every band is a workphase-only move. */
-  isTerminal: boolean;
+  targetWorkphaseId: string | null;
+  /**
+   * The status a drop here gives the item, for the Backlog and Done lists, which offer no
+   * placement by drag: every band is one status-only move (wiki board-drag-interaction §5). Null for
+   * a workphase list, whose drop makes the item Active in its workphase.
+   */
+  statusList: StatusList | null;
   /**
    * The number of *other* cards in this column/sub-row: its rendered rows
    * without the carried item's own row, which is what the reservation needs
@@ -117,8 +128,8 @@ export function isModalList(region: DragRegion): boolean {
 }
 
 // The one question every "which kind is this" site asks: is this a card
-// list — a flat list of Free items with bands, a workphase to write, and an
-// anchor+side reposition — or not? Named by the property, so a site that
+// list — a flat list of Free items with bands, and a workphase or a status to
+// write — or not? Named by the property, so a site that
 // needs a *different* property (a sortable container for `over`, say —
 // which a Descendants region also has) has to say so rather than ride a
 // `kind !== 'descendants'` that silently includes every kind added later. Typed by
@@ -127,7 +138,7 @@ export function isModalList(region: DragRegion): boolean {
 export function isCardList<T extends Pick<DragRegion, 'kind'>>(
   region: T,
 ): region is Extract<T, { kind: CardListRegion['kind'] }> {
-  return region.kind === 'column' || region.kind === 'subrow';
+  return region.kind === 'column' || region.kind === 'subrow' || region.kind === 'status';
 }
 
 export const DRAG_REGION_ATTR = 'data-drag-region';
@@ -174,6 +185,12 @@ export function subrowRegionKey(columnId: string, workphaseId: string): string {
   return `subrow:${columnId}:${workphaseId}`;
 }
 
+// The Backlog or Done list's region key. It names a status and exists only in the DOM and the drag layer:
+// a status list is no row, so no server id is ever in it.
+export function statusRegionKey(status: StatusList): string {
+  return `status:${status}`;
+}
+
 // A Card's Descendants region key — the layer a Stub's drag starts in.
 export function descendantsRegionKey(cardId: string): string {
   return `descendants:${cardId}`;
@@ -185,13 +202,16 @@ export function descendantsRegionKey(cardId: string): string {
 // a sub-row key also names its workphase. Null for anything that isn't a
 // region key.
 export type ParsedRegionKey =
-  { kind: 'column' | 'descendants'; id: string } | { kind: 'subrow'; id: string; workphaseId: string };
+  | { kind: 'column' | 'descendants'; id: string }
+  | { kind: 'subrow'; id: string; workphaseId: string }
+  | { kind: 'status'; status: StatusList };
 
 export function parseRegionKey(key: string): ParsedRegionKey | null {
   const [kind, id, workphaseId, ...rest] = key.split(':');
   if (!id || rest.length > 0) return null;
   if (kind === 'subrow') return workphaseId ? { kind, id, workphaseId } : null;
   if (workphaseId !== undefined) return null;
+  if (kind === 'status') return id === 'backlog' || id === 'done' ? { kind, status: id } : null;
   return kind === 'column' || kind === 'descendants' ? { kind, id } : null;
 }
 
@@ -204,11 +224,17 @@ export function descendantsCardIdOf(key: string | null): string | null {
   return parsed?.kind === 'descendants' ? parsed.id : null;
 }
 
-// Every card-list (column/sub-row) region element, and nothing nested in
+// Every card-list (column/sub-row/status list) region element, and nothing nested in
 // one — a Card's Descendants region sits inside a column too. Positive, so a
 // region kind added later isn't swept in, as it would be by an "anything but
 // `descendants:`" selector.
-export const CARD_LIST_REGION_SELECTOR = `[${DRAG_REGION_ATTR}^="column:"], [${DRAG_REGION_ATTR}^="subrow:"]`;
+export const CARD_LIST_REGION_SELECTOR = `[${DRAG_REGION_ATTR}^="column:"], [${DRAG_REGION_ATTR}^="subrow:"], [${DRAG_REGION_ATTR}^="status:"]`;
+
+// Encodes the droppable id of the Backlog or Done list, which `dragStructure.ts::resolveDragStructure`
+// gives that list's region as its `containerId` and `StatusColumn.tsx` registers its droppable under.
+export function statusContainerId(status: StatusList): string {
+  return `status::${status}`;
+}
 
 // Encodes a droppable id for an expanded column's per-workphase sub-row. Also
 // the `containerId` `dragStructure.ts::resolveDragStructure` gives that
@@ -225,7 +251,7 @@ export function containsPoint(rect: Rect, point: Point): boolean {
   return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
 }
 
-// The column or sub-row containing the point: Board's own hit test, at the Board
+// The column, sub-row or status list containing the point: Board's own hit test, at the Board
 // layer and at a Free Card's pickup (`useBoardDnd.ts::beginDragAt`). Never a
 // Card's Descendants layer, which only a locked column/sub-row's *named
 // relation* zooms into (`popSession.ts::namedCardCandidate`), not a hit test

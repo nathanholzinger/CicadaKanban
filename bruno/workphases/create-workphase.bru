@@ -14,7 +14,14 @@ body:json {
   {
     "workflowId": "{{workflowId}}",
     "name": "My Workphase",
-    "triggersNotification": false,
-    "isTerminal": false
+    "triggersNotification": false
   }
+}
+
+docs {
+  # Create Workphase
+
+  A workphase has no done setting: whether an item is finished is its own
+  status (wiki item-status §2.1), so a body that carries `isTerminal` has it
+  ignored.
 }

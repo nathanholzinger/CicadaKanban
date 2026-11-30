@@ -37,22 +37,31 @@ describe('GET /api/items/:id', () => {
     expect(res.status).toBe(404);
   });
 
-  it('computes depth via the parent chain and derives workflowId from the workphase', async () => {
+  it("computes depth via the parent chain and reads the item's effectiveWorkflowId from its project", async () => {
     const project = await createProject();
     const workflow = await createWorkflow(project.id);
     const phase = await createWorkphase(workflow.id);
     const root = await createItem({ projectId: project.id, workphaseId: phase.id, title: 'Root' });
-    // Attached by default — inherits the parent's current workphase.
+    // Attached by default, so it holds no workphase of its own.
     const child = await createItem({ projectId: project.id, parentId: root.id, title: 'Child' });
 
     const rootRes = await request(app).get(`/api/items/${root.id}`);
     expect(rootRes.body.depth).toBe(0);
-    expect(rootRes.body.workflowId).toBe(workflow.id);
+    expect(rootRes.body.effectiveWorkflowId).toBe(workflow.id);
 
     const childRes = await request(app).get(`/api/items/${child.id}`);
     expect(childRes.body.depth).toBe(1);
-    expect(childRes.body.workphaseId).toBe(phase.id);
-    expect(childRes.body.workflowId).toBe(workflow.id);
+    expect(childRes.body.workphaseId).toBeNull();
+    expect(childRes.body.effectiveWorkflowId).toBe(workflow.id);
+  });
+
+  it('reads a null effectiveWorkflowId for an item with no project, and for one whose project uses no workflow', async () => {
+    const bare = await createProject();
+    const inBare = await createItem({ projectId: bare.id });
+    const projectless = await createItem({});
+
+    expect((await request(app).get(`/api/items/${inBare.id}`)).body.effectiveWorkflowId).toBeNull();
+    expect((await request(app).get(`/api/items/${projectless.id}`)).body.effectiveWorkflowId).toBeNull();
   });
 
   it('a detached child created with workphaseId: null has no workphase, whatever its parent holds', async () => {
@@ -70,7 +79,7 @@ describe('GET /api/items/:id', () => {
 
     const childRes = await request(app).get(`/api/items/${child.id}`);
     expect(childRes.body.workphaseId).toBeNull();
-    expect(childRes.body.workflowId).toBeNull();
+    expect(childRes.body.effectiveWorkflowId).toBe(workflow.id);
   });
 
   it('returns a bounded depth instead of hanging when the data contains a parentId cycle', async () => {
@@ -108,9 +117,10 @@ describe('POST /api/items', () => {
     expect(res.body.projectId).toBe(project.id);
   });
 
-  it('returns 400 when neither projectId nor a resolvable parentId is given', async () => {
+  it('creates an item with no project when neither projectId nor a parentId is given', async () => {
     const res = await request(app).post('/api/items').send({ title: 'Orphan' });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ projectId: null, status: 'backlog', workphaseId: null, positionScope: 'none' });
   });
 
   it('returns 400 for a non-existent workphaseId rather than an opaque FK 500', async () => {
@@ -261,7 +271,7 @@ describe('POST /api/items', () => {
     expect(countItems()).toBe(before);
   });
 
-  it('ATT-10.1: a create names its project, its parent, or both, and is refused with neither', async () => {
+  it('ATT-10.1: a create names its project, its parent, or both, and makes an item with no project with neither', async () => {
     const project = await createProject();
     const parent = await createItem({ projectId: project.id, title: 'P' });
     const before = countItems();
@@ -277,8 +287,9 @@ describe('POST /api/items', () => {
     expect(both.body).toMatchObject({ parentId: parent.id, projectId: project.id });
 
     const neither = await request(app).post('/api/items').send({ title: 'Orphan' });
-    expect(neither.status).toBe(400);
-    expect(countItems()).toBe(before + 2);
+    expect(neither.status).toBe(201);
+    expect(neither.body).toMatchObject({ parentId: null, projectId: null });
+    expect(countItems()).toBe(before + 3);
   });
 
   it('ATT-10.2: a child is created Attached unless the create clears the flag', async () => {
@@ -289,7 +300,7 @@ describe('POST /api/items', () => {
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
 
     const attached = await createItem({ projectId: project.id, parentId: parent.id, title: 'Attached' });
-    expect(attached).toMatchObject({ isAttached: 1, workphaseId: todo.id, positionScope: 'attached-siblings' });
+    expect(attached).toMatchObject({ isAttached: 1, workphaseId: null, positionScope: 'attached-siblings' });
 
     const detached = await createItem({
       projectId: project.id,
@@ -316,19 +327,24 @@ describe('POST /api/items', () => {
     const bare = await createProject({ name: 'No workflow' });
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
 
+    // No workphase and no status makes a Backlog item, which is in the workflow's order and in the
+    // board's Backlog list, not Unsorted.
     const top = await createItem({ projectId: project.id, title: 'No workphase' });
-    expect(top).toMatchObject({ workphaseId: null, positionScope: 'none' });
+    expect(top).toMatchObject({ workphaseId: null, status: 'backlog', positionScope: 'workflow' });
     const boardRes = await request(app).get(`/api/boards/${board.id}`);
-    const unsortedIds = boardRes.body.unsorted.invalidItems.map((i: { id: string }) => i.id);
-    expect(unsortedIds).toContain(top.id);
+    expect(boardRes.body.backlog.map((i: { id: string }) => i.id)).toContain(top.id);
+    expect(boardRes.body.unsorted.invalidItems).toEqual([]);
 
     const inBare = await createItem({ projectId: bare.id, title: 'In a project with no workflow' });
-    expect(inBare).toMatchObject({ workphaseId: null });
+    expect(inBare).toMatchObject({ workphaseId: null, positionScope: 'none' });
 
-    for (const extra of [{}, { workphaseId: todo.id }]) {
-      const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child', ...extra });
-      expect(child.workphaseId).toBe(todo.id);
-    }
+    // An attached child holds no workphase, named or not.
+    const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child' });
+    expect(child.workphaseId).toBeNull();
+    const named = await request(app)
+      .post('/api/items')
+      .send({ title: 'Child', projectId: project.id, parentId: parent.id, workphaseId: todo.id });
+    expect(named.status).toBe(400);
   });
 
   it('positions the first item in a workphase at 1.0 and the next at max + 1.0', async () => {
@@ -500,24 +516,24 @@ describe('PATCH /api/items/:id/move', () => {
     expect([await positionOf(x.id), await positionOf(a.id)]).toEqual([2.0, 4.0]);
   });
 
-  it('a same-workphase move does not add a new status_change entry beyond the one logged at creation', async () => {
+  it('a same-workphase move adds no workphase entry beyond the one a create has none for', async () => {
     const {
       project,
       phases: [todo],
     } = await workflowWithPhases(['Todo']);
     const item = await createItem({ projectId: project.id, workphaseId: todo.id });
     const before = await request(app).get(`/api/items/${item.id}`);
-    const countBefore = before.body.activity.filter((a: { type: string }) => a.type === 'status_change').length;
+    const countBefore = before.body.activity.filter((a: { type: string }) => a.type === 'workphase_change').length;
 
     const res = await request(app).patch(`/api/items/${item.id}/move`).send({ workphaseId: todo.id });
     expect(res.status).toBe(200);
 
     const after = await request(app).get(`/api/items/${item.id}`);
-    const countAfter = after.body.activity.filter((a: { type: string }) => a.type === 'status_change').length;
+    const countAfter = after.body.activity.filter((a: { type: string }) => a.type === 'workphase_change').length;
     expect(countAfter).toBe(countBefore);
   });
 
-  it('a workphase move logs a status_change entry and creates a notification only when the target triggers one', async () => {
+  it('a workphase move logs a workphase_change entry and creates a notification only when the target triggers one', async () => {
     const {
       project,
       phases: [quiet, noisy],
@@ -530,7 +546,7 @@ describe('PATCH /api/items/:id/move', () => {
     const afterNoisy = await request(app).get(`/api/items/${item.id}`);
     expect(
       afterNoisy.body.activity.some(
-        (a: { type: string; content: string }) => a.type === 'status_change' && a.content.includes('Moved'),
+        (a: { type: string; content: string }) => a.type === 'workphase_change' && a.content.includes('Moved'),
       ),
     ).toBe(true);
 

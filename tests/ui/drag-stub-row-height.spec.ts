@@ -19,7 +19,7 @@ test.beforeEach(async () => {
   await resetAndSeedDb();
 });
 
-test.use({ viewport: { width: 1600, height: 1000 } });
+test.use({ viewport: { width: 2200, height: 1000 } });
 
 const LONG = 'A title far longer than any row can hold on its one line, '.repeat(4).trim();
 

@@ -65,6 +65,10 @@ import { DEFAULT_DRAG_TUNING, type DragTuning } from '../../client/src/component
 // after a click, which starts at the Descendants layer with no pop. The arrival cases (`ARRIVALS`)
 // also bring a section Stub, and a Free Card, into a modal a hold opened.
 
+// The board's Backlog and Done lists add two columns to the board, which a window of the default width
+// would scroll the Card's column out of.
+test.use({ viewport: { width: 1900, height: 720 } });
+
 test.beforeEach(async () => {
   await resetAndSeedDb();
 });
@@ -212,7 +216,7 @@ test(
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal First Child Project';
-    const { todo, p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
+    const { p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
     await seedDragTuning(page, NO_POP);
     await projectSidebar.openBoard(name);
     await expect(article(page, 'P')).toBeVisible();
@@ -237,8 +241,8 @@ test(
 
     await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
     const placed = await fetchItem(request, r2.id);
-    // R2 stays attached throughout, with P's workphase.
-    expect([placed.isAttached, placed.workphaseId]).toEqual([1, todo.id]);
+    // R2 stays attached throughout, holding no workphase.
+    expect([placed.isAttached, placed.workphaseId]).toEqual([1, null]);
     expect(placed.position).toBeLessThan((await fetchItem(request, r1a.id)).position);
   },
 );
@@ -249,16 +253,16 @@ test(
   { tag: ['@smoke', '@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal Last Child Project';
-    const { todo, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
+    const { r, r1, r1a, r2 } = await seedOverflowTree(request, name);
     await seedDragTuning(page, NO_POP);
     await projectSidebar.openBoard(name);
     await expect(article(page, 'P')).toBeVisible();
     await overflowRow(page, r.id).click();
     const modal = hierarchyModal(page, 'P');
 
-    // The Given: R2 is attached under R, with P's workphase, and R1a is the row right before it.
+    // The Given: R2 is attached under R, holding no workphase, and R1a is the row right before it.
     const given = await fetchItem(request, r2.id);
-    expect([given.parentId, given.isAttached, given.workphaseId]).toEqual([r.id, 1, todo.id]);
+    expect([given.parentId, given.isAttached, given.workphaseId]).toEqual([r.id, 1, null]);
     const order = await rowIds(modal);
     expect(order.indexOf(r1a.id)).toBe(order.indexOf(r2.id) - 1);
 
@@ -271,7 +275,7 @@ test(
 
     await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
     const placed = await fetchItem(request, r2.id);
-    expect([placed.isAttached, placed.workphaseId]).toEqual([1, todo.id]);
+    expect([placed.isAttached, placed.workphaseId]).toEqual([1, null]);
     expect(placed.position).toBeGreaterThan((await fetchItem(request, r1a.id)).position);
   },
 );
@@ -281,7 +285,7 @@ test(
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal Own Slot Project';
-    const { todo, r, r2 } = await seedOverflowTree(request, name);
+    const { r, r2 } = await seedOverflowTree(request, name);
     const before = await fetchItem(request, r2.id);
     await seedDragTuning(page, NO_POP);
     await projectSidebar.openBoard(name);
@@ -299,9 +303,9 @@ test(
     expect(await settledWrites(page, writes)).toEqual([]);
     const after = await fetchItem(request, r2.id);
     expect([after.parentId, after.position]).toEqual([before.parentId, before.position]);
-    // R2 stays attached, with P's workphase.
-    expect([before.isAttached, before.workphaseId]).toEqual([1, todo.id]);
-    expect([after.isAttached, after.workphaseId]).toEqual([1, todo.id]);
+    // R2 stays attached, holding no workphase.
+    expect([before.isAttached, before.workphaseId]).toEqual([1, null]);
+    expect([after.isAttached, after.workphaseId]).toEqual([1, null]);
     await expect(modal).toBeVisible();
     expect(await boxOf(modal)).toEqual(placedBefore);
   },
@@ -362,8 +366,8 @@ test(
     expect(await settledWrites(page, writes)).toEqual([]);
     const kept = await fetchItem(request, x.id);
     expect(kept.parentId).toBe(p.id);
-    // X stays attached, with P's workphase.
-    expect([kept.isAttached, kept.workphaseId]).toEqual([1, todo.id]);
+    // X stays attached, holding no workphase.
+    expect([kept.isAttached, kept.workphaseId]).toEqual([1, null]);
   },
 );
 
@@ -843,14 +847,14 @@ test(
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal Hidden Stub Returned Project';
-    const { p, r, r1a, r2, t, todo } = await seedGivenTree(request, name);
+    const { p, r, r1a, r2, t } = await seedGivenTree(request, name);
     const tuning = await seedDragTuning(page, { ...BACK_IN, ...HOLD_QUICK });
     await projectSidebar.openBoard(name);
     await expect(article(page, 'P')).toBeVisible();
     await overflowRow(page, r.id).click();
     const modal = hierarchyModal(page, 'P');
     const before = await fetchItem(request, r2.id);
-    expect([before.parentId, before.isAttached, before.workphaseId]).toEqual([r.id, 1, todo.id]);
+    expect([before.parentId, before.isAttached, before.workphaseId]).toEqual([r.id, 1, null]);
     const writes = watchWrites(page);
 
     // Out of the modal and back into P by the zoom hold: the ghost starts as P's last child, R2's own slot
@@ -885,7 +889,7 @@ test(
       r.id,
       1,
       before.position,
-      todo.id,
+      null,
     ]);
 
     // The modal is still open, showing R2 in its original slot: after R1a, before T, at R2's level.

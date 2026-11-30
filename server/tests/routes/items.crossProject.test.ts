@@ -22,10 +22,10 @@ describe('cross-project reparenting', () => {
   // R's workflow shows both — the scenario a cross-project board drag
   // comes from.
   async function setupSiblingProjects() {
-    const { project: root, workflow, todo, inProgress, done } = await setupWorkflow('R');
+    const { project: root, workflow, todo, inProgress } = await setupWorkflow('R');
     const p1 = await createProject({ name: 'P1', parentId: root.id });
     const p2 = await createProject({ name: 'P2', parentId: root.id });
-    return { root, workflow, todo, inProgress, done, p1, p2 };
+    return { root, workflow, todo, inProgress, p1, p2 };
   }
 
   it('ATT-2.2, ATT-3.6, ATT-5.1, ATT-5.2, TC-7.14: cascades projectId to the whole subtree, detached descendants included, and places normally', async () => {
@@ -45,7 +45,7 @@ describe('cross-project reparenting', () => {
 
     const res = await move(x.id, { parentId: q.id, isAttached: true, anchorId: q1.id, side: 'after' });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ parentId: q.id, isAttached: 1, workphaseId: inProgress.id });
+    expect(res.body).toMatchObject({ parentId: q.id, isAttached: 1, workphaseId: null });
     expect(res.body.projectId).toBe(p2.id);
     for (const id of [x1.id, x2.id, x2a.id]) expect(getRow(id).projectId).toBe(p2.id);
     // No cross-project positioning rule: same anchor + true-neighbor math.
@@ -53,8 +53,8 @@ describe('cross-project reparenting', () => {
     // Same workflow on both sides — nothing is foreign, nothing is nulled.
     expect(getRow(x2.id).workphaseId).toBe(todo.id);
     expect(getRow(x2.id).position).toBe(x2Position);
-    expect(getRow(x1.id).workphaseId).toBe(inProgress.id); // attached: cascaded
-    expect(getRow(x2a.id).workphaseId).toBe(todo.id); // attached to X2, which didn't move workphase
+    expect(getRow(x1.id).workphaseId).toBeNull(); // attached: holds none, and nothing is written to it
+    expect(getRow(x2a.id).workphaseId).toBeNull();
   });
 
   it('ATT-8.1: records the project change in the hierarchy activity entry', async () => {
@@ -173,7 +173,7 @@ describe('cross-project reparenting', () => {
     });
 
     it('ATT-5.10: a cross-workflow reparent that leaves every moved item Attached is accepted', async () => {
-      const { a, b, bItem, w1, w2 } = await setupAcrossWorkflows();
+      const { a, b, bItem, w1 } = await setupAcrossWorkflows();
       const p1 = a.project.id;
 
       for (const [entryPoint, write] of [
@@ -189,9 +189,9 @@ describe('cross-project reparenting', () => {
           parentId: bItem.id,
           isAttached: 1,
           projectId: b.project.id,
-          workphaseId: w2.id,
+          workphaseId: null,
         });
-        expect(getRow(x1.id), entryPoint).toMatchObject({ projectId: b.project.id, workphaseId: w2.id });
+        expect(getRow(x1.id), entryPoint).toMatchObject({ projectId: b.project.id, workphaseId: null });
 
         // An attached Y with an attached child stays attached when reparented to B.
         const holder = await createItem({ projectId: p1, workphaseId: w1.id, title: `A ${entryPoint}` });
@@ -203,10 +203,10 @@ describe('cross-project reparenting', () => {
           parentId: bItem.id,
           isAttached: 1,
           projectId: b.project.id,
-          workphaseId: w2.id,
+          workphaseId: null,
           positionScope: 'attached-siblings',
         });
-        expect(getRow(y1.id), entryPoint).toMatchObject({ projectId: b.project.id, workphaseId: w2.id });
+        expect(getRow(y1.id), entryPoint).toMatchObject({ projectId: b.project.id, workphaseId: null });
       }
     });
 
@@ -239,7 +239,7 @@ describe('cross-project reparenting', () => {
       }
     });
 
-    it('TC-7.18, TC-7.20: an item a project move leaves in another workflow’s workphase shows in Unsorted, with no position scope', async () => {
+    it('TC-7.18, TC-7.20: an item a project move leaves in another workflow’s workphase shows in Unsorted, and is in the order of the workflow its project uses', async () => {
       const q1 = await setupWorkflow('Q1');
       const q2 = await setupWorkflow('Q2');
       // P1 has no workflow of its own, so it uses Q1's.
@@ -254,9 +254,10 @@ describe('cross-project reparenting', () => {
       const invalid = (await readBoard(board.id)).unsorted.invalidItems;
       expect(invalid.map(i => i.id)).toContain(x.id);
 
-      // It still holds a workphase of Q1's workflow, so it classifies as "none", not "workflow", wherever it's read.
-      expect(invalid.find(i => i.id === x.id)?.positionScope).toBe('none');
-      expect((await request(app).get(`/api/items/${x.id}`)).body.positionScope).toBe('none');
+      // It still holds a workphase of Q1's workflow, but a stored workphase doesn't say which workflow an item
+      // belongs to: it's Active in a project that uses Q2's, so it's in Q2's order wherever it's read.
+      expect(invalid.find(i => i.id === x.id)?.positionScope).toBe('workflow');
+      expect((await request(app).get(`/api/items/${x.id}`)).body.positionScope).toBe('workflow');
     });
   });
 });

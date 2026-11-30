@@ -15,13 +15,15 @@ import { useDragSession, useIsCardBeingDragged } from './workflow/DragSessionCon
 import InlineItemForm from './InlineItemForm';
 import { DragHandleIcon } from './icons';
 
-const COLUMN_TITLE_BASE = 'truncate text-sm font-semibold tracking-wide text-zinc-300';
-const COLUMN_BODY_BASE = 'flex flex-1 flex-col gap-2 overflow-y-auto rounded-xl p-2 transition-colors duration-200';
+// Shared with the Backlog and Done lists (`StatusColumn.tsx`), which are drawn as columns.
+export const COLUMN_TITLE_BASE = 'truncate text-sm font-semibold tracking-wide text-zinc-300';
+export const COLUMN_BODY_BASE =
+  'flex flex-1 flex-col gap-2 overflow-y-auto rounded-xl p-2 transition-colors duration-200';
 
 interface BoardColumnProps {
   column: Column;
-  getWorkphaseItems: (workphaseId: string, isTerminal?: boolean) => Item[];
-  getMergedColumnItems: (coveredWorkphaseIds: readonly string[], isTerminal?: boolean) => Item[];
+  getWorkphaseItems: (workphaseId: string) => Item[];
+  getMergedColumnItems: (coveredWorkphaseIds: readonly string[]) => Item[];
   childCounts: Record<string, number>;
   getAttachedChildren: (parentId: string) => Item[];
   defaultExpanded: boolean;
@@ -56,18 +58,11 @@ export default function BoardColumn({
   });
 
   const style = { transform: CSS.Transform.toString(transform), transition };
-  // A column can't span both terminal and non-terminal workphases
-  // (wiki boards-columns-unsorted §6), so isTerminal is uniform across the
-  // whole covered set and any sub-row's flag is representative.
-  const columnIsTerminal = Boolean(column.subRows[0]?.workphase.isTerminal);
-  const totalItems = column.subRows.reduce((n, r) => n + getWorkphaseItems(r.workphase.id, columnIsTerminal).length, 0);
+  const totalItems = column.subRows.reduce((n, r) => n + getWorkphaseItems(r.workphase.id).length, 0);
   // Union-sorted across the covered set, not a
   // concatenation of independently-sorted per-workphase lists — this is
   // what makes cross-workphase interleaving visible and draggable.
-  const mergedItems = getMergedColumnItems(
-    column.subRows.map(r => r.workphase.id),
-    columnIsTerminal,
-  );
+  const mergedItems = getMergedColumnItems(column.subRows.map(r => r.workphase.id));
   // A merged (not broken) column highlights as a drop target only while a card
   // is actively being dragged over it — expanded columns highlight per sub-row instead.
   const showDropHighlight = !column.broken && column.displayMode === 'merged' && isOver && isCardBeingDragged;
@@ -78,14 +73,7 @@ export default function BoardColumn({
   // math depends on a plain `relative` box with no extra spacing.
   const mergedRegion =
     column.displayMode === 'merged' && !column.broken
-      ? {
-          key: columnRegionKey(column.id),
-          isTerminal: columnIsTerminal,
-          targetLabel: columnIsTerminal
-            ? (column.subRows.find(row => row.workphase.id === column.entryWorkphaseId)?.workphase.name ??
-              column.displayName)
-            : column.displayName,
-        }
+      ? { key: columnRegionKey(column.id), statusList: null, targetLabel: column.displayName }
       : undefined;
 
   function handleItemSubmit(title: string, type: string | null): boolean {
@@ -161,7 +149,7 @@ export default function BoardColumn({
                 key={row.workphase.id}
                 columnId={column.id}
                 workphase={row.workphase}
-                items={getWorkphaseItems(row.workphase.id, Boolean(row.workphase.isTerminal))}
+                items={getWorkphaseItems(row.workphase.id)}
                 itemTypes={itemTypes}
                 childCounts={childCounts}
                 getAttachedChildren={getAttachedChildren}
@@ -262,7 +250,6 @@ function ExpandedSubRow({
       isOver={isOver}
       isCardBeingDragged={isCardBeingDragged}
       regionKey={regionKey}
-      isTerminal={Boolean(workphase.isTerminal)}
     />
   );
 }

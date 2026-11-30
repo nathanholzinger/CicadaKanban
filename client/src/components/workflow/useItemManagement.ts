@@ -3,19 +3,21 @@
 // `itemWriteReconciliation.ts::completeItemWrite`. Writes of different items aren't sequenced, so every write
 // the board sends is also numbered across items (`lib/positionedWrite.ts::positionRecord`): an answer that
 // lands after a later-sent write's leaves the positions that write set, whether a disclosed pair or its own
-// row, and the workphases it set, its own row's and its attached descendants' through the cascade (the
-// number goes into `completeItemWrite`, which keeps that record in the list state). It also counts the
+// row, and the status and workphase it set (the number goes into `completeItemWrite`, which keeps that
+// record in the list state). It also counts the
 // answers it applies (`answersApplied`), which a board read compares before and after it runs
 // (`useBoardLoad.ts`).
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Item } from '../../types';
+import type { StatusList } from './dragRegions';
 import { createItem, type ItemWriteResponse } from '../../api/items';
 import {
   computeChildCounts,
   getAttachedChildrenFrom,
   getMergedColumnItemsFrom,
-  getUnknownStatusItemsFrom,
+  getStatusItemsFrom,
+  getUnknownWorkphaseItemsFrom,
   getWorkphaseItemsFrom,
   removeItemAndDescendants,
   type Placement,
@@ -127,16 +129,20 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     [],
   );
 
-  function getWorkphaseItems(workphaseId: string, isTerminal?: boolean): Item[] {
-    return getWorkphaseItemsFrom(items, workphaseId, filterProjectId, isTerminal, placements);
+  function getWorkphaseItems(workphaseId: string): Item[] {
+    return getWorkphaseItemsFrom(items, workphaseId, filterProjectId, placements);
   }
 
-  function getMergedColumnItems(coveredWorkphaseIds: readonly string[], isTerminal?: boolean): Item[] {
-    return getMergedColumnItemsFrom(items, coveredWorkphaseIds, filterProjectId, isTerminal, placements);
+  function getMergedColumnItems(coveredWorkphaseIds: readonly string[]): Item[] {
+    return getMergedColumnItemsFrom(items, coveredWorkphaseIds, filterProjectId, placements);
   }
 
-  function getUnknownStatusItems(workflowWorkphaseIds: readonly string[]): Item[] {
-    return getUnknownStatusItemsFrom(items, workflowWorkphaseIds, filterProjectId, placements);
+  function getStatusItems(status: StatusList): Item[] {
+    return getStatusItemsFrom(items, status, filterProjectId, placements);
+  }
+
+  function getUnknownWorkphaseItems(workflowWorkphaseIds: readonly string[]): Item[] {
+    return getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, filterProjectId, placements);
   }
 
   function getAttachedChildren(parentId: string): Item[] {
@@ -200,7 +206,8 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     childCounts,
     getWorkphaseItems,
     getMergedColumnItems,
-    getUnknownStatusItems,
+    getStatusItems,
+    getUnknownWorkphaseItems,
     getAttachedChildren,
     handleCreateItem,
     handleItemUpdated,

@@ -33,7 +33,6 @@ function makeColumn(id: string, workphaseIds: string[], displayMode: ColumnDispl
         workflowId: 'workflow',
         position: index + 1,
         triggersNotification: 0,
-        isTerminal: 0,
         createdAt: 0,
       },
       items: [],
@@ -128,25 +127,23 @@ describe('the rendered active drag context', () => {
 describe('the board-layer band label source', () => {
   const active = { ...makeColumn('active', ['active-phase'], 'merged'), displayName: 'Working display' };
   const doneBase = makeColumn('done', ['done-phase'], 'merged');
-  const done: Column = {
+  // A workphase that is merely named Done is an ordinary one, its column positional like any other.
+  // The Done list (wiki boards-columns-unsorted §3b) is `StatusColumn`'s.
+  const namedDone: Column = {
     ...doneBase,
     displayName: 'Finished display',
-    subRows: [
-      {
-        workphase: { ...doneBase.subRows[0].workphase, name: 'Done', isTerminal: 1 },
-        items: [],
-      },
-    ],
+    subRows: [{ workphase: { ...doneBase.subRows[0].workphase, name: 'Done' }, items: [] }],
   };
-  const completed = makeItem('d', { workphaseId: 'done-phase', completedAt: 1, position: null });
+  const filed = makeItem('d', { workphaseId: 'done-phase' });
 
   it.each(['merged', 'expanded'] as const)(
-    'DRAG-3.18: a populated done region names its workphase rather than the column override (%s)',
+    'DRAG-3.18: a populated column over a workphase named Done keeps Top and Bottom, as any column (%s)',
     displayMode => {
-      const { getByText, queryByText } = render(frame(sessionAt(null), [{ ...done, displayMode }], [completed]));
+      const { getByText, queryByText } = render(frame(sessionAt(null), [{ ...namedDone, displayMode }], [filed]));
 
-      expect(getByText('Move to Done', { exact: true })).toBeInTheDocument();
-      expect(queryByText('Move to Finished display', { exact: true })).not.toBeInTheDocument();
+      expect(getByText('Move Top', { exact: true })).toBeInTheDocument();
+      expect(getByText('Move Bottom', { exact: true })).toBeInTheDocument();
+      expect(queryByText('Move to Done', { exact: true })).not.toBeInTheDocument();
     },
   );
 
@@ -159,15 +156,5 @@ describe('the board-layer band label source', () => {
     expect(getByText('Move Top', { exact: true })).toBeInTheDocument();
     expect(getByText('Move Bottom', { exact: true })).toBeInTheDocument();
     expect(queryByText('Move to Working display', { exact: true })).not.toBeInTheDocument();
-  });
-
-  it('DRAG-3.18: the done label gives way to the incoming ghost', () => {
-    const { getByText, queryByText, container, rerender } = render(frame(sessionAt(null), [done], [completed]));
-    expect(getByText('Move to Done', { exact: true })).toBeInTheDocument();
-
-    rerender(frame(sessionAt(null), [done], [completed, makeItem(CARRIED.id, { workphaseId: 'done-phase' })]));
-    expect(container.querySelector('[data-item-id="x"]')).not.toBeNull();
-    expect(queryByText('Move to Done', { exact: true })).not.toBeInTheDocument();
-    expect(queryByText('Move to Finished display', { exact: true })).not.toBeInTheDocument();
   });
 });

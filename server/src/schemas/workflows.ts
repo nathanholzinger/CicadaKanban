@@ -46,4 +46,6 @@ export const workflowUpdateSchema = z.looseObject({
 });
 
 export const workflowCreatedSchema = workflowSchema.extend({ workphases: z.array(workphaseSchema) });
-export const workflowDetailSchema = workflowCreatedSchema.extend({ items: z.array(itemChildSchema) });
+// A workflow and its workphases, with no items: they're a read of their own (wiki boards-columns-unsorted §3a).
+export const workflowDetailSchema = workflowSchema.extend({ workphases: z.array(workphaseSchema) });
+export const workflowItemListSchema = z.array(itemChildSchema);

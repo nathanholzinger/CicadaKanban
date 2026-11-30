@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { columnForWorkphase, fetchItem, seedItem } from '../helpers/seed';
+import { columnForWorkphase, fetchItem, seedDoneItem, seedItem } from '../helpers/seed';
 import { dragOverlay, dragRegion, itemRow } from '../helpers/boardLocators';
 import {
   awaitDragContext,
@@ -25,12 +25,16 @@ import {
 } from '../helpers/boardDragSurface';
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn, placementShown } from '../helpers/overflowTree';
-import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
+import {
+  columnRegionKey,
+  descendantsRegionKey,
+  statusRegionKey,
+} from '../../client/src/components/workflow/dragRegions';
 
-test.use({ viewport: { width: 1800, height: 1100 } });
+test.use({ viewport: { width: 2400, height: 1100 } });
 
 test(
-  'DRAG-4.1: B02 a detached child already parented to P reattaches last and inherits its workphase again',
+  'DRAG-4.1: B02 a detached child already parented to P reattaches last, holding no workphase',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'B02 Detached Child Return';
@@ -61,7 +65,7 @@ test(
       side: 'after',
     });
     const saved = await fetchItem(request, x.id);
-    expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: s.doing.id });
+    expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
     expect(saved.position).toBeGreaterThan(beforeS2.position);
     const { children: previousChildren, ...previousFields } = beforeP;
     const { children: currentChildren, ...currentFields } = await fetchItem(request, p.id);
@@ -82,16 +86,16 @@ for (const moved of [false, true]) {
     async ({ page, request, projectSidebar }, testInfo) => {
       const name = 'B04 Done Parent';
       const s = await seedBoardFixture(request, name);
-      const older = await seedItem(request, { title: 'Older', projectId: s.project.id, workphaseId: s.done.id });
-      await expect.poll(() => Date.now()).toBeGreaterThan((await fetchItem(request, older.id)).completedAt);
-      const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.done.id });
+      const older = await seedDoneItem(request, { title: 'Older', projectId: s.project.id });
+      await expect.poll(() => Date.now()).toBeGreaterThan(older.completedAt);
+      const p = await seedDoneItem(request, { title: 'P', projectId: s.project.id });
       const s1 = await seedItem(request, { title: 'S1', parentId: p.id });
       const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
       const beforeP = await fetchItem(request, p.id);
       const beforeS1 = await fetchItem(request, s1.id);
       const beforeS2 = await fetchItem(request, s2.id);
-      const doneKey = columnRegionKey(columnForWorkphase(s.board, s.done.id).id);
+      const doneKey = statusRegionKey('done');
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
         popDelayMs: 650,
@@ -158,7 +162,7 @@ for (const moved of [false, true]) {
       expect(saved).toMatchObject({
         parentId: p.id,
         isAttached: 1,
-        workphaseId: s.done.id,
+        workphaseId: null,
         completedAt: null,
         positionScope: 'attached-siblings',
       });
@@ -176,7 +180,7 @@ for (const moved of [false, true]) {
         expect(row).toMatchObject({
           parentId: p.id,
           isAttached: 1,
-          workphaseId: s.done.id,
+          workphaseId: null,
           completedAt: null,
           positionScope: 'attached-siblings',
         });
@@ -240,7 +244,7 @@ for (const held of [false, true]) {
       expect(saved).toMatchObject({
         parentId: held ? b.id : oldParent.id,
         isAttached: held ? 1 : 0,
-        workphaseId: s.todo.id,
+        workphaseId: held ? null : s.todo.id,
       });
       if (held) {
         expect(saved.position).toBeGreaterThan((await fetchItem(request, s2.id)).position);

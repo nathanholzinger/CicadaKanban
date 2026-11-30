@@ -9,7 +9,7 @@
 // names the Card (`DRAG_PARENT_CARD_ATTR`) and its column is read off the Card's element.
 //
 // Unsorted, a broken column, an expanded column's outer wrapper, a column's
-// header/footer, the gaps between columns and between sub-rows, and the space below
+// header/footer, the Backlog and Done lists' headers, the gaps between columns and between sub-rows, and the space below
 // the last sub-row register no region (wiki board-drag-interaction §1): they are
 // nowhere. At Board layer no drag enters them and a release there writes nothing. A
 // locked drag is in its own context wherever the cursor is: over them it holds that
@@ -26,6 +26,7 @@ import {
   DRAG_REGION_ATTR,
   isCardList,
   parseRegionKey,
+  statusContainerId,
   subrowContainerId,
   type CardListRegion,
   type DescendantsRegion,
@@ -40,7 +41,7 @@ export interface DropColumn {
   broken: boolean;
   displayMode: 'merged' | 'expanded';
   entryWorkphaseId: string;
-  subRows: Array<{ workphase: { id: string; isTerminal?: number | boolean } }>;
+  subRows: Array<{ workphase: { id: string } }>;
 }
 
 // Everything about a region except its *live* geometry
@@ -301,20 +302,34 @@ function findVerticalScrollAncestor(el: HTMLElement, root: ParentNode): HTMLElem
   return null;
 }
 
-// A card list's structural identity, from its parsed key — the two kinds
+// A card list's structural identity, from its parsed key — the kinds
 // share everything but the workphase facts, which is exactly what each
-// literal below is left spelling.
+// literal below is left spelling. The Backlog and Done lists are no column's and hold no workphase.
 function cardListStructure(
   parsed: ParsedRegionKey,
   key: string,
   dom: DomHandles,
   columns: Map<string, DropColumn>,
 ): CardListStructure | null {
+  if (parsed.kind === 'status') {
+    return {
+      dom,
+      key,
+      kind: 'status',
+      columnId: null,
+      parentRegionKey: null,
+      containerId: statusContainerId(parsed.status),
+      coveredWorkphaseIds: [],
+      targetWorkphaseId: null,
+      statusList: parsed.status,
+    };
+  }
+  if (parsed.kind === 'descendants') return null;
   const columnId = parsed.id;
   const column = columns.get(columnId);
   if (!column || column.broken) return null;
   const covered = column.subRows.map(r => r.workphase.id);
-  const base = { dom, key, columnId, parentRegionKey: null } as const;
+  const base = { dom, key, columnId, parentRegionKey: null, statusList: null } as const;
   if (parsed.kind === 'column' && column.displayMode === 'merged') {
     return {
       ...base,
@@ -322,19 +337,16 @@ function cardListStructure(
       containerId: column.id,
       coveredWorkphaseIds: covered,
       targetWorkphaseId: column.entryWorkphaseId,
-      isTerminal: Boolean(column.subRows[0]?.workphase.isTerminal),
     };
   }
   if (parsed.kind === 'subrow' && covered.includes(parsed.workphaseId)) {
     const { workphaseId } = parsed;
-    const row = column.subRows.find(r => r.workphase.id === workphaseId);
     return {
       ...base,
       kind: 'subrow',
       containerId: subrowContainerId(columnId, workphaseId),
       coveredWorkphaseIds: [workphaseId],
       targetWorkphaseId: workphaseId,
-      isTerminal: Boolean(row?.workphase.isTerminal),
     };
   }
   return null;

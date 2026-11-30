@@ -25,7 +25,7 @@ import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 
-test.use({ viewport: { width: 1800, height: 1100 } });
+test.use({ viewport: { width: 2400, height: 1100 } });
 
 // Both former skipped zoom paths pass through Board. The own-column return
 // proves DRAG-4.1; only the foreign-column setup has DRAG-4.15's premises.
@@ -70,7 +70,7 @@ for (const foreign of [false, true]) {
       await pickUp(page, itemRow(page, x.id));
       await awaitDragContext(page, originKey);
       const targetRegion = dragRegion(page, targetKey);
-      const outsideRegion = dragRegion(page, columnRegionKey(columnForWorkphase(s.board, s.done.id).id));
+      const outsideRegion = dragRegion(page, columnRegionKey(columnForWorkphase(s.board, s.shipped.id).id));
       await hoverTo(page, await gapBetween(targetRegion, outsideRegion));
       await awaitPoppedOut(page, tuning);
       await awaitDragContext(page, null);
@@ -93,7 +93,7 @@ for (const foreign of [false, true]) {
         side: 'after',
       });
       const saved = await fetchItem(request, x.id);
-      expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: p.workphaseId });
+      expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
       expect(saved.position).toBeGreaterThan(beforeS2.position);
       expect(beforeS2.position).toBeGreaterThan(beforeS1.position);
       const { children: previousChildren, ...previousFields } = beforeP;

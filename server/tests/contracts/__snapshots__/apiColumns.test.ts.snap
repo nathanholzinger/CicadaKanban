@@ -159,6 +159,50 @@ exports[`column compatibility corpus > create: a numeric name is refused as mist
 }
 `;
 
+exports[`column compatibility corpus > create: a range may span the phase named Done, which is a workphase like the others 1`] = `
+{
+  "changes": {
+    "columns": {
+      "added": [
+        {
+          "board_id": "<emptyBoard>",
+          "created_at": 1800000060000,
+          "display_mode": "merged",
+          "end_workphase_id": "<done>",
+          "id": "<columns:new:1>",
+          "name": null,
+          "position": 1,
+          "start_workphase_id": "<active>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "boardId": "<emptyBoard>",
+      "endWorkphaseId": "<done>",
+      "startWorkphaseId": "<active>",
+    },
+    "method": "post",
+    "path": "/api/columns",
+  },
+  "response": {
+    "boardId": "<emptyBoard>",
+    "createdAt": 1800000060000,
+    "displayMode": "merged",
+    "endWorkphaseId": "<done>",
+    "id": "<columns:new:1>",
+    "name": null,
+    "position": 1,
+    "startWorkphaseId": "<active>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`column compatibility corpus > create: a range of one workphase, on a board with none, is the first column 1`] = `
 {
   "changes": {
@@ -243,26 +287,6 @@ exports[`column compatibility corpus > create: a range over several workphases 1
     "startWorkphaseId": "<todo>",
   },
   "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`column compatibility corpus > create: a range spanning a non-terminal and a terminal workphase 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "boardId": "<emptyBoard>",
-      "endWorkphaseId": "<done>",
-      "startWorkphaseId": "<active>",
-    },
-    "method": "post",
-    "path": "/api/columns",
-  },
-  "response": {
-    "error": "A column cannot span both a terminal (done) and a non-terminal workphase",
-  },
-  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1311,9 +1335,25 @@ exports[`column compatibility corpus > edit: a numeric name is refused as mistyp
 }
 `;
 
-exports[`column compatibility corpus > edit: a range spanning a non-terminal and a terminal workphase 1`] = `
+exports[`column compatibility corpus > edit: a range may span the phase named Done, which is a workphase like the others 1`] = `
 {
-  "changes": {},
+  "changes": {
+    "columns": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "end_workphase_id": "<done>",
+          },
+          "before": {
+            "end_workphase_id": "<active>",
+          },
+          "id": "<workColumn>",
+        },
+      ],
+    },
+  },
   "request": {
     "body": {
       "endWorkphaseId": "<done>",
@@ -1322,9 +1362,16 @@ exports[`column compatibility corpus > edit: a range spanning a non-terminal and
     "path": "/api/columns/<workColumn>",
   },
   "response": {
-    "error": "A column cannot span both a terminal (done) and a non-terminal workphase",
+    "boardId": "<board>",
+    "createdAt": 1800000000000,
+    "displayMode": "expanded",
+    "endWorkphaseId": "<done>",
+    "id": "<workColumn>",
+    "name": "Work",
+    "position": 1,
+    "startWorkphaseId": "<todo>",
   },
-  "status": 400,
+  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;

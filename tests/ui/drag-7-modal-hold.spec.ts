@@ -51,6 +51,13 @@ import { MODAL_EDGE_MARGIN_PX } from '../../client/src/components/workflow/modal
 // at the Descendants layer with no pop. Any item at that layer can open the modal. `X` and `B`
 // come up to the overflow row from below it; `W`, first in `P`, comes down to it from above.
 
+// A board list's width and the gap beside it, as the board draws them (`w-72` and `gap-4`).
+const BACKLOG_LIST_PX = 288 + 16;
+
+// The board's Backlog and Done lists add two columns to the board, which a window of the default width
+// would scroll the Card's column out of.
+test.use({ viewport: { width: 1900, height: 720 } });
+
 test.beforeEach(async () => {
   await resetAndSeedDb();
 });
@@ -801,7 +808,10 @@ test(
   { tag: ['@area-item-attachment'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Modal Hold Right Edge Project';
-    await page.setViewportSize({ width: 700, height: 720 });
+    // A window narrow enough that a modal under the cursor would cross its right edge. The Backlog list stands
+    // before P's column now, so the window is as much wider as that list is.
+    const width = 700 + BACKLOG_LIST_PX;
+    await page.setViewportSize({ width, height: 720 });
     const { p, r2, t, x } = await seedOverflowTree(request, name);
     const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
     await projectSidebar.openBoard(name);
@@ -816,7 +826,7 @@ test(
     await expect(modal).toBeVisible(opens(tuning));
     const box = await boxOf(modal);
     expect(box.x).toBeGreaterThanOrEqual(MODAL_EDGE_MARGIN_PX - 0.5);
-    expect(box.x + box.width).toBeLessThanOrEqual(700 - MODAL_EDGE_MARGIN_PX + 0.5);
+    expect(box.x + box.width).toBeLessThanOrEqual(width - MODAL_EDGE_MARGIN_PX + 0.5);
     await expectInside(modal, last.at());
     await awaitProjection(page, '6:4:true');
     await release(page);

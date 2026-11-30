@@ -75,8 +75,9 @@ export interface DragSession {
    */
   priorPlacement: Placement | null;
   /**
-   * Where the item genuinely started — `{workphaseId, slot: 'existing'}`
-   * for a Free Card, `{parentId, slot: 'existing'}` for a Stub — its own
+   * Where the item genuinely started — `{workphaseId, status, slot: 'existing'}`
+   * for a Free Card (the workphase its row holds, which a Backlog or Done row may still hold
+   * from before and a status list's placement ignores), `{parentId, slot: 'existing'}` for a Stub — its own
    * real, direct `parentId`, not necessarily `containingCardId` below (a
    * grandchild's direct parent is another Stub). Unlike `priorPlacement` (a
    * *pending* marker from an earlier, still-in-flight write), this is

@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { columnForWorkphase, fetchItem, fetchItemTypes, seedItem } from '../helpers/seed';
+import { columnForWorkphase, fetchItem, fetchItemTypes, seedItem, seedUnknownWorkphaseItem } from '../helpers/seed';
 import { column, dragOverlay, dragRegion, itemRow, itemRowButton } from '../helpers/boardLocators';
 import {
   awaitDragContext,
@@ -41,7 +41,7 @@ import {
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 
-test.use({ viewport: { width: 1800, height: 1100 } });
+test.use({ viewport: { width: 2400, height: 1100 } });
 
 for (const action of ['nowhere', 'band', 'zoom'] as const) {
   test(
@@ -49,7 +49,7 @@ for (const action of ['nowhere', 'band', 'zoom'] as const) {
     { tag: ['@area-boards-columns-unsorted', '@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seedBoardFixture(request, 'Unsorted Entry');
-      const x = await seedItem(request, { title: 'X', projectId: s.project.id });
+      const x = await seedUnknownWorkphaseItem(request, { title: 'X', projectId: s.project.id });
       const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
       await seedItem(request, { title: 'S', parentId: p.id });
       const tuning = await seedDragTuning(page, {
@@ -104,7 +104,7 @@ for (const action of ['nowhere', 'band', 'zoom'] as const) {
         await releaseMove(page, x.id);
         expect(await settledWrites(page, writes)).toHaveLength(1);
         expect(writes[0].body).toMatchObject({ parentId: p.id, isAttached: true });
-        expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: s.todo.id });
+        expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
       }
     },
   );
@@ -222,7 +222,7 @@ for (const expanded of [false, true]) {
           expect(await fetchItem(request, x.id)).toMatchObject({
             parentId: a!.id,
             isAttached: 1,
-            workphaseId: s.todo.id,
+            workphaseId: null,
           });
           expect((await fetchItem(request, x.id)).position).toBeGreaterThan(
             (await fetchItem(request, a1!.id)).position,
@@ -277,7 +277,7 @@ for (const expanded of [false, true]) {
       expect(await settledWrites(page, writes)).toHaveLength(1);
       expect(writes[0].body).toMatchObject({ parentId: p.id, isAttached: true, anchorId: b.id, side: 'after' });
       const saved = await fetchItem(request, x.id);
-      expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: s.todo.id });
+      expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
       expect(saved.position).toBeGreaterThan((await fetchItem(request, b.id)).position);
       expect((await fetchItem(request, b.id)).position).toBeGreaterThan((await fetchItem(request, a.id)).position);
       await expect

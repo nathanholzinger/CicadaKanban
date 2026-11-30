@@ -53,7 +53,7 @@ import {
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 
-test.use({ viewport: { width: 1800, height: 1400 } });
+test.use({ viewport: { width: 2400, height: 1400 } });
 
 type Origin = 'card' | 'section' | 'modal';
 type Shape = 'five' | 'one' | 'two' | 'deep-two' | 'none' | 'free-only' | 'chain';

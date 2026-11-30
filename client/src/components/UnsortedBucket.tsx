@@ -6,11 +6,12 @@ import WorkphaseCardList from './WorkphaseCardList';
 
 interface UnsortedBucketProps {
   uncoveredWorkphases: Workphase[];
-  // The live items whose workphase is null or outside this workflow, as the board's items give them:
-  // already out of any filter, and with no Stub (an attached child nests under its parent's Card).
-  unknownStatusItems: Item[];
+  // The live Free, Active items whose workphase is null or outside this workflow, as the board's items give
+  // them, when the workflow has any workphase: already out of any filter, and with no Stub (an attached
+  // child nests under its parent's Card).
+  unknownWorkphaseItems: Item[];
   getWorkphaseItems: (workphaseId: string) => Item[];
-  // Whether a workphase is uncovered or any live item has an unknown status, Attached ones included.
+  // Whether a workphase is uncovered or any live Free, Active item has an unknown workphase.
   needsAttention: boolean;
   itemTypes: ItemType[];
   childCounts: Record<string, number>;
@@ -21,7 +22,7 @@ interface UnsortedBucketProps {
 
 export default function UnsortedBucket({
   uncoveredWorkphases,
-  unknownStatusItems: unknownItems,
+  unknownWorkphaseItems: unknownItems,
   getWorkphaseItems,
   needsAttention,
   itemTypes,
@@ -45,7 +46,7 @@ export default function UnsortedBucket({
         <h3 className="text-sm font-semibold tracking-wide text-zinc-400">Unsorted</h3>
         <span className={COUNT_BADGE}>{totalItems}</span>
         {needsAttention && (
-          <AttentionBadge title="Some workphases in this workflow aren't covered by any column on this board yet">
+          <AttentionBadge title="Some workphases in this workflow aren't covered by any column on this board yet, or some items have no workphase in it">
             needs attention
           </AttentionBadge>
         )}
@@ -67,9 +68,9 @@ export default function UnsortedBucket({
 
         {unknownItems.length > 0 && (
           <WorkphaseCardList
-            label="Unknown status"
+            label="Unknown workphase"
             labelClassName="text-[11px] font-medium text-amber-400/80"
-            labelTitle="These items' workphase no longer belongs to this workflow — reassign a status to file them"
+            labelTitle="These items' workphase is missing or no longer belongs to this workflow — choose a workphase to file them"
             items={unknownItems}
             itemTypes={itemTypes}
             childCounts={childCounts}

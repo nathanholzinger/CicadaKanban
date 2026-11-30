@@ -12,6 +12,8 @@ import {
   isCardList,
   isModalList,
   parseRegionKey,
+  statusContainerId,
+  statusRegionKey,
   subrowContainerId,
   subrowRegionKey,
 } from './dragRegions';
@@ -24,6 +26,14 @@ describe('dragRegionProps', () => {
       [DRAG_REGION_ATTR]: 'descendants:p',
       [DRAG_PARENT_CARD_ATTR]: 'p',
     });
+  });
+});
+
+describe('statusContainerId', () => {
+  it('names each list’s droppable apart from every column’s and sub-row’s', () => {
+    expect(statusContainerId('backlog')).toBe('status::backlog');
+    expect(statusContainerId('done')).not.toBe(statusContainerId('backlog'));
+    expect(statusContainerId('done')).not.toBe(subrowContainerId('done', 'done'));
   });
 });
 
@@ -45,17 +55,27 @@ describe('parseRegionKey', () => {
     [columnRegionKey('c1'), { kind: 'column', id: 'c1' }],
     [subrowRegionKey('c1', 'w1'), { kind: 'subrow', id: 'c1', workphaseId: 'w1' }],
     [descendantsRegionKey('i1'), { kind: 'descendants', id: 'i1' }],
+    [statusRegionKey('backlog'), { kind: 'status', status: 'backlog' }],
+    [statusRegionKey('done'), { kind: 'status', status: 'done' }],
   ])('reads back %s', (key, parsed) => {
     expect(parseRegionKey(key)).toEqual(parsed);
   });
 
   // 'card:i1' was a region key before the Card stopped being a layer of its own.
-  it.each(['', 'column:', 'subrow:c1', 'card:i1', 'descendants:i1:extra', 'board:x', 'nonsense'])(
-    'is null for %j',
-    key => {
-      expect(parseRegionKey(key)).toBeNull();
-    },
-  );
+  it.each([
+    '',
+    'column:',
+    'subrow:c1',
+    'card:i1',
+    'descendants:i1:extra',
+    'board:x',
+    'nonsense',
+    'status:active',
+    'status:backlog:extra',
+    'status:',
+  ])('is null for %j', key => {
+    expect(parseRegionKey(key)).toBeNull();
+  });
 
   it("descendantsCardIdOf names a layer's own Card, and nothing for any other key", () => {
     expect(descendantsCardIdOf(descendantsRegionKey('i1'))).toBe('i1');
@@ -110,9 +130,11 @@ describe('containsPoint', () => {
 });
 
 describe('isCardList', () => {
-  it("is true for a merged column and a sub-row, false for a Card's Descendants region", () => {
+  it("is true for a merged column, a sub-row and the Backlog and Done lists, false for a Card's Descendants region", () => {
     expect(isCardList(region(columnRegionKey('col-1'), rect(0, 0, 100, 100)))).toBe(true);
     expect(isCardList(region(subrowRegionKey('col-1', 'w1'), rect(0, 0, 100, 100)))).toBe(true);
+    expect(isCardList(region(statusRegionKey('backlog'), rect(0, 0, 100, 100)))).toBe(true);
+    expect(isCardList(region(statusRegionKey('done'), rect(0, 0, 100, 100)))).toBe(true);
     expect(isCardList(descendantsRegion('item-1', rect(0, 0, 100, 40), columnRegionKey('col-1')))).toBe(false);
   });
 });
@@ -141,12 +163,16 @@ describe('CARD_LIST_REGION_SELECTOR', () => {
     document.body.innerHTML = '';
   });
 
-  it("finds the column/sub-row regions, never a Card's Descendants region nested in one", () => {
+  it("finds the column/sub-row/status regions, never a Card's Descendants region nested in one", () => {
     const card = regionEl(descendantsRegionKey('item-1'));
-    document.body.append(regionEl(columnRegionKey('col-1'), undefined, card));
+    document.body.append(
+      regionEl(columnRegionKey('col-1'), undefined, card),
+      regionEl(statusRegionKey('backlog')),
+      regionEl(statusRegionKey('done')),
+    );
     const found = [...document.querySelectorAll(CARD_LIST_REGION_SELECTOR)].map(el =>
       el.getAttribute(DRAG_REGION_ATTR),
     );
-    expect(found).toEqual([columnRegionKey('col-1')]);
+    expect(found).toEqual([columnRegionKey('col-1'), statusRegionKey('backlog'), statusRegionKey('done')]);
   });
 });

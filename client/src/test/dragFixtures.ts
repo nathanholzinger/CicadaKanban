@@ -17,26 +17,42 @@ export function rect(left: number, top: number, width: number, height: number): 
   return { left, top, width, height, right: left + width, bottom: top + height };
 }
 
-// A card-list (column/sub-row) region keyed the way the board keys them
+// A card-list (column/sub-row/status list) region keyed the way the board keys them
 // (`kind` inferred from the key's own prefix, so no existing call site has
 // to name it); the workphase facts default to one covered workphase named
-// after the key. `contentRect` defaults to the same rect (no clipping — the
+// after the key, and a status list's to none. `contentRect` defaults to the same rect (no clipping — the
 // common case a geometry-only test wants); `cardCount` defaults to 2, the
 // "normal" band shape, so a fixture that doesn't care about the
 // single-band/one-card exceptions doesn't have to spell it out;
 // `parentRegionKey` is always null — Board is every card list's parent.
 export function region(key: string, r: Rect, overrides: Partial<CardListRegion> = {}): CardListRegion {
   const parsed = parseRegionKey(key);
+  if (parsed?.kind === 'status') {
+    return {
+      key,
+      kind: 'status',
+      containerId: key,
+      rect: r,
+      contentRect: r,
+      columnId: null,
+      coveredWorkphaseIds: [],
+      targetWorkphaseId: null,
+      statusList: parsed.status,
+      cardCount: 2,
+      parentRegionKey: null,
+      ...overrides,
+    };
+  }
   return {
     key,
     kind: parsed?.kind === 'subrow' ? 'subrow' : 'column',
     containerId: key,
     rect: r,
     contentRect: r,
-    columnId: parsed?.id ?? key,
+    columnId: parsed?.kind === 'descendants' || parsed === null ? key : parsed.id,
     coveredWorkphaseIds: ['wp-' + key],
     targetWorkphaseId: 'wp-' + key,
-    isTerminal: false,
+    statusList: null,
     cardCount: 2,
     parentRegionKey: null,
     ...overrides,
@@ -62,12 +78,16 @@ export function descendantsRegion(
   };
 }
 
-// The two `origin` shapes, where the drag genuinely started: a Free Card's
-// own workphase, or a Stub's own real parent. Both always at `slot: 'existing'` — the only slot
-// an `origin` is ever built with (a placement can name any slot; an origin
-// never has to, since it's read, never assigned to render a live position).
+// The `origin` shapes, where the drag genuinely started: a Free Active Card's
+// own workphase, a Free Backlog or Done Card's status, or a Stub's own real parent. All always at
+// `slot: 'existing'` — the only slot an `origin` is ever built with (a placement can name any slot; an
+// origin never has to, since it's read, never assigned to render a live position).
 export function freeOrigin(workphaseId: string): Placement {
-  return { workphaseId, slot: 'existing' };
+  return { workphaseId, status: 'active', slot: 'existing' };
+}
+
+export function statusOrigin(status: 'backlog' | 'done'): Placement {
+  return { status, slot: 'existing' };
 }
 
 export function stubOrigin(parentId: string): Placement {
@@ -94,8 +114,7 @@ export function makeDragSession(overrides: Partial<DragSession> = {}): DragSessi
 }
 
 // A merged column covering the given workphases — override any field,
-// including `subRows` (for an expanded column, or per-row facts like
-// `isTerminal`), for a differently-shaped board fixture.
+// including `subRows` (for an expanded column), for a differently-shaped board fixture.
 export function column(id: string, workphaseIds: string[], overrides: Partial<DropColumn> = {}): DropColumn {
   return {
     id,

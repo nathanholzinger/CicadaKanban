@@ -38,7 +38,7 @@ import {
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 
-test.use({ viewport: { width: 1800, height: 1100 } });
+test.use({ viewport: { width: 2400, height: 1100 } });
 
 for (const expanded of [false, true]) {
   test(
@@ -109,7 +109,7 @@ for (const expanded of [false, true]) {
         anchorId: s2.id,
         side: 'after',
       });
-      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: s.todo.id });
+      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
       expect((await fetchItem(request, x.id)).position).toBeGreaterThan((await fetchItem(request, s2.id)).position);
     },
   );
@@ -217,7 +217,7 @@ for (const depth of [0, 1, 2]) {
       expect(await fetchItem(request, x.id)).toMatchObject({
         parentId: expected.parent.id,
         isAttached: 1,
-        workphaseId: s.todo.id,
+        workphaseId: null,
       });
       if (expected.anchor)
         expect((await fetchItem(request, x.id)).position).toBeGreaterThan(
@@ -302,7 +302,7 @@ for (const state of [
         expectOneMove(observedWrites, x.id, observedWrites[0].body as Record<string, unknown>);
       } else expectOneMove(observedWrites, x.id, expectedBody);
       const saved = await fetchItem(request, x.id);
-      expect(saved).toMatchObject({ parentId: expected.parent.id, isAttached: 1, workphaseId: s.todo.id });
+      expect(saved).toMatchObject({ parentId: expected.parent.id, isAttached: 1, workphaseId: null });
       if (expected.anchor) {
         const anchor = await fetchItem(request, expected.anchor.id);
         if (expected.side === 'before') expect(saved.position).toBeLessThan(anchor.position);
@@ -316,7 +316,7 @@ for (const state of [
         expect(await fetchItem(request, xc.id)).toMatchObject({
           parentId: x.id,
           isAttached: 1,
-          workphaseId: s.todo.id,
+          workphaseId: null,
         });
     },
   );
@@ -334,7 +334,7 @@ for (const invalidRelease of [false, true]) {
         ancestor = await seedItem(request, {
           title: `Ancestor ${depth}`,
           projectId: s.project.id,
-          workphaseId: s.done.id,
+          workphaseId: s.shipped.id,
           ...(ancestor ? { parentId: ancestor.id, isAttached: false } : {}),
         });
       }
@@ -379,7 +379,7 @@ for (const invalidRelease of [false, true]) {
       expect(await placementShown(itemRow(page, p.id), x.id)).toEqual({ parentId: null, prevId: s1.id, nextId: s2.id });
       await releaseMove(page, x.id);
       expectOneMove(await settledWrites(page, writes), x.id, { anchorId: s1.id, side: 'after' });
-      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: s.todo.id });
+      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
     },
   );
 }
@@ -617,7 +617,7 @@ for (const origin of ['free', 'foreign-stub'] as const) {
             expectOneMove(observedWrites, x.id, observedWrites[0].body as Record<string, unknown>);
           } else expectOneMove(observedWrites, x.id, body);
           const saved = await fetchItem(request, x.id);
-          expect(saved).toMatchObject({ parentId: parent.id, isAttached: 1, workphaseId: s.doing.id });
+          expect(saved).toMatchObject({ parentId: parent.id, isAttached: 1, workphaseId: null });
           if (destination === 'first') expect(saved.position).toBeLessThan((await fetchItem(request, s1.id)).position);
           else if (destination === 'middle') {
             expect(saved.position).toBeGreaterThan((await fetchItem(request, s1.id)).position);

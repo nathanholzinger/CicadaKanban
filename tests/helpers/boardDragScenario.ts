@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { resetAndSeedDb } from './db';
 import {
-  addDonePhase,
+  addPhaseColumn,
   seedTemplatedWorkflow,
   pickWorkphases,
   seedPositionedItems,
@@ -46,19 +46,19 @@ export interface Scenario {
   workflow: { id: string };
   boardId: string;
   columns: SeededColumn[];
-  phase: Record<'todo' | 'inProgress' | 'review' | 'done', { id: string; name: string }>;
+  phase: Record<'todo' | 'inProgress' | 'review' | 'shipped', { id: string; name: string }>;
   items: Record<'X' | 'A' | 'B' | 'C', { id: string }>;
 }
 
-// Flow workflow (Todo / In Progress / Review, with a Done phase added) on its default
+// Flow workflow (Todo / In Progress / Review, with a fourth, ordinary phase added) on its default
 // board, one column to a phase. X in Todo at 2.5; A, B, C in In Progress at 1, 2, 3 — so a
 // workphase-only move of X lands it *between* B and C by its kept position,
 // which is what tells the middle band apart from either edge band.
 export async function seed(request: APIRequestContext): Promise<Scenario> {
   await resetAndSeedDb();
   const { project, workflow: templated } = await seedTemplatedWorkflow(request, PROJECT);
-  const workflow = await addDonePhase(request, templated);
-  const [todo, inProgress, review, done] = pickWorkphases(workflow, 'Todo', 'In Progress', 'Review', 'Done');
+  const workflow = await addPhaseColumn(request, templated, 'Shipped');
+  const [todo, inProgress, review, shipped] = pickWorkphases(workflow, 'Todo', 'In Progress', 'Review', 'Shipped');
   const board = await fetchDefaultBoard(request, workflow.id);
   const items = await seedPositionedItems(request, [
     { key: 'A', projectId: project.id, workphaseId: inProgress.id, position: 1 },
@@ -71,7 +71,7 @@ export async function seed(request: APIRequestContext): Promise<Scenario> {
     workflow,
     boardId: board.id,
     columns: board.columns,
-    phase: { todo, inProgress, review, done },
+    phase: { todo, inProgress, review, shipped },
     items,
   };
 }
@@ -111,7 +111,7 @@ export function columnKeyOf(s: Scenario, workphaseId: string): string {
 
 // A band is content-anchored pixels (`dragBands.ts::bandFor`), sized by the
 // shortCard's own fixed height and the card lists' shared gap (neither is a
-// tunable) and the region's own card count/terminal-ness — never a fraction
+// tunable) and the region's own card count and whether it is the Done list — never a fraction
 // of the region's height — so a band is targeted by locating the carve-out
 // that marks it (`BandGuides.tsx::DragCarveFrame`), never by recomputing
 // that arithmetic here. A carve-out only exists while this
@@ -193,7 +193,7 @@ export async function dropXAtEndOfInProgress(page: Page, tuning: DragTuning) {
   await settleOnBottomBand(page, dragRegion(inProgress));
   await release(page);
 }
-// The single band a terminal or truly-empty region collapses to — any
+// The single band the Done list or a truly-empty region collapses to — any
 // point in it is a workphase-only move, whatever the fixture's tuning.
 // Unlike the top/bottom carve-outs, landing here doesn't shrink the
 // region out from under itself (dragBands.ts::bandFor never gives it a

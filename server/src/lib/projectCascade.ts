@@ -18,7 +18,7 @@ export function deleteProjectById(id: string, tx: Tx): void {
   // into this project's workphases still points its workphaseId here;
   // sweeping those up too would silently delete another project's items.
   // Removing the workphases (deleteWorkflowsById) already nulls their workphaseId
-  // (ON DELETE SET NULL) — they survive and surface as "Unknown status" on whatever
+  // (ON DELETE SET NULL) — they survive and, when Active, surface as "Unknown workphase" on whatever
   // board their real project now resolves to. Each deleted item's dependent rows (itemLabels,
   // activityLog, notifications, attachments, chat threads/messages) are
   // removed by ON DELETE CASCADE, so deleting the items is enough.

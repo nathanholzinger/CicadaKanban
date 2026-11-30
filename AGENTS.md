@@ -32,7 +32,7 @@ All tables defined in `server/src/db/schema.ts` (source of truth for columns/typ
 projects (tree via parent_id self-ref, depth-capped)
   └── workflows   (one per project, or inherited from parent)
         ├── workphases  (data layer: flat ordered stages — position REAL NOT NULL)
-        │     └── items (also a tree via parent_id; position REAL nullable)
+        │     └── items (also a tree via parent_id; position REAL nullable; filed in a workphase only while Free and Active)
         └── boards       (UI layer: named views of the workflow)
               └── columns  (each covers a contiguous range of workphases)
 ```
@@ -46,7 +46,7 @@ projects (tree via parent_id self-ref, depth-capped)
 | `workphases` | Workflow stages (data layer) |
 | `boards` | Named UI views of a workflow |
 | `columns` | A board's columns — each covers a contiguous range of workphases |
-| `items` | Kanban cards — tree via `parent_id`, derive workflow via `workphase → workflow` (no `workflow_id` on items directly) |
+| `items` | Kanban cards — tree via `parent_id`, with a `status` (backlog, active or done), derive workflow via the project's effective workflow (no `workflow_id` on items directly) |
 | `item_types` | Descriptive labels: Epic, Story, Task (seeded) |
 | `agents` | Claude agent registrations (`claude_project_id`, `surface`, `repo_path`) |
 | `labels` / `item_labels` | Flat global tags, many-to-many. Provisional: the tag system is due to be replaced, so fix bugs here but don't consolidate or refactor it || `chat_threads` / `chat_messages` | Agent conversation threads — **schema only, no API/UI yet** |
@@ -64,10 +64,10 @@ projects (tree via parent_id self-ref, depth-capped)
   team-scale. Don't add hierarchy to workphases.
 - **No cross-workflow kanban:** workflows' stage sets don't combine, so a board and its
   columns are scoped to one workflow. A view across workflows is a list, not a board.
-- **Status is due to change:** the Quick Items epic replaces the terminal workphase
-  (`workphases.is_terminal`) with an item status outside the workflow. Until it's built,
-  fix cheap bugs in the terminal flag and the active/done split, but don't consolidate or
-  extend that code. Its rulings are in
+- **Status is an item's own field:** `items.status` (backlog, active or done) is outside the
+  workflow, and a workphase holds an item only while it is Free and Active. The terminal flag
+  (`workphases.is_terminal`) stays in the database, and nothing reads or answers it: don't read
+  or extend it. Its rulings are in
   <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
   `docs/planning/epic-4-stories/epic-4-roadmap.md`.
 - **Workflow inheritance:** a project with no workflow of its own inherits its nearest

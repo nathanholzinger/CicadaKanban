@@ -5,7 +5,7 @@ import { resetAndSeedDb } from '../helpers/db';
 import { column, titlesIn } from '../helpers/boardLocators';
 import { atFraction, hoverTo, pickUp, release } from '../helpers/dragGesture';
 import {
-  addDonePhase,
+  addPhaseColumn,
   seedBareWorkflow,
   addWorkphases,
   reorderWorkphases,
@@ -15,12 +15,16 @@ import {
   seedTemplatedWorkflow,
 } from '../helpers/seed';
 
+// The board's Backlog and Done lists add two columns to every board, which a window of the default width
+// would scroll the column handles out of.
+test.use({ viewport: { width: 1900, height: 720 } });
+
 // This file's templated workflows use "quick" rather than the seed helper's "flow" default. Its Todo
 // phase exists at workflow-creation time, so the auto-bootstrapped default board starts with a real
-// column rather than an all-Unsorted board. A Done phase, and the column over it, are added after.
+// column rather than an all-Unsorted board. A Review phase, and the column over it, are added after.
 async function createTemplatedWorkflow(request: APIRequestContext, projectName: string) {
   const { project, workflow } = await seedTemplatedWorkflow(request, projectName, 'quick');
-  return { project, workflow: await addDonePhase(request, workflow) };
+  return { project, workflow: await addPhaseColumn(request, workflow, 'Review') };
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -58,14 +62,14 @@ test.describe('multi-board management', () => {
 
       // New board starts immediately usable — 1:1 columns from current workphases
       await expect(page.getByRole('group', { name: 'Todo' })).toBeVisible();
-      await expect(page.getByRole('group', { name: 'Done' })).toBeVisible();
+      await expect(page.getByRole('group', { name: 'Review' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Delete board' })).toBeVisible();
 
       await page.selectOption('select[aria-label="Active board"]', { label: 'Default Board' });
       await expect(page.getByRole('group', { name: 'Todo' })).toBeVisible();
 
       await page.selectOption('select[aria-label="Active board"]', { label: 'QA View' });
-      await expect(page.getByRole('group', { name: 'Done' })).toBeVisible();
+      await expect(page.getByRole('group', { name: 'Review' })).toBeVisible();
     },
   );
 
@@ -339,9 +343,9 @@ test.describe('board and column lifecycle', () => {
     { tag: ['@area-boards-columns-unsorted'] },
     async ({ page, request, projectSidebar }) => {
       const { workflow } = await seedBareWorkflow(request, 'Column Reorder UI Project');
-      const [todo, done] = await addWorkphases(request, workflow.id, ['Todo', 'Done']);
+      const [todo, shipped] = await addWorkphases(request, workflow.id, ['Todo', 'Shipped']);
       const colA = await seedColumn(request, workflow.id, todo.id);
-      const colB = await seedColumn(request, workflow.id, done.id);
+      const colB = await seedColumn(request, workflow.id, shipped.id);
 
       const reorder = await request.patch(`${API}/columns/reorder`, {
         data: {
@@ -356,9 +360,12 @@ test.describe('board and column lifecycle', () => {
       await projectSidebar.openBoard('Column Reorder UI Project');
 
       const groups = page.locator('main [role="group"]');
-      await expect(groups).toHaveCount(2);
-      await expect(groups.nth(0)).toHaveAttribute('aria-label', 'Done');
-      await expect(groups.nth(1)).toHaveAttribute('aria-label', 'Todo');
+      // The board's own Backlog and Done lists bracket its columns.
+      await expect(groups).toHaveCount(4);
+      await expect(groups.nth(0)).toHaveAttribute('aria-label', 'Backlog');
+      await expect(groups.nth(1)).toHaveAttribute('aria-label', 'Shipped');
+      await expect(groups.nth(2)).toHaveAttribute('aria-label', 'Todo');
+      await expect(groups.nth(3)).toHaveAttribute('aria-label', 'Done');
     },
   );
 
@@ -378,8 +385,9 @@ test.describe('board and column lifecycle', () => {
       const groups = page.locator('main [role="group"]');
       const columnOrder = () => groups.evaluateAll(els => els.map(e => e.getAttribute('aria-label')));
       const cardsByColumn = async () => Promise.all(names.map(async name => titlesIn(column(page, name))));
-      await expect(groups).toHaveCount(3);
-      expect(await columnOrder()).toEqual(names);
+      // The board's own Backlog and Done lists bracket its columns.
+      await expect(groups).toHaveCount(5);
+      expect(await columnOrder()).toEqual(['Backlog', ...names, 'Done']);
       const cardsBefore = await cardsByColumn();
 
       // Review's handle is carried to the first column, and let go.
@@ -389,11 +397,11 @@ test.describe('board and column lifecycle', () => {
       await hoverTo(page, target);
       await release(page);
 
-      const reordered = ['Review', 'Todo', 'Doing'];
+      const reordered = ['Backlog', 'Review', 'Todo', 'Doing', 'Done'];
       await expect.poll(columnOrder).toEqual(reordered);
       // The order is saved: a fresh load shows it too.
       await projectSidebar.openBoard('Column Drag Project');
-      await expect(groups).toHaveCount(3);
+      await expect(groups).toHaveCount(5);
       expect(await columnOrder()).toEqual(reordered);
       // Each column shows the same items as before.
       expect(await cardsByColumn()).toEqual(cardsBefore);

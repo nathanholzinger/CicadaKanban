@@ -28,7 +28,7 @@ import { columnOrder } from '../helpers/itemRepositioningScenario';
 import { ANSWER, dropXAtEndOfInProgress, seed, openBoard, settleOnBottomBand } from '../helpers/boardDragScenario';
 import { paintedCardOrder } from '../helpers/boardDragSurface';
 
-test.use({ viewport: { width: 1600, height: 900 } });
+test.use({ viewport: { width: 2200, height: 900 } });
 
 test.describe('ordinal preview and reconciliation', () => {
   test(

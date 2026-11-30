@@ -90,9 +90,9 @@ export async function seedApiWriteScenario(request: APIRequestContext) {
   expect(await fetchProject(request, otherProject.id)).toMatchObject({ parentId: null, workflows: [] });
   expect(await readApiJson(request, `/workflows/${workflow.id}`)).toMatchObject({
     workphases: [
-      expect.objectContaining({ id: w1.id, position: 1, isTerminal: 0 }),
-      expect.objectContaining({ id: w2.id, position: 2, isTerminal: 0 }),
-      expect.objectContaining({ id: w3.id, position: 3, isTerminal: 0 }),
+      expect.objectContaining({ id: w1.id, position: 1 }),
+      expect.objectContaining({ id: w2.id, position: 2 }),
+      expect.objectContaining({ id: w3.id, position: 3 }),
     ],
   });
   expect(board.columns.map(column => column.id)).toEqual([c1.id, c2.id]);
@@ -223,16 +223,16 @@ export async function seedApiWriteScenario(request: APIRequestContext) {
       name: 'workphase create',
       method: 'POST',
       path: '/workphases',
-      data: { workflowId: workflow.id, name: 'Created', triggersNotification: false, isTerminal: false },
-      fields: [ref('workflowId', workflow.id), text('name'), flag('triggersNotification'), flag('isTerminal')],
+      data: { workflowId: workflow.id, name: 'Created', triggersNotification: false },
+      fields: [ref('workflowId', workflow.id), text('name'), flag('triggersNotification')],
     },
     {
       name: 'workphase edit',
       method: 'PUT',
       path: `/workphases/${w1.id}`,
-      data: { name: 'Edited', triggersNotification: false, isTerminal: false },
+      data: { name: 'Edited', triggersNotification: false },
       target: { id: w1.id, resource: 'workphase' },
-      fields: [text('name'), flag('triggersNotification'), flag('isTerminal')],
+      fields: [text('name'), flag('triggersNotification')],
     },
     {
       name: 'board create',

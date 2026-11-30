@@ -1,5 +1,5 @@
 // The pop machine's placement rules — the ghost's own placement at every
-// layer (placementRegion/placementFor, with regionWorkphaseFor, the workphase
+// layer (placementRegion/placementFor, with regionListFor, the status and workphase
 // a card-list drop takes), what a release's `over` resolves to
 // (resolvePlacementOver), and which form the carried copy draws as
 // (overlayFormFor). A release commits the locked layer's own
@@ -41,9 +41,9 @@ export function overlayFormFor(region: DragRegion | undefined): OverlayForm {
 }
 
 // The no-anchor fallback within a card-list region (no specific card
-// hovered — a bare container, a done region, or mid-drag before `over`
-// resolves). A terminal region's own rule always wins (nothing is
-// anchorable there either way). Otherwise, a position that isn't
+// hovered — a bare container, a status list, or mid-drag before `over`
+// resolves). The Done list's own rule always wins (nothing is
+// anchorable there, and its items sort by completion). Otherwise, a position that isn't
 // comparable in *this* list's order — `nonComparable`, true for a Stub's
 // own kept slot once it's previewing into a workflow-wide list (its
 // `origin` carries a `parentId`, never a `workphaseId`) — rests at the
@@ -54,11 +54,11 @@ export function overlayFormFor(region: DragRegion | undefined): OverlayForm {
 // anchor, where `'last'` is the bottom band's anchor after the list's last
 // row. A Free Card's origin gets `workphaseOnlySlot`'s answer.
 function noAnchorSlot(
-  region: Pick<CardListRegion, 'isTerminal'>,
+  region: Pick<CardListRegion, 'statusList'>,
   nonComparable: boolean,
   activeItemPosition: number | null,
 ): 'existing' | 'append' {
-  if (region.isTerminal) return 'existing';
+  if (region.statusList === 'done') return 'existing';
   return nonComparable ? 'append' : workphaseOnlySlot(activeItemPosition);
 }
 
@@ -155,7 +155,7 @@ export function placementFor(
   // to guard against.
   const cardListPlacement = (slot: Placement['slot']): Placement => ({
     ...detach,
-    workphaseId: regionWorkphaseFor(region, activeWorkphaseId),
+    ...regionListFor(region, activeWorkphaseId),
     slot,
   });
 
@@ -164,7 +164,7 @@ export function placementFor(
     if (over === null) {
       return priorPlacement && drawsInList(priorPlacement, region) ? priorPlacement : cardListPlacement(fallback);
     }
-    if (over === 'container' || region.isTerminal) return cardListPlacement(fallback);
+    if (over === 'container' || region.statusList) return cardListPlacement(fallback);
     return cardListPlacement({ anchorId: over.anchorId, side: over.side });
   }
 
@@ -173,26 +173,36 @@ export function placementFor(
   const band = session.hover?.band;
   if (!band && priorPlacement) return priorPlacement;
 
-  if (region.isTerminal || !band || band === 'middle') {
+  if (region.statusList || !band || band === 'middle') {
     return cardListPlacement(noAnchorSlot(region, nonComparable, activeItemPosition));
   }
   return cardListPlacement(band === 'top' ? 'first' : 'last');
 }
 
 // Whether `placement` draws the item in this card list: Free (no parent
-// opinion, or detaching to none) under a workphase the region covers.
-// Every card-list placement names its workphase (`cardListPlacement`).
+// opinion, or detaching to none) under the status the list holds, and the workphase the region covers.
+// Every card-list placement names its status (`cardListPlacement`).
 function drawsInList(placement: Placement, region: CardListRegion): boolean {
   if (hasParentOpinion(placement) && placement.parentId !== null) return false;
-  return placement.workphaseId !== undefined && region.coveredWorkphaseIds.includes(placement.workphaseId);
+  if (region.statusList) return placement.status === region.statusList;
+  return (
+    placement.status === 'active' &&
+    placement.workphaseId !== undefined &&
+    region.coveredWorkphaseIds.includes(placement.workphaseId)
+  );
 }
 
-// A drop keeps the item's own workphase when the region already covers it,
-// so it's a position-only reorder; otherwise it takes the region's target
+// What a drop on a card list claims for the item (wiki item-status §4.2). The Backlog or Done list
+// claims its status and no workphase. A workphase list claims Active in a workphase: the item's own
+// when the region already covers it, so it's a position-only reorder; otherwise the region's target
 // workphase (wiki item-positioning §4).
-export function regionWorkphaseFor(region: CardListRegion, activeWorkphaseId: string | null): string {
+export function regionListFor(
+  region: CardListRegion,
+  activeWorkphaseId: string | null,
+): Required<Pick<Placement, 'status'>> & Pick<Placement, 'workphaseId'> {
+  if (region.statusList) return { status: region.statusList };
   const member = activeWorkphaseId !== null && region.coveredWorkphaseIds.includes(activeWorkphaseId);
-  return member ? activeWorkphaseId : region.targetWorkphaseId;
+  return { status: 'active', workphaseId: member ? activeWorkphaseId : (region.targetWorkphaseId ?? undefined) };
 }
 
 // The anchor/bare-container distinction a release resolves, beside

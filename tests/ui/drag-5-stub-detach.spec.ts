@@ -17,7 +17,14 @@ import { settleOnTopBand, settleOnBottomBand, stableCenter, bandDivider } from '
 import { subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { test, expect } from '../fixtures';
 import { resetAndSeedDb } from '../helpers/db';
-import { seedTemplatedWorkflow, pickWorkphases, seedItem, fetchItem, columnForWorkphase } from '../helpers/seed';
+import {
+  seedTemplatedWorkflow,
+  pickWorkphases,
+  seedItem,
+  seedDoneItem,
+  fetchItem,
+  columnForWorkphase,
+} from '../helpers/seed';
 import {
   pickUp,
   hoverTo,
@@ -40,7 +47,11 @@ import {
   NO_POP,
 } from '../helpers/dragGesture';
 import { article, itemRow, itemRowButton } from '../helpers/boardLocators';
-import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
+import {
+  columnRegionKey,
+  descendantsRegionKey,
+  statusRegionKey,
+} from '../../client/src/components/workflow/dragRegions';
 
 // A Stub's drag through the Descendants and Column layers. The cases
 // assert reachability (`data-drag-context`) and write correctness.
@@ -107,7 +118,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
         expect(saved).toMatchObject({
           parentId: placement === 'nested' ? s1a.id : p.id,
           isAttached: 1,
-          workphaseId: s.todo.id,
+          workphaseId: null,
         });
         if (placement === 'first') expect(saved.position).toBeLessThan((await fetchItem(request, s1.id)).position);
         else if (placement === 'last')
@@ -179,7 +190,13 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
       await expect.poll(() => dropLineOn(page)).toEqual({ row: q.id, side: 'after' });
       expect(writes).toEqual([]);
       await releaseMove(page, s1a.id);
-      expectOneMove(await settledWrites(page, writes), s1a.id, { isAttached: false, anchorId: q.id, side: 'after' });
+      expectOneMove(await settledWrites(page, writes), s1a.id, {
+        isAttached: false,
+        status: 'active',
+        workphaseId: s.todo.id,
+        anchorId: q.id,
+        side: 'after',
+      });
       const saved = await fetchItem(request, s1a.id);
       expect(saved).toMatchObject({ parentId: s1.id, isAttached: 0, workphaseId: s.todo.id });
       expect(saved.position).toBeGreaterThan((await fetchItem(request, q.id)).position);
@@ -189,7 +206,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
 
   for (const expanded of [false, true]) {
     test(
-      `DRAG-5.1, DRAG-5.2, DRAG-5.10: B17 ${expanded ? 'expanded' : 'merged'} detach keeps the non-entry workphase and saves Q/after`,
+      `DRAG-5.1, DRAG-5.2, DRAG-5.10: B17 ${expanded ? 'expanded' : 'merged'} detach files it in the parent's non-entry workphase and saves Q/after`,
       { tag: ['@area-item-attachment', '@area-item-positioning'] },
       async ({ page, request, projectSidebar }) => {
         const name = `B17 ${expanded ? 'Expanded' : 'Merged'} Detach`;
@@ -225,7 +242,13 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
         await expect.poll(() => dropLineOn(page)).toEqual({ row: q.id, side: 'after' });
         expect(writes).toEqual([]);
         await releaseMove(page, x.id);
-        expectOneMove(await settledWrites(page, writes), x.id, { isAttached: false, anchorId: q.id, side: 'after' });
+        expectOneMove(await settledWrites(page, writes), x.id, {
+          isAttached: false,
+          status: 'active',
+          workphaseId: s.review.id,
+          anchorId: q.id,
+          side: 'after',
+        });
         const saved = await fetchItem(request, x.id);
         expect(saved).toMatchObject({ parentId: p.id, isAttached: 0, workphaseId: s.review.id });
         expect(saved.position).toBeGreaterThan((await fetchItem(request, q.id)).position);
@@ -370,7 +393,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
           expect(saved).toMatchObject({
             parentId: p.id,
             isAttached: 1,
-            workphaseId: s.doing.id,
+            workphaseId: null,
             positionScope: 'attached-siblings',
           });
           expect(Number.isFinite(saved.position)).toBe(true);
@@ -409,7 +432,13 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
       await leanAtGhost(page, itemRow(page, x.id), point, 'up');
       await expect.poll(() => dropLineOn(page)).toEqual({ row: p.id, side: 'after' });
       await releaseMove(page, x.id);
-      expectOneMove(await settledWrites(page, writes), x.id, { isAttached: false, anchorId: p.id, side: 'after' });
+      expectOneMove(await settledWrites(page, writes), x.id, {
+        isAttached: false,
+        status: 'active',
+        workphaseId: s.todo.id,
+        anchorId: p.id,
+        side: 'after',
+      });
       const detached = await fetchItem(request, x.id);
       expect(detached).toMatchObject({ parentId: p.id, isAttached: 0, workphaseId: s.todo.id });
       expect(detached.position).toBeLessThan((await fetchItem(request, q.id)).position);
@@ -464,7 +493,7 @@ for (const place of ['title', 'padding'] as const) {
       expect(writes).toEqual([]);
       await releaseMove(page, x.id);
       expectOneMove(await settledWrites(page, writes), x.id, { anchorId: s1.id, side: 'before' });
-      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: s.todo.id });
+      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
       expect((await fetchItem(request, x.id)).position).toBeLessThan((await fetchItem(request, s1.id)).position);
     },
   );
@@ -701,7 +730,7 @@ for (const foreign of [false, true]) {
         side: 'after',
       });
       const saved = await fetchItem(request, x.id);
-      expect(saved).toMatchObject({ parentId: q.id, isAttached: 1, workphaseId: targetWorkphase });
+      expect(saved).toMatchObject({ parentId: q.id, isAttached: 1, workphaseId: null });
       expect(saved.position).toBeGreaterThan(beforeS2.position);
       expect(await fetchItem(request, s1.id)).toEqual(beforeS1);
       expect(await fetchItem(request, s2.id)).toEqual(beforeS2);
@@ -800,17 +829,17 @@ for (const ending of ['cancel', 'nowhere'] as const) {
 }
 
 test(
-  'DRAG-5.14: B24 detaching in a done column previews and saves the newest Free completion without an anchor',
+  'DRAG-5.14: B24 detaching in the Done column previews and saves the newest Free completion without an anchor',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'B24 Done Detach';
     const s = await seedBoardFixture(request, name);
-    const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.done.id });
-    const x = await seedItem(request, { title: 'X', parentId: p.id });
-    const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.done.id });
-    const qStamp = (await fetchItem(request, q.id)).completedAt;
+    const p = await seedDoneItem(request, { title: 'P', projectId: s.project.id });
+    const x = await seedItem(request, { title: 'X', parentId: p.id, status: 'active' });
+    const q = await seedDoneItem(request, { title: 'Q', projectId: s.project.id });
+    const qStamp = q.completedAt;
     await expect.poll(() => Date.now()).toBeGreaterThan(qStamp);
-    const key = columnRegionKey(columnForWorkphase(s.board, s.done.id).id);
+    const key = statusRegionKey('done');
     const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 650, popSnapMs: 0 });
     await projectSidebar.openBoard(name);
     await itemRowButton(page, x.id, 'X').scrollIntoViewIfNeeded();
@@ -823,9 +852,15 @@ test(
     await expect.poll(() => paintedCardOrder(dragRegion(page, key))).toEqual(['P', 'Q', 'X']);
     expect(writes).toEqual([]);
     await releaseMove(page, x.id);
-    expectOneMove(await settledWrites(page, writes), x.id, { isAttached: false });
+    expectOneMove(await settledWrites(page, writes), x.id, { isAttached: false, status: 'done' });
     const saved = await fetchItem(request, x.id);
-    expect(saved).toMatchObject({ parentId: p.id, isAttached: 0, workphaseId: s.done.id, position: null });
+    expect(saved).toMatchObject({
+      parentId: p.id,
+      isAttached: 0,
+      status: 'done',
+      workphaseId: null,
+      position: null,
+    });
     expect(saved.completedAt).toBeGreaterThan(qStamp);
     await expect.poll(() => paintedCardOrder(dragRegion(page, key))).toEqual(['P', 'Q', 'X']);
     await expect(itemRow(page, p.id).locator(`[data-item-id="${x.id}"]`)).toHaveCount(0);

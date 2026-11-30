@@ -4,9 +4,9 @@ import CardList from './CardList';
 const DEFAULT_LABEL_CLASS = 'text-[11px] font-medium text-zinc-500 truncate';
 
 interface WorkphaseCardListProps {
-  /** Header text — a workphase name, or a synthetic label like "Unknown status". */
+  /** Header text — a workphase name, or a synthetic label like "Unknown workphase". */
   label: string;
-  /** Overrides the default zinc label style (e.g. UnsortedBucket's amber "Unknown status"). */
+  /** Overrides the default zinc label style (e.g. UnsortedBucket's amber "Unknown workphase"). */
   labelClassName?: string;
   /** Tooltip on the label. */
   labelTitle?: string;
@@ -26,8 +26,6 @@ interface WorkphaseCardListProps {
   isCardBeingDragged?: boolean;
   /** Registers the card list (never the label above it) as a drag region — an expanded column's sub-row. */
   regionKey?: string;
-  /** A done sub-row: every band collapses to one (dragBands.ts::bandFor). Ignored unless `regionKey` is set. */
-  isTerminal?: boolean;
 }
 
 // A workphase sub-header (name + count) over a CardList — the shape
@@ -49,9 +47,8 @@ export default function WorkphaseCardList({
   isOver,
   isCardBeingDragged,
   regionKey,
-  isTerminal = false,
 }: WorkphaseCardListProps) {
-  const region = regionKey ? { key: regionKey, isTerminal, targetLabel: label } : undefined;
+  const region = regionKey ? { key: regionKey, statusList: null, targetLabel: label } : undefined;
   return (
     <div>
       <div className="mb-1 flex items-center gap-1.5 px-1">

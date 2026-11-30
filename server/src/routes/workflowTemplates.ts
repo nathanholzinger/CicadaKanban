@@ -3,6 +3,7 @@ import { db } from '../db/index.js';
 import { workflowTemplates, workflowTemplatePhases } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
+import { publicWorkphase } from '../lib/workphaseOrder.js';
 
 const router = Router();
 
@@ -16,7 +17,8 @@ router.get('/', (_req, res) => {
       .from(workflowTemplatePhases)
       .where(eq(workflowTemplatePhases.templateId, t.id))
       .orderBy(workflowTemplatePhases.position)
-      .all(),
+      .all()
+      .map(publicWorkphase),
   }));
   res.json(result);
 });
@@ -31,7 +33,7 @@ router.get('/:id', (req, res) => {
     .where(eq(workflowTemplatePhases.templateId, req.params.id))
     .orderBy(workflowTemplatePhases.position)
     .all();
-  res.json({ ...template, workphases: templatePhases });
+  res.json({ ...template, workphases: templatePhases.map(publicWorkphase) });
 });
 
 export default router;

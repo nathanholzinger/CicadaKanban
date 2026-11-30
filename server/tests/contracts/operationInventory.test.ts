@@ -33,6 +33,7 @@ const unexercised: Record<string, string> = {
     'delete /api/items/{id}',
     'get /api/workflows',
     'get /api/workflows/{id}',
+    'get /api/workflows/{id}/items',
     'delete /api/workflows/{id}',
     'delete /api/workphases/{id}',
     'get /api/boards',
@@ -103,9 +104,10 @@ describe('operation inventory', () => {
     const schemas = createContractDocument().components.schemas as Record<string, Component>;
     const rowsOf = (name: string, field: string) => schemas[name].properties?.[field]?.items?.$ref;
     const ref = (name: string) => `#/components/schemas/${name}`;
-    expect(rowsOf('WorkflowDetail', 'items')).toBe(ref('ItemChild'));
+    expect((schemas.WorkflowItemList as Property).items?.$ref).toBe(ref('ItemChild'));
     expect(rowsOf('ColumnSubRow', 'items')).toBe(ref('Item'));
     expect(rowsOf('BoardUnsorted', 'invalidItems')).toBe(ref('Item'));
+    for (const list of ['backlog', 'done', 'attached']) expect(rowsOf('BoardDetail', list)).toBe(ref('Item'));
     // A child row is an item and its depth, field for field.
     const item = schemas.Item.properties!;
     const child = schemas.ItemChild.properties!;

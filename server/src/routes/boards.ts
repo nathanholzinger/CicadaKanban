@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { db } from '../db/index.js';
-import { boards, columns, workflows, workphases, items } from '../db/schema.js';
+import { boards, columns, workflows, workphases } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { createDefaultBoard } from '../lib/defaultBoard.js';
 import { isColumnBroken, getCoveredWorkphases, computeUnsorted } from '../lib/columnRanges.js';
-import { getOrderedWorkphases, workphasesInOrder } from '../lib/workphaseOrder.js';
+import { getOrderedWorkphases, publicWorkphase, workphasesInOrder } from '../lib/workphaseOrder.js';
 import { getBoardScopeItems } from '../lib/workflowItems.js';
 import { deleteBoardsById } from '../lib/boardCascade.js';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
@@ -15,11 +15,9 @@ import { boardCreateSchema, boardUpdateSchema } from '../schemas/boards.js';
 import { leftOut } from '../domain/fieldTypes.js';
 import { referenceShapeMessage } from '../domain/references.js';
 import { ITEM_DEPTH_CAP } from '../lib/itemTree.js';
-import { isTerminalLookup, type PositionScope, withPositionScope } from '../lib/itemPositionScope.js';
+import { itemFactsReader, type ItemWithFacts } from '../lib/itemFacts.js';
 
 type Workphase = typeof workphases.$inferSelect;
-type ItemRow = typeof items.$inferSelect;
-type ItemRowWithScope = ItemRow & { positionScope: PositionScope };
 
 // A column with no name of its own is named for what it covers, on every read
 // (wiki boards-columns-unsorted §4).
@@ -30,8 +28,8 @@ function displayNameFor(name: string | null, covered: Workphase[]): string {
   return `${covered[0].name} – ${covered[covered.length - 1].name}`;
 }
 
-function subRowsFor(phases: Workphase[], itemsByWorkphase: Map<string, ItemRowWithScope[]>) {
-  return phases.map(w => ({ workphase: w, items: itemsByWorkphase.get(w.id) ?? [] }));
+function subRowsFor(phases: Workphase[], itemsByWorkphase: Map<string, ItemWithFacts[]>) {
+  return phases.map(w => ({ workphase: publicWorkphase(w), items: itemsByWorkphase.get(w.id) ?? [] }));
 }
 
 const router = Router();
@@ -59,20 +57,24 @@ router.get('/:id', (req, res) => {
   const boardColumns = db.select().from(columns).where(eq(columns.boardId, board.id)).orderBy(columns.position).all();
 
   // Every item whose project's effective workflow is this one — scoped by
-  // project (not by workphase membership) so that items with a null/misaligned
-  // workphase are surfaced as "Unknown status" instead of silently dropped.
+  // project (not by workphase membership) so that an Active item with a null/misaligned
+  // workphase is surfaced as "Unknown workphase" instead of silently dropped.
   // Per-project narrowing for inherited/read-only views is left to the client.
-  const scopeItems = getBoardScopeItems(board.workflowId);
+  const scopedItems = getBoardScopeItems(board.workflowId).map(itemFactsReader());
 
-  // Built from this workflow's workphases only: an "Unknown status" item can
-  // carry a misaligned/foreign workphaseId, which the lookup doesn't know, so
-  // its position scope is "none" (wiki item-positioning §2).
-  const isTerminalOf = isTerminalLookup(workflowWorkphases);
-  const scopedItems = scopeItems.map(item => withPositionScope(item, isTerminalOf));
+  // Each item is in one place. An Attached item is in `attached`, whatever its status, and shows with its
+  // nearest Free ancestor. A Free Backlog or Done item is in the list of its status, and a Free Active
+  // item stays in a workphase's sub-row, `uncovered` or `invalidItems` (wiki boards-columns-unsorted §3b).
+  const isAttached = (item: ItemWithFacts) => Boolean(item.isAttached) && item.parentId !== null;
+  const attached = scopedItems.filter(isAttached);
+  const free = scopedItems.filter(item => !isAttached(item));
+  const backlog = free.filter(item => item.status === 'backlog');
+  const done = free.filter(item => item.status === 'done');
+  const activeItems = free.filter(item => item.status === 'active');
 
   const workphaseIdSet = new Set(workflowWorkphases.map(w => w.id));
-  const itemsByWorkphase = new Map<string, ItemRowWithScope[]>();
-  for (const item of scopedItems) {
+  const itemsByWorkphase = new Map<string, ItemWithFacts[]>();
+  for (const item of activeItems) {
     if (item.workphaseId && workphaseIdSet.has(item.workphaseId)) {
       const list = itemsByWorkphase.get(item.workphaseId) ?? [];
       list.push(item);
@@ -91,7 +93,7 @@ router.get('/:id', (req, res) => {
     };
   });
 
-  const { uncovered, invalidItems } = computeUnsorted(workflowWorkphases, boardColumns, rankMap, scopedItems);
+  const { uncovered, invalidItems } = computeUnsorted(workflowWorkphases, boardColumns, rankMap, activeItems);
 
   res.json({
     ...board,
@@ -99,8 +101,13 @@ router.get('/:id', (req, res) => {
     unsorted: {
       uncovered: subRowsFor(uncovered, itemsByWorkphase),
       invalidItems,
-      needsAttention: uncovered.length > 0 || invalidItems.length > 0,
+      // Only an item tracked by Workflow needs attention: in a workflow with no workphase, an Active item with none
+      // is tracked by Quick (wiki item-status §2.3).
+      needsAttention: uncovered.length > 0 || (workflowWorkphases.length > 0 && invalidItems.length > 0),
     },
+    backlog,
+    done,
+    attached,
     // The board's drag-target classification needs the same depth cap the
     // API enforces (wiki hierarchy-placement §6). Carried on the board response
     // rather than a shared client/server module, so the client never

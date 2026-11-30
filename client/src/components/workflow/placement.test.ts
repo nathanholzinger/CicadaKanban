@@ -48,6 +48,7 @@ describe('placementFor', () => {
   it('in-context: the item sorts where it already is, under its own workphase', () => {
     expect(placementFor(subject(startPopSession(A.key)), regions)).toEqual({
       workphaseId: activeWorkphase,
+      status: 'active',
       slot: 'existing',
     });
   });
@@ -63,24 +64,38 @@ describe('placementFor', () => {
           anchorId: 'card-x',
           side: 'after',
         }),
-      ).toEqual({ workphaseId: activeWorkphase, slot: { anchorId: 'card-x', side: 'after' } });
+      ).toEqual({ workphaseId: activeWorkphase, status: 'active', slot: { anchorId: 'card-x', side: 'after' } });
     });
 
     it("the bare container: the same workphase-only fallback mid-drag already uses — there's no card to anchor beside", () => {
       expect(placementFor(subject(startPopSession(A.key)), regions, 'container')).toEqual({
         workphaseId: activeWorkphase,
+        status: 'active',
         slot: 'existing',
       });
     });
 
-    it('a done region never anchors, even onto one of its own cards — same fallback as a bare container', () => {
-      const done = region('column:d', rect(0, 0, 100, 400), { isTerminal: true });
+    it('DRAG-3.23: the Done list never anchors, even onto one of its own cards — same fallback as a bare container', () => {
+      const done = region('status:done', rect(0, 0, 100, 400));
       expect(
         placementFor(subject(startPopSession(done.key)), [done], {
           anchorId: 'done-card',
           side: 'before',
         }),
-      ).toEqual({ workphaseId: done.targetWorkphaseId, slot: 'existing' });
+      ).toEqual({ status: 'done', slot: 'existing' });
+    });
+
+    it('DRAG-3.27: the Backlog list never anchors either: it keeps the item’s position, or appends one with none', () => {
+      const backlog = region('status:backlog', rect(0, 0, 100, 400));
+      const onto = { anchorId: 'backlog-card', side: 'before' as const };
+      expect(placementFor(subject(startPopSession(backlog.key)), [backlog], onto)).toEqual({
+        status: 'backlog',
+        slot: 'existing',
+      });
+      expect(placementFor(subject(startPopSession(backlog.key), { position: null }), [backlog], onto)).toEqual({
+        status: 'backlog',
+        slot: 'append',
+      });
     });
 
     it('a real drop always wins over priorPlacement — only the null (mid-drag) case defers to it', () => {
@@ -90,21 +105,24 @@ describe('placementFor', () => {
           anchorId: 'card-x',
           side: 'before',
         }),
-      ).toEqual({ workphaseId: activeWorkphase, slot: { anchorId: 'card-x', side: 'before' } });
+      ).toEqual({ workphaseId: activeWorkphase, status: 'active', slot: { anchorId: 'card-x', side: 'before' } });
     });
   });
 
   it("DRAG-3.11: Board layer — the hovered band picks the slot — first, existing, last — under the region's target workphase", () => {
     expect(placementFor(subject(hoverAt(bTop)), regions)).toEqual({
       workphaseId: B.targetWorkphaseId,
+      status: 'active',
       slot: 'first',
     });
     expect(placementFor(subject(hoverAt(bMiddle)), regions)).toEqual({
       workphaseId: B.targetWorkphaseId,
+      status: 'active',
       slot: 'existing',
     });
     expect(placementFor(subject(hoverAt(bBottom)), regions)).toEqual({
       workphaseId: B.targetWorkphaseId,
+      status: 'active',
       slot: 'last',
     });
   });
@@ -115,19 +133,29 @@ describe('placementFor', () => {
       targetWorkphaseId: 'w1',
     });
     const s = hoverAt(bTop, [A, merged]);
-    expect(placementFor(subject(s, { workphaseId: 'w2' }), [A, merged])).toEqual({ workphaseId: 'w2', slot: 'first' });
+    expect(placementFor(subject(s, { workphaseId: 'w2' }), [A, merged])).toEqual({
+      workphaseId: 'w2',
+      status: 'active',
+      slot: 'first',
+    });
   });
 
-  it("DRAG-3.9: Board layer — a done region previews no positioned insert in any band, whatever the item's own position", () => {
-    const done = region('column:d', rect(120, 0, 100, 400), { isTerminal: true });
+  it("DRAG-3.9: Board layer — the Done list previews no positioned insert in any band, whatever the item's own position", () => {
+    const done = region('status:done', rect(120, 0, 100, 400));
     for (const p of [bTop, bMiddle, bBottom]) {
       for (const position of [1, null]) {
         const s = hoverAt(p, [A, done]);
-        expect(placementFor(subject(s, { position }), [A, done])).toEqual({
-          workphaseId: done.targetWorkphaseId,
-          slot: 'existing',
-        });
+        expect(placementFor(subject(s, { position }), [A, done])).toEqual({ status: 'done', slot: 'existing' });
       }
+    }
+  });
+
+  it('DRAG-6.32: Board layer — the Backlog list previews an incoming item at its kept position, and one with none last', () => {
+    const backlog = region('status:backlog', rect(120, 0, 100, 400));
+    for (const p of [bTop, bMiddle, bBottom]) {
+      const s = hoverAt(p, [A, backlog]);
+      expect(placementFor(subject(s, { position: 3 }), [A, backlog])).toEqual({ status: 'backlog', slot: 'existing' });
+      expect(placementFor(subject(s, { position: null }), [A, backlog])).toEqual({ status: 'backlog', slot: 'append' });
     }
   });
 
@@ -138,6 +166,7 @@ describe('placementFor', () => {
   it('DRAG-1.23, DRAG-3.3, DRAG-3.11, DRAG-6.10: Board layer — an active region with no anchor previews last, not existing, when the item has no position to keep', () => {
     expect(placementFor(subject(hoverAt(bMiddle), { position: null }), regions)).toEqual({
       workphaseId: B.targetWorkphaseId,
+      status: 'active',
       slot: 'append',
     });
     const poppedIn = runPop([
@@ -147,11 +176,13 @@ describe('placementFor', () => {
     ]);
     expect(placementFor(subject(poppedIn, { position: null }), regions)).toEqual({
       workphaseId: B.targetWorkphaseId,
+      status: 'active',
       slot: 'append',
     });
     // The edge bands are unaffected — they already name an explicit anchor.
     expect(placementFor(subject(hoverAt(bTop), { position: null }), regions)).toEqual({
       workphaseId: B.targetWorkphaseId,
+      status: 'active',
       slot: 'first',
     });
   });
@@ -162,7 +193,7 @@ describe('placementFor', () => {
   // append fallback puts it last in the whole workflow (wiki item-positioning §2).
   describe('what an item with no position asks the server for', () => {
     const rendered = [{ id: 'a' }, { id: 'b' }];
-    const reopened = { workphaseId: 'wp-done' };
+    const reopened = { workphaseId: 'wp-done', status: 'active' as const };
     const noPosition = (pop: PopSession) => subject(pop, { workphaseId: 'wp-done', position: null });
 
     it('DRAG-3.3, DRAG-6.10: the Board-layer middle band sends the region’s workphase alone, with no anchor', () => {
@@ -173,7 +204,7 @@ describe('placementFor', () => {
     });
 
     it('DRAG-6.10: a release on the bare container of the column it is already in names its workphase, which asks for the append', () => {
-      const own = { workphaseId: activeWorkphase };
+      const own = { workphaseId: activeWorkphase, status: 'active' as const };
       const placement = placementFor(subject(startPopSession(A.key), { position: null }), regions, 'container');
       expect(toRequest(own, freeOrigin(activeWorkphase), placement, rendered)).toEqual({
         workphaseId: activeWorkphase,
@@ -197,7 +228,9 @@ describe('placementFor', () => {
         workphaseId: B.targetWorkphaseId,
       });
       const own = placementFor(subject(hoverAt(points.inA)), regions);
-      expect(toRequest({ workphaseId: activeWorkphase }, freeOrigin(activeWorkphase), own, rendered)).toBeNull();
+      expect(
+        toRequest({ workphaseId: activeWorkphase, status: 'active' }, freeOrigin(activeWorkphase), own, rendered),
+      ).toBeNull();
     });
   });
 
@@ -211,7 +244,11 @@ describe('placementFor', () => {
   // placement wins whenever there's no hover to say otherwise, in the list
   // it draws the item in.
   describe('DRAG-6.13: priorPlacement (a re-dragged item)', () => {
-    const prior: Placement = { workphaseId: activeWorkphase, slot: { anchorId: 'other-item', side: 'after' } };
+    const prior: Placement = {
+      workphaseId: activeWorkphase,
+      status: 'active',
+      slot: { anchorId: 'other-item', side: 'after' },
+    };
 
     it('in-context, no hover: the prior placement wins over a freshly computed slot', () => {
       expect(placementFor(subject(startPopSession(A.key), { priorPlacement: prior }), regions)).toBe(prior);
@@ -226,12 +263,17 @@ describe('placementFor', () => {
     // workphase, as drawn). Carried back and locked in A, the ghost is A's
     // to draw, not left behind in B.
     it("locked in a list the prior placement doesn't draw it in, it gives way to that list's own slot", () => {
-      const inB = B.targetWorkphaseId;
-      const pendingInB: Placement = { workphaseId: inB, slot: { anchorId: 'other-item', side: 'after' } };
+      const inB = B.coveredWorkphaseIds[0];
+      const pendingInB: Placement = {
+        workphaseId: inB,
+        status: 'active',
+        slot: { anchorId: 'other-item', side: 'after' },
+      };
       expect(
         placementFor(subject(startPopSession(A.key), { workphaseId: inB, priorPlacement: pendingInB }), regions),
       ).toEqual({
         workphaseId: A.targetWorkphaseId,
+        status: 'active',
         slot: 'existing',
       });
     });
@@ -240,18 +282,20 @@ describe('placementFor', () => {
       const attaching: Placement = { parentId: 'card-y', slot: 'last' };
       expect(placementFor(subject(startPopSession(A.key), { priorPlacement: attaching }), regions)).toEqual({
         workphaseId: activeWorkphase,
+        status: 'active',
         slot: 'existing',
       });
     });
 
     it('a pending detach (parentId: null) into this list still stands in', () => {
-      const detached: Placement = { parentId: null, workphaseId: activeWorkphase, slot: 'last' };
+      const detached: Placement = { parentId: null, workphaseId: activeWorkphase, status: 'active', slot: 'last' };
       expect(placementFor(subject(startPopSession(A.key), { priorPlacement: detached }), regions)).toBe(detached);
     });
 
     it('a Board-layer hovered band ignores it — a genuine new region still computes its own slot', () => {
       expect(placementFor(subject(hoverAt(bTop), { priorPlacement: prior }), regions)).toEqual({
         workphaseId: B.targetWorkphaseId,
+        status: 'active',
         slot: 'first',
       });
     });
@@ -259,6 +303,7 @@ describe('placementFor', () => {
     it('with no prior placement (the ordinary drag), in-context still computes the raw slot as before', () => {
       expect(placementFor(subject(startPopSession(A.key)), regions)).toEqual({
         workphaseId: activeWorkphase,
+        status: 'active',
         slot: 'existing',
       });
     });
@@ -273,6 +318,7 @@ describe('placementFor', () => {
     expect(s).toEqual(startPopSession(B.key));
     expect(placementFor(subject(s), regions)).toEqual({
       workphaseId: B.targetWorkphaseId,
+      status: 'active',
       slot: 'existing',
     });
   });
@@ -311,6 +357,7 @@ describe('placementFor', () => {
       expect(placementFor(stub(startPopSession(A.key), 3), regions)).toEqual({
         parentId: null,
         workphaseId: activeWorkphase,
+        status: 'active',
         slot: 'append',
       });
     });
@@ -319,6 +366,7 @@ describe('placementFor', () => {
       expect(placementFor(stub(startPopSession(A.key), 3), regions, { anchorId: 'q', side: 'after' })).toEqual({
         parentId: null,
         workphaseId: activeWorkphase,
+        status: 'active',
         slot: { anchorId: 'q', side: 'after' },
       });
     });
@@ -327,6 +375,7 @@ describe('placementFor', () => {
       expect(placementFor(stub(hoverAt(bMiddle), 3), regions)).toEqual({
         parentId: null,
         workphaseId: B.targetWorkphaseId,
+        status: 'active',
         slot: 'append',
       });
     });
@@ -338,19 +387,22 @@ describe('placementFor', () => {
     // list's last row is the bottom band's claim.
     describe('what the append slot asks the server for', () => {
       const rendered = [{ id: 'a' }, { id: 'b' }];
-      const stubItem = { workphaseId: null };
+      const stubItem = { workphaseId: null, status: 'active' as const };
 
-      it('DRAG-5.3: the Board-layer middle band sends the detach and the region’s workphase, with no anchor', () => {
+      it('DRAG-5.3: the Board-layer middle band sends the detach, the region’s workphase and Active, with no anchor', () => {
         const placement = placementFor(stub(hoverAt(bMiddle), 3), regions);
         expect(toRequest(stubItem, origin, placement, rendered)).toEqual({
           workphaseId: B.targetWorkphaseId,
+          status: 'active',
           isAttached: false,
         });
       });
 
-      it('DRAG-5.1: a release on the bare container of the Card’s own column sends the detach, with no anchor', () => {
+      it('DRAG-5.1, DRAG-5.2: a release on the bare container of the Card’s own column names that workphase and Active too, with no anchor', () => {
         const placement = placementFor(stub(startPopSession(A.key), 3), regions, 'container');
-        expect(toRequest({ workphaseId: activeWorkphase }, origin, placement, rendered)).toEqual({
+        expect(toRequest({ workphaseId: activeWorkphase, status: 'active' }, origin, placement, rendered)).toEqual({
+          workphaseId: activeWorkphase,
+          status: 'active',
           isAttached: false,
         });
       });
@@ -359,6 +411,7 @@ describe('placementFor', () => {
         const placement = placementFor(stub(hoverAt(bBottom), 3), regions);
         expect(toRequest(stubItem, origin, placement, rendered)).toEqual({
           workphaseId: B.targetWorkphaseId,
+          status: 'active',
           isAttached: false,
           anchorId: 'b',
           side: 'after',
@@ -366,12 +419,21 @@ describe('placementFor', () => {
       });
     });
 
-    it('a terminal region still previews existing (nothing anchorable there) even for a detaching Stub', () => {
-      const done = region('column:d', rect(0, 0, 100, 400), { isTerminal: true });
+    it('DRAG-5.22: the Done list still previews existing (nothing anchorable there) even for a detaching Stub', () => {
+      const done = region('status:done', rect(0, 0, 100, 400));
       expect(placementFor(stub(startPopSession(done.key), 3), [done])).toEqual({
         parentId: null,
-        workphaseId: done.targetWorkphaseId,
+        status: 'done',
         slot: 'existing',
+      });
+    });
+
+    it('DRAG-5.24: a detaching Stub in the Backlog list previews the append, since its position means nothing there', () => {
+      const backlog = region('status:backlog', rect(0, 0, 100, 400));
+      expect(placementFor(stub(startPopSession(backlog.key), 3), [backlog])).toEqual({
+        parentId: null,
+        status: 'backlog',
+        slot: 'append',
       });
     });
   });

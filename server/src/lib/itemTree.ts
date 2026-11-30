@@ -106,7 +106,7 @@ export function hierarchyDepth(itemId: string, tx?: Tx): number {
 
 // Levels *below* the entry — a leaf is 0. Counts the full descendant subtree
 // (for items, detached descendants included: a detached child doesn't follow its
-// parent's workphase, but it does still sit under it in the hierarchy and
+// parent's status, but it does still sit under it in the hierarchy and
 // moves with it, wiki item-attachment §8). One level per BFS generation, so
 // the height is just how many generations the walk produced.
 function selfRefSubtreeHeight(table: SelfRefTable, id: string, tx?: Tx): number {

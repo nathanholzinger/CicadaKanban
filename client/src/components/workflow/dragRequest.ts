@@ -36,8 +36,8 @@ function anchorFor(
 
 // A placement that resolves to the list and ordinal the item already
 // occupies writes nothing — one rule for every "nothing to write": a
-// covered-set member released in the middle band, an empty or done region,
-// a Stub put back at its own slot, a bare-container fallback, and a null
+// covered-set member released in the middle band, an empty region, an item set back down in its own
+// Backlog or Done list, a Stub put back at its own slot, a bare-container fallback, and a null
 // placement. At a column/sub-row layer, though, a real, non-trivial anchor
 // is never identity, even in the item's own slot: the release there always
 // sends the anchor `dropAnchorFor` named, since "after the card above" and
@@ -53,7 +53,7 @@ function anchorFor(
 // own Stub: a detached child's origin is a *workphase* placement and a
 // re-attach's is a *parent* one, so the two kinds never match. Same list:
 // both name a `parentId` and it's the same one, or neither names a
-// `parentId` and the `workphaseId`s agree (an omitted `workphaseId` always
+// `parentId` and the statuses and `workphaseId`s agree (an omitted `status` or `workphaseId` always
 // means "unchanged"). Same ordinal: `'existing'` always; `'first'`/`'last'`/
 // `'append'`/an explicit anchor only when `others` is empty, or the anchor
 // isn't one of them — genuinely nothing to order against (`others` excludes
@@ -63,7 +63,8 @@ function anchorFor(
 export function isIdentity(origin: Placement, placement: Placement, others: readonly { id: string }[]): boolean {
   const sameList = hasParentOpinion(placement)
     ? hasParentOpinion(origin) && placement.parentId === origin.parentId
-    : (placement.workphaseId ?? origin.workphaseId) === origin.workphaseId;
+    : (placement.status ?? origin.status) === origin.status &&
+      (placement.workphaseId ?? origin.workphaseId) === origin.workphaseId;
   if (!sameList) return false;
   // Hoisted to a const so the narrowing survives into the `some` callback —
   // a property path (`placement.slot`) doesn't narrow inside a closure.
@@ -82,23 +83,43 @@ export function isIdentity(origin: Placement, placement: Placement, others: read
 // identity alike — the caller sends nothing either way. For a release that
 // does send one, the placement is what stays on as the pending marker
 // (`sendItemMove`). `item` is only consulted for its *current*
-// `workphaseId`, to decide whether the field is even worth sending — never
+// `workphaseId` and `status`, to decide whether each field is even worth sending — never
 // for the identity check itself (that's `origin`'s job).
 export function toRequest(
-  item: Pick<Item, 'workphaseId'>,
+  item: Pick<Item, 'workphaseId' | 'status'>,
   origin: Placement,
   placement: Placement | null,
   others: readonly { id: string }[],
 ): MoveItemInput | null {
   if (!placement || isIdentity(origin, placement, others)) return null;
+  const request = requestFor(item, origin, placement, others);
+  // A set-down that changes nothing the request can say (a Backlog item with no position put back in the
+  // Backlog list) has no write to send.
+  return Object.values(request).every(value => value === undefined) ? null : request;
+}
+
+function requestFor(
+  item: Pick<Item, 'workphaseId' | 'status'>,
+  origin: Placement,
+  placement: Placement,
+  others: readonly { id: string }[],
+): MoveItemInput {
   const workphaseId = placement.workphaseId !== item.workphaseId ? placement.workphaseId : undefined;
+  const status = placement.status !== item.status ? placement.status : undefined;
   if (hasParentOpinion(placement)) {
     if (placement.parentId === null) {
       // Detaching (a card-list placement previewing Free, `parentId: null`)
       // writes `isAttached: false` and leaves the real `parentId` exactly
       // what it already is (wiki board-drag-interaction §8); the position
-      // resolves in the workflow-wide scope like any Card's.
-      return { workphaseId, isAttached: false, ...anchorFor(placement.slot, others) };
+      // resolves in the workflow-wide scope like any Card's. It names the list's
+      // status and workphase whatever the Stub's own, since the gesture names them: a detach that
+      // named neither would file the item by its own status (wiki item-attachment §2a).
+      return {
+        workphaseId: placement.workphaseId,
+        status: placement.status,
+        isAttached: false,
+        ...anchorFor(placement.slot, others),
+      };
     }
     // Same parent as `origin`'s own is what tells a position-only reorder
     // from a full reparent — never the slot's shape, since a reparent
@@ -120,9 +141,13 @@ export function toRequest(
   // An append for a Free item names its workphase even when it is the one the
   // item holds: a move with a workphase and no anchor is what the server answers
   // with the append, and one with neither places nothing
-  // (`server/src/lib/itemHierarchy.ts::applyHierarchyRequest`).
+  // (`server/src/lib/itemHierarchy.ts::applyHierarchyRequest`). So does an item that becomes Active
+  // (a drag out of Done or Backlog): it takes the list's workphase, which its row may still hold
+  // from before (an old Done workphase), so naming it is the only way the write says which.
+  const entersActive = status === 'active';
   return {
-    workphaseId: placement.slot === 'append' ? placement.workphaseId : workphaseId,
+    workphaseId: placement.slot === 'append' || entersActive ? placement.workphaseId : workphaseId,
+    status,
     ...anchorFor(placement.slot, others),
   };
 }

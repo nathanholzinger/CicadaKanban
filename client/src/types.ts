@@ -36,17 +36,16 @@ export interface Workphase {
   name: string;
   position: number;
   triggersNotification: number;
-  isTerminal: number;
   createdAt: number;
 }
 
 // Derived, read-only — what an item's `position` is actually comparable
-// against, computed server-side from isAttached/parentId/workphaseId/
-// workphase.isTerminal (never stored). Read through `isStub.ts::isStub`,
-// never re-derived from isAttached && parentId.
+// against, computed server-side from isAttached/parentId, the item's project's workflow and its status
+// (never stored). Read through `isStub.ts::isStub`, never re-derived from isAttached && parentId.
 export type PositionScope = components['schemas']['PositionScope'];
 
-// The item's own status, as the API returns it.
+// Whether an item is Backlog, Active or Done. An Attached item's own status can read differently from the
+// `effectiveStatus` the board shows for it (wiki item-status §5).
 export type ItemStatus = components['schemas']['ItemStatus'];
 
 export interface Item {
@@ -65,26 +64,26 @@ export interface Item {
   assigneeType: string | null;
   agentId: string | null;
   isAttached: number;
+  // The item's own status, as stored.
   status: ItemStatus;
+  // What the item reads as: an Attached item reads the later of its own status and its parent's effective
+  // one (wiki item-status §5). The board places a Free item by `status`, which this equals for it, and no
+  // surface draws a Stub's yet.
+  effectiveStatus: ItemStatus;
   createdAt: number;
   updatedAt: number;
-  // Set when a detached/root item's workphase became terminal (done); null
-  // otherwise, and never set on an attached child. A detached/root item
-  // with completedAt set has no position — ordered by this field instead.
-  // Attached children keep their position regardless of their (cascaded)
-  // workphase's status.
+  // Set for a Done item, Free or Attached, and null for any other. A Free Done item has no position: it is
+  // ordered by this field instead.
   completedAt: number | null;
 }
 
-// What `POST /workflows` returns: the new workflow and the workphases it starts with. A new
-// workflow has no items, so the response carries none (`WorkflowWithDetails` is the GET's).
+// What `POST /workflows` returns: the new workflow and the workphases it starts with.
 export interface CreatedWorkflow extends Workflow {
   workphases: Workphase[];
 }
 
 export interface WorkflowWithDetails extends Workflow {
   workphases: Workphase[];
-  items: Item[];
 }
 
 export interface Board {
@@ -132,6 +131,11 @@ export interface BoardWithDetails extends Board {
     invalidItems: Item[];
     needsAttention: boolean;
   };
+  // The board's Free Backlog and Done items, and every Attached item whatever its status, which the
+  // columns' sub-rows and `unsorted` don't carry. Unordered: the client sorts them.
+  backlog: Item[];
+  done: Item[];
+  attached: Item[];
   // The hierarchy depth cap the API enforces on every reparent. Read here
   // for drag-target classification; never hard-coded client-side.
   itemDepthCap: number;
@@ -143,7 +147,6 @@ export interface WorkflowTemplatePhase {
   name: string;
   position: number;
   triggersNotification: number;
-  isTerminal: number;
 }
 
 export interface WorkflowTemplate {

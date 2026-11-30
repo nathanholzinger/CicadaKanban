@@ -12,7 +12,7 @@ test(
     test.setTimeout(120_000);
     for (const [operation, unread] of [
       ['item create', ['anchorId']],
-      ['item edit', ['workphaseId']],
+      ['item edit', ['anchorId']],
       ['item move', ['projectId']],
     ] as const) {
       for (const field of unread) {

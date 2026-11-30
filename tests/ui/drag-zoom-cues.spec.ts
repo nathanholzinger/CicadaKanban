@@ -26,7 +26,7 @@ import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 
-test.use({ viewport: { width: 1800, height: 1100 } });
+test.use({ viewport: { width: 2400, height: 1100 } });
 
 for (const target of ['A/after', 'B/before'] as const) {
   test(
@@ -143,7 +143,7 @@ for (const end of ['dwell', 'cue', 'complete'] as const) {
           anchorId: a1.id,
           side: 'after',
         });
-        expect(await fetchItem(request, x.id)).toMatchObject({ parentId: a.id, isAttached: 1, workphaseId: s.todo.id });
+        expect(await fetchItem(request, x.id)).toMatchObject({ parentId: a.id, isAttached: 1, workphaseId: null });
         expect((await fetchItem(request, x.id)).position).toBeGreaterThan((await fetchItem(request, a1.id)).position);
       } else {
         await releaseMove(page, x.id);

@@ -9,7 +9,7 @@ its own header.
 
 ## The mental model
 
-- **Board → a Column/sub-row → one of its own Cards' Descendants layer**
+- **Board → a Column/sub-row (or the Backlog or Done list) → one of its own Cards' Descendants layer**
   is a strict stack, never more than one layer deep from wherever the cursor is. A
   drag starts in exactly one **context**: a Stub's is
   `descendantsRegionKey(containingCardId)`, deterministically; a Free Card's is the
@@ -27,8 +27,8 @@ its own header.
   it: "after" the row above, "before" the row below
   (`dragCollision.ts::dropAnchorFor`, which every reader — the blue line, the pop
   machine, the release — asks the same way, through `namedAnchorFor`; a bare, non-row
-  `over` names no anchor at all). A done list is the exception: it has no slot to
-  choose, so its rows never slide (`CardList.tsx`'s no-shuffle strategy), and the
+  `over` names no anchor at all). The Backlog and Done lists are the exception: they offer no
+  placement by drag, so there is no slot to choose and their rows never slide (`CardList.tsx`'s no-shuffle strategy), and the
   ghost stays where a release will land it (wiki board-drag-interaction §2, rule 6).
   Descendants: the gap +
   depth rule (wiki hierarchy-placement §1, as wiki board-drag-interaction §7.1 applies it) —
@@ -57,7 +57,7 @@ its own header.
   in a column, a real anchor there. A section can draw fewer levels than it holds: below a row at the last
   shown level, an **overflow row** stands for its hidden children. It is a row of the
   section's shuffle, so it can be the named neighbor, and the projection turns that
-  into a gap among *all* the rows (`descendantsProjection.ts::gapForAnchor`) and
+  into a gap among _all_ the rows (`descendantsProjection.ts::gapForAnchor`) and
   offers no depth past the overflow row's level. Nothing past the projection sees its
   id. An overflow row is not an item: nothing drags from it, and a press on its count goes
   no further, so it doesn't pick up the Card either. A press on the row's indent is the
@@ -136,9 +136,10 @@ its own header.
   and hands the fold `newer`, the rows a later-sent write has set: an older answer leaves their
   positions, a pair and its own row alike. A drag's and an inline create's are numbered as they are
   sent, the Sheet's as its answer lands. The number also goes into the fold, which holds a row's
-  workphase to the same rule (`itemWriteReconciliation.ts::completeItemWrite`'s `sent`, over the list
-  state's `workphaseSetBy`): an older answer leaves the workphase of a row a later-sent write set, its
-  written row or one the cascade moved, and cascades nothing from it.
+  status and workphase to the same rule (`itemWriteReconciliation.ts::completeItemWrite`'s `sent`, over the
+  list state's `placedBy`): an older answer leaves the status and workphase of a written row a later-sent
+  write set. A write moves that row alone: an Attached item reads its parent's status on every read, so
+  the fold copies nothing onto the written row's descendants.
 
 ## Where each concern lives
 
@@ -149,8 +150,8 @@ The drag gesture's pure, unit-tested modules:
   moves it nowhere. It holds no placement rules.
 - `placement.ts` — the ghost's placement at every layer, and which form the carried
   copy draws as.
-- `dragRegions.ts` — the regions' vocabulary (Column/sub-row, and a Card's Descendants
-  layer): their kinds, keys and DOM attributes, and hit-testing by containment.
+- `dragRegions.ts` — the regions' vocabulary (Column/sub-row, the Backlog and Done lists, and
+  a Card's Descendants layer): their kinds, keys and DOM attributes, and hit-testing by containment.
 - `dragStructure.ts` — the regions read off the live DOM: their structure (resolved at
   pickup, and again after a layer change or when a remount outdates it) and their live
   rects (measured per sample).
@@ -175,8 +176,8 @@ The drag gesture's pure, unit-tested modules:
   it draws (`sectionEntries`), cut at the last shown level with an overflow row under it,
   without the branch a carried item takes with it. It reads the children `itemListOps.ts`
   gives it, and `itemListOps.ts` never reads it.
-- `itemWriteReconciliation.ts` — folding an item write's response into the item state,
-  with the server's workphase cascade to the item's attached descendants.
+- `itemWriteReconciliation.ts` — folding an item write's response into the item state: the
+  written row alone, its status and workphase held to a later-sent write's.
 - `forcedStop.ts` — a stopped drag's signal, its wording and the armed stop, and the
   flash's length.
 - `dragTuning.ts` — every tunable threshold, band and overlay value, the project
@@ -237,8 +238,10 @@ the carried copy's second line and its wording).
 
 - **Which region the placement is against:** `placement.ts::placementRegion`. The
   mid-drag ghost and the release both read it.
-- **What kind a region is:** `dragRegions.ts::isCardList` — a column or sub-row (a
-  flat list of Free items with bands and a workphase) against anything else. Never
+- **What kind a region is:** `dragRegions.ts::isCardList` — a column, sub-row or the Backlog or
+  Done list (a flat list of Free items with bands) against anything else. A workphase list names a
+  workphase and makes the item Active in it; a status list (`CardListRegion.statusList`, the keys
+  `dragRegions.ts::statusRegionKey`) names a status, holds no workphase, and offers no placement by drag. Never
   write `kind !== 'descendants'` to mean it.
 - **Registering an element as a drag region:** `dragRegions.ts::dragRegionProps`,
   spread onto the region's own root element. An element that isn't inside its Card
@@ -246,7 +249,7 @@ the carried copy's second line and its wording).
   builds the elements it reads with `client/src/test/dragFixtures.ts::regionEl`.
 - **Reading a region key:** `dragRegions.ts::parseRegionKey`, with `descendantsCardIdOf`
   for "is this context a section, and whose", and `CARD_LIST_REGION_SELECTOR` for the
-  column/sub-row DOM query. Never `startsWith`, `slice` or `split` a key by hand.
+  column/sub-row/status-list DOM query. Never `startsWith`, `slice` or `split` a key by hand.
 - **Row data:** written only by `dragCollision.ts::itemRowData`/`columnData`, read
   only through `isItemData`/`isColumnData`/`isCardRow`/`isStubRow`/`isOverflowRow`.
   A section's row is a Stub or an overflow row (`isSectionRow`), and carries the Card whose

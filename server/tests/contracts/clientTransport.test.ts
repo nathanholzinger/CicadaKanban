@@ -154,6 +154,8 @@ const uncalled: Record<string, string> = {
     'The setup modal lists the templates with their workphases; no UI caller reads one alone.',
   'post /api/items/{}/comments':
     'Only the MCP `add_item_comment` tool adds a comment: the item Sheet has no comment form.',
+  'get /api/workflows/{}/items':
+    "The board reads its items from its own response; no UI caller lists a workflow's items.",
   'put /api/workflows/{}': 'No UI renames or edits a workflow.',
 };
 

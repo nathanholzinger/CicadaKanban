@@ -5,14 +5,16 @@ import {
   getWorkphaseItemsFrom,
   getMergedColumnItemsFrom,
   getAttachedChildrenFrom,
-  getUnknownStatusItemsFrom,
-  hasUnknownStatusItem,
+  getStatusItemsFrom,
+  getUnknownWorkphaseItemsFrom,
+  hasUnknownWorkphaseItem,
   computeChildCounts,
   removeItemAndDescendants,
   applyPlacements,
   workphaseOnlySlot,
   renderedIsStub,
   renderedParentId,
+  renderedStatus,
   renderedWorkphaseId,
   withPendingParents,
   type Placement,
@@ -126,28 +128,54 @@ describe('getWorkphaseItemsFrom', () => {
     expect(getWorkphaseItemsFrom(items, 'todo').map(i => i.id)).toEqual(['zero-older', 'missing', 'zero-newer', 'one']);
   });
 
-  it('sorts by completedAt instead of position for a terminal workphase', () => {
-    const done = [
-      item('shipped-later', { position: null, completedAt: 200 }),
-      item('shipped-first', { position: null, completedAt: 100 }),
+  it('lists the Free, Active items filed in the workphase, and no Backlog or Done item, whatever workphase its row still holds', () => {
+    const items = [
+      item('active', { position: 1 }),
+      item('backlog', { status: 'backlog', position: 2 }),
+      item('done-with-old-workphase', { status: 'done', position: null, completedAt: 5 }),
     ];
-    expect(getWorkphaseItemsFrom(done, 'todo', undefined, true).map(i => i.id)).toEqual([
-      'shipped-first',
-      'shipped-later',
-    ]);
+    expect(getWorkphaseItemsFrom(items, 'todo').map(i => i.id)).toEqual(['active']);
   });
 
-  // A drop into a done column previews with slot 'existing', so the sort
+  it('sorts the Done list by completedAt instead of position', () => {
+    const done = [
+      item('shipped-later', { status: 'done', position: null, completedAt: 200 }),
+      item('shipped-first', { status: 'done', position: null, completedAt: 100 }),
+    ];
+    expect(getStatusItemsFrom(done, 'done').map(i => i.id)).toEqual(['shipped-first', 'shipped-later']);
+  });
+
+  it('DRAG-3.27: lists the Backlog in the workflow’s order, by position, whatever workphase a row holds', () => {
+    const items = [
+      item('second', { status: 'backlog', workphaseId: null, position: 2 }),
+      item('first', { status: 'backlog', workphaseId: null, position: 1 }),
+      item('active', { position: 0 }),
+      item('done', { status: 'done', position: null }),
+    ];
+    expect(getStatusItemsFrom(items, 'backlog').map(i => i.id)).toEqual(['first', 'second']);
+  });
+
+  it('leaves a Stub out of the Backlog and Done lists, and applies the project filter', () => {
+    const items = [
+      item('free', { status: 'done', position: null, completedAt: 1 }),
+      item('stub', { status: 'done', parentId: 'free', position: 1 }),
+      item('elsewhere', { status: 'done', projectId: 'p2', position: null, completedAt: 2 }),
+    ];
+    expect(getStatusItemsFrom(items, 'done').map(i => i.id)).toEqual(['free', 'elsewhere']);
+    expect(getStatusItemsFrom(items, 'done', 'p1').map(i => i.id)).toEqual(['free']);
+  });
+
+  // A drop into the Done list previews with slot 'existing', so the sort
   // alone decides where the ghost and the pending marker draw. The server
   // stamps completedAt on the write, so the item lands last — the preview
   // has to say the same.
-  it('DRAG-6.11: draws an item with no completedAt at the end of a done list, where the server will stamp it, and keeps it there once it is stamped', () => {
+  it('DRAG-6.11: draws an item with no completedAt at the end of the Done list, where the server will stamp it, and keeps it there once it is stamped', () => {
     const done = [
-      item('shipped-later', { position: null, completedAt: 200 }),
-      item('being-dropped', { position: null, completedAt: null }),
-      item('shipped-first', { position: null, completedAt: 100 }),
+      item('shipped-later', { status: 'done', position: null, completedAt: 200 }),
+      item('being-dropped', { status: 'done', position: null, completedAt: null }),
+      item('shipped-first', { status: 'done', position: null, completedAt: 100 }),
     ];
-    const order = (list: typeof done) => getWorkphaseItemsFrom(list, 'todo', undefined, true).map(i => i.id);
+    const order = (list: typeof done) => getStatusItemsFrom(list, 'done').map(i => i.id);
     expect(order(done)).toEqual(['shipped-first', 'shipped-later', 'being-dropped']);
 
     // The response stamps it later than the rest: it stays where it was drawn.
@@ -158,12 +186,11 @@ describe('getWorkphaseItemsFrom', () => {
   it('TC-6.10: breaks an exact completedAt tie by createdAt, oldest first', () => {
     // A completed at 10:00, and B and C both at 10:05.
     const done = (bCreatedAt: number, cCreatedAt: number) => [
-      item('c', { position: null, completedAt: 300, createdAt: cCreatedAt }),
-      item('a', { position: null, completedAt: 100, createdAt: 50 }),
-      item('b', { position: null, completedAt: 300, createdAt: bCreatedAt }),
+      item('c', { status: 'done', position: null, completedAt: 300, createdAt: cCreatedAt }),
+      item('a', { status: 'done', position: null, completedAt: 100, createdAt: 50 }),
+      item('b', { status: 'done', position: null, completedAt: 300, createdAt: bCreatedAt }),
     ];
-    const order = (list: ReturnType<typeof done>) =>
-      getWorkphaseItemsFrom(list, 'todo', undefined, true).map(i => i.id);
+    const order = (list: ReturnType<typeof done>) => getStatusItemsFrom(list, 'done').map(i => i.id);
 
     expect(order(done(1, 2))).toEqual(['a', 'b', 'c']); // B created before C
     expect(order(done(2, 1))).toEqual(['a', 'c', 'b']); // C created before B
@@ -198,17 +225,18 @@ describe('getMergedColumnItemsFrom', () => {
     expect(result).not.toContain('other-project');
   });
 
-  it('sorts by completedAt instead of position when the covered set is terminal', () => {
-    const done = [
-      item('a', { workphaseId: 'done1', position: null, completedAt: 200 }),
-      item('b', { workphaseId: 'done2', position: null, completedAt: 100 }),
+  it('lists Active items only: a Done or Backlog item still holding a covered workphase is in its status’s list', () => {
+    const stale = [
+      item('active', { workphaseId: 'todo', position: 1 }),
+      item('done', { workphaseId: 'todo', status: 'done', position: null, completedAt: 1 }),
+      item('backlog', { workphaseId: 'review', status: 'backlog', position: 2 }),
     ];
-    expect(getMergedColumnItemsFrom(done, ['done1', 'done2'], undefined, true).map(i => i.id)).toEqual(['b', 'a']);
+    expect(getMergedColumnItemsFrom(stale, ['todo', 'review']).map(i => i.id)).toEqual(['active']);
   });
 });
 
 // Unsorted's Unknown-status list: the live items whose workphase is none, or not one of the workflow's.
-describe('getUnknownStatusItemsFrom', () => {
+describe('getUnknownWorkphaseItemsFrom', () => {
   const WORKFLOW = ['todo', 'doing'];
   const items = [
     item('none', { workphaseId: null, position: 2 }),
@@ -220,63 +248,81 @@ describe('getUnknownStatusItemsFrom', () => {
   const ids = (list: Item[]) => list.map(i => i.id);
 
   it('lists an item with no workphase and one with a foreign workphase, by position, and no known one', () => {
-    expect(ids(getUnknownStatusItemsFrom(items, WORKFLOW))).toEqual(['foreign', 'none', 'other-project']);
+    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW))).toEqual(['foreign', 'none', 'other-project']);
   });
 
   it('leaves out a Stub, which nests in its parent’s Card', () => {
-    expect(ids(getUnknownStatusItemsFrom(items, WORKFLOW))).not.toContain('stub');
+    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW))).not.toContain('stub');
   });
 
   it('applies the project filter when given', () => {
-    expect(ids(getUnknownStatusItemsFrom(items, WORKFLOW, 'p1'))).toEqual(['foreign', 'none']);
+    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW, 'p1'))).toEqual(['foreign', 'none']);
   });
 
   it('reads the live items: an edit shows, and a deleted item is gone', () => {
     const edited = items.map(i => (i.id === 'none' ? { ...i, title: 'Renamed' } : i));
-    expect(getUnknownStatusItemsFrom(edited, WORKFLOW).find(i => i.id === 'none')?.title).toBe('Renamed');
+    expect(getUnknownWorkphaseItemsFrom(edited, WORKFLOW).find(i => i.id === 'none')?.title).toBe('Renamed');
 
     const deleted = items.filter(i => i.id !== 'none');
-    expect(ids(getUnknownStatusItemsFrom(deleted, WORKFLOW))).toEqual(['foreign', 'other-project']);
+    expect(ids(getUnknownWorkphaseItemsFrom(deleted, WORKFLOW))).toEqual(['foreign', 'other-project']);
   });
 
   it('drops an item once it has a workphase of the workflow, and once a pending move places it in a column', () => {
     const given = items.map(i => (i.id === 'none' ? { ...i, workphaseId: 'todo' } : i));
-    expect(ids(getUnknownStatusItemsFrom(given, WORKFLOW))).toEqual(['foreign', 'other-project']);
+    expect(ids(getUnknownWorkphaseItemsFrom(given, WORKFLOW))).toEqual(['foreign', 'other-project']);
 
     const pending = placements([['foreign', { workphaseId: 'doing', slot: 'last' }]]);
-    expect(ids(getUnknownStatusItemsFrom(items, WORKFLOW, undefined, pending))).toEqual(['none', 'other-project']);
+    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW, undefined, pending))).toEqual(['none', 'other-project']);
   });
 });
 
-describe('hasUnknownStatusItem', () => {
+describe('hasUnknownWorkphaseItem', () => {
   const WORKFLOW = ['todo', 'doing'];
 
   it('is true for an item with no workphase or a foreign one, whichever project it is in', () => {
-    expect(hasUnknownStatusItem([item('a'), item('b', { workphaseId: null })], WORKFLOW)).toBe(true);
-    expect(hasUnknownStatusItem([item('a'), item('b', { projectId: 'p2', workphaseId: 'gone' })], WORKFLOW)).toBe(true);
+    expect(hasUnknownWorkphaseItem([item('a'), item('b', { workphaseId: null })], WORKFLOW)).toBe(true);
+    expect(hasUnknownWorkphaseItem([item('a'), item('b', { projectId: 'p2', workphaseId: 'gone' })], WORKFLOW)).toBe(
+      true,
+    );
   });
 
-  it('counts an Attached item, which the list leaves out', () => {
+  it('ATT-9.3: never counts an Attached item, whatever workphase its row holds', () => {
     const items = [item('a'), item('s', { parentId: 'a', workphaseId: null })];
-    expect(hasUnknownStatusItem(items, WORKFLOW)).toBe(true);
-    expect(getUnknownStatusItemsFrom(items, WORKFLOW)).toEqual([]);
+    expect(hasUnknownWorkphaseItem(items, WORKFLOW)).toBe(false);
+    expect(getUnknownWorkphaseItemsFrom(items, WORKFLOW)).toEqual([]);
+  });
+
+  it('counts Free, Active items only: a Backlog or Done item with no workphase is in its own list', () => {
+    const items = [
+      item('a'),
+      item('b', { status: 'backlog', workphaseId: null }),
+      item('d', { status: 'done', workphaseId: 'gone', position: null }),
+    ];
+    expect(hasUnknownWorkphaseItem(items, WORKFLOW)).toBe(false);
+    expect(getUnknownWorkphaseItemsFrom(items, WORKFLOW)).toEqual([]);
+  });
+
+  it('is false in a workflow with no workphase, where an Active item is tracked by Quick and has none to be unknown against', () => {
+    const items = [item('a', { workphaseId: null })];
+    expect(hasUnknownWorkphaseItem(items, [])).toBe(false);
+    expect(getUnknownWorkphaseItemsFrom(items, [])).toEqual([]);
   });
 
   it('is false when every item has one of the workflow’s workphases, and when there are no items', () => {
-    expect(hasUnknownStatusItem([item('a'), item('b', { workphaseId: 'doing' })], WORKFLOW)).toBe(false);
-    expect(hasUnknownStatusItem([], WORKFLOW)).toBe(false);
+    expect(hasUnknownWorkphaseItem([item('a'), item('b', { workphaseId: 'doing' })], WORKFLOW)).toBe(false);
+    expect(hasUnknownWorkphaseItem([], WORKFLOW)).toBe(false);
   });
 
   it('turns false when the only unknown item is deleted or given a status', () => {
     const items = [item('a'), item('b', { workphaseId: null })];
     expect(
-      hasUnknownStatusItem(
+      hasUnknownWorkphaseItem(
         items.filter(i => i.id !== 'b'),
         WORKFLOW,
       ),
     ).toBe(false);
     expect(
-      hasUnknownStatusItem(
+      hasUnknownWorkphaseItem(
         items.map(i => ({ ...i, workphaseId: 'todo' })),
         WORKFLOW,
       ),
@@ -426,8 +472,8 @@ describe('selectors with placements', () => {
       item('Q', { workphaseId: 'doing', position: 2 }),
     ];
     const p = placements([['X', { workphaseId: 'doing', slot: 'first' }]]);
-    expect(getWorkphaseItemsFrom(items, 'todo', undefined, undefined, p).map(i => i.id)).toEqual(['A']);
-    const doing = getWorkphaseItemsFrom(items, 'doing', undefined, undefined, p);
+    expect(getWorkphaseItemsFrom(items, 'todo', undefined, p).map(i => i.id)).toEqual(['A']);
+    const doing = getWorkphaseItemsFrom(items, 'doing', undefined, p);
     expect(doing.map(i => i.id)).toEqual(['X', 'Q']);
     expect(doing[0].position).toBe(3);
     expect(doing[0].workphaseId).toBe('todo');
@@ -436,10 +482,7 @@ describe('selectors with placements', () => {
   it("a merged column honours the placement's workphase for membership", () => {
     const items = [item('A', { position: 1 }), item('X', { workphaseId: 'done', position: null })];
     const p = placements([['X', { workphaseId: 'review', slot: 'last' }]]);
-    expect(getMergedColumnItemsFrom(items, ['todo', 'review'], undefined, undefined, p).map(i => i.id)).toEqual([
-      'A',
-      'X',
-    ]);
+    expect(getMergedColumnItemsFrom(items, ['todo', 'review'], undefined, p).map(i => i.id)).toEqual(['A', 'X']);
   });
 
   it('Stub lists apply anchor placements the same way', () => {
@@ -450,6 +493,47 @@ describe('selectors with placements', () => {
     ];
     const p = placements([['s2', { slot: { anchorId: 's1', side: 'before' } }]]);
     expect(getAttachedChildrenFrom(items, 'root', p).map(i => i.id)).toEqual(['s2', 's1']);
+  });
+});
+
+describe('selectors with a status placement', () => {
+  const placements = (entries: Array<[string, Placement]>) => new Map(entries);
+
+  it('DRAG-3.28: an Active item previewed in the Done list leaves its column for it, with its data untouched', () => {
+    const items = [item('A', { position: 1 }), item('X', { position: 3 })];
+    const p = placements([['X', { status: 'done', slot: 'existing' }]]);
+    expect(getWorkphaseItemsFrom(items, 'todo', undefined, p).map(i => i.id)).toEqual(['A']);
+    const done = getStatusItemsFrom(items, 'done', undefined, p);
+    expect(done.map(i => i.id)).toEqual(['X']);
+    expect(done[0].status).toBe('active');
+  });
+
+  it('DRAG-3.34: a Done item previewed in a column, as Active in it, is drawn there and no longer in the Done list', () => {
+    const items = [
+      item('A', { position: 1 }),
+      item('X', { status: 'done', workphaseId: 'todo', position: null, completedAt: 9 }),
+    ];
+    const p = placements([['X', { workphaseId: 'todo', status: 'active', slot: 'last' }]]);
+    expect(getWorkphaseItemsFrom(items, 'todo', undefined, p).map(i => i.id)).toEqual(['A', 'X']);
+    expect(getStatusItemsFrom(items, 'done', undefined, p)).toEqual([]);
+  });
+
+  it('DRAG-6.32: a Backlog item previewed in the Backlog list is drawn where its kept position falls', () => {
+    const items = [
+      item('B1', { status: 'backlog', workphaseId: null, position: 1 }),
+      item('B3', { status: 'backlog', workphaseId: null, position: 3 }),
+      item('X', { workphaseId: 'todo', position: 2 }),
+    ];
+    const p = placements([['X', { status: 'backlog', slot: 'existing' }]]);
+    expect(getStatusItemsFrom(items, 'backlog', undefined, p).map(i => i.id)).toEqual(['B1', 'X', 'B3']);
+  });
+
+  it('reads a placement’s status as the rendered one, and the item’s own without one', () => {
+    const x = item('X', { status: 'backlog' });
+    expect(renderedStatus(x, placements([]))).toBe('backlog');
+    expect(renderedStatus(x, placements([['X', { workphaseId: 'todo', status: 'active', slot: 'last' }]]))).toBe(
+      'active',
+    );
   });
 });
 

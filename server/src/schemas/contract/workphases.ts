@@ -1,7 +1,6 @@
 // The workphase resource's contract: its schemas and the operations that carry them.
 
 import {
-  workphaseConflictSchema,
   workphaseCreateSchema,
   workphaseDeleteReportSchema,
   workphaseReorderSchema,
@@ -34,10 +33,7 @@ const operations: Operation[] = [
     parameters: [idPathParameter],
     responses: {
       200: okResponse('Workphase'),
-      400: {
-        schema: 'WorkphaseConflict',
-        description: 'The body is refused, or the flip would leave a column spanning both kinds, which it names',
-      },
+      400: errorResponse,
       404: errorResponse,
       413: sizeRefusal,
       500: errorResponse,
@@ -79,7 +75,6 @@ export const workphaseContract = {
     WorkphaseUpdate: workphaseUpdateSchema,
     WorkphaseReorder: workphaseReorderSchema,
     Workphase: workphaseSchema,
-    WorkphaseConflict: workphaseConflictSchema,
     WorkphaseDeleteReport: workphaseDeleteReportSchema,
   },
   inputOnly: [],

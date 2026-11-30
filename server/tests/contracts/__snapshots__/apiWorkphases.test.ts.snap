@@ -16,6 +16,47 @@ exports[`workphase compatibility corpus > create: JSON null rejected by the body
 }
 `;
 
+exports[`workphase compatibility corpus > create: a done setting of any type is ignored 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<workphases:new:1>",
+          "is_terminal": 0,
+          "name": "New",
+          "position": 4,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "isTerminal": "yes",
+      "name": "New",
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "id": "<workphases:new:1>",
+    "name": "New",
+    "position": 4,
+    "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`workphase compatibility corpus > create: a missing body is a 400 1`] = `
 {
   "changes": {},
@@ -32,7 +73,7 @@ exports[`workphase compatibility corpus > create: a missing body is a 400 1`] = 
 }
 `;
 
-exports[`workphase compatibility corpus > create: a name alone is appended after the last workphase, with both flags off 1`] = `
+exports[`workphase compatibility corpus > create: a name alone is appended after the last workphase, with the notification flag off 1`] = `
 {
   "changes": {
     "workphases": {
@@ -62,7 +103,6 @@ exports[`workphase compatibility corpus > create: a name alone is appended after
   "response": {
     "createdAt": 1800000060000,
     "id": "<workphases:new:1>",
-    "isTerminal": 0,
     "name": "New",
     "position": 4,
     "triggersNotification": 0,
@@ -78,15 +118,15 @@ exports[`workphase compatibility corpus > create: a null flag is refused as mist
   "changes": {},
   "request": {
     "body": {
-      "isTerminal": null,
       "name": "New",
+      "triggersNotification": null,
       "workflowId": "<workflow>",
     },
     "method": "post",
     "path": "/api/workphases",
   },
   "response": {
-    "error": "isTerminal must be a boolean",
+    "error": "triggersNotification must be a boolean",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -98,15 +138,15 @@ exports[`workphase compatibility corpus > create: a number for a flag is refused
   "changes": {},
   "request": {
     "body": {
-      "isTerminal": 1,
       "name": "New",
+      "triggersNotification": 1,
       "workflowId": "<workflow>",
     },
     "method": "post",
     "path": "/api/workphases",
   },
   "response": {
-    "error": "isTerminal must be a boolean",
+    "error": "triggersNotification must be a boolean",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -221,7 +261,6 @@ exports[`workphase compatibility corpus > create: an id, a position, a timestamp
   "response": {
     "createdAt": 1800000060000,
     "id": "<workphases:new:1>",
-    "isTerminal": 0,
     "name": "New",
     "position": 4,
     "triggersNotification": 0,
@@ -247,49 +286,6 @@ exports[`workphase compatibility corpus > create: an object name is refused as m
     "error": "name must be a string",
   },
   "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > create: both flags on 1`] = `
-{
-  "changes": {
-    "workphases": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<workphases:new:1>",
-          "is_terminal": 1,
-          "name": "New",
-          "position": 4,
-          "triggers_notification": 1,
-          "workflow_id": "<workflow>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "isTerminal": true,
-      "name": "New",
-      "triggersNotification": true,
-      "workflowId": "<workflow>",
-    },
-    "method": "post",
-    "path": "/api/workphases",
-  },
-  "response": {
-    "createdAt": 1800000060000,
-    "id": "<workphases:new:1>",
-    "isTerminal": 1,
-    "name": "New",
-    "position": 4,
-    "triggersNotification": 1,
-    "workflowId": "<workflow>",
-  },
-  "status": 201,
   "unhandledErrorLogged": false,
 }
 `;
@@ -360,10 +356,51 @@ exports[`workphase compatibility corpus > create: no column covers a new workpha
   "response": {
     "createdAt": 1800000060000,
     "id": "<workphases:new:1>",
-    "isTerminal": 0,
     "name": "New",
     "position": 4,
     "triggersNotification": 0,
+    "workflowId": "<workflow>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > create: the notification flag on, and a done setting ignored 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<workphases:new:1>",
+          "is_terminal": 0,
+          "name": "New",
+          "position": 4,
+          "triggers_notification": 1,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "isTerminal": true,
+      "name": "New",
+      "triggersNotification": true,
+      "workflowId": "<workflow>",
+    },
+    "method": "post",
+    "path": "/api/workphases",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "id": "<workphases:new:1>",
+    "name": "New",
+    "position": 4,
+    "triggersNotification": 1,
     "workflowId": "<workflow>",
   },
   "status": 201,
@@ -581,25 +618,7 @@ exports[`workphase compatibility corpus > delete: a boundary workphase shrinks t
           "before": {
             "workphase_id": "<todo>",
           },
-          "id": "<attachedChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<todo>",
-          },
           "id": "<detachedChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<todo>",
-          },
-          "id": "<anchorChild>",
         },
       ],
     },
@@ -684,28 +703,13 @@ exports[`workphase compatibility corpus > delete: a column's only workphase dele
       ],
       "updated": [],
     },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<done>",
-          },
-          "id": "<doneItem>",
-        },
-      ],
-    },
     "workphases": {
       "added": [],
       "removed": [
         {
           "created_at": 1800000000000,
           "id": "<done>",
-          "is_terminal": 1,
+          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -762,51 +766,6 @@ exports[`workphase compatibility corpus > delete: a missing workphase 1`] = `
     "error": "Workphase not found",
   },
   "status": 404,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > delete: a terminal workphase: its done items lose it and keep their completion 1`] = `
-{
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<done>",
-          },
-          "id": "<doneItem>",
-        },
-      ],
-    },
-    "workphases": {
-      "added": [],
-      "removed": [
-        {
-          "created_at": 1800000000000,
-          "id": "<done>",
-          "is_terminal": 1,
-          "name": "Done",
-          "position": 3,
-          "triggers_notification": 0,
-          "workflow_id": "<workflow>",
-        },
-      ],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": undefined,
-    "method": "delete",
-    "path": "/api/workphases/<done>",
-  },
-  "response": {},
-  "status": 204,
   "unhandledErrorLogged": false,
 }
 `;
@@ -942,25 +901,7 @@ exports[`workphase compatibility corpus > delete: a workphase with items: they l
           "before": {
             "workphase_id": "<todo>",
           },
-          "id": "<attachedChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<todo>",
-          },
           "id": "<detachedChild>",
-        },
-        {
-          "after": {
-            "workphase_id": null,
-          },
-          "before": {
-            "workphase_id": "<todo>",
-          },
-          "id": "<anchorChild>",
         },
       ],
     },
@@ -984,6 +925,36 @@ exports[`workphase compatibility corpus > delete: a workphase with items: they l
     "body": undefined,
     "method": "delete",
     "path": "/api/workphases/<todo>",
+  },
+  "response": {},
+  "status": 204,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`workphase compatibility corpus > delete: the phase named Done: its items lose it 1`] = `
+{
+  "changes": {
+    "workphases": {
+      "added": [],
+      "removed": [
+        {
+          "created_at": 1800000000000,
+          "id": "<done>",
+          "is_terminal": 0,
+          "name": "Done",
+          "position": 3,
+          "triggers_notification": 0,
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": undefined,
+    "method": "delete",
+    "path": "/api/workphases/<done>",
   },
   "response": {},
   "status": 204,
@@ -1036,7 +1007,6 @@ exports[`workphase compatibility corpus > edit: OQ18: an empty name is kept as e
   "response": {
     "createdAt": 1800000000000,
     "id": "<todo>",
-    "isTerminal": 0,
     "name": "",
     "position": 1,
     "triggersNotification": 0,
@@ -1063,92 +1033,25 @@ exports[`workphase compatibility corpus > edit: a body that is an array wins ove
 }
 `;
 
-exports[`workphase compatibility corpus > edit: a flag set to its current value is not a flip 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "isTerminal": true,
-    },
-    "method": "put",
-    "path": "/api/workphases/<done>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "id": "<done>",
-    "isTerminal": 1,
-    "name": "Done",
-    "position": 3,
-    "triggersNotification": 0,
-    "workflowId": "<workflow>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > edit: a flip that no column spans across is allowed 1`] = `
+exports[`workphase compatibility corpus > edit: a done setting is ignored where a column spans the workphase, and the name is stored 1`] = `
 {
   "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "completed_at": null,
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "completed_at": 1800000000000,
-            "position": null,
-            "updated_at": 1800000000000,
-          },
-          "id": "<doneItem>",
-        },
-      ],
-    },
     "workphases": {
       "added": [],
       "removed": [],
       "updated": [
         {
           "after": {
-            "is_terminal": 0,
+            "name": "Renamed",
           },
           "before": {
-            "is_terminal": 1,
+            "name": "Active",
           },
-          "id": "<done>",
+          "id": "<active>",
         },
       ],
     },
   },
-  "request": {
-    "body": {
-      "isTerminal": false,
-    },
-    "method": "put",
-    "path": "/api/workphases/<done>",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "id": "<done>",
-    "isTerminal": 0,
-    "name": "Done",
-    "position": 3,
-    "triggersNotification": 0,
-    "workflowId": "<workflow>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > edit: a flip that would leave a column spanning a terminal and a non-terminal workphase writes nothing, a name included 1`] = `
-{
-  "changes": {},
   "request": {
     "body": {
       "isTerminal": true,
@@ -1158,66 +1061,11 @@ exports[`workphase compatibility corpus > edit: a flip that would leave a column
     "path": "/api/workphases/<active>",
   },
   "response": {
-    "conflictingColumnId": "<columns:seed:1>",
-    "error": "Would leave column "Work" spanning both a terminal (done) and a non-terminal workphase",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`workphase compatibility corpus > edit: a flip to active appends each done item, in completion order 1`] = `
-{
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "completed_at": null,
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "completed_at": 1800000000000,
-            "position": null,
-            "updated_at": 1800000000000,
-          },
-          "id": "<doneItem>",
-        },
-      ],
-    },
-    "workphases": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "is_terminal": 0,
-          },
-          "before": {
-            "is_terminal": 1,
-          },
-          "id": "<done>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "isTerminal": false,
-    },
-    "method": "put",
-    "path": "/api/workphases/<done>",
-  },
-  "response": {
     "createdAt": 1800000000000,
-    "id": "<done>",
-    "isTerminal": 0,
-    "name": "Done",
-    "position": 3,
-    "triggersNotification": 0,
+    "id": "<active>",
+    "name": "Renamed",
+    "position": 2,
+    "triggersNotification": 1,
     "workflowId": "<workflow>",
   },
   "status": 200,
@@ -1225,96 +1073,9 @@ exports[`workphase compatibility corpus > edit: a flip to active appends each do
 }
 `;
 
-exports[`workphase compatibility corpus > edit: a flip to terminal gives its items a completion, in position order, and clears their position 1`] = `
+exports[`workphase compatibility corpus > edit: a done setting is ignored, and re-files no item 1`] = `
 {
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "completed_at": 1800000060000,
-            "position": null,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "completed_at": null,
-            "position": 1,
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevItem>",
-        },
-        {
-          "after": {
-            "completed_at": 1800000060001,
-            "position": null,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "completed_at": null,
-            "position": 2,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-        {
-          "after": {
-            "completed_at": 1800000060002,
-            "position": null,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "completed_at": null,
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<nextItem>",
-        },
-        {
-          "after": {
-            "completed_at": 1800000060003,
-            "position": null,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "completed_at": null,
-            "position": 4,
-            "updated_at": 1800000000000,
-          },
-          "id": "<parentItem>",
-        },
-        {
-          "after": {
-            "completed_at": 1800000060004,
-            "position": null,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "completed_at": null,
-            "position": 5,
-            "updated_at": 1800000000000,
-          },
-          "id": "<detachedChild>",
-        },
-      ],
-    },
-    "workphases": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "is_terminal": 1,
-          },
-          "before": {
-            "is_terminal": 0,
-          },
-          "id": "<todo>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
       "isTerminal": true,
@@ -1325,7 +1086,6 @@ exports[`workphase compatibility corpus > edit: a flip to terminal gives its ite
   "response": {
     "createdAt": 1800000000000,
     "id": "<todo>",
-    "isTerminal": 1,
     "name": "Todo",
     "position": 1,
     "triggersNotification": 0,
@@ -1417,7 +1177,6 @@ exports[`workphase compatibility corpus > edit: a name alone keeps the flags 1`]
   "response": {
     "createdAt": 1800000000000,
     "id": "<active>",
-    "isTerminal": 0,
     "name": "Renamed",
     "position": 2,
     "triggersNotification": 1,
@@ -1457,7 +1216,6 @@ exports[`workphase compatibility corpus > edit: a notification flag alone 1`] = 
   "response": {
     "createdAt": 1800000000000,
     "id": "<todo>",
-    "isTerminal": 0,
     "name": "Todo",
     "position": 1,
     "triggersNotification": 1,
@@ -1590,7 +1348,6 @@ exports[`workphase compatibility corpus > edit: an id, a workflow, a position, a
   "response": {
     "createdAt": 1800000000000,
     "id": "<todo>",
-    "isTerminal": 0,
     "name": "Renamed",
     "position": 1,
     "triggersNotification": 0,

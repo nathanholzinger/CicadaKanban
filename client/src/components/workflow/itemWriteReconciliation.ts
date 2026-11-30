@@ -1,27 +1,17 @@
 // Folding an item write's response into the board's item state
-// (wiki positioning §8): apply the reindexed pairs, upsert the written row, carry its workphase
-// to its attached descendants as the server does (unless a later-sent write has set that row's workphase),
-// clear its pending placement, and run the inversion tripwire
+// (wiki positioning §8): apply the reindexed pairs, upsert the written row (its status and workphase
+// held to a later-sent write's), clear its pending placement, and run the inversion tripwire
 // (wiki board-drag-interaction §10). Every item-write path goes through
 // `completeItemWrite`. The state it folds into, `ItemListState` (items,
 // placements, inversions), is defined here too, with `EMPTY_ITEM_LIST_STATE`
-// and `withPlacement`. Pure; reads `itemListOps.ts`'s placements and attached children,
-// `lib/hierarchy.ts::byPositionThenCreatedAt` and `lib/hierarchyPlacement.ts::flattenHierarchy`, and
-// `itemListOps.ts` never reads it.
+// and `withPlacement`. Pure; reads `itemListOps.ts`'s placements and
+// `lib/hierarchy.ts::byPositionThenCreatedAt`, and `itemListOps.ts` never reads it.
 
 import type { Item } from '../../types';
 import type { ItemWriteResponse } from '../../api/items';
 import { byPositionThenCreatedAt } from '../../lib/hierarchy';
-import { flattenHierarchy } from '../../lib/hierarchyPlacement';
 import { applyWriteResponse, recordSet, setLater } from '../../lib/positionedWrite';
-import {
-  NO_PLACEMENTS,
-  applyPlacements,
-  getAttachedChildrenFrom,
-  renderedIsStub,
-  type Placement,
-  type Placements,
-} from './itemListOps';
+import { NO_PLACEMENTS, applyPlacements, renderedIsStub, type Placement, type Placements } from './itemListOps';
 
 // The board-wide rendered order of Free, positioned items — what the ordinal
 // preview makes a claim about. Positions compare workflow-wide, so the
@@ -62,18 +52,17 @@ export interface ItemListState {
   /** Every inversion the tripwire has caught this session; surfaced by the dev/test panel. */
   inversions: readonly Inversion[];
   /**
-   * Which write last set each row's workphase, by the number it was sent with: the written row's, and its
-   * attached descendants' through the cascade (`withWorkphases`). It lives here, not in a ref beside the
-   * position record, because the rows a cascade moves are known only over the loaded rows.
+   * Which write last set each row's status and workphase, by the number it was sent with (`withPlacedFields`).
+   * They are set together, so one record holds both.
    */
-  workphaseSetBy: ReadonlyMap<string, number>;
+  placedBy: ReadonlyMap<string, number>;
 }
 
 export const EMPTY_ITEM_LIST_STATE: ItemListState = {
   items: [],
   placements: NO_PLACEMENTS,
   inversions: [],
-  workphaseSetBy: new Map(),
+  placedBy: new Map(),
 };
 
 export function withPlacement(state: ItemListState, itemId: string, placement: Placement | null): ItemListState {
@@ -83,58 +72,40 @@ export function withPlacement(state: ItemListState, itemId: string, placement: P
   return { ...state, placements };
 }
 
-// A write that changes an item's workphase is answered with the written row alone, the server having moved
-// the item's attached descendants to it (`attachedCascade.ts::cascadeWorkphaseToAttachedDescendants`). This
-// is the same move over the loaded rows, so their copies agree with the server's: Unsorted's "needs
-// attention" badge counts them (`itemListOps.ts::hasUnknownStatusItem`). It stops at a detached child, as
-// the server's walk does. When the write left the workphase as it was, nothing moves, as on the server,
-// so an Attached item holding a workphase of its own stays there for the badge to count.
+// A write answers with the written row alone. It no longer moves its attached descendants: an Attached item
+// holds no workphase and reads its parent's status on every read (wiki item-status §5), so nothing here
+// copies the written row's fields onto them, and their `effectiveStatus` stays what the last read gave.
 //
-// Workphase currency follows position currency (wiki positioning §8). `workphaseSetBy` says which write
-// last set each row's workphase, and an answer for write `sent` that lands after a later-sent write set one
-// of its rows' leaves that row's workphase as it is and cascades nothing from it. That is a written row an
-// older answer carries a stale workphase for, and a row the cascade would otherwise move back. Only a write
-// that changes a row's workphase sets it: the written row, when its answer's differs from the loaded one, and
-// the attached descendants its cascade moves are recorded as `sent`'s. A written row that already holds the
-// answer's workphase starts no cascade and claims nothing, so an older write's cascade landing after it
-// still reaches that row. When the written row does change, the cascade claims every attached descendant it
-// reaches that no later-sent write has set, one already holding the destination workphase included. An answer
-// with no `sent` is the latest write there is, and records nothing.
-function withWorkphases(
+// Status and workphase currency follow position currency (wiki positioning §8). `placedBy` says which write
+// last set each row's status and workphase, and an answer for write `sent` that lands after a later-sent write
+// set the written row's leaves them as they are, with the `completedAt` its status stamped: an older answer
+// carries a stale pair, and the Done list is ordered by completion. Only a write that
+// changes either sets it, recorded as `sent`'s; a written row that already holds the answer's pair claims
+// nothing. An answer with no `sent` is the latest write there is, and records nothing.
+function withPlacedFields(
   state: ItemListState,
   after: Item[],
   id: string,
   sent: number | undefined,
-): Pick<ItemListState, 'items' | 'workphaseSetBy'> {
-  const unchanged = { items: after, workphaseSetBy: state.workphaseSetBy };
+): Pick<ItemListState, 'items' | 'placedBy'> {
+  const unchanged = { items: after, placedBy: state.placedBy };
   const was = state.items.find(i => i.id === id);
   const written = after.find(i => i.id === id);
   if (!written) return unchanged;
-  const later =
-    sent === undefined ? new Set<string>() : setLater(state.workphaseSetBy, sent, state.workphaseSetBy.keys());
+  const later = sent === undefined ? new Set<string>() : setLater(state.placedBy, sent, state.placedBy.keys());
   if (later.has(id)) {
-    const kept = was ? after.map(i => (i.id === id ? { ...i, workphaseId: was.workphaseId } : i)) : after;
-    return { items: kept, workphaseSetBy: state.workphaseSetBy };
+    const { workphaseId, status, effectiveStatus, completedAt } = was ?? written;
+    return {
+      items: after.map(i => (i.id === id ? { ...i, workphaseId, status, effectiveStatus, completedAt } : i)),
+      placedBy: state.placedBy,
+    };
   }
-  if (was && was.workphaseId === written.workphaseId) return unchanged;
-
-  const moved = new Set<string>();
-  if (was) {
-    const attached = flattenHierarchy(id, parentId =>
-      parentId === null
-        ? []
-        : getAttachedChildrenFrom(after, parentId)
-            .map(child => child.id)
-            .filter(childId => !later.has(childId)),
-    );
-    for (const row of attached) moved.add(row.id);
+  if (sent === undefined || (was && was.workphaseId === written.workphaseId && was.status === written.status)) {
+    return unchanged;
   }
-  const items =
-    moved.size > 0 ? after.map(i => (moved.has(i.id) ? { ...i, workphaseId: written.workphaseId } : i)) : after;
-  if (sent === undefined) return { items, workphaseSetBy: state.workphaseSetBy };
-  const workphaseSetBy = new Map(state.workphaseSetBy);
-  recordSet(workphaseSetBy, sent, [id, ...moved]);
-  return { items, workphaseSetBy };
+  const placedBy = new Map(state.placedBy);
+  recordSet(placedBy, sent, [id]);
+  return { items: after, placedBy };
 }
 
 // A write's response, in reconciliation order: apply the reindex
@@ -148,11 +119,11 @@ function withWorkphases(
 //
 // `newer` names the rows whose position a later-sent write has already set, which this response, an older
 // one, must leave as they are (`lib/positionedWrite.ts::positionRecord`, which the caller asks). `sent` is
-// the number the write was sent with, which a row's workphase is held to the same way
-// (`withWorkphases`, over `state.workphaseSetBy`).
+// the number the write was sent with, which a row's status and workphase are held to the same way
+// (`withPlacedFields`, over `state.placedBy`).
 //
-// Only the written row is upserted (`lib/positionedWrite.ts::applyWriteResponse`); the server's
-// `workphaseId` cascade to its attached descendants is mirrored over it (`withWorkphases`).
+// Only the written row is upserted (`lib/positionedWrite.ts::applyWriteResponse`), its status and workphase
+// held to a later-sent write's (`withPlacedFields`).
 //
 // `recorded` is the exact placement object `writes.begin` stashed when this
 // write started (undefined for a write that was never placement-tracked —
@@ -171,18 +142,18 @@ export function completeItemWrite(
   newer?: ReadonlySet<string>,
   sent?: number,
 ): ItemListState {
-  const { items, workphaseSetBy } = withWorkphases(
+  const { items, placedBy } = withPlacedFields(
     state,
     applyWriteResponse(state.items, response, newer),
     response.id,
     sent,
   );
   if (recorded === undefined || state.placements.get(response.id) !== recorded) {
-    return { ...state, items, workphaseSetBy };
+    return { ...state, items, placedBy };
   }
 
   const before = freeItemOrder(state.items, state.placements);
-  const next = withPlacement({ ...state, items, workphaseSetBy }, response.id, null);
+  const next = withPlacement({ ...state, items, placedBy }, response.id, null);
   const inversion = findInversion(before, freeItemOrder(next.items, next.placements));
   if (!inversion) return next;
   return { ...next, inversions: [...state.inversions, { itemId: response.id, ...inversion }] };

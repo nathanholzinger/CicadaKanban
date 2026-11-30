@@ -89,13 +89,18 @@ describe('bounded structural parse parity', () => {
         schema: contractSchemas.ItemUpdate,
         bodies: probes([...update, 'surprise'], [{}]).filter(body => !Array.isArray(body)),
         accepts: (body: Record<string, unknown>) =>
-          !parseHierarchyShape({ parentId: body.parentId, isAttached: body.isAttached }).error &&
+          !parseHierarchyShape({
+            parentId: body.parentId,
+            isAttached: body.isAttached,
+            workphaseId: body.workphaseId,
+            status: body.status,
+          }).error &&
           (['title', 'description', 'assigneeType', 'agentId'] as const).every(field =>
             accepts(itemUpdateSchema, field, body[field]),
           ),
       },
     ];
-    expect(stages.map(stage => stage.bodies.length)).toEqual([156, 99]);
+    expect(stages.map(stage => stage.bodies.length)).toEqual([177, 136]);
     for (const { name, schema, bodies, accepts } of stages) {
       const emitted = documentValidator(createContractDocument(), name);
       for (const body of bodies as Record<string, unknown>[]) {
@@ -181,7 +186,7 @@ describe('bounded structural parse parity', () => {
     const bodies = probes([...fields, 'surprise'], [{ name: 'row', workflowId: 'row' }]).filter(
       body => !Array.isArray(body),
     ) as Record<string, unknown>[];
-    expect(bodies).toHaveLength(66);
+    expect(bodies).toHaveLength(51);
     const emitted = documentValidator(createContractDocument(), 'WorkphaseCreate');
     for (const body of bodies) {
       const before = structuredClone(body);

@@ -1,5 +1,14 @@
 import { test, expect } from '../fixtures';
-import { columnForWorkphase, fetchItem, moveItem, seedItem, seedPositionedItems, updateColumn } from '../helpers/seed';
+import {
+  columnForWorkphase,
+  fetchItem,
+  moveItem,
+  seedDoneItem,
+  seedItem,
+  seedPositionedItems,
+  seedUnknownWorkphaseItem,
+  updateColumn,
+} from '../helpers/seed';
 import { column, dragOverlay, dragRegion, itemRow, titlesIn } from '../helpers/boardLocators';
 import {
   awaitDragContext,
@@ -37,10 +46,11 @@ import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import {
   columnRegionKey,
   descendantsRegionKey,
+  statusRegionKey,
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 
-test.use({ viewport: { width: 1800, height: 1100 } });
+test.use({ viewport: { width: 2400, height: 1100 } });
 
 for (const aim of ['top', 'bottom', 'D1', 'D2'] as const) {
   test(
@@ -61,7 +71,7 @@ for (const aim of ['top', 'bottom', 'D1', 'D2'] as const) {
       let stamp = 0;
       for (const id of [rows.D1.id, rows.D2.id]) {
         await expect.poll(() => Date.now()).toBeGreaterThan(stamp);
-        stamp = (await moveItem(request, id, { workphaseId: s.done.id })).completedAt;
+        stamp = (await moveItem(request, id, { status: 'done' })).completedAt;
       }
       const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
       await projectSidebar.openBoard('Done Band Contract');
@@ -89,25 +99,25 @@ for (const aim of ['top', 'bottom', 'D1', 'D2'] as const) {
       await awaitDragState(page, 'popped-out');
       await expect.poll(() => paintedCardOrder(region)).toEqual(['D1', 'D2', 'X']);
       await releaseMove(page, rows.X.id);
-      expectOneMove(await settledWrites(page, writes), rows.X.id, { workphaseId: s.done.id });
+      expectOneMove(await settledWrites(page, writes), rows.X.id, { status: 'done' });
       const saved = await fetchItem(request, rows.X.id);
-      expect(saved).toMatchObject({ workphaseId: s.done.id, position: null });
+      expect(saved).toMatchObject({ status: 'done', workphaseId: null, position: null });
       expect(saved.completedAt).toBeGreaterThan(stamp);
       await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D1', 'D2', 'X']);
     },
   );
 }
 
-for (const terminal of [false, true]) {
+for (const isDoneList of [false, true]) {
   for (const fraction of [0.03, 0.5, 0.97]) {
     test(
-      `DRAG-3.10: empty ${terminal ? 'terminal' : 'active'} one-zone height equals the carried Card and release at ${fraction} changes only workphase`,
+      `DRAG-3.10: empty ${isDoneList ? 'Done list' : 'active'} one-zone height equals the carried Card and release at ${fraction} changes only ${isDoneList ? 'status' : 'workphase'}`,
       { tag: ['@area-item-positioning'] },
       async ({ page, request, projectSidebar }) => {
         const s = await seedBoardFixture(request, 'Empty Band Contract');
         const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
         const before = await fetchItem(request, x.id);
-        const target = terminal ? s.done : s.review;
+        const target = isDoneList ? { id: null, name: 'Done' } : s.review;
         const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
         await projectSidebar.openBoard('Empty Band Contract');
         const writes = watchWrites(page);
@@ -125,11 +135,16 @@ for (const terminal of [false, true]) {
         await expect(itemRow(region, x.id)).toBeVisible();
         expect((await boxOf(region)).height).toBe(old.height);
         await releaseMove(page, x.id);
-        expectOneMove(await settledWrites(page, writes), x.id, { workphaseId: target.id });
+        expectOneMove(
+          await settledWrites(page, writes),
+          x.id,
+          isDoneList ? { status: 'done' } : { workphaseId: target.id },
+        );
         const saved = await fetchItem(request, x.id);
         expect(saved.workphaseId).toBe(target.id);
-        expect(saved.position).toBe(terminal ? null : before.position);
-        expect(saved.completedAt === null).toBe(!terminal);
+        if (isDoneList) expect(saved.status).toBe('done');
+        expect(saved.position).toBe(isDoneList ? null : before.position);
+        expect(saved.completedAt === null).toBe(!isDoneList);
       },
     );
   }
@@ -210,17 +225,16 @@ for (const expanded of [false, true]) {
   );
 }
 
-test('DRAG-3.18: labels distinguish the empty region name from the done workphase name and yield to its ghost', async ({
+test("DRAG-3.18: labels distinguish the empty region name from the Done list's and yield to its ghost", async ({
   page,
   request,
   projectSidebar,
 }) => {
   const s = await seedBoardFixture(request, 'Band Label Contract');
-  const x = await seedItem(request, { title: 'X', projectId: s.project.id });
+  const x = await seedUnknownWorkphaseItem(request, { title: 'X', projectId: s.project.id });
   for (const title of ['A', 'B']) await seedItem(request, { title, projectId: s.project.id, workphaseId: s.todo.id });
-  await seedItem(request, { title: 'D', projectId: s.project.id, workphaseId: s.done.id });
+  await seedDoneItem(request, { title: 'D', projectId: s.project.id });
   await updateColumn(request, columnForWorkphase(s.board, s.review.id).id, { name: 'Empty display' });
-  await updateColumn(request, columnForWorkphase(s.board, s.done.id).id, { name: 'Finished display' });
   await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
   await projectSidebar.openBoard('Band Label Contract');
   await pickUp(page, itemRow(page, x.id));
@@ -230,7 +244,7 @@ test('DRAG-3.18: labels distinguish the empty region name from the done workphas
   await expect(positional.getByText(/^Move /)).toHaveCount(2);
   const empty = dragRegion(column(page, 'Empty display'));
   await expect(carveZone(empty, 'single')).toHaveText('Move to Empty display');
-  const done = dragRegion(column(page, 'Finished display'));
+  const done = dragRegion(column(page, 'Done'));
   await expect(carveZone(done, 'single')).toHaveText('Move to Done');
   for (const region of [positional, empty, done]) {
     await hoverTo(page, await center(region));
@@ -244,13 +258,13 @@ test('DRAG-3.18: labels distinguish the empty region name from the done workphas
 });
 
 test(
-  'DRAG-3.23: popping into a done column previews and commits the newest completion without an anchor',
+  'DRAG-3.23: popping into the Done column previews and commits the newest completion without an anchor',
   { tag: ['@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const s = await seedBoardFixture(request, 'Locked Done Commit');
     const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
-    await seedItem(request, { title: 'D1', projectId: s.project.id, workphaseId: s.done.id });
-    const d2 = await seedItem(request, { title: 'D2', projectId: s.project.id, workphaseId: s.done.id });
+    await seedDoneItem(request, { title: 'D1', projectId: s.project.id });
+    const d2 = await seedDoneItem(request, { title: 'D2', projectId: s.project.id });
     const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 200, popInDelayMs: 250, popSnapMs: 0 });
     await projectSidebar.openBoard('Locked Done Commit');
     const writes = watchWrites(page);
@@ -259,32 +273,28 @@ test(
     await awaitPoppedOut(page, tuning);
     const region = dragRegion(column(page, 'Done'));
     await hoverTo(page, await center(region));
-    await awaitDragContext(
-      page,
-      columnRegionKey(columnForWorkphase(s.board, s.done.id).id),
-      clocksMargin(tuning.popInDelayMs),
-    );
+    await awaitDragContext(page, statusRegionKey('done'), clocksMargin(tuning.popInDelayMs));
     await expect.poll(() => paintedCardOrder(region)).toEqual(['D1', 'D2', 'X']);
     await releaseMove(page, x.id);
-    expectOneMove(await settledWrites(page, writes), x.id, { workphaseId: s.done.id });
+    expectOneMove(await settledWrites(page, writes), x.id, { status: 'done' });
     const saved = await fetchItem(request, x.id);
-    expect(saved).toMatchObject({ workphaseId: s.done.id, position: null });
+    expect(saved).toMatchObject({ status: 'done', workphaseId: null, position: null });
     expect(saved.completedAt).toBeGreaterThanOrEqual((await fetchItem(request, d2.id)).completedAt);
     await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D1', 'D2', 'X']);
   },
 );
 
 test(
-  'DRAG-3.24: an own done ghost stays D1/X/D2 through up/down moves and set-down writes nothing',
+  'DRAG-3.24: an own Done-list ghost stays D1/X/D2 through up/down moves and set-down writes nothing',
   { tag: ['@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const s = await seedBoardFixture(request, 'Done Own Slot');
     const rows: Record<string, { id: string }> = {};
     let stamp = 0;
     for (const title of ['D1', 'X', 'D2']) {
-      const item = await seedItem(request, { title, projectId: s.project.id, workphaseId: s.todo.id });
       await expect.poll(() => Date.now()).toBeGreaterThan(stamp);
-      stamp = (await moveItem(request, item.id, { workphaseId: s.done.id })).completedAt;
+      const item = await seedDoneItem(request, { title, projectId: s.project.id });
+      stamp = item.completedAt;
       rows[title] = item;
     }
     await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
@@ -314,14 +324,14 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
     projectSidebar,
   }) => {
     const s = await seedBoardFixture(request, 'Reservation Lifecycle');
-    const x = await seedItem(request, { title: 'X', projectId: s.project.id });
+    const x = await seedUnknownWorkphaseItem(request, { title: 'X', projectId: s.project.id });
     const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
     await seedItem(request, { title: 'S', parentId: p.id });
     const b = await seedItem(request, { title: 'B', projectId: s.project.id, workphaseId: s.todo.id });
     const r1 = await seedItem(request, { title: 'R1', projectId: s.project.id, workphaseId: s.review.id });
     await seedItem(request, { title: 'R2', projectId: s.project.id, workphaseId: s.review.id });
-    await seedItem(request, { title: 'D1', projectId: s.project.id, workphaseId: s.done.id });
-    await seedItem(request, { title: 'D2', projectId: s.project.id, workphaseId: s.done.id });
+    await seedDoneItem(request, { title: 'D1', projectId: s.project.id });
+    await seedDoneItem(request, { title: 'D2', projectId: s.project.id });
     const expanded = await mergeRange(request, s.board, s.doing.id, s.review.id, 'expanded');
     const tuning = await seedDragTuning(page, {
       ...NO_POP,
@@ -336,8 +346,8 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
     const positional = dragRegion(column(page, 'Todo'));
     const sub = dragRegion(page, subrowRegionKey(expanded, s.review.id));
     const empty = dragRegion(page, subrowRegionKey(expanded, s.doing.id));
-    const terminal = dragRegion(column(page, 'Done'));
-    const regions = [positional, sub, empty, terminal];
+    const doneRegion = dragRegion(column(page, 'Done'));
+    const regions = [positional, sub, empty, doneRegion];
     const baseline = await Promise.all(regions.map(region => boxOf(region)));
     const pBox = await boxOf(itemRow(page, p.id));
     const bBox = await boxOf(itemRow(page, b.id));
@@ -349,9 +359,9 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
       expect((await boxOf(carveZone(region, 'top'))).height).toBe((h + gap) / 2);
       expect((await boxOf(carveZone(region, 'bottom'))).height).toBe((h + gap) / 2);
     }
-    for (const region of [empty, terminal]) await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
+    for (const region of [empty, doneRegion]) await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
     expect((await boxOf(carveZone(empty, 'single'))).height).toBe(h);
-    expect((await boxOf(carveZone(terminal, 'single'))).height).toBe(h + gap);
+    expect((await boxOf(carveZone(doneRegion, 'single'))).height).toBe(h + gap);
     const boardSizes = await Promise.all(regions.map(region => boxOf(region)));
     for (let i = 0; i < regions.length; i++) {
       await hoverTo(page, await center(regions[i]));
@@ -402,7 +412,7 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
       expect((await boxOf(carveZone(region, 'bottom'))).height).toBe((h + gap) / 2);
     }
     expect((await boxOf(carveZone(empty, 'single'))).height).toBe(h);
-    expect((await boxOf(carveZone(terminal, 'single'))).height).toBe(h + gap);
+    expect((await boxOf(carveZone(doneRegion, 'single'))).height).toBe(h + gap);
     for (let i = 0; i < regions.length; i++) expect((await boxOf(regions[i])).height).toBe(boardSizes[i].height);
     await cancel(page);
   });

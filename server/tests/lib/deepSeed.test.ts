@@ -50,7 +50,7 @@ describe('seedDeepData', () => {
     expect(Math.max(...all.map(p => depthOf(p.id)))).toBe(summary.deepestProjectDepth + 1);
   });
 
-  it('seeds rows as the API would write them: attached items follow their Card, Free ones are ordered across the workflow', () => {
+  it('seeds rows as the API would write them: attached items hold no workphase, Free ones are ordered across the workflow', () => {
     const { rootProjectId } = seedDeepData();
     const rows = db.select().from(items).all();
     const byId = new Map(rows.map(i => [i.id, i]));
@@ -60,9 +60,9 @@ describe('seedDeepData', () => {
       expect(item.projectId, item.title).toBe(rootProjectId);
       expect(item.position, item.title).not.toBeNull();
       if (item.isAttached === 1) {
-        const parent = byId.get(item.parentId!);
-        expect(parent, item.title).toBeDefined();
-        expect(item.workphaseId, item.title).toBe(parent!.workphaseId);
+        // An Attached item holds no workphase (wiki item-status §2.1).
+        expect(byId.get(item.parentId!), item.title).toBeDefined();
+        expect(item.workphaseId, item.title).toBeNull();
       } else {
         expect(item.workphaseId, item.title).not.toBeNull();
       }
@@ -91,7 +91,7 @@ describe('seedDeepData', () => {
     const phases = db.select().from(workphases).where(eq(workphases.workflowId, workflow!.id)).all();
     const board = db.select().from(boards).where(eq(boards.workflowId, workflow!.id)).get();
     expect(phases.length).toBeGreaterThan(0);
-    // The workphases are the "flow" template's, flags included.
+    // The workphases are the "flow" template's.
     expect(phases.map(p => p.name)).toEqual(['Todo', 'In Progress', 'Review']);
     expect(phases.filter(p => p.isTerminal === 1)).toEqual([]);
     expect(phases.find(p => p.name === 'Review')?.triggersNotification).toBe(1);
@@ -105,9 +105,9 @@ describe('seedDeepData', () => {
     expect(listed.status).toBe(200);
     const workflow = listed.body.find((w: { projectId: string }) => w.projectId === summary.rootProjectId);
 
-    const detail = await request(app).get(`/api/workflows/${workflow.id}`);
-    expect(detail.status).toBe(200);
-    expect(Math.max(...detail.body.items.map((i: { depth: number }) => i.depth))).toBe(summary.deepestItemDepth);
+    const list = await request(app).get(`/api/workflows/${workflow.id}/items`);
+    expect(list.status).toBe(200);
+    expect(Math.max(...list.body.map((i: { depth: number }) => i.depth))).toBe(summary.deepestItemDepth);
 
     const projectsRes = await request(app).get('/api/projects');
     expect(projectsRes.status).toBe(200);

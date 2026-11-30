@@ -490,17 +490,12 @@ describe('BCU-2.9: a column with an end outside the workflow is broken, and cove
   });
 });
 
-describe('terminal/non-terminal column ranges', () => {
-  // A workflow with non-terminal W1, W2 and W3 and terminal D1 and D2, in that order,
-  // and its default board, which starts with no column.
+describe('column ranges over workphases named like finished ones', () => {
+  // A workflow with W1, W2, W3, D1 and D2, in that order, and its default board, which starts with no
+  // column. Done is a status and no workphase has a setting for it (wiki item-status §2.1), so the last two
+  // are ordinary workphases.
   async function setupWithTerminal() {
-    const { board, phases } = await workflowWithPhases([
-      'W1',
-      'W2',
-      'W3',
-      { name: 'D1', isTerminal: true },
-      { name: 'D2', isTerminal: true },
-    ]);
+    const { board, phases } = await workflowWithPhases(['W1', 'W2', 'W3', 'D1', 'D2']);
     return { board, w: phases.slice(0, 3), d: phases.slice(3) };
   }
 
@@ -512,7 +507,7 @@ describe('terminal/non-terminal column ranges', () => {
     }));
   }
 
-  it('BCU-3.2: a column write can’t make a column cover both terminal and non-terminal workphases', async () => {
+  it('BCU-3.2: a column write may make a column cover any contiguous run of workphases', async () => {
     const { board, w, d } = await setupWithTerminal();
 
     const created = await request(app).post('/api/columns').send({
@@ -520,15 +515,16 @@ describe('terminal/non-terminal column ranges', () => {
       startWorkphaseId: w[2].id,
       endWorkphaseId: d[0].id,
     });
-    expect(created.status).toBe(400);
-    expect(created.body.error).toMatch(/terminal/i);
-    expect(await boardColumns(board.id)).toEqual([]);
+    expect(created.status).toBe(201);
+    expect(covers(await columnOn(board.id, created.body.id))).toEqual([w[2].id, d[0].id]);
 
-    const a = await createColumn(board.id, w[1].id, w[2].id);
-    const edited = await request(app).put(`/api/columns/${a.id}`).send({ endWorkphaseId: d[0].id });
-    expect(edited.status).toBe(400);
-    expect(edited.body.error).toMatch(/terminal/i);
-    expect(await boardColumns(board.id)).toEqual([{ id: a.id, start: w[1].id, end: w[2].id }]);
+    const a = await createColumn(board.id, w[0].id, w[1].id);
+    const edited = await request(app).put(`/api/columns/${a.id}`).send({ endWorkphaseId: w[1].id });
+    expect(edited.status).toBe(200);
+    expect(await boardColumns(board.id)).toEqual([
+      { id: created.body.id, start: w[2].id, end: d[0].id },
+      { id: a.id, start: w[0].id, end: w[1].id },
+    ]);
   });
 
   it('BCU-3.3: a column whose range is all terminal, or all non-terminal, is accepted', async () => {

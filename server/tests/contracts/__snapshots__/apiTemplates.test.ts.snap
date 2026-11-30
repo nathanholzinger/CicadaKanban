@@ -33,7 +33,6 @@ exports[`workflow template and health compatibility corpus > detail: the flow te
       {
         "createdAt": 1800000000000,
         "id": "<workflow_template_phases:seed:2>",
-        "isTerminal": 0,
         "name": "Todo",
         "position": 1,
         "templateId": "<flowTemplate>",
@@ -42,7 +41,6 @@ exports[`workflow template and health compatibility corpus > detail: the flow te
       {
         "createdAt": 1800000000000,
         "id": "<workflow_template_phases:seed:3>",
-        "isTerminal": 0,
         "name": "In Progress",
         "position": 2,
         "templateId": "<flowTemplate>",
@@ -51,7 +49,6 @@ exports[`workflow template and health compatibility corpus > detail: the flow te
       {
         "createdAt": 1800000000000,
         "id": "<workflow_template_phases:seed:4>",
-        "isTerminal": 0,
         "name": "Review",
         "position": 3,
         "templateId": "<flowTemplate>",
@@ -81,7 +78,6 @@ exports[`workflow template and health compatibility corpus > detail: the quick t
       {
         "createdAt": 1800000000000,
         "id": "<workflow_template_phases:seed:1>",
-        "isTerminal": 0,
         "name": "Todo",
         "position": 1,
         "templateId": "<quickTemplate>",
@@ -145,7 +141,6 @@ exports[`workflow template and health compatibility corpus > list: both template
         {
           "createdAt": 1800000000000,
           "id": "<workflow_template_phases:seed:1>",
-          "isTerminal": 0,
           "name": "Todo",
           "position": 1,
           "templateId": "<quickTemplate>",
@@ -162,7 +157,6 @@ exports[`workflow template and health compatibility corpus > list: both template
         {
           "createdAt": 1800000000000,
           "id": "<workflow_template_phases:seed:2>",
-          "isTerminal": 0,
           "name": "Todo",
           "position": 1,
           "templateId": "<flowTemplate>",
@@ -171,7 +165,6 @@ exports[`workflow template and health compatibility corpus > list: both template
         {
           "createdAt": 1800000000000,
           "id": "<workflow_template_phases:seed:3>",
-          "isTerminal": 0,
           "name": "In Progress",
           "position": 2,
           "templateId": "<flowTemplate>",
@@ -180,7 +173,6 @@ exports[`workflow template and health compatibility corpus > list: both template
         {
           "createdAt": 1800000000000,
           "id": "<workflow_template_phases:seed:4>",
-          "isTerminal": 0,
           "name": "Review",
           "position": 3,
           "templateId": "<flowTemplate>",

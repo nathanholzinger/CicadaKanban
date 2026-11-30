@@ -154,8 +154,8 @@ describe('GET /api/boards/:id', () => {
     const invalidIds = res.body.unsorted.invalidItems.map((i: { id: string }) => i.id);
     expect(invalidIds).toContain(stranded.id);
     expect(res.body.unsorted.needsAttention).toBe(true);
-    // With no workphase, it's in no position order: the same scope as a done item's.
-    expect((await request(app).get(`/api/items/${stranded.id}`)).body.positionScope).toBe('none');
+    // It holds no workphase but is Active in a project that uses the workflow, so it's in the workflow's order.
+    expect((await request(app).get(`/api/items/${stranded.id}`)).body.positionScope).toBe('workflow');
     void keep;
   });
 
@@ -419,18 +419,22 @@ describe('Unsorted', () => {
     const other = await templatedWorkflow('quick', { name: 'Q' });
     const [boardOfWf] = await boardsOf(wf.workflow.id);
 
-    const itemIn = (projectId: string, workphaseId: string | undefined, title: string) =>
-      createItem({ projectId, workphaseId, title });
-    const x = await itemIn(wf.project.id, undefined, 'X');
+    // Active with no workphase, as a Free item the board can't place is.
+    const itemIn = (projectId: string, workphaseId: string | null, title: string) =>
+      createItem({ projectId, workphaseId, status: 'active', title });
+    const x = await itemIn(wf.project.id, null, 'X');
     const y = await itemIn(wf.project.id, wf.workphaseIds[0], 'Y');
     const z = await itemIn(wf.project.id, wf.workphaseIds[0], 'Z');
-    const q1 = await itemIn(other.project.id, undefined, 'Q1');
+    const q1 = await itemIn(other.project.id, null, 'Q1');
+    // A Backlog item holds no workphase and is nobody's Unknown workphase: it is in the Backlog list.
+    const backlog = await createItem({ projectId: wf.project.id, title: 'Backlog' });
     // The API refuses a workphase of another workflow, so Y gets one by a direct edit.
     setItemWorkphase(y.id, other.workphaseIds[0]);
 
     const board = await readBoard(boardOfWf.id);
     expect(board.unsorted.invalidItems.map(i => i.id).sort()).toEqual([x.id, y.id].sort());
     expect(itemIdsOn(board)).toContain(z.id);
+    expect(board.backlog.map(i => i.id)).toEqual([backlog.id]);
     // Q1 is another project's, on another workflow: not on this board at all.
     expect(itemIdsOn(board)).not.toContain(q1.id);
   });
@@ -449,13 +453,17 @@ describe('Unsorted', () => {
     // Covered again, an item with no workphase raises it with `uncovered` empty.
     await createColumn(boardId, first.startWorkphaseId, first.endWorkphaseId);
     expect(await needsAttention()).toBe(false);
-    await createItem({ projectId: project.id, title: 'No workphase' });
+    // A Backlog or Done item holds no workphase and raises nothing; an Active one with none does.
+    await createItem({ projectId: project.id, title: 'Backlog' });
+    await createItem({ projectId: project.id, title: 'Done', status: 'done' });
+    expect(await needsAttention()).toBe(false);
+    await createItem({ projectId: project.id, title: 'No workphase', status: 'active', workphaseId: null });
     const board = await readBoard(boardId);
     expect(board.unsorted.uncovered).toEqual([]);
     expect(board.unsorted.needsAttention).toBe(true);
   });
 
-  it('BCU-5.4: invalidItems lists an Attached item whose own workphase is missing or isn’t the workflow’s', async () => {
+  it('BCU-5.4: an Attached item is never an invalid item, whatever workphase it holds', async () => {
     const { project, workflow, workphaseIds } = await templatedWorkflow('flow');
     const [{ id: boardId }] = await boardsOf(workflow.id);
     const [foreign] = (await workflowWithPhases(['V1'])).phases;
@@ -465,11 +473,13 @@ describe('Unsorted', () => {
     const x = await createItem({ projectId: project.id, parentId: a.id, title: 'X' });
     expect((await readBoard(boardId)).unsorted.needsAttention).toBe(false);
 
+    // A workphase an Attached item holds means nothing: it shows with its Card, and is in the attached list.
     for (const drifted of [foreign.id, null]) {
       setItemWorkphase(x.id, drifted);
-      const { unsorted } = await readBoard(boardId);
-      expect(unsorted.invalidItems.map(i => i.id)).toEqual([x.id]);
-      expect(unsorted.needsAttention).toBe(true);
+      const board = await readBoard(boardId);
+      expect(board.unsorted.invalidItems).toEqual([]);
+      expect(board.unsorted.needsAttention).toBe(false);
+      expect(board.attached.map(i => i.id)).toContain(x.id);
     }
   });
 });

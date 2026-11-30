@@ -43,11 +43,11 @@ router.post('/', requireObjectBody, (req, res) => {
   const board = db.select().from(boards).where(eq(boards.id, boardId)).get();
   if (!board) return refuse(res, 'boardId does not reference an existing board');
 
-  const { workphases: orderedWorkphases, rankMap } = getOrderedWorkphases(board.workflowId);
+  const { rankMap } = getOrderedWorkphases(board.workflowId);
 
   const siblingColumns = db.select().from(columns).where(eq(columns.boardId, boardId)).all();
   const range = { startWorkphaseId, endWorkphaseId };
-  const validation = validateColumnRange(range, rankMap, siblingColumns, orderedWorkphases);
+  const validation = validateColumnRange(range, rankMap, siblingColumns);
   if (!validation.ok) {
     res.status(validation.status).json(validation.body);
     return;
@@ -103,7 +103,7 @@ router.put('/:id', requireObjectBody, (req, res) => {
   const nextEnd = endField.value ?? column.endWorkphaseId;
 
   const board = db.select().from(boards).where(eq(boards.id, column.boardId)).get()!;
-  const { workphases: orderedWorkphases, rankMap } = getOrderedWorkphases(board.workflowId);
+  const { rankMap } = getOrderedWorkphases(board.workflowId);
 
   const siblingColumns = db
     .select()
@@ -112,7 +112,7 @@ router.put('/:id', requireObjectBody, (req, res) => {
     .all()
     .filter(c => c.id !== column.id);
   const range = { startWorkphaseId: nextStart, endWorkphaseId: nextEnd };
-  const validation = validateColumnRange(range, rankMap, siblingColumns, orderedWorkphases);
+  const validation = validateColumnRange(range, rankMap, siblingColumns);
   if (!validation.ok) {
     res.status(validation.status).json(validation.body);
     return;

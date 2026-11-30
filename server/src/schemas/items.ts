@@ -29,13 +29,26 @@ import {
   timestampSchema,
 } from './common.js';
 
+// An item's status: one of the three values, or a 400 that says which of the two ways it failed. Another
+// JSON type, `null` included, is the wrong type (wiki api-standards §2.2), and a string that isn't one of
+// the three is a value the field refuses (wiki api-standards §2.5), with the message naming them. The
+// field's rules are wiki item-status §3.1.
+export const itemStatusSchema = z.enum(itemStatuses, {
+  error: issue =>
+    typeof issue.input === 'string'
+      ? `status must be one of ${itemStatuses.slice(0, -1).join(', ')} or ${itemStatuses.at(-1)}`
+      : fieldTypeMessage('status', 'string'),
+});
+
 export const hierarchyFieldsSchema = z.looseObject({
   /** undefined = unchanged, so a detach keeps its parent; null = reparent to root (wiki item-attachment §11). */
   parentId: optionalReferenceSchema,
   /** undefined = keep the current state — nothing attaches by default (wiki item-attachment §4). */
   isAttached: booleanField('isAttached').optional(),
-  /** undefined = unchanged, except that an item leaving attachment takes the one it was shown in (wiki item-attachment §2a). Rejected with a 400 when the resulting state is attached and it disagrees with the parent's. */
+  /** undefined = unchanged, except where the write's status files the item (wiki item-status §4); null names none. A name is refused with a 400 when the item stays attached (wiki item-attachment §2a). */
   workphaseId: optionalReferenceSchema,
+  /** undefined = the item's own status, unless the write names a workphase, which makes a Free item Active (wiki item-status §4.2). */
+  status: itemStatusSchema.optional(),
   /** The neighbor to place the item beside. Leaving the field out names none; null is refused as another type. */
   anchorId: idSchema.optional(),
   side: z.unknown().optional(),
@@ -49,7 +62,7 @@ export const itemMoveFieldsSchema = hierarchyFieldsSchema.extend({
 // fails a missing key and passes `null`, and in memory an `undefined` value. JSON can't carry the
 // last, so no request tells it from a missing key. `conversionEdges.test.ts` pins that behavior,
 // so a Zod change that alters it fails there.
-const intentFields = ['workphaseId', 'anchorId', 'parentId', 'isAttached'] as const;
+const intentFields = ['workphaseId', 'anchorId', 'parentId', 'isAttached', 'status'] as const;
 export const itemMoveIntentSchema = z.union(intentFields.map(field => z.looseObject({ [field]: z.unknown() })));
 const anchorSideSchema = z.union([
   z.looseObject({ anchorId: z.never().optional() }),
@@ -64,8 +77,9 @@ export function parseHierarchyShape(input: unknown) {
   const result = hierarchyFieldsSchema.safeParse(input);
   if (!result.success) {
     return {
-      error: firstFieldError(result.error, ['parentId', 'isAttached', 'workphaseId', 'anchorId'], {
+      error: firstFieldError(result.error, ['parentId', 'isAttached', 'workphaseId', 'status', 'anchorId'], {
         isAttached: fieldTypeMessage('isAttached', 'boolean'),
+        status: result.error.issues.find(issue => issue.path[0] === 'status')?.message ?? '',
         anchorId: referenceShapeMessage('anchorId', false),
       }),
     };
@@ -76,7 +90,7 @@ export function parseHierarchyShape(input: unknown) {
   return { data: result.data };
 }
 
-// A move names at least one of four fields, and refuses a `position` before that check
+// A move names at least one of five fields, and refuses a `position` before that check
 // (wiki item-positioning §2.2).
 export function parseItemMove(input: unknown) {
   // The route has refused a body that isn't an object before the target lookup
@@ -87,7 +101,7 @@ export function parseItemMove(input: unknown) {
   );
   if (positionError) return { error: positionError };
   if (!itemMoveIntentSchema.safeParse(input).success) {
-    return { error: 'workphaseId, parentId, isAttached, and/or anchorId+side required' };
+    return { error: 'workphaseId, parentId, isAttached, status, and/or anchorId+side required' };
   }
   const hierarchy = parseHierarchyShape(input);
   if (hierarchy.error) return { error: hierarchy.error };
@@ -99,9 +113,9 @@ export function parseItemMove(input: unknown) {
 // `parseHierarchyShape` has already checked it, so the cast to the domain's side is the one place that
 // stays narrow.
 export function toHierarchyRequest(input: HierarchyInput): HierarchyRequest {
-  const { parentId, isAttached, workphaseId, anchorId, side } = input;
-  if (anchorId === undefined) return { parentId, isAttached, workphaseId };
-  return { parentId, isAttached, workphaseId, anchorId, side: side as Side };
+  const { parentId, isAttached, workphaseId, status, anchorId, side } = input;
+  if (anchorId === undefined) return { parentId, isAttached, workphaseId, status };
+  return { parentId, isAttached, workphaseId, status, anchorId, side: side as Side };
 }
 
 // POST /items. A title is required: a missing or empty one is refused.
@@ -117,10 +131,13 @@ export const itemCreateSchema = z.looseObject({
     .describe('A string or null; an empty one is stored as null.'),
   type: optionalReferenceSchema,
   parentId: optionalReferenceSchema,
-  /** Left out or null, the create takes its parent's project (wiki item-attachment §14). */
+  /** Left out or null, the create takes its parent's project, or has none (wiki item-attachment §14). */
   projectId: optionalReferenceSchema,
   agentId: optionalReferenceSchema,
   workphaseId: optionalReferenceSchema,
+  status: itemStatusSchema
+    .optional()
+    .describe('Left out, the create is Backlog, or Active when it names a workphase (wiki item-status §4.1).'),
   isAttached: booleanField('isAttached')
     .optional()
     .describe(
@@ -128,8 +145,8 @@ export const itemCreateSchema = z.looseObject({
     ),
 });
 
-// PUT /items/:id: the fields of an edit, and the two hierarchy fields it shares with a move. A
-// workphase and an anchor are not part of an edit and are ignored.
+// PUT /items/:id: the fields of an edit, and the four hierarchy fields it shares with a move. An
+// anchor is not part of an edit and is ignored.
 export const itemUpdateSchema = z.looseObject({
   title: stringField('title')
     .min(1, 'title is required')
@@ -140,6 +157,8 @@ export const itemUpdateSchema = z.looseObject({
   agentId: optionalReferenceSchema,
   parentId: hierarchyFieldsSchema.shape.parentId,
   isAttached: hierarchyFieldsSchema.shape.isAttached,
+  workphaseId: hierarchyFieldsSchema.shape.workphaseId,
+  status: hierarchyFieldsSchema.shape.status,
 });
 
 // POST /items/:id/comments. The text is trimmed before it is stored.
@@ -149,8 +168,6 @@ export const commentCreateSchema = z.looseObject({
     .describe('Required: a string with something in it. Whitespace alone is refused.'),
 });
 export const commentCreatedSchema = z.strictObject({ success: z.literal(true) });
-
-export const itemStatusSchema = z.enum(itemStatuses);
 
 export const itemSchema = z.strictObject({
   id: idSchema,
@@ -163,6 +180,7 @@ export const itemSchema = z.strictObject({
   position: z.number().nullable(),
   isAttached: z.number().int(),
   status: itemStatusSchema,
+  effectiveStatus: itemStatusSchema,
   assigneeType: z.string().nullable(),
   agentId: idSchema.nullable(),
   createdAt: timestampSchema,
@@ -181,7 +199,7 @@ export const activitySchema = z.strictObject({
 });
 export const itemChildSchema = itemSchema.extend({ depth: z.number().int() });
 export const itemDetailSchema = itemChildSchema.extend({
-  workflowId: idSchema.nullable(),
+  effectiveWorkflowId: idSchema.nullable(),
   children: z.array(itemChildSchema),
   activity: z.array(activitySchema),
 });

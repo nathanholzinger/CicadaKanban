@@ -160,6 +160,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/workflows/{id}/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listWorkflowItems'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/workphases': {
     parameters: {
       query?: never;
@@ -585,6 +601,7 @@ export interface components {
       parentId?: components['schemas']['Id'] | null;
       isAttached?: boolean;
       workphaseId?: components['schemas']['Id'] | null;
+      status?: components['schemas']['ItemStatus'];
       anchorId?: components['schemas']['Id'];
       side?: unknown;
       position?: unknown;
@@ -610,6 +627,11 @@ export interface components {
           })
         | ({
             isAttached: unknown;
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            status: unknown;
           } & {
             [key: string]: unknown;
           })
@@ -639,6 +661,8 @@ export interface components {
       projectId?: components['schemas']['Id'] | null;
       agentId?: components['schemas']['Id'] | null;
       workphaseId?: components['schemas']['Id'] | null;
+      /** @description Left out, the create is Backlog, or Active when it names a workphase (wiki item-status §4.1). */
+      status?: components['schemas']['ItemStatus'];
       /** @description A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused. */
       isAttached?: boolean;
     } & {
@@ -654,6 +678,8 @@ export interface components {
       agentId?: components['schemas']['Id'] | null;
       parentId?: components['schemas']['Id'] | null;
       isAttached?: boolean;
+      workphaseId?: components['schemas']['Id'] | null;
+      status?: components['schemas']['ItemStatus'];
     } & {
       [key: string]: unknown;
     };
@@ -680,6 +706,7 @@ export interface components {
       position: number | null;
       isAttached: number;
       status: components['schemas']['ItemStatus'];
+      effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -698,6 +725,7 @@ export interface components {
       position: number | null;
       isAttached: number;
       status: components['schemas']['ItemStatus'];
+      effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -717,6 +745,7 @@ export interface components {
       position: number | null;
       isAttached: number;
       status: components['schemas']['ItemStatus'];
+      effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -724,7 +753,7 @@ export interface components {
       completedAt: number | null;
       positionScope: components['schemas']['PositionScope'];
       depth: number;
-      workflowId: components['schemas']['Id'] | null;
+      effectiveWorkflowId: components['schemas']['Id'] | null;
       children: components['schemas']['ItemChild'][];
       activity: components['schemas']['Activity'][];
     };
@@ -739,6 +768,7 @@ export interface components {
       position: number | null;
       isAttached: number;
       status: components['schemas']['ItemStatus'];
+      effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -866,8 +896,8 @@ export interface components {
       createdAt: number;
       updatedAt: number;
       workphases: components['schemas']['Workphase'][];
-      items: components['schemas']['ItemChild'][];
     };
+    WorkflowItemList: components['schemas']['ItemChild'][];
     WorkphaseCreate: {
       /** @description Required: an existing workflow. */
       workflowId: components['schemas']['Id'];
@@ -875,8 +905,6 @@ export interface components {
       name: string;
       /** @description A boolean. Left out, it is off. */
       triggersNotification?: boolean;
-      /** @description A boolean. Left out, it is off. */
-      isTerminal?: boolean;
     } & {
       [key: string]: unknown;
     };
@@ -885,8 +913,6 @@ export interface components {
       name?: string;
       /** @description A boolean. */
       triggersNotification?: boolean;
-      /** @description A boolean. A change of status re-files the workphase's items as done or active, and is refused when a column would then span a terminal and a non-terminal workphase. */
-      isTerminal?: boolean;
     } & {
       [key: string]: unknown;
     };
@@ -902,12 +928,7 @@ export interface components {
       name: string;
       position: number;
       triggersNotification: number;
-      isTerminal: number;
       createdAt: number;
-    };
-    WorkphaseConflict: {
-      error: string;
-      conflictingColumnId?: components['schemas']['Id'];
     };
     WorkphaseDeleteReport: {
       shrunkColumns: components['schemas']['ColumnRow'][];
@@ -1026,6 +1047,9 @@ export interface components {
       updatedAt: number;
       columns: components['schemas']['ResolvedColumn'][];
       unsorted: components['schemas']['BoardUnsorted'];
+      backlog: components['schemas']['Item'][];
+      done: components['schemas']['Item'][];
+      attached: components['schemas']['Item'][];
       itemDepthCap: number;
     };
     AgentCreate: {
@@ -1158,7 +1182,6 @@ export interface components {
       name: string;
       position: number;
       triggersNotification: number;
-      isTerminal: number;
       createdAt: number;
     };
     WorkflowTemplate: {
@@ -2049,6 +2072,46 @@ export interface operations {
       };
     };
   };
+  listWorkflowItems: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkflowItemList'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
   createWorkphase: {
     parameters: {
       query?: never;
@@ -2124,13 +2187,13 @@ export interface operations {
           'application/json': components['schemas']['Workphase'];
         };
       };
-      /** @description The body is refused, or the flip would leave a column spanning both kinds, which it names */
+      /** @description Existing error response */
       400: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['WorkphaseConflict'];
+          'application/json': components['schemas']['Error'];
         };
       };
       /** @description Existing error response */

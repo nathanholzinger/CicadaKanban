@@ -12,7 +12,6 @@ import {
   createBoard,
   createColumn,
   createItem,
-  addTemplatePhase,
   findTemplateByName,
   boardsOf,
   readBoard,
@@ -54,7 +53,7 @@ describe('GET /api/workflows/:id', () => {
     expect(res.status).toBe(404);
   });
 
-  it('returns workphases ordered by position and items with computed depth', async () => {
+  it('returns workphases ordered by position, and no items', async () => {
     const project = await createProject();
     const workflow = await createWorkflow(project.id);
     // Created in one order and reordered to another, so the order read back is the position's, not
@@ -65,21 +64,68 @@ describe('GET /api/workflows/:id', () => {
       await createWorkphase(workflow.id, { name: 'Third' }),
     ];
     expect((await reorderWorkphases([third, first, second])).status).toBe(200);
-    const root = await createItem({ projectId: project.id, workphaseId: first.id, title: 'Root' });
-    const child = await createItem({
-      projectId: project.id,
-      workphaseId: first.id,
-      parentId: root.id,
-      title: 'Child',
-    });
+    await createItem({ projectId: project.id, workphaseId: first.id, title: 'Root' });
 
     const res = await request(app).get(`/api/workflows/${workflow.id}`);
     expect(res.status).toBe(200);
     expect(res.body.workphases.map((w: { id: string }) => w.id)).toEqual([third.id, first.id, second.id]);
+    // A caller looking up workphase ids doesn't receive every item with them, and no workphase answers a done setting.
+    expect(res.body).not.toHaveProperty('items');
+    expect(res.body.workphases[0]).not.toHaveProperty('isTerminal');
+  });
+});
 
-    const items = res.body.items as Array<{ id: string; depth: number }>;
-    expect(items.find(i => i.id === root.id)?.depth).toBe(0);
-    expect(items.find(i => i.id === child.id)?.depth).toBe(1);
+describe('GET /api/workflows/:id/items', () => {
+  it('returns 404 for a non-existent id', async () => {
+    expect((await request(app).get('/api/workflows/does-not-exist/items')).status).toBe(404);
+  });
+
+  it('returns every item of every project that uses the workflow, in every status, with computed depth', async () => {
+    const project = await createProject();
+    const workflow = await createWorkflow(project.id);
+    const phase = await createWorkphase(workflow.id);
+    const root = await createItem({ projectId: project.id, workphaseId: phase.id, title: 'Root' });
+    const child = await createItem({ projectId: project.id, parentId: root.id, title: 'Child' });
+    const backlog = await createItem({ projectId: project.id, title: 'Backlog' });
+    const done = await createItem({ projectId: project.id, status: 'done', title: 'Done' });
+    // A project under this one inherits the workflow, so its item is as much this workflow's as the owner's.
+    const inheritor = await createProject({ parentId: project.id });
+    const inherited = await createItem({ projectId: inheritor.id, title: 'Inherited' });
+    // A project on a workflow of its own, with an item filed into this workflow's workphase, which no write
+    // does: the item belongs to its own project's workflow, so it is not this one's.
+    const other = await createProject();
+    await createWorkflow(other.id);
+    const foreign = await createItem({ projectId: other.id, title: 'Foreign' });
+    setItemWorkphase(foreign.id, phase.id);
+
+    const res = await request(app).get(`/api/workflows/${workflow.id}/items`);
+    expect(res.status).toBe(200);
+    const items = res.body as Array<{
+      id: string;
+      depth: number;
+      status: string;
+      effectiveStatus: string;
+      positionScope: string;
+    }>;
+    expect(items.map(i => i.id).sort()).toEqual([root.id, child.id, backlog.id, done.id, inherited.id].sort());
+    const byId = (id: string) => items.find(i => i.id === id)!;
+    expect([byId(root.id).depth, byId(child.id).depth]).toEqual([0, 1]);
+    expect(byId(root.id)).toMatchObject({ status: 'active', effectiveStatus: 'active', positionScope: 'workflow' });
+    expect(byId(child.id)).toMatchObject({
+      status: 'backlog',
+      effectiveStatus: 'active',
+      positionScope: 'attached-siblings',
+    });
+    expect(byId(backlog.id)).toMatchObject({ status: 'backlog', positionScope: 'workflow' });
+    expect(byId(done.id)).toMatchObject({ status: 'done', positionScope: 'none' });
+    expect(byId(inherited.id).positionScope).toBe('workflow');
+
+    // Each row is the item as GET /api/items/:id reads it.
+    for (const item of items) {
+      const single = await request(app).get(`/api/items/${item.id}`);
+      expect(single.body.positionScope, item.id).toBe(item.positionScope);
+      expect(single.body.effectiveStatus, item.id).toBe(item.effectiveStatus);
+    }
   });
 
   it('returns a bounded depth instead of hanging when the data contains a parentId cycle', async () => {
@@ -91,48 +137,13 @@ describe('GET /api/workflows/:id', () => {
     setItemParent(a.id, b.id);
     setItemParent(b.id, a.id);
 
-    const res = await request(app).get(`/api/workflows/${workflow.id}`);
+    const res = await request(app).get(`/api/workflows/${workflow.id}/items`);
     expect(res.status).toBe(200);
-    const items = res.body.items as Array<{ id: string; depth: number }>;
+    const items = res.body as Array<{ id: string; depth: number }>;
     // The walk meets one of the two first. That one counts its parent, which counts the first as a
     // synthetic root, so the pair reads 1 and 2, whichever order they come in.
     const depths = [a, b].map(item => items.find(i => i.id === item.id)?.depth);
     expect(depths.sort()).toEqual([1, 2]);
-  });
-
-  it('attaches positionScope to every item, matching GET /api/items/:id for the same rows', async () => {
-    const project = await createProject();
-    const workflow = await createWorkflow(project.id);
-    const workphase = await createWorkphase(workflow.id);
-    const root = await createItem({ projectId: project.id, workphaseId: workphase.id, title: 'Root' });
-    const child = await createItem({
-      projectId: project.id,
-      workphaseId: workphase.id,
-      parentId: root.id,
-      title: 'Child',
-    });
-    // A project under this one inherits the workflow, so its item is as much this
-    // workflow's as the owner's.
-    const inheritor = await createProject({ parentId: project.id });
-    const inherited = await createItem({ projectId: inheritor.id, workphaseId: workphase.id, title: 'Inherited' });
-    // A project on a workflow of its own, with an item filed into this workflow's
-    // workphase, which no write does: the item shows in Unsorted, so nothing orders it.
-    const other = await createProject();
-    await createWorkflow(other.id);
-    const foreign = await createItem({ projectId: other.id, title: 'Foreign' });
-    setItemWorkphase(foreign.id, workphase.id);
-
-    const res = await request(app).get(`/api/workflows/${workflow.id}`);
-    const items = res.body.items as Array<{ id: string; title: string; positionScope: string }>;
-    expect(items.find(i => i.id === root.id)?.positionScope).toBe('workflow');
-    expect(items.find(i => i.id === child.id)?.positionScope).toBe('attached-siblings');
-    expect(items.find(i => i.id === inherited.id)?.positionScope).toBe('workflow');
-    expect(items.find(i => i.id === foreign.id)?.positionScope).toBe('none');
-
-    for (const item of items) {
-      const single = await request(app).get(`/api/items/${item.id}`);
-      expect(single.body.positionScope, item.title).toBe(item.positionScope);
-    }
   });
 });
 
@@ -140,15 +151,8 @@ describe('POST /api/workflows', () => {
   const workflowsOf = async (projectId: string) =>
     (await request(app).get(`/api/workflows?projectId=${projectId}`)).body;
   // What a workphase is copied by (its id and its owner are its own).
-  const settingsOf = (
-    phases: Array<{ name: string; position: number; triggersNotification: number; isTerminal: number }>,
-  ) =>
-    phases.map(({ name, position, triggersNotification, isTerminal }) => ({
-      name,
-      position,
-      triggersNotification,
-      isTerminal,
-    }));
+  const settingsOf = (phases: Array<{ name: string; position: number; triggersNotification: number }>) =>
+    phases.map(({ name, position, triggersNotification }) => ({ name, position, triggersNotification }));
 
   it('returns 400 when name is missing', async () => {
     const project = await createProject();
@@ -337,26 +341,15 @@ describe('POST /api/workflows', () => {
 
   it('TREE-10.5: clones phases from a template when templateId is given', async () => {
     const project = await createProject();
-    // The seeded templates hold no terminal phase, so one is added to carry the flag across.
-    addTemplatePhase('flow', { name: 'Closed', isTerminal: true });
     const flow = await findTemplateByName('flow');
-    expect(flow.workphases.at(-1)).toMatchObject({ name: 'Closed', isTerminal: 1 });
     const res = await request(app).post('/api/workflows').send({
       name: 'From Template',
       projectId: project.id,
       templateId: flow.id,
     });
     expect(res.status).toBe(201);
-    expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual([
-      'Todo',
-      'In Progress',
-      'Review',
-      'Closed',
-    ]);
-    expect(res.body.workphases.map((p: { triggersNotification: number }) => p.triggersNotification)).toEqual([
-      0, 0, 1, 0,
-    ]);
-    expect(res.body.workphases.map((p: { isTerminal: number }) => p.isTerminal)).toEqual([0, 0, 0, 1]);
+    expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo', 'In Progress', 'Review']);
+    expect(res.body.workphases.map((p: { triggersNotification: number }) => p.triggersNotification)).toEqual([0, 0, 1]);
     // Each is a copy of the template's phase: the same settings, and an id of its own.
     expect(settingsOf(res.body.workphases)).toEqual(settingsOf(flow.workphases));
     expect(res.body.workphases.map((p: { id: string }) => p.id)).not.toEqual(
@@ -367,13 +360,13 @@ describe('POST /api/workflows', () => {
     const boards = await boardsOf(res.body.id);
     expect(boards).toHaveLength(1);
     const detail = await readBoard(boards[0].id);
-    expect(detail.columns.map(c => c.displayName)).toEqual(['Todo', 'In Progress', 'Review', 'Closed']);
+    expect(detail.columns.map(c => c.displayName)).toEqual(['Todo', 'In Progress', 'Review']);
   });
 
   it('TREE-10.6: clones phases from an existing workflow when sourceWorkflowId is given', async () => {
     const source = await createWorkflow((await createProject()).id);
     await createWorkphase(source.id, { name: 'Backlog', triggersNotification: true });
-    await createWorkphase(source.id, { name: 'Done', isTerminal: true });
+    await createWorkphase(source.id, { name: 'Done' });
     const workphasesOf = async (workflowId: string) =>
       (await request(app).get(`/api/workflows/${workflowId}`)).body.workphases as Array<{ id: string; name: string }>;
     const before = await workphasesOf(source.id);
@@ -387,7 +380,6 @@ describe('POST /api/workflows', () => {
     expect(res.status).toBe(201);
     expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Backlog', 'Done']);
     expect(res.body.workphases.map((p: { triggersNotification: number }) => p.triggersNotification)).toEqual([1, 0]);
-    expect(res.body.workphases.map((p: { isTerminal: number }) => p.isTerminal)).toEqual([0, 1]);
 
     const [board] = await boardsOf(res.body.id);
     const detail = await readBoard(board.id);
@@ -505,7 +497,7 @@ describe('DELETE /api/workflows/:id', () => {
       await createColumn(v.board.id, v1.id, v1.id);
 
       const x = await createItem({ title: 'X', projectId: w.project.id, workphaseId: w1.id });
-      const z = await createItem({ title: 'Z', projectId: v.project.id });
+      const z = await createItem({ title: 'Z', projectId: v.project.id, status: 'active', workphaseId: null });
       setItemWorkphase(z.id, w2.id);
       const y = await createItem({ title: 'Y', projectId: v.project.id, workphaseId: v1.id });
 

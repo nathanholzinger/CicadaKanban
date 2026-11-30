@@ -37,7 +37,7 @@ import {
 } from '../helpers/boardDragScenario';
 
 // Four columns and the sidebar must fit without triggering horizontal auto-scroll.
-test.use({ viewport: { width: 1600, height: 900 } });
+test.use({ viewport: { width: 2200, height: 900 } });
 
 test.describe('Card → column drop bands', () => {
   test(
@@ -86,24 +86,24 @@ test.describe('Card → column drop bands', () => {
   // A region's *own rendered height* must be identical whether or not it's
   // the live hover target, exactly, in each of the three reservation shapes
   // (`dragBands.ts::bandBoundaries`): a positional region with real cards, a
-  // genuinely empty one, and a terminal one that still has cards. This
+  // genuinely empty one, and the Done list with cards. This
   // keeps that true through any card-chrome change — it doesn't probe
   // *why*, unit tests already do that; it just measures the real rendered
   // box before and after.
-  test('DRAG-3.17: the reservation invariant — hovering a region never changes its own rendered height, for a positional, an empty, and a terminal-with-cards region alike', async ({
+  test('DRAG-3.17: the reservation invariant — hovering a region never changes its own rendered height, for a positional, an empty, and the Done-with-cards region alike', async ({
     page,
     request,
     projectSidebar,
   }) => {
     const s = await seed(request);
-    // A into Done — terminal, but not empty, the third reservation shape.
-    await moveItem(request, s.items.A.id, { workphaseId: s.phase.done.id });
+    // A into Done — the Done list, not empty, the third reservation shape.
+    await moveItem(request, s.items.A.id, { status: 'done' });
     const tuning = await seedDragTuning(page, POP_OUT_ONLY);
     await openBoard(page, projectSidebar);
     const todo = column(page, 'Todo');
     const inProgress = column(page, 'In Progress'); // positional: B, C
     const review = column(page, 'Review'); // genuinely empty
-    const done = column(page, 'Done'); // terminal, with A
+    const done = column(page, 'Done'); // the Done list, with A
 
     const neutral = () => gapBetween(todo, inProgress);
 
@@ -494,12 +494,12 @@ test.describe('Card → column drop bands', () => {
   );
 
   test(
-    'DRAG-3.9: a done column produces no anchor — every band is a workphase-only move',
+    'DRAG-3.9: the Done column produces no anchor — every band is a status-only move',
     { tag: ['@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);
       const tuning = await seedDragTuning(page, POP_OUT_ONLY);
-      await moveItem(request, s.items.A.id, { workphaseId: s.phase.done.id });
+      await moveItem(request, s.items.A.id, { status: 'done' });
       await openBoard(page, projectSidebar);
       const todo = column(page, 'Todo');
       const done = column(page, 'Done');
@@ -513,8 +513,9 @@ test.describe('Card → column drop bands', () => {
       await hoverTo(page, await singleBandPoint(dragRegion(done)));
       await release(page);
 
-      await expect.poll(async () => (await fetchItem(request, s.items.X.id)).workphaseId).toBe(s.phase.done.id);
+      await expect.poll(async () => (await fetchItem(request, s.items.X.id)).status).toBe('done');
       const x = await fetchItem(request, s.items.X.id);
+      expect(x.workphaseId).toBeNull();
       expect(x.position).toBeNull();
       expect(x.completedAt).not.toBeNull();
     },

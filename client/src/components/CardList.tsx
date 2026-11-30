@@ -1,4 +1,4 @@
-// The one card list — a merged column's list, an expanded column's sub-row, an
+// The one card list — a merged column's list, an expanded column's sub-row, the Backlog or Done list, an
 // Unsorted group: the flex/gap container, the SortableContext (and whether its
 // rows slide, below), the KanbanCard wiring, the droppable-surface chrome, and
 // the DragCarveFrame wrap when the list is a drag region.
@@ -8,18 +8,19 @@ import type { Item, ItemType } from '../types';
 import KanbanCard from './KanbanCard';
 import { DragCarveFrame } from './BandGuides';
 import { CARD_LIST_GAP_CLASS } from './cardMetrics';
+import type { StatusList } from './workflow/dragRegions';
 
 // The droppable surface's "a card is over me" highlight — a sub-row's own
 // list applies it to itself (below); a merged column applies it to its body
 // (BoardColumn.tsx), one level up, since its list isn't the droppable.
 export const DROP_HIGHLIGHT_CLASS = 'bg-zinc-700/40 ring-2 ring-blue-500/30';
 
-/** What makes this list a drag region (wiki board-drag-interaction §1) — a card list is one iff it's an unbroken merged column's list or an unbroken expanded column's sub-row (a broken column supplies no region in either form); Unsorted's lists are drag-source only. */
+/** What makes this list a drag region (wiki board-drag-interaction §1) — a card list is one iff it's an unbroken merged column's list, an unbroken expanded column's sub-row (a broken column supplies no region in either form) or the Backlog or Done list; Unsorted's lists are drag-source only. */
 export interface CardListRegionProps {
-  /** `columnRegionKey` / `subrowRegionKey` from dragRegions.ts. */
+  /** `columnRegionKey` / `subrowRegionKey` / `statusRegionKey` from dragRegions.ts. */
   key: string;
-  /** A done region: every band collapses to one (dragBands.ts::bandFor). */
-  isTerminal: boolean;
+  /** The Backlog or Done list: every band collapses to one (dragBands.ts::bandFor). Null for a workphase list. */
+  statusList: StatusList | null;
   /** The name a single collapsed band names itself after — "Move to {targetLabel}". */
   targetLabel: string;
 }
@@ -43,12 +44,12 @@ interface CardListProps {
   region?: CardListRegionProps;
 }
 
-// A done list's rows never slide during a drag: its Free items carry no
-// position and are ordered by completion, so there is no slot for the drag to
+// The Backlog and Done lists' rows never slide during a drag: they offer no placement by drag (the Done
+// list's Free items carry no position and are ordered by completion), so there is no slot for the drag to
 // choose and no gap for dnd-kit's shuffle to open. With no transform on any row,
 // the carried item's ghost stays where a release will land it, as the placement
 // already says (wiki board-drag-interaction §2, rule 6; `placement.ts::placementFor`
-// reads no `over` in a terminal region).
+// reads no `over` in a status list).
 const NO_SHUFFLE: SortingStrategy = () => null;
 
 // Every card list's wiring, spelled once — BoardColumn's merged list and
@@ -93,7 +94,7 @@ export default function CardList({
     <div ref={chromeOnFrame ? undefined : droppable ? containerRef : undefined} className={containerClass}>
       <SortableContext
         items={items.map(i => i.id)}
-        strategy={region?.isTerminal ? NO_SHUFFLE : verticalListSortingStrategy}
+        strategy={region?.statusList ? NO_SHUFFLE : verticalListSortingStrategy}
       >
         {items.map(item => (
           <KanbanCard
@@ -115,7 +116,7 @@ export default function CardList({
     <DragCarveFrame
       regionKey={region.key}
       items={items}
-      isTerminal={region.isTerminal}
+      statusList={region.statusList}
       targetLabel={region.targetLabel}
       droppable={chromeOnFrame ? { containerRef: containerRef!, className: droppableSurfaceClass } : undefined}
     >

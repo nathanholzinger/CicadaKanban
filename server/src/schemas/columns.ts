@@ -22,7 +22,7 @@ export const columnRowSchema = z.strictObject({
 });
 
 // POST /columns. The column goes after the board's others, and its range must be a contiguous one of
-// the board's workflow, not overlapping a column, and not spanning a terminal and a non-terminal workphase.
+// the board's workflow, and not overlapping a column.
 export const columnCreateSchema = z.looseObject({
   boardId: idSchema.describe('Required: an existing board.'),
   startWorkphaseId: idSchema.describe("Required: a workphase of the board's workflow."),

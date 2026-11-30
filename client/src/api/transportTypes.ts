@@ -13,7 +13,7 @@ type UiItem = Omit<Schemas['Item'], 'positionScope'> &
 export type ItemWriteResponse = PositionedWriteResponse<UiItem>;
 export type ItemDetailResponse = UiItem &
   Pick<Schemas['ItemDetail'], 'activity'> &
-  Partial<Pick<Schemas['ItemDetail'], 'workflowId'>> & { children: UiItem[] };
+  Pick<Schemas['ItemDetail'], 'effectiveWorkflowId'> & { children: UiItem[] };
 type CreateFields = Schemas['ItemCreate'];
 type UpdateFields = Schemas['ItemUpdate'];
 // A create's and an edit's request aliases. They name what this client sends: a string, or null where an
@@ -24,14 +24,16 @@ export type CreateItemInput = Pick<CreateFields, 'type'> & {
   description?: string;
   assigneeType?: string;
   isAttached?: boolean;
+  status?: Schemas['ItemStatus'];
 } & { [Field in 'projectId' | 'workphaseId' | 'parentId' | 'agentId']?: NonNullable<CreateFields[Field]> };
 export type UpdateItemInput = {
   title?: string;
   description?: string | null;
   assigneeType?: string | null;
-} & Pick<UpdateFields, 'agentId' | 'parentId' | 'isAttached'>;
-export type MoveItemInput = Pick<Schemas['ItemMoveFields'], 'parentId' | 'isAttached'> & {
-  workphaseId?: NonNullable<Schemas['ItemMoveFields']['workphaseId']>;
+} & Pick<UpdateFields, 'agentId' | 'parentId' | 'isAttached' | 'status'>;
+export type MoveItemInput = Pick<Schemas['ItemMoveFields'], 'parentId' | 'isAttached' | 'status'> & {
+  // A workphase to file the item in, or null to hold none (a Quick-tracked Active item).
+  workphaseId?: Schemas['ItemMoveFields']['workphaseId'];
   anchorId?: Schemas['Id'];
   side?: Schemas['Side'];
 };
@@ -61,7 +63,6 @@ type WorkphaseCreateFields = Schemas['WorkphaseCreate'];
 export type CreateWorkphaseInput = Pick<WorkphaseCreateFields, 'workflowId'> & {
   name: string;
   triggersNotification?: boolean;
-  isTerminal?: boolean;
 };
 export type UpdateWorkphaseInput = { name?: string };
 export type WorkphaseOrder = Pick<Schemas['ReorderEntry'], 'id' | 'position'>;

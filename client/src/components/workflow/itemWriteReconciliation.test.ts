@@ -88,79 +88,81 @@ describe('completeItemWrite', () => {
   });
 });
 
-// The server answers a write that changes an item's workphase with that row alone, having moved its
-// attached descendants to it. The loaded copies follow, as far as the server's walk goes.
-describe('completeItemWrite: the workphase cascade', () => {
+// A write answers with the row it wrote alone, and the board folds in that row alone: an Attached item
+// holds no workphase and reads its parent's status on every read (wiki item-status §3), so the loaded copies
+// of a written item's attached descendants stay as the last read gave them.
+describe('completeItemWrite: the written row alone', () => {
   // P holds C (attached), which holds G (attached), and F (detached), which holds FG (attached). Y is apart.
   const branch = () => [
     item('P', { workphaseId: 'todo' }),
-    item('C', { parentId: 'P', workphaseId: 'todo' }),
-    item('G', { parentId: 'C', workphaseId: 'todo' }),
+    item('C', { parentId: 'P', workphaseId: null }),
+    item('G', { parentId: 'C', workphaseId: null }),
     item('F', { parentId: 'P', isAttached: 0, workphaseId: 'todo' }),
-    item('FG', { parentId: 'F', workphaseId: 'todo' }),
+    item('FG', { parentId: 'F', workphaseId: null }),
     item('Y', { workphaseId: 'todo' }),
   ];
-  const workphases = (items: readonly { id: string; workphaseId: string | null }[]) =>
-    Object.fromEntries(items.map(i => [i.id, i.workphaseId]));
 
-  it('moves the attached descendants of an item whose workphase the write changed, at any depth', () => {
+  it('moves no attached descendant of an item whose workphase the write changed', () => {
     const next = completeItemWrite({ ...EMPTY_ITEM_LIST_STATE, items: branch() }, item('P', { workphaseId: 'doing' }));
 
-    expect(workphases(next.items)).toMatchObject({ P: 'doing', C: 'doing', G: 'doing' });
+    expect(Object.fromEntries(next.items.map(i => [i.id, i.workphaseId]))).toEqual({
+      P: 'doing',
+      C: null,
+      G: null,
+      F: 'todo',
+      FG: null,
+      Y: 'todo',
+    });
   });
 
-  it('stops at a detached child, which keeps its workphase with everything under it, and leaves other items', () => {
-    const next = completeItemWrite({ ...EMPTY_ITEM_LIST_STATE, items: branch() }, item('P', { workphaseId: 'doing' }));
-
-    expect(workphases(next.items)).toMatchObject({ F: 'todo', FG: 'todo', Y: 'todo' });
-  });
-
-  it('moves nothing when the write left the workphase as it was, so an Attached item with its own stays put', () => {
-    const items = branch().map(i => (i.id === 'C' ? { ...i, workphaseId: 'doing' } : i));
-
+  it('leaves the descendants’ status as the last read gave it when the write changed the parent’s', () => {
     const next = completeItemWrite(
-      { ...EMPTY_ITEM_LIST_STATE, items },
-      item('P', { workphaseId: 'todo', position: 3 }),
+      { ...EMPTY_ITEM_LIST_STATE, items: branch() },
+      item('P', { workphaseId: null, status: 'done' }),
     );
 
-    expect(workphases(next.items)).toMatchObject({ P: 'todo', C: 'doing', G: 'todo' });
-  });
-
-  it('gives them no workphase when the write took the item out of one', () => {
-    const next = completeItemWrite({ ...EMPTY_ITEM_LIST_STATE, items: branch() }, item('P', { workphaseId: null }));
-
-    expect(workphases(next.items)).toMatchObject({ P: null, C: null, G: null });
+    expect(next.items.find(i => i.id === 'P')).toMatchObject({ status: 'done', effectiveStatus: 'done' });
+    expect(next.items.find(i => i.id === 'C')).toMatchObject({ status: 'active', effectiveStatus: 'active' });
   });
 });
 
-// Which write last set each row's workphase, by the number it was sent with. An answer for write `sent` leaves
-// the workphase of a row that a later-sent write set, and cascades nothing from it.
-describe('completeItemWrite: workphase currency', () => {
-  const branch = () => [
-    item('P', { workphaseId: 'todo' }),
-    item('C', { parentId: 'P', workphaseId: 'todo' }),
-    item('G', { parentId: 'C', workphaseId: 'todo' }),
-    item('S', { parentId: 'P', workphaseId: 'todo' }),
-  ];
-  const workphases = (items: readonly { id: string; workphaseId: string | null }[]) =>
-    Object.fromEntries(items.map(i => [i.id, i.workphaseId]));
-  const setBy = (state: { workphaseSetBy: ReadonlyMap<string, number> }) => Object.fromEntries(state.workphaseSetBy);
+// Which write last set each row's status and workphase, by the number it was sent with. An answer for write
+// `sent` leaves the status and workphase of a row that a later-sent write set.
+describe('completeItemWrite: status and workphase currency', () => {
+  const list = () => [item('P', { workphaseId: 'todo' }), item('C', { parentId: 'P', workphaseId: null })];
+  const setBy = (state: { placedBy: ReadonlyMap<string, number> }) => Object.fromEntries(state.placedBy);
+  const placed = (items: readonly { id: string; status: string; workphaseId: string | null }[], id: string) => {
+    const row = items.find(i => i.id === id)!;
+    return [row.status, row.workphaseId];
+  };
 
-  it('records the written row and the rows its cascade moved as the write’s', () => {
+  it('records the written row as the write’s when its workphase changed, and no other row', () => {
     const next = completeItemWrite(
-      { ...EMPTY_ITEM_LIST_STATE, items: branch() },
+      { ...EMPTY_ITEM_LIST_STATE, items: list() },
       item('P', { workphaseId: 'doing' }),
       undefined,
       undefined,
       2,
     );
 
-    expect(setBy(next)).toEqual({ P: 2, C: 2, G: 2, S: 2 });
+    expect(setBy(next)).toEqual({ P: 2 });
   });
 
-  it('records nothing for an answer that carries the workphase the row already holds', () => {
+  it('records the written row when only its status changed', () => {
     const next = completeItemWrite(
-      { ...EMPTY_ITEM_LIST_STATE, items: branch() },
+      { ...EMPTY_ITEM_LIST_STATE, items: list() },
+      item('P', { workphaseId: null, status: 'backlog' }),
+      undefined,
+      undefined,
+      2,
+    );
+
+    expect(setBy(next)).toEqual({ P: 2 });
+  });
+
+  it('records nothing for an answer that carries the status and workphase the row already holds', () => {
+    const next = completeItemWrite(
+      { ...EMPTY_ITEM_LIST_STATE, items: list() },
       item('P', { workphaseId: 'todo', position: 3 }),
       undefined,
       undefined,
@@ -170,87 +172,69 @@ describe('completeItemWrite: workphase currency', () => {
     expect(setBy(next)).toEqual({});
   });
 
-  it('lets an older write’s cascade reach a row whose later-sent answer carried the workphase it held', () => {
-    // C's reorder, sent second, is answered first with the workphase C holds; P's move, sent first, then lands.
-    const afterReorder = completeItemWrite(
-      { ...EMPTY_ITEM_LIST_STATE, items: branch() },
-      item('C', { parentId: 'P', workphaseId: 'todo', position: 3 }),
-      undefined,
-      undefined,
-      2,
-    );
-
-    const next = completeItemWrite(afterReorder, item('P', { workphaseId: 'doing' }), undefined, undefined, 1);
-
-    expect(workphases(next.items)).toEqual({ P: 'doing', C: 'doing', G: 'doing', S: 'doing' });
-  });
-
   it('records nothing for an answer with no number', () => {
-    const next = completeItemWrite({ ...EMPTY_ITEM_LIST_STATE, items: branch() }, item('P', { workphaseId: 'doing' }));
+    const next = completeItemWrite({ ...EMPTY_ITEM_LIST_STATE, items: list() }, item('P', { workphaseId: 'doing' }));
 
     expect(setBy(next)).toEqual({});
-    expect(workphases(next.items)).toMatchObject({ P: 'doing', C: 'doing', G: 'doing' });
+    expect(placed(next.items, 'P')).toEqual(['active', 'doing']);
   });
 
   describe('an older answer for a row a later-sent write set', () => {
-    // P's move, sent second, is answered first: P, C, G and S are in `doing`, all set by write 2.
+    // P's move to Done, sent second, is answered first: P holds Done and no workphase, set by write 2.
     const afterMove = () =>
       completeItemWrite(
-        { ...EMPTY_ITEM_LIST_STATE, items: branch() },
-        item('P', { workphaseId: 'doing' }),
+        { ...EMPTY_ITEM_LIST_STATE, items: list() },
+        item('P', { workphaseId: null, status: 'done' }),
         undefined,
         undefined,
         2,
       );
 
-    it('keeps the row’s workphase and cascades nothing from it, taking the rest of the answer', () => {
+    it('keeps the row’s completion with its status, since the Done list is ordered by it', () => {
+      const done = completeItemWrite(
+        { ...EMPTY_ITEM_LIST_STATE, items: list() },
+        item('P', { workphaseId: null, status: 'done', completedAt: 50 }),
+        undefined,
+        undefined,
+        2,
+      );
       const next = completeItemWrite(
-        afterMove(),
-        item('C', { parentId: 'P', workphaseId: 'todo', title: 'Reordered' }),
+        done,
+        item('P', { workphaseId: 'todo', completedAt: null }),
         undefined,
         undefined,
         1,
       );
 
-      expect(workphases(next.items)).toEqual({ P: 'doing', C: 'doing', G: 'doing', S: 'doing' });
-      expect(next.items.find(i => i.id === 'C')!.title).toBe('Reordered');
-      expect(setBy(next)).toEqual({ P: 2, C: 2, G: 2, S: 2 });
+      expect(next.items.find(i => i.id === 'P')).toMatchObject({ status: 'done', completedAt: 50 });
     });
 
-    it('keeps a missing workphase from returning', () => {
+    it('keeps the row’s status and workphase, taking the rest of the answer', () => {
       const next = completeItemWrite(
         afterMove(),
-        item('C', { parentId: 'P', workphaseId: null }),
+        item('P', { workphaseId: 'todo', title: 'Reordered' }),
         undefined,
         undefined,
         1,
       );
 
-      expect(next.items.find(i => i.id === 'C')!.workphaseId).toBe('doing');
+      expect(placed(next.items, 'P')).toEqual(['done', null]);
+      expect(next.items.find(i => i.id === 'P')).toMatchObject({ title: 'Reordered', effectiveStatus: 'done' });
+      expect(setBy(next)).toEqual({ P: 2 });
     });
 
     it('is applied in full when no later-sent write set the row', () => {
       const next = completeItemWrite(
         afterMove(),
-        item('C', { parentId: 'P', workphaseId: 'review' }),
+        item('P', { workphaseId: 'review', status: 'active' }),
         undefined,
         undefined,
         3,
       );
 
-      expect(workphases(next.items)).toEqual({ P: 'doing', C: 'review', G: 'review', S: 'doing' });
-      expect(setBy(next)).toEqual({ P: 2, C: 3, G: 3, S: 2 });
+      expect(placed(next.items, 'P')).toEqual(['active', 'review']);
+      expect(setBy(next)).toEqual({ P: 3 });
     });
-  });
-
-  it('leaves a cascaded row that a later-sent write set, and everything under it', () => {
-    // C was set by write 5, a later-sent write than P's 4: P's answer moves S, and neither C nor G under it.
-    const state = { ...EMPTY_ITEM_LIST_STATE, items: branch(), workphaseSetBy: new Map([['C', 5]]) };
-
-    const next = completeItemWrite(state, item('P', { workphaseId: 'doing' }), undefined, undefined, 4);
-
-    expect(workphases(next.items)).toEqual({ P: 'doing', C: 'todo', G: 'todo', S: 'doing' });
-    expect(setBy(next)).toEqual({ C: 5, P: 4, S: 4 });
   });
 });
 
@@ -258,7 +242,7 @@ describe('completeItemWrite: workphase currency', () => {
 // lands, and after it's folded in.
 describe('the preview through its responses', () => {
   const todoList = (state: typeof EMPTY_ITEM_LIST_STATE) =>
-    getWorkphaseItemsFrom(state.items, 'todo', undefined, undefined, state.placements).map(i => i.id);
+    getWorkphaseItemsFrom(state.items, 'todo', undefined, state.placements).map(i => i.id);
 
   it("TC-2.28: under a narrow view, the server's answer sorts into the order the preview drew", () => {
     // The client holds A, C and E. The true order also has B at 2 and D at 4, unseen here.
@@ -296,7 +280,7 @@ describe('the preview through its responses', () => {
     ];
     for (const [band, ghost, resolved, order] of cases) {
       const response = item('X', { workphaseId: 'doing', position: resolved });
-      const request = toRequest({ workphaseId: 'todo' }, origin, ghost, [{ id: 'B' }])!;
+      const request = toRequest({ workphaseId: 'todo', status: 'active' }, origin, ghost, [{ id: 'B' }])!;
       // The marker the send block records for the write, as the board would hold it.
       let marker: Placement | null = null;
       const writes: ItemWriteTracker = {
@@ -352,7 +336,7 @@ describe('the preview through its responses', () => {
     ];
     for (const [drop, ghost, anchor, resolved, order] of cases) {
       const response = item('X', { workphaseId: 'todo', position: resolved });
-      const request = toRequest({ workphaseId: 'doing' }, origin, ghost, column)!;
+      const request = toRequest({ workphaseId: 'doing', status: 'active' }, origin, ghost, column)!;
       // The marker the send block records for the write, as the board would hold it.
       let marker: Placement | null = null;
       const writes: ItemWriteTracker = {

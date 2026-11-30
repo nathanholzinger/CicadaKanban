@@ -54,6 +54,7 @@ function depsWith(onColumnDrop: BoardDndDeps['onColumnDrop']): BoardDndDeps {
     },
     getWorkphaseItems: () => [],
     getMergedColumnItems: () => [],
+    getStatusItems: () => [],
     getAttachedChildren: () => [],
     onColumnDrop,
     loadBoard: vi.fn().mockResolvedValue(undefined),

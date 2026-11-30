@@ -38,8 +38,7 @@ type PositionQueryContext = {
   scopeWhere: SQL;
   tx: Tx;
   // Where a reindex reports the rows it renumbered. Optional: the item and project
-  // writes pass one, to disclose the reindex in their response; the item backfill in
-  // `PUT /workphases/:id` passes none, and the pairs are dropped.
+  // writes pass one, to disclose the reindex in their response.
   reindexed?: ReindexedPosition[];
 };
 
@@ -150,11 +149,10 @@ function getTargetPosition(targetId: string, context: PositionQueryContext): num
 
 function getLastPositionInScope(context: PositionQueryContext): number | null {
   const { table, scopeWhere, tx } = context;
-  // isNotNull guard: an item scope can legitimately contain done items with a
-  // null position, and SQLite sorts NULLs first in ASC / last in
-  // DESC — so a real position always outranks a null one here *unless every
-  // row in scope happens to be null* (e.g. reopening the only non-empty
-  // workphase in a workflow), in which case an unguarded DESC query would
+  // isNotNull guard: a scope can legitimately contain rows with a null position (a Free item
+  // of a project that has only just come to use a workflow), and SQLite sorts NULLs first in
+  // ASC / last in DESC — so a real position always outranks a null one here *unless every
+  // row in scope happens to be null*, in which case an unguarded DESC query would
   // return a null-positioned row instead of falling through to the "no rows"
   // case below.
   const row = tx

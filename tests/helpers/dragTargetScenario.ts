@@ -23,6 +23,7 @@ import {
   reorderWorkphases,
   seedColumn,
   seedItem,
+  seedUnknownWorkphaseItem,
   type SeededItem,
 } from './seed';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
@@ -49,13 +50,13 @@ export async function targetBoard(request: APIRequestContext, name: string) {
 }
 
 export async function seedNonTargetPlaces(request: APIRequestContext, board: TargetBoard) {
-  const unsorted = await seedItem(request, { title: 'Unsorted item', projectId: board.project.id });
+  const unsorted = await seedUnknownWorkphaseItem(request, { title: 'Unsorted item', projectId: board.project.id });
   const expandedId = await mergeRange(request, board.board, board.todo.id, board.doing.id, 'expanded');
   const [a, b] = await addWorkphases(request, board.workflow.id, ['Broken start', 'Broken end']);
   await seedColumn(request, board.workflow.id, a.id, b.id);
   await reorderWorkphases(
     request,
-    [board.todo, board.doing, board.review, board.done, b, a].map((phase, position) => ({ id: phase.id, position })),
+    [board.todo, board.doing, board.review, board.shipped, b, a].map((phase, position) => ({ id: phase.id, position })),
   );
   return { unsorted, expandedId };
 }
@@ -101,7 +102,7 @@ export async function targetChild(request: APIRequestContext, parent: SeededItem
   expect(await fetchItem(request, row.id)).toMatchObject({
     parentId: parent.id,
     isAttached: 1,
-    workphaseId: parent.workphaseId,
+    workphaseId: null,
   });
   return row;
 }

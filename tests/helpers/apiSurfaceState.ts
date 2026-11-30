@@ -43,9 +43,10 @@ export async function readApiState(request: APIRequestContext) {
   const details: Record<string, unknown> = {};
   const itemIds = new Set<string>();
   for (const workflow of lists.workflows) {
-    const detail = await readApiJson(request, `/workflows/${workflow.id}`);
-    details[`workflow/${workflow.id}`] = detail;
-    for (const item of detail.items) itemIds.add(item.id);
+    details[`workflow/${workflow.id}`] = await readApiJson(request, `/workflows/${workflow.id}`);
+    const items = await readApiJson(request, `/workflows/${workflow.id}/items`);
+    details[`workflow-items/${workflow.id}`] = items;
+    for (const item of items) itemIds.add(item.id);
   }
   for (const board of lists.boards) {
     const detail = await readApiJson(request, `/boards/${board.id}`);

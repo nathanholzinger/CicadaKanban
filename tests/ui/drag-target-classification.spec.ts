@@ -60,7 +60,7 @@ import { hierarchyModal } from '../helpers/boardLocators';
 import { awaitModalHold } from '../helpers/dragGesture';
 import { holdForcedStopCause } from '../helpers/forcedStopCause';
 
-test.use({ viewport: { width: 1800, height: 1400 } });
+test.use({ viewport: { width: 2400, height: 1400 } });
 
 // Pickup classification, rendered target tiers and attached-parent API parity.
 // Static pickups disable pops; transition tests explicitly observe their reached contexts.
@@ -107,7 +107,7 @@ test.describe('drag-target classification', () => {
     const tOk = deepest;
     const tOver = await seedItem(request, { title: `T${okDepth + 1}`, parentId: tOk.id });
 
-    // V supplies a Valid parent in another workphase for the inheritance replay.
+    // V supplies a Valid parent in another workphase, to show an attach leaves the item holding none.
     const v = await seedItem(request, { title: 'V', projectId: project.id, workphaseId: inProgress.id });
     const all = [x, s, d, d1, ...chain, tOver, v];
     const baseline = await savedTargetRows(request, all);
@@ -190,11 +190,10 @@ test.describe('drag-target classification', () => {
         });
         if (target.state === 'valid') {
           expect(response.ok()).toBe(true);
-          const parent = baseline.find(row => row.id === target.id)!;
           expect(await fetchItem(request, x.id)).toMatchObject({
             parentId: target.id,
             isAttached: 1,
-            workphaseId: parent.workphaseId,
+            workphaseId: null,
           });
         } else {
           expect(response.status()).toBeGreaterThanOrEqual(400);
@@ -371,7 +370,7 @@ test(
     await tabBy(page, gap, 0);
     await awaitProjection(page, '3:0:true');
     await releaseMove(page, x.id);
-    expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: b.todo.id });
+    expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
     expect((await fetchItem(request, x.id)).position).toBeGreaterThan((await fetchItem(request, s.id)).position);
   },
 );

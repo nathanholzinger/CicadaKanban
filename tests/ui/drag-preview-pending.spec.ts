@@ -23,7 +23,7 @@ import { resetAndSeedDb } from '../helpers/db';
 // The pending state of a dropped row while its write is unanswered: which rows are marked, which are not,
 // and what a pending row does to the drag that follows (DRAG-6.23, DRAG-6.24).
 
-test.use({ viewport: { width: 1600, height: 900 } });
+test.use({ viewport: { width: 2200, height: 900 } });
 
 // Skipped: red. The app doesn't mark a carried item pending (`useIsPending`), where the case's ghost keeps the
 // marker. Held back for batch 4j, to weigh a fix against what the clause proves.

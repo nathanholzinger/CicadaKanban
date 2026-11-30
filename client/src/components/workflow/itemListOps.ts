@@ -5,16 +5,17 @@
 //     slot in a list without any position value being invented for it.
 //     `position` is never touched client-side; the number is the server's
 //     to produce;
-//   - the list *selectors*: which items a column, sub-row or Stub list
+//   - the list *selectors*: which items a column, sub-row, the Backlog or Done list, or a Stub list
 //     renders, in what order;
 //   - the attached children of a parent as the board draws them (`getAttachedChildrenFrom`), which
 //     `descendantsSection.ts` walks into a Card's section.
 // A write's response is folded into these lists by `itemWriteReconciliation.ts`.
 
-import type { Item } from '../../types';
+import type { Item, ItemStatus } from '../../types';
 import { byPositionThenCreatedAt, getDescendantIds } from '../../lib/hierarchy';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isStub } from '../../lib/isStub';
+import type { StatusList } from './dragRegions';
 
 // ── Ordinal placement ──────────────────────────────────────────────────────
 
@@ -34,11 +35,17 @@ export type PlacementSlot =
 
 export interface Placement {
   /**
-   * Which board list the item is shown in, overriding its own workphaseId
-   * for membership only. Omitted for a Stub (its list is its parent's) or
-   * when the list doesn't change.
+   * Which workphase list the item is shown in, overriding its own workphaseId
+   * for membership only. Omitted for a Stub (its list is its parent's), for the Backlog
+   * and Done lists, which hold no workphase, or when the list doesn't change.
    */
   workphaseId?: string;
+  /**
+   * The status the item is shown under, overriding its own for membership only (the list it
+   * is in is its status, then its workphase): `backlog` or `done` for those lists, `active` for a
+   * workphase list. Omitted for a Stub's own list, or when the list doesn't change.
+   */
+  status?: ItemStatus;
   /**
    * Previewed as a Stub of this item, a Card or a Stub (a nested Descendants
    * placement goes under the Stub it names), overriding the item's own attachment
@@ -92,6 +99,13 @@ export const NO_PLACEMENTS: Placements = new Map();
 // one, else its own. Membership only; the item's data is untouched.
 export function renderedWorkphaseId(item: Item, placements: Placements): string | null {
   return placements.get(item.id)?.workphaseId ?? item.workphaseId;
+}
+
+// The status an item is *rendered* under — its placement's, if it has one, else its own. Membership
+// only; the item's data is untouched. A Free item's own status is what it reads as (an Attached one is
+// drawn as a Stub in its parent's Card and is in no list).
+export function renderedStatus(item: Item, placements: Placements): ItemStatus {
+  return placements.get(item.id)?.status ?? item.status;
 }
 
 // The parent an item is *rendered* under — its placement's, if the
@@ -173,8 +187,8 @@ function slotIndex(list: Item[], item: Item, slot: PlacementSlot, sortedIndex: M
 
 // ── Selectors ──────────────────────────────────────────────────────────────
 
-// A done list's order (wiki item-positioning §6). An item with no
-// completedAt in a done list is one being previewed into it — the server
+// The Done list's order (wiki item-positioning §6). An item with no
+// completedAt in the Done list is one being previewed into it — the server
 // stamps `now` on the write — so it sorts as the newest completion: the
 // slot the response will put it in (wiki board-drag-interaction §10). Same
 // createdAt tie-break as `lib/hierarchy.ts::byPositionThenCreatedAt`.
@@ -183,78 +197,110 @@ function byCompletedAtThenCreatedAt(a: Item, b: Item): number {
   return at(a) - at(b) || a.createdAt - b.createdAt;
 }
 
-// Shared by getWorkphaseItemsFrom/getMergedColumnItemsFrom below — the two differ
-// only in what counts as "belongs to this column," supplied via `matchesWorkphase`.
+// Shared by every list selector below, which differ only in what counts as "belongs to this list,"
+// supplied via `claims`: the status and workphase an item is rendered under (a Free item is in the list
+// its status names, and an Active one in its workphase's).
 //
 // Stubs render nested inside their parent's Card (see getAttachedChildrenFrom)
-// instead of as top-level board cards. `isTerminal`: a
-// done workphase's items have no stored position — ordered by completedAt
-// instead. Kept as an explicit param since it picks the sort key for the
-// whole batch, including when the batch is empty.
+// instead of as top-level board cards. The Done list's items have no stored position —
+// ordered by completedAt instead. `byCompletion` picks the sort key for the whole batch,
+// including when the batch is empty.
 function selectBoardItems(
   items: readonly Item[],
-  matchesWorkphase: (workphaseId: string | null) => boolean,
+  claims: (status: ItemStatus, workphaseId: string | null) => boolean,
   filterProjectId: string | undefined,
-  isTerminal: boolean | undefined,
+  byCompletion: boolean,
   placements: Placements,
 ): Item[] {
   const filtered = items.filter(
     item =>
-      matchesWorkphase(renderedWorkphaseId(item, placements)) &&
+      claims(renderedStatus(item, placements), renderedWorkphaseId(item, placements)) &&
       (!filterProjectId || item.projectId === filterProjectId) &&
       !renderedIsStub(item, placements),
   );
-  const sorted = filtered.sort(isTerminal ? byCompletedAtThenCreatedAt : byPositionThenCreatedAt);
+  const sorted = filtered.sort(byCompletion ? byCompletedAtThenCreatedAt : byPositionThenCreatedAt);
   return applyPlacements(sorted, placements);
 }
 
-// A single workphase's items — membership is an exact workphaseId match.
+// A single workphase's items — the Free, Active items filed in it. A Backlog or Done item holds no
+// workphase that means anything (wiki item-status §2.1), whatever its row still says.
 export function getWorkphaseItemsFrom(
   items: readonly Item[],
   workphaseId: string,
   filterProjectId?: string,
-  isTerminal?: boolean,
   placements: Placements = NO_PLACEMENTS,
 ): Item[] {
-  return selectBoardItems(items, id => id === workphaseId, filterProjectId, isTerminal, placements);
+  return selectBoardItems(
+    items,
+    (status, id) => status === 'active' && id === workphaseId,
+    filterProjectId,
+    false,
+    placements,
+  );
 }
 
 // A merged column's item list is a union-sort across its covered
 // workphases, not a concatenation of independently-sorted per-workphase
 // lists — this is what makes genuine cross-workphase interleaving possible
-// (wiki item-positioning §4). `isTerminal` is uniform across the covered set (a
-// column can't span both terminal and non-terminal workphases).
+// (wiki item-positioning §4).
 export function getMergedColumnItemsFrom(
   items: readonly Item[],
   coveredWorkphaseIds: readonly string[],
   filterProjectId?: string,
-  isTerminal?: boolean,
   placements: Placements = NO_PLACEMENTS,
 ): Item[] {
   const coveredSet = new Set(coveredWorkphaseIds);
-  return selectBoardItems(items, id => id !== null && coveredSet.has(id), filterProjectId, isTerminal, placements);
+  return selectBoardItems(
+    items,
+    (status, id) => status === 'active' && id !== null && coveredSet.has(id),
+    filterProjectId,
+    false,
+    placements,
+  );
 }
 
-// Unsorted's Unknown-status list (wiki boards-columns-unsorted §10): the live items whose workphase is
-// missing or isn't one of the workflow's, read from the board's items as every column's list is, so an
-// edit, a delete or a reassignment shows with no reload. Stubs nest in their parent's Card, and an item
-// a pending move takes to a column leaves the list at its release, as in a column's.
-export function getUnknownStatusItemsFrom(
+// The Backlog or Done list: the Free items of that status (wiki boards-columns-unsorted §3b). Backlog
+// is in the workflow's order, Done by completion, oldest first.
+export function getStatusItemsFrom(
+  items: readonly Item[],
+  status: StatusList,
+  filterProjectId?: string,
+  placements: Placements = NO_PLACEMENTS,
+): Item[] {
+  return selectBoardItems(items, s => s === status, filterProjectId, status === 'done', placements);
+}
+
+// Unsorted's Unknown-workphase list (wiki boards-columns-unsorted §10): the live Free, Active items whose
+// workphase is missing or isn't one of the workflow's, in a workflow that has workphases, read from the
+// board's items as every column's list is, so an edit, a delete or a reassignment shows with no reload.
+// Stubs nest in their parent's Card, and an item a pending move takes to a column leaves the list at its
+// release, as in a column's. A Backlog or Done item is in its status's list, and an Active one in a
+// workflow with no workphase is tracked by Quick, with nothing to be unknown against (wiki item-status §2.3).
+export function getUnknownWorkphaseItemsFrom(
   items: readonly Item[],
   workflowWorkphaseIds: readonly string[],
   filterProjectId?: string,
   placements: Placements = NO_PLACEMENTS,
 ): Item[] {
   const known = new Set(workflowWorkphaseIds);
-  return selectBoardItems(items, id => !id || !known.has(id), filterProjectId, undefined, placements);
+  return selectBoardItems(
+    items,
+    (status, id) => status === 'active' && known.size > 0 && (!id || !known.has(id)),
+    filterProjectId,
+    false,
+    placements,
+  );
 }
 
-// Whether any live item has an unknown status, the Attached and other projects' ones included: what the
+// Whether any live Free, Active item has an unknown workphase, other projects' ones included: what the
 // API's `needsAttention` counts over `invalidItems` (wiki boards-columns-unsorted §10), over the live items
 // in place of the board load's.
-export function hasUnknownStatusItem(items: readonly Item[], workflowWorkphaseIds: readonly string[]): boolean {
+export function hasUnknownWorkphaseItem(items: readonly Item[], workflowWorkphaseIds: readonly string[]): boolean {
   const known = new Set(workflowWorkphaseIds);
-  return items.some(item => !item.workphaseId || !known.has(item.workphaseId));
+  return (
+    known.size > 0 &&
+    items.some(item => item.status === 'active' && !isStub(item) && (!item.workphaseId || !known.has(item.workphaseId)))
+  );
 }
 
 // A Card whose own placement previews it attaching

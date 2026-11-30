@@ -158,7 +158,7 @@ describe('integrated HTTP contract', () => {
     const scope = new Set(
       allCases.map(example => `${example.method} ${scopeOf(example.path(fixture.ids), fixture.ids)}`),
     );
-    expect(scope.size).toBe(54);
+    expect(scope.size).toBe(55);
     assertContractRegistration(document.paths, scope);
     const missing = structuredClone(document.paths);
     delete missing['/api/items/{id}'];

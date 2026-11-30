@@ -137,17 +137,18 @@ export async function workflowWithPhases(phases: PhaseSpec[], projectOverrides: 
   return { project, workflow, board, phases: created };
 }
 
-// One project owning a three-phase workflow (Todo, In Progress, Done*).
+// One project owning a three-phase workflow (Todo, In Progress, Review). Done is an item's status, not a
+// phase (wiki item-status §2.1), so a test that wants a Done item writes `status: 'done'`.
 export async function setupWorkflow(name = 'P') {
   const {
     project,
     workflow,
-    phases: [todo, inProgress, done],
-  } = await workflowWithPhases(['Todo', 'In Progress', { name: 'Done', isTerminal: true }], { name });
-  return { project, workflow, todo, inProgress, done };
+    phases: [todo, inProgress, review],
+  } = await workflowWithPhases(['Todo', 'In Progress', 'Review'], { name });
+  return { project, workflow, todo, inProgress, review };
 }
 
-type ItemRef = { id: string; positionScope: string };
+type ItemRef = { id: string; positionScope: string; status: string; effectiveStatus: string };
 export type ResolvedColumn = {
   id: string;
   displayName: string;
@@ -164,15 +165,19 @@ export type BoardBody = {
     invalidItems: ItemRef[];
     needsAttention: boolean;
   };
+  backlog: ItemRef[];
+  done: ItemRef[];
+  attached: ItemRef[];
 };
 
 // Every item a board returns, wherever it sits: in a column, in an uncovered
-// workphase, or in `invalidItems`.
+// workphase, in `invalidItems`, or in the lists of the Backlog, the Done and the Attached items.
 export function itemIdsOn(board: BoardBody): Set<string> {
   const ids = new Set<string>();
   for (const column of board.columns) for (const row of column.subRows) for (const i of row.items) ids.add(i.id);
   for (const row of board.unsorted.uncovered) for (const i of row.items) ids.add(i.id);
   for (const i of board.unsorted.invalidItems) ids.add(i.id);
+  for (const i of [...board.backlog, ...board.done, ...board.attached]) ids.add(i.id);
   return ids;
 }
 

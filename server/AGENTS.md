@@ -88,10 +88,10 @@ Base URL: `http://localhost:3001`
 |---|---|
 | `GET /api/health` | Health check |
 | `/api/projects` | Project CRUD + hierarchy move + depth cap |
-| `/api/workflows` | Workflow CRUD + full detail |
+| `/api/workflows` | Workflow CRUD + its workphases, and its item list (`GET /:id/items`) |
 | `/api/workflow-templates` | Read-only system templates |
 | `/api/workphases` | Workphase CRUD + reorder |
-| `/api/boards` | Board CRUD (resolved columns + Unsorted) |
+| `/api/boards` | Board CRUD (resolved columns, Unsorted, and the Backlog, Done and Attached item lists) |
 | `/api/columns` | Column CRUD + reorder |
 | `/api/items` | Item CRUD + move + comments |
 | `/api/agents` | Agent CRUD |

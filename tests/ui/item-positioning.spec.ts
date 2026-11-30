@@ -1,7 +1,6 @@
 import { test, expect } from '../fixtures';
 import { resetAndSeedDb } from '../helpers/db';
 import {
-  addDonePhase,
   seedTemplatedWorkflow,
   pickWorkphases,
   seedItem,
@@ -22,15 +21,14 @@ test.describe('item positioning on the board', () => {
     await resetAndSeedDb();
   });
 
-  test('TC-6.4: a done column lists its items by when they were completed, oldest first', async ({
+  test('TC-6.4: the Done column lists its items by when they were completed, oldest first', async ({
     page,
     request,
     projectSidebar,
   }) => {
     const name = 'Done Order Project';
-    const { project, workflow: templated } = await seedTemplatedWorkflow(request, name);
-    const workflow = await addDonePhase(request, templated);
-    const [todo, done] = pickWorkphases(workflow, 'Todo', 'Done');
+    const { project, workflow } = await seedTemplatedWorkflow(request, name);
+    const [todo] = pickWorkphases(workflow, 'Todo');
     const d1 = await seedItem(request, { title: 'D1', projectId: project.id, workphaseId: todo.id });
     const d2 = await seedItem(request, { title: 'D2', projectId: project.id, workphaseId: todo.id });
     const d3 = await seedItem(request, { title: 'D3', projectId: project.id, workphaseId: todo.id });
@@ -38,7 +36,7 @@ test.describe('item positioning on the board', () => {
     let lastCompletedAt = 0;
     for (const item of [d2, d3, d1]) {
       await expect.poll(() => Date.now()).toBeGreaterThan(lastCompletedAt);
-      lastCompletedAt = (await moveItem(request, item.id, { workphaseId: done.id })).completedAt;
+      lastCompletedAt = (await moveItem(request, item.id, { status: 'done' })).completedAt;
     }
 
     await projectSidebar.openBoard(name);
@@ -94,7 +92,8 @@ test.describe('item positioning on the board', () => {
       const [todo] = pickWorkphases(workflow, 'Todo');
       const parent = await seedItem(request, { title: 'Panel Parent', projectId: project.id, workphaseId: todo.id });
       const free = await seedItem(request, { title: 'Panel Free', projectId: project.id, workphaseId: todo.id });
-      await seedItem(request, { title: 'Panel Stub', parentId: parent.id });
+      // A detach keeps the child's own status, so an Active Stub is filed in its parent's column.
+      await seedItem(request, { title: 'Panel Stub', parentId: parent.id, status: 'active' });
       // High enough that the detach's append reindexes the scope first.
       await pinItemPosition(request, parent.id, 1100);
       await pinItemPosition(request, free.id, 1200);
