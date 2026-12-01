@@ -476,7 +476,10 @@ story finishes the board's side of the status model.
 
 **For its plan:**
 - where the Backlog column sits, how a board turns it on or off, and whether
-  Backlog and Done reorder among a board's columns;
+  Backlog and Done reorder among a board's columns. Story 1 ships the
+  Backlog list first and the Done list last, ahead of Unsorted, neither
+  with the column controls or an add-item form (accepted as built, Nathan,
+  2026-11-30);
 - a manual order within the Backlog list, which Story 1's column doesn't take;
 - how a newest-first Done list breaks a tie, and where an item previewed
   into it reads. Today a tie reads in creation order and a previewed
@@ -497,8 +500,14 @@ story finishes the board's side of the status model.
   status until a Stub does, so the hazard can't be tested before this
   story's done look. Needs the PO's rule, where the Stub's look is written
   (wiki item-attachment §12), and a Test Planner case that replaces
-  ATT-1.15's check. If Story 4's checkbox is the first to draw it, it moves
-  there.
+  ATT-1.15's check. The same write leaves a second gap, deferred with it
+  (Nathan, 2026-11-30): Story 1's board doesn't refresh a loaded Stub's
+  `effectiveStatus` after its parent's status write. The written row's
+  answer is folded in, and its Stubs keep what the last board read gave
+  them. Choose the refresh with the rule: read the board again after such a
+  write (`writes.complete`'s `needsResync`) and accept the "Loading board…"
+  flash, or something narrower. If Story 4's checkbox is the first to draw
+  the value, both move there.
 
 **Depends on:** Story 1.
 
@@ -618,6 +627,46 @@ mode. Settle how an Active Quick Card is presented when there is no first phase,
 and how existing items are filed when the first phase becomes available. Story 5
 also handles loss and restoration of workflow access. A missing or foreign item
 workphase in a populated workflow follows G7 when Workflow tracking applies.
+
+**Inbound,** from Story 1's Triage (Nathan, 2026-11-30). Each is about what
+a Free item holds when its project has no usable workflow, or gains one,
+which this story's G13 and G21 decide.
+- **The clear on the way out of a workflow.** Wiki item-attachment §9 has a
+  Free item reparented out into a project that uses no workflow keep its
+  status and lose its workphase and its place in an order. Story 1 didn't
+  build it. Such an item keeps both, which its `positionScope` of `none`
+  and the board ignore, and the API and MCP show it holding another
+  workflow's workphase. The moving item, reparented into a project that
+  uses a workflow, arrives with no workphase, and Story 1 gives its
+  detached descendants the same arrival (its Triage, 2026-11-30).
+  The build is a branch in `itemHierarchy.ts::resultingWorkphaseId`, which
+  this story rewrites for `trackingMode`, the moved item's position, and a
+  loop over the moved subtree's Free descendants. This story's migration
+  clears the rows written in the meantime. The §9 passage and
+  item-positioning §7.3's last sentence stay Planned for it, with ATT-5.16.
+  So does TC-7.21's third clause, an item moved back out reading a null
+  `position`: that clause's test in `tests/api/itemReparenting.spec.ts` is
+  skipped until the clear is built.
+- **An Active item in a workflow with no workphase is drawn nowhere.** The
+  board response lists it in `unsorted.invalidItems` without raising
+  `needsAttention`, and the client draws it in no column, list or group.
+  G13's presentation with no first workphase decides where it shows, and
+  whether the response keeps listing it (wiki boards-columns-unsorted §10).
+- **A Free item of a project that gains a workflow holds no position.**
+  Order membership is by project (Story 1's D3), so a project that comes to
+  use a workflow, by creating one or by moving under another's, brings its
+  Free Backlog and Active items into that order, and no write places them.
+  One created while the project used none has a null position, so it can't
+  be an anchor. G21's recovery places them, by the model Story 3 chooses. A
+  project switching between two workflows stays with
+  [Cross-Project Item Moves](../tech-debt-stories/hardening/cross-project-item-moves.md)
+  ("A project changes effective workflow").
+- **STAT-2.2's Then names no item's tracking.** It accepts `quick` or
+  `workflow` for every item, so a build that answered `quick` for all would
+  pass. Wiki item-status §2.3 settles each: the Free item in a project whose
+  workflow has a workphase is `workflow`, and the Attached one `quick`. The
+  Test Planner names each value when this story builds §2.2's second
+  passage.
 
 **Depends on:** Stories 1–3.
 

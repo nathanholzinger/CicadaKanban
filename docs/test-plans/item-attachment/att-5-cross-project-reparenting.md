@@ -1,6 +1,6 @@
 # ATT-5 — Cross-project and cross-workflow reparenting
 
-**Next ID:** ATT-5.18
+**Next ID:** ATT-5.19
 
 What a cross-project or cross-workflow reparent does to positions is item-positioning's ([TC-7.14](../item-positioning/part-7-board-placement-intents.md) and [TC-7.19](../item-positioning/part-7-board-placement-intents.md), and wiki item-positioning §7.3).
 
@@ -19,6 +19,7 @@ What a cross-project or cross-workflow reparent does to positions is item-positi
 | ATT-5.15 | A cross-workflow reparent that leaves every moved item Attached is accepted | P1 | Planned, replaces ATT-5.10 |
 | ATT-5.16 | A Free item reparented out into a project that uses no workflow keeps its status and loses its workphase and its place in an order | P1 | Planned |
 | ATT-5.17 | A reparent between two places that use no workflow changes no status or workphase | P2 | Planned |
+| ATT-5.18 | The moving item's detached descendants arrive in a project that uses a workflow as the item does | P1 | Planned |
 
 ---
 
@@ -88,7 +89,7 @@ Each would leave a Free item in the moved subtree: `X` itself, `Y2` or `Z2`. Nam
 
 **Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §9, wiki item-status §4.2, wiki item-positioning §7.3
 
-*Given* project `P0`, which uses no workflow, holding Free Active item `X`, Free Backlog item `Y` and Free Done item `Z`; item `V` with no project; and item `B` in project `P2` on workflow `WF2`, which has workphases `w1` and `w2`, at `w2`, *when* each of `X`, `Y`, `Z` and `V` is reparented under `B` and stays Free, naming no workphase, *then* each is accepted, takes project `P2`, keeps its status, and holds no workphase. The Active item, now tracked by Workflow, is listed in Unsorted's `invalidItems` on a board of `WF2`, the Backlog item is in the board's Backlog column, and the Done item in its Done column. A Backlog or Active item takes a place at the end of `WF2`'s order ([TC-7.21](../item-positioning/part-7-board-placement-intents.md)), and a Done item holds none. *When* the write instead names `w2` for `X`, *then* `X` is Active in `w2`.
+*Given* project `P0`, which uses no workflow, holding Free Active item `X`, Free Backlog item `Y` and Free Done item `Z`; item `V` with no project; and item `B` in project `P2` on workflow `WF2`, which has workphases `w1` and `w2`, at `w2`, *when* each of `X`, `Y`, `Z` and `V` is reparented under `B` and stays Free, naming no workphase, *then* each is accepted, takes project `P2`, keeps its status, and holds no workphase. The Active item, now tracked by Workflow, is listed in Unsorted's `invalidItems` on a board of `WF2`, the Backlog item is in the board's Backlog column, and the Done item in its Done column. A Backlog or Active item takes a place at the end of `WF2`'s order ([TC-7.21](../item-positioning/part-7-board-placement-intents.md)), and a Done item holds none. *When* the write instead names `w2` for `X`, *then* `X` is Active in `w2`. A detached descendant of the moving item is [ATT-5.18](att-5-cross-project-reparenting.md)'s.
 
 **Automation test:** —
 
@@ -112,9 +113,9 @@ Each would leave a Free item in the moved subtree: `X` itself, `Y2` or `Z2`. Nam
 
 **Priority:** P0 · **Status:** Planned, replaces ATT-5.2 · **Rule:** wiki item-attachment §9, wiki item-status §2.1
 
-*Given* Free Active `X` in `P1` with attached child `X1`, detached child `X2` in workphase `w1`, and `X2`'s own child `X2a`, Free and Active in `w1`, *when* `X` is reparented under `B` in `P2`, *then* `X`, `X1`, `X2` and `X2a` all read `projectId = P2` after the one commit ([ATT-3.12](att-3-reparent-placement-atomicity.md)). The cascade follows the hierarchy, not the attachment flag: no descendant is left in `P1` under a parent now in `P2`.
+*Given* projects `P1` and `P2`, both on workflow `W` with workphase `w1`, Free Active `X` in `P1` with attached child `X1`, detached child `X2` in workphase `w1`, and `X2`'s own child `X2a`, Free and Active in `w1`, *when* `X` is reparented under `B` in `P2`, *then* `X`, `X1`, `X2` and `X2a` all read `projectId = P2` after the one commit ([ATT-3.12](att-3-reparent-placement-atomicity.md)). The cascade follows the hierarchy, not the attachment flag: no descendant is left in `P1` under a parent now in `P2`.
 
-The project cascade changes no workphase and no status. `X2` and `X2a`, Free, keep their own workphases and statuses, and `X1`, attached, still holds none.
+The project cascade changes no workphase and no status. `X2` and `X2a`, Free, keep their own workphases and statuses, and `X1`, attached, still holds none. A subtree that arrives from a project that uses no workflow, in one that uses a workflow, is [ATT-5.11](att-5-cross-project-reparenting.md)'s and [ATT-5.18](att-5-cross-project-reparenting.md)'s.
 
 **Automation test:** —
 
@@ -139,5 +140,25 @@ The project cascade changes no workphase and no status. `X2` and `X2a`, Free, ke
 **Priority:** P2 · **Status:** Planned · **Rule:** wiki item-attachment §9
 
 *Given* projects `P0` and `P3`, neither of which uses a workflow, Free Active item `X` in `P0` with no workphase, Free Done item `Z` with `completedAt` `t`, and item `B` in `P3`, and item `V` with no project, *when* `X` and `Z` are reparented under `B`, and `V` is reparented under an item of `P0`, staying Free, *then* each is accepted, and each has the project of its new parent, its own status as it was, no workphase, and no position. `Z`'s `completedAt` is still `t`.
+
+**Automation test:** —
+
+## ATT-5.18 — The moving item's detached descendants arrive in a project that uses a workflow as the item does
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §9, wiki item-positioning §7.3, wiki item-status §7.1
+
+*Given* workflow `W`, with workphase `Doing`; project `N`, which uses no workflow; and project `V`, on workflow `W2`, with workphases `v1` and `v2`, holding Free Active item `B` in `v1` at `5.0` and Free Backlog item `Q` at `6.0`, the last of `W2`'s order. In `N`, Free Active item `X` has no workphase, and:
+- attached child `S`, with no workphase, at sibling position `s`;
+- detached children `C1`, Free and Active, holding `Doing`, a workphase of `W`, which `N` doesn't use, set by a direct database edit (the reparent into `N` is [ATT-5.16](att-5-cross-project-reparenting.md)'s); `C2`, Free Backlog, at `2.0`; and `C3`, Free Done, with `completedAt` `t`;
+- `C1`'s detached children `G1`, Free and Active, holding `Doing`, and `G2`, Free Backlog, at `3.0`.
+
+*When* `X` is reparented under `B` and stays Free, naming no workphase, *then* it is accepted, every item of the subtree is in `V`, and:
+- `C1` and `G1` are still Active and hold no workphase. A board of `W2` lists both in Unsorted's `invalidItems`, as it lists `X` ([ATT-5.11](att-5-cross-project-reparenting.md)).
+- `C2` and `G2` are still Backlog, and each takes a place at the end of `W2`'s order, after `Q`'s `6.0`: neither keeps `2.0` or `3.0`. `B` and `Q` keep `5.0` and `6.0`. The order among `X`, `C2` and `G2` isn't stated, so the case asserts none.
+- `C3` is still Done, with `completedAt` `t`, and holds no workphase and no position. Its `positionScope` is `"none"`.
+- `S` is still attached to `X`, holds no workphase, and keeps its status, its position `s` and its `positionScope` `"attached-siblings"`.
+- `C1`'s activity and `G1`'s each gain one entry, `Moved from "Doing" to no workphase`. `C2`, `G2`, `C3` and `S` gain no workphase or status entry.
+
+**Beyond the wiki:** the activity entries on `C1` and `G1`. By wiki item-status §7.1, a write that changes an item's workphase records an entry, and the section says a parent's status change records nothing on an Attached descendant, since nothing is written to it. It doesn't say a descendant whose workphase the reparent clears counts as an item the write changed. The case reads it as one.
 
 **Automation test:** —

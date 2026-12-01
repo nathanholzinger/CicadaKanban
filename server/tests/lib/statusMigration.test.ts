@@ -307,6 +307,50 @@ describe('migration 0012: item status', () => {
     expect(['inOverride', 'inInheriting'].map(id => itemRow(id).position)).toEqual([1, 2]);
   });
 
+  it('STAT-9.6: an entry recorded before items had a status reads as it was recorded', () => {
+    migrateWith(foldersUpTo(11));
+    addProject('P1');
+    addWorkflow('W1', 'P1');
+    addPhase('todo1', 'W1', 1);
+    addPhase('doing1', 'W1', 2);
+    addItem({ id: 'item', project_id: 'P1', workphase_id: 'doing1', position: 1 });
+    // As the code before the status model recorded them: both as 'status_change', the creation with the
+    // workphase it started in, and the move with the two it went between.
+    const creation = {
+      id: 'creation',
+      item_id: 'item',
+      type: 'status_change',
+      content: 'Created',
+      metadata: JSON.stringify({ workphaseId: 'todo1' }),
+      created_at: 1,
+    };
+    const move = {
+      id: 'move',
+      item_id: 'item',
+      type: 'status_change',
+      content: 'Moved from "Todo" to "Doing"',
+      metadata: JSON.stringify({ fromWorkphaseId: 'todo1', toWorkphaseId: 'doing1' }),
+      created_at: 2,
+    };
+    insert('activity_log', creation);
+    insert('activity_log', move);
+    const entries = () =>
+      sqlite
+        .prepare(
+          `SELECT id, item_id, type, content, metadata, created_at FROM activity_log WHERE item_id = 'item' ORDER BY created_at`,
+        )
+        .all();
+    expect(entries()).toEqual([creation, move]);
+
+    migrateWith(foldersUpTo(12));
+
+    // Each entry is as it was recorded, and none was rewritten into an entry of the status a write records now.
+    expect(entries()).toEqual([creation, move]);
+    expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM activity_log WHERE type = 'item_status_change'`).get()).toEqual({
+      n: 0,
+    });
+  });
+
   it('applies to a database with no rows, and leaves every later insert a Backlog item', () => {
     migrateWith(foldersUpTo(12));
 

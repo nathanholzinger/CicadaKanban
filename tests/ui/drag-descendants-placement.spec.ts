@@ -324,7 +324,7 @@ for (const state of [
 
 for (const invalidRelease of [false, true]) {
   test(
-    `DRAG-4.18, DRAG-4.32, DRAG-5.9: B15 ${invalidRelease ? 'invalid release restores origin' : 'invalid depth cue clears at a valid shallower state in the same gap'}`,
+    `DRAG-4.18, DRAG-4.32, DRAG-5.9, DRAG-5.21: B15 ${invalidRelease ? 'invalid release restores origin' : 'invalid depth cue clears at a valid shallower state in the same gap'}`,
     { tag: [...(invalidRelease ? ['@smoke'] : []), '@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = 'B15 Cap State';
@@ -387,7 +387,7 @@ for (const origin of ['free', 'foreign-stub'] as const) {
   for (const approach of ['above', 'below'] as const) {
     for (const destination of ['first', 'middle', 'deep'] as const) {
       test(
-        `${origin === 'foreign-stub' && approach === 'above' && destination === 'first' ? 'DRAG-4.19, DRAG-4.34, DRAG-5.4' : `DRAG-4.34${origin === 'foreign-stub' ? ', DRAG-5.4' : ''}`}: B13 ${origin} from ${approach} follows the cursor to ${destination}`,
+        `${origin === 'foreign-stub' && approach === 'above' && destination === 'first' ? 'DRAG-4.19, DRAG-4.34, DRAG-4.40, DRAG-5.4' : `DRAG-4.34, DRAG-4.40${origin === 'foreign-stub' ? ', DRAG-5.4' : ''}`}: B13 ${origin} from ${approach} follows the cursor to ${destination}`,
         { tag: ['@area-item-attachment', '@area-item-positioning'] },
         async ({ page, request, projectSidebar }, testInfo) => {
           const name = 'B13 Moving Foreign Entry';

@@ -34,7 +34,7 @@ Not settled. Don't derive test cases from anything in this section. Everything o
   and attaches or detaches the item.
 - **The children list.** It lists the item's children, each with an
   Attached/Detached toggle.
-- **Adding a child.** It creates an Attached child, which takes the item's
+- **Adding a child.** It creates an Attached child, which holds no
   workphase ([`../item-attachment/`](../item-attachment/) §2a, §14). At
   the cap it shows disabled, by the shared rule
   ([`../item-attachment/`](../item-attachment/) §14).

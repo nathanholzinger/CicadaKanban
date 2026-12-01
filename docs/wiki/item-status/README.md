@@ -30,13 +30,13 @@ detaching are is [`../item-attachment/`](../item-attachment/)'s.
 
 ## 1. Every item holds one status
 
-**Planned:** Every item holds exactly one status: `backlog`, `active` or
+Every item holds exactly one status: `backlog`, `active` or
 `done`, labelled Backlog, Active and Done. The status is never null. It
 belongs to every item, Free or Attached, whatever its tracking (§2).
 Backlog is where an item waits before work starts, Active is work under
 way, and Done is work finished.
 
-**Planned:** An item's status is its own. The API returns it as
+An item's status is its own. The API returns it as
 `status`, and a write sets it (§3). What an Attached item reads as, given
 its parent's status, is its effective status (§5).
 
@@ -44,17 +44,17 @@ its parent's status, is its effective status (§5).
 
 ### 2.1 A workflow's workphases subdivide Active
 
-**Planned:** Backlog and Done aren't workphases. A workflow's workphases
+Backlog and Done aren't workphases. A workflow's workphases
 are the stages of Active only: an item holds a workphase only while it is
 Free and Active, and a Backlog item, a Done item and an Attached item
 hold none (§4). A workphase an item holds in any other state means
 nothing, and no board, list or rule reads it.
 
-**Planned:** A workflow can have a workphase named "Backlog" or "Done".
+A workflow can have a workphase named "Backlog" or "Done".
 It's an ordinary workphase: an item in it is Active, and stays Active
 until its status changes.
 
-**Planned:** A workphase has no Done setting. A workphase create or edit
+A workphase has no Done setting. A workphase create or edit
 that carries one ignores it, as it does any field the write doesn't read
 ([`../api-standards/`](../api-standards/) §2.2).
 
@@ -66,7 +66,7 @@ something.
 
 ### 2.2 Tracking
 
-**Planned:** An item is tracked one of two ways. **Quick** tracking
+An item is tracked one of two ways. **Quick** tracking
 checks an item off: its status is set directly. **Workflow** tracking
 moves an item through its workflow's workphases while it's Active.
 Neither way changes what an item has: its description, labels, comments,
@@ -80,12 +80,12 @@ API field is `trackingMode`, with the values `quick` and `workflow`.
 
 ### 2.3 How an item is tracked in effect
 
-**Planned:** An Attached item is tracked by Quick. A Free item is tracked
+An Attached item is tracked by Quick. A Free item is tracked
 by Workflow when its project owns or inherits a workflow with at least
 one workphase, and by Quick otherwise, a Free item with no project
 included.
 
-**Planned:** An item tracked by Quick needs no workphase. It can be
+An item tracked by Quick needs no workphase. It can be
 Active with none.
 
 Example: a Free item in a project whose workflow has `Todo` and `Doing`
@@ -99,7 +99,7 @@ Workflow again once detached.
 
 ### 3.1 The status field
 
-**Planned:** `status` is optional on a create (`POST /api/items`), an
+`status` is optional on a create (`POST /api/items`), an
 edit (`PUT /api/items/:id`) and a move (`PATCH /api/items/:id/move`).
 When a write carries it, it must be exactly `backlog`, `active` or
 `done`. Anything else is refused with a 400, and nothing is written.
@@ -118,13 +118,13 @@ The message depends on which check refuses it, in
 write would succeed with a status the caller didn't send, and nothing
 would say so, as a mistyped `Done` would leave an item not done.
 
-**Planned:** A create that leaves `status` out stores the default (§4.1).
+A create that leaves `status` out stores the default (§4.1).
 An edit or a move that leaves it out keeps the item's status, unless
 another field in the same write changes it by a rule below (§4).
 
 ### 3.2 What an edit and a move take
 
-**Planned:** An edit takes an item's descriptive values, such as its
+An edit takes an item's descriptive values, such as its
 title, description and assignment, and four that place it in the
 hierarchy and the workflow: its parent, its attachment, its status and
 its workphase. A move takes those four and a placement, an anchor and a
@@ -132,19 +132,19 @@ side ([`../positioning/`](../positioning/) §2). No write takes a
 position: a create or an edit ignores one, and a move that names one is
 refused.
 
-**Planned:** An edit that names none of parent, attachment, status or
+An edit that names none of parent, attachment, status or
 workphase changes only the item's descriptive values. An edit that names
 any of the four is checked and applied as a move that names them is: as
 one change, all or nothing, with the same refusals
 ([`../item-attachment/`](../item-attachment/) §6, §7).
 
-**Planned:** A status is something a move can change, so a move that
+A status is something a move can change, so a move that
 names only a status is valid. What a move must name is
 [`../item-positioning/`](../item-positioning/) §2.2's.
 
 ### 3.3 What the answer carries
 
-**Planned:** Every answer that returns an item carries its `status` and
+Every answer that returns an item carries its `status` and
 its `effectiveStatus` (§5): a write's answer, a read of one item, a list,
 a child inside another item's answer, and an item returned without its
 ancestors. A create answers 201 and an edit or a move 200
@@ -160,7 +160,7 @@ refusal leaves everything as it was
 
 ### 4.1 A create
 
-**Planned:** A create's result follows what it names:
+A create's result follows what it names:
 
 | The create names | Result |
 |---|---|
@@ -171,18 +171,18 @@ refusal leaves everything as it was
 | `backlog` or `done`, no workphase | an item with that status and no workphase |
 | a workphase and `backlog` or `done` | refused with a 400, and nothing is created. The message says a workphase applies only to an Active item |
 
-**Planned:** The last row is a request whose fields contradict each
+The last row is a request whose fields contradict each
 other, and is refused rather than resolved
 ([`../api-standards/`](../api-standards/) §2.3a). **Why:** the server
 can't know whether the caller meant the workphase or the status.
 
-**Planned:** A child created Attached holds no workphase. A create that
+A child created Attached holds no workphase. A create that
 makes a child Attached and names a workphase is refused with a 400, and
 one that names `null` or leaves it out is accepted. A child created
 detached is a Free create like any other: it takes no workphase from its
 parent, wherever its parent is shown.
 
-**Planned:** A create with no project is accepted
+A create with no project is accepted
 ([`../item-attachment/`](../item-attachment/) §14), and its status
 follows this table. Such an item has no workflow, so it's tracked by
 Quick (§2.3) and can't name a workphase
@@ -190,7 +190,7 @@ Quick (§2.3) and can't name a workphase
 
 ### 4.2 An edit or a move that names a workphase or a status
 
-**Planned:** For a Free item, an edit or a move's result follows what it
+For a Free item, an edit or a move's result follows what it
 names:
 
 | The write names | Result |
@@ -209,7 +209,7 @@ becomes Active in `Review`. A Backlog item moved the same way does too.
 A Done item moved with `{ "status": "backlog", "workphaseId": "<Review>" }`
 is refused, and stays Done.
 
-**Planned:** A placement and a result with no place in an order
+A placement and a result with no place in an order
 contradict each other. A move that names an anchor for a Free item that
 ends Done, or has no project, or whose project uses no workflow, is
 refused with a 400, and nothing is written
@@ -222,19 +222,19 @@ status, so an anchor for one is never refused for that reason
 child made Done is placed beside its siblings as any other write places
 it.
 
-**Planned:** A write that leaves an item Attached and names a workphase
+A write that leaves an item Attached and names a workphase
 is refused with a 400, since an Attached item holds none
 ([`../item-attachment/`](../item-attachment/) §2a). `null` is accepted
 and changes nothing. A write that detaches the item and names a
 workphase leaves a Free item, so the table applies to it.
 
-**Planned:** A workphase a write names must be one the item's project's
+A workphase a write names must be one the item's project's
 workflow uses. What an item with no project, or whose project uses no
 workflow, may name is [`../item-attachment/`](../item-attachment/) §2a's.
 
 ### 4.3 Entering Active with no workphase named
 
-**Planned:** A Free item that enters Active without a workphase named,
+A Free item that enters Active without a workphase named,
 by a create or by a write that changes its status to `active`, is filed
 by how it's tracked (§2.3):
 - **Tracked by Workflow:** it starts at the first workphase of its
@@ -244,10 +244,10 @@ by how it's tracked (§2.3):
   item in a project whose workflow has no workphase, in a project that
   uses no workflow, and with no project.
 
-**Planned:** An item already Active keeps the workphase it holds when a
+An item already Active keeps the workphase it holds when a
 write names `active` and no workphase.
 
-**Planned:** An explicit `workphaseId: null` names none
+An explicit `workphaseId: null` names none
 ([`../row-references/`](../row-references/) §2), so a write that names
 `active` and `workphaseId: null` leaves the item Active with no
 workphase, where leaving the workphase out starts it at the first
@@ -265,18 +265,18 @@ workphase.
 
 ### 4.4 Leaving Active, and attaching, clear the workphase
 
-**Planned:** A write that makes a Free item Backlog or Done clears its
+A write that makes a Free item Backlog or Done clears its
 workphase. A write that makes an item Attached clears it too, and leaves
 the item's own status as it was. The cleared workphase isn't kept for
 later: an item that comes back to Active is filed by a workphase the
 write names, or by §4.3.
 
-**Planned:** What these writes do to the item's place in a workflow's
+What these writes do to the item's place in a workflow's
 order is [`../item-positioning/`](../item-positioning/) §6's.
 
 ### 4.5 Attaching and detaching
 
-**Planned:** An attach leaves the item's own status as it was and clears
+An attach leaves the item's own status as it was and clears
 its workphase (§4.4). A detach that changes only the attachment leaves
 the item's own status as it was too, so a child whose own status is
 Backlog reads Backlog once it's Free, whatever it showed under its
@@ -286,7 +286,7 @@ that's Done leaves it Done, with no workphase and no place in an order.
 
 ### 4.6 An Attached item's own status
 
-**Planned:** An API write may set an Attached item's own status earlier
+An API write may set an Attached item's own status earlier
 than its parent's effective status, and the value is stored as sent.
 The item's effective status stays the later of the two (§5). **Why:**
 the stored value is what the item is on its own: what it reads once
@@ -294,19 +294,19 @@ detached, and what it shows again when its parent goes back.
 
 ## 5. Effective status
 
-**Planned:** A Free item's effective status is its own. An Attached
+A Free item's effective status is its own. An Attached
 item's is the later of its own status and its parent's effective status,
 in the order Backlog, Active, Done. So it follows the chain up through
 every Attached ancestor to the first Free one, and a Free item follows
 nothing: its parent's status never changes its own.
 
-**Planned:** Effective status is worked out whenever an item is read and
+Effective status is worked out whenever an item is read and
 is never stored. A write to a parent writes nothing to its descendants:
 moving a parent forward or back changes what its Attached descendants
 read, and leaves each one's own status as it was. **Why:** nothing needs
 to be un-stored when a parent reopens.
 
-**Planned:** `effectiveStatus` is read-only, and is returned with `status`
+`effectiveStatus` is read-only, and is returned with `status`
 wherever an item is returned (§3.3). It's worked out from the item's
 ancestors even when the answer leaves them out, so a caller reading a
 child on its own, or in a filtered list, never has to fetch its parent.
@@ -329,7 +329,7 @@ With `C`'s own Attached child `G`, on its own Backlog: while `P` is
 
 ## 6. Completion
 
-**Planned:** An item's `completedAt` follows its own status, Free or
+An item's `completedAt` follows its own status, Free or
 Attached. A write that changes its status to Done sets it, a create with
 status Done included. A write that changes its status from Done clears
 it. A write that leaves its status Done keeps it. Attaching or detaching
@@ -343,7 +343,7 @@ is cleared.
 
 ### 7.1 Activity
 
-**Planned:** A write that changes an item's status records an entry that
+A write that changes an item's status records an entry that
 names the status it left and the one it entered. A write that changes an
 item's workphase, from one to another or from or to none, records an
 entry that names both, and writes "no workphase" for none, as in `Moved
@@ -351,12 +351,14 @@ from "Todo" to no workphase`. A write that changes both records both
 entries, the status entry first, so an item made Active in `Todo` shows
 that it became Active and that it was filed in `Todo`.
 
-**Planned:** A create records one entry, that the item was created, and
-none for the status or workphase it starts with. A parent's status change
+A create records one entry for its creation, and none for
+the status or workphase it starts with. A create under a parent also
+records the entry about that parent
+([`../item-attachment/`](../item-attachment/) §11a). A parent's status change
 that reaches its Attached descendants (§5) records nothing on them, since
 nothing is written to them.
 
-**Planned:** An entry recorded before items had a status reads as it was
+An entry recorded before items had a status reads as it was
 recorded: a move into a workphase is still a workphase move, and a
 creation is still a creation.
 
@@ -365,7 +367,7 @@ creation is still a creation.
 **Planned:** A write that files an item in a workphase set to raise
 notifications, from another workphase or from none, raises one.
 
-**Planned:** The notification names the item's title as the write leaves
+The notification names the item's title as the write leaves
 it, so an edit that renames an item and moves it raises one that reads
 with the new title.
 

@@ -73,7 +73,7 @@ test('ATT-12.2: an otherwise valid body over the size limit answers JSON 413 wit
 });
 
 test(
-  'ATT-12.3: each read field refuses other JSON types without conversion, strings retain their values and nullable fields clear',
+  'ATT-12.3, ATT-12.10: each read field refuses other JSON types without conversion, strings retain their values and nullable fields clear',
   { tag: ['@area-boards-columns-unsorted', '@area-item-positioning', '@area-item-sheet', '@area-project-tree'] },
   async ({ request }) => {
     test.setTimeout(120_000);

@@ -16,6 +16,7 @@ import {
   boardsOf,
   covers,
   itemIdsOn,
+  move,
   setItemWorkphase,
   templatedWorkflow,
   workflowWithPhases,
@@ -399,6 +400,69 @@ describe('what a board is and shows', () => {
   });
 });
 
+describe('what a stored workphase means for items that hold none', () => {
+  // A Backlog, Done or Attached item holds no workphase, and one it holds is not read. No write files one in a
+  // foreign workflow's, so this test sets each by a direct edit (wiki item-status §2.1).
+  it('STAT-1.2: a workphase held by a Backlog, Done or Attached item means nothing', async () => {
+    const {
+      project,
+      workflow,
+      board,
+      phases: [todo, doing, review],
+    } = await workflowWithPhases(['Todo', 'Doing', 'Review']);
+    for (const phase of [todo, doing, review]) await createColumn(board.id, phase.id, phase.id);
+    const [foreign] = (await workflowWithPhases(['Elsewhere'])).phases;
+    const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' });
+    const x = await createItem({ projectId: project.id, title: 'X' });
+    const y = await createItem({ projectId: project.id, title: 'Y', status: 'done' });
+    const z = await createItem({ projectId: project.id, parentId: a.id, title: 'Z' });
+    const itemOf = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
+    const statusesOf = async () => [await itemOf(x.id), await itemOf(y.id), await itemOf(z.id)].map(i => i.status);
+    const before = await statusesOf();
+    expect(before).toEqual(['backlog', 'done', 'backlog']);
+    expect(await itemOf(z.id)).toMatchObject({ parentId: a.id, isAttached: 1 });
+
+    for (const held of [doing.id, foreign.id, null]) {
+      for (const item of [x, y, z]) setItemWorkphase(item.id, held);
+      const read = await readBoard(board.id);
+      const listed = (await request(app).get(`/api/workflows/${workflow.id}/items`)).body as {
+        id: string;
+        status: string;
+      }[];
+      const label = `held ${held}`;
+
+      expect(
+        read.backlog.map(i => i.id),
+        label,
+      ).toEqual([x.id]);
+      expect(
+        read.done.map(i => i.id),
+        label,
+      ).toEqual([y.id]);
+      expect(
+        read.attached.map(i => i.id),
+        label,
+      ).toEqual([z.id]);
+      const itemsIn = (workphaseId: string) =>
+        read.columns
+          .find(c => covers(c).includes(workphaseId))!
+          .subRows.flatMap(r => r.items)
+          .map(i => i.id);
+      expect(itemsIn(doing.id), label).toEqual([]);
+      expect(itemsIn(todo.id), label).toEqual([a.id]);
+      expect(read.unsorted.invalidItems, label).toEqual([]);
+      expect(read.unsorted.uncovered, label).toEqual([]);
+      expect(read.unsorted.needsAttention, label).toBe(false);
+      // Each item's status is as it was, on the board's list of the workflow and on its own read.
+      expect(
+        [x, y, z].map(i => listed.find(l => l.id === i.id)?.status),
+        label,
+      ).toEqual(before);
+      expect(await statusesOf(), label).toEqual(before);
+    }
+  });
+});
+
 describe('Unsorted', () => {
   it('BCU-5.1: uncovered lists each of the workflow’s workphases that no column on the board covers', async () => {
     const {
@@ -439,7 +503,7 @@ describe('Unsorted', () => {
     expect(itemIdsOn(board)).not.toContain(q1.id);
   });
 
-  it('BCU-5.3: needsAttention is true when uncovered or invalidItems holds anything', async () => {
+  it('BCU-5.3, BCU-5.9: needsAttention is true when uncovered or invalidItems holds anything', async () => {
     const { project, workflow } = await templatedWorkflow('quick');
     const [{ id: boardId }] = await boardsOf(workflow.id);
     const needsAttention = async () => (await readBoard(boardId)).unsorted.needsAttention;
@@ -454,23 +518,26 @@ describe('Unsorted', () => {
     await createColumn(boardId, first.startWorkphaseId, first.endWorkphaseId);
     expect(await needsAttention()).toBe(false);
     // A Backlog or Done item holds no workphase and raises nothing; an Active one with none does.
-    await createItem({ projectId: project.id, title: 'Backlog' });
+    const backlog = await createItem({ projectId: project.id, title: 'Backlog' });
+    expect(backlog).toMatchObject({ status: 'backlog', workphaseId: null });
     await createItem({ projectId: project.id, title: 'Done', status: 'done' });
     expect(await needsAttention()).toBe(false);
-    await createItem({ projectId: project.id, title: 'No workphase', status: 'active', workphaseId: null });
+    const written = await move(backlog.id, { status: 'active', workphaseId: null });
+    expect(written.body).toMatchObject({ status: 'active', workphaseId: null });
     const board = await readBoard(boardId);
     expect(board.unsorted.uncovered).toEqual([]);
     expect(board.unsorted.needsAttention).toBe(true);
   });
 
-  it('BCU-5.4: an Attached item is never an invalid item, whatever workphase it holds', async () => {
+  it('BCU-5.4, BCU-5.10: an Attached item is never an invalid item, whatever workphase it holds', async () => {
     const { project, workflow, workphaseIds } = await templatedWorkflow('flow');
     const [{ id: boardId }] = await boardsOf(workflow.id);
     const [foreign] = (await workflowWithPhases(['V1'])).phases;
     // D is Free in the second workphase, A is attached to D, and X to A.
     const d = await createItem({ projectId: project.id, workphaseId: workphaseIds[1], title: 'D' });
-    const a = await createItem({ projectId: project.id, parentId: d.id, title: 'A' });
-    const x = await createItem({ projectId: project.id, parentId: a.id, title: 'X' });
+    const a = await createItem({ projectId: project.id, parentId: d.id, title: 'A', status: 'active' });
+    const x = await createItem({ projectId: project.id, parentId: a.id, title: 'X', status: 'active' });
+    expect([a.status, x.status]).toEqual(['active', 'active']);
     expect((await readBoard(boardId)).unsorted.needsAttention).toBe(false);
 
     // A workphase an Attached item holds means nothing: it shows with its Card, and is in the attached list.
@@ -480,6 +547,68 @@ describe('Unsorted', () => {
       expect(board.unsorted.invalidItems).toEqual([]);
       expect(board.unsorted.needsAttention).toBe(false);
       expect(board.attached.map(i => i.id)).toContain(x.id);
+    }
+  });
+
+  it('BCU-1.11: a board places each item by its status first, then how it is tracked, then its workphase', async () => {
+    const {
+      project,
+      board,
+      phases: [todo, doing, review],
+    } = await workflowWithPhases(['Todo', 'Doing', 'Review']);
+    await createColumn(board.id, todo.id, todo.id);
+    await createColumn(board.id, doing.id, doing.id);
+    const [foreign] = (await workflowWithPhases(['Elsewhere'])).phases;
+    const b = await createItem({ projectId: project.id, title: 'B' });
+    const d = await createItem({ projectId: project.id, title: 'D', status: 'done' });
+    const x = await createItem({ projectId: project.id, title: 'X', workphaseId: doing.id });
+    const u = await createItem({ projectId: project.id, title: 'U', status: 'active', workphaseId: null });
+    const s = await createItem({ projectId: project.id, title: 'S', parentId: x.id });
+
+    const read = await readBoard(board.id);
+    expect(itemIdsOn(read)).toEqual(new Set([b.id, d.id, x.id, u.id, s.id]));
+    const doingItems = read.columns.find(c => covers(c).includes(doing.id))!.subRows.flatMap(r => r.items);
+    const rows = [...read.backlog, ...read.done, ...read.attached, ...doingItems, ...read.unsorted.invalidItems];
+    const statusOf = (item: { id: string }) => {
+      const row = rows.find(r => r.id === item.id);
+      return [row?.status, row?.effectiveStatus];
+    };
+    expect([b, d, x, u, s].map(statusOf)).toEqual([
+      ['backlog', 'backlog'],
+      ['done', 'done'],
+      ['active', 'active'],
+      ['active', 'active'],
+      ['backlog', 'active'],
+    ]);
+    expect(read.backlog.map(i => i.id)).toEqual([b.id]);
+    expect(read.done.map(i => i.id)).toEqual([d.id]);
+    expect(doingItems.map(i => i.id)).toEqual([x.id]);
+    expect(read.attached.map(i => i.id)).toEqual([s.id]);
+    expect(read.unsorted.invalidItems.map(i => i.id)).toEqual([u.id]);
+
+    // A Backlog or Done item is never in Unsorted, whatever workphase it holds: one no column covers, one a
+    // column covers, one of another workflow, or none.
+    for (const held of [review.id, doing.id, foreign.id, null]) {
+      setItemWorkphase(b.id, held);
+      setItemWorkphase(d.id, held);
+      const after = await readBoard(board.id);
+      const label = `held ${held}`;
+      expect(
+        after.unsorted.invalidItems.map(i => i.id),
+        label,
+      ).toEqual([u.id]);
+      expect(
+        after.unsorted.uncovered.flatMap(r => r.items),
+        label,
+      ).toEqual([]);
+      expect(
+        after.backlog.map(i => i.id),
+        label,
+      ).toEqual([b.id]);
+      expect(
+        after.done.map(i => i.id),
+        label,
+      ).toEqual([d.id]);
     }
   });
 });

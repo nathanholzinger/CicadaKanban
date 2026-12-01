@@ -63,7 +63,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
 
   for (const placement of ['first', 'last', 'nested'] as const) {
     test(
-      `DRAG-1.1, DRAG-5.9: B16 native Stub ${placement} placement never detaches`,
+      `DRAG-1.1, DRAG-5.9, DRAG-5.21: B16 native Stub ${placement} placement never detaches`,
       { tag: ['@area-item-attachment', '@area-item-positioning'] },
       async ({ page, request, projectSidebar }) => {
         const name = 'B16 Native Stub Placement';
@@ -206,7 +206,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
 
   for (const expanded of [false, true]) {
     test(
-      `DRAG-5.1, DRAG-5.2, DRAG-5.10: B17 ${expanded ? 'expanded' : 'merged'} detach files it in the parent's non-entry workphase and saves Q/after`,
+      `DRAG-5.1, DRAG-5.17, DRAG-5.2, DRAG-5.18, DRAG-5.24, DRAG-5.10: B17 ${expanded ? 'expanded' : 'merged'} detach files it in the parent's non-entry workphase and saves Q/after`,
       { tag: ['@area-item-attachment', '@area-item-positioning'] },
       async ({ page, request, projectSidebar }) => {
         const name = `B17 ${expanded ? 'Expanded' : 'Merged'} Detach`;
@@ -218,6 +218,8 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
           description: 'A carried description with enough content to distinguish the collapsed Card from a Stub row.',
         });
         const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.review.id });
+        // Given: X is an Attached Stub of P, with its own status Backlog.
+        expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, status: 'backlog' });
         const col = await mergeRange(request, s.board, s.doing.id, s.review.id, expanded ? 'expanded' : 'merged');
         const key = expanded ? subrowRegionKey(col, s.review.id) : columnRegionKey(col);
         const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 650, popSnapMs: 0 });
@@ -250,7 +252,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
           side: 'after',
         });
         const saved = await fetchItem(request, x.id);
-        expect(saved).toMatchObject({ parentId: p.id, isAttached: 0, workphaseId: s.review.id });
+        expect(saved).toMatchObject({ parentId: p.id, isAttached: 0, status: 'active', workphaseId: s.review.id });
         expect(saved.position).toBeGreaterThan((await fetchItem(request, q.id)).position);
         await expect(itemRow(region, x.id)).toHaveAttribute('role', 'article');
         await expect(itemRow(page, p.id).locator(`[data-item-id="${x.id}"]`)).toHaveCount(0);
@@ -462,7 +464,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
 
 for (const place of ['title', 'padding'] as const) {
   test(
-    `DRAG-5.15, DRAG-1.14: B25 ${place} is inside the whole Card and releases the first-child gap`,
+    `DRAG-5.15, DRAG-5.23, DRAG-1.14: B25 ${place} is inside the whole Card and releases the first-child gap`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = `B25 ${place}`;
@@ -829,7 +831,7 @@ for (const ending of ['cancel', 'nowhere'] as const) {
 }
 
 test(
-  'DRAG-5.14: B24 detaching in the Done column previews and saves the newest Free completion without an anchor',
+  'DRAG-5.14, DRAG-5.22: B24 detaching in the Done column previews and saves the newest Free completion without an anchor',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'B24 Done Detach';
@@ -839,6 +841,8 @@ test(
     const q = await seedDoneItem(request, { title: 'Q', projectId: s.project.id });
     const qStamp = q.completedAt;
     await expect.poll(() => Date.now()).toBeGreaterThan(qStamp);
+    // Given: X is an Attached Stub of the Done Card P, with its own status Active.
+    expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, status: 'active' });
     const key = statusRegionKey('done');
     const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 650, popSnapMs: 0 });
     await projectSidebar.openBoard(name);

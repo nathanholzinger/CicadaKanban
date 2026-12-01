@@ -14,6 +14,7 @@ import {
   move,
   put,
   setItemPosition,
+  setItemWorkphase,
   setupWorkflow,
   workflowWithPhases,
 } from '../fixtures.js';
@@ -277,10 +278,32 @@ describe('entering and leaving Active', () => {
   });
 
   it('STAT-6.3: an item that is already Active keeps the workphase it holds when a write names active', async () => {
-    const { project, review } = await setupWorkflow();
-    const item = await createItem({ projectId: project.id, workphaseId: review.id });
-    expect((await move(item.id, { status: 'active' })).body.workphaseId).toBe(review.id);
-    expect((await put(item.id, { status: 'active' })).body.workphaseId).toBe(review.id);
+    const { project, review, todo } = await setupWorkflow();
+    const x = await createItem({ projectId: project.id, workphaseId: review.id });
+    const u = await createItem({ projectId: project.id, status: 'active', workphaseId: null });
+    // V holds a workphase of another workflow, which no write produces, so it is filed by a direct edit.
+    const v = await createItem({ projectId: project.id, workphaseId: todo.id });
+    const [foreign] = (await workflowWithPhases(['Elsewhere'])).phases;
+    setItemWorkphase(v.id, foreign.id);
+    // Given: X is Active in Review, U is Active with none, and V is Active holding the other workflow's.
+    expect([x, u, v].map(item => getRow(item.id).status)).toEqual(['active', 'active', 'active']);
+    expect([x, u, v].map(item => getRow(item.id).workphaseId)).toEqual([review.id, null, foreign.id]);
+
+    for (const [label, write] of [
+      ['move', move],
+      ['edit', put],
+    ] as const) {
+      for (const [item, kept] of [
+        [x, review.id],
+        [u, null],
+        [v, foreign.id],
+      ] as const) {
+        const res = await write(item.id, { status: 'active' });
+        expect(res.status, label).toBe(200);
+        expect(res.body.workphaseId, label).toBe(kept);
+        expect(getRow(item.id).workphaseId, label).toBe(kept);
+      }
+    }
   });
 
   it('STAT-6.4: leaving Active clears the workphase, which is not kept for later', async () => {

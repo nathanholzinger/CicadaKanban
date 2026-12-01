@@ -128,6 +128,25 @@ describe('GET /api/workflows/:id/items', () => {
     }
   });
 
+  it("BCU-7.3: an item filed in a workflow's workphases from a project on another workflow isn't in its list", async () => {
+    const p = await createProject({ name: 'P' });
+    const wf = await createWorkflow(p.id);
+    const todo = await createWorkphase(wf.id, { name: 'Todo' });
+    const r = await createProject({ name: 'R' });
+    const wf2 = await createWorkflow(r.id);
+    const r1 = await createWorkphase(wf2.id, { name: 'R1' });
+    const f = await createItem({ projectId: r.id, title: 'f', workphaseId: r1.id });
+    const inP = await createItem({ projectId: p.id, title: 'in P', workphaseId: todo.id });
+    // The API refuses another workflow's workphase, so f is filed in Todo by a direct edit.
+    setItemWorkphase(f.id, todo.id);
+    expect(getRow(f.id)).toMatchObject({ status: 'active', workphaseId: todo.id, projectId: r.id });
+
+    const idsOf = async (workflowId: string) =>
+      ((await request(app).get(`/api/workflows/${workflowId}/items`)).body as { id: string }[]).map(i => i.id);
+    expect(await idsOf(wf.id)).toEqual([inP.id]);
+    expect(await idsOf(wf2.id)).toEqual([f.id]);
+  });
+
   it('returns a bounded depth instead of hanging when the data contains a parentId cycle', async () => {
     const project = await createProject();
     const workflow = await createWorkflow(project.id);
@@ -339,7 +358,7 @@ describe('POST /api/workflows', () => {
     expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Backlog']);
   });
 
-  it('TREE-10.5: clones phases from a template when templateId is given', async () => {
+  it('TREE-10.5, TREE-10.14: clones phases from a template when templateId is given', async () => {
     const project = await createProject();
     const flow = await findTemplateByName('flow');
     const res = await request(app).post('/api/workflows').send({
@@ -350,8 +369,9 @@ describe('POST /api/workflows', () => {
     expect(res.status).toBe(201);
     expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo', 'In Progress', 'Review']);
     expect(res.body.workphases.map((p: { triggersNotification: number }) => p.triggersNotification)).toEqual([0, 0, 1]);
-    // Each is a copy of the template's phase: the same settings, and an id of its own.
+    // Each is a copy of the template's phase: the same settings, and an id of its own. None carries a Done setting.
     expect(settingsOf(res.body.workphases)).toEqual(settingsOf(flow.workphases));
+    for (const phase of res.body.workphases) expect(phase).not.toHaveProperty('isTerminal');
     expect(res.body.workphases.map((p: { id: string }) => p.id)).not.toEqual(
       flow.workphases.map((p: { id: string }) => p.id),
     );
@@ -363,7 +383,7 @@ describe('POST /api/workflows', () => {
     expect(detail.columns.map(c => c.displayName)).toEqual(['Todo', 'In Progress', 'Review']);
   });
 
-  it('TREE-10.6: clones phases from an existing workflow when sourceWorkflowId is given', async () => {
+  it('TREE-10.6, TREE-10.15: clones phases from an existing workflow when sourceWorkflowId is given', async () => {
     const source = await createWorkflow((await createProject()).id);
     await createWorkphase(source.id, { name: 'Backlog', triggersNotification: true });
     await createWorkphase(source.id, { name: 'Done' });
@@ -380,6 +400,8 @@ describe('POST /api/workflows', () => {
     expect(res.status).toBe(201);
     expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Backlog', 'Done']);
     expect(res.body.workphases.map((p: { triggersNotification: number }) => p.triggersNotification)).toEqual([1, 0]);
+    // None carries a Done setting, the one named Done included.
+    for (const phase of res.body.workphases) expect(phase).not.toHaveProperty('isTerminal');
 
     const [board] = await boardsOf(res.body.id);
     const detail = await readBoard(board.id);

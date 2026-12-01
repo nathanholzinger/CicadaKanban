@@ -81,7 +81,7 @@ test(
 
 for (const moved of [false, true]) {
   test(
-    `DRAG-4.3, DRAG-4.13: B04 done-parent ${moved ? 'first-child' : 'immediate last-child'} attach preserves sibling positions`,
+    `DRAG-4.3, DRAG-4.37, DRAG-4.13, DRAG-4.38: B04 done-parent ${moved ? 'first-child' : 'immediate last-child'} attach preserves sibling positions`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }, testInfo) => {
       const name = 'B04 Done Parent';

@@ -5,7 +5,7 @@
 // resolveCreatePlacement — where that create puts the new item;
 // logCreatedUnderParent — the hierarchy entry a create under a parent logs (POST /items).
 
-import { and, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, ne, type SQL } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { db, type Tx } from '../db/index.js';
 import { items, workphases, notifications } from '../db/schema.js';
@@ -421,6 +421,63 @@ function hierarchyChangeContent(
   return `Detached from ${newName}`;
 }
 
+// The entry an item's activity gains when a write changes the workphase it holds
+// (wiki item-status §7.1). Returns the workphase it moved to, which the caller may notify on.
+function logWorkphaseChange(
+  tx: Tx,
+  itemId: string,
+  fromWorkphaseId: string | null,
+  toWorkphaseId: string | null,
+): typeof workphases.$inferSelect | null {
+  const workphaseRow = (id: string | null) =>
+    id ? (tx.select().from(workphases).where(eq(workphases.id, id)).get() ?? null) : null;
+  const oldWorkphase = workphaseRow(fromWorkphaseId);
+  const newWorkphase = workphaseRow(toWorkphaseId);
+  const named = (workphase: typeof oldWorkphase) => (workphase ? `"${workphase.name}"` : 'no workphase');
+  logActivity(
+    itemId,
+    'workphase_change',
+    `Moved from ${named(oldWorkphase)} to ${named(newWorkphase)}`,
+    { fromWorkphaseId, toWorkphaseId },
+    tx,
+  );
+  return newWorkphase;
+}
+
+// Settles the detached descendants of an item that arrives in a workflow, so none keeps a workphase of a
+// workflow it left (wiki item-attachment §9): an Active one holds none, and a Backlog or Active one takes
+// a place at the end of the workflow's order (wiki item-positioning §7.3), in walk order. Each goes by its
+// own status, whatever the moving item's. A Done one holds neither, and is left as it is. Run once the
+// project cascade has set their project.
+function arriveDetachedDescendants(
+  tx: Tx,
+  descendantIds: string[],
+  projectId: string,
+  now: number,
+  reindexed: ReindexedPosition[],
+): void {
+  const walkOrder = new Map(descendantIds.map((id, index) => [id, index]));
+  const arriving = tx
+    .select()
+    .from(items)
+    .where(and(inArray(items.id, descendantIds), eq(items.isAttached, 0), ne(items.status, 'done')))
+    .all()
+    .sort((a, b) => walkOrder.get(a.id)! - walkOrder.get(b.id)!);
+  // Each lets go of its place first: one still held would lift the end of the order the others take.
+  for (const row of arriving) {
+    tx.update(items)
+      .set({ position: null, ...(row.status === 'active' ? { workphaseId: null } : {}), updatedAt: now })
+      .where(eq(items.id, row.id))
+      .run();
+  }
+  for (const row of arriving) {
+    const scope = positionScopeFor({ isAttached: false, parentId: null, projectId }, row.id, tx);
+    const position = resolveAppendPosition(items, scope, tx, reindexed);
+    tx.update(items).set({ position }).where(eq(items.id, row.id)).run();
+    if (row.status === 'active' && row.workphaseId) logWorkphaseChange(tx, row.id, row.workphaseId, null);
+  }
+}
+
 // Applies a validated request inside `tx`. Returns the reindex disclosure
 // (wiki positioning §7) for the caller's response — empty when no
 // reindex fired, which is the overwhelmingly common case.
@@ -509,6 +566,10 @@ export function applyHierarchyRequest(
         .set({ projectId: resulting.projectId, updatedAt: now })
         .where(inArray(items.id, descendantIds))
         .run();
+      // The item's own arrival rule, applied to its detached descendants (wiki item-attachment §9).
+      if (resulting.workflowId !== null && resulting.workflowId !== resulting.previousWorkflowId) {
+        arriveDetachedDescendants(tx, descendantIds, resulting.projectId, now, reindexed);
+      }
     }
   }
 
@@ -540,20 +601,7 @@ export function applyHierarchyRequest(
     );
   }
   if (workphaseChanged) {
-    const oldWorkphase = heldWorkphaseId
-      ? tx.select().from(workphases).where(eq(workphases.id, heldWorkphaseId)).get()
-      : null;
-    const newWorkphase = resulting.workphaseId
-      ? tx.select().from(workphases).where(eq(workphases.id, resulting.workphaseId)).get()
-      : null;
-    const named = (workphase: typeof oldWorkphase) => (workphase ? `"${workphase.name}"` : 'no workphase');
-    logActivity(
-      item.id,
-      'workphase_change',
-      `Moved from ${named(oldWorkphase)} to ${named(newWorkphase)}`,
-      { fromWorkphaseId: heldWorkphaseId, toWorkphaseId: resulting.workphaseId },
-      tx,
-    );
+    const newWorkphase = logWorkphaseChange(tx, item.id, heldWorkphaseId, resulting.workphaseId);
     if (newWorkphase?.triggersNotification) {
       tx.insert(notifications)
         .values({

@@ -31,7 +31,7 @@ test.use({ viewport: { width: 2400, height: 1100 } });
 // proves DRAG-4.1; only the foreign-column setup has DRAG-4.15's premises.
 for (const foreign of [false, true]) {
   test(
-    `${foreign ? 'DRAG-4.1, DRAG-4.15' : 'DRAG-4.1'}: B01 ${foreign ? 'cross-column' : 'own-column return'} zoom immediately attaches last with the parent workphase`,
+    `${foreign ? 'DRAG-4.1, DRAG-4.15, DRAG-4.39' : 'DRAG-4.1'}: B01 ${foreign ? 'cross-column' : 'own-column return'} zoom immediately attaches last and holds no workphase`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = `B01 ${foreign ? 'Cross' : 'Return'}`;
@@ -117,7 +117,7 @@ for (const foreign of [false, true]) {
 }
 
 test(
-  'DRAG-4.15, DRAG-4.22: B27 a cleared cue followed by a Board release over P uses the merged column band, not attachment',
+  'DRAG-4.15, DRAG-4.39, DRAG-4.22: B27 a cleared cue followed by a Board release over P uses the merged column band, not attachment',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'B27 Board Contrast';

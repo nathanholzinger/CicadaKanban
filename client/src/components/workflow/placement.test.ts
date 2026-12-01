@@ -17,8 +17,8 @@ import { POP_TEST_TUNING as tuning, hoverAt, runPop, step, threeColumnBoard } fr
 
 // The shared board (`test/popFixtures.ts`): columns A, B, C, with A the origin and
 // holding the Cards P (here `cardP`) and Q (`otherCard`), each a Descendants region.
-const { A, B, P: cardP, Q: otherCard, regions, points } = threeColumnBoard();
-const { bTop, bMiddle, bBottom } = points;
+const { A, B, C, P: cardP, Q: otherCard, regions, points } = threeColumnBoard();
+const { bTop, bMiddle, bBottom, cMiddle, aboveP } = points;
 
 const OUT = tuning.popDelayMs;
 const IN = tuning.popInDelayMs;
@@ -155,7 +155,13 @@ describe('placementFor', () => {
     for (const p of [bTop, bMiddle, bBottom]) {
       const s = hoverAt(p, [A, backlog]);
       expect(placementFor(subject(s, { position: 3 }), [A, backlog])).toEqual({ status: 'backlog', slot: 'existing' });
-      expect(placementFor(subject(s, { position: null }), [A, backlog])).toEqual({ status: 'backlog', slot: 'append' });
+      // D is a Done Card taken from the Done list: no workphase, no position.
+      const fromDone = subject(s, {
+        workphaseId: null,
+        position: null,
+        origin: { status: 'done', slot: 'existing' },
+      });
+      expect(placementFor(fromDone, [A, backlog])).toEqual({ status: 'backlog', slot: 'append' });
     }
   });
 
@@ -416,6 +422,55 @@ describe('placementFor', () => {
           anchorId: 'b',
           side: 'after',
         });
+      });
+    });
+
+    // The case's lock clause is the combination no other test holds: the pop machine's lock
+    // (popSession.test.ts's DRAG-1.11) and the request a locked detach sends (dragRequest.test.ts's DRAG-5.1) are
+    // each tested apart, and neither carries a Stub out of its Card, through Board, into a different column.
+    it("DRAG-5.19: a Stub that pops out to its Card's column, then to Board, and rests in another column's middle band for popInDelayMs is locked there, and its release is that column's reposition", () => {
+      const withCardP = [...regions, cardP];
+      const named = { anchorId: 'c-card', side: 'after' as const };
+      // Given: C is a different column, whose covered set doesn't hold the workphase P is shown in.
+      expect(C.coveredWorkphaseIds).not.toContain(activeWorkphase);
+      const stubItem = { workphaseId: null, status: 'backlog' as const };
+
+      // X pops out of P's Descendants layer to P's column (the pop-out clock runs from the first sample outside)...
+      let session = step(startPopSession(cardP.key), aboveP, 0, withCardP);
+      session = step(session, aboveP, OUT, withCardP);
+      expect(session.contextKey).toBe(A.key);
+      // ...then out of A to Board, hovering C's middle band, where the pop-in clock starts...
+      session = step(session, cMiddle, OUT + 1, withCardP);
+      session = step(session, cMiddle, OUT + 1 + OUT, withCardP);
+      const poppedAt = OUT + 1 + OUT;
+      expect(session).toMatchObject({
+        contextKey: null,
+        hover: { regionKey: C.key, band: 'middle', since: poppedAt },
+      });
+      // ...and a release now, at Board layer, is the middle band's: a detach into C with no anchor.
+      const atBoard = placementFor(stub(session, 3), regions, named);
+      expect(toRequest(stubItem, origin, atBoard, [{ id: 'c-card' }])).toEqual({
+        workphaseId: C.targetWorkphaseId,
+        status: 'active',
+        isAttached: false,
+      });
+
+      // Resting there for popInDelayMs locks X in C.
+      session = step(session, cMiddle, poppedAt + IN - 1, withCardP);
+      expect(session.contextKey).toBeNull();
+      session = step(session, cMiddle, poppedAt + IN, withCardP);
+      expect(session.contextKey).toBe(C.key);
+
+      // The release is C's own reposition: the detach, C's workphase and Active, at the anchor the ghost names
+      // in C. The request names no parentId, so X.parentId stays P.
+      const locked = placementFor(stub(session, 3), regions, named);
+      expect(locked).toEqual({ parentId: null, workphaseId: C.targetWorkphaseId, status: 'active', slot: named });
+      expect(toRequest(stubItem, origin, locked, [{ id: 'c-card' }])).toEqual({
+        workphaseId: C.targetWorkphaseId,
+        status: 'active',
+        isAttached: false,
+        anchorId: 'c-card',
+        side: 'after',
       });
     });
 

@@ -77,7 +77,7 @@ async function expectEveryWriteRefusesWorkphase(workphaseId: string) {
 }
 
 describe('the workphase a write gives an item', () => {
-  it('ATT-9.1: a write that leaves an item Attached cannot name a workphase, and null is accepted', async () => {
+  it('ATT-9.1, ATT-9.14: a write that leaves an item Attached cannot name a workphase, and null is accepted', async () => {
     const { project, w1, w2, w3, a, x } = await setupShownWithChain();
     const before = getRow(x.id);
 
@@ -98,24 +98,46 @@ describe('the workphase a write gives an item', () => {
         expect(getRow(x.id)).toEqual(before);
       }
     }
-    for (const body of [{ workphaseId: null }, { isAttached: true }]) {
-      const res = await move(x.id, body);
-      expect(res.status).toBe(200);
-      expect(res.body.workphaseId).toBeNull();
+    for (const [entryPoint, write] of [
+      ['move', move],
+      ['PUT', put],
+    ] as const) {
+      for (const body of [{ workphaseId: null }, { isAttached: true }]) {
+        const res = await write(x.id, body);
+        expect(res.status, `${entryPoint} ${JSON.stringify(body)}`).toBe(200);
+        expect(res.body.workphaseId).toBeNull();
+      }
     }
 
-    // The item that counts is the one after the write: a Free F naming a workphase while it's attached is refused...
-    const f = await createItem({ projectId: project.id, workphaseId: w1.id, title: 'F' });
-    const own = await move(f.id, { parentId: a.id, isAttached: true, workphaseId: w1.id });
-    expect(own.status).toBe(400);
-    expect(getRow(f.id).parentId).toBeNull();
-    // ...and one that detaches is Free, so it may.
-    const detached = await move(x.id, { isAttached: false, workphaseId: w3.id });
-    expect(detached.status).toBe(200);
-    expect(detached.body).toMatchObject({ isAttached: 0, workphaseId: w3.id, status: 'active' });
+    for (const [entryPoint, write] of [
+      ['move', move],
+      ['PUT', put],
+    ] as const) {
+      // The item that counts is the one after the write: a Free F naming a workphase while it's attached is refused,
+      // W2 (A's) or W1 (its own), and F is unchanged...
+      for (const workphaseId of [w2.id, w1.id]) {
+        const f = await createItem({ projectId: project.id, workphaseId: w1.id, title: 'F' });
+        const fBefore = getRow(f.id);
+        const own = await write(f.id, { parentId: a.id, isAttached: true, workphaseId });
+        expect(own.status, `${entryPoint} F naming ${workphaseId}`).toBe(400);
+        expect(getRow(f.id)).toEqual(fBefore);
+      }
+      // ...one naming null or no workphase is accepted, attached with none and still Active...
+      for (const body of [{ workphaseId: null }, {}]) {
+        const f = await createItem({ projectId: project.id, workphaseId: w1.id, title: 'F' });
+        const res = await write(f.id, { parentId: a.id, isAttached: true, ...body });
+        expect(res.status, `${entryPoint} F naming ${JSON.stringify(body)}`).toBe(200);
+        expect(res.body).toMatchObject({ parentId: a.id, isAttached: 1, workphaseId: null, status: 'active' });
+      }
+      // ...and one that detaches is Free, so it may name one.
+      const fresh = await setupShownWithChain(`${entryPoint} detach`);
+      const detached = await write(fresh.x.id, { isAttached: false, workphaseId: fresh.w3.id });
+      expect(detached.status, entryPoint).toBe(200);
+      expect(detached.body, entryPoint).toMatchObject({ isAttached: 0, workphaseId: fresh.w3.id, status: 'active' });
+    }
   });
 
-  it('ATT-9.1: attaching a Free item clears its workphase, so an attach naming the new parent’s one is refused', async () => {
+  it('ATT-9.1, ATT-9.14: attaching a Free item clears its workphase, so an attach naming the new parent’s one is refused', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'parent' });
     const x = await createItem({ projectId: project.id, workphaseId: inProgress.id, title: 'X' });
@@ -130,7 +152,7 @@ describe('the workphase a write gives an item', () => {
     expect(attached.body.workphaseId).toBeNull();
   });
 
-  it('ATT-9.2: a create that makes an Attached child cannot name a workphase, and null is accepted', async () => {
+  it('ATT-9.2, ATT-9.15: a create that makes an Attached child cannot name a workphase, and null is accepted', async () => {
     const { a, w2, w3, project } = await setupShownWithChain();
     const before = countItems();
 
@@ -145,8 +167,10 @@ describe('the workphase a write gives an item', () => {
     }
     expect(countItems()).toBe(before);
 
-    const none = await createItem({ projectId: project.id, parentId: a.id, title: 'Y', workphaseId: null });
-    expect(none).toMatchObject({ isAttached: 1, workphaseId: null });
+    for (const extra of [{ workphaseId: null }, {}]) {
+      const created = await createItem({ projectId: project.id, parentId: a.id, title: 'Y', ...extra });
+      expect(created, JSON.stringify(extra)).toMatchObject({ parentId: a.id, isAttached: 1, workphaseId: null });
+    }
   });
 
   it("ATT-9.12: a write that names a workphase that doesn't exist is refused, whether it leaves the item Free or Attached", async () => {
@@ -161,7 +185,7 @@ describe('the workphase a write gives an item', () => {
     expect(cleared.body.workphaseId).toBeNull();
   });
 
-  it('ATT-9.4: a detach that names no workphase files an Active item in the one it was shown in', async () => {
+  it('ATT-9.4, ATT-9.17: a detach that names no workphase files an Active item in the one it was shown in', async () => {
     for (const [entryPoint, write] of [
       ['move', move],
       ['PUT', put],
@@ -178,8 +202,9 @@ describe('the workphase a write gives an item', () => {
       });
 
       // D moves, and writes nothing to A; X, now detached, stays.
+      const aBefore = getRow(a.id);
       expect((await move(d.id, { workphaseId: w1.id })).status).toBe(200);
-      expect(getRow(a.id).workphaseId).toBeNull();
+      expect(getRow(a.id)).toEqual(aBefore);
       expect(getRow(x.id).workphaseId).toBe(w2.id);
 
       // A stored copy a legacy row holds means nothing: the item still leaves where it was shown.
@@ -191,7 +216,7 @@ describe('the workphase a write gives an item', () => {
     }
   });
 
-  it('ATT-9.4: a detach files an item by its own status, so a Backlog or Done one holds no workphase', async () => {
+  it('ATT-9.4, ATT-9.17: a detach files an item by its own status, so a Backlog or Done one holds no workphase', async () => {
     const { project, w2, d } = await setupShownWithChain();
     for (const status of ['backlog', 'done'] as const) {
       const s = await createItem({ projectId: project.id, parentId: d.id, title: status, status });
@@ -204,7 +229,7 @@ describe('the workphase a write gives an item', () => {
     expect((await put(active.id, { isAttached: false })).body.workphaseId).toBe(w2.id);
   });
 
-  it('ATT-9.5: a reparent to root of an Attached item that names no workphase files it as a detach does', async () => {
+  it('ATT-9.5, ATT-9.18: a reparent to root of an Attached item that names no workphase files it as a detach does', async () => {
     for (const [entryPoint, write] of [
       ['move', move],
       ['PUT', put],
@@ -212,7 +237,12 @@ describe('the workphase a write gives an item', () => {
       const { w2, x } = await setupShownWithChain(entryPoint);
       const res = await write(x.id, { parentId: null });
       expect(res.status, entryPoint).toBe(200);
-      expect(res.body, entryPoint).toMatchObject({ parentId: null, isAttached: 0, workphaseId: w2.id });
+      expect(res.body, entryPoint).toMatchObject({
+        parentId: null,
+        isAttached: 0,
+        status: 'active',
+        workphaseId: w2.id,
+      });
 
       const drifted = await setupShownWithChain(`${entryPoint} drifted`);
       setItemWorkphase(drifted.x.id, drifted.w3.id);
@@ -285,13 +315,23 @@ describe('the workphase a write gives an item', () => {
       ['move', move],
       ['PUT', put],
     ] as const) {
-      // X, shown in D's Card in W2, is given B as its parent, B being in W3.
-      const shown = await setupShownWithChain(entryPoint);
-      const b = await createItem({ projectId: shown.project.id, workphaseId: shown.w3.id, title: 'B' });
-      const res = await write(shown.x.id, { parentId: b.id, isAttached: false });
-      expect(res.status, entryPoint).toBe(200);
-      // D's workphase, whose Card it was shown in, not B's.
-      expect(res.body, entryPoint).toMatchObject({ parentId: b.id, isAttached: 0, workphaseId: shown.w2.id });
+      // X, shown in D's Card in W2, is given B as its parent, B being in W3. Once as the setup has it, and once with
+      // X's own workphase changed to W1 by a direct database edit: the filing follows D, not X's own value.
+      for (const drifted of [false, true]) {
+        const label = `${entryPoint} ${drifted ? 'drifted' : 'as set up'}`;
+        const shown = await setupShownWithChain(label);
+        const b = await createItem({ projectId: shown.project.id, workphaseId: shown.w3.id, title: 'B' });
+        if (drifted) setItemWorkphase(shown.x.id, shown.w1.id);
+        const res = await write(shown.x.id, { parentId: b.id, isAttached: false });
+        expect(res.status, label).toBe(200);
+        // D's workphase, whose Card it was shown in, not B's and not W1.
+        expect(res.body, label).toMatchObject({
+          parentId: b.id,
+          isAttached: 0,
+          status: 'active',
+          workphaseId: shown.w2.id,
+        });
+      }
 
       // D has no workphase, so there is none to take: the first workphase applies, and the write is
       // accepted as any detach is.
@@ -300,7 +340,7 @@ describe('the workphase a write gives an item', () => {
       const bareB = await createItem({ projectId: bare.project.id, workphaseId: bare.w3.id, title: 'B' });
       const accepted = await write(bare.x.id, { parentId: bareB.id, isAttached: false });
       expect(accepted.status, entryPoint).toBe(200);
-      expect(accepted.body, entryPoint).toMatchObject({ isAttached: 0, workphaseId: bare.w1.id });
+      expect(accepted.body, entryPoint).toMatchObject({ isAttached: 0, status: 'active', workphaseId: bare.w1.id });
     }
   });
 
@@ -387,15 +427,73 @@ describe('the workphase a write gives an item', () => {
     }
     expect([getRow(inBare.id), getRow(projectless.id)]).toEqual(before);
 
-    // A create is refused the same way, with a project that uses no workflow and with none.
-    for (const projectId of [bare.id, undefined]) {
-      const res = await request(app).post('/api/items').send({ title: 'C', projectId, workphaseId: w1.id });
-      expect(res.status).toBe(400);
+    // A create is refused the same way, with a project that uses no workflow and with none, and for a detached
+    // child of an item there.
+    for (const [projectId, parentId] of [
+      [bare.id, undefined],
+      [undefined, undefined],
+      [bare.id, inBare.id],
+      [undefined, projectless.id],
+    ]) {
+      const res = await request(app)
+        .post('/api/items')
+        .send({ title: 'C', projectId, parentId, isAttached: parentId ? false : undefined, workphaseId: w1.id });
+      expect(res.status, `${projectId} ${parentId}`).toBe(400);
       expect(res.body.error).toMatch(refused);
     }
     expect(countItems()).toBe(count);
 
-    // `null` names none, and is accepted.
-    expect((await move(inBare.id, { workphaseId: null })).status).toBe(200);
+    // The same writes that also reparent the item are refused too, and write nothing: F under an item of its
+    // project, N under one with no project.
+    const parentOfF = await createItem({ projectId: bare.id, title: 'Parent of F' });
+    const parentOfN = await createItem({ title: 'Parent of N' });
+    const reparents = [
+      [inBare, parentOfF],
+      [projectless, parentOfN],
+    ] as const;
+    const beforeReparent = reparents.map(([item]) => getRow(item.id));
+    for (const [entryPoint, write] of [
+      ['move', move],
+      ['PUT', put],
+    ] as const) {
+      for (const [item, parent] of reparents) {
+        const res = await write(item.id, { parentId: parent.id, isAttached: false, workphaseId: w1.id });
+        expect(res.status, entryPoint).toBe(400);
+        expect(res.body.error, entryPoint).toMatch(refused);
+      }
+      expect(
+        reparents.map(([item]) => getRow(item.id)),
+        entryPoint,
+      ).toEqual(beforeReparent);
+    }
+
+    // `null` names none, and so does leaving the workphase out: each write is accepted, with or without a reparent.
+    for (const [entryPoint, write] of [
+      ['move', move],
+      ['PUT', put],
+    ] as const) {
+      for (const [item, parent] of reparents) {
+        expect((await write(item.id, { workphaseId: null })).status, entryPoint).toBe(200);
+        expect(
+          (await write(item.id, { parentId: parent.id, isAttached: false, workphaseId: null })).status,
+          entryPoint,
+        ).toBe(200);
+        expect((await write(item.id, { parentId: null })).status, entryPoint).toBe(200);
+        expect((await write(item.id, { parentId: parent.id, isAttached: false })).status, entryPoint).toBe(200);
+        expect((await write(item.id, { parentId: null })).status, entryPoint).toBe(200);
+      }
+    }
+    const detachedNull = await request(app)
+      .post('/api/items')
+      .send({ title: 'D', projectId: bare.id, parentId: inBare.id, isAttached: false, workphaseId: null });
+    expect(detachedNull.status).toBe(201);
+    const detachedBare = await request(app)
+      .post('/api/items')
+      .send({ title: 'D2', projectId: bare.id, parentId: inBare.id, isAttached: false });
+    expect(detachedBare.status).toBe(201);
+    const nullCreate = await request(app)
+      .post('/api/items')
+      .send({ title: 'C', projectId: bare.id, workphaseId: null });
+    expect(nullCreate.status).toBe(201);
   });
 });

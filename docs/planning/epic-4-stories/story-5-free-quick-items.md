@@ -31,3 +31,4 @@ Each is ruled in the roadmap or in Story 1's plan. Story 1's wiki passages leave
 ## Amendments
 
 - **2026-11-29:** stub written. The wiki rulings above were left out of Story 1's Phase 1 (Nathan: write Story 1's slice only).
+- **2026-11-30:** three items from Story 1's Triage are in the Inbound of the roadmap's Story 5 entry: the clear on the way out of a workflow (with ATT-5.16), an Active item in a workflow with no workphase, and a Free item of a project that gains a workflow. Whoever writes this plan moves them in.

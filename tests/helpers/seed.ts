@@ -87,6 +87,18 @@ export async function seedBareWorkflow(
   return { project, workflow: await seedWorkflow(request, project.id, name) };
 }
 
+// A project with a bare workflow, the named workphases in order, and a column over each on its default board.
+export async function seedWorkflowWithColumns(
+  request: APIRequestContext,
+  name: string,
+  phaseNames: string[],
+): Promise<{ project: SeededProject; workflow: SeededWorkflow; phases: Array<{ id: string; name: string }> }> {
+  const { project, workflow } = await seedBareWorkflow(request, name);
+  const phases = await addWorkphases(request, workflow.id, phaseNames);
+  for (const phase of phases) await seedColumn(request, workflow.id, phase.id);
+  return { project, workflow, phases };
+}
+
 export async function addWorkphases(
   request: APIRequestContext,
   workflowId: string,
@@ -145,6 +157,25 @@ export async function deleteColumn(request: APIRequestContext, id: string): Prom
 // PUT /columns/:id with the status asserted: a column's range and display mode, as the route takes them.
 export async function updateColumn(request: APIRequestContext, id: string, data: Record<string, unknown>) {
   checkedOk(await request.put(`${API}/columns/${id}`, { data }), `PUT /columns/${id} ${JSON.stringify(data)}`);
+}
+
+// PATCH /columns/reorder with the status asserted: each column to the position given.
+export async function reorderColumns(
+  request: APIRequestContext,
+  columnOrders: ReadonlyArray<{ id: string; position: number }>,
+): Promise<void> {
+  checkedOk(
+    await request.patch(`${API}/columns/reorder`, { data: { columnOrders } }),
+    `PATCH /columns/reorder ${JSON.stringify(columnOrders)}`,
+  );
+}
+
+// PUT /workphases/:id with the status asserted, setting it to raise a notification for an item filed in it.
+export async function setWorkphaseNotifies(request: APIRequestContext, id: string): Promise<void> {
+  checkedOk(
+    await request.put(`${API}/workphases/${id}`, { data: { triggersNotification: true } }),
+    `PUT /workphases/${id} to notify`,
+  );
 }
 
 // PATCH /workphases/reorder with the status asserted: each workphase to the position given.

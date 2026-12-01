@@ -271,7 +271,7 @@ describe('POST /api/items', () => {
     expect(countItems()).toBe(before);
   });
 
-  it('ATT-10.1: a create names its project, its parent, or both, and makes an item with no project with neither', async () => {
+  it('ATT-10.1, ATT-10.10: a create names its project, its parent, or both, and makes an item with no project with neither', async () => {
     const project = await createProject();
     const parent = await createItem({ projectId: project.id, title: 'P' });
     const before = countItems();

@@ -58,14 +58,9 @@ leaves the parent out makes a top-level item in that project
 `null` where the field can be cleared.** An empty string is never none:
 it names no row, so it's refused (§1). What leaving a reference out and
 naming `null` each mean is the field's page's. For an item's workphase,
-`null` leaves the item with no workphase, and leaving it out keeps the
-item where it's shown ([`../item-attachment/`](../item-attachment/)
-§2a).
-
-**Planned:** For an item's workphase, `null` names none, and leaving it
-out takes the default its status gives it, or keeps the workphase the
-item holds ([`../item-status/`](../item-status/) §4). Replaces "leaving
-it out keeps the item where it's shown".
+`null` names none, and leaving it out takes the default its status gives
+it, or keeps the workphase the item holds
+([`../item-status/`](../item-status/) §4).
 
 ---
 

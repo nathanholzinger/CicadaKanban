@@ -219,29 +219,18 @@ While the item is in-context:
      release saves the named anchor, and the item may move relative to
      those unseen items. Only a card alone in its list, set back down, has
      nothing to name and writes nothing (§10).
-  6. **A done column or sub-row has no slot to choose.** Its Free items
-     carry no position and are ordered by completion (§5's done columns;
-     [`../item-positioning/`](../item-positioning/) §7.4), so the ghost
-     doesn't follow rule 1's shuffle. It stays where a release will land
-     the item (§10): an item from another column, as the newest
-     completion; a card already in the list, in its own slot. Released
-     there, that card is being set back down, and nothing is written.
-     A release here names no card, so rule 3's side highlight has no
-     slot to show. Which Card it names here, and how it's drawn, isn't a
-     rule yet (Open questions).
-
-  **Planned:** Replaces rule 6's "A done column or sub-row has no slot to
-  choose": the Done column and the Backlog column have none. The Done
-  column's Free items carry no position and are ordered by completion
-  ([`../item-positioning/`](../item-positioning/) §7.4). The Backlog
-  column's items hold positions, but the column offers no placement by
-  drag, so
-  the ghost doesn't follow rule 1's shuffle there either: an item dragged
-  in from another column rests where its kept position places it among
-  the Backlog items, and one with no position to keep rests last (§10). A
-  card already in either list, set back down, writes nothing, and a
-  release in either names no card, so rule 3's side highlight has no slot
-  to show (Open questions).
+  6. **The Done column and the Backlog column have no slot to choose.**
+     The Done column's Free items carry no position and are ordered by
+     completion ([`../item-positioning/`](../item-positioning/) §7.4), so
+     an item from another column rests as the newest completion (§10).
+     The Backlog column's items hold positions, but the column offers no
+     placement by drag, so the ghost doesn't follow rule 1's shuffle there
+     either: an item dragged in from another column rests where its kept
+     position places it among the Backlog items, and one with no position
+     to keep rests last (§10). A card already in either list, set back
+     down, writes nothing, and a release in either names no card, so
+     rule 3's side highlight has no slot to show. Which Card it names
+     here, and how it's drawn, isn't a rule yet (Open questions).
 
   **Why not the half of the hovered card:** the gap is drawn from list
   order, so choosing the side by which half of a card the carried card's
@@ -511,7 +500,8 @@ about that component, never a value found by feel: its height (`h`) and
 the card lists' own shared gap (`gap`). Three shapes, read off the region's live
 content rect and live card count on every sample:
 
-- **A positional region (1 or more real cards, not terminal):** two zones
+- **A positional region (one or more real cards, in a column that is
+  neither the Done column nor the Backlog column):** two zones
   of `(h + gap) / 2` each, outside the list, labeled **"Move Top"** /
   **"Move Bottom"** — not the live hover target. (No "Move Auto": a middle
   release needs no label of its own, since in-context hovering already
@@ -525,11 +515,10 @@ content rect and live card count on every sample:
 - **A genuinely empty region:** one zone of `h` alone, labeled **"Move to
   {name}"** — there's no "first" or "last" to carve two dead zones around,
   and the hovered list holds the ghost with no sibling to gap against.
-- **A terminal (done) region with cards:** one **bottom-only** zone of
-  `h + gap`, also labeled **"Move to {name}"** — a done region's ghost
-  always previews as the newest completion, i.e. last (§10), exactly where
-  this zone is. A terminal region with *no* cards collapses to the empty
-  case above.
+- **The Done column or the Backlog column, with cards:** one
+  **bottom-only** zone of `h + gap`, labeled **"Move to Done"** or
+  **"Move to Backlog"**. One with *no* cards collapses to the empty case
+  above.
 
 The carve is measured against the region's real content, **never the
 visible-scrolled slice** — sharper than §1's "clipped to visible," which
@@ -602,39 +591,23 @@ that sub-row*. Because each sub-row is its own context (§1), landing in a
 different sub-row of the same column is a genuine workphase change reached
 by popping, not an in-context reposition that happens to cross a line.
 
-**Done columns** accept attach-drops and card-drops, but **not positioned
-inserts.** Free done items carry no position, so they cannot serve as
-anchors and there is no "first" or "last" to place against — the top and
-bottom bands have nothing to resolve to. A drop into a done column resolves
-as a workphase change; ordering there is by completion time.
-(A done *Card's* Stubs do keep positions, and **are** anchorable — §7
-applies inside a done card normally.)
-
-**Planned:** Replaces §5's rules for a terminal (done) region: the
-bottom-only zone above, the "Done columns accept attach-drops and
-card-drops" paragraph, and the paragraph below. It also narrows "A
-positional region (1 or more real cards, not terminal)" to a region with
-one or more real cards that is neither the Done column nor the Backlog
-column, since each of those has its own single band. The Done column and the
-Backlog column each collapse to a single band on the board itself,
-labeled "Move to Done" and "Move to Backlog", whatever their card count,
-with a bottom-only zone of `h + gap` when they hold cards. A drop on the
-Done column writes `status: done`, and one on the Backlog column writes
-`status: backlog`, with no anchor
+**The Done column and the Backlog column** each collapse to a single
+band on the board itself, labeled "Move to Done" and "Move to Backlog",
+whatever their card count, with a bottom-only zone of `h + gap` when they
+hold cards. A drop on the Done column writes `status: done`, and one on
+the Backlog column writes `status: backlog`, with no anchor
 ([`../item-status/`](../item-status/) §4.2). A drop on the Done column
 holds no position, and one on the Backlog column keeps the item's
 ([`../item-positioning/`](../item-positioning/) §2.1), so an item from
 elsewhere previews last in the Done list and at its kept position among
 the Backlog items (§10). A Card, a Stub or an item from Unsorted may be
 dropped on either, and it becomes a Free item with that status. Neither
-column offers a positioned insert.
-
-**A terminal (done) region collapses to a single band on the board itself,
-unconditionally, regardless of card count** — the same single-band
-treatment as a genuinely empty region above, labeled by the workphase's own
-name. Done changes the *geometry* a carried card sees while hovering,
-not only what a release *resolves to* (the rule above), for the same
-reason: there's nothing to place a positioned insert against.
+column offers a positioned insert: Free done items carry no position, so
+they cannot serve as anchors, and the Backlog column offers no placement
+by drag. That changes the *geometry* a carried card sees while hovering,
+not only what a release *resolves to*. (A done *Card's* Stubs do keep
+positions, and **are** anchorable — §7 applies inside a done card
+normally.)
 
 ## 5a. The dragged card's own visual collapse
 
@@ -720,8 +693,10 @@ rule yet (Open questions).
 
 ## 6. Card → Card: attach
 
-**Dropping a Card onto another Card attaches it as a Stub, inheriting the
-new parent's workphase.** The drag zooms into the Card (§6.1), which
+**Dropping a Card onto another Card attaches it as a Stub, holding no
+workphase and keeping its own status**, and it reads as the later of its
+own and its new parent's
+([`../item-status/`](../item-status/) §5). The drag zooms into the Card (§6.1), which
 lands in the Card's Descendants layer, and a release there places the
 item by gap and depth among the Card's Stubs (§7). An item brought in
 **from outside** — a Free Card, or a Stub detached from another parent
@@ -729,13 +704,7 @@ item by gap and depth among the Card's Stubs (§7). An item brought in
 as the **last child**. Moving the cursor first places it anywhere else
 among the Card's Stubs, at any depth the gap offers (§7.1).
 
-**Planned:** Replaces "inheriting the new parent's workphase" in the
-section's first sentence, and "the workphase inheritance" below: the
-attached item holds no workphase and keeps its own status, and reads as
-the later of its own and its new parent's
-([`../item-status/`](../item-status/) §5).
-
-An attach's consequences — the reparent, the workphase inheritance, the `projectId` cascade if the two
+An attach's consequences — the reparent, the `projectId` cascade if the two
 cards are in different projects, the legality of a done parent — are all
 [`../item-attachment/`](../item-attachment/)'s rules, applied unmodified.
 
@@ -1020,18 +989,8 @@ a release places it among that Card's Stubs (§6, §7). See
 doesn't make it a Stub: it's drawn in its column, and its next drag
 starts there (§1), from the moment the detach is released.
 
-**Detaching in place keeps the inherited workphase.** A Stub's workphase is
-already its parent's, so it is already a member of the covered set of the
-column the parent sits in — which makes a drop there a position-only
-reorder with `workphaseId` untouched, by the existing covered-set rule in
-[`../item-positioning/`](../item-positioning/) §4. §5's "takes the first
-workphase in the range" applies only to a drop into a column the item
-wasn't already in. This matters for a parent sitting in a *non-entry*
-workphase of a merged column: detaching its child in place must not
-silently walk that child back to the entry workphase.
-
-**Planned:** Replaces "Detaching in place keeps the inherited workphase".
-A Stub holds no workphase, and counts, for a drop's resolution
+**Detaching in place files the Stub in the workphase its Card is shown
+in.** A Stub holds no workphase, and counts, for a drop's resolution
 ([`../item-positioning/`](../item-positioning/) §4), as in the workphase
 its Card is shown in. Set down in the column that holds its Card, it ends
 Free and Active in that workphase, as a position-only reorder, and isn't
@@ -1045,10 +1004,9 @@ Backlog, isn't what it showed under its Card
 ([`../item-status/`](../item-status/) §5).
 
 **A detach writes `isAttached: false` and leaves `parentId` untouched.**
-
-**Planned:** A detach by drag also names the status of the column the
-item is set down in: `active` for a workphase column, with its workphase,
-`backlog` for the Backlog column and `done` for the Done column.
+A detach by drag also names the status of the column the item is set down
+in: `active` for a workphase column, with its workphase, `backlog` for the
+Backlog column and `done` for the Done column.
 
 ## 9. Depth overflow and the hierarchy modal
 
@@ -1294,12 +1252,12 @@ Not settled. Don't derive test cases from anything in this section. Everything o
   row is a muted count in a row the size of a Stub's, and the modal is a
   box headed by the Card's title, with an X button. A Sheet opened from
   it draws over it, and the Sheet's backdrop dims the modal.
-- **Zooming into a Card in a done column (§2, rule 6; §6.1).** The Card
-  zoomed into is the one the side highlight names, a neighbor of the
-  ghost. A done list's ghost doesn't move, so only the Cards beside it
-  could be named. What the highlight shows in a done list is decided
-  with this: a done list's release names no card, so naming the Card to
-  zoom into is the highlight's only job there. Today it's drawn as if
+- **Zooming into a Card in the Done or Backlog column (§2, rule 6;
+  §6.1).** The Card zoomed into is the one the side highlight names, a
+  neighbor of the ghost. Either list's ghost doesn't follow the shuffle,
+  so only the Cards beside it could be named. What the highlight shows in
+  either list is decided with this: its release names no card, so naming
+  the Card to zoom into is the highlight's only job there. Today it's drawn as if
   the ghost had slid: carrying `X` over `D1` in `D1, X, D2` draws it at
   `D1`'s top, where `X` isn't.
 - **Free-item reparent as a board gesture.** Would add a third

@@ -384,12 +384,14 @@ would ([`../row-references/`](../row-references/) §1).
 - the deletion of the workflow it uses, after which it uses that of its
   nearest ancestor that still has one, or none.
 
-**The project's items come along,** still holding the old workflow's
-workphases, so they show in Unsorted on the new workflow's boards
+**The project's items come along,** with their statuses. A Backlog or
+Done item holds no workphase, and shows in its status's column on the new
+workflow's boards. Only a Free, Active item that uses Workflow tracking
+still holds the old workflow's workphase, and shows in Unsorted
 ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3). How
 they're re-filed isn't a rule yet (Open questions).
 
-**Planned:** An item uses its project's workflow. A read of an item
+An item uses its project's workflow. A read of an item
 returns `effectiveWorkflowId`, the workflow its project uses, or `null`
 for an item with no project or whose project uses no workflow, and
 carries no `workflowId`. **Why:** an item's workphase can't say which
@@ -397,14 +399,6 @@ workflow it belongs to. It's none for a Backlog, Done or Attached item, a
 stale one can name another workflow's, and many projects use a workflow
 only by inheriting it. What a workflow's own reads return is
 [`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3a's.
-
-**Planned:** Replaces "still holding the old workflow's workphases, so
-they show in Unsorted on the new workflow's boards": the project's items
-come along with their statuses. A Backlog or Done item holds no
-workphase, and shows in its status's column on the new workflow's
-boards. Only a Free, Active item that uses Workflow tracking still holds
-the old workflow's workphase, and shows in Unsorted
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3).
 
 **`DELETE /api/workflows/:id` deletes the workflow with its boards and
 their columns, its workphases and its notifications, and never an

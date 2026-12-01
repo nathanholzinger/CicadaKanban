@@ -117,13 +117,13 @@ field is required is its feature's page's.
 
 ### 2.3a A field that's left out, and fields that contradict
 
-**Planned:** **A field a write doesn't require, when left out, takes the
+**A field a write doesn't require, when left out, takes the
 default its feature's rules give it.** The feature's page says what the
 default is. Example: an item create that names neither a status nor a
 workphase makes a Backlog item
 ([`../item-status/`](../item-status/) §4.1).
 
-**Planned:** **A request whose fields contradict each other is refused
+**A request whose fields contradict each other is refused
 with a 400, and nothing changes** (§2.5). Neither field is applied. The
 message names the fields in conflict and says what to change. Example: an
 item create that names a workphase and `status: backlog` is refused,

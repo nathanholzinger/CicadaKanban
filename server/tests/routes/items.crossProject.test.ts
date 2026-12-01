@@ -1,11 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
+import { eq } from 'drizzle-orm';
 import { app } from '../../src/index.js';
+import { db } from '../../src/db/index.js';
+import { activityLog } from '../../src/db/schema.js';
 import {
   createProject,
   createItem,
   createBoard,
   setItemPosition,
+  setItemWorkphase,
   readBoard,
   getRow,
   move,
@@ -122,6 +126,112 @@ describe('cross-project reparenting', () => {
     const res = await move(x.id, { parentId: b.id, isAttached: false, workphaseId: inProgress.id });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ parentId: b.id, isAttached: 0, projectId: p2.id, workphaseId: inProgress.id });
+  });
+
+  describe('into a project that uses a workflow, from one that uses none', () => {
+    const entriesOf = (id: string) => db.select().from(activityLog).where(eq(activityLog.itemId, id)).all();
+    const workphaseEntries = (id: string) =>
+      entriesOf(id)
+        .filter(e => e.type === 'workphase_change')
+        .map(e => e.content);
+
+    it('ATT-5.18: the moving item’s detached descendants arrive as the item does', async () => {
+      const w = await setupWorkflow('W');
+      const v = await setupWorkflow('V');
+      const n = await createProject({ name: 'N' });
+      const b = await createItem({ projectId: v.project.id, workphaseId: v.todo.id, title: 'B' });
+      const q = await createItem({ projectId: v.project.id, status: 'backlog', title: 'Q' });
+      setItemPosition(b.id, 5.0);
+      setItemPosition(q.id, 6.0);
+
+      const x = await createItem({ projectId: n.id, title: 'X', status: 'active' });
+      const s = await createItem({ projectId: n.id, parentId: x.id, title: 'S' });
+      const detached = (parentId: string, title: string, fields: Record<string, unknown> = { status: 'active' }) =>
+        createItem({ projectId: n.id, parentId, isAttached: false, title, ...fields });
+      const c1 = await detached(x.id, 'C1');
+      const c2 = await detached(x.id, 'C2', { status: 'backlog' });
+      const c3 = await detached(x.id, 'C3', { status: 'done' });
+      const g1 = await detached(c1.id, 'G1');
+      const g2 = await detached(c1.id, 'G2', { status: 'backlog' });
+      // C1 and G1 are given a workphase of a workflow N doesn't use by writing the rows, since a write can't name one there.
+      setItemWorkphase(c1.id, w.todo.id);
+      setItemWorkphase(g1.id, w.todo.id);
+      setItemPosition(c2.id, 2.0);
+      setItemPosition(g2.id, 3.0);
+      const sPosition = getRow(s.id).position;
+      const c3Row = getRow(c3.id);
+      expect(c3Row).toMatchObject({ status: 'done', workphaseId: null, position: null });
+      // Given: X, C1 and G1 are Active, C1 and G1 holding the workphase of a workflow N doesn't use; C2 and G2 are Backlog.
+      expect([x, c1, g1].map(i => getRow(i.id).status)).toEqual(['active', 'active', 'active']);
+      expect(getRow(x.id).workphaseId).toBeNull();
+      expect([c1, g1].map(i => getRow(i.id).workphaseId)).toEqual([w.todo.id, w.todo.id]);
+      expect([c2, g2].map(i => getRow(i.id).status)).toEqual(['backlog', 'backlog']);
+      expect(getRow(s.id)).toMatchObject({ isAttached: 1, status: 'backlog', workphaseId: null });
+      const entriesBefore = Object.fromEntries([c1, c2, c3, g1, g2, s].map(i => [i.id, entriesOf(i.id).length]));
+
+      const res = await move(x.id, { parentId: b.id, isAttached: false });
+      expect(res.status).toBe(200);
+
+      for (const id of [x, s, c1, c2, c3, g1, g2].map(i => i.id)) expect(getRow(id).projectId, id).toBe(v.project.id);
+      for (const id of [c1.id, g1.id]) expect(getRow(id), id).toMatchObject({ status: 'active', workphaseId: null });
+      // The order among X, C2 and G2 isn't a rule: each is after Q, and none keeps the place it held.
+      const appended = [x.id, c2.id, g2.id].map(id => getRow(id).position!);
+      expect(new Set(appended).size).toBe(3);
+      for (const position of appended) expect(position).toBeGreaterThan(6.0);
+      expect([getRow(b.id).position, getRow(q.id).position]).toEqual([5.0, 6.0]);
+      // C1 and G1 hold a place in the order too, as Active items always do.
+      for (const id of [c1.id, g1.id]) expect(getRow(id).position, id).toBeGreaterThan(6.0);
+      expect(getRow(c3.id)).toMatchObject({
+        status: 'done',
+        completedAt: c3Row.completedAt,
+        workphaseId: null,
+        position: null,
+      });
+      expect(getRow(s.id)).toMatchObject({
+        parentId: x.id,
+        isAttached: 1,
+        status: 'backlog',
+        workphaseId: null,
+        position: sPosition,
+      });
+      for (const id of [c2.id, g2.id]) expect(getRow(id).status, id).toBe('backlog');
+      const read = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
+      expect(await read(c3.id)).toMatchObject({ status: 'done', positionScope: 'none' });
+      expect(await read(s.id)).toMatchObject({ status: 'backlog', positionScope: 'attached-siblings' });
+
+      // C1 and G1 gain one entry each, the workphase's; C2, G2, C3 and S gain no workphase or status entry.
+      expect(workphaseEntries(c1.id)).toEqual(['Moved from "Todo" to no workphase']);
+      expect(workphaseEntries(g1.id)).toEqual(['Moved from "Todo" to no workphase']);
+      for (const id of [c1.id, g1.id]) expect(entriesOf(id).length - entriesBefore[id], id).toBe(1);
+      for (const id of [c2.id, g2.id, c3.id, s.id]) {
+        expect(workphaseEntries(id), id).toEqual([]);
+        expect(
+          entriesOf(id).filter(e => e.type === 'item_status_change'),
+          id,
+        ).toEqual([]);
+      }
+
+      const board = await createBoard(v.workflow.id);
+      const listed = (await readBoard(board.id)).unsorted.invalidItems.map(i => i.id);
+      expect(listed).toEqual(expect.arrayContaining([x.id, c1.id, g1.id]));
+    });
+
+    it('a reindex that a detached descendant’s place triggers is disclosed in the write’s response', async () => {
+      const v = await setupWorkflow('V');
+      const n = await createProject({ name: 'N' });
+      const b = await createItem({ projectId: v.project.id, workphaseId: v.todo.id, title: 'B' });
+      // X takes 999, so C's place would be 1000, the soft maximum, where the order renumbers instead.
+      setItemPosition(b.id, 998.0);
+      const x = await createItem({ projectId: n.id, title: 'X', status: 'active' });
+      const c = await createItem({ projectId: n.id, parentId: x.id, isAttached: false, title: 'C', status: 'active' });
+
+      const res = await move(x.id, { parentId: b.id, isAttached: false });
+      expect(res.status).toBe(200);
+      const pairs = res.body.reindexed as { id: string; position: number }[];
+      expect(pairs.map(p => p.id)).toEqual(expect.arrayContaining([b.id, x.id]));
+      for (const { id, position } of pairs) expect(getRow(id).position, id).toBe(position);
+      expect(getRow(c.id).position).toBeGreaterThan(getRow(x.id).position!);
+    });
   });
 
   describe('across workflows', () => {

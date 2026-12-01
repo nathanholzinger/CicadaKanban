@@ -494,7 +494,7 @@ test.describe('Card → column drop bands', () => {
   );
 
   test(
-    'DRAG-3.9: the Done column produces no anchor — every band is a status-only move',
+    'DRAG-3.9, DRAG-3.26: the Done column produces no anchor — every band is a status-only move',
     { tag: ['@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);

@@ -248,8 +248,8 @@ describe('PATCH /api/workphases/reorder', () => {
     expect(ends(restored)).toEqual([w[0].id, w[2].id]);
   });
 
-  it('BCU-4.7: a workphase reorder isn’t checked against a board’s columns', async () => {
-    const { board, phases } = await workflowWithPhases(['W1', 'W2', 'W3', 'W4', 'D1']);
+  it('BCU-4.7, BCU-4.8: a workphase reorder isn’t checked against a board’s columns', async () => {
+    const { board, phases } = await workflowWithPhases(['W1', 'W2', 'W3', 'W4', 'Done']);
     const w = phases.slice(0, 4);
     const d1 = phases[4];
     const a = await createColumn(board.id, w[0].id, w[1].id);

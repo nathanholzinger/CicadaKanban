@@ -64,7 +64,7 @@ test.describe('attached children on the board', () => {
   });
 
   test(
-    'BCU-5.5: a Free child left in Unknown workphase renders with its attached grandchild only nested, never duplicated',
+    'BCU-5.5, BCU-5.11: a Free child left in Unknown workphase renders with its attached grandchild only nested, never duplicated',
     { tag: ['@area-item-attachment'] },
     async ({ page, request, projectSidebar }) => {
       // A Free (detached) child sits in a temp workphase with its own attached
@@ -239,7 +239,7 @@ test.describe('reparent and attach/detach controls', () => {
   });
 
   test(
-    'ATT-9.4: detaching a child via the detail panel keeps it in place when the parent moves',
+    'ATT-9.4, ATT-9.17: detaching a child via the detail panel keeps it in place when the parent moves',
     { tag: ['@area-item-sheet'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedTemplatedWorkflow(request, 'Detach Control Project');

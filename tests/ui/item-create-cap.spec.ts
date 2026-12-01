@@ -47,7 +47,7 @@ const answerProjectCap = (page: Page, cap: number) =>
   page.route('**/api/projects/depth-cap', route => route.fulfill({ json: { projectDepthCap: cap } }));
 
 test(
-  'ATT-10.6: the Sheet allows adding a child that reaches exactly the item cap',
+  'ATT-10.6, ATT-10.12: the Sheet allows adding a child that reaches exactly the item cap',
   { tag: ['@area-item-sheet'] },
   async ({ page, request, projectSidebar }) => {
     const { project, deepest, cap } = await seedChain(request, 'Item Cap Boundary Project', cap => cap - 1);

@@ -75,3 +75,26 @@ test('rejects an item being its own parent', { tag: ['@area-item-attachment'] },
   const res = await request.put(`${BASE}/items/${item.id}`, { data: { parentId: item.id } });
   expect(res.status()).toBe(400);
 });
+
+test(
+  'TC-6.20: an Attached child keeps its position whatever its own status',
+  { tag: ['@area-item-attachment'] },
+  async ({ request }) => {
+    const { project } = await seedTemplatedWorkflow(request, 'Attached Status Position Project');
+    const parent = await seedItem(request, { title: 'Parent', projectId: project.id });
+    await seedItem(request, { title: 'First sibling', parentId: parent.id });
+    const child = await seedItem(request, { title: 'Child', parentId: parent.id });
+    // Given: the child is Attached, with a place among its siblings.
+    expect(child.isAttached).toBe(1);
+    expect(child.position).not.toBeNull();
+    expect((await fetchItem(request, child.id)).positionScope).toBe('attached-siblings');
+
+    for (const status of ['done', 'backlog', 'active']) {
+      const written = await moveItem(request, child.id, { status });
+      expect(written.status).toBe(status);
+      expect(written.position).toBe(child.position);
+      expect(written.positionScope).toBe('attached-siblings');
+      expect((await fetchItem(request, child.id)).position).toBe(child.position);
+    }
+  },
+);

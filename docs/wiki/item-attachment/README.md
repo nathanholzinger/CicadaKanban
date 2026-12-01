@@ -49,17 +49,9 @@ The state determines three things at once, and they always move together:
 
 | | Free | Attached |
 |---|---|---|
-| Whose workphase governs it | its own | its parent's, inherited |
-| What its position compares against | the whole workflow | its attached siblings under the same parent |
+| Its workphase and status | a workphase only while it's Active ([`../item-status/`](../item-status/) §2.1), and a status of its own | no workphase, and the later of its own status and its parent's ([`../item-status/`](../item-status/) §5) |
+| What its position compares against | its workflow's order ([`../item-positioning/`](../item-positioning/) §2) | its attached siblings under the same parent |
 | How it renders | a **Card** on the board | a **Stub** inside an ancestor's Card |
-
-**Planned:** Replaces the table's first row. A Free item holds a
-workphase only while it's Active, and an Attached item holds none
-([`../item-status/`](../item-status/) §2.1). A Free item's status is its
-own, and an Attached item reads as the later of its own and its parent's
-([`../item-status/`](../item-status/) §5). What a Free item's position
-compares against is [`../item-positioning/`](../item-positioning/) §2's,
-and replaces the table's second row for it.
 
 ## 2. What attachment actually governs
 
@@ -67,90 +59,37 @@ and replaces the table's second row for it.
 parent/child relationship is the hierarchy fact; attachment is a separate
 choice about whether this item's status tracks its parent's.
 
-- An Attached child **inherits its parent's effective workphase**, and a
-  parent's workphase change cascades to every attached descendant.
-- An Attached child **never receives `completedAt` and always keeps its
-  position**, regardless of whether the workphase it inherited is terminal
-  ([`../item-positioning/`](../item-positioning/) §6).
-- **A Stub under a done parent reads as done by derivation**, from the
-  terminal workphase it inherited. Nothing extra is stored to say so, and
-  nothing needs to be un-stored when the parent reopens.
-- A **detached** child keeps its own workphase, its own board position, and
-  its own `completedAt` — it is not affected by its parent moving.
-
-**Planned:** Replaces the first three bullets above: "inherits its
-parent's effective workphase", "never receives `completedAt`", and "reads
-as done by derivation".
-- An Attached child holds no workphase, and a parent's workphase change
-  writes nothing to its descendants
+- An Attached child **holds no workphase**, and a parent's workphase
+  change writes nothing to its descendants
   ([`../item-status/`](../item-status/) §2.1, §4.4).
-- An Attached child keeps its position whatever its status
+- An Attached child **keeps its position whatever its status**
   ([`../item-positioning/`](../item-positioning/) §6), and its
   `completedAt` follows its own status
   ([`../item-status/`](../item-status/) §6).
-- A Stub under a Done parent reads as Done by derivation: its effective
-  status is the later of its own and its parent's
+- **A Stub under a Done parent reads as Done by derivation:** its
+  effective status is the later of its own and its parent's
   ([`../item-status/`](../item-status/) §5). Nothing extra is stored to
   say so, and nothing needs to be un-stored when the parent reopens.
+- A **detached** child keeps its own workphase, its own board position, and
+  its own `completedAt` — it is not affected by its parent moving.
 
 ## 2a. The workphase a write leaves an item in
 
-**A write that leaves an item Attached gives it its parent's
-workphase** (§2). It may name the parent's workphase, or none. A write
-that names any other, a move or a create, is refused with a 400, and the
-message says to omit the workphase or name the parent's. "The parent" is
-the one after the write, so two writes stay legal: a detach that files
-the item in a workphase in the same write, which is what a Stub dropped
-on a column sends, and an attach that names its new parent's workphase.
+**A write that leaves an item Attached leaves it with no workphase:**
+one that names a workphase is refused with a 400, and one that names
+`null` or leaves it out is accepted
+([`../item-status/`](../item-status/) §4.2). An attach clears the
+workphase the item held ([`../item-status/`](../item-status/) §4.4), so
+an attach that names its new parent's workphase is refused too.
 
-**Planned:** Replaces the paragraph above. A write that leaves an item
-Attached leaves it with no workphase: one that names a workphase is
-refused with a 400, and one that names `null` or leaves it out is
-accepted ([`../item-status/`](../item-status/) §4.2). An attach clears
-the workphase the item held ([`../item-status/`](../item-status/) §4.4),
-so an attach that names its new parent's workphase is refused too.
-
-**An Attached item shows with its parent, whatever its own
-`workphaseId` says.** No write makes the two disagree, but a direct
-database edit can. The board then still shows the item inside its
-ancestor's Card, and not in Unsorted, though the API's
-`unsorted.invalidItems` lists it
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §10).
-
-**Planned:** Replaces the paragraph above. An Attached item holds no
-workphase, and a value it holds means nothing
-([`../item-status/`](../item-status/) §2.1). The board shows it inside
-its nearest Free ancestor's Card, and it's never in
+**An Attached item holds no workphase, and a value it holds means
+nothing** ([`../item-status/`](../item-status/) §2.1). The board shows it
+inside its nearest Free ancestor's Card, and it's never in
 `unsorted.invalidItems`
 ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §10).
 
-**A write that leaves an item Free without naming a workphase gives it
-the one it was shown in**, so leaving attachment never moves an item on
-the board. That's the workphase of its nearest Free ancestor:
-- not the root's, since a detached item partway up the tree is Free, and
-  its own descendants are shown in its Card;
-- not the item's own `workphaseId`, which differs only after a direct
-  database edit.
-
-It applies to four writes:
-- a detach (§11);
-- a detach that also reparents, which §11 counts as a reparent: the item
-  takes the workphase it was shown in before the write, under its old
-  parent;
-- a reparent to root of an Attached item (§11);
-- a create under a parent with the flag clear (§14), which takes the
-  workphase its parent is shown in.
-
-If that ancestor has no workphase, the write is refused with a 400, and
-the message offers two ways out: name a workphase in the same write, or
-file the Free ancestor into a workphase first. A write that names
-`workphaseId: null` is accepted and leaves the item with no workphase on
-purpose; omitting it means "where it was shown". The message doesn't
-suggest `null`, since an item with no workphase shows in Unsorted.
-
-**Planned:** Replaces the paragraph above, its list of four writes and
-its refusal. A write that leaves an item Free without naming a workphase
-files it by its resulting status
+**A write that leaves an item Free without naming a workphase files it
+by its resulting status**
 ([`../item-status/`](../item-status/) §4):
 - **Backlog or Done,** or Active and tracked by Quick: no workphase.
 - **Active and tracked by Workflow:** the workphase its nearest Free
@@ -178,18 +117,13 @@ its project uses ([`../project-tree/`](../project-tree/) §10), or it has
 none.** A write that names a workphase its project's workflow doesn't
 use, a create or a move, is refused with a 400, with or without a
 reparent in the same write. So is a cross-workflow reparent that would
-leave a Free item in the moved subtree (§9). What a project that uses
-no workflow, its own or an ancestor's, allows isn't a rule yet (Open
-questions).
+leave a Free item in the moved subtree (§9).
 
-**Planned:** A write that names a workphase for an item with no project,
-or whose project uses no workflow, its own or an ancestor's, is refused
-with a 400, and the message says the item has no workflow to take one
-from. That holds for a create, an edit and a move, with or without a
-reparent in the same write. Replaces the paragraph's last sentence,
-"What a project that uses no workflow, its own or an ancestor's, allows
-isn't a rule yet". What a reparent into or out of such a project does is
-§9's.
+**A write that names a workphase for an item with no project, or whose
+project uses no workflow, its own or an ancestor's, is refused** with a
+400, and the message says the item has no workflow to take one from. That
+holds for a create, an edit and a move, with or without a reparent in the
+same write. What a reparent into or out of such a project does is §9's.
 
 ## 3. Reparenting is one-way
 
@@ -252,25 +186,19 @@ loudly wrong.
 
 ## 6. One gesture, one atomic commit
 
-**Reparent, attach/detach, workphase change, and position resolution commit
-together or not at all.** A single user gesture is a single logical change,
-even when it touches four fields and cascades to a subtree.
+**Reparent, attach/detach, status, workphase change, and position
+resolution commit together or not at all.** A single user gesture is a
+single logical change, even when it touches five fields.
 
 **Why:** a partial commit can produce states no gesture can otherwise
 create and no view can render honestly — an item reparented but still
-holding a position from its old sibling list, or moved while its attached
-descendants stay behind in the old workphase.
+holding a position from its old sibling list. A parent's workphase change
+writes nothing to its descendants, so no commit leaves them behind in the
+old workphase.
 
 **On failure, nothing changed.** The client's correct response to a
 rejected change is to resync from the server, never to keep its optimistic
 guess. There is no partial-success outcome to report to the user.
-
-**Planned:** Status joins what commits together: reparent, attach or
-detach, status, workphase and position commit together or not at all. A
-parent's workphase change writes nothing to its descendants, so no commit
-leaves them behind in the old workphase. Replaces the list above,
-"cascades to a subtree", and the example of descendants left behind in
-the old workphase.
 
 ## 7. What makes a target a legal parent
 
@@ -359,46 +287,51 @@ refusal holds even when the write names a workphase of the new workflow
 for the moving item: no write re-files items across workflows (Open
 questions). A cross-workflow
 reparent that ends with the moving item Attached, with no detached
-descendant, is allowed: the item and its attached descendants take the new
-parent's workphase (§2), and the item takes a fresh position among its new
-siblings, as any item Attached after a reparent does (§4).
+descendant, is allowed: the item and its attached descendants hold no
+workphase ([`../item-status/`](../item-status/) §2.1), and the item takes
+a fresh position among its new siblings, as any item Attached after a
+reparent does (§4).
 
-**Planned:** Replaces "the item and its attached descendants take the new
-parent's workphase (§2)": a cross-workflow reparent that ends with the
-moving item Attached, with no detached descendant, is accepted, and the
-item and its attached descendants hold no workphase
-([`../item-status/`](../item-status/) §2.1).
+**A project that uses no workflow isn't a workflow to cross.** A reparent
+between a project that uses none, or an item with no project, and a
+project that uses a workflow, or between two that use none, isn't refused
+as cross-workflow, whatever the moved subtree holds. The moving item,
+when it ends Free and goes **into a project that uses a workflow**, holds
+no workphase on arrival, since none could be named where it came from. A
+write may name a workphase of the new project's workflow
+([`../item-status/`](../item-status/) §4.2). Without one, a Backlog or
+Done item shows in its status's column on that workflow's boards, and an
+Active item, now tracked by Workflow, is in Unsorted
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §10). A
+Backlog or Active item takes a place at the end of the workflow's order
+([`../item-positioning/`](../item-positioning/) §7.3). A write that names
+a workphase for a destination that uses no workflow is refused (§2a).
 
-**Planned:** A project that uses no workflow isn't a workflow to cross. A
-reparent between a project that uses none, or an item with no project,
-and a project that uses a workflow, or between two that use none, isn't
-refused as cross-workflow, whatever the moved subtree holds. For each
-Free item in the subtree:
-- **Into a project that uses a workflow:** the item holds no workphase on
-  arrival, since none could be named where it came from. A write may name
-  a workphase of the new project's workflow
-  ([`../item-status/`](../item-status/) §4.2). Without one, a Backlog or
-  Done item shows in its status's column on that workflow's boards, and an
-  Active item, now tracked by Workflow, is in Unsorted
-  ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §10). A
-  Backlog or Active item takes a place at the end of the workflow's order
-  ([`../item-positioning/`](../item-positioning/) §7.3).
-- **Out into a project that uses none:** the write clears each Free
-  item's workphase, since the new project has no workflow to hold one.
-  Each keeps its status and takes no place in an order.
+**Planned:** Each detached descendant of the moving item arrives the same
+way: an Active one holds no workphase, and a Backlog or Active one takes
+a place at the end of the workflow's order. **Why:** a descendant that
+kept the workphase of the workflow it left could be moved on, through a
+project that uses none, to a third workflow whose workphases don't
+include it, which the refusal above exists to prevent. In the example
+below, `X`'s detached child `C`, Active in `Doing`, is Active with no
+workphase in `V`, and is in Unsorted.
 
-A write that names a workphase for a destination that uses no workflow is
-refused (§2a). **Why clear:** an item that kept a workphase of the
+**Planned:** A Free item in the subtree that goes **out into a project
+that uses none** has its workphase cleared by the write, since the new
+project has no workflow to hold one. Each keeps its status and takes no
+place in an order. **Why clear:** an item that kept a workphase of the
 workflow it left could be moved on, through a project that uses none, to
 a third workflow whose workphases don't include it, which the refusal
 above exists to prevent.
 
 Example: Free item `X`, Active in `Doing` of workflow `W`, is reparented
-under an item of project `N`, which uses no workflow. `X` is Active with
-no workphase, and holds no place in an order. `X` is then reparented
-under an item of project `V`, which uses workflow `W2`, naming nothing:
-it arrives with no workphase, tracked by Workflow, and is in Unsorted. It
-never holds `Doing` in a project that uses `W2`.
+under an item of project `N`, which uses no workflow, and then under an
+item of project `V`, which uses workflow `W2`, naming nothing in either
+write. In `V` it arrives with no workphase, tracked by Workflow, and is in
+Unsorted. It never holds `Doing` in a project that uses `W2`.
+
+**Planned:** In the example, `X` in `N` is Active with no workphase, and
+holds no place in an order.
 
 A cross-project reparent does **not** on its own change the moved item's
 position comparison scope, which never depends on the project: a Free
@@ -412,20 +345,15 @@ a board every reparent is an attach, so it always re-resolves.
 
 ## 10. Attaching to a done parent
 
-**Allowed, and unremarkable.** The child inherits the parent's terminal
-workphase, receives no `completedAt`, and keeps its position among its new
-siblings — all direct consequences of §2, with no special case.
+**Allowed, and unremarkable.** The child keeps its own status and holds
+no workphase. It reads Done by derivation, since its effective status is
+the later of its own and its parent's
+([`../item-status/`](../item-status/) §5). The attach gives it no
+`completedAt`, and it keeps its position among its new siblings — all
+direct consequences of §2, with no special case.
 
-The child then reads as done by derivation. If the parent is later
-reopened, the child reads as not-done again, with nothing written or
-cleared on the child in either direction.
-
-**Planned:** Replaces "The child inherits the parent's terminal workphase,
-receives no `completedAt`, and keeps its position among its new siblings":
-the child keeps its own status and holds no workphase. It reads Done by
-derivation, since its effective status is the later of its own and its
-parent's ([`../item-status/`](../item-status/) §5). The attach gives it
-no `completedAt`, and it keeps its position among its new siblings.
+If the parent is later reopened, the child reads as its own status again,
+with nothing written or cleared on the child in either direction.
 
 ## 11. Detaching preserves the parent relationship
 
@@ -438,12 +366,6 @@ parent's context — then it is a reparent (§3–§5), not a plain detach.
 
 On becoming Free, the item:
 
-- takes a board-level position, resolved in the workflow-wide scope
-- takes the workphase it was shown in (§2a), and stops tracking its
-  former parent's
-- becomes eligible for `completedAt` like any other Free item
-
-**Planned:** Replaces the three bullets above. On becoming Free, the item:
 - keeps its own status ([`../item-status/`](../item-status/) §4.5);
 - takes a board-level position in its workflow's order when it's Backlog
   or Active and its project uses a workflow, and none when it's Done, or
@@ -462,20 +384,14 @@ separate, explicit act.
 
 **Severing is "reparent to root."** A write that sets `parentId` to null
 makes the item top-level: it clears the parent *and* (per §1's invariant)
-the attachment flag, so it is Free with nothing above it. Its workphase is
-the one §2a gives it. For an Attached item this is a scope change
-(attached-siblings → workflow) and resolves a fresh position like any
-detach — including the done-item consequence if that workphase is
-terminal, since it is now a Free item in a done workphase; for an
+the attachment flag, so it is Free with nothing above it. It is filed as
+§2a files any item that becomes Free. For an Attached item this is a
+scope change (attached-siblings → workflow) and resolves a fresh position
+like any detach, except that a Done item takes no position; for an
 already-Free child it changes nothing about its position scope, and its
 position is left alone unless the same write carries an anchor. It is a
 legal target for any entry point, including the move endpoint, and needs
 no UI gesture to exist.
-
-**Planned:** Replaces "Its workphase is the one §2a gives it" and "the
-done-item consequence if that workphase is terminal, since it is now a
-Free item in a done workphase": the item is filed as §2a files any item
-that becomes Free, and a Done item takes no position.
 
 ## 11a. Hierarchy changes are logged
 
@@ -491,8 +407,8 @@ records the parent it was created under, and whether it's attached to it,
 whichever entry point created it. How that reads, and whether the parent's
 activity shows it too, isn't a rule yet (Open questions).
 
-**Planned:** A write that also changes the item's status or its
-workphase records those changes in entries of their own, beside this one
+A write that also changes the item's status or its workphase records
+those changes in entries of their own, beside this one
 ([`../item-status/`](../item-status/) §7.1).
 
 ## 12. Representation follows state
@@ -542,7 +458,8 @@ descendants, wherever they sit.
 - A parent alone makes a child in the parent's project.
 - Both are accepted when the parent is in that project, and refused with
   a 400 when it isn't: a hierarchy can't straddle two projects (§9).
-- Neither is refused with a 400.
+- Neither makes a top-level item with no project, as one that names
+  `projectId: null` does ([`../row-references/`](../row-references/) §2).
 
 A create naming a project that doesn't exist is refused with a 400, and
 nothing is stored, as one naming a parent that doesn't exist is (§7;
@@ -551,31 +468,17 @@ nothing is stored, as one naming a parent that doesn't exist is (§7;
 **A child is created Attached unless the create clears the flag.** Under
 §11, an item becomes Free by an explicit detach, so a child created Free
 without asking would be detached with no one detaching it. A child
-created with the flag clear is a detached child, Free from the start,
-and its workphase follows §2a.
+created with the flag clear is a detached child, Free from the start. It
+takes no workphase from its parent, and a child created Attached holds
+none.
 
-**A workphase is optional.** A top-level create may omit it, even in a
-project that uses no workflow, and the item then has none. It shows in
-Unsorted on the boards of the workflow its project uses
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3, §10). A
-project that uses no workflow, its own or an ancestor's, has no board,
-so nothing shows the item yet
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/), Open
-questions). An Attached child created without one takes its parent's
-(§2a).
-
-**Planned:** Replaces "Neither is refused with a 400", "its workphase
-follows §2a" and "A workphase is optional" above. A create that names
-neither a project nor a parent is accepted, and makes a top-level item
-with no project, as one that names `projectId: null` does
-([`../row-references/`](../row-references/) §2). A create's status and
-workphase follow [`../item-status/`](../item-status/) §4.1: a create that
-names neither makes a Backlog item with no workphase, which shows in the
-Backlog column of the boards of the workflow its project uses
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3), and
-an item with no project, or whose project uses no workflow, has no board
-to show it. A child created detached takes no workphase from its parent,
-and a child created Attached holds none.
+**A create's status and workphase follow
+[`../item-status/`](../item-status/) §4.1:** a create that names neither
+makes a Backlog item with no workphase, which shows in the Backlog column
+of the boards of the workflow its project uses
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3), and an
+item with no project, or whose project uses no workflow, has no board to
+show it.
 
 A create is a write like any other: §1, §2a, §7 and §8 hold for it, and
 §11a logs a create under a parent.

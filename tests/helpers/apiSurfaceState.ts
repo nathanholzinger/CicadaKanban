@@ -12,6 +12,35 @@ export async function readApiJson(request: APIRequestContext, path: string) {
   return response.json();
 }
 
+// Every item GET /boards/:id returns, from the workphase rows of its columns and of Unsorted, Unsorted's
+// invalid items, and the Backlog, Done and attached lists. An item that appears twice is listed twice. The rows come
+// back too, so a spec can say which one holds an item.
+export async function readBoardItems(request: APIRequestContext, boardId: string) {
+  const board = await readApiJson(request, `/boards/${boardId}`);
+  for (const [name, list] of Object.entries({
+    columns: board.columns,
+    'unsorted.uncovered': board.unsorted?.uncovered,
+    'unsorted.invalidItems': board.unsorted?.invalidItems,
+    backlog: board.backlog,
+    done: board.done,
+    attached: board.attached,
+  })) {
+    expect(Array.isArray(list), `the board answer's ${name} is a list`).toBe(true);
+  }
+  type BoardItem = { id: string; status: string; effectiveStatus: string };
+  type SubRow = { workphase: { id: string }; items: BoardItem[] };
+  const columnRows: SubRow[] = board.columns.flatMap((column: { subRows: SubRow[] }) => column.subRows);
+  const uncoveredRows: SubRow[] = board.unsorted.uncovered;
+  const items: BoardItem[] = [
+    ...[...columnRows, ...uncoveredRows].flatMap(row => row.items),
+    ...board.unsorted.invalidItems,
+    ...board.backlog,
+    ...board.done,
+    ...board.attached,
+  ];
+  return { board, items, columnRows, uncoveredRows };
+}
+
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) {
     const entries = value.map(canonical);

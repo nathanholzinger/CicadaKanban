@@ -53,7 +53,8 @@ There's no CI; everything runs locally.
 - the reindex fold, through an item's create and Sheet writes and a project's three write paths;
 - the board drag: the Column and Board contexts, with a timed pop out and pop in; an expanded column's sub-rows; a Card zoomed into a section's Descendants, and an attach; a Stub picked up, popped out by distance and detached; the hierarchy modal opened from an overflow row by a click and by a hold, and a pickup inside it; the carried branch, with its pending preview; an invalid placement; the forced stop; a refused drop's recovery; and a cancel while an earlier write is pending;
 - the depth cap on a project's create;
-- Unsorted filing, with its attached workphase cascade;
+- Unsorted filing, with the filed item's attached branch;
+- the Backlog and Done lists: a drop on one writes the item's status;
 - workflow inheritance: an inherited board shows its items, and hides the management controls;
 - the API's request rules: a reference that names no row. **Gaps:** a body that isn't an object, and a field of the wrong type. `server/tests/contracts/requestEnforcement.test.ts` covers both on every operation, in `npm run check`.
 

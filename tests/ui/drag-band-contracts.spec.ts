@@ -54,7 +54,7 @@ test.use({ viewport: { width: 2400, height: 1100 } });
 
 for (const aim of ['top', 'bottom', 'D1', 'D2'] as const) {
   test(
-    `DRAG-3.9: done release at ${aim} has no positional bands or anchor and reserves newest completion at the bottom`,
+    `DRAG-3.9, DRAG-3.26: done release at ${aim} has no positional bands or anchor and reserves newest completion at the bottom`,
     { tag: ['@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seedBoardFixture(request, 'Done Band Contract');
@@ -318,7 +318,7 @@ test(
 );
 
 for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
-  test(`DRAG-3.17, DRAG-3.20: exact Board reservations and dividers collapse in layout when locked in ${lock} and return at Board`, async ({
+  test(`DRAG-3.17, DRAG-3.20, DRAG-3.32: exact Board reservations and dividers collapse in layout when locked in ${lock} and return at Board`, async ({
     page,
     request,
     projectSidebar,

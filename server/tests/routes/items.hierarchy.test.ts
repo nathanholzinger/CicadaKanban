@@ -547,7 +547,7 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
 });
 
 describe('PATCH /items/:id/move — done parents and the Done status', () => {
-  it('ATT-6.1, ATT-6.2, TC-2.20, TC-7.15: attaching to a done parent keeps the child its own status and no workphase, with no completedAt and a position', async () => {
+  it('ATT-6.1, ATT-6.4, ATT-6.2, ATT-6.5, TC-2.20, TC-7.15, TC-7.22: attaching to a done parent keeps the child its own status and no workphase, with no completedAt and a position', async () => {
     const { project, todo } = await setupWorkflow();
     const { p, s1 } = await cardWithTwoStubs(project.id, todo.id);
     expect((await move(p.id, { status: 'done' })).status).toBe(200);
@@ -576,7 +576,7 @@ describe('PATCH /items/:id/move — done parents and the Done status', () => {
     expect(last.body).toMatchObject({ ...attachedUnderP, positionScope: 'attached-siblings', position: 3.0 });
   });
 
-  it('ATT-6.3: reopening a done parent makes its Stub not done, writing nothing on it', async () => {
+  it('ATT-6.3, ATT-6.6: reopening a done parent makes its Stub not done, writing nothing on it', async () => {
     const { project, todo } = await setupWorkflow();
     const p = await createItem({ projectId: project.id, status: 'done', title: 'P' });
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
@@ -584,7 +584,9 @@ describe('PATCH /items/:id/move — done parents and the Done status', () => {
     const before = getRow(x.id);
     expect(before).toMatchObject({ workphaseId: null, completedAt: null, status: 'active' });
 
-    expect((await move(p.id, { workphaseId: todo.id })).status).toBe(200);
+    const reopened = await move(p.id, { status: 'active' });
+    expect(reopened.status).toBe(200);
+    expect(reopened.body.status).toBe('active');
     expect(getRow(x.id)).toEqual(before);
     expect((await request(app).get(`/api/items/${x.id}`)).body.effectiveStatus).toBe('active');
   });
@@ -607,12 +609,13 @@ describe('PATCH /items/:id/move — done parents and the Done status', () => {
     expect(res.body.completedAt).not.toBeNull();
   });
 
-  it('TC-2.8: a done Free item cannot be an anchor, and the refused move writes nothing', async () => {
-    const { project, todo } = await setupWorkflow();
+  it('TC-2.8, TC-2.37: a done Free item cannot be an anchor, and the refused move writes nothing', async () => {
+    const { project, todo, inProgress } = await setupWorkflow();
     const d = await createItem({ projectId: project.id, status: 'done', title: 'D' });
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     const before = getRow(x.id);
-    const res = await move(x.id, { workphaseId: todo.id, anchorId: d.id, side: 'after' });
+    // The write names a workphase X doesn't hold, so a write that went through anyway would show.
+    const res = await move(x.id, { workphaseId: inProgress.id, anchorId: d.id, side: 'after' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/no position to anchor against/);
     expect(getRow(x.id)).toEqual(before); // no workphase change, no position
@@ -741,7 +744,7 @@ describe('data already past the cap', () => {
 });
 
 describe('hierarchy activity log', () => {
-  it('ATT-8.1: each parent or attachment change logs one entry on the moving item, at both entry points, and none on the parents', async () => {
+  it('ATT-7.1, ATT-8.1: each parent or attachment change logs one entry on the moving item, at both entry points, and none on the parents; a detach leaves parentId', async () => {
     for (const [entryPoint, write] of [
       ['move', move],
       ['PUT', put],
@@ -758,15 +761,16 @@ describe('hierarchy activity log', () => {
           .all();
       const parentsBefore = parentsActivity();
 
-      const steps: [Record<string, unknown>, string][] = [
-        [{ parentId: p.id, isAttached: true }, 'Parented under "P" (attached)'],
-        [{ isAttached: false }, 'Detached from "P"'],
-        [{ parentId: q.id }, 'Reparented from "P" to "Q" (detached)'],
-        [{ isAttached: true }, 'Attached to "Q"'],
-        [{ parentId: p.id }, 'Reparented from "Q" to "P" (attached)'],
-        [{ parentId: null }, 'Made top-level (was under "P")'],
+      // Each step's entry, and the parent and flag the row holds after it (a detach leaves the parent in place).
+      const steps: [Record<string, unknown>, string, { parentId: string | null; isAttached: number }][] = [
+        [{ parentId: p.id, isAttached: true }, 'Parented under "P" (attached)', { parentId: p.id, isAttached: 1 }],
+        [{ isAttached: false }, 'Detached from "P"', { parentId: p.id, isAttached: 0 }],
+        [{ parentId: q.id }, 'Reparented from "P" to "Q" (detached)', { parentId: q.id, isAttached: 0 }],
+        [{ isAttached: true }, 'Attached to "Q"', { parentId: q.id, isAttached: 1 }],
+        [{ parentId: p.id }, 'Reparented from "Q" to "P" (attached)', { parentId: p.id, isAttached: 1 }],
+        [{ parentId: null }, 'Made top-level (was under "P")', { parentId: null, isAttached: 0 }],
       ];
-      for (const [body, entry] of steps) {
+      for (const [body, entry, held] of steps) {
         const step = `${entryPoint} ${JSON.stringify(body)}`;
         const logged = hierarchyEntries(x.id).length;
         expect((await write(x.id, body)).status, step).toBe(200);
@@ -776,6 +780,7 @@ describe('hierarchy activity log', () => {
             .map(e => e.content),
           step,
         ).toEqual([entry]);
+        expect(getRow(x.id), step).toMatchObject(held);
       }
       expect(parentsActivity()).toEqual(parentsBefore);
     }

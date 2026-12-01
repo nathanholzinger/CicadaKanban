@@ -145,7 +145,7 @@ describe('getWorkphaseItemsFrom', () => {
     expect(getStatusItemsFrom(done, 'done').map(i => i.id)).toEqual(['shipped-first', 'shipped-later']);
   });
 
-  it('DRAG-3.27: lists the Backlog in the workflow’s order, by position, whatever workphase a row holds', () => {
+  it('DRAG-3.27: lists the Backlog in the workflow’s order, by position', () => {
     const items = [
       item('second', { status: 'backlog', workphaseId: null, position: 2 }),
       item('first', { status: 'backlog', workphaseId: null, position: 1 }),
@@ -181,6 +181,16 @@ describe('getWorkphaseItemsFrom', () => {
     // The response stamps it later than the rest: it stays where it was drawn.
     const stamped = done.map(i => (i.id === 'being-dropped' ? { ...i, completedAt: 300 } : i));
     expect(order(stamped)).toEqual(['shipped-first', 'shipped-later', 'being-dropped']);
+  });
+
+  it('DRAG-6.11: draws an Active item carried to the Done list after the items already completed there', () => {
+    const items = [
+      item('x', { workphaseId: 'todo', position: 2 }),
+      item('d2', { status: 'done', position: null, completedAt: 200 }),
+      item('d1', { status: 'done', position: null, completedAt: 100 }),
+    ];
+    const p = placements([['x', { status: 'done', slot: 'existing' }]]);
+    expect(getStatusItemsFrom(items, 'done', undefined, p).map(i => i.id)).toEqual(['d1', 'd2', 'x']);
   });
 
   it('TC-6.10: breaks an exact completedAt tie by createdAt, oldest first', () => {
@@ -286,7 +296,7 @@ describe('hasUnknownWorkphaseItem', () => {
     );
   });
 
-  it('ATT-9.3: never counts an Attached item, whatever workphase its row holds', () => {
+  it('ATT-9.3: never counts an Attached item that holds no workphase', () => {
     const items = [item('a'), item('s', { parentId: 'a', workphaseId: null })];
     expect(hasUnknownWorkphaseItem(items, WORKFLOW)).toBe(false);
     expect(getUnknownWorkphaseItemsFrom(items, WORKFLOW)).toEqual([]);
@@ -518,7 +528,7 @@ describe('selectors with a status placement', () => {
     expect(getStatusItemsFrom(items, 'done', undefined, p)).toEqual([]);
   });
 
-  it('DRAG-6.32: a Backlog item previewed in the Backlog list is drawn where its kept position falls', () => {
+  it('DRAG-6.32: a Backlog item previewed in the Backlog list is drawn where its kept position falls, and one with no position last', () => {
     const items = [
       item('B1', { status: 'backlog', workphaseId: null, position: 1 }),
       item('B3', { status: 'backlog', workphaseId: null, position: 3 }),
@@ -526,6 +536,16 @@ describe('selectors with a status placement', () => {
     ];
     const p = placements([['X', { status: 'backlog', slot: 'existing' }]]);
     expect(getStatusItemsFrom(items, 'backlog', undefined, p).map(i => i.id)).toEqual(['B1', 'X', 'B3']);
+
+    // A Done item has no position, so it is drawn last, after B3.
+    const withDone = [item('D', { status: 'done', workphaseId: null, position: null, completedAt: 9 }), ...items];
+    const appended = placements([['D', { status: 'backlog', slot: 'append' }]]);
+    expect(getStatusItemsFrom(withDone, 'backlog', undefined, appended).map(i => i.id)).toEqual(['B1', 'B3', 'D']);
+    const both = placements([
+      ['X', { status: 'backlog', slot: 'existing' }],
+      ['D', { status: 'backlog', slot: 'append' }],
+    ]);
+    expect(getStatusItemsFrom(withDone, 'backlog', undefined, both).map(i => i.id)).toEqual(['B1', 'X', 'B3', 'D']);
   });
 
   it('reads a placement’s status as the rendered one, and the item’s own without one', () => {

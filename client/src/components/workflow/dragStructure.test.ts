@@ -58,7 +58,7 @@ describe('resolveDragStructure / measureRegions', () => {
     expect(regions[0].rect).toMatchObject({ top: 150, bottom: 200, height: 50 });
   });
 
-  it('DRAG-3.26, DRAG-3.27: the Backlog and Done lists register as regions of no column, naming a status and no workphase', () => {
+  it('the Backlog and Done lists register as regions of no column, naming a status and no workphase', () => {
     document.body.append(regionEl(statusRegionKey('backlog')), regionEl(statusRegionKey('done')));
     // Not a column's: they resolve with no column definition for them.
     const structure = resolveDragStructure(document, []);

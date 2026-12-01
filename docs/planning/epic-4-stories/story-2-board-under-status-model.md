@@ -30,3 +30,4 @@ Each is ruled in the roadmap. Story 1's wiki passages state the Story 1 behavior
 
 - **2026-11-29:** stub written. The wiki rulings above were left out of Story 1's Phase 1 (Nathan: write Story 1's slice only).
 - **2026-11-29:** Nathan confirmed the Backlog list's placement by drag is this story's, not Story 1's.
+- **2026-11-30:** the roadmap's Story 2 entry holds two items from Story 1's Triage: the stale-`effectiveStatus` entry in its Inbound now also covers the refresh after a parent's status write, and its first plan question says where Story 1 put the Backlog and Done lists. Whoever writes this plan moves them in.

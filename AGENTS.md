@@ -65,9 +65,9 @@ projects (tree via parent_id self-ref, depth-capped)
 - **No cross-workflow kanban:** workflows' stage sets don't combine, so a board and its
   columns are scoped to one workflow. A view across workflows is a list, not a board.
 - **Status is an item's own field:** `items.status` (backlog, active or done) is outside the
-  workflow, and a workphase holds an item only while it is Free and Active. The terminal flag
-  (`workphases.is_terminal`) stays in the database, and nothing reads or answers it: don't read
-  or extend it. Its rulings are in
+  workflow, and a workphase holds an item only while it is Free and Active. Full rules:
+  `docs/wiki/item-status/README.md`. The terminal flag (`workphases.is_terminal`) stays in
+  the database, and nothing reads or answers it: don't read or extend it. Its rulings are in
   <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
   `docs/planning/epic-4-stories/epic-4-roadmap.md`.
 - **Workflow inheritance:** a project with no workflow of its own inherits its nearest
@@ -111,14 +111,14 @@ contract, server tests), `server/src/db/` (designing a table or a relationship),
   and the project sidebar share. Table-generic the same way (`{id, parentId, depth}`
   rows, a `childrenOf` callback) — extend it, never duplicate its walk inline either.
 - **One hierarchy-write primitive.** Every write that changes an existing item's parent,
-  attachment or workphase (`PUT /items/:id`, `PATCH /items/:id/move`) routes through
-  `server/src/lib/itemHierarchy.ts` (`validateHierarchyRequest`, then
+  attachment, status or workphase (`PUT /items/:id`, `PATCH /items/:id/move`) routes
+  through `server/src/lib/itemHierarchy.ts` (`validateHierarchyRequest`, then
   `applyHierarchyRequest`). `POST /items` has no existing item to validate, so it checks
   a new item's parent at the route (`itemTree.ts::parentRefusal`: it exists and the
-  depth cap holds; the project is the parent's), but takes its attachment flag and
-  workphase from the primitive's `itemHierarchy.ts::resolveCreate`, so a create and a
-  move can't disagree. Don't reimplement reparent/attach/workphase/depth-cap logic at
-  the route level.
+  depth cap holds; the project is the parent's), but takes its attachment flag, status
+  and workphase from the primitive's `itemHierarchy.ts::resolveCreate`, so a create and
+  a move can't disagree. Don't reimplement reparent/attach/status/workphase/depth-cap
+  logic at the route level.
 - **Reindex disclosure must be folded in, never merged alone.** Any item-write or
   project-write response may carry `reindexed: {id, position}[]`, and every client write
   path folds it through `client/src/lib/positionedWrite.ts::applyWriteResponse`.
@@ -191,7 +191,7 @@ KanbanApp/
 │   ├── planning/        ← roadmaps, story plans, decisions docs — open work (transient)
 │   ├── audits/          ← open audit, coverage and Reconciler reports (transient)
 │   ├── archive/         ← closed plans, audits, reports and walkthroughs (frozen — skip unless asked)
-│   ├── wiki/            ← feature-organized source of truth (hardened, testable rules) — read before touching positioning, attachment, board drag, hierarchy placement, the project tree, or boards/columns/Unsorted
+│   ├── wiki/            ← feature-organized source of truth (hardened, testable rules) — read before touching item status, positioning, attachment, board drag, hierarchy placement, the project tree, or boards/columns/Unsorted
 │   └── test-plans/      ← feature-organized test-case catalog, folder-aligned with wiki/ (a page of shared rules has none)
 ├── scripts/             ← repo tooling (check-docs, audit-scope)
 ├── tools/               ← API contract generation and checks (api-contracts/, see its README); developer-only, never imported at runtime

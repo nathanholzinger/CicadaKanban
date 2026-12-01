@@ -57,7 +57,7 @@ describe('attached children', () => {
     expect(updatedChild.body.position).toBe(0.37);
   });
 
-  it('ATT-1.4, ATT-1.5, TC-6.5, TC-6.6: an attached child keeps its position when its parent is made Done', async () => {
+  it('ATT-1.4, ATT-1.5, TC-6.5, TC-6.15, TC-6.6, TC-6.16: an attached child keeps its position when its parent is made Done', async () => {
     const { project, todo } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child' });
@@ -78,11 +78,13 @@ describe('attached children', () => {
     expect(updatedChild.body).toMatchObject({ status: 'backlog', effectiveStatus: 'done' });
   });
 
-  it('ATT-1.5: a Stub reads done under a done parent and not done once it reopens, with nothing written to it', async () => {
+  it('ATT-1.5, ATT-1.21: a Stub reads done under a done parent and not done once it reopens, with nothing written to it', async () => {
     const { project, todo } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child', status: 'active' });
     const before = getRow(child.id);
+    // Given: the Stub is Active, with no completion time.
+    expect(before).toMatchObject({ status: 'active', completedAt: null });
 
     for (const [status, effectiveStatus] of [
       ['done', 'done'],
@@ -94,7 +96,7 @@ describe('attached children', () => {
     }
   });
 
-  it("ATT-1.3, ATT-1.6: a parent's moves write nothing to a detached child or to the Stub under it", async () => {
+  it("ATT-1.3, ATT-1.6, ATT-1.22: a parent's moves write nothing to a detached child or to the Stub under it", async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     const detachedChild = (title: string, extra: Record<string, unknown>) =>
@@ -107,6 +109,8 @@ describe('attached children', () => {
     // A Stub attached under the detached child: it follows that child, not the root.
     const stub = await createItem({ projectId: project.id, parentId: active.id, title: 'Stub' });
     const before = [active, finished, stub].map(item => getRow(item.id));
+    const effective = async () => [await statusOf(active.id), await statusOf(finished.id)];
+    const effectiveBefore = await effective();
 
     for (const body of [
       { workphaseId: inProgress.id },
@@ -115,6 +119,7 @@ describe('attached children', () => {
     ]) {
       expect((await move(parent.id, body)).status).toBe(200);
       expect([active, finished, stub].map(item => getRow(item.id))).toEqual(before);
+      expect(await effective()).toEqual(effectiveBefore);
     }
   });
 
