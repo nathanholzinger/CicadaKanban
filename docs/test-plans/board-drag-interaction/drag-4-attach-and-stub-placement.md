@@ -11,20 +11,16 @@ S1        (0)
 S2        (0)
 ```
 
-The consequences of an attach (inheritance, the project cascade, a done parent's legality) are [`../item-attachment/`](../item-attachment/INDEX.md)'s cases. Cases here assert which request the gesture produces. The project sidebar places by the same shared rules, and its cases are [`../project-tree/`](../project-tree/INDEX.md)'s.
+The consequences of an attach (the status and workphase it leaves, the project cascade, a Done parent's legality) are [`../item-attachment/`](../item-attachment/INDEX.md)'s cases. Cases here assert which request the gesture produces. The project sidebar places by the same shared rules, and its cases are [`../project-tree/`](../project-tree/INDEX.md)'s.
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
-| DRAG-4.1 | Releasing immediately after zooming into a Card attaches as its last child, inheriting its workphase | P0 | Automated |
-| DRAG-4.3 | A done Card beside the ghost can be zoomed into and attached to | P1 | Automated |
 | DRAG-4.5 | The same aim means two things: a quick release inserts between, a hold attaches | P0 | Automated |
 | DRAG-4.8 | Descendants placement: vertical position picks the gap, and the depth range is `[Bottom … Top + 1]` | P0 | Automated |
 | DRAG-4.9 | Descendants placement: Top's depth → sibling after Top's subtree; Top + 1 → Top's first child | P0 | Automated |
 | DRAG-4.10 | Descendants placement: shallower levels walk Top's ancestors; the shallowest is "before Bottom" | P0 | Automated |
 | DRAG-4.11 | Descendants placement: boundaries and clamping | P1 | Automated |
 | DRAG-4.12 | A childless Card has one Descendants placement state: its sole child | P1 | Automated |
-| DRAG-4.13 | Placement among a done Card's Stubs works normally | P1 | Automated |
-| DRAG-4.15 | An attach to a Card in another column takes three pops; the destination column's bands play no part | P0 | Automated |
 | DRAG-4.17 | Popping out of the Card before release cancels the attach | P0 | Automated |
 | DRAG-4.18 | An over-cap tab state is reachable, marked, and commits nothing; a cycle is unreachable | P0 | Automated |
 | DRAG-4.19 | The Card zoomed into is the one the side highlight names | P0 | Automated |
@@ -38,40 +34,19 @@ The consequences of an attach (inheritance, the project cascade, a done parent's
 | DRAG-4.30 | Zooming into a Card seeds the ghost independently of the cursor's gap | P1 | Automated |
 | DRAG-4.32 | An over-cap tab state shows a visible invalid cue | P1 | Automated |
 | DRAG-4.33 | Below a nested last item, a sibling placement after each of its ancestors is offered | P1 | Automated |
-| DRAG-4.34 | After zooming in from outside, cursor movement chooses the ghost's gap and depth | P0 | Automated |
-| DRAG-4.36 | Releasing immediately after zooming into a Card attaches as its last child, holding no workphase | P0 | Planned, replaces DRAG-4.1 |
-| DRAG-4.37 | A Done Card beside the ghost can be zoomed into and attached to | P1 | Planned, replaces DRAG-4.3 |
-| DRAG-4.38 | Placement among a Done Card's Stubs works normally | P1 | Planned, replaces DRAG-4.13 |
-| DRAG-4.39 | An attach to a Card in another column takes three pops; the destination column's bands play no part | P0 | Planned, replaces DRAG-4.15 |
-| DRAG-4.40 | After zooming in from outside, cursor movement chooses the ghost's gap and depth | P0 | Planned, replaces DRAG-4.34 |
+| DRAG-4.36 | Releasing immediately after zooming into a Card attaches as its last child, holding no workphase | P0 | Automated |
+| DRAG-4.37 | A Done Card beside the ghost can be zoomed into and attached to | P1 | Automated |
+| DRAG-4.38 | Placement among a Done Card's Stubs works normally | P1 | Automated |
+| DRAG-4.39 | An attach to a Card in another column takes three pops; the destination column's bands play no part | P0 | Automated |
+| DRAG-4.40 | After zooming in from outside, cursor movement chooses the ghost's gap and depth | P0 | Automated |
 
 ---
-
-## DRAG-4.1 — Releasing immediately after zooming into a Card attaches as its last child, inheriting its workphase
-
-**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §6, wiki board-drag-interaction §7
-
-*Given* Free Card `X` in workphase `W1`, and Card `P` in `W2` with Stubs `S1, S2`, *when* `X` is locked into `P`'s column, the side highlight names `P` for the full zoom-in hold, and the user releases immediately after the zoom without moving the cursor, *then* the committed change is: `X.parentId = P`, `X.isAttached` true, `X.workphaseId = W2`, and `X` last among `P`'s attached children, after `S2`. The zoom starts the ghost in that last-child state. `X` now renders as a Stub inside `P`. `P` itself is unchanged ([ATT-2.1](../item-attachment/att-2-reparenting-is-one-way.md)), and every field lands in one commit ([ATT-3.6](../item-attachment/att-3-reparent-placement-atomicity.md)).
-
-*And given* `X` is a detached child of `P` (Free, with `X.parentId` already `P`, [ATT-7.1](../item-attachment/att-7-detach-preserves-parent.md)), *then* the same gesture commits the same attach: `X` attached, last among `P`'s Stubs, with its workphase inherited again ([ATT-7.6](../item-attachment/att-7-detach-preserves-parent.md)). The same `parentId` doesn't make `X` already there. A Stub picked up attached inside `P` and brought back during the same drag has its own-slot seed instead ([DRAG-4.30](drag-4-attach-and-stub-placement.md)).
-
-Moving the cursor after the zoom chooses another placement at the same Descendants layer ([DRAG-4.34](drag-4-attach-and-stub-placement.md)).
-
-**Automation test:** `tests/ui/drag-attach-placement.spec.ts`, `tests/ui/drag-card-zoom-in.spec.ts`, `tests/ui/drag-descendants-placement.spec.ts`
-
-## DRAG-4.3 — A done Card beside the ghost can be zoomed into and attached to
-
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §6, wiki board-drag-interaction §6.1, wiki board-drag-interaction §2
-
-*Given* Card `P` in a terminal workphase, the newest completion in its done column, *when* `X` pops into that done column, where its ghost rests after `P` as the newest completion (wiki board-drag-interaction §2, rule 6), the user holds the carried card over `P`, which is also the ghost's only neighbor, for the full zoom-in hold, and releases immediately after the zoom without moving the cursor, *then* the release commits the same attach as [DRAG-4.1](drag-4-attach-and-stub-placement.md): `X.parentId = P`, `X` attached, and last among `P`'s Stubs. What an attach to a done parent does to `X`'s workphase and `completedAt` is item-attachment's rule ([ATT-6.1](../item-attachment/att-6-attaching-to-done-parent.md)). A done column's single band ([DRAG-3.9](drag-3-card-column-bands.md)) governs only a release at Board layer, never a zoom into one of its Cards.
-
-**Automation test:** `tests/ui/drag-attach-placement.spec.ts`
 
 ## DRAG-4.5 — The same aim means two things: a quick release inserts between, a hold attaches
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §6
 
-*Given* Cards `A` and `B` next to each other in a column, and Card `X` locked in that column with its ghost between them and the side highlight on `B`, *when* the user releases before the full zoom-in hold completes, *then* the commit is a reposition, `{anchorId: B, side: before}`, with `X.parentId` unchanged: inserting is the default. *When* the user instead holds the same relation for the full zoom-in hold and releases immediately after the zoom without moving the cursor, *then* the commit is an attach to `B` as its last child ([DRAG-4.1](drag-4-attach-and-stub-placement.md)). The hold separates the two, not the aim.
+*Given* Cards `A` and `B` next to each other in a column, and Card `X` locked in that column with its ghost between them and the side highlight on `B`, *when* the user releases before the full zoom-in hold completes, *then* the commit is a reposition, `{anchorId: B, side: before}`, with `X.parentId` unchanged: inserting is the default. *When* the user instead holds the same relation for the full zoom-in hold and releases immediately after the zoom without moving the cursor, *then* the commit is an attach to `B` as its last child ([DRAG-4.36](drag-4-attach-and-stub-placement.md)). The hold separates the two, not the aim.
 
 **Automation test:** `tests/ui/drag-attach-placement.spec.ts`
 
@@ -112,7 +87,7 @@ The gap is where the rows slide aside to make room, in the same list shuffle as 
 - **above the first item** (no Top; Bottom is `S1`): one state, depth 0: `X.parentId = P`, `{anchorId: S1, side: before}`, the root's first child;
 - **below the last item** (Top is `S2`; no Bottom): the states from depth 0 up to Top's depth + 1: depth 0 is `{anchorId: S2, side: after}` under `P`, and depth 1 is `S2`'s first child. A nested last item is [DRAG-4.33](drag-4-attach-and-stub-placement.md)'s;
 - **clamping:** an offset further left than Bottom's depth resolves as Bottom's depth, and one further right than Top's depth + 1 resolves as Top's depth + 1. No offset produces "no state";
-- **the root floor:** no gap offers a state shallower than `P`'s own children. `X` can't be tabbed out of `P`; leaving `P` is a zoom out ([DRAG-5.1](drag-5-detach-and-overflow.md)).
+- **the root floor:** no gap offers a state shallower than `P`'s own children. `X` can't be tabbed out of `P`; leaving `P` is a zoom out ([DRAG-5.17](drag-5-detach-and-overflow.md)).
 
 A `P` with no attached children offers the empty hierarchy's one state ([DRAG-4.12](drag-4-attach-and-stub-placement.md)).
 
@@ -125,26 +100,6 @@ A `P` with no attached children offers the empty hierarchy's one state ([DRAG-4.
 *Given* Valid Card `P` with no attached children, *when* `X` zooms into `P`, *then* the drag reaches `P`'s Descendants layer and offers exactly one state: gap 0, depth 0, `P`'s sole attached child. Moving within the Card, including offsets beyond either end of the depth range, keeps that one state. *When* the user releases, immediately or after moving, *then* the request attaches `X` to `P` with no anchor, and its position resolves by the append fallback in `P`'s empty Stub scope ([TC-2.20](../item-positioning/part-2-anchor-resolution.md)). The same holds when `P` has Free children but no attached ones: those children stay Free and aren't placement rows.
 
 **Automation test:** `tests/ui/drag-5-stub-detach.spec.ts`
-
-## DRAG-4.13 — Placement among a done Card's Stubs works normally
-
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §6, wiki board-drag-interaction §7.1, wiki item-positioning §7.4, wiki item-attachment §10
-
-*Given* Card `P` in terminal workphase `W_done`, with attached leaf children `S1, S2` in that order, and Free item `X` zoomed into `P`'s Descendants layer, each of these from that starting state:
-- *when* `X` is released immediately after the zoom without cursor movement, *then* the request attaches `X` to `P` after `S2`, and the saved attached-child order is `S1, S2, X`;
-- *when* the cursor moves the ghost above `S1`, at `P`'s own children's depth, and releases, *then* the request attaches `X` to `P` with `{anchorId: S1, side: before}`, and the saved attached-child order is `X, S1, S2`.
-
-In both, `X.parentId = P`, `X.isAttached` is true, `X.workphaseId = W_done`, `X.completedAt` is null, and `X` has a position in `P`'s attached-sibling scope. `P` and the existing siblings' positions are unchanged. The terminal workphase does not prevent naming `S1` or `S2` as an anchor ([TC-7.15](../item-positioning/part-7-board-placement-intents.md)).
-
-**Automation test:** `tests/ui/drag-attach-placement.spec.ts`
-
-## DRAG-4.15 — An attach to a Card in another column takes three pops; the destination column's bands play no part
-
-**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §1.1, wiki board-drag-interaction §6
-
-*Given* Free Card `X` locked in column `C1` (workphase `W1`), and a Valid Card `P` in column `C2`, a merged column covering `W2, W3`, with `P` in `W3`, *when* the cursor leaves `C1` for `popDelayMs` (out to Board), stays in `C2`'s middle band for `popInDelayMs` (into `C2`), the side highlight names `P` for the full zoom-in hold (into `P`'s Descendants), and the user releases immediately after that zoom without moving the cursor, *then* `X` is attached to `P` as its last child, with `X.workphaseId = W3`, inherited from `P`, not `C2`'s entry workphase `W2`, and no band anchor from `C2`. *When* the cursor rests on `P` at Board layer, without `C2`'s pop in having fired, *then* a release commits `C2`'s band meaning ([DRAG-3.1](drag-3-card-column-bands.md)), not an attach.
-
-**Automation test:** `tests/ui/drag-card-zoom-in.spec.ts`
 
 ## DRAG-4.17 — Popping out of the Card before release cancels the attach
 
@@ -273,7 +228,47 @@ From there, the cursor moves the ghost as usual ([DRAG-4.8](drag-4-attach-and-st
 
 **Automation test:** `tests/ui/drag-descendants-placement.spec.ts`
 
-## DRAG-4.34 — After zooming in from outside, cursor movement chooses the ghost's gap and depth
+## DRAG-4.36 — Releasing immediately after zooming into a Card attaches as its last child, holding no workphase
+
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §6, wiki board-drag-interaction §7, wiki item-attachment §2a
+
+*Given* Free Active Card `X` in workphase `W1`, and Card `P` in `W2` with Stubs `S1, S2`, *when* `X` is locked into `P`'s column, the side highlight names `P` for the full zoom-in hold, and the user releases immediately after the zoom without moving the cursor, *then* the committed change is: `X.parentId = P`, `X.isAttached` true, `X` holding no workphase with its own status still `active`, and `X` last among `P`'s attached children, after `S2`. The zoom starts the ghost in that last-child state. `X` now renders as a Stub inside `P`. `P` itself is unchanged ([ATT-2.1](../item-attachment/att-2-reparenting-is-one-way.md)), and every field lands in one commit ([ATT-3.12](../item-attachment/att-3-reparent-placement-atomicity.md)).
+
+*And given* `X` is a detached child of `P` (Free, with `X.parentId` already `P`, [ATT-7.1](../item-attachment/att-7-detach-preserves-parent.md)), *then* the same gesture commits the same attach: `X` attached, last among `P`'s Stubs, with its workphase cleared again ([ATT-7.12](../item-attachment/att-7-detach-preserves-parent.md)). The same `parentId` doesn't make `X` already there. A Stub picked up attached inside `P` and brought back during the same drag has its own-slot seed instead ([DRAG-4.30](drag-4-attach-and-stub-placement.md)).
+
+Moving the cursor after the zoom chooses another placement at the same Descendants layer ([DRAG-4.40](drag-4-attach-and-stub-placement.md)).
+
+**Automation test:** `tests/ui/drag-card-zoom-in.spec.ts`, `tests/ui/drag-attach-placement.spec.ts`, `tests/ui/drag-descendants-placement.spec.ts`
+
+## DRAG-4.37 — A Done Card beside the ghost can be zoomed into and attached to
+
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §6, wiki board-drag-interaction §6.1, wiki board-drag-interaction §2
+
+*Given* Card `P` in the Done column, the newest completion, *when* `X` pops into the Done column, where its ghost rests after `P` as the newest completion (wiki board-drag-interaction §2, rule 6), the user holds the carried card over `P`, which is also the ghost's only neighbor, for the full zoom-in hold, and releases immediately after the zoom without moving the cursor, *then* the release commits the same attach as [DRAG-4.36](drag-4-attach-and-stub-placement.md): `X.parentId = P`, `X` attached, and last among `P`'s Stubs. What an attach to a Done parent does to `X`'s status and `completedAt` is item-attachment's rule ([ATT-6.4](../item-attachment/att-6-attaching-to-done-parent.md)). The Done column's single band ([DRAG-3.26](drag-3-card-column-bands.md)) governs only a release at Board layer, never a zoom into one of its Cards.
+
+**Automation test:** `tests/ui/drag-attach-placement.spec.ts`
+
+## DRAG-4.38 — Placement among a Done Card's Stubs works normally
+
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §6, wiki board-drag-interaction §7.1, wiki item-positioning §7.4, wiki item-attachment §10
+
+*Given* Done Card `P`, with attached leaf children `S1, S2` in that order, and Free Active item `X` zoomed into `P`'s Descendants layer, each of these from that starting state:
+- *when* `X` is released immediately after the zoom without cursor movement, *then* the request attaches `X` to `P` after `S2`, and the saved attached-child order is `S1, S2, X`;
+- *when* the cursor moves the ghost above `S1`, at `P`'s own children's depth, and releases, *then* the request attaches `X` to `P` with `{anchorId: S1, side: before}`, and the saved attached-child order is `X, S1, S2`.
+
+In both, `X.parentId = P`, `X.isAttached` is true, `X` holds no workphase, `X.completedAt` is null, and `X` has a position in `P`'s attached-sibling scope. `P` and the existing siblings' positions are unchanged. `P` being Done does not prevent naming `S1` or `S2` as an anchor ([TC-7.22](../item-positioning/part-7-board-placement-intents.md)).
+
+**Automation test:** `tests/ui/drag-attach-placement.spec.ts`
+
+## DRAG-4.39 — An attach to a Card in another column takes three pops; the destination column's bands play no part
+
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §1.1, wiki board-drag-interaction §6
+
+*Given* Free Card `X` locked in column `C1` (workphase `W1`), and a Valid Card `P` in column `C2`, a merged column covering `W2, W3`, with `P` in `W3`, *when* the cursor leaves `C1` for `popDelayMs` (out to Board), stays in `C2`'s middle band for `popInDelayMs` (into `C2`), the side highlight names `P` for the full zoom-in hold (into `P`'s Descendants), and the user releases immediately after that zoom without moving the cursor, *then* `X` is attached to `P` as its last child, holding no workphase: neither `P`'s `W3` nor `C2`'s entry workphase `W2`. There is no band anchor from `C2`. *When* the cursor rests on `P` at Board layer, without `C2`'s pop in having fired, *then* a release commits `C2`'s band meaning ([DRAG-3.1](drag-3-card-column-bands.md)), not an attach.
+
+**Automation test:** `tests/ui/drag-card-zoom-in.spec.ts`
+
+## DRAG-4.40 — After zooming in from outside, cursor movement chooses the ghost's gap and depth
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §6, wiki board-drag-interaction §7, wiki board-drag-interaction §7.1
 
@@ -283,60 +278,6 @@ From there, the cursor moves the ghost as usual ([DRAG-4.8](drag-4-attach-and-st
 - between `S1a1` and `S2`, at depth 0 → a release attaches `X` to `P`, after `S1`'s subtree and before `S2`;
 - in that same gap at depth 3 → a release attaches `X` to `S1a1` as its first child.
 
-Each release lands exactly where the ghost showed. The ghost neither stays in the starting last gap nor stays at the first row as the cursor moves to later rows. This holds after naming `P` from above or from below in its column. `X` is absent from the origin column's list while inside `P`, and the origin gap closes. *Given* instead `X` is a Stub of another Card, popped out to the column in the same drag, *then* the same placements reparent it to the selected parent in one write, with the new parent's workphase inherited.
-
-**Automation test:** `tests/ui/drag-descendants-placement.spec.ts`
-
-## DRAG-4.36 — Releasing immediately after zooming into a Card attaches as its last child, holding no workphase
-
-**Priority:** P0 · **Status:** Planned, replaces DRAG-4.1 · **Rule:** wiki board-drag-interaction §6, wiki board-drag-interaction §7, wiki item-attachment §2a
-
-*Given* Free Active Card `X` in workphase `W1`, and Card `P` in `W2` with Stubs `S1, S2`, *when* `X` is locked into `P`'s column, the side highlight names `P` for the full zoom-in hold, and the user releases immediately after the zoom without moving the cursor, *then* the committed change is: `X.parentId = P`, `X.isAttached` true, `X` holding no workphase with its own status still `active`, and `X` last among `P`'s attached children, after `S2`. The zoom starts the ghost in that last-child state. `X` now renders as a Stub inside `P`. `P` itself is unchanged ([ATT-2.1](../item-attachment/att-2-reparenting-is-one-way.md)), and every field lands in one commit ([ATT-3.12](../item-attachment/att-3-reparent-placement-atomicity.md)).
-
-*And given* `X` is a detached child of `P` (Free, with `X.parentId` already `P`, [ATT-7.1](../item-attachment/att-7-detach-preserves-parent.md)), *then* the same gesture commits the same attach: `X` attached, last among `P`'s Stubs, with its workphase cleared again ([ATT-7.12](../item-attachment/att-7-detach-preserves-parent.md)). The same `parentId` doesn't make `X` already there. A Stub picked up attached inside `P` and brought back during the same drag has its own-slot seed instead ([DRAG-4.30](drag-4-attach-and-stub-placement.md)).
-
-Moving the cursor after the zoom chooses another placement at the same Descendants layer ([DRAG-4.40](drag-4-attach-and-stub-placement.md)).
-
-**Automation test:** —
-
-## DRAG-4.37 — A Done Card beside the ghost can be zoomed into and attached to
-
-**Priority:** P1 · **Status:** Planned, replaces DRAG-4.3 · **Rule:** wiki board-drag-interaction §6, wiki board-drag-interaction §6.1, wiki board-drag-interaction §2
-
-*Given* Card `P` in the Done column, the newest completion, *when* `X` pops into the Done column, where its ghost rests after `P` as the newest completion (wiki board-drag-interaction §2, rule 6), the user holds the carried card over `P`, which is also the ghost's only neighbor, for the full zoom-in hold, and releases immediately after the zoom without moving the cursor, *then* the release commits the same attach as [DRAG-4.36](drag-4-attach-and-stub-placement.md): `X.parentId = P`, `X` attached, and last among `P`'s Stubs. What an attach to a Done parent does to `X`'s status and `completedAt` is item-attachment's rule ([ATT-6.4](../item-attachment/att-6-attaching-to-done-parent.md)). The Done column's single band ([DRAG-3.26](drag-3-card-column-bands.md)) governs only a release at Board layer, never a zoom into one of its Cards.
-
-**Automation test:** —
-
-## DRAG-4.38 — Placement among a Done Card's Stubs works normally
-
-**Priority:** P1 · **Status:** Planned, replaces DRAG-4.13 · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §6, wiki board-drag-interaction §7.1, wiki item-positioning §7.4, wiki item-attachment §10
-
-*Given* Done Card `P`, with attached leaf children `S1, S2` in that order, and Free Active item `X` zoomed into `P`'s Descendants layer, each of these from that starting state:
-- *when* `X` is released immediately after the zoom without cursor movement, *then* the request attaches `X` to `P` after `S2`, and the saved attached-child order is `S1, S2, X`;
-- *when* the cursor moves the ghost above `S1`, at `P`'s own children's depth, and releases, *then* the request attaches `X` to `P` with `{anchorId: S1, side: before}`, and the saved attached-child order is `X, S1, S2`.
-
-In both, `X.parentId = P`, `X.isAttached` is true, `X` holds no workphase, `X.completedAt` is null, and `X` has a position in `P`'s attached-sibling scope. `P` and the existing siblings' positions are unchanged. `P` being Done does not prevent naming `S1` or `S2` as an anchor ([TC-7.22](../item-positioning/part-7-board-placement-intents.md)).
-
-**Automation test:** —
-
-## DRAG-4.39 — An attach to a Card in another column takes three pops; the destination column's bands play no part
-
-**Priority:** P0 · **Status:** Planned, replaces DRAG-4.15 · **Rule:** wiki board-drag-interaction §1.1, wiki board-drag-interaction §6
-
-*Given* Free Card `X` locked in column `C1` (workphase `W1`), and a Valid Card `P` in column `C2`, a merged column covering `W2, W3`, with `P` in `W3`, *when* the cursor leaves `C1` for `popDelayMs` (out to Board), stays in `C2`'s middle band for `popInDelayMs` (into `C2`), the side highlight names `P` for the full zoom-in hold (into `P`'s Descendants), and the user releases immediately after that zoom without moving the cursor, *then* `X` is attached to `P` as its last child, holding no workphase: neither `P`'s `W3` nor `C2`'s entry workphase `W2`. There is no band anchor from `C2`. *When* the cursor rests on `P` at Board layer, without `C2`'s pop in having fired, *then* a release commits `C2`'s band meaning ([DRAG-3.1](drag-3-card-column-bands.md)), not an attach.
-
-**Automation test:** —
-
-## DRAG-4.40 — After zooming in from outside, cursor movement chooses the ghost's gap and depth
-
-**Priority:** P0 · **Status:** Planned, replaces DRAG-4.34 · **Rule:** wiki board-drag-interaction §6, wiki board-drag-interaction §7, wiki board-drag-interaction §7.1
-
-*Given* Free Card `X` zoomed into Card `P`, with the tree, and its ghost starting as `P`'s last child, *when* the cursor moves to each of the following placements, *then* the carried Stub follows it within `P`'s whole box, the rows shuffle to open the chosen gap, and the ghost shows the corresponding depth:
-
-- above `S1`, at depth 0 → a release attaches `X` to `P` before `S1`;
-- between `S1a1` and `S2`, at depth 0 → a release attaches `X` to `P`, after `S1`'s subtree and before `S2`;
-- in that same gap at depth 3 → a release attaches `X` to `S1a1` as its first child.
-
 Each release lands exactly where the ghost showed. The ghost neither stays in the starting last gap nor stays at the first row as the cursor moves to later rows. This holds after naming `P` from above or from below in its column. `X` is absent from the origin column's list while inside `P`, and the origin gap closes. *Given* instead `X` is a Stub of another Card, popped out to the column in the same drag, *then* the same placements reparent it to the selected parent in one write, and it holds no workphase.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-descendants-placement.spec.ts`

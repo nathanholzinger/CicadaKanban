@@ -345,29 +345,26 @@ Planned, and kept current once coding starts.
 
 ## Results
 
-**QA Engineer, Phase 6 (2026-12-01).** Tree id `901c4806d391fe9f9849cfb62499159cdf51c117` (working tree, untracked files included; the tests are final, and this packet and its Triage entries came after). The Test Reviewer's last pass judged `3d32b9195806579ef03b030daa675679132de56c` for the client tests and helpers, and `items.workphase.test.ts` as it stood after the ATT-9.10 correction. Nothing is committed.
+**QA Engineer, Phase 8, the title round after the coverage review (2026-12-02).** Tree id of the tests `169ae8c38e65574384017874da43b06d8317f5f0` (the working tree, untracked files included; the files outside `docs/` that changed since the reviewers' tree are a Prettier re-indent and a comment, below). Nothing is committed.
 
-- **State:** green. `npm run test:e2e` on tree `3d32b919…` (`tests/output/qa-p6-full-final.json`): 623 passed, 27 skipped, 0 failed, 0 flaky, 400 s. The 27 are the 26 held-back tests of earlier stops and TC-7.21. `npm run check` on the final tree: server 1580 and client 1137 Vitest tests, `check-docs` 0 hits, `check-e2e-areas` 479 tests and 0 findings. After the full run only Vitest route tests in `server/tests/routes/items.workphase.test.ts` and docs changed, so no Playwright test ran on a tree that differs from the final one.
-- **What this stop wrote:** TC-5.17 (a server route test, `items.positioning.test.ts`), DRAG-5.19's lock clause (an internal test, `placement.test.ts`), the Playwright test of DRAG-6.32 (`drag-backlog-list.spec.ts`), and the stamps DRAG-3.35 (on the DRAG-3.27 and DRAG-3.33 Backlog-list tests) and DRAG-5.24 (on the B17 detach tests). Beyond those: a Given assertion in B24, a DRAG-6.11 test for an Active item carried to the Done list (`itemListOps.test.ts`), the test fixes for pass 4's route-test gaps (ATT-7.1, ATT-9.10, ATT-9.22, TC-2.37, TC-2.18 and ATT-5.18), and the helper nits from `/code-review`.
-- **Which test carries each held-off clause (Nathan's ruling, 2026-11-30):**
-  - **STAT-1.2, BCU-1.11's "never in Unsorted" clause:** `server/tests/routes/boards.test.ts` ("STAT-1.2: …", "BCU-1.11: …"). **STAT-6.3's "V" clause:** `items.status.test.ts` "STAT-6.3: …". **BCU-7.3:** `workflows.test.ts` "BCU-7.3: …". Each is proved whole (pass 4a), the surface halves of STAT-6.3 and BCU-1.11 included.
-  - **TC-5.17:** `items.positioning.test.ts` "TC-5.17: …", whole. **DRAG-5.19's lock clause:** `placement.test.ts` "DRAG-5.19: …", whole, with the eight surface tests of pass 2.
-  - **STAT-9.6:** `server/tests/lib/statusMigration.test.ts` "STAT-9.6: …", whole. **DRAG-3.35:** `dragBands.test.ts`, four tests, and the two Backlog-list Playwright tests, whole. **DRAG-6.32:** `itemListOps.test.ts`, `placement.test.ts` and the Playwright test, whole.
-  - **DRAG-5.24:** whole through the surface tests (`drag-stub-column-drops.spec.ts` and the B17 tests). The Test Reviewer proposes not mapping the internal tests that carry the ID (`dragRequest.test.ts` ×2, `placement.test.ts` ×1), and dropping DRAG-5.24 from their titles (Triage, below).
-- **Cases red at a clause, or held off:** TC-7.21 is skipped (Nathan, 2026-11-30), so none of its four clauses counts. STAT-2.2, STAT-10.1 and STAT-10.3 aren't built in this story. Nothing else is held off.
-- **Test Reviewer, pass 4 (three reports) and the confirming passes 5:** in the Review log. Pass 4a, the new and stamped tests: every case whole. Pass 4b, the Coder's route tests: the test gaps (ATT-7.1, ATT-9.10, TC-2.37, TC-2.18, ATT-5.18, ATT-9.22) were fixed and confirmed, bar one detached-child create that the last pass named and I added after it; the old cases the status model replaces are marked "planned" and judged against their replacements, and many of those are partial (Triage). Pass 4c, the Coder's client tests and the Phase 5 repair: DRAG-6.11's and DRAG-5.22's gaps fixed and confirmed; DRAG-3.31, DRAG-3.32, BCU-5.11 and ATT-9.17 stay partial; four case gaps went to Triage.
-- **Check for each test change (the workflow's table):**
-  - A new test, or a case ID added: the Test Reviewer, passes 4a to 4c.
-  - What a test asserts changed (the pass-4 fixes): confirming passes 5.
-  - The `CLOCK_SKEW_MS` comment and the helper changes (a defensive body parse, a guard in `readBoardItems`, a comment on `placeOnBoard`): the gate, and a full run with times. Times against the last green run: smoke 29.2, 29.4 and 29.4 s wall (`qa-p6-smoke-final-r1` to `-r3`), against 29.0 to 29.5 s before; the full run 400 s against 390 s. The slowest tests are the same old ones (ATT-12.3 23.7 s, DRAG-2.23 20.8 s, DRAG-8.9 19.5 s). The new DRAG-5.19/5.24 tests take 4.2 to 4.9 s each, and the DRAG-6.32 test 2.4 s.
-- **Smoke:** 28 tests, 29.2 s wall and 40.3 to 41.6 s of test time, against 27 tests, 26.6 s and 36.1 s before the Backlog and Done lists' seam (`qa-p6-smoke.json`). The seam's test, the DRAG-3.27 `bottom` aim, adds about 2.7 s wall and 4 s of test time. Under the guide's 90 s bar.
-- **The 14 old drag specs** (Open questions, "Watch"): all passed in both full runs of this stop (`qa-p6-full3.json`, `qa-p6-full-final.json`), on a plugged-in machine. Not flaky for now, as Nathan ruled.
-- **Correction after a red run:** `itemStatusCompletion.spec.ts` (STAT-8.1 and STAT-8.4): a 1 ms difference between the test's clock and the server's failed two tests in `qa-p6-full3.json`, and each side of the window was widened by 50 ms. The Test Reviewer accepted it. The Code Reviewer notes that 50 ms is wider than the ~1 ms skew the comment names, so the window can't tell the write's time from a stamp taken a few tens of ms earlier. I reworded the comment to say so and left the constant, since a second correction to that test's timing would stop work on it. **Recommendation, for Nathan:** leave it, since the Then names no precision and no clause turns on the width; or lower it to about 5 ms.
-- **Code review:** the Code Reviewer on the new test code gave one fix and six notes. Applied: the comment above, the DRAG-6.32 title and input order, the placement comment, the stale `@smoke` line (this packet replaces it). Left: TC-5.17's attached child stays Done as the case says, the B17 ID order, STAT-9.6's overlap with the big migration test. `/code-review medium tests/helpers` on the repair's helpers gave four nits and no bug: three applied (a defensive body parse in the raw write helpers, `placeOnBoard`'s comment, array guards in `readBoardItems`) and one left (`seedWorkflowWithColumns` repeats `addPhaseColumn`'s loop and re-reads the board id per phase).
-- **Files in scope:** the previous packet's, and for this stop `server/tests/routes/{items.positioning,items.hierarchy,items.workphase,items.crossProject}.test.ts`, `client/src/components/workflow/{placement,itemListOps,dragStructure}.test.ts`, `tests/ui/{drag-backlog-list,drag-5-stub-detach}.spec.ts`, `tests/api/itemStatusCompletion.spec.ts`, `tests/helpers/{itemStatusSetup,apiSurfaceState}.ts`.
-- **Next command:** Nathan's calls on the Triage items below; then the close (`.claude/guides/story-done-checklist.md`): the coverage review, and the full run again if anything changes.
-- **JSON reports:** `tests/output/qa-p6-full-final.json` (the green full run), `qa-p6-smoke-final-r1.json` to `-r3.json`, `qa-p6-full3.json` (the run whose two clock failures the correction answers).
-- **Tree id at the reviewer's last pass:** `3d32b9195806579ef03b030daa675679132de56c` (and `items.workphase.test.ts` as above).
+- **State: green.**
+  - `npm run check` on that tree: exit 0. Typecheck, lint (`check:docs` 0 hits, `check-e2e-areas` 480 tests, 0 findings) and format pass. Server Vitest 1593 passed, 1 skipped (the ATT-7.9 no-workflow test); client 1137 passed; scripts 394 passed.
+  - **The E2E run this round takes:** the one Playwright spec changed, `tests/api/itemStatusCreate.spec.ts`, ran whole (`tests/output/qa-p8-stat48.json`: 8 passed, 0 failed, 0 flaky, 15 s). No full `npm run test:e2e` this round: it changed no other Playwright test, and the last full run (`qa-p7-full1.json`: 624 passed, 0 failed, 0 flaky, 27 skipped, 398 s) judged every other spec.
+  - `npm run report:catalog` on the final catalog: no lost coverage, no `Manual` case a running test carries, no stale Automation line, no case with two statuses. Totals across 578 cases: Automated 530, Open 33, Manual 10, Planned 5, unchanged.
+- **What this round did (Nathan's rulings, Triage "The coverage review's findings", 2026-12-02):**
+  - **STAT-4.8's `R` moved to `Review`** in `server/tests/routes/items.workphase.test.ts` (a move to W3 before the Given, and the Given asserts it) and `tests/api/itemStatusCreate.spec.ts` (`R` seeded in `Review`, and read back). Both still assert `Y` in `Todo`, the first workphase, under `A` and under `D`.
+  - **Titles:** DRAG-3.31 dropped from the two `StatusColumn.test.tsx` titles, STAT-10.3 from `items.status.test.ts` "STAT-10.1: …", STAT-5.4 from its "STAT-5.3, STAT-5.5: …"; the "holds no order" test retitled to what it does; the `boards.test.ts` TC-2.39/BCU-5.8 and `items.positioning.test.ts` TC-5.5 titles (and that file's `describe` and a comment) cleaned of the wording the cases dropped.
+  - **Fixtures:** `dragRequest.test.ts` DRAG-5.19's placement gains `status: 'active'` (its two expected requests too), and DRAG-5.18's Attached Stub holds no workphase.
+  - **Handoff:** a Living-docs handoff line for each dropped ID (DRAG-3.31, STAT-10.3, STAT-5.4).
+- **Check for each test change (the workflow's table):** the Test Reviewer's pass 10 (a fresh reviewer, one confirming pass over this round's seven files, not a dissection): all three items confirmed, no regression, STAT-4.8 stays proved whole by both carriers. The Code Reviewer on the diff found two fixes (a Prettier re-wrap of one call in `StatusColumn.test.tsx`; "active scope" left in a `describe` and a comment beside the retitled TC-5.5), both fixed, and two judgment calls (STAT-5.4's Automation line, which the Reconciler wrote; DRAG-5.18's title, "anyway", which stays: the Stub now holds no workphase and the title is accurate). Both reports are in the Review log, and in the saved report's "Follow-up 2". No helper changed, so no `/code-review`.
+  - **Changed after the reviewers' tree `916f3e48dc6dea69aa56124948cb29d84c6a8a12`,** by formatting and comment only: the Prettier re-indent of `StatusColumn.test.tsx`'s second `it.each`, and the `describe` name and a comment in `items.positioning.test.ts`. No assertion changed, so the verdicts stand.
+- **The Reconciler's write:** one. STAT-5.4's `Automation test:` line drops `server/tests/routes/items.status.test.ts`, the file whose title no longer carries the case (the coverage report's one stale line). STAT-4.8, STAT-10.1, STAT-10.3 and DRAG-3.31 needed no write; STAT-4.8 stays `Automated`, as expected. Its `## Writes` is in the saved report's Follow-up 2.
+- **Case state:** unchanged from the Phase 7 close. Every case in Scope is `Automated`, except three `Open` and deferred by ID: ATT-7.9 and TC-7.21 (to Story 5) and ATT-9.16 (to API Test Hardening). ATT-5.16, STAT-2.2, STAT-10.1, STAT-10.3 and ATT-1.10 stay `Planned`. DRAG-7.10, DRAG-7.29 and DRAG-8.1 are `Open` outside Scope, held by Drag Automation Hardening.
+- **Open for Nathan:** nothing from this round. The Triage items still open there are the earlier ones the plan lists.
+- **Files in scope:** the seven test files of this round (`StatusColumn.test.tsx`, `dragRequest.test.ts`, `boards.test.ts`, `items.positioning.test.ts`, `items.status.test.ts`, `items.workphase.test.ts`, `itemStatusCreate.spec.ts`) and, under `docs/`, STAT-5.4's catalog file, the saved coverage review and this plan.
+- **Next command:** the story's audit (`.claude/guides/story-done-checklist.md`, step 7). I don't start it.
+- **JSON reports:** `tests/output/qa-p8-stat48.json` (`itemStatusCreate.spec.ts`), `qa-p7-full1.json` (the last full run).
+- **Tree id at the reviewers' last pass:** `916f3e48dc6dea69aa56124948cb29d84c6a8a12` (the Test Reviewer's pass 10 and the Code Reviewer); the formatting and comment changes above came after it.
 
 ## Review log
 
@@ -1510,6 +1507,800 @@ Planned, and kept current once coding starts.
   ##### Regressions
   None. Every assertion these two tests made at the last pass is still made: the refusals of an edit and a move naming w1, the four refused creates and the count, F's reparent refusal, the null writes and the create in P0 naming null.
 
+- **2026-12-01 — Test Reviewer, pass 6 (dissect), on the retitling round.** Tree `21c621c3e198a3f58018b660a3d62dd2dedffe9a`; the last pass judged `3d32b9195806579ef03b030daa675679132de56c`. The reviewer hit a usage limit once and was resumed. It didn't reach `popSession.test.ts` and `descendantsProjection.test.ts`, which it says no verdict needs. Not acted on yet: each gap below is for Nathan's call (Triage). The verdicts, word for word:
+
+  Test Reviewer: first pass (dissect), tree 21c621c3e198a3f58018b660a3d62dd2dedffe9a. The repo root is c:\Users\natha\Dev\KanbanApp.
+
+  **Result:** most cases in the brief are proved. The rest:
+  - 12 cases have a test gap: TC-2.43, ATT-5.14, ATT-1.17, ATT-1.18, ATT-1.23, ATT-7.9, ATT-7.12, ATT-6.6, TC-2.38, TC-5.16, ATT-9.19 and ATT-12.10.
+  - 1 case gap: ATT-9.19, which also touches ATT-9.20.
+  - 3 cases stay partial with no test gap here: ATT-9.16 (it rests on internal tests), DRAG-5.19 (its surface test B18 is skipped) and TC-7.21 (its third clause is in a skipped test).
+  - No rule gaps.
+
+  **Not reached:** `client/src/components/workflow/popSession.test.ts` (DRAG-5.17) and `client/src/components/workflow/descendantsProjection.test.ts` (DRAG-4.40). Neither is needed for either case's verdict: the surface tests prove both cases whole.
+
+  **Brief:** in form. It names each change and gives no reasons.
+
+  File keys used below: route tests are in `server/tests/routes/`, Playwright specs in `tests/api/` and `tests/ui/`, and client tests in `client/src/components/` and `client/src/components/workflow/`.
+
+  ##### Verdicts — route tests
+
+  **items.attached.test.ts**
+  - **ATT-1.19 — proves the case.** "ATT-1.19: a parent's moves, there and back, …" builds P, C1, C2 and D (a detached child of C1 in W1), and asserts that Given. It moves P to W2, then W1, and after each move every row of C1, C2 and D equals its row before, timestamp included. C1 and C2 hold null throughout.
+  - **TC-2.43 — test gap (the Given).** "TC-2.43: a parent's workphase and status changes leave …" asserts every clause of the Then: after the workphase move, the backlog write and the done write, X's whole row equals the row before, and GET reads 0.37.
+    - It never reads P as Free and Active before the first write. Started any other way, the first write would change P's status as well, so a pure workphase change would go untested.
+    - Fix: assert `parent` is `{status: 'active', workphaseId: todo, isAttached: 0}` before the loop.
+  - **ATT-1.20, TC-6.15, TC-6.16 — proves all three.** "ATT-1.20, TC-6.15, TC-6.16: an attached child keeps its position, scope and completion time …":
+    - after P is set done, X still has position 1.0, scope `attached-siblings`, completedAt null and status backlog, with effectiveStatus `done`;
+    - after P is set active, the same hold;
+    - P's own Done transition is asserted.
+  - **ATT-1.21 — proves the case.** "ATT-1.21: a Stub reads done under a done parent …": C is Active with no completedAt (the Given). After P is set done, and again after P is set active, C's row equals the row before, its status is `active`, and its effectiveStatus is `done`, then `active`.
+  - **ATT-1.22 — proves the case.** "ATT-1.22: a parent's moves write nothing to a detached child …":
+    - an Active D and a Done D, each with its Given asserted;
+    - P moves workphase, is set done, then set active in a workphase;
+    - after each, the rows equal the rows before and effectiveStatus is unchanged.
+  - **ATT-7.13 — proves the case.**
+    - "ATT-7.13: a made-top-level Active child is filed in the workphase its Card was shown in …": by PUT and by move, with the Given asserted, the result is parentId null, flag 0, status `active`, P's workphase, scope `workflow`, and position equal to P's position + 1 (fresh, not 1.0).
+    - "ATT-7.13: a made-top-level Done child …": by both writes, the child is Done with no workphase, position null, scope `none` and completedAt kept.
+
+  **items.crossProject.test.ts**
+  - **ATT-5.13 — proves the case.** "ATT-2.2, ATT-3.12, ATT-5.13, ATT-5.14, TC-7.14: cascades projectId …": X's Given (Free and Active in P1) is asserted. After the attach, X has parentId B, flag 1, projectId P2, no workphase and status `active`.
+  - **ATT-5.14 — test gap.** In the same test, X, X1, X2 and X2a read P2, and X2 and X2a keep their workphase and status.
+    - "X1, attached, still holds none" is never asserted. X1's row is compared before and after, but neither row is checked for `isAttached: 1` or `workphaseId: null`.
+    - Fix: assert `getRow(x1)` matches `{isAttached: 1, workphaseId: null}` before the move.
+    - The PUT variant, "ATT-5.14: PUT cascades projectId to detached descendants …", has no X1.
+  - **ATT-3.12 — proves the case, with items.hierarchy.test.ts "ATT-1.23, ATT-3.12, TC-7.11: …".**
+    - That test asserts the Given: X Free and Active in W1, and X1 attached with none.
+    - After the anchored attach it shows parentId P, attached, no workphase, status `active`, scope `attached-siblings`, position 1.5, and X1's row unchanged.
+    - The crossProject test carries the project clause.
+  - **ATT-5.15 — proves the case.** "ATT-5.15: a cross-workflow reparent that leaves every moved item Attached …", by move and by PUT:
+    - X is attached to B, Y is reparented and stays attached;
+    - each is in P2, attached, with no workphase and its status as it was;
+    - X1's and Y1's statuses are as they were, and each holds no workphase.
+  - **ATT-2.2 (already Automated):** this test still asserts the project-cascade clause (B's project onto A's subtree). No regression. Its other clauses are in items.hierarchy.test.ts tests outside this brief.
+  - **TC-7.14 (already Automated):** the anchored 1.5 is here, and the unanchored 5.0 is in "TC-7.14: a Free item reparented across projects with no anchor …". No regression.
+  - **TC-7.20 (already Automated) — proves the case.** "TC-7.20, TC-7.23: …": the project move is accepted, X keeps w1, and X is listed in `invalidItems`.
+  - **TC-7.23 — proves the case.** Same test:
+    - X's scope is `workflow` on the board read and on GET;
+    - a move naming X as its anchor answers 200;
+    - the reindex's disclosure is exactly `[X:1, other:2, new:3]`;
+    - X is Active (the Given).
+
+  **items.hierarchy.test.ts**
+  - **ATT-3.13 — proves the case.** "ATT-3.13, TC-7.10: rejects an anchor outside the resulting scope …" and "ATT-3.13, ATT-4.4: a depth-cap rejection …" each assert the Given (X Free and Active with attached X1). After each rejection, X's and X1's full rows equal their rows before.
+  - **STAT-5.6 — proves the case (this route test).** "STAT-5.6: a move that names an anchor …": the Given is asserted for A, B, D, M and N. Each of the five refusals answers 400, and all five rows are unchanged.
+  - **ATT-7.11 — proves the case.** "ATT-7.11: moving a Stub into another Card as its Stub …": with the Given asserted, the result is parentId Q, flag 1, status `active`, no workphase, scope `attached-siblings`, position between 1 and 2, and one entry, "Reparented …", with no detach.
+  - **ATT-1.18 — test gap (two clauses).** The Card clause is proved by attached-children.spec.ts "ATT-1.18: a detached child renders as its own top-level card".
+    - **"Its own status governs it" can't fail as tested.** The two route tests carrying ATT-1.18 are "ATT-1.18, ATT-1.23, ATT-7.1, …: detaches with placement …" and "ATT-7.9, ATT-1.18: a detached Done child …". They read an Active child under an Active parent, and a Done child. In both, the later-of-own-and-parent rule gives the same answer.
+    - **"Scope follows its project" isn't carried.** No detached child with no project, or in a project that uses no workflow, is read under this ID.
+    - Fix: the mappings below.
+  - **ATT-1.23 — test gap.** The Free → Attached half is proved:
+    - route: "ATT-1.23, ATT-3.12, TC-7.11: …" (no workphase, own status, `attached-siblings`, 1.5);
+    - surface: attached-children.spec.ts "ATT-1.23: checking Attached in a detached child's own panel …" (a Stub in G's Card, no Card of its own, no workphase, `active`, `attached-siblings`).
+
+    For the Attached → Free half, Active is proved by the route test "ATT-1.18, ATT-1.23, …" (status kept, the workphase it was shown in, `workflow`, 10.5) and by "ATT-1.23: unchecking Attached …" (a Card). Two clauses are missing:
+    - "filed in a workphase only when it is Active and tracked by Workflow": a Backlog or Done detach holding none;
+    - "`none` otherwise".
+
+    No ATT-1.23 test detaches a non-Active item, or one in a project that uses no workflow. Fix: the mapping below.
+  - **ATT-7.9 — partial (test gap), plus a red test.** Proved:
+    - Active with an anchor: "ATT-1.18, ATT-1.23, …" (10.5, `workflow`);
+    - Backlog by the append fallback: items.positioning.test.ts "ATT-7.9, TC-2.19: …" (3, `workflow`, status backlog);
+    - Done: "ATT-7.9, ATT-1.18: …" and items.positioning.test.ts "ATT-7.9, TC-6.14: …" (null, `none`).
+
+    The no-workflow clause:
+    - **The red test asserts it correctly.** "ATT-7.9, TC-2.41: a child detached in a project that uses no workflow …" expects position null and scope `none`, which is the Then's form. It can't count until it runs green.
+    - **The test gap:** the Then says "whatever its status", but only an Active child is run. Fix: loop over backlog, active and done.
+  - **TC-2.41 — proves the case.** items.positioning.test.ts "TC-2.41: GET returns positionScope = "none" …": Backlog and Active, with no project and in a no-workflow project, top-level and detached, each read null and `none`. An Attached child with no project reads `attached-siblings`. The red hierarchy test adds a detach variant.
+  - **ATT-7.10 — proves the case.**
+    - "ATT-7.10: a detached Active child made Done …" (Given asserted): parentId kept, done, no workphase, position null, `none`, completedAt set.
+    - "ATT-7.10: a child detached in place under a Done parent …": P is Done and X Active (the Given). After the detach X is Active with effectiveStatus `active`, completedAt null, and in the first workphase.
+  - **ATT-7.12 — proves the case, with a minor test gap (the Given).**
+    - "ATT-7.12, ATT-8.1: a detached child re-attached …" asserts attached, workphase cleared, status `active`, `attached-siblings`, position greater than S2's (last), and the entries "Detached", then "Attached".
+    - "ATT-7.12, ATT-8.2, TC-2.23: …" proves the redundant re-attach: position 1.0, status kept, no entry.
+    - The Given's "a workflow-scoped position" isn't read before the re-attach. Fix: assert scope `workflow` after the detach step.
+  - **ATT-3.14 — proves the case.**
+    - "ATT-3.14: a reparent that omits the flag keeps each child …":
+      - with the flag omitted, X is Free in todo with `workflow`, and Y is attached with no workphase at 3.0;
+      - the four flag combinations each land in the state they name.
+    - attached-children.spec.ts "ATT-3.14: reparenting a detached child from its own panel keeps it a Card" carries the Card clause.
+    - Two notes, neither a gap. The route test asserts its Given on a twin created the same way. The UI test doesn't observe whether its request omits the flag; the Card outcome doesn't depend on that.
+  - **ATT-6.4, ATT-6.5, TC-7.22 — prove all three.** "ATT-6.4, ATT-6.5, TC-2.20, TC-7.22: …":
+    - P is Done with no position (the Given), and X is Free and Active (the Given);
+    - with the anchor and without it, X has parentId P, flag 1, no workphase, completedAt null, status `active`, effectiveStatus `done`, `attached-siblings`, and position 1.5 or 3.0.
+  - **TC-2.20 (already Automated) — proves the case.** That test, plus "TC-2.20: attaching into an empty Stub list …" and items.positioning.test.ts "TC-2.20: …".
+  - **ATT-6.6 — test gap (the Given).** "ATT-6.6: reopening a done parent …" asserts X's effectiveStatus `active` after P reopens, and that X's row equals its row before.
+    - The Given is never read: P Done, and X reading Done before the write. If P weren't Done, the "reopen" would be a no-op that writes nothing, and the test would still pass.
+    - Fix: assert X's effectiveStatus is `done`, by GET, before the reopen.
+  - **TC-2.37 — proves the case.** "TC-2.37: a done Free item cannot be an anchor …" and items.positioning.test.ts's two TC-2.37 tests: the Done anchor and a missing anchor, each with a workphase or a status write. Each answers 400 with the row unchanged.
+  - **STAT-8.5 — proves the case (this route test).** "STAT-8.5: attaching a Done Free item …":
+    - the attach keeps done and t, with no workphase, position 1.0 and `attached-siblings`;
+    - after P is set done, then active, t is kept;
+    - after the detach, t is kept;
+    - W under a Done Q reads `done` with completedAt null.
+  - **ATT-8.5 — proves the case.** "ATT-8.5: an attach that clears the workphase logs …", by PUT and by move: one hierarchy entry, `Moved from "Todo" to no workphase`, and no status entry. With `status: done` also named, there is one status entry naming active and done.
+  - **TC-2.39 — proves the case.** items.positioning.test.ts "TC-2.39: …" reads `workflow` for all four kinds and a detached child. The hierarchy test, the boards test and "ATT-1.18, …" add more.
+
+  **items.positioning.test.ts**
+  - **TC-2.36 — proves the case.** "TC-2.36: …": three kinds of true last item at 4.2, by three kinds of create, each in a fresh workflow, each landing at 5.
+  - **TC-2.38 — test gap.** "TC-2.38: a Free item's true neighbor …" asserts:
+    - after A, 1.5 (B in another workphase; not beside the child's 1.2);
+    - E as an anchor, between 4 and 5;
+    - F accepted as an anchor.
+
+    "Placed after F → 6" can't fail: Y is created at 6 before its move. Fix: pin Y elsewhere before the move, for example 0.5. tests/api/itemRepositioningCrossColumn.spec.ts "TC-2.38, TC-2.28: 3.a …" proves the first clause again.
+  - **TC-2.24 (already Automated) — proves the case.** "TC-2.24, DRAG-3.3, DRAG-3.33: …": 2.0 is kept, and an item with no position gets 4.
+  - **TC-5.16 — test gap.**
+    - The magnitude trigger is proved whole: "TC-5.16, TC-5.13, TC-5.14: …" discloses exactly A, B, the Backlog item, the Active item with none and the new item, while the Done item stays null and the child's row is unchanged.
+    - The tight-gap trigger, "TC-2.12, TC-5.1, TC-5.16, …", renumbers every workphase and both no-workphase items, but holds no Done item or attached child. The exclusion is therefore asserted under one trigger only.
+    - Fix: seed a Done item and an attached child in that test, and assert both untouched.
+  - **TC-5.13, TC-5.14 (already Automated):** both tests above disclose the W2 items, by POST and by move. No regression.
+  - **TC-6.14 — proves the case.** Created Done ("TC-2.18, STAT-8.1, TC-6.14"), made Done ("STAT-8.1, TC-6.14"), detached while Done ("ATT-7.9, TC-6.14"): each null and `none`.
+  - **TC-6.17 — proves the case.**
+    - "TC-6.17: … takes the append fallback …": X was at 1.0, made Done; a write of active, and of backlog, each gives 7.
+    - "TC-6.17: … names an anchor …" gives 2.5.
+  - **STAT-8.1 — partial here; whole elsewhere.** The two route tests carry the create and a move in a workphase. The edit of Active X and the move of Backlog Z are carried by tests/api/itemStatusCompletion.spec.ts "STAT-8.1", which an earlier pass found whole.
+  - **STAT-8.2 — proves the case.** "STAT-8.2, TC-6.17: …": active, backlog and a workphase, each from a fresh Done item, each with completedAt null.
+  - **TC-2.40 — proves the case.** "TC-2.40: …": done, `none`, null.
+  - **TC-2.42 — proves the case.** "TC-2.42: …": GET shows flag 1 and `workflow`.
+  - **ATT-1.17 — test gap.** "ATT-1.17: a top-level item is read as Free …" proves:
+    - status equals effectiveStatus;
+    - scope is `workflow` for Backlog and Active, and `none` for Done, no project and no workflow.
+
+    attached-children.spec.ts "ATT-1.17, ATT-1.9" proves the Card. "Free isn't a state it can leave while it has no parent" isn't carried. Fix: the mapping below.
+
+  **items.test.ts**
+  - **ATT-10.10 — proves the case.** "ATT-10.10: …": project alone, project plus parent, and neither (projectId null). Each answers 201, and three items are counted.
+  - **ATT-10.11 — proves the case.** "ATT-10.11: …": P's Given asserted.
+    - The create with no flag is attached, with no workphase, `backlog` and `attached-siblings`.
+    - The create that clears the flag and names W2 is detached, Active in W2, with `workflow`.
+  - **STAT-4.1 — proves the case, with itemStatusCreate.spec.ts.** The route test asserts everything except the 201, since `createItem` checks only 2xx. tests/api/itemStatusCreate.spec.ts "STAT-4.1" proves the whole Then, the 201 and both children's scope included.
+
+  **items.workphase.test.ts**
+  - **ATT-9.14 — proves the case.** "ATT-9.14: a write that leaves an item Attached …", by move and by PUT:
+    - W3 and W2 are refused, with and without the flag, X unchanged and the message matched;
+    - null and no workphase are accepted, with none held;
+    - F attached naming W2 or W1 is refused and unchanged; F naming null or nothing is accepted, attached and `active`;
+    - the detach naming W3 lands Free and Active in W3.
+  - **ATT-9.15 — proves the case.** "ATT-9.15: …": W3 and W2 are refused and nothing is created; null and no workphase each make an attached child with none.
+  - **ATT-9.17 — proves the case.** The two ATT-9.17 tests here:
+    - by move and by PUT, X lands in W2, not W1;
+    - after the drift edit to W3, still W2;
+    - after D moves, A is unchanged and X stays in W2;
+    - a Backlog detach holds none.
+
+    The Backlog row detaches a Stub of D rather than X under A; a Backlog item holds no workphase whatever its ancestors, so it reads the same. The UI test "ATT-9.17: detaching a child via the detail panel …" adds the Sheet path.
+  - **ATT-9.18 — proves the case.** "ATT-9.18: …", both writes: W2, and W2 after the drift edit.
+  - **STAT-4.8 — proves the case.** "STAT-4.8: …": the Given asserted. Under A and under D, a create naming neither gives a detached Backlog child with no workphase, and `active` gives W1, not W2.
+  - **ATT-9.19 — test gap, and a case gap.** "ATT-9.19: no detach is refused …" loops over D made Backlog, made Done, and Active with none. Each loop runs:
+    - a detach and a reparent to root, by move and by PUT, each landing Active in W1;
+    - a detach naming W3, landing in W3;
+    - a detach naming null, Active with none.
+
+    - **Test gap:** "a detach that also reparents (ATT-9.20) … accepted the same way" isn't in the loop. "ATT-9.20: …"'s bare variant runs it only with D Active with none, not under the case's Given, D Backlog. Fix: add `{parentId: B, isAttached: false}` to the loop.
+    - **Case gap:** see below.
+  - **ATT-9.20 — proves the case.** "ATT-9.20: …", both writes: W2 as set up, W2 after the drift edit to W1, and W1 when D shows none. The third clause shares the case gap.
+  - **ATT-9.21 — proves the case.** "ATT-9.21: …": the detach naming null is Active with none, and listed in `invalidItems`. Y is created detached, Active, with none.
+
+  **boards, columns, workflows, workphases**
+  - **BCU-5.8 — proves the case.** boards.test.ts "BCU-5.8: invalidItems lists each Free Active item …": the lists are exactly
+    - `invalidItems` = X and Y;
+    - Z on the board;
+    - backlog = [B1];
+    - done = [D1];
+    - Q1 absent.
+  - **BCU-5.9 — proves the case.** boards.test.ts "BCU-5.9: …": false, then true after a column delete, false again, false after a Backlog create (asserted Backlog with none) and a Done create, then true after active with null, with `uncovered` empty.
+  - **BCU-5.10 — proves the case.** boards.test.ts "BCU-5.10: …": with X drifted to V1, and to none, `invalidItems` is empty, `needsAttention` false, and X in the attached list. D is top-level rather than a detached child of R; that doesn't bear on the rule.
+  - **BCU-3.7 — proves the case.** The three columns.test.ts tests: created Doing → Done covers both; A edited to Todo → Done covers all three (A's Given asserted); and a range over all four.
+  - **TREE-10.14 — proves the case.** workflows.test.ts "TREE-10.14: …": name, position and notification settings equal the template's as read through the API, there's no Done setting, and the ids are new.
+  - **TREE-10.15 — proves the case.** workflows.test.ts "TREE-10.15: …": names in order, the notification settings, no Done setting, the source unchanged, and renaming the copy's workphase leaves the source's name.
+  - **BCU-4.8 — proves the case.** workphases.test.ts "BCU-4.8: …": both reorders are accepted, A and C both cover W3 and W2, and A covers W1, Done and W2.
+
+  ##### Verdicts — client Vitest
+
+  - **DRAG-3.31, BoardColumn.test.tsx (two tests):** they assert Move Top and Move Bottom on populated columns (one over a workphase named Done) and "Move to {name}" on an empty one.
+    - The surface proves the case whole (below), so these aren't proposed.
+    - They're component renders, in no approved category, so their stamps claim an unapproved mapping. Drop the ID, or Nathan approves.
+  - **ATT-10.12, ItemDetailPanel.test.tsx "ATT-10.12: is offered for an item one level short of the cap":** asserts the control is enabled with no title. The surface proves the case whole, so it isn't proposed.
+  - **ATT-9.16 — partial, internal only, no surface carrier.**
+    - itemListOps.test.ts "ATT-9.16: never counts an Attached item that holds no workphase" and the describe block "ATT-9.16: an attached item shows with its parent …": the drifted X (W3, or none) is in A's attached list, in no W3 column, in no merged column, and not counted as Unknown.
+    - UnsortedBucket.test.tsx's describe block "ATT-9.16: …": the bucket stays empty.
+    - Not asserted at any layer: X drawn as a Stub in D's Card. The API clause is asserted by boards.test.ts "BCU-5.10: …", which doesn't carry the ID.
+    - These are list-membership and render rules whose surface is the board, not a drag, so they're in no approved category.
+    - A surface test needs a test route to drift an item's workphase.
+    - Form: both stamps sit on `describe` blocks, and a new stamp goes on each test's own title.
+  - **DRAG-3.35, dragBands.test.ts (four tests; the mapping Nathan approved) — proves the case.**
+    - The boundaries sit exactly h in: 140 and 260, with the band switching at each side.
+    - They move with h, not with the gap.
+    - Backlog and Done have no dividers at counts 0, 1, 2 and 5.
+    - The dead zone is (h + gap) / 2 and the edge is h, from the metrics alone.
+  - **dragRequest.test.ts (second approved category) — partial for each case it carries.**
+    - DRAG-3.28: a Done placement sends `{status: 'done'}`.
+    - DRAG-3.29: a set-down in its own list is identity, for Backlog and Done.
+    - DRAG-3.33: empty, so a bare workphase.
+    - DRAG-4.36: the anchor after S2.
+    - DRAG-4.40: a different parent with an anchor is a full reparent.
+    - DRAG-5.17: the detach with anchor Q.
+    - DRAG-5.18: Card's workphase plus active, for a Backlog Stub.
+    - DRAG-5.19: append sends no anchor.
+    - DRAG-5.20: an empty Card sends no anchor.
+    - DRAG-5.22: status alone, with the flag.
+
+    Each matches its Then. Every one of these cases is proved whole at the surface, so none is proposed. They are harmless as carriers in an approved category.
+  - **placement.test.ts (both approved categories):**
+    - DRAG-3.26: no positioned insert in any band, at either position.
+    - DRAG-3.28: no anchor even onto its own card. This backs the Then's "anywhere" for the locked release.
+    - DRAG-5.17: the anchor resolves.
+    - DRAG-5.18: the bare container sends its workphase and `active`.
+    - DRAG-5.20: a different Card means its last child.
+    - DRAG-5.21: it sits at its origin mid-drag.
+    - "DRAG-5.19: a Stub that pops out to its Card's column, then to Board, … locked there, and its release is that column's reposition" covers DRAG-5.19's lock clause whole: the context key becomes C's only at popInDelayMs, and the release names C's workphase, `active`, the anchor, and no parentId. It's proposed below. The earlier partial reading of this clause was taken before this pass.
+
+  ##### Verdicts — Playwright
+
+  - **STAT-4.1 — proves the case.** itemStatusCreate.spec.ts "STAT-4.1: …": 201 with every field; on the board, `['backlog']` alone; P0 `none`; both children's scope.
+  - **TC-2.44 — proves the case.** itemUnreadFields.spec.ts "TC-2.44: …":
+    - the Given is asserted: Active, W1, 2.37, Free;
+    - `[null]` alone answers 400 JSON naming all five fields, with state unchanged;
+    - each of the four scope values, and the omitted one, gives 200, W2 and 2.37.
+  - **ATT-12.10 — test gap.** apiRequestValidation.spec.ts "ATT-12.10: each read field refuses …" proves:
+    - the type refusals, with no writes;
+    - the string-field object and array cases;
+    - the exact boolean message;
+    - the reference-field object and array cases;
+    - the title "7" on create and edit;
+    - nullable fields clearing.
+
+    The item edit's field list in `tests/helpers/apiWriteScenario.ts` leaves out `workphaseId`, which an edit reads (wiki item-status §3.2). So `7` is never sent for it. Fix: add `ref('workphaseId', w1.id, true)` to the edit's fields. `status` isn't a gap: the case leaves its values to STAT-3.2 and STAT-3.3.
+  - **TC-7.21 — partial, open.** itemReparenting.spec.ts "TC-7.21: … enters the order":
+    - X lands at 7 with `workflow`, and Y at 8;
+    - the anchored write lands between 3 and 6. It's made on X2, a twin of X in X's state.
+
+    Clause 3 (back into P0: null and `none`) is only in the skipped "TC-7.21: … leaves the order", so it doesn't count.
+  - **ATT-1.17, ATT-1.18 (UI):** the Card clauses, as above.
+  - **BCU-5.11 — proves the case.** attached-children.spec.ts "BCU-5.11: …": D is Active with none, top-level and Free, and A is attached (both asserted by API). Unsorted shows D's Card with A inside it, and A has no article anywhere.
+  - **ATT-1.23, ATT-3.14, ATT-9.17 (UI):** as above.
+  - **DRAG-5.17 — proves the case.** drag-5-stub-detach.spec.ts "DRAG-5.17, DRAG-5.18, DRAG-5.24, DRAG-5.10: B17 …", merged and expanded:
+    - the Given is asserted;
+    - one pop goes into the column, or the sub-row containing P;
+    - there it's a Card, inside the region;
+    - the request is exactly `{isAttached: false, status: 'active', workphaseId: Review, anchorId: Q, side: 'after'}`;
+    - the saved item has parentId P, is Active in Review, sits after Q, and is a Card.
+  - **DRAG-5.18 — proves the case.** B17 merged: the request names W3, not the entry W2, and X is saved Active in W3.
+  - **DRAG-5.24 — proves the case.** B17 has a Backlog Stub ending Active in W2. The rest is in drag-stub-column-drops.spec.ts's DRAG-5.19 and DRAG-5.24 tests: Backlog, Done, and the entry workphase in C2.
+  - **DRAG-5.20 — proves the case.** "DRAG-5.20: B19 …" in the same column and in another:
+    - the request is `{parentId: Q, isAttached: true, anchorId: S2, side: 'after'}`;
+    - the status is kept and no workphase is held;
+    - S1 and S2 are unchanged, the order is S1, S2, X, and nothing is written before the release.
+
+    B03 (immediate) and B13 (foreign Stub) add more.
+  - **DRAG-5.21 — proves the case.** "DRAG-1.1, DRAG-5.21: B16 …" (first, last, nested) and "DRAG-4.18, DRAG-4.32, DRAG-5.21: B15 …" (over the cap writes nothing). Each stays attached with no workphase.
+  - **DRAG-5.22 — proves the case.** "DRAG-5.22: B24 …": the Given is asserted; the request is `{isAttached: false, status: 'done'}`; parentId P, done, position null, a newer completedAt; previewed and landed P, Q, X.
+  - **DRAG-5.23 — proves the case.** "DRAG-5.23, DRAG-1.14: B25 …" (title, padding): still in the Descendants layer after 2 × popDelayMs, both copies Stubs, beyond popDistancePx; the request is the anchor before S1, attached, with none.
+  - **DRAG-5.19 — partial.** "DRAG-5.19: B18 …" is skipped and doesn't count.
+    - drag-stub-column-drops.spec.ts (outside this brief) proves the bands (merged entry, expanded sub-row, the three bands) and both lists.
+    - The lock clause rests on placement.test.ts (proposed below).
+  - **DRAG-4.36 — proves the case.**
+    - B01 (own-column return and cross-column): Given asserted; anchor S2 after; Active with no workphase; P unchanged; order S1, S2, X; a Stub.
+    - B02 (detached child): Given asserted; the same attach; workphase cleared.
+    - B09: the start slot is after S2's subtree.
+  - **DRAG-4.37 — proves the case.** "DRAG-4.37, DRAG-4.38: B04 …", immediate: previewed Older, P, X; held over P; the attach is last after S2.
+  - **DRAG-4.38 — proves the case.** B04, both variants: the anchor S2 after, or S1 before; attached, no workphase, completedAt null, `attached-siblings`; P and its siblings unchanged; the order as saved and as painted.
+  - **DRAG-4.39 — proves the case.** "DRAG-4.36, DRAG-4.39: B01 cross-column": out, in and zoom, with no workphase and no band anchor. "DRAG-4.39, DRAG-4.22: B27 …": a Board release over P gives C2's middle band, `{workphaseId: doing}`, not an attach.
+  - **DRAG-4.22 (already Automated):** B27 asserts that popping out clears the cue and the zoom attributes. No regression.
+  - **DRAG-4.40 — proves the case, with a minor test gap (the Given).** "… B13 …" (2 origins × 2 approaches × 3 destinations):
+    - each placement's painted order and placement match its request and its saved result;
+    - the copy follows within P;
+    - X is absent from the origin column and the gaps close;
+    - the foreign Stub is one write with no workphase.
+
+    B13 doesn't read the ghost's start slot after the zoom; B09 does, for a stationary entry. Fix: assert `placementShown` reads prevId S2 after the zoom.
+  - **DRAG-3.26 — proves the case.** drag-band-contracts.spec.ts "DRAG-3.26: done release at {top, bottom, D1, D2} …": no dividers, one zone; previewed D1, D2, X; exactly `{status: 'done'}`; Done with no workphase, null and a newer completedAt. drag-column-bands.spec.ts "DRAG-3.26: …" duplicates part of it.
+  - **DRAG-3.28 — Done half proved here.** "DRAG-3.28: popping into the Done column …": locked in the Done context; previewed D1, D2, X; exactly `{status: 'done'}`; saved Done, null, at or after D2. The "anywhere" comes from placement.test.ts. The Backlog half is in drag-backlog-list.spec.ts (outside this brief).
+  - **DRAG-3.29 — Done half proved here.** "DRAG-3.29: an own Done-list ghost stays D1/X/D2 …": the order holds through each move, the neighbours' boxes don't move, no write, unchanged. The Backlog half is in drag-backlog-list.spec.ts.
+  - **DRAG-3.30 — proves the case.** "DRAG-3.30, DRAG-3.32: exact Board reservations …" (locked in column, sub-row and Descendants):
+    - zone heights are (h + gap) / 2, h, and h + gap for Done and for Backlog;
+    - heights don't change on hover, and the labels go;
+    - when locked, the other regions are at their pre-drag height and the target grows by exactly h + gap (Descendants: the sum of its cards);
+    - popping out restores them.
+
+    drag-column-bands.spec.ts's two DRAG-3.30 tests duplicate part of it.
+  - **DRAG-3.31 — proves the case.** "DRAG-3.31: labels distinguish …": Top and Bottom with exactly two labels; "Move to Empty display"; "Move to Done" with cards; "Move to Backlog" empty; each gives way to the ghost. The empty-Done test adds "Move to Done". The Backlog with cards is in drag-backlog-list.spec.ts "DRAG-3.31".
+  - **DRAG-3.32 — proves the case.** The same test: positional regions have two dividers, the empty, Done and Backlog regions none, and none anywhere once locked.
+  - **DRAG-3.33 — proves the case.** "DRAG-3.33: empty active one-zone …" at three fractions: one zone, h tall; exactly `{workphaseId: review}`; position kept. The Done variants are here too. The append for an item with no position is in items.positioning.test.ts "TC-2.24, DRAG-3.3, DRAG-3.33". The empty Backlog is in drag-backlog-list.spec.ts.
+  - **ATT-4.15 — proves the case.** drag-target-classification.spec.ts "…, ATT-4.15: …":
+    - the full visible set is classified;
+    - for each target, from the restored baseline, Valid gives attached, `active` and no workphase;
+    - Cycle-forming and Depth-capped answer 4xx, with X, S, D and D1 unchanged;
+    - no overflow rows are drawn.
+  - **ATT-10.12 — proves the case.** item-create-cap.spec.ts "ATT-10.12: …": the control is enabled with the project cap answered as 3; the child is created at exactly the cap, attached, with no workphase.
+  - **BCU-5.12 — proves the case.** unsorted-filing.spec.ts, BCU-5.12 variant:
+    - before: the Stubs' rows read; `invalidItems` exactly P; `uncovered` empty; `needsAttention` true; the badge;
+    - the filing sends exactly `{workphaseId: W1}`, with no load and no navigation;
+    - after: P with A and G in W1; the badge gone; a fresh read empty and false; the Stubs' rows equal their rows before.
+  - **BCU-5.13 — proves the case.** The same spec, BCU-5.13 variant:
+    - P and A are in W1;
+    - D stays in Unsorted with D1, with no workphase and parentId P;
+    - the badge stays;
+    - a fresh read has exactly D, empty `uncovered`, and true.
+
+  ##### Corrections after a red run
+  None in the brief.
+
+  **The red test** (items.hierarchy.test.ts "ATT-7.9, TC-2.41: a child detached in a project that uses no workflow …") asserts position null and `positionScope: "none"`, which is the Then's form for both cases. The test is right as written. It counts once it runs green.
+
+  ##### Held-off cases
+  **TC-7.21, clause 3**, held off by Nathan:
+  - No internal test covers it.
+  - A route test could, in items.crossProject.test.ts, once the clear on the way out exists. That clear is Story 5's (ATT-5.16, Planned).
+  - The case stays Open until then.
+
+  ##### Proposed mappings
+  All route tests, so none needs approval, except as marked.
+  1. **ATT-1.17** → items.hierarchy.test.ts "ATT-1.8: a move or an edit that would leave the flag on a parentless item is refused", for "Free isn't a state it can leave while it has no parent".
+  2. **ATT-1.18**, two stamps:
+     - items.hierarchy.test.ts "ATT-7.10: a child detached in place under a Done parent …": effectiveStatus `active` under a Done parent, so its own status governs;
+     - items.positioning.test.ts "TC-2.41: GET returns positionScope = "none" …": detached children with no project, and in a no-workflow project, read `none`.
+  3. **ATT-1.23** → items.workphase.test.ts "ATT-9.17: a detach files an item by its own status, so a Backlog or Done one holds no workphase", once it also asserts `positionScope` (`workflow` for backlog, `none` for done).
+  4. **ATT-9.16** → boards.test.ts "BCU-5.10: an Attached item is never an invalid item …", for the API clause.
+  5. **DRAG-5.19** → client/src/components/workflow/placement.test.ts "DRAG-5.19: a Stub that pops out to its Card's column, then to Board, … locked there …". It falls in the two approved categories, and covers the lock clause that B18's skip leaves unproved.
+
+  **Needs Nathan's approval:** ATT-9.16 to itemListOps.test.ts's two ATT-9.16 tests and UnsortedBucket.test.tsx's. With them and mapping 4, the case is still partial: "a Stub in D's Card" isn't asserted at any layer.
+
+  **Not proposed:** BoardColumn.test.tsx for DRAG-3.31, and ItemDetailPanel.test.tsx for ATT-10.12. In each case the surface proves the whole.
+
+  ##### Cost verdicts
+  No times were given, so the 4-second signal can't be weighed.
+  - **Waiting out more than two of the app's clocks in a row:**
+    - B01 (both variants), B04, B19 foreign, B03, the B13 foreign-Stub variants, and DRAG-3.30/3.32 locked in Descendants;
+    - each clock is a pop the case's When names (for example DRAG-4.39's "three pops"), and none asserts a duration;
+    - **Keep.**
+  - **B13's 12-run matrix:** each origin, approach and destination is named in DRAG-4.40's Then. **Keep.**
+  - **B25's fixed wait of 2 × popDelayMs:** it buys DRAG-5.23's "no pop-out clock runs", a negative only waiting can show. **Keep.**
+
+  ##### Case gaps (for the Test Planner)
+  1. **ATT-9.19**, and ATT-9.20's third clause: the setup puts R, the root, in W1, which is also `WF`'s first workphase. A build that skipped a D showing none and walked on to the root would also give W1. A test following the Given can't tell "the first workphase applies" from "the root's workphase applies". The wiki rules out the second: item-attachment §2a says "the nearest Free one, not the root". Put R in W3 for these cases, or allow a test variant that does.
+
+  The earlier passes' case gaps (DRAG-7.9, DRAG-7.31, TC-2.11, DRAG-5.13) weren't in this brief and stand as they were.
+
+  ##### Rule gaps
+  None.
+
+  ##### Deferred
+  None.
+
+- **2026-12-01 — Code Reviewer, on the retitling round's test code.** Tree `21c621c3e198a3f58018b660a3d62dd2dedffe9a` (the brief named no tree id, so the reviewer didn't). Not acted on yet: each finding is for Nathan's call (Triage). The report, word for word:
+
+  Review of round2-tests.patch (36 files, tests only). The brief gave no tree ids, so I couldn't name the trees I reviewed. The brief carried no reasons for the change; I judged the diff alone.
+
+  I checked every new case ID in the diff against the current test plans under `docs/test-plans`. Each one exists and fits its title, with the exceptions noted below. I found no `waitForTimeout`, sleep or duration added to any drag test. I found no real bugs (a test that passes or fails for the wrong reason) except F1, which drops a post-condition check.
+
+  ## Fix (rule breaks, stale text, unasserted Givens)
+
+  **F1. A removed assertion leaves "X1 holds no workphase" unchecked.** `server/tests/routes/items.crossProject.test.ts:56-82`
+  - The Given block asserts X, X2 and X2a. Its comment says "X1 is attached, holding none", but nothing asserts X1.
+  - The old `expect(getRow(x1.id).workphaseId).toBeNull()` is gone. It is replaced by `toEqual({ ...x1Before, projectId, updatedAt })`, which only compares X1 to a row that was never checked.
+  - If X1 started with a workphase, the test would pass.
+  - Fix: assert `x1Before` has `isAttached: 1, workphaseId: null` before the move. This is the "Given asserted before the When" rule.
+
+  **F2. Stale case IDs in a file the diff didn't touch.** `server/tests/contracts/compatibilityCases.ts:115, 119, 121, 139, 145, 151, 157, 162, 334, 346`
+  - It still names IDs the plans no longer have: ATT-1.3, ATT-1.6, ATT-9.1, ATT-9.4, ATT-9.5, ATT-9.11, ATT-7.7, TC-6.1, TC-6.2, TC-6.3, TC-6.9, TC-2.16 and TC-7.18.
+  - This is the same renumbering the diff applies everywhere else. Using the diff's own mappings, the likely replacements are:
+    - ATT-1.3 and ATT-1.6 become ATT-1.19 and ATT-1.22.
+    - ATT-9.1 becomes ATT-9.14.
+    - ATT-9.4 becomes ATT-9.17.
+    - ATT-9.5 becomes ATT-9.18.
+    - ATT-9.11 becomes ATT-9.21.
+    - ATT-7.7 becomes ATT-7.13.
+    - TC-6.1 and TC-6.3 become STAT-8.1 and TC-6.14.
+    - TC-6.2 and TC-6.9 become STAT-8.2 and TC-6.17.
+    - TC-2.16 and TC-7.18 become TC-2.39 or TC-2.41, and TC-7.23. Check these two against the plan.
+  - It is a comment-truth issue.
+
+  **F3. A title that promises more than the test checks.** `server/tests/routes/items.hierarchy.test.ts:435`
+  - The title is "ATT-7.9, TC-2.41: a child detached in a project that uses no workflow takes no position, whatever its status". The test only creates an Active child.
+  - Narrow the title, or add a Backlog child. The Done case lives in the next test, but in a workflow project.
+
+  **F4. Misleading title and redundant test.** `server/tests/routes/columns.test.ts:534`
+  - The title is "BCU-3.7: a range over any other workphases is accepted too…". The range is Todo to Review, which includes the workphase named Done.
+  - The BCU-3.7 plan case describes two clauses, both covered by the first two tests, so this third test adds nothing.
+  - Delete it, or change it to a range that really excludes Done (Todo to Doing) and retitle it.
+
+  **F5. Stale names and comments after the setup changed.** `tests/ui/attached-children.spec.ts:66-117`
+  - BCU-5.11 now seeds a top-level Free item with an attached child, with no grandchild. The variables and text still use the old shape:
+    - `grandchild` and `'Diverged Attached Grandkid'`.
+    - `'Diverged Free Kid'` for a top-level item.
+    - The project name `'Invalid Workphase Child Project'`.
+    - The comment at lines 101-103: "the grandchild never doubles up… nested under the Free child's Unknown-workphase card".
+  - Rename these, and rewrite that comment, to match the new setup.
+
+  **F6. Stale skip comment.** `tests/api/itemReparenting.spec.ts:141`
+  - It says "Skipped: red at its third clause". The skipped test now holds a single write, so no third clause exists.
+  - Reword it, for example "red at the move out", so the deferral guide's "state of the test" line is true.
+
+  **F7. Unasserted Givens in the new tests.**
+  - `server/tests/routes/items.positioning.test.ts:811` (TC-2.39 kinds): the `Active holding another workflow workphase` item is never checked to hold the foreign workphase after `setItemWorkphase`. The Active and Backlog statuses of the other kinds aren't asserted either. If the DB write silently did nothing, the test would still pass on the title's main claim.
+  - `server/tests/routes/items.hierarchy.test.ts:722` (ATT-7.10): the comment says "P shows no workphase, so the first one applies". Only `status: 'done'` is asserted for P. Add `workphaseId: null`.
+  - `server/tests/routes/items.workphase.test.ts:290-334` (ATT-9.19): the Given comment reads "D, A and X show no workphase", but only D is asserted.
+  - `server/tests/routes/items.hierarchy.test.ts:1008` (ATT-8.5): the Given for Y (Active in W1) is not asserted, though it is for X.
+  - `server/tests/routes/items.hierarchy.test.ts` (the TC-2.39 move test): X's Active-in-W1 state is not asserted.
+
+  **F8. Titles that now under-describe their test.**
+  - `server/tests/routes/items.hierarchy.test.ts:756` (STAT-8.5): the test now also toggles P done then active, detaches X, and checks that an Active Stub of a Done parent reads Done. The title mentions none of it.
+  - `server/tests/routes/items.positioning.test.ts:286` (TC-6.17): the title ends "…or the anchors place", but this test only covers the append fallback. The anchor case is the next test. Also the grammar should be "anchor's".
+  - `tests/ui/drag-band-contracts.spec.ts:230` (DRAG-3.31): the title says "from the Done list's" but the test now asserts the Backlog list too.
+  - `server/tests/routes/items.workphase.test.ts:370` (ATT-9.21): the test now asserts Unsorted `invalidItems`, which the title doesn't say.
+  - `server/tests/routes/items.workphase.test.ts:439` (ATT-9.22): the title says "refused", but the added assertions are accepted writes.
+
+  ## Consider (judgment calls for Nathan)
+
+  **C1. DRAG-5.24 dropped from tests that cover it.**
+  - DRAG-5.24 is "A Stub set down in a column ends in that column's status, whatever its own status was", with Backlog and Done clauses.
+  - It was removed from `client/src/components/workflow/dragRequest.test.ts:262`. That title says "…whatever the Stub's own status", which is the case's wording.
+  - It was removed from `dragRequest.test.ts:274`. That test covers the Backlog or Done list, where DRAG-5.22 covers only Done.
+  - It was removed from `client/src/components/workflow/placement.test.ts:486`, which has no ID at all now.
+  - `tests/ui/drag-5-stub-detach.spec.ts:209` still names DRAG-5.24, so the treatment is inconsistent.
+  - Consider restoring DRAG-5.24 on these three, or confirm it was meant to leave unit tests.
+
+  **C2. TC-7.18 dropped, leaving no case ID.** `server/tests/lib/itemPositionScope.test.ts:27`
+  - The title lost TC-7.18 and has no ID. It checks "Free Backlog or Active item is workflow, whatever workphase it holds or lacks", which TC-2.38 and TC-2.39 state. Consider citing one.
+
+  **C3. No case ID where one may apply.** `server/tests/routes/items.crossProject.test.ts:113`
+  - "PUT accepts reparenting under a parent in a different project, on no workflow" lost ATT-5.1. Both projects use no workflow, which looks like ATT-5.17.
+
+  **C4. Shared helper available.** `server/tests/routes/items.workphase.test.ts:370-393`
+  - ATT-9.21 builds a new board with `createBoard` and reads it with a raw `request(app).get`. `readBoard` and `boardsOf` exist in `server/tests/fixtures.ts`. `items.test.ts` already follows the `createBoard` pattern, so this is minor.
+
+  **C5. Readability of ATT-9.19.** `server/tests/routes/items.workphase.test.ts:~322`
+  - `if (dState !== 'Active with no workphase') continue;` hides part of the test (the create and "D filed again" checks) behind a loop guard. Nothing in the title says only one variant runs them. Consider a separate test.
+
+  ## Nits
+
+  - `server/tests/routes/items.attached.test.ts` (ATT-1.19): `expect(before.slice(0, 2)…[null, null])` repeats inside the loop, after the first When. The Given block already asserts it.
+  - `server/tests/routes/items.test.ts:354`: inner `const child` in the loop is redeclared as `const child` at line 365 in the same test. Rename one.
+  - Variable names `unTracked` (items.positioning) and `t` (STAT-8.5) are unclear.
+  - The TC-2.43 comment says "still p", and the ATT-9.22 comment says "F… N…". Those letters are plan names that don't match the variables.
+
+  ## Checked, no finding
+
+  - Old IDs across `client/src`, `tests` and `server`: besides F2, none remain, and `ATT-10.4` / `ATT-10.5` / `TC-6.4` / `DRAG-5.5` / `DRAG-5.10` are still valid.
+  - Imports of new helpers: `getRow`, `createBoard`, `setItemWorkphase`, `createProject`, `put` and `move` are all exported and imported.
+  - No loop reuses state it should rebuild. The `[put, move]` and entry-point loops build fresh projects (`setupShownWithChain(label)`, `workflowWithPhases()`).
+  - TC-2.44's added `'status'` field in the 400 message matches `server/src/schemas/items.ts:104`.
+
+- **2026-12-01 — Test Reviewer, confirming pass 7 (confirm), on the retitling round's follow-up.** Tree `6f5959fc87b0938e5622493a6bea292524bdc257`; the last pass (6) judged `21c621c3e198a3f58018b660a3d62dd2dedffe9a`. Its one open gap, ATT-9.20's unread Given, was fixed after this tree (see the next pass). The verdicts, word for word:
+
+  Test Reviewer: confirming pass, tree 6f5959fc87b0938e5622493a6bea292524bdc257. The last pass (pass 6) judged 21c621c3e198a3f58018b660a3d62dd2dedffe9a. The repo root is c:\Users\natha\Dev\KanbanApp. Route tests are in `server/tests/routes/`, Playwright specs in `tests/api/` and `tests/ui/`, and client tests in `client/src/components/`.
+
+  **Brief:** in form. It names each change and gives no reasons.
+
+  **Result:** 11 of the earlier gaps are closed. One Given is still unread, in ATT-9.20's third clause, in the same file as ATT-9.19. These stand as Nathan ruled: ATT-7.9's no-workflow clause, ATT-7.12, DRAG-4.40, TC-7.21's clause 3 and ATT-9.16's board half. Every other change still proves what its title carries. No regressions.
+
+  ##### Earlier gaps
+
+  1. **TC-2.43: confirmed.** items.attached.test.ts "TC-2.43: a parent's workphase and status changes leave an attached child's position and row alone" now reads P as `{isAttached: 0, status: 'active', workphaseId: todo}` before the loop. So the first write is a pure workphase change. After the workphase move, the backlog write and the done write, X's row equals its row before, and GET reads 0.37. The case is proved.
+
+  2. **ATT-5.14: confirmed.** items.crossProject.test.ts "ATT-2.2, ATT-3.12, ATT-5.13, ATT-5.14, TC-7.14: cascades projectId to the whole subtree, …" now asserts X1 as `{isAttached: 1, workphaseId: null}` in the Given. After the move, X1's row equals that row except for projectId (P2) and updatedAt, so "X1, attached, still holds none" is asserted. All four items read P2, and X2 and X2a keep their workphase and status. The case is proved.
+
+  3. **ATT-1.17: confirmed.** items.hierarchy.test.ts "ATT-1.8, ATT-1.17: a move or an edit that would leave the flag on a parentless item is refused" carries "Free isn't a state it can leave while it has no parent". Setting the flag on top-level X is refused with a 400, by move and by PUT, and X's row is unchanged. The rest of the case is carried by items.positioning.test.ts "ATT-1.17: a top-level item is read as Free: …" (effectiveStatus equals status, and the scope for each status and project) and attached-children.spec.ts "ATT-1.17, ATT-1.9: …" (the Card). The case is proved whole.
+
+  4. **ATT-1.18: confirmed, both clauses.**
+     - **"Its own status governs it":** items.hierarchy.test.ts "ATT-7.10, ATT-1.18: a child detached in place under a Done parent is Active, …". The Given reads P as Done with no workphase, and X as Attached and Active. After the detach, X reads effectiveStatus `active`. The later-of-own-and-parent rule would give `done`, so this can fail.
+     - **"Its positionScope follows its status and project":**
+       - items.positioning.test.ts "TC-2.41, ATT-1.18: GET returns positionScope = "none" …": a detached child with no project, and one in a project that uses no workflow, each read null and `none`;
+       - the workflow-project branch: "ATT-1.18, ATT-1.23, ATT-7.1, …" (`workflow`) and "ATT-7.9, ATT-1.18: a detached Done child takes no position" (`none`).
+     - **The Card:** attached-children.spec.ts "ATT-1.18: …".
+
+     The case is proved whole.
+
+  5. **ATT-1.23: confirmed.** items.workphase.test.ts "ATT-9.17, ATT-1.23: a detach files an item by its own status, so a Backlog or Done one holds no workphase" asserts:
+     - a Backlog detach: `{status: backlog, workphaseId: null, isAttached: 0, positionScope: workflow}`;
+     - a Done detach: the same, with `none`;
+     - an Active detach: filed in D's W2.
+
+     That covers both missing clauses: "filed in a workphase only when it is Active and tracked by Workflow", and "`none` otherwise". The Free → Attached half, the fresh position for Active and the Card are as pass 6 found. The case is proved whole.
+
+     Pass 6 also mentioned a detach in a project that uses no workflow. "Otherwise" doesn't name that variant, so it's no gap here. It's what the skipped ATT-7.9 test holds (item 13).
+
+  6. **ATT-9.16: the mapping is confirmed, and the case is still partial, as Nathan ruled.**
+     - boards.test.ts "BCU-5.10, ATT-9.16: an Attached item is never an invalid item, whatever workphase it holds" carries the API clause. With X drifted to V1, and to none, `invalidItems` is empty, `needsAttention` is false, and X is in the attached list.
+     - No counting test asserts the board clauses: "X is still a Stub in D's Card", "no column shows X as a Card" and "the board doesn't show it in Unsorted". itemListOps.test.ts and UnsortedBucket.test.tsx assert part of them, but their mapping isn't approved. "A Stub in D's Card" is asserted at no layer.
+     - Nathan deferred the case to API Test Hardening, and it stays Open.
+
+  7. **ATT-6.6: confirmed.** items.hierarchy.test.ts "ATT-6.6: reopening a done parent makes its Stub not done, writing nothing on it" now reads X's effectiveStatus as `done`, by GET, before the reopen. That asserts the Given: P is Done and X reads Done. A reopen that did nothing would now fail the test. After P is set active, X reads `active`, and its row equals its row before. The case is proved.
+
+  8. **TC-2.38: confirmed.** items.positioning.test.ts "TC-2.38: a Free item's true neighbor may be in another workphase or in none, and is never an attached child" now pins Y at 2.5 before the move after F. A move that left Y in place would read 2.5, so "placed after F → 6" can now fail. The other clauses hold: 1.5 after A, and E accepted as an anchor, landing between 4 and 5. The case is proved.
+
+  9. **TC-5.16: confirmed.** items.positioning.test.ts "TC-2.12, TC-5.1, TC-5.16, TC-5.9, TC-5.13, TC-5.14: reindexes every workphase in the workflow, …" is the tight-gap trigger.
+     - It now seeds a Free Done item and an attached child of T1, and reads both before the move: the Done item with position null, and the child attached at 1.0.
+     - After the reindex, the Done item's position is still null, and the child's row equals its row before.
+     - The exact `reindexed` list names neither.
+
+     With the magnitude-trigger test, the exclusion is asserted under both triggers. The case is proved whole.
+
+  10. **ATT-9.19: confirmed, the test gap and the case gap both.** items.workphase.test.ts "ATT-9.19: no detach is refused for want of a workphase: when the former ancestor shows none, the first applies" runs with D made Backlog, made Done, and Active with no workphase. For each:
+      - R is moved to W3 first, and the Given reads R in W3 and D, A and X with no workphase. So the first workphase, W1, can't be the root's.
+      - The detach and the reparent to root, by move and by PUT, each answer 200, with X Free and Active in W1. So does the new detach under B, a top-level item in W3, by move and by PUT.
+      - A detach naming W3 lands in W3, and one naming null leaves X Active with no workphase.
+
+      The case is proved whole.
+
+      **ATT-9.20, third clause: still a gap (the Given only).** "ATT-9.20: a detach that also reparents, naming no workphase, …" has a bare variant. It now moves R to W3, reads D with no workphase, and lands X Active in W1. But it checks only the 200 of R's move, never R's workphase. If R stayed in W1, the test would still pass, and it couldn't tell the root's workphase from the first one again. Fix: read R's row after the move (`getRow(bare.r.id).workphaseId` is W3), as the ATT-9.19 test does. ATT-9.20's other clauses are proved, as pass 6 found.
+
+  11. **ATT-12.10: confirmed.**
+      - tests/helpers/apiWriteScenario.ts now lists `workphaseId` in the item edit's fields, as a nullable reference.
+      - So apiRequestValidation.spec.ts "ATT-12.10: each read field refuses other JSON types without conversion, strings retain their values and nullable fields clear" sends `7`, an object, and a one-element array holding W1 for the edit's workphaseId. Each must answer 400 naming workphaseId and the string type, with every stored row unchanged.
+      - The nullable-fields step now clears the edit's workphaseId and reads it back null. It then files the item in W1 again by PUT, reads that back, and clears it by move. The move's clear is still asserted, so this is no regression.
+      - The edit's first field is still title, so ATT-12.9's "title must be a string" check is unaffected.
+
+      The case is proved.
+
+  12. **Unchanged since pass 6, so its verdicts stand:**
+      - **ATT-7.12: still the minor Given gap.** "A workflow-scoped position" isn't read after the detach step in items.hierarchy.test.ts "ATT-7.12, ATT-8.1: …". Nathan ruled Won't do.
+      - **DRAG-4.40: still the minor Given gap.** "… B13 …" doesn't read the ghost's start slot after the zoom. B09 does, for a stationary entry. Nathan ruled Won't do.
+      - **TC-7.21: still partial.** Clause 3 (moved back into P0, position null and positionScope `none`) is only in itemReparenting.spec.ts's skipped "TC-7.21: a Free item moved back under an item of a project that uses no workflow leaves the order", which doesn't count. "TC-7.21: … enters the order" proves clauses 1, 2 and 4. The clause is deferred to Story 5, and the case stays Open.
+      - **DRAG-5.19: as pass 6 found.**
+        - drag-5-stub-detach.spec.ts "DRAG-5.19: B18 …" is skipped and doesn't count.
+        - drag-stub-column-drops.spec.ts carries the bands and both lists.
+        - The lock clause rests on placement.test.ts "DRAG-5.19: a Stub that pops out to its Card's column, then to Board, …". The plan records that mapping as approved (2026-11-30).
+
+  13. **ATT-7.9: still a gap, the no-workflow clause** ("given its project uses no workflow, the same holds, whatever its status").
+      - items.hierarchy.test.ts "ATT-7.9, TC-2.41: a child detached in a project that uses no workflow takes no position, whatever its status" is now `it.skip`, so it doesn't count. It still runs only an Active child.
+      - Its `// Skipped:` comment gives the test's state (red at the detach, where the child keeps the sibling position 1). It names no plan or date, as the deferral guide asks.
+      - Nathan deferred this clause and its variants to Story 5, and the case stays Open. ATT-7.9's other clauses are proved, as pass 6 found.
+      - The skip only takes away the detach variant this test added to TC-2.41. TC-2.41 is still proved by items.positioning.test.ts "TC-2.41, ATT-1.18: …", so this is no regression.
+
+  ##### Other changes since pass 6
+
+  - **columns.test.ts, BCU-3.7: no regression.** The deleted third test asserted a range from Todo to Review, a variant the Then doesn't name. Both of the Then's clauses are still asserted:
+    - "BCU-3.7: a column may be created over a range that holds a workphase named Done": the create answers 201 and covers Doing and Done.
+    - "BCU-3.7: a column edited to run to the workphase named Done is accepted, and covers the range": with A's Given read, the edit answers 200, A is alone on the board, and A covers Todo, Doing and Done.
+
+    The case is proved.
+  - **BoardColumn.test.tsx (DRAG-3.31 dropped from two titles) and ItemDetailPanel.test.tsx (ATT-10.12 dropped from one): no regression.** Neither carrier counted, since both are component renders in no approved category. drag-band-contracts.spec.ts and drag-backlog-list.spec.ts still prove DRAG-3.31. item-create-cap.spec.ts "ATT-10.12: the Sheet allows adding a child that reaches exactly the item cap" still proves ATT-10.12.
+  - **Given assertions added: no regression.**
+    - items.positioning.test.ts "TC-2.39: a Free Backlog or Active item in a project that uses a workflow reads positionScope "workflow", whatever workphase it holds" now reads each kind's status, workphase and flag from its row before the GETs, including the foreign workphase the test wrote directly. Every kind still reads `workflow`. It still proves TC-2.39.
+    - items.hierarchy.test.ts "TC-2.39: an Active item with no workphase is in its workflow's order, so a move may name an anchor for it" now reads X Free and Active in Todo before the move. The test still asserts workphaseId null, `active`, `workflow` and a position past B.
+    - items.hierarchy.test.ts "ATT-8.5: an attach that clears the workphase logs the workphase change beside the hierarchy entry, …" now reads Y Active in Todo from its create response before the write that names `done`. By PUT and by move, the test still asserts the hierarchy entry, the workphase entry, and one status entry naming active and done. It still proves ATT-8.5.
+  - **Reworded titles: no regression.** Each was checked against its body, which didn't change:
+    - items.hierarchy.test.ts "STAT-8.5: attaching a Done Free item leaves its status and completedAt, …": the body asserts each part the new title names. It still proves STAT-8.5.
+    - items.positioning.test.ts "TC-6.17: a Free Done item that leaves Done by naming a status or a workphase takes the append fallback, not the position it had before": the body asserts 7 for active, backlog and a workphase. The anchor clause stays with the second TC-6.17 test, which gives 2.5. TC-6.17 is still proved.
+    - drag-band-contracts.spec.ts "DRAG-3.31: labels distinguish the empty region name from the Done and Backlog lists' and yield to its ghost": the body asserts "Move to Backlog" on the empty Backlog list, as the title now says. It still proves DRAG-3.31.
+    - items.workphase.test.ts "ATT-9.21: …, and the board lists it as invalid": the body asserts that X is in `invalidItems`. It still proves ATT-9.21.
+    - items.workphase.test.ts "ATT-9.22: …, is refused, and one that names none is accepted": the body asserts that a write naming null, or leaving the workphase out, is accepted. It still proves ATT-9.22.
+  - **attached-children.spec.ts "BCU-5.11: a Free item left in Unknown workphase renders with its attached child only nested, never duplicated": no regression.** Only names, titles and a comment changed.
+    - The Given is asserted as before: D Active with no workphase, top-level and Free, and the Stub attached with no workphase.
+    - So is the outcome: D's Card is in Unsorted with the Stub inside it, and the Stub has no article anywhere.
+    - Neither new title contains the other, so the not-visible check can't match the wrong article.
+
+    It still proves BCU-5.11.
+  - **itemReparenting.spec.ts, the skipped TC-7.21 test: no regression.** Only the skip comment changed. It now says "red at the move out", the test's state, and names no plan or date. TC-7.21 stands as in item 12.
+
+  ##### Regressions
+  None.
+
+- **2026-12-01 — Code Reviewer, on the retitling round's follow-up test code.** Tree `6f5959fc87b0938e5622493a6bea292524bdc257` (the change since `21c621c3…`). Fixed after this tree: items 1 to 5 (items 6 and 7 are judgment and taste; no change). The report, word for word:
+
+  Review of the round-3 test diff (tree 6f5959fc87b0938e5622493a6bea292524bdc257, from 21c621c3e198a3f58018b660a3d62dd2dedffe9a). The brief carried no reasons, so it was in form. I could only read, so none of the new assertions or skips was run.
+
+  Case IDs: every ID the diff names exists in `docs/test-plans`: DRAG-3.31, ATT-10.12, BCU-3.7, ATT-9.16, ATT-1.17, ATT-1.18, ATT-1.23, STAT-8.5. The three IDs dropped from component tests (`BoardColumn.test.tsx` x2, `ItemDetailPanel.test.tsx`) are consistent with where the other tests carry them: `StatusColumn.test.tsx` and `drag-backlog-list.spec.ts` for DRAG-3.31, `item-create-cap.spec.ts` for ATT-10.12.
+
+  **Fix**
+
+  1. `server/tests/routes/items.workphase.test.ts:339-341` (ATT-9.19) is a dropped check.
+     - Before the diff, R was in W1 and D was moved to W3, so "a Stub detached after that is filed where D is shown" could only pass if the detach used D's workphase.
+     - The diff now moves R to W3 at the top of the loop. At line 340 D is also moved to W3, so a walk to the root (R, in W3) passes that last assertion as well as a walk to D does.
+     - Fix: move D to a workphase that is neither R's nor the first. W2 works: `move(d.id, { workphaseId: w2.id })` and expect `w2.id`. `w2` is in `setupShownWithChain`'s return, but it isn't in the loop's destructure at line 301. Add it.
+
+  **Stale text / nits**
+
+  2. `server/tests/routes/items.positioning.test.ts:113` (TC-2.38). The comment reads "Y starts off 6, mid-order". The code puts Y at 2.5. Reword it, for example "Y starts at 2.5, mid-order, so a move that left it where it was could not read 6."
+  3. `server/tests/routes/columns.test.ts:497-501`. After the BCU-3.7 third test was deleted, `setupWithDonePhase` still destructures and returns `review`, and no caller uses it. The plan's setup names the Review workphase, so keeping the workphase is defensible. Drop the dead return field, or leave it.
+  4. `server/tests/routes/items.hierarchy.test.ts:762` (STAT-8.5). The title is accurate but very long, and it says "through the parent's reopening" where the test closes then reopens P. It could read "through the parent's closing and reopening". Taste only.
+  5. `server/tests/routes/items.workphase.test.ts:371-373` (ATT-9.20 "bare"). The ATT-9.19 block asserts that R sits in W3 as a Given. This block only checks that the move returns 200. Nit: add `expect(getRow(bare.r.id).workphaseId).toBe(bare.w3.id)`.
+
+  **Consider**
+
+  6. Stamps that cover only part of their case. This matches what the plan routes (ATT-1.17 to the ATT-1.8 test, ATT-1.18 to ATT-7.10 and TC-2.41, ATT-1.23 to ATT-9.17), but a reader who trusts the ID gets less than the case's full text.
+     - ATT-1.17 on the `items.hierarchy.test.ts:139` refusal test covers only "Free isn't a state it can leave while it has no parent". It doesn't cover `effectiveStatus` equal to `status`, or the `positionScope` cases.
+     - ATT-1.23 on the `items.workphase.test.ts:220` detach test covers the detach half only. Its title doesn't mention `positionScope`, which the diff added.
+     - ATT-9.16 on `boards.test.ts:545` checks the `attached` list and `invalidItems`. It doesn't check a Stub rendered in D's Card.
+  7. `tests/ui/drag-band-contracts.spec.ts:230`. The title "…from the Done and Backlog lists' and yield to its ghost" is true but awkward ("lists'" and "its"). A plainer wording is "from the Done and Backlog lists' names". Taste only.
+
+  **Verified, no finding**
+  - The skip comments (`items.hierarchy.test.ts:437-438`, `itemReparenting.spec.ts:141-142`) are in the `// Skipped:` form `.claude/guides/deferral.md` asks for. They name state only, and the case ID stays in the title. `itemHierarchy.ts` bears out the claim: with no workflow, a detach and a move out leave `position` alone (lines 554-555).
+  - `apiWriteScenario.ts` adds `item edit` `workphaseId`, nullable. Every importer is unaffected.
+    - `apiRequestValidation.spec.ts` ATT-12.1 counts writes, not fields.
+    - ATT-12.9 uses `fields[0]`, which is still `title`.
+    - `apiRequestReferences.spec.ts` and `itemUnreadFields.spec.ts` don't read `fields`.
+    - `PUT /items/:id` reads `workphaseId` through the hierarchy shape (`routes/items.ts:196-206`).
+    - In the ATT-12.10 clear loop, the new field clears first. The order of the later clears means the added "stays null" assertion is true, and the re-file to W1 afterward is sound.
+  - The `attached-children.spec.ts` renames are consistent. No stale references to the old names remain outside the archived plan text.
+  - The TC-6.17 and TC-2.12 title and assertion changes match their bodies.
+  - The added Givens are all asserted.
+  - The deleted BCU-3.7 third test leaves the two remaining tests as full coverage of the plan case.
+
+  Reviewed tree: 6f5959fc87b0938e5622493a6bea292524bdc257
+
+- **2026-12-01 — Code Reviewer, confirming review of the fixes above.** Tree `eeeab0d83fdfd38cb0c9681a49c60f89be719ad7` (the change since `6f5959fc…`, a fresh reviewer). The report, word for word:
+
+  No findings. This is a confirming review of the working tree eeeab0d83fdfd38cb0c9681a49c60f89be719ad7 against the diff from 6f5959fc87b0938e5622493a6bea292524bdc257. The brief carried no reasons, so it was in form. I read all four changed files around each hunk, `fixtures.ts::workflowWithPhases` and `setupWorkflow`, and `code-comments.md` and `comment-truth.md`.
+
+  **columns.test.ts (`setupWithDonePhase`)**
+  - Dropping `Review` leaves Todo, Doing and Done.
+  - Only the two BCU-3.7 tests use the setup. They destructure `todo`, `doing` and `done`, and nothing else in the file uses `review`.
+  - Both tests still prove their titles. The first covers `[doing, done]` and the second extends a column to Done and covers `[todo, doing, done]`. Neither needed a later workphase.
+  - The rewritten comment is true. `workflowWithPhases` creates no columns and the board starts empty.
+
+  **items.hierarchy.test.ts (STAT-8.5 title)**
+  - "the parent's closing and reopening" matches the loop that sets P to done, then active, and asserts X's `completedAt` stays `t`. The title's other claims (live or done parent, detach, Active Stub reading Done) still match the assertions.
+
+  **items.positioning.test.ts (TC-2.38 comment)**
+  - "Y starts at 2.5, mid-order" now matches `setItemPosition(y.id, 2.5)`. The earlier "starts off 6" was wrong, so this fixes a stale comment. The assertion of 6 after F still can't pass by leaving Y where it was.
+
+  **items.workphase.test.ts, ATT-9.19**
+  - `w2` is now destructured and used only in the last block, which runs only for the `Active with no workphase` case. The unused `w2` in the Backlog and Done iterations is harmless.
+  - The last block moves D to W2 and asserts the 200. It then asserts the detached Stub files at W2. W2 is neither R's workphase (W3, asserted in the Given) nor the first (W1).
+  - The check can't pass by walking to the root or by taking the first workphase. The earlier W3 check could pass if the file-by-D logic fell through to R's workphase, so the change tightens it.
+  - D is Free and Active at that point, so the move to W2 is legal. The updated comment, "neither R's nor the first", is true.
+  - The Givens are asserted: R in W3, and D, A and X holding none.
+
+  **items.workphase.test.ts, ATT-9.20**
+  - The added `expect(getRow(bare.r.id).workphaseId).toBe(bare.w3.id)` asserts the Given the comment states ("R is moved to W3, so the first workphase isn't the root's"). The move's 200 alone didn't prove it.
+  - The bare case's result of `w1` is distinguishable from R's W3 and from B's W3.
+  - In the shown and drifted loop, the result `w2` is distinct from B's W3 and from the drifted W1. The title and comments match the assertions.
+
+  **`setupShownWithChain`**
+  - It still asserts A and X hold no workphase, and its header comment matches what it builds.
+
+  **Rule checks**
+  - The diff adds no provenance, history, wiki pointers, directives or `.claude`/`AGENTS.md` names.
+  - The case IDs ATT-9.19, ATT-9.20, STAT-8.5, TC-2.38 and BCU-3.7 are unchanged and sanctioned.
+
+  Trees reviewed: 6f5959fc87b0938e5622493a6bea292524bdc257 to eeeab0d83fdfd38cb0c9681a49c60f89be719ad7.
+
+- **2026-12-01 — Test Reviewer, confirming pass 8 (confirm), on the fixes to pass 7 and the Code Reviewer's.** Tree `eeeab0d83fdfd38cb0c9681a49c60f89be719ad7`; the last pass (7) judged `6f5959fc87b0938e5622493a6bea292524bdc257`. The BCU-3.7 regression was mine (the Code Reviewer's item 3, applied) and was undone after this tree; the next pass checks it. The verdicts, word for word:
+
+  Test Reviewer: second confirming pass, tree eeeab0d83fdfd38cb0c9681a49c60f89be719ad7. My last pass judged 6f5959fc87b0938e5622493a6bea292524bdc257. The repo root is c:\Users\natha\Dev\KanbanApp, and the four files are in `server/tests/routes/`.
+
+  **Result:** ATT-9.20's last gap is closed, and the ATT-9.19 change keeps every clause. There's one regression, in BCU-3.7: dropping Review from `setupWithDonePhase` moves the tests off the case's Given in a way that matters (below).
+
+  **Brief:** in form, except for one reason. It says "neither remaining BCU-3.7 test used Review". I judged that change from the before-and-after and the Then alone.
+
+  ##### Earlier gap and change
+
+  1. **ATT-9.20, third clause: confirmed.** items.workphase.test.ts "ATT-9.20: a detach that also reparents, naming no workphase, files the item by the workphase it was shown in before the write" now reads `getRow(bare.r.id).workphaseId` as W3 after R's move, before the detach. D is still read with no workphase. With R known to be in W3, X landing Active in W1 shows that the first workphase applied, not the root's. The Given is asserted, and ATT-9.20 is proved whole.
+
+  2. **ATT-9.19: no regression.** items.workphase.test.ts "ATT-9.19: no detach is refused for want of a workphase: when the former ancestor shows none, the first applies".
+     - The last step now files D again in W2, not W3, and expects the detached Stub in W2. W2 is neither R's workphase (W3) nor the first (W1), so this step now tells all three apart. Before the change, W3 was also R's workphase.
+     - The step goes beyond ATT-9.19's Then, and no clause depends on it.
+     - Every clause pass 7 confirmed is asserted as before:
+       - the Given (R in W3; D, A and X with no workphase);
+       - the detach, the reparent to root and the detach under B, by move and by PUT, each landing Active in W1;
+       - the detach naming W3, and the one naming null.
+
+     The case is still proved whole.
+
+  ##### Other changes
+
+  - **items.hierarchy.test.ts, STAT-8.5's title: no regression.** "STAT-8.5: …, through the parent's closing and reopening and the item's detach, …" matches the body, which didn't change: P is set to done and then to active, and X's completedAt is still t after each. It still proves STAT-8.5.
+  - **items.positioning.test.ts, TC-2.38: no regression.** Only a comment changed ("Y starts at 2.5"). Y is still pinned at 2.5 before the move after F, and the move still has to read 6. It still proves TC-2.38.
+  - **columns.test.ts, BCU-3.7: a regression (the Given).** The case's Given is a workflow with Todo, Doing, Done and Review, in that order. `setupWithDonePhase` now builds Todo, Doing and Done only, so Done is the workflow's last workphase. That changes what the two tests can catch:
+    - "BCU-3.7: a column may be created over a range that holds a workphase named Done" still asserts a 201 and covers `[Doing, Done]`.
+    - "BCU-3.7: a column edited to run to the workphase named Done is accepted, and covers the range" still asserts a 200 and covers `[Todo, Doing, Done]`.
+    - With Review after Done, those covers also showed that each range stops at Done. Now a range that ran on to the workflow's end would read the same, so "covers Doing and Done" and "covers Todo, Doing and Done" no longer exclude the workphase after Done.
+    - Neither test named the `review` variable, but the workphase was part of the Given that both covers assertions are read against.
+    - Fix: put Review back in `setupWithDonePhase`, after Done. The helper doesn't have to return it.
+
+  ##### Regressions
+  - BCU-3.7, as above: both columns.test.ts BCU-3.7 tests no longer follow the case's Given, so their covers assertions can't tell a range that stops at Done from one that runs to the workflow's end.
+
+- **2026-12-01 — Test Reviewer, confirming pass 9 (confirm), on the BCU-3.7 setup restored.** Tree `3e1d9e6688e09e6fe8aa86a870e70240acde3181`; the last pass (8) judged `eeeab0d83fdfd38cb0c9681a49c60f89be719ad7`. The verdicts, word for word:
+
+  Test Reviewer: third confirming pass, tree 3e1d9e6688e09e6fe8aa86a870e70240acde3181. My last pass judged eeeab0d83fdfd38cb0c9681a49c60f89be719ad7. The file is c:\Users\natha\Dev\KanbanApp\server\tests\routes\columns.test.ts.
+
+  **Brief:** in form. It names the change and gives no reasons.
+
+  **BCU-3.7: confirmed, so the regression is closed.**
+  - `setupWithDonePhase` builds Todo, Doing, Done and Review again, in that order, which is the case's Given. It still returns only board, todo, doing and done, and its comment now says the workphase after Done is what a range that stops at Done leaves out.
+  - Review comes after Done, so a range that ran on to the workflow's end would add Review and fail both exact covers checks:
+    - "BCU-3.7: a column may be created over a range that holds a workphase named Done": 201, covers exactly `[Doing, Done]`.
+    - "BCU-3.7: a column edited to run to the workphase named Done is accepted, and covers the range": A's Given is read as `[Todo, Doing]`. The edit answers 200, A is alone on the board from Todo to Done, and it covers exactly `[Todo, Doing, Done]`.
+  - Both of the Then's clauses are asserted under the case's Given. BCU-3.7 is proved whole.
+
+  **Regressions:** none.
+
+- **2026-12-02 — The coverage review (four Test Reviewers, by catalog folder), its confirming passes, and a Code Reviewer on the gap tests.** Tree `cbb942cc98ad611dd7bb32ed4ec348f346c4baf6` for the review (the tests of the green run's tree `3e1d9e6688e09e6fe8aa86a870e70240acde3181`), then `2d005c365091a44439b662e4edfbdd8315ac13b3`, `f96bfe938da301c3b5c7df8b681403243809ca56` and `cf8de2810e416979dd398014ac5dec4dbc99bcd1` for the confirming passes. Every report is saved word for word in `docs/audits/coverage-review-story-1-status-model.md` (Parts A to D, then its Follow-up section), which the Reconciler's two writes cite. The review ran in four parts, not one, since a single reviewer can't hold 119 changed test files and about 170 cases; each part judged its own catalog folders. Outcome: the Scope cases it proved were written `Automated` in the first write (the four Reconcilers' reports give the counts per part); 16 test gaps found and fixed (STAT-1.4, STAT-3.5, STAT-6.2, STAT-8.1, BCU-1.12, BCU-8.3, TREE-10.16, ATT-5.18, ATT-9.22, TC-6.18, TC-6.19, TC-6.20, TC-7.24, TC-2.45, TC-2.46, DRAG-3.34), each confirmed (the Test Reviewer's passes: Part A twice, B once, C three times, D once); the Code Reviewer found no bug in the gap tests and four unasserted Givens, which I fixed. The coverage report finds no lost coverage, no stale Automation line and no case with two statuses. Every open verdict in this log is answered in the saved report's Review Log Answers. Nathan's Triage items are above.
+
+- **2026-12-02 — Test Reviewer, confirming pass 10 (confirm), on the title round after the coverage review.** Tree `916f3e48dc6dea69aa56124948cb29d84c6a8a12`; the last pass judged `cf8de2810e416979dd398014ac5dec4dbc99bcd1`. A fresh Test Reviewer, over the seven files this round changed. The verdicts, word for word:
+
+  Result: all three items are confirmed. There is no regression, and every case keeps the carriers that were counted for it.
+
+  **1. STAT-4.8: Confirmed. It stays proved whole, by both carriers.**
+  - **The Given, "top-level item `R` in `Review`, so the root's workphase is neither the first one nor `D`'s, a detached child `D` of `R` in `Doing`, and `A`, attached to `D`":**
+    - `server/tests/routes/items.workphase.test.ts` "STAT-4.8: a child created detached is a Free create: it takes no workphase from its parent" moves R to W3 (Review) and checks the 200. It then reads the rows before any create: R is `{parentId: null, workphaseId: w3}`, D is `{parentId: r, isAttached: 0, workphaseId: w2}`, and A is `{parentId: d, isAttached: 1}`. The rows show D still in W2 after R's move.
+    - `tests/api/itemStatusCreate.spec.ts` "STAT-4.8: …" seeds R in `setup.review` and reads it back through `GET /items/:id` as `{parentId: null, workphaseId: review}`. It reads D as `{parentId: r, isAttached: 0, workphaseId: doing}`, and A's create answer shows `isAttached` 1.
+  - **"`Y` is a detached child of `A`, Backlog, with no workphase: it takes nothing from `A` or `D`":** both carriers assert `parentId`, `isAttached: 0`, `status: 'backlog'` and `workphaseId: null` for the bare create, under A and again under D.
+  - **"`Y` is Active in `Todo`, `WF`'s first workphase, not `Doing`, where `D` is, or `Review`, where `R` is":** both carriers assert `status: 'active'` with `workphaseId` equal to the first workphase (`w1` / `setup.todo.id`), under A and again under D. Todo, Doing and Review are three separate workphases, and R now sits in the third. So this exact match rules out a Y in Review or in Doing, and a Y filed by R's workphase or by D's.
+  - **"When the same creates are made under `D`, then the outcomes are the same":** both carriers loop over `[a, d]`.
+  - The coverage review's case gap ("the Given puts R, the root, in Todo") is closed in both carriers. Nothing that was proved is lost.
+
+  **2. Title-only changes and dropped IDs: Confirmed. No counted carrier is lost.**
+  - **`items.status.test.ts` "STAT-5.3, STAT-5.5: workphaseId null names none, and active with it leaves an Active item with none":** the body is unchanged and the title says what it does.
+    - It proves exactly what it proved before: STAT-5.3 and STAT-5.5 in part. The surface tests in `tests/api/itemStatusEditsAndMoves.spec.ts`, "STAT-5.3: …" and "STAT-5.5: …", still prove each case whole.
+    - Dropping STAT-5.4 loses no carrier. Pass 1 found that this test proved none of STAT-5.4 ("sends active + null to an item already Active"). STAT-5.4's counted carrier, `itemStatusEditsAndMoves.spec.ts` "STAT-5.4: …", is untouched.
+  - **`items.status.test.ts` "STAT-10.1: filing an item in a notifying workphase raises one, and a change of status raises none":** the body is unchanged and the title says what it does.
+    - This test does not prove STAT-10.1. That was true before the change too. It files a Backlog item in Review, where the Then's `U` is "Free Active item `U` with no workphase". It asserts neither "a write moves `X` to `Review`" from Doing nor "moves `X` from `Review` to `Doing`, or to `Todo` … none is raised". STAT-10.1 stays Planned, with no carrier counted.
+    - Dropping STAT-10.3 loses nothing. The case is Planned with no Automation line, and the coverage review found that this test asserts none of STAT-10.3's Then.
+  - **`items.status.test.ts` "an item created in a project that uses no workflow holds no position, where one in a workflow project is placed first":** the new title matches the body. That is a create in a fresh workflow project at position 1, and a create in a project with no workflow at `{position: null, positionScope: 'none'}`. The old title claimed moves in and out that the body never made. The test carries no ID, so counting doesn't change.
+  - **`boards.test.ts` "TC-2.39, BCU-5.8: lists an Active item whose workphase was deleted as an invalid item, still in the workflow order":** the new title matches the body. That is the id in `unsorted.invalidItems`, `needsAttention` true, and a read of `{status: 'active', workphaseId: null, positionScope: 'workflow'}`. The IDs are unchanged, so counting doesn't change.
+  - **`items.positioning.test.ts` "TC-5.5: excludes a done item from a reindex of the workflow's scope":** the new title matches the body and TC-5.5's Then ("when the workflow's scope is reindexed … the done item still has no position, and nothing else about it changes"). The body is unchanged and still proves the case.
+  - **`client/src/components/StatusColumn.test.tsx`, the two retitled `it.each` tests:** each title says what its test does. Apart from the dropped ID, the wording is unchanged.
+    - In the first, "bottom" names the zone. The test reads the one "Move to %s" label and the absence of "Move Top" and "Move Bottom", but not where the zone sits.
+    - The coverage review never counted these two tests ("Not counted: the `StatusColumn.test.tsx` DRAG-3.31 tests").
+    - DRAG-3.31 still rests on its surface carriers: `drag-band-contracts.spec.ts` "DRAG-3.31: labels distinguish …", "DRAG-3.31, DRAG-3.33: empty Done list one-zone height …", and `drag-backlog-list.spec.ts` "DRAG-3.31: the Backlog list names its single zone …". All three are still present.
+
+  **3. DRAG-5.18 and DRAG-5.19 in `client/src/components/workflow/dragRequest.test.ts`: Confirmed. The fixtures are now consistent with the cases, and there is no regression.**
+  - **"DRAG-5.19: append names no place among others, …":** the placement now names `status: 'active'` with `w2`. The expected requests are `{workphaseId: 'w2', status: 'active', isAttached: false}` for `append` (no anchor) and the same plus `anchorId: 'C', side: 'after'` for `last`. That matches the case's "`status: active` with `C2`'s entry workphase, with the band's anchor and side, or no anchor for the middle band". The carried Stub is `active(null)`, which holds no workphase, as an Attached item must (wiki item-attachment §2a). This closes the coverage review's Test Quality Concern 2.
+  - **"DRAG-5.18: detaching in place names the Card's workphase and Active anyway, whatever the Stub's own status":** the Stub is now `{workphaseId: null, status: 'backlog'}`, which is consistent with §2a ("A write that leaves an item Attached leaves it with no workphase"). The expected request is unchanged: `{workphaseId: 'w1', status: 'active', isAttached: false, anchorId: 'Q', side: 'after'}`, matching "the request names `status: active` and `W3`, the workphase `P` is shown in". This closes Concern 4.
+  - Neither test is counted for its case.
+
+  I read the files as they are on disk now, and they match the after side of the patch.
+
+  Tree reviewed: 916f3e48dc6dea69aa56124948cb29d84c6a8a12
+
+  **Routing (QA Engineer):** nothing for the Test Planner or the PO. The coverage report on the final tree shows one stale Automation line, STAT-5.4's `items.status.test.ts`, which the Reconciler's write removes.
+
+- **2026-12-02 — Code Reviewer, on the title round's test-only diff.** Tree `916f3e48dc6dea69aa56124948cb29d84c6a8a12`, the change since `cf8de2810e416979dd398014ac5dec4dbc99bcd1`. The report, word for word:
+
+  Review of tree 916f3e48dc6dea69aa56124948cb29d84c6a8a12, the diff since cf8de2810e416979dd398014ac5dec4dbc99bcd1. I read the patch, the surrounding code and tests, the two comment guides, the three area `AGENTS.md` files, and the test-plan cases. I searched for each changed title and each name left behind. The brief carried no reasons for the changes. Nothing is committed and I wrote nothing.
+
+  **Fix**
+
+  1. `c:\Users\natha\Dev\KanbanApp\client\src\components\StatusColumn.test.tsx:66-79`: the second `it.each` is wrapped where Prettier now keeps it on one line. This is a format-check failure, not a comment problem.
+     - Dropping the `DRAG-3.31: ` prefix shortens the title to 84 characters with its quotes.
+     - The joined line `  ] as const)('an empty list names itself too, and the label gives way to the incoming ghost (%s)', (status, name) => {` is 119 characters. I counted it from line 70, which is 89 characters, so I did not run Prettier.
+     - The root `.prettierrc` sets `printWidth` to 120, so the whole call fits on one line.
+     - The first `it.each` (line 58) is already on one line.
+     - Fix: run `npm run format` on the file, or join the call by hand.
+
+  2. `c:\Users\natha\Dev\KanbanApp\server\tests\routes\items.positioning.test.ts:990` and `:903`: the diff renames the TC-5.5 title away from "active-scope", but the same term is left behind.
+     - Line 990 reads "The reindex ran over the workflow's active scope…".
+     - Line 903 is `describe('multi-workphase active-scope reindex'…)`. It wraps the TC-5.5 test.
+     - The scope the test exercises is the workflow's scope, which holds Backlog and Active items. The new title says "the workflow's scope", so the comment and the `describe` now contradict it.
+     - Fix: say "workflow's scope" in the comment at 990. Rename the `describe` too, or leave it if you treat it as a separate name.
+
+  **Judgment call**
+
+  3. `c:\Users\natha\Dev\KanbanApp\server\tests\routes\items.status.test.ts:221`: dropping STAT-5.4 from the title leaves the test plan out of step.
+     - The title still says "and active with it leaves an Active item with none". The body asserts that at lines 226-229, which is the STAT-5.4 case's own claim.
+     - STAT-5.4's `Automation test:` line in `docs/test-plans/item-status/stat-5-an-edit-or-a-move.md` still lists `server/tests/routes/items.status.test.ts`. No title in that file carries `STAT-5.4` any more.
+     - Dropping the ID is defensible, because the case uses items `D` and `B` (Done and Backlog) and checks `invalidItems`, and this test uses an Active item and checks neither.
+     - If you keep it dropped, hand the plan owner a line to remove that file from STAT-5.4's automation list. The test plans aren't ours to edit.
+     - Otherwise restore the ID.
+     - The same rule makes the `STAT-10.3` drop at line 477 fine. STAT-10.3 lists no automation test, and the body still asserts what the title says.
+
+  4. `c:\Users\natha\Dev\KanbanApp\client\src\components\workflow\dragRequest.test.ts:268-272`, the DRAG-5.18 title: "detaching in place names the Card's workphase and Active anyway, whatever the Stub's own status".
+     - The origin item is now `{workphaseId: null, status: 'backlog'}`. That is a legal Stub state, where the old `w1` with Backlog was not.
+     - The test no longer shows a detach naming the workphase when the Stub already holds the same one. Nothing else in the file covers that: DRAG-5.17 and DRAG-5.19 both change the workphase.
+     - The code names `placement.workphaseId` unconditionally in that branch (`dragRequest.ts` `requestFor`), so nothing is wrong. The "anyway" is just now proved only for status.
+     - Rewording the title is optional.
+
+  **Checked, no findings**
+
+  - `dragRequest.test.ts` DRAG-5.19: the placement and both expectations now carry `status: 'active'`, which matches the detach branch of `requestFor`.
+  - STAT-4.8 in `items.workphase.test.ts` and `tests/api/itemStatusCreate.spec.ts`:
+    - R now sits in W3 (Review). The `move` call and the Given lines agree with the new setup. In the Playwright spec, `setup.review` exists in `seedStatusSetup`.
+    - The header at `items.workphase.test.ts:21` ("`r` is top-level in w1") still describes the fixture, which is true.
+    - The STAT-4.8 case text in the test plan already says "`R` in `Review`".
+  - `boards.test.ts` TC-2.39 / BCU-5.8: the new title matches the body's `invalidItems` and `positionScope: 'workflow'` assertions.
+  - `items.status.test.ts:713`: the new title matches the body, which checks a bare-project create and a workflow-project create.
+  - The `DRAG-3.31` IDs dropped from `StatusColumn.test.tsx` are not named anywhere in the file's comments or in the test plans as carried by that file.
+
+  Tree id reviewed: 916f3e48dc6dea69aa56124948cb29d84c6a8a12
+
+  **Action (QA Engineer):** finding 1 fixed (`prettier --write`, a re-indent of the one call). Finding 2 fixed: the comment now says "the workflow's scope" and the `describe` is "multi-workphase workflow-scope reindex". Finding 3: the ID stays dropped, as Nathan ruled; STAT-5.4's Automation line is the Reconciler's, and the coverage report names it as stale. Finding 4: left. The title is accurate for what the test now proves, since the Stub holds no workphase and the placement names the Card's.
+
 ## Amendments
 
 - **2026-11-21 — the migration's Q2 closed (Nathan).** Wiki api-standards §1 and §2.2 set the message policy this story would have decided: a refusal's message names the field, and a type refusal's names the type it takes, rather than a library's default. The status field follows it.
@@ -1613,10 +2404,10 @@ Planned, and kept current once coding starts.
   - **D4's board response takes top-level `backlog`, `done` and `attached` lists,** the Coder's lean and closer to what the UI draws. Synthetic columns were set aside: the client reads the workflow's workphases off the columns' sub-rows, a column is a stored row the column routes look up by id, and Story 2's Backlog choices are board settings. Phase 4's Outputs bullet has the shape. Phase 5 gains the client's membership rule, since the client re-derives a column from `workphaseId`, which a backfilled Done item and an Attached item still hold until Story 7.
   - **The §7.1 wording gap** on a create under a parent went to Triage.
 - **2026-11-30 — The handoff applied to the wiki (PO), Phase 6.** Markers are off the built passages, and each passage one replaced is deleted, as `.claude/guides/story-done-checklist.md` step 2 has it. `npm run check:docs` is clean.
-  - **Built, so unmarked:** item-status §1–§6, §7.1 and §7.2's title passage; api-standards §2.3a; item-attachment §1, §2, §2a, §6, §9 (what an attached result holds, and the moving item's arrival in a project that uses a workflow; its detached descendants went back to Planned, below), §10, §11, §11a and §14; item-positioning §2, §2.1, §2.2, §4, §5, §6, §7.1, §7.3 (but its last two paragraphs), §7.4 and §7.5; boards-columns-unsorted §2, §3, §3a, §3b, §6, §8 and §10; board-drag-interaction §2 (rule 6), §5, §6 and §8; project-tree §10; row-references §2.
+  - **Built, so unmarked:** item-status §1–§6, §7.1 and §7.2's title passage; api-standards §2.3a; item-attachment §1, §2, §2a, §6, §9 (what an attached result holds, and the arrival in a project that uses a workflow of the moving item and, once the Triage round built it, of its detached descendants; but not the clear on the way out), §10, §11, §11a and §14; item-positioning §2, §2.1, §2.2, §4, §5, §6, §7.1, §7.3 (but its last paragraph), §7.4 and §7.5; boards-columns-unsorted §2, §3, §3a, §3b, §6, §8 and §10; board-drag-interaction §2 (rule 6), §5, §6 and §8; project-tree §10; row-references §2.
   - **Still Planned, as Scope says:** item-status §2.2's second passage (Story 5), and §7.2's first and third passages (Epic 8).
-  - **Still Planned, since the clear isn't built (Triage):** item-attachment §9's passage on an item that goes out into a project that uses none, and the last sentence of its example; item-positioning §7.3's last paragraph. If Nathan has the clear built, those markers come off and ATT-5.16 joins Scope. If he leaves it, the passages are deleted.
-  - **Still Planned, since the descendants' arrival isn't built (Triage; the Architect's finding below):** item-attachment §9's passage on a detached descendant, and item-positioning §7.3's paragraph before the last. **One reading, confirmed by Nathan 2026-11-30:** item-positioning §2.1's last bullet and §7.3's first sentence say such an item "holds no place" in an order, and I left them unmarked, since its `positionScope` is `none` whether or not the write drops the position it held (Triage; the Coder's account of what ships). What stays Planned is the drop of the position itself.
+  - **Still Planned, since the clear is deferred to Story 5 (Triage, ruled 2026-11-30):** item-attachment §9's passage on an item that goes out into a project that uses none, and the last sentence of its example; item-positioning §7.3's last paragraph. They stay Planned for Story 5, and ATT-5.16 stays out of Scope. **One reading, confirmed by Nathan 2026-11-30:** item-positioning §2.1's last bullet and §7.3's first sentence say such an item "holds no place" in an order, and I left them unmarked, since its `positionScope` is `none` whether or not the write drops the position it held (Triage; the Coder's account of what ships). What stays Planned is the drop of the position itself.
+  - **Built since, so unmarked (2026-12-01):** item-attachment §9's passage on a detached descendant, and item-positioning §7.3's paragraph before the last. The Triage round built the descendants' arrival (ATT-5.18, `itemHierarchy.ts::arriveDetachedDescendants`). §9's paragraph says a detached descendant arrives this way whether the moving item ends Free or Attached, as Nathan ruled (Triage), and §7.3's says the same by pointing at it. The example's sentence on `C` now reads "if `X` has a detached child `C`", since the example names none.
   - **Cleared although the handoff's lists don't name them,** each in Scope or shown built by the handoff's test lines. **The Architect confirmed them (2026-11-30), with the two findings below:** boards-columns-unsorted §2, §6 and §8 (the handoff has BCU-3.2's test reversed and BCU-3.4's deleted with the refusal), board-drag-interaction §6 (the Stub specs), item-positioning §7.1 (the Architect's note, which came after Scope; added to it), item-attachment §9's passage on an Attached result (it follows from §2's bullets), project-tree §10's restatement and boards-columns-unsorted §3's passage on a project that comes to use another workflow (one rule, so the two pages agree), and boards-columns-unsorted §3a's MCP passage (Phase 4's MCP changes).
   - **PO deductions, each a passage no Planned one replaced that the status model made false.** No new rule: each follows from the passage named.
     - **item-status §7.1: a create records one entry for its creation, and one for a parent** (item-attachment §11a), and none for the status or workphase it starts with. It was the Architect's Triage item on §7.1's wording, narrowed as its lean says.
@@ -1628,7 +2419,7 @@ Planned, and kept current once coding starts.
     - **Two section titles changed,** both for rules the cleared passages dropped: item-positioning §7.4 and boards-columns-unsorted §6. Their numbers stand.
     - **Nathan confirmed the wording of both decisions that were his** (2026-11-30): the §7.1 narrowing, and "holds no place" for an item moved out.
 - **2026-11-30 — The Architect's two findings on the cleared wiki (PO).**
-  - **A detached descendant keeps its workphase and position when its moving item arrives in a workflow project.** item-attachment §9 said "a Free item in the subtree" arrives with no workphase and at the end of the order, as Phase 1 wrote it, and I cleared it on the Coder's account of the moving item alone. The code applies the arrival to the moving item, and a detached descendant only has its `projectId` changed. A descendant can then carry `Doing` through a project that uses none into a third workflow, which §9's refusal exists to prevent. That reaches the API and MCP only, since a board's reparents stay in one workflow and the Sheet's parent picker lists the item's own project. **The wiki now has the rule for the moving item only, and the descendants' arrival Planned** (item-attachment §9, item-positioning §7.3), so what's unmarked is true. It's Triage (below).
+  - **A detached descendant keeps its workphase and position when its moving item arrives in a workflow project.** item-attachment §9 said "a Free item in the subtree" arrives with no workphase and at the end of the order, as Phase 1 wrote it, and I cleared it on the Coder's account of the moving item alone. The code applies the arrival to the moving item, and a detached descendant only has its `projectId` changed. A descendant can then carry `Doing` through a project that uses none into a third workflow, which §9's refusal exists to prevent. That reaches the API and MCP only, since a board's reparents stay in one workflow and the Sheet's parent picker lists the item's own project. **The wiki now has the rule for the moving item only, and the descendants' arrival Planned** (item-attachment §9, item-positioning §7.3), so what's unmarked is true. It's Triage (below), where Nathan ruled to build it. **Applied (2026-12-01):** the Triage round built it, so the two Planned passages are unmarked, and §9's says a detached descendant arrives this way whether the moving item ends Free or Attached.
   - **boards-columns-unsorted §10 said `invalidItems` holds only Workflow-tracked items and `needsAttention` is true whenever either list holds anything,** where the board response also lists a Quick-tracked Active item in a workflow with no workphase and leaves `needsAttention` false. §10 now says what either list holds for such an item, and whether it raises `needsAttention`, isn't a rule yet, and the Open question on that item names `invalidItems` and `needsAttention` as well. A case written from §10 can't assert either. The state is the one the Coder's Triage item on a Quick-tracked Active item raises, and its ruling stays Nathan's.
 - **2026-11-30 — Triage ruled (Nathan), as the Architect recommended.** No item needs a hardening story.
   - **Deferred to Story 5** (the Inbound of the roadmap's Story 5 entry): the clear on the way out of a workflow, an Active item in a workflow with no workphase, and a Free item of a project that gains a workflow. Item-attachment §9's passage and item-positioning §7.3's last sentence stay Planned for Story 5 rather than being deleted, and ATT-5.16 stays out of Scope.
@@ -1656,6 +2447,11 @@ Planned, and kept current once coding starts.
 - **Settled, Phase 5: C-6b did not come with the client's flag reads.** The card-list facts (covered workphases, and the status list that replaced `isTerminal`) are still derived in three places: `BoardColumn.tsx` and `StatusColumn.tsx` for the render, `dragStructure.ts::cardListStructure` for the region, and `useBoardDnd.ts::regionItems` for the release's `others` list. They agree because all three call the same selectors in `itemListOps.ts` (`getWorkphaseItems`, `getMergedColumnItems`, `getStatusItems`), as before, and Phase 5 swapped the flag for the status list in each place without merging them. C-6b stays Story 2's, as Phase 0 had it; Story 2's plan lists it for the Architect "unless Story 1 takes it", and Story 1 doesn't.
 - **For Nathan, from the QA Engineer (Phase 6):** four clauses need an item holding a workphase by a direct database edit: STAT-1.2, STAT-6.3's "V" clause, BCU-7.3, and BCU-1.11's "never in Unsorted" clause. No test route does it. Options: (a) Vitest route tests, using `server/tests/fixtures.ts::setItemWorkphase` (the Test Reviewer says a route test reaches all four, and counts without approval; I write a new Vitest test only for a held-off case, once you approve it); (b) the Coder adds a test route such as `PATCH /api/test/items/:id/workphase`, and I write Playwright API tests; (c) defer them. Lean: (a). It touches no app source, and the route tests already hold the fixture. **Ruling (Nathan, 2026-11-30): (a).** The tree has internal tests titled STAT-1.2 and BCU-1.11 (`boards.test.ts`) and BCU-7.3 (`workflows.test.ts`). The QA Engineer recorded which test carries each clause in Results, and the Test Reviewer judged them whole (Review log, pass 4a; 2026-12-01).
 - **Ruled, from the QA Engineer (Phase 6): TC-7.21's third clause is red, and the test is skipped.** Expected, from the Then: an item reparented back under an item of a project that uses no workflow reads `position` null and `positionScope` `"none"`. Observed through `PATCH /api/items/:id/move`: 200, `position` 7. Reproducer: the TC-7.21 test in `tests/api/itemReparenting.spec.ts`. It's the clear on the way out that the Coder's Triage item says isn't built (wiki item-attachment §9, ATT-5.16, which isn't in Scope unless built). Options: build the clear before the commit (the Coder, adding ATT-5.16 to Scope), or hold it back: skip the test and leave TC-7.21's clause for the story that builds it (`.claude/guides/deferral.md`, "Skipping a test"). **Ruling (Nathan, 2026-11-30):** skip the test; the clear on the way out is deferred to Story 5, whose Inbound already names it. Done: `test.skip` with its `// Skipped:` comment. Story 5's plan should name TC-7.21 by ID, with the skip's state, when its Inbound is moved in. Landed meanwhile: the roadmap's Story 5 Inbound names TC-7.21 and the skip (2026-11-30).
+- **Defect for the Coder, from the QA Engineer (Phase 6, retitling round): a child detached in a project that uses no workflow keeps its sibling position.** Clause: ATT-7.9's last sentence ("*And given* its project uses no workflow, *then* the same holds, whatever its status": no position, `positionScope` `"none"`), with TC-2.41 (`position` null) and wiki item-attachment §11 ("takes … none when … its project uses no workflow"). Expected, from the Then: `position` null and `positionScope` `"none"`. Observed, through `PATCH /api/items/:id/move`: 200, `positionScope` `"none"` and `position` `1`, the sibling-scoped value the Stub held. Reproducer: in a project that uses no workflow, create a Free Active item `Q`, create its attached child (it takes `position` 1), then `PATCH /api/items/<child>/move` with `{"isAttached": false}`. The test, `server/tests/routes/items.hierarchy.test.ts` "ATT-7.9, TC-2.41: a child detached in a project that uses no workflow takes no position, whatever its status", was left as written and red until Nathan's ruling, below. It looks like the mechanism of TC-7.21's third clause (nothing clears a stored position when an item ends in no order), which Nathan deferred to Story 5 with the clear on the way out (above). Options: fix it before the commit (the Coder: a detach into no order drops the position as an item made Done does); defer it with TC-7.21 to Story 5 and skip the test as TC-7.21's was; leave it as shipped, with no rule. Lean: size it with the Coder, and defer it with TC-7.21 if it shares that fix.  - **Ruling (Nathan, 2026-12-01): defer it to Story 5, with TC-7.21's third clause.**
+    - **The same mechanism:** nothing drops a stored position when an item ends in no order. Nathan's 2026-11-30 reading left that drop Planned.
+    - **The test:** the QA Engineer skips it with a `// Skipped:` comment naming the red clause, and keeps both IDs in its title so Story 5 finds it. **Done (QA Engineer, 2026-12-01):** `it.skip` in `items.hierarchy.test.ts`; `npm run check` no longer fails on it.
+    - **The case:** ATT-7.9 stays `Open`, routed by ID to Story 5. The "whatever its status" variants (the Test Reviewer's loop, the Code Reviewer's F3) go with it.
+    - **Landed:** the roadmap's Story 5 entry names ATT-7.9's clause and the skip (2026-12-01).
 - **Watch, from the QA Engineer (Phase 6): old drag specs failed in the two full runs and passed on a rerun.** In the two full runs after the new tests, 12 and 14 tests of `drag-target-classification`, `drag-7-*`, `drag-8-carried-branch` and `drag-layer-transitions` failed, a different set each time, and a clean checkout of the commit failed one of them (DRAG-2.17) too. Nathan says the machine was unplugged and prone to shutting down in those runs. It was plugged in for the rerun of the six files (`tests/output/qa-p6-rerun.json`): 114 passed, 8 skipped, 0 failed, including all 14 that had failed. Nathan's ruling: not flaky for now. If any of them fails again on a machine that is plugged in and quiet, that is the proof, and it goes to a repeat bar (`--repeat-each 20`) and a fix of its aim in `dragGesture.ts`. The 14 are DRAG-2.4, 2.12, 2.17, 2.19, 2.20, 2.22, 2.23, DRAG-7.3, 7.10, 7.13, 7.16, DRAG-8.2, 8.3 and DRAG-1.17.
 
 ## Triage
@@ -1680,10 +2476,11 @@ Planned, and kept current once coding starts.
 - **The clear on the way out of a workflow is not built** (raised by the Coder, Phase 4; touches the code, wiki item-attachment §9 and ATT-5.16). Nathan's rule (2026-11-29): if sizing it looks modest, it becomes a Triage item and isn't built. It isn't the app's current behavior: a reparent keeps a Free item's `workphaseId` and position, whichever workflow the new project uses. The build is modest: a branch in `itemHierarchy.ts::resultingWorkphaseId` and the position rule for the moved item, and a loop over the moved subtree's Free descendants, which the project cascade today only re-parents. What ships: an item reparented out into a project that uses no workflow keeps the workphase and position it held, which `positionScope` `none` and the board both ignore. An item arriving in a project that uses a workflow does arrive with no workphase and takes the append fallback, as the wiki says, so the stale value can't travel to a third workflow. Options: leave it; or build the clear for the moved item and its Free descendants, and add ATT-5.16 to Scope. Lean: build it when ruled, since the wiki already states it.
   - **Ruling (Nathan, 2026-11-30): defer to Story 5,** which rewrites `resultingWorkphaseId` for `trackingMode` and owns G21's loss of a workflow. In the Inbound of the roadmap's Story 5 entry. Item-attachment §9's passage and item-positioning §7.3's last sentence stay Planned for it rather than being deleted, and ATT-5.16 stays out of Scope.
 - **A detached descendant keeps its workphase and position when its moving item arrives in a workflow project** (raised by the Architect, Phase 6; touches the code, wiki item-attachment §9 and item-positioning §7.3, and ATT-5.11). The wiki says each Free item in the moved subtree arrives with no workphase and, if Backlog or Active, at the end of the workflow's order. The code does that for the moving item, and a detached descendant only has its `projectId` changed. **How it leaks:** a Free item with a detached child Active in `W`'s `Doing` is reparented into a project that uses no workflow, and then into one that uses `W2`. The item arrives clean. The child arrives holding `Doing` and sits in Unsorted on `W2`'s boards, which §9's cross-workflow refusal exists to prevent. It reaches the API and MCP only: a board's reparents stay in one workflow, and the Sheet's parent picker lists only the item's own project. It also removes the ground for deferring the clear on the way out, which assumed a stale workphase can't reach a third workflow. **Options:** (1) build the arrival for the moved subtree's detached descendants in this story, a small loop the clear would need anyway, which closes the leak and lets the deferral of the clear stand, and the Test Planner adds a detached descendant to ATT-5.11; (2) defer the descendants' half with the clear on the way out; (3) leave it as shipped, with the descendants' half struck from the wiki. **The wiki meanwhile:** the descendants' half is Planned, so the unmarked text is true as built (Amendments, 2026-11-30). **Lean (the Architect's): option 1.**
-  - **Ruling (Nathan, 2026-11-30): option 1, built in this story** as a Triage round with the handoff's follow-ups. The PO's Planned passages in item-attachment §9 and item-positioning §7.3 are the rule, so the round starts with the Test Planner's case, then the Coder, then the QA Engineer. The markers come off once it's built. The clear on the way out stays with Story 5.
+  - **Ruling (Nathan, 2026-11-30): option 1, built in this story** as a Triage round with the handoff's follow-ups. The PO's Planned passages in item-attachment §9 and item-positioning §7.3 are the rule, so the round starts with the Test Planner's case, then the Coder, then the QA Engineer. The markers come off once it's built. The clear on the way out stays with Story 5. **Done (PO, 2026-12-01):** the markers are off the two passages.
     - **The Test Planner's case (2026-11-30): ATT-5.18, beside ATT-5.11 and not inside it.** ATT-5.11's moving-item half is built and goes `Open` at close, and the descendants' half isn't, so one case for both couldn't. ATT-5.18 covers an Active descendant holding a stale workphase (seeded, so it holds once Story 5 builds the clear), a Backlog one placed at the end, a Done one with no position, a grandchild, an attached descendant left alone and the descendants' activity. It asserts no order among the items placed at the end. ATT-5.14's Given now names both projects' one workflow, so it stays true beside the new case.
     - **For the PO (check-back):** ATT-5.18's activity entries on a descendant whose workphase is cleared (`Moved from "Doing" to no workphase`) carry a Beyond-the-wiki note. Item-status §7.1 has a write that changes an item's workphase record an entry, and says a parent's status change records nothing on an Attached descendant since nothing is written to it. It doesn't say a descendant a reparent clears counts. The case isn't held. The PO may write it into §7.1, rule differently, or rule that §7.1 already says it. One more for the PO: item-attachment §9's sentence on descendants says they arrive "the same way" as the moving item, which it states for one that "ends Free". It isn't stated whether a descendant arrives clean when the moving item ends Attached. ATT-5.18 leaves that out.
-      - **Ruling (Nathan, 2026-11-30), as the Architect recommended.** §7.1 already says it: the reparent writes the descendant's workphase, and the clause on a parent's status change covers Attached descendants because nothing is written to them. The Test Planner may drop the Beyond-the-wiki note. On §9, a detached descendant arrives this way whether the moving item ends Free or Attached. A move from a project that uses no workflow that ends Attached isn't refused (`crossWorkflowError`), and the code applies the arrival there. The PO writes it into §9's descendant paragraph as the marker comes off, and the Test Planner may add the Attached variant to ATT-5.18.
+      - **Ruling (Nathan, 2026-11-30), as the Architect recommended.** §7.1 already says it: the reparent writes the descendant's workphase, and the clause on a parent's status change covers Attached descendants because nothing is written to them. The Test Planner may drop the Beyond-the-wiki note. On §9, a detached descendant arrives this way whether the moving item ends Free or Attached. A move from a project that uses no workflow that ends Attached isn't refused (`crossWorkflowError`), and the code applies the arrival there. The PO writes it into §9's descendant paragraph as the marker comes off (done, 2026-12-01; item-positioning §7.3's paragraph says the same), and the Test Planner may add the Attached variant to ATT-5.18.
+      - **Done (Test Planner, 2026-12-01).** ATT-5.18's Beyond-the-wiki note is dropped, since §7.1 already says it, and no note remains in the catalog. The Attached variant is in ATT-5.18 itself, as a second Given of the same subtree with `X` attached to `B`, so its title now reads "as a Free item does, whether it ends Free or Attached". The Coder's test covers the Free half. The QA Engineer adds the Attached variant to it.
     - **Built (Coder, 2026-11-30).** `itemHierarchy.ts::arriveDetachedDescendants`, in the write's transaction after the project cascade, with ATT-5.18's Vitest test in `items.crossProject.test.ts`. An Active detached descendant holds no workphase and logs `Moved from "Doing" to no workphase`; a Backlog or Active one takes a place at the end of the new workflow's order, and the write's `reindexed` discloses any renumber; a Done one is left as it is. The clear on the way out isn't built. Behavior decisions made while building, each leaning to leave as implementation (**ruled, Nathan, 2026-11-30: accepted as implementation**; the second stands with the §9 ruling above):
       - **The order among the items appended is walk order:** the moving item first, then its descendants breadth-first, which ATT-5.18 asserts none of.
       - **It runs whenever the moving item arrives in a workflow its project didn't use, and not only when the item ends Free.** Item-attachment §9 states the rule for an item that "ends Free". A descendant is Free either way, and a Backlog one that arrived with no place would sit in a workflow's order without one, so the code answers the PO's second question above by applying the rule. If the PO rules the other way, the condition gains `isAttachedWithParent`.
@@ -1716,8 +2513,10 @@ Planned, and kept current once coding starts.
   - **Ruling (Nathan, 2026-11-30): defer to Story 5,** which builds STAT-2.2 with item-status §2.2's second passage. In the Inbound of the roadmap's Story 5 entry.
 - **A case gap: STAT-4.1's "a child of it … is the same"** (raised by the Test Reviewer; touches the test plan). It reads two ways for the child's `positionScope`: `workflow` for a child of the P1 item, `none` for a child of the P0 item. STAT-4.1's test asserts status and workphase for both, and no `positionScope`. Options: the Planner says which; defer it; leave it as written. Lean: the Planner says which.
   - **Ruling (Nathan, 2026-11-30): the Test Planner says which,** in its Phase 6 pass, and STAT-4.1's test gains the child's `positionScope`.
+    - **Done (Test Planner, 2026-12-01).** STAT-4.1 names both: a detached child of the `P1` item reads `workflow` and a detached child of the `P0` item reads `none`, each from its parent's project, and wiki item-positioning §2 joins its Rule. The QA Engineer's test asserts the value for each child.
 - **A case gap, minor: BCU-8.1 and BCU-8.2's "Done column last" and "shows only those two"** (raised by the Test Reviewer; touches the test plan). They hold only if they count the board's columns, since Unsorted is drawn after the Done list when a workphase is uncovered. Wiki boards-columns-unsorted §10 makes that the reading, and the tests follow it. Options: the Planner adds "of its columns"; leave it as shipped. Lean: add it.
   - **Ruling (Nathan, 2026-11-30): add it,** in the Test Planner's Phase 6 pass.
+    - **Done (Test Planner, 2026-12-01).** BCU-8.1 and BCU-8.2 say "of its columns", and BCU-8.1 says why: Unsorted isn't a column anyone creates, so it isn't counted or placed in the order. Both Rules gain wiki boards-columns-unsorted §10.
 - **Mappings to approve** (Test Reviewer's proposals, `.claude/guides/test-coverage-workflow.md`): DRAG-3.35 to `dragBands.test.ts` (internal) and to the two Backlog-list tests; STAT-9.6 to `statusMigration.test.ts` (internal); DRAG-6.32 to the client's ordinal-preview tests (the approved category, so listed for the record). Options for each: approve; defer it. Lean: approve all three.
   - **Ruling (Nathan, 2026-11-30): approved, all three.** The tree already carries the stamps: DRAG-3.35 on four `dragBands.test.ts` tests, and a new STAT-9.6 test in `statusMigration.test.ts`. The Test Reviewer hasn't judged them yet.
 - **Smoke proposal** (`.claude/guides/testing-strategy.md`, "Smoke and areas"). The Backlog and Done lists are a new seam: a drop on a list writes a status. Proposed: tag one DRAG-3.27 test (`at bottom`) `@smoke`, and time smoke again. The guide's seam list still names "Unsorted filing, with its attached workphase cascade", which the status model removes. Options: approve the tag; defer it; leave smoke as shipped, with no seam for the lists. Lean: approve it.
@@ -1738,22 +2537,140 @@ Planned, and kept current once coding starts.
       - ATT-9.22: drop `P0c` from its Given; no clause needs it, and `P0` already covers a project that uses no workflow.
     - **DRAG-5.13: leave as written.** Its Then is where a nested Stub's drag starts and pops. The status and workphase its request now carries are DRAG-5.24's, which its tests prove.
     - **ATT-2.1:** no ruling needed. The Test Planner's pass repoints links to the cases it deletes.
+    - **Done (Test Planner, 2026-12-01).** DRAG-7.9 and DRAG-7.31 say `R2` is left holding no workphase, and wiki item-attachment §2 joins their Rules. Both stay `Automated`, since their tests already assert null. TC-2.11's list gains a status. ATT-9.22's Given no longer names `P0c`. ATT-2.1's link points at ATT-1.23.
+  - **Done (QA Engineer, 2026-12-01), the partial cases.** Every old-ID test now carries its replacing case's ID, in the same edit as the assertions the Test Reviewer named missing, mostly the item's own status as it was: ATT-1.19, ATT-1.20, TC-2.43, ATT-3.12 to ATT-3.14, ATT-5.13 to ATT-5.15, ATT-6.4 to ATT-6.6, ATT-7.9 to ATT-7.13, ATT-8.5, ATT-9.19 to ATT-9.21, TC-7.23, BCU-5.8, BCU-5.12, DRAG-4.36, DRAG-5.20 and the rest of the 87 retired IDs. `npm run check:docs` is at 0 hits. The one clause that failed against the app is ATT-7.9's no-workflow clause (Open questions, above).
+- **STAT-4.1's child `positionScope`** (Nathan, 2026-12-01; touches a test). The detached children in `tests/api/itemStatusCreate.spec.ts` "STAT-4.1: …" now read `positionScope` `"workflow"` under the P1 item and `"none"` under the P0 item, and `completedAt` null, as the case's Then says. **Done (QA Engineer, 2026-12-01).** The server route test of the same create, `items.test.ts` "STAT-4.1: …", holds the same.
 - **TC-7.21's three passing clauses** (raised by the Test Reviewer; touches a test). The skip covers a test whose first, second and fourth clauses pass; only the third is red. Options: split the test, keeping those three running and skipping only the third; leave the whole test skipped, as ruled. Lean: split, since three clauses then count until Story 5 builds the clear.
   - **Ruling (Nathan, 2026-12-01): split.** Clauses 1, 2 and 4 run. Clause 3 goes in a skipped test of its own with its own setup, TC-7.21 in its title, and a `// Skipped:` comment naming the red clause (`.claude/guides/deferral.md`, "Skipping a test"). The case stays `Open`, routed to Story 5 by its roadmap entry.
+    - **Done (QA Engineer, 2026-12-01).** `tests/api/itemReparenting.spec.ts`: the running test "TC-7.21: … enters the order" holds clauses 1, 2 and 4, and the skipped one "TC-7.21: … leaves the order" holds clause 3, with its own setup.
 - **DRAG-5.24's internal tests** (raised by the Test Reviewer; touches test titles). `dragRequest.test.ts` ("DRAG-5.2, DRAG-5.24" and "DRAG-5.22, DRAG-5.24") and `placement.test.ts` ("DRAG-5.24: …") carry DRAG-5.24, which the surface tests prove whole; the catalog's README maps no internal test beside a surface test that covers the whole case. Options: drop DRAG-5.24 from those three titles; keep the stamps. Lean: drop. (Dropping an ID from a title is a handoff item.)
   - **Ruling (Nathan, 2026-12-01): drop.** The B17 Playwright tests prove the in-place clause (pass 4a), so the 2026-11-30 approval of an internal test for that clause is no longer needed. The tests stay, without the ID, and the drop goes in the Living-docs handoff.
+    - **Done (QA Engineer, 2026-12-01).** Dropped from `dragRequest.test.ts` ("DRAG-5.18: …", "DRAG-5.22: …") and `placement.test.ts` ("a detaching Stub in the Backlog list previews the append, …"). Handoff written.
 - **The surface closes the Test Reviewer names for DRAG-3.31, DRAG-3.32 and BCU-5.11** (touches tests). DRAG-3.31's empty-list bullets would need a read of "Move to Backlog" and "Move to Done" on the empty lists, or Nathan's approval of `StatusColumn.test.tsx` as an internal mapping; DRAG-3.32's Backlog clause would take a stamp on the Backlog-list tests or a no-divider check on the Backlog list in `drag-band-contracts.spec.ts`; BCU-5.11's Given wants D top-level in its test. Options: write them; defer them to the close's round. Lean: write them at the close if the cases are `Open` by then.
   - **Ruling (Nathan, 2026-12-01): write them after the Test Planner's pass, before the coverage review,** in the same round as the partial cases above.
     - **DRAG-3.31:** a Playwright read of "Move to Backlog" and "Move to Done" on the empty lists, not the `StatusColumn.test.tsx` mapping.
     - **DRAG-3.32:** a check that the Backlog list shows no dividers.
     - **BCU-5.11:** `D` made top-level, once the Test Planner has deleted BCU-5.5, which the test also carries.
     - Left to the close, the coverage review would find them partial, they'd stay `Open`, and sign-off needs each Scope case `Automated`, `Manual` or deferred by ID.
+    - **Done (QA Engineer, 2026-12-01).** DRAG-3.31: the empty Done list's "Move to Done" is read in the Done-list variants of `drag-band-contracts.spec.ts` "DRAG-3.31, DRAG-3.33: …", and the empty Backlog list's "Move to Backlog" in "DRAG-3.31: labels distinguish …", which also checks both labels give way to the ghost. DRAG-3.32: the Backlog list joins the Board-layer divider check (none, one zone `h` + gap) and the lock check of "DRAG-3.30, DRAG-3.32: …". BCU-5.11: `attached-children.spec.ts` "BCU-5.11: …" now builds `D` top-level and drops BCU-5.5. Not yet judged (Review log).
 - **The clock window in STAT-8.1 and STAT-8.4's tests** (raised by the QA Engineer in Results; touches a test). `itemStatusCompletion.spec.ts` widens each side of the window around a `completedAt` stamp by `CLOCK_SKEW_MS`, 50 ms, against a 1 ms skew seen once between the test's clock and the server's. Options: leave it; lower it to about 5 ms. Lean: leave it.
   - **Ruling (Nathan, 2026-12-01): leave it at 50 ms.** It's a tolerance, not a wait, so it costs no run time, and a narrower one is stricter and more likely to flake. Narrowing it would catch only a stamp taken from a write a few milliseconds earlier: a contrived bug, which 5 ms wouldn't reliably catch either. The Then names no precision.
 - **A coverage-report note, for the close.** The deleted ATT-1.15 tests (client and Playwright), BCU-3.4's only test, and the dropped DRAG-3.26 and DRAG-3.27 IDs on `dragStructure.test.ts` will show as lost coverage or stale pointers: each case is retired, or its replacement carries its own tests.
+- **The Test Planner's Phase 6 pass** (2026-12-01; touches the test plan, and the QA Engineer's retitle).
+  - **Opened:** 166 of the 171 `Planned` cases are `Open`, in their own status lines and their summary rows. They are Scope's cases exactly. Five stay `Planned`, since their wiki passages are still marked: ATT-5.16 (the clear on the way out), STAT-2.2 (§2.2's Tracking passage), STAT-10.1 and STAT-10.3 (§7.2) and ATT-1.10 (a Card's tags, which isn't in this story). TC-7.21 is `Open`, as Nathan ruled, with its third clause skipped for Story 5. ATT-5.18 is `Open`.
+  - **Deleted:** 92 cases, the 87 that Scope names as replaced, and ATT-1.15, BCU-3.3, BCU-3.4, TC-6.11 and TC-6.13. Their IDs stay retired, and each suite's `Next ID` is unchanged. 48 references in 20 suite files point at the replacing case. The BCU-3 and ATT-9 setups, and the INDEX lines of BCU-3, ATT-6 and TC-6, no longer speak of a terminal workphase. The INDEX lines of ATT-5, TC-7, DRAG-3 and TREE-10 name what their suites cover now. DRAG-4's preamble no longer lists inheritance among an attach's consequences.
+  - **The small gaps from the Review log:** STAT-4.6 says what "as in STAT-4.1" meant: a create naming `backlog` makes exactly what a create naming neither makes, `completedAt` null, `positionScope` `workflow` and the Backlog column included. The STAT-5 and STAT-6 preambles say each case holds for both kinds of write, an edit and a move that names the same values, and both are part of the case unless it names one kind, which is the reading the Test Reviewer took.
+  - **Returned to the QA Engineer:** the strengthening round Nathan ruled (the partial cases and the three surface closes) can start. `npm run check:docs` has 175 hits, every one a `case-id` in a test file ("no case … in the test-plan catalog"): 87 old IDs, in 34 files (10 in `client/src`, 11 in `server/tests`, 3 in `tests/api`, 10 in `tests/ui`). The old → new map is Scope's "Live cases deleted at close, each with its replacement". `npm run check` fails at `check:docs` until each is re-titled with the new ID, or dropped where the case is retired. BCU-3.3 is the one retired case a test still carries (`server/tests/routes/columns.test.ts`): its ID is dropped, or the test is re-titled with BCU-3.7's, as the QA Engineer judges.
+  - **Not mine, in `npm run report:catalog`:** no lost coverage. Three cases show one status in the summary row and another on their own line, DRAG-7.10, DRAG-7.29 and DRAG-8.1, all committed that way, and DRAG-8.1's Automation line names a file where only a skipped test carries it. They are the Reconciler's fields, and I left them.
+  - **Check-back for the PO:** wiki item-positioning §7.3's paragraph before the Planned one says an item moved between a project that uses no workflow and one that uses a workflow "holds no place leaving it". It carries no marker, which says it is built. TC-7.21's third clause shows it isn't: a Free item moved back under an item of a project that uses no workflow keeps `position` 7 (the skipped test, Open questions). The PO may mark the sentence `Planned` with item-attachment §9's clear, or rule that it means only that the item is in no order. TC-7.21 isn't held either way.
+    - **Ruling (Nathan, 2026-12-01): no marker.** His 2026-11-30 reading (the Living-docs handoff's "Still Planned") covers it.
+      - An item in no order "holds no place" because its `positionScope` is `none`, whether or not the write drops the position it held.
+      - What stays Planned is the drop of the position itself, item-positioning §7.3's last paragraph.
+      - TC-7.21's third clause and ATT-7.9's last clause are that drop, deferred to Story 5.
+
+- **The retitling round's review findings** (raised by the Test Reviewer, pass 6, and the Code Reviewer; touches tests, and one case for the Test Planner). Options for each group were: fix it in a QA Engineer session, then a confirming pass; defer it to the coverage review; leave it as shipped. Leans, and then Nathan's ruling (2026-12-01) with what was done, below:
+  - **Fix, then confirm (small, each makes a test prove its case):** TC-2.43 (assert P Free and Active before the loop), ATT-5.14 and the Code Reviewer's F1 (assert X1 attached with no workphase before the move), ATT-6.6 (assert X reads Done before the reopen), ATT-7.12 (assert scope `workflow` after the detach step), TC-2.38 (pin Y off 6, so "after F is 6" can fail), TC-5.16 (a Done item and an attached child in the tight-gap reindex test), ATT-9.19 (add `{parentId, isAttached: false}` to the loop), ATT-7.9 (loop the no-workflow child over backlog, active and done), ATT-12.10 (add `workphaseId` to the item edit's fields in `tests/helpers/apiWriteScenario.ts`), DRAG-4.40 (read the ghost's start slot after the zoom in B13).
+  - **Fix, then confirm (stamps the reviewer proposes; route tests need no approval):** ATT-1.17 to the ATT-1.8 route test; ATT-1.18 to ATT-7.10's detach under a Done parent and TC-2.41's detached children; ATT-1.23 to ATT-9.17's detach test, once it asserts \`positionScope\`; ATT-9.16 to \`boards.test.ts\` "BCU-5.10"; DRAG-5.19 to \`placement.test.ts\`' lock test.
+  - **Fix as comment and title truth (the Code Reviewer's F2 to F8):** the stale IDs in \`server/tests/contracts/compatibilityCases.ts\`, the BCU-5.11 test's leftover grandchild names and comment, the skipped TC-7.21 test's "third clause" comment, the titles that now under- or over-describe their tests, and the unasserted Givens it lists. Lean: fix, since each is mine and small.
+  - **For Nathan's approval:** ATT-9.16's two internal tests (\`itemListOps.test.ts\`, \`UnsortedBucket.test.tsx\`). With them the case is still partial ("a Stub in D's Card" isn't asserted at any layer), and a surface test needs a test route to drift a workphase. Lean: don't approve; send the surface half to the coverage review, and leave the case \`Open\`.
+  - **Drop or keep stamps on component renders:** \`BoardColumn.test.tsx\`'s two DRAG-3.31 tests are in no approved category. Lean: drop the ID (the surface proves the case).
+  - **The Code Reviewer's C1, DRAG-5.24:** it suggests restoring the ID on the three internal titles. Nathan ruled to drop it; no change.
+  - **The Code Reviewer's C2 and C3:** cite a case on \`itemPositionScope.test.ts\` (TC-2.38 or TC-2.39) and on the crossProject PUT test (ATT-5.17). Lean: leave both unstamped, as the Test Reviewer's earlier pass advised.
+  - **A case gap for the Test Planner: ATT-9.19** (and ATT-9.20's third clause). The setup puts the root R in W1, also the first workphase, so a build that walks to the root can't be told from one that applies "the first". Options: move R to W3 in the setup; allow a test variant; leave it. Lean: move R to W3.
+  - **A repeat bar for DRAG-2.4** (above, Results): it failed once in the full run and passed 10 of 10 alone. Nathan's rule: a failure on a quiet machine goes to \`--repeat-each 20\` and a fix of its aim. Options: run the bar now; leave it on the Watch list one more run. Lean: run the bar.
+  - **Ruling (Nathan, 2026-12-01), from the Architect's sort.** 91 of pass 6's 98 cases had been judged before, mostly in pass 4b, so several findings are second opinions on tests whose bodies didn't change.
+    - **Taken: fix, then one confirming pass** on this round's changes, not a new dissection:
+      - **TC-2.38:** pin Y off 6 before the move, so "after F is 6" can fail. **Done (QA Engineer, 2026-12-01):** Y is pinned at 2.5 before the move.
+      - **ATT-6.6:** assert X reads Done before the reopen. **Done (QA Engineer, 2026-12-01):** the Given reads X's `effectiveStatus` as `done` before the reopen.
+      - **ATT-9.19:** the Test Planner adds "with R moved to W3" to ATT-9.19, and to ATT-9.20's third clause, not to the shared ATT-9 setup. The test moves R to W3, and its loop gains `{parentId: B, isAttached: false}`. **Done (Test Planner, 2026-12-01):** both cases say `R` is moved to `W3`, so the first workphase isn't the root's. The shared ATT-9 setup is unchanged. **Done (QA Engineer, 2026-12-01):** `items.workphase.test.ts` "ATT-9.19: …" moves `R` to `W3` before `D` is made Backlog, Done or Active with none, and asserts `R` in `W3` and `D`, `A` and `X` holding none. Its loop gains the detach under `B` (Free, Active, in `W3`) by move and by PUT. ATT-9.20's third clause moves `R` the same way.
+      - **Stamps on existing tests:**
+        - ATT-1.17 on the ATT-1.8 refusal test;
+        - ATT-1.18 on ATT-7.10's detach under a Done parent and on TC-2.41's detached children;
+        - ATT-1.23 on the ATT-9.17 detach test, with a `positionScope` assertion added;
+        - ATT-9.16 on `boards.test.ts` "BCU-5.10", for its API clause.
+        - DRAG-5.19 on `placement.test.ts`'s lock test is the 2026-11-30 approval, recorded.
+        - **Done (QA Engineer, 2026-12-01):** ATT-1.17 is on `items.hierarchy.test.ts` "ATT-1.8, ATT-1.17: …"; ATT-1.18 on its "ATT-7.10, ATT-1.18: a child detached in place under a Done parent …" (whose Given now asserts P holds no workphase) and on `items.positioning.test.ts` "TC-2.41, ATT-1.18: …"; ATT-1.23 on `items.workphase.test.ts` "ATT-9.17, ATT-1.23: …", which now asserts `positionScope` (`workflow` for Backlog, `none` for Done); ATT-9.16 on `boards.test.ts` "BCU-5.10, ATT-9.16: …". DRAG-5.19's stamp was already on the lock test.
+      - **One-line fixes the rules require:**
+        - TC-2.43: P Free and Active, asserted before the loop.
+        - ATT-5.14, with the Code Reviewer's F1: X1 attached with no workphase. This is the assertion the round's edit removed.
+        - TC-5.16: a Done item and an attached child in the tight-gap test.
+        - ATT-12.10: `workphaseId` in the edit's fields in `tests/helpers/apiWriteScenario.ts`, with `/code-review`, since it's a shared helper.
+        - **Done (QA Engineer, 2026-12-01):**
+          - **TC-2.43:** the Given asserts P Free and Active in Todo before the loop.
+          - **ATT-5.14 and F1:** the Given asserts X1 attached with no workphase.
+          - **TC-5.16:** the tight-gap test holds a Free Done item and an attached child of T1, and asserts the Done item's position null and the child's row unchanged after the reindex.
+          - **ATT-12.10:** `workphaseId` is the item edit's second field. The spec's nullable-fields step, which expected the item to still hold W1 after the loop, now expects null (the edit's own clear), re-files W1 by an edit, and goes on to the move's null clear.
+      - **IDs dropped from component renders,** which are in no approved category and whose cases the surface proves: `BoardColumn.test.tsx`'s two DRAG-3.31 tests, and `ItemDetailPanel.test.tsx`'s ATT-10.12 test. Each gets a Living-docs handoff line. **Done (QA Engineer, 2026-12-01):** dropped from the three titles; handoff written.
+      - **The Code Reviewer's items:**
+        - F4: delete BCU-3.7's third test, or narrow its range to one that leaves Done out.
+        - F5: BCU-5.11's leftover names and comment.
+        - F6: the skip comment's "third clause".
+        - F7's TC-2.39 Given: read back the direct database edit.
+        - The rest of F7, and F8, while in those files.
+        - **Done (QA Engineer, 2026-12-01):**
+          - **F4:** BCU-3.7's third test is deleted. Its two clauses are the first two tests'; handoff written.
+          - **F5:** the BCU-5.11 test's variables, item titles and project name say Free item and Stub, and its comment is reworded.
+          - **F6:** the skipped TC-7.21 test's comment says "red at the move out".
+          - **F7:** TC-2.39's kinds read each item's status, workphase and flag back, the foreign workphase included; its move test asserts X Free and Active in Todo; ATT-7.10's P asserts no workphase; ATT-9.19 asserts R, D, A and X; ATT-8.5's Y asserts Active in Todo.
+          - **F8:** the titles of STAT-8.5, TC-6.17 (its first test), DRAG-3.31 (`drag-band-contracts.spec.ts`), ATT-9.21 and ATT-9.22 say what their tests do.
+      - **DRAG-2.4's repeat bar,** `--repeat-each 20`. **Done (QA Engineer, 2026-12-01):** 20 of 20 passed (`tests/output/qa-p6r3-dr24x20.json`), so its aim isn't changed. It stays on the Watch list for the full run.
+    - **Deferred:**
+      - **ATT-7.9's no-workflow clause, the red test, its "whatever its status" variants and F3:** to Story 5, with TC-7.21's third clause (Open questions, the defect's ruling). Landed in the roadmap's Story 5 entry. **Done (QA Engineer, 2026-12-01):** the test is `it.skip` in `items.hierarchy.test.ts`, with a `// Skipped:` comment naming the detach, and both IDs in its title.
+      - **ATT-9.16, by ID, to API Test Hardening.**
+        - Its drift state comes only from a direct database edit, and "X is still a Stub in D's Card" can't be reached at the surface without a test route.
+        - Approving its two internal tests (`itemListOps.test.ts`, `UnsortedBucket.test.tsx`) wouldn't close it, so they wait for that story.
+        - The case stays `Open`. Landed in `docs/planning/tech-debt-stories/hardening/api-test-hardening.md` (2026-12-01).
+    - **Won't do:**
+      - **ATT-7.12** (the scope read after the detach) **and DRAG-4.40** (B13's start slot): the Test Reviewer judged both cases proved. B09 already reads the start slot, and B13 would add a read to each of its 12 drag runs.
+      - **The internal carriers in `dragRequest.test.ts` and `placement.test.ts`:** they're an approved category, and the surface proves each case, so they stay as they are. `popSession.test.ts` and `descendantsProjection.test.ts` weren't needed.
+      - **The Test Reviewer's note that the earlier case gaps "stand as they were":** stale. The Test Planner applied TC-2.11, DRAG-7.9, DRAG-7.31 and ATT-9.22, and DRAG-5.13 stays as written (2026-12-01).
+      - **The Code Reviewer's C1 to C5 and its nits:**
+        - C1, restore DRAG-5.24: Nathan ruled to drop it.
+        - C2 and C3: they'd stamp an internal test and an unscoped one.
+        - C4, C5 and the nits.
+      - **F2, the old IDs in `server/tests/contracts/compatibilityCases.ts`:** those names key entries in `apiCompatibility.test.ts.snap`, so renaming them means regenerating the compatibility corpus's snapshots. Whoever next changes the corpus renames them in that update.
+      - **What the Test Reviewer accepted:** the Given deviations in BCU-5.10, ATT-9.17's Backlog row and ATT-3.14, and STAT-8.1's split across two files.
+    - **The coverage review:** the tests passes 4b and 6 dissected have had both their dissections in this scope (`.claude/guides/test-coverage-workflow.md` §4), and Nathan isn't asking for a third. The coverage review reads those verdicts as evidence and confirms only what changed after pass 6.
+
+- **The coverage review's findings** (2026-12-02; the saved report is `docs/audits/coverage-review-story-1-status-model.md`; touches tests, the test plan and handoff lines). The review ran in four parts, by catalog folder. It found 16 test gaps, each fixed and confirmed (Follow-up section of the saved report). What it leaves for Nathan, with leans (none is a gap in a counted case):
+  - **For the Test Planner:**
+    - **STAT-4.8's Given** puts the root `R` in `Todo`, the first workphase, so a build that filed the detached child by its root's workphase would pass. It's ATT-9.19's gap again, which moving `R` closed. Lean: put `R` in `Review` or `Doing`, and the QA Engineer moves it in the test (the test proves the case as written, so its status stands). **Ruling (Nathan, 2026-12-02): take, as leaned.** **Done (Test Planner, 2026-12-02):** STAT-4.8's Given puts `R` in `Review`, which is neither the first workphase nor `D`'s `Doing`, and its Then says `Y` isn't in `Review` either. The QA Engineer moves `R` to `Review` in the test. The status stays `Automated`.
+    - **ATT-5.11's heading and its summary row** read differently ("between a project with no workflow and one with a workflow" against "into a project that uses a workflow, from one that uses none or from no project"). Lean: make them agree. **Ruling (Nathan, 2026-12-02): take, as leaned.** **Done (Test Planner, 2026-12-02):** the heading now reads as the summary row does. The status stays `Automated`.
+    - **A candidate case:** a write that keeps a Free item's position (Backlog ↔ Active, a workphase-only move) discloses no reindex when the scope's next append would cross the threshold. The rule is in wiki item-positioning §2.1's last paragraph, and TC-6.19 holds only the drop half. Lean: defer to the area's hardening story.
+    - **Ruling (Nathan, 2026-12-02): defer, as leaned.** Only a raw API caller reaches it. No hardening story covers item positioning yet, so it landed in [API Test Hardening](../tech-debt-stories/hardening/api-test-hardening.md), the test-gap catalog, as an untested clause with the Test Planner as the first step (2026-12-02).
+  - **Test titles that say more or less than their tests (a handoff line each, or a QA Engineer edit).** Lean: fix with the next edit to each file.
+    - **Ruling (Nathan, 2026-12-02): take all of them but the DRAG-7.10 comment and the BCU-5.14 stamp, as one QA Engineer pass before the audit,** since nothing guarantees a next edit and the audit's consistency-drift pass reads titles. The Test Reviewer gives the changed titles and fixtures one confirming pass, and the Reconciler writes what it settles. An ID dropped from a title (DRAG-3.31 on `StatusColumn.test.tsx`, STAT-10.3, STAT-5.4) gets a line in the Living-docs handoff. `dragRequest.test.ts`'s DRAG-5.19 test gains `status: 'active'` on its placement, and DRAG-5.18's Attached Stub loses its workphase. For the "holds no order" test, retitle it to what it does (it creates two items and makes no move), since TC-7.21 holds the moves. **Done (QA Engineer, 2026-12-02):** all of it, in one pass. STAT-4.8's `R` moved to `Review` in `items.workphase.test.ts` and `itemStatusCreate.spec.ts`; DRAG-3.31 dropped from the two `StatusColumn.test.tsx` titles, STAT-10.3 and STAT-5.4 from the two `items.status.test.ts` titles; the "holds no order" test retitled to what it does; the TC-2.39/BCU-5.8 and TC-5.5 titles cleaned of the dropped wording; DRAG-5.19's placement gains `status: 'active'` and DRAG-5.18's Attached Stub loses its workphase. A handoff line for each dropped ID is in the Living-docs handoff. The Test Reviewer's pass 10 and the Code Reviewer are in the Review log; the Reconciler's write is in the saved report's Follow-up 2.
+    - `client/src/components/StatusColumn.test.tsx`'s two DRAG-3.31 tests are component renders in no approved category, as `BoardColumn.test.tsx`'s were: drop the ID (Nathan's ruling for the sibling file, 2026-12-01).
+    - `items.status.test.ts` "STAT-10.1, STAT-10.3: …" proves none of STAT-10.3 and part of STAT-10.1, both `Planned` (Epic 8): drop STAT-10.3 from its title, or leave it for Epic 8. "STAT-5.3, STAT-5.4, STAT-5.5: …" proves none of STAT-5.4: drop it from the title.
+    - `items.status.test.ts` "a project that uses no workflow holds no order: an item moved out of it, or into it, …" claims moves its body doesn't make.
+    - `boards.test.ts` "TC-2.39, BCU-5.8: … (Unknown status)" and `items.positioning.test.ts` "TC-5.5: … active-scope …" keep wording the cases dropped.
+    - `dragRequest.test.ts` "DRAG-5.19: append names no place …" feeds a placement with no status, so its detach request lacks `status: 'active'`; "DRAG-5.18: …" gives an Attached Stub `workphaseId: 'w1'`. Neither is counted: add the status and drop the workphase, or drop the ID.
+    - `tests/ui/drag-7-hierarchy-modal.spec.ts`'s skipped DRAG-7.10 sibling-sub-row test has no `// Skipped:` comment (deferral guide). It predates this story and belongs to Drag Automation Hardening.
+      - **Ruling (Nathan, 2026-12-02): defer, as leaned.** The skip is the approved one of batch 4g, and its entry was already in [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md). The missing comment went there as evidence on that entry (2026-12-02), so the QA Engineer's pass doesn't touch the test.
+    - BCU-5.14's stamp is on the first of the three tests in `tests/ui/unsorted-unknown-status.spec.ts` ("a rename shows on its Card at once"), while the heading the case asks for is asserted by `openLost`, which all three tests run. Options: a dedicated heading test; leave it. Lean: leave. **Ruling (Nathan, 2026-12-02): leave.**
+  - **Quality concerns about tests still counted** (lean defer, to the hardening story for the area): the `PUT` test "ATT-5.14: PUT cascades projectId …" runs in a Given ATT-5.14 doesn't name, so its "no status or workphase change" can't fail (drop the ID, or leave it); "ATT-10.11: …" doesn't assert the attached child's `parentId`; the two ATT-5.11 and ATT-5.17 route-less specs don't read `V`'s status before the write; the `flow` template's names and notification flags are pinned in TREE-10.10, TREE-10.11 and TREE-10.14 (the template is due for retirement); STAT-9.6 reads the stored rows, not `GET /api/items/:id`'s `activity` (a gap only if the Planner means a read through the API).
+    - **Ruling (Nathan, 2026-12-02): defer, as leaned.** Landed in [API Test Hardening](../tech-debt-stories/hardening/api-test-hardening.md), one entry each (2026-12-02). Dropping the ATT-5.14 ID was weighed and not taken, since it could leave the case with a carrier short of a clause.
+  - **Optional stamps the review named and didn't need** (route tests count without approval): ATT-1.18 and ATT-1.23 on `items.positioning.test.ts` "ATT-7.9, TC-2.19: …", for the Backlog row. Lean: leave. **Ruling (Nathan, 2026-12-02): leave.**
+  - **A departure in the Reconciler's Automation lines (Part D).** The Reconciler wrote the review's Mapping files for the DRAG cases, not the coverage report's ID-to-files map, since the map adds internal carriers (`dragRequest.test.ts`, `placement.test.ts`, `itemListOps.test.ts`, `popSession.test.ts`, `StatusColumn.test.tsx`, `descendantsProjection.test.ts`) that no approved mapping covers beside a surface test that proves the case whole. Those files are only missing from the lines. The same holds for BCU-1.9 (`useBoardLoad.test.ts`). Lean: leave. **Ruling (Nathan, 2026-12-02): leave.**
+  - **Held by their own stories, not this one:** DRAG-7.10, DRAG-7.29 and DRAG-8.1 are `Open` on the coverage report's evidence (their clauses rest on skipped tests) and sit in `docs/planning/tech-debt-stories/hardening/drag-automation-hardening.md`. ATT-9.16 is deferred to API Test Hardening, and ATT-7.9 and TC-7.21 to Story 5.
+  - **The `/code-review` nits on `tests/helpers/apiWriteScenario.ts`** (Results, 2026-12-01): the item edit's baseline body carries no `workphaseId`; the nullable-clear loop depends on field order; `withField` throws an opaque error for a nested path `data` lacks. Lean: leave all three. **Ruling (Nathan, 2026-12-02): leave all three.**
 
 ## Living-docs handoff
 
+- **Test IDs dropped from titles (QA Engineer, Phase 8, the title round after the coverage review, 2026-12-02).** Each is a test whose case its body doesn't prove, or one Nathan ruled to drop (Triage, "The coverage review's findings"). The tests stay.
+  - `client/src/components/StatusColumn.test.tsx` "at Board layer a populated list reads "Move to %s" in one bottom zone" and "an empty list names itself too, and the label gives way to the incoming ghost (%s)": DRAG-3.31 (Nathan's ruling, 2026-12-02, as for `BoardColumn.test.tsx`'s two on 2026-12-01; a component render is in no approved category, and the surface tests prove the case).
+  - `server/tests/routes/items.status.test.ts` "STAT-10.1: filing an item in a notifying workphase raises one, and a change of status raises none": STAT-10.3 (the Test Reviewer's first pass found it proves none of STAT-10.3's Then; the case stays `Planned` for Epic 8).
+  - `items.status.test.ts` "STAT-5.3, STAT-5.5: workphaseId null names none, and active with it leaves an Active item with none": STAT-5.4 (the Test Reviewer's first pass found it proves none of STAT-5.4's Then; "STAT-5.4: …" in `tests/api/itemStatusEditsAndMoves.spec.ts` carries it).
+- **Test IDs dropped from titles (QA Engineer, Phase 6, the retitling round, 2026-12-01).** Each is a test whose old case is deleted and whose replacement it doesn't prove, or one Nathan ruled to drop. The tests stay.
+  - `server/tests/routes/items.crossProject.test.ts` "PUT accepts reparenting under a parent in a different project, on no workflow, and adopts its projectId": ATT-5.1 (the Test Reviewer, pass 4b: don't restamp it ATT-5.13, whose When it doesn't reach, since neither project uses a workflow).
+  - `server/tests/lib/itemPositionScope.test.ts` "classifies a Free Backlog or Active item as workflow, whatever workphase it holds or lacks": TC-7.18 (pass 4b: it proves nothing TC-7.23's route test doesn't, and `classifyPositionScope` no longer takes a workphase).
+  - `client/src/components/workflow/dragRequest.test.ts` "DRAG-3.12: same workphase, slot existing: always identity": DRAG-3.24 (pass 4c: the Done list holds no workphase, so the stamp no longer fits).
+  - `dragRequest.test.ts` "DRAG-5.18: …" and "DRAG-5.22: …", and `placement.test.ts` "a detaching Stub in the Backlog list previews the append, …": DRAG-5.24 (Nathan's ruling, 2026-12-01; the B17 Playwright tests prove the case).
+  - `server/tests/routes/columns.test.ts`: BCU-3.3. The two tests that carried it, BCU-3.2 and BCU-3.3, are now two titled BCU-3.7 (the case's two writes: a column created over a range that holds a workphase named Done, and one edited to run to it). A third BCU-3.7 test, a range over every workphase, was deleted: the first two prove both clauses (the Code Reviewer's F4).
+  - `client/src/components/BoardColumn.test.tsx` "a populated column over a workphase named Done keeps Top and Bottom, as any column" and "an empty active region names the region and populated active regions keep Top and Bottom": DRAG-3.31 (Nathan's ruling, 2026-12-01; a component render is in no approved category, and the surface test proves the case). `client/src/components/ItemDetailPanel.test.tsx` "is offered for an item one level short of the cap": ATT-10.12 (same ruling). The tests stay.
+- **Old IDs re-titled to their replacing cases (QA Engineer, Phase 6, 2026-12-01).** 175 `check:docs` hits in 34 files, each old ID moved to the replacing case in Scope's "Live cases deleted at close, each with its replacement", with the assertions the Test Reviewer named added in the same edit. The Test Reconciler's Automation lines for the replaced cases go with the cases' deletion at close.
+- **Tests added or changed under a new ID, for the coverage report:** TC-2.36, TC-2.38 to TC-2.41, TC-2.44 (`items.positioning.test.ts`, `itemUnreadFields.spec.ts`), STAT-5.6 (`items.hierarchy.test.ts`), STAT-4.1 (`items.test.ts`, with its child's `positionScope`, `itemStatusCreate.spec.ts`), ATT-7.9 to ATT-7.13, ATT-1.19, ATT-1.20, ATT-9.19, ATT-9.21, ATT-8.5 and BCU-3.7 (route tests), DRAG-3.31 and DRAG-3.32 (`drag-band-contracts.spec.ts`: the empty lists name themselves, and the Backlog list shows no dividers), BCU-5.11 (`attached-children.spec.ts`, D top-level) and TC-7.21 (split into two tests in `itemReparenting.spec.ts`, the second skipped).
+- **Stamps added and tests skipped, for the coverage report (QA Engineer, Phase 6, the retitling round's follow-up, 2026-12-01):** ATT-1.17 on `items.hierarchy.test.ts` "ATT-1.8, ATT-1.17: …"; ATT-1.18 on its "ATT-7.10, ATT-1.18: …" and `items.positioning.test.ts` "TC-2.41, ATT-1.18: …"; ATT-1.23 on `items.workphase.test.ts` "ATT-9.17, ATT-1.23: …"; ATT-9.16 on `boards.test.ts` "BCU-5.10, ATT-9.16: …". Skipped, so counting nothing: `items.hierarchy.test.ts` "ATT-7.9, TC-2.41: a child detached in a project that uses no workflow …" (ATT-7.9 stays `Open`) and the TC-7.21 test of its third clause.
 - **Test IDs dropped from titles (QA Engineer, Phase 6, pass 5):** DRAG-3.26 and DRAG-3.27 from `client/src/components/workflow/dragStructure.test.ts`'s "the Backlog and Done lists register as regions of no column…" test, which asserts a structural precondition and none of either case's Then (the Test Reviewer, pass 4c). The test stays, with no case ID.
 - **Tests added under new case IDs (QA Engineer):** the new tests carry the IDs of Planned cases, and keep none of a replaced case's. Old-ID tests that hold a replacing case's halves stay under the old IDs until each replacing case is Open, then each is dissected and stamped (Review log, pass 2, "Proposed mappings"): DRAG-3.23 to 3.28, 3.24 to 3.29, 3.17 and 3.20 to 3.30 and 3.32, 3.18 to 3.31, 3.10 to 3.33, 3.9 to 3.26. No ID-bearing test was deleted this stop.
 - **For the Architect or the Planner:** `.claude/guides/testing-strategy.md`'s smoke seam list names "Unsorted filing, with its attached workphase cascade". The cascade is gone (G10, G11), so the seam needs rewording when the smoke proposal in Triage is settled. **Done (the Architect, 2026-11-30):** Unsorted filing's seam is "with the filed item's attached branch", which the BCU-5.6 smoke test proves, and the Backlog and Done lists are a seam of their own.
@@ -1770,7 +2687,7 @@ Planned, and kept current once coding starts.
   - **"Status is due to change"** under Architecture decisions is now "Status is an item's own field": `items.status` is outside the workflow, a workphase holds an item only while Free and Active, and the terminal flag stays in the database with nothing reading or answering it, so it isn't to be read or extended.
   - **Done (the Architect, 2026-11-30, with Nathan's approval).** The one-primitive guardrail names status beside parent, attachment and workphase, for `PUT` and move and for `resolveCreate`. "Status is an item's own field" points at wiki item-status, and the repo layout lists item status among the wiki's read-first topics. Attachment and position scopes needed no change: the root file points at the wiki for both and states nothing the status model made false.
 - **Behavior decisions made while building:** ruled in Triage (Nathan, 2026-11-30). Both lists are accepted as implementation, and the clear and three other open items went to Stories 2 and 5. Item-attachment §9's passage on the way out, and item-positioning §7.3's last sentence, stay Planned for Story 5.
-- **Planned passages now built** (the descendants' arrival, the Triage round after Phase 5): wiki item-attachment §9's paragraph on a detached descendant ("Each detached descendant of the moving item arrives the same way") and item-positioning §7.3's paragraph before the last ("Its detached descendants take the append fallback"), with ATT-5.18. The clear on the way out stays Planned: item-attachment §9's two paragraphs on it (the one on a subtree going out, and the example's last) and item-positioning §7.3's last. The "Still Planned" line below, written before this round, still names the descendants' arrival; the PO's close updates it.
+- **Planned passages now built** (the descendants' arrival, the Triage round after Phase 5): wiki item-attachment §9's paragraph on a detached descendant ("Each detached descendant of the moving item arrives the same way") and item-positioning §7.3's paragraph before the last ("Its detached descendants take the append fallback"), with ATT-5.18. The clear on the way out stays Planned: item-attachment §9's two paragraphs on it (the one on a subtree going out, and the example's last) and item-positioning §7.3's last. The markers on the descendants' arrival are off, and the "Still Planned" line below says so (PO, 2026-12-01).
 - **Planned passages now built** (client side, Phase 5): wiki boards-columns-unsorted §3's placement list (what a board shows by status, tracking and workphase), §3b, §10's **Unknown workphase** group and badge; board-drag-interaction §2 rule 6 and §5 (the Backlog and Done lists are single bands that offer no placement by drag), §8 (a Stub set down in a column takes that column's status) and the drag out of Done or Backlog; item-positioning §7.4 and §7.5's Backlog counterpart. The cases: DRAG-3.26–3.35, DRAG-5.17–5.24, DRAG-6.32 and BCU-5's renamed group.
 - **Planned passages now built** (server side, Phase 4; the board's half is Phase 5's): wiki item-status §1–§6, §7.1 and §7.2's title passage; api-standards §2.3a; item-attachment §1's row, §2 (its three bullets), §2a (the workphase a write leaves an item in, except the clear on the way out of §9), §6, §10, §11, §11a and §14; item-positioning §2, §2.1, §2.2, §4, §5, §6 and §7.3; boards-columns-unsorted §3a's two reads; project-tree §10's `effectiveWorkflowId`; row-references §2.
 - **Passages superseded:** the passages each Planned passage names, as Phase 1 recorded.
@@ -1830,4 +2747,4 @@ Planned, and kept current once coding starts.
   - **Retitled:** item-positioning §7.4 ("The Done and Backlog columns accept drops, but never positioned inserts") and boards-columns-unsorted §6 ("A board's columns don't overlap"). The section numbers are unchanged.
   - **Moved:** none.
   - **Removed:** item-attachment's Open question on a project that uses no workflow; boards-columns-unsorted §6's second rule and its two refusals, §8's terminal-flag check; item-positioning §6's terminal-flag bullets and §2.1's two rows; the "inherits its parent's workphase" bullets of item-attachment §2.
-  - **Still Planned:** item-status §2.2's second passage and §7.2's first and third; item-attachment §9's clear on the way out and its detached descendants' arrival (with item-positioning §7.3's last two paragraphs), pending Triage.
+  - **Still Planned:** item-status §2.2's second passage (Story 5) and §7.2's first and third (Epic 8); item-attachment §9's clear on the way out, its two paragraphs, and item-positioning §7.3's last paragraph (Story 5, ruled in Triage). The descendants' arrival is built and unmarked.

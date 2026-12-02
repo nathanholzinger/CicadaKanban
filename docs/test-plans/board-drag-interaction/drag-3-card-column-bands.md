@@ -10,35 +10,27 @@
 | DRAG-3.2  | Bottom band → `{anchorId: last item in the region, side: after}`                                                   | P0       | Automated |
 | DRAG-3.3  | Middle band, released without popping in → a workphase-only move that keeps the position                           | P0       | Automated |
 | DRAG-3.4  | Middle band, held for `popInDelayMs` → pop in, then placement by the ghost's named neighbor                        | P0       | Open      |
-| DRAG-3.5  | With two or more cards, the dividers sit `h` in from each edge, derived rather than tuned                          | P1       | Automated |
 | DRAG-3.6  | A drop into a merged column from outside its covered set takes the entry workphase                                 | P0       | Open      |
 | DRAG-3.7  | A drop into a merged column by a covered-set member leaves the workphase alone                                     | P0       | Open      |
 | DRAG-3.8  | Expanded column: a sub-row drop takes exactly that sub-row's workphase, with first and last of the sub-row         | P0       | Open      |
-| DRAG-3.9  | A done region is a single band; any release is a workphase-only move with no anchor                                | P0       | Automated |
-| DRAG-3.10 | An empty region is a single band; any release is a workphase-only move                                             | P1       | Automated |
 | DRAG-3.11 | The ghost's placement is ordinal and follows the band's meaning                                                    | P1       | Automated |
 | DRAG-3.12 | Middle band, item already in this region → nothing is written                                                      | P0       | Automated |
 | DRAG-3.15 | Exactly one card: the divider halves, so the card keeps a middle band                                              | P1       | Automated |
 | DRAG-3.16 | Bands are measured against the real content, not the visible slice                                                 | P1       | Open      |
-| DRAG-3.17 | The reservation is exact: a region's height never changes with hovering, and the reservation collapses when locked | P2       | Automated |
-| DRAG-3.18 | Band labels name the within-action: "Move Top", "Move Bottom", "Move to {name}"                                    | P2       | Automated |
 | DRAG-3.19 | At Board and Column layers, both copies of a dragged Card are shortCard, and its attached children are unrendered  | P2       | Automated |
-| DRAG-3.20 | Band guides show only at Board layer                                                                               | P2       | Automated |
 | DRAG-3.21 | A band reads the region's live content on every sample                                                             | P1       | Automated |
 | DRAG-3.22 | At the Descendants layer, both copies of the dragged item are Stub rows                                            | P2       | Automated |
-| DRAG-3.23 | A Card popped into a done column is released as a workphase change with no anchor                                  | P0       | Automated |
-| DRAG-3.24 | A card set back down inside its own done column: the ghost stays in its slot, and nothing is written               | P1       | Automated |
 | DRAG-3.25 | Every Stub-sized row has one fixed height, with a type pill or without                                             | P1       | Automated |
-| DRAG-3.26 | The Done column is a single band; any release is a `status: done` write with no anchor | P0 | Planned, replaces DRAG-3.9 |
-| DRAG-3.27 | The Backlog column is a single band; any release is a `status: backlog` write that keeps the item's position | P0 | Planned |
-| DRAG-3.28 | A Card popped into the Done or Backlog column is released as a status write with no anchor | P0 | Planned, replaces DRAG-3.23 |
-| DRAG-3.29 | A card set back down inside its own Done or Backlog column: the ghost stays in its slot, and nothing is written | P1 | Planned, replaces DRAG-3.24 |
-| DRAG-3.30 | The reservation is exact: a region's height never changes with hovering, and the reservation collapses when locked | P2 | Planned, replaces DRAG-3.17 |
-| DRAG-3.31 | Band labels name the within-action: "Move Top", "Move Bottom", "Move to {name}" | P2 | Planned, replaces DRAG-3.18 |
-| DRAG-3.32 | Band guides show only at Board layer | P2 | Planned, replaces DRAG-3.20 |
-| DRAG-3.33 | An empty region is a single band; any release is a workphase-only move | P1 | Planned, replaces DRAG-3.10 |
-| DRAG-3.34 | A Card from the Backlog or Done column, dropped in a workphase column, ends Active there | P1 | Planned |
-| DRAG-3.35 | With two or more cards, a workphase column's dividers sit `h` in from each edge, derived rather than tuned | P1 | Planned, replaces DRAG-3.5 |
+| DRAG-3.26 | The Done column is a single band; any release is a `status: done` write with no anchor | P0 | Automated |
+| DRAG-3.27 | The Backlog column is a single band; any release is a `status: backlog` write that keeps the item's position | P0 | Automated |
+| DRAG-3.28 | A Card popped into the Done or Backlog column is released as a status write with no anchor | P0 | Automated |
+| DRAG-3.29 | A card set back down inside its own Done or Backlog column: the ghost stays in its slot, and nothing is written | P1 | Automated |
+| DRAG-3.30 | The reservation is exact: a region's height never changes with hovering, and the reservation collapses when locked | P2 | Automated |
+| DRAG-3.31 | Band labels name the within-action: "Move Top", "Move Bottom", "Move to {name}" | P2 | Automated |
+| DRAG-3.32 | Band guides show only at Board layer | P2 | Automated |
+| DRAG-3.33 | An empty region is a single band; any release is a workphase-only move | P1 | Automated |
+| DRAG-3.34 | A Card from the Backlog or Done column, dropped in a workphase column, ends Active there | P1 | Automated |
+| DRAG-3.35 | With two or more cards, a workphase column's dividers sit `h` in from each edge, derived rather than tuned | P1 | Automated |
 
 ---
 
@@ -62,7 +54,7 @@
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.5
 
-*Given* Card `X` with position `p` at Board layer over a region `X` isn't a covered member of, *when* the cursor is between the dividers and the user releases without popping in, *then* the request is a workphase-only move, with no `anchorId` and no `side`. After the response, `X.workphaseId` is the region's workphase and `X.position` is exactly `p` ([TC-2.24](../item-positioning/part-2-anchor-resolution.md)). An `X` with no position gets one by the append fallback ([TC-6.9](../item-positioning/part-6-active-done-split.md)), and previews last ([DRAG-6.10](drag-6-preview-reconciliation.md)).
+*Given* Card `X` with position `p` at Board layer over a region `X` isn't a covered member of, *when* the cursor is between the dividers and the user releases without popping in, *then* the request is a workphase-only move, with no `anchorId` and no `side`. After the response, `X.workphaseId` is the region's workphase and `X.position` is exactly `p` ([TC-2.24](../item-positioning/part-2-anchor-resolution.md)). An `X` with no position gets one by the append fallback ([TC-6.17](../item-positioning/part-6-active-done-split.md)), and previews last ([DRAG-6.10](drag-6-preview-reconciliation.md)).
 
 **Automation test:** `tests/ui/drag-column-bands.spec.ts`, `client/src/components/workflow/placement.test.ts`, `server/tests/routes/items.positioning.test.ts`
 
@@ -73,14 +65,6 @@
 *Given* the setup of [DRAG-3.3](drag-3-card-column-bands.md), over a region rendering `A, B, C`, *when* the cursor stays in the middle band for `popInDelayMs`, *then* `X` pops into the column, and from then on it is placed by anchor and side ([DRAG-1.2](drag-1-contexts-and-popping.md)), not by band. A release with the ghost between `B` and `C` and the side highlight on `B` commits `{anchorId: B, side: after}`, plus the workphase change if it applies. Releasing without holding, or after popping out but before popping in, commits the band's meaning instead.
 
 **Automation test:** —
-
-## DRAG-3.5 — With two or more cards, the dividers sit `h` in from each edge, derived rather than tuned
-
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
-
-*Given* a region with two or more cards, not terminal and not the hover target, *when* a release happens just above the top divider (less than `h` below the content's top edge) and just below it (more than `h` below), *then* they resolve by the top band ([DRAG-3.1](drag-3-card-column-bands.md)) and the middle band ([DRAG-3.3](drag-3-card-column-bands.md)) respectively, and the same holds mirrored at the bottom divider ([DRAG-3.2](drag-3-card-column-bands.md)). Each dead zone outside the list is `(h + gap) / 2` tall. Every divider position and dead-zone height comes from `h` and `gap`; no tunable value moves them. That the top divider cuts through the first card (and the bottom one through the last) is intended.
-
-**Automation test:** `client/src/components/workflow/dragBands.test.ts`
 
 ## DRAG-3.6 — A drop into a merged column from outside its covered set takes the entry workphase
 
@@ -106,22 +90,6 @@
 
 **Automation test:** —
 
-## DRAG-3.9 — A done region is a single band; any release is a workphase-only move with no anchor
-
-**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.4
-
-*Given* a done column (a terminal covered set) rendering `D1, D2` by `completedAt`, and Free Card `X` coming from a non-terminal workphase outside that set, *when* `X` at Board layer is released anywhere in its region (near the top, near the bottom, over `D1`, over `D2`), *then* every release sends the same workphase-only move with no `anchorId`. The server applies it as a workphase change with `completedAt` set and `position` dropped ([TC-6.1](../item-positioning/part-6-active-done-split.md), [TC-6.3](../item-positioning/part-6-active-done-split.md)). A done region has no top or bottom band, whatever its card count: a Free done item has no position to anchor against. Its one reserved zone is at the bottom, where the ghost previews as the newest completion ([DRAG-6.11](drag-6-preview-reconciliation.md)). A covered member set back down is [DRAG-3.12](drag-3-card-column-bands.md)'s.
-
-**Automation test:** `tests/ui/drag-band-contracts.spec.ts`
-
-## DRAG-3.10 — An empty region is a single band; any release is a workphase-only move
-
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.1
-
-*Given* a non-terminal column region with no items, and Free Card `X` from a workphase outside its covered set, *when* `X` at Board layer is released anywhere in it, *then* the request is a workphase-only move with no anchor. There's no first or last to carve two zones around, so the region has one zone, `h` tall. The server keeps the item's position, or gives an item with none the append fallback ([TC-2.24](../item-positioning/part-2-anchor-resolution.md)). An empty terminal region has the same one-zone geometry but completes the incoming item as in [DRAG-3.9](drag-3-card-column-bands.md).
-
-**Automation test:** `tests/ui/drag-band-contracts.spec.ts`, `server/tests/routes/items.positioning.test.ts`
-
 ## DRAG-3.11 — The ghost's placement is ordinal and follows the band's meaning
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
@@ -144,7 +112,7 @@
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
 
-*Given* a region rendering exactly one card, `A`, *when* Card `X` at Board layer is released less than `(h + gap) / 2` below the content's top edge, *then* the request is `{anchorId: A, side: before}` ([DRAG-3.1](drag-3-card-column-bands.md)). Released further in, it is the middle band's meaning ([DRAG-3.3](drag-3-card-column-bands.md), or [DRAG-3.12](drag-3-card-column-bands.md) for a covered member). The bottom edge is the mirror image, `{anchorId: A, side: after}`. With the normal dividers `h` from each edge, the one card would be cut with nothing left in the middle. *And given* a second card joins the region, *then* the dividers go back to `h` from each edge ([DRAG-3.5](drag-3-card-column-bands.md)).
+*Given* a region rendering exactly one card, `A`, *when* Card `X` at Board layer is released less than `(h + gap) / 2` below the content's top edge, *then* the request is `{anchorId: A, side: before}` ([DRAG-3.1](drag-3-card-column-bands.md)). Released further in, it is the middle band's meaning ([DRAG-3.3](drag-3-card-column-bands.md), or [DRAG-3.12](drag-3-card-column-bands.md) for a covered member). The bottom edge is the mirror image, `{anchorId: A, side: after}`. With the normal dividers `h` from each edge, the one card would be cut with nothing left in the middle. *And given* a second card joins the region, *then* the dividers go back to `h` from each edge ([DRAG-3.35](drag-3-card-column-bands.md)).
 
 **Automation test:** `client/src/components/workflow/dragBands.test.ts`, `client/src/components/workflow/popSession.test.ts`
 
@@ -156,35 +124,6 @@
 
 **Automation test:** —
 
-## DRAG-3.17 — The reservation is exact: a region's height never changes with hovering, and the reservation collapses when locked
-
-**Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
-
-*Given* a drag at Board layer, *when* each region's total height is measured, first while the cursor is elsewhere and then while the region is the hover target, *then* the two heights are equal, for every shape:
-
-- **with one or more cards (not terminal):** two zones of `(h + gap) / 2` outside the list when not hovered; when hovered, the zones collapse and the ghost row takes their place;
-- **empty:** one zone of `h`; when hovered, the ghost alone;
-- **done, with cards:** one bottom zone of `h + gap`.
-
-*When* the drag locks into anything, a column, sub-row or Card, *then* every region's reservation is gone, collapsed and not merely hidden, and cards render next to each other with no reserved space. Popping back out to Board restores it.
-
-**Automation test:** `tests/ui/drag-band-contracts.spec.ts`
-
-## DRAG-3.18 — Band labels name the within-action: "Move Top", "Move Bottom", "Move to {name}"
-
-**Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
-
-*Given* a drag at Board layer:
-
-- *given* a region with one or more cards, not terminal and not the hover target, *then* its top zone reads **"Move Top"** and its bottom zone **"Move Bottom"**, and the middle band has no label;
-- *given* an empty region, *then* its one zone reads **"Move to {name}"**, the region's name;
-- *given* a done region with cards, *then* its bottom zone reads **"Move to {name}"**, the workphase's name;
-- *given* a region that is the hover target, *then* its zones, and their labels, give way to the ghost.
-
-The labels are asserted as text; their look is open.
-
-**Automation test:** `tests/ui/drag-band-contracts.spec.ts`
-
 ## DRAG-3.19 — At Board and Column layers, both copies of a dragged Card are shortCard, and its attached children are unrendered
 
 **Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5a, wiki hierarchy-placement §8
@@ -195,19 +134,11 @@ The labels are asserted as text; their look is open.
 
 **Automation test:** `tests/ui/drag-card-forms.spec.ts`
 
-## DRAG-3.20 — Band guides show only at Board layer
-
-**Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §1.1
-
-*Given* a drag at Board layer and non-terminal column and sub-row regions with real cards, *then* those positional regions show their two band dividers ([DRAG-3.5](drag-3-card-column-bands.md), [DRAG-3.15](drag-3-card-column-bands.md)). Empty and terminal regions retain their single-band geometry ([DRAG-3.9](drag-3-card-column-bands.md), [DRAG-3.10](drag-3-card-column-bands.md)); the two-divider assertion concerns positional regions. Which band a release resolves by is shown by the ghost, not by the guides ([DRAG-3.11](drag-3-card-column-bands.md)). *When* the drag locks into a column, sub-row or a Card's Descendants, *then* no region shows any dividers. This case asserts where guides appear, not how they look.
-
-**Automation test:** `tests/ui/drag-band-contracts.spec.ts`
-
 ## DRAG-3.21 — A band reads the region's live content on every sample
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
 
-*Given* Card `X` at Board layer over region `R`, *when* `R`'s content moves under a still cursor (the column scrolls, or a sibling region above it reflows), *then* a release resolves by the band the cursor is in relative to `R`'s content as it is now: where the dividers are drawn at that moment. The ghost appearing in `R` doesn't move `R`'s content, since it takes over `R`'s reservation without changing `R`'s height; that's [DRAG-3.17](drag-3-card-column-bands.md)'s rule.
+*Given* Card `X` at Board layer over region `R`, *when* `R`'s content moves under a still cursor (the column scrolls, or a sibling region above it reflows), *then* a release resolves by the band the cursor is in relative to `R`'s content as it is now: where the dividers are drawn at that moment. The ghost appearing in `R` doesn't move `R`'s content, since it takes over `R`'s reservation without changing `R`'s height; that's [DRAG-3.30](drag-3-card-column-bands.md)'s rule.
 
 **Automation test:** `client/src/components/workflow/popSession.test.ts`
 
@@ -220,22 +151,6 @@ The labels are asserted as text; their look is open.
 The held shadow's painted appearance is checked in [DRAG-1.27](drag-1-contexts-and-popping.md).
 
 **Automation test:** `tests/ui/drag-layer-transitions.spec.ts`, `tests/ui/drag-card-forms.spec.ts`
-
-## DRAG-3.23 — A Card popped into a done column is released as a workphase change with no anchor
-
-**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.4
-
-*Given* Card `X` in workphase `W1`, popped into a done column, *when* the user releases anywhere in the column, *then* the request is a workphase-only move to the done workphase, with no anchor: a Free done item has no position, so it can't be named as an anchor. The server sets `X.completedAt` and drops `X.position`, and `X` previews and lands as the newest completion ([DRAG-6.11](drag-6-preview-reconciliation.md)).
-
-**Automation test:** `tests/ui/drag-band-contracts.spec.ts`
-
-## DRAG-3.24 — A card set back down inside its own done column: the ghost stays in its slot, and nothing is written
-
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §2
-
-*Given* a done column rendering `D1, X, D2` by `completedAt`, where `X` is a Free item with no position, *when* `X` is picked up and the cursor moves up and down the column's list, *then* the ghost stays in `X`'s own slot, between `D1` and `D2`, and no card shuffles: a done list has no slot to choose. *When* the user releases anywhere in the column, *then* `X` is being set back down, and no request is sent: its workphase, `completedAt` and place in the list are unchanged.
-
-**Automation test:** `tests/ui/drag-band-contracts.spec.ts`
 
 ## DRAG-3.25 — Every Stub-sized row has one fixed height, with a type pill or without
 
@@ -251,39 +166,39 @@ The case asserts one shared fixed height, without fixing its pixel value. The re
 
 ## DRAG-3.26 — The Done column is a single band; any release is a `status: done` write with no anchor
 
-**Priority:** P0 · **Status:** Planned, replaces DRAG-3.9 · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki boards-columns-unsorted §3b
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki boards-columns-unsorted §3b
 
 *Given* a board whose Done column lists Free Done items `D1, D2` by `completedAt`, and Free Card `X`, Active in a workphase column, *when* `X` at Board layer is released anywhere in the Done column's region (near the top, near the bottom, over `D1`, over `D2`), *then* every release sends the same write: `status: done`, with no `anchorId` and no workphase. The server sets `X.completedAt` and drops `X.position` ([STAT-8.1](../item-status/stat-8-completion.md), [TC-6.14](../item-positioning/part-6-active-done-split.md)). The Done column has no top or bottom band, whatever its card count: a Free Done item has no position to anchor against. Its one reserved zone is at the bottom, where the ghost previews as the newest completion ([DRAG-6.11](drag-6-preview-reconciliation.md)). A card already in it, set back down, is [DRAG-3.29](drag-3-card-column-bands.md)'s.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-band-contracts.spec.ts`, `tests/ui/drag-column-bands.spec.ts`
 
 ## DRAG-3.27 — The Backlog column is a single band; any release is a `status: backlog` write that keeps the item's position
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki item-positioning §2.1, wiki boards-columns-unsorted §3b
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki item-positioning §2.1, wiki boards-columns-unsorted §3b
 
 *Given* a board whose Backlog column lists Free Backlog items `B1, B2` in the workflow's order, and Free Card `X`, Active in a workphase column, at position `p`, *when* `X` at Board layer is released anywhere in the Backlog column's region, *then* every release sends the same write: `status: backlog`, with no `anchorId`. After the response `X` is Backlog, with no workphase, and `X.position` is exactly `p` ([TC-7.24](../item-positioning/part-7-board-placement-intents.md)). The column offers no placement by drag, so it has no top or bottom band, whatever its card count: its one reserved zone is at the bottom ([DRAG-3.30](drag-3-card-column-bands.md)). Where `X` previews is [DRAG-6.32](drag-6-preview-reconciliation.md)'s, and a card already in the list, set back down, is [DRAG-3.29](drag-3-card-column-bands.md)'s.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-backlog-list.spec.ts`
 
 ## DRAG-3.28 — A Card popped into the Done or Backlog column is released as a status write with no anchor
 
-**Priority:** P0 · **Status:** Planned, replaces DRAG-3.23 · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.4
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.4
 
 *Given* Card `X` in workphase `W1`, popped into the Done column, *when* the user releases anywhere in the column, *then* the request is `status: done`, with no anchor and no workphase: a Free Done item has no position, so it can't be named as an anchor. The server sets `X.completedAt` and drops `X.position`, and `X` previews and lands as the newest completion ([DRAG-6.11](drag-6-preview-reconciliation.md)). *Given* `X` popped into the Backlog column instead, *when* it is released anywhere in the column, *then* the request is `status: backlog`, with no anchor, and `X` keeps its position ([DRAG-3.27](drag-3-card-column-bands.md)).
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-band-contracts.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`, `client/src/components/workflow/placement.test.ts`
 
 ## DRAG-3.29 — A card set back down inside its own Done or Backlog column: the ghost stays in its slot, and nothing is written
 
-**Priority:** P1 · **Status:** Planned, replaces DRAG-3.24 · **Rule:** wiki board-drag-interaction §2, wiki board-drag-interaction §5
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §2, wiki board-drag-interaction §5
 
 *Given* a Done column rendering `D1, X, D2` by `completedAt`, where `X` is a Free Done item with no position, *when* `X` is picked up and the cursor moves up and down the column's list, *then* the ghost stays in `X`'s own slot, between `D1` and `D2`, and no card shuffles: a Done list has no slot to choose. *When* the user releases anywhere in the column, *then* `X` is being set back down, and no request is sent: its status, `completedAt` and place in the list are unchanged. *Given* a Backlog column rendering `B1, X, B2` in the workflow's order, where `X` is a Free Backlog item, *then* the same holds: the ghost stays in `X`'s slot, no card shuffles, and a release anywhere in the column sends no request.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-band-contracts.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`
 
 ## DRAG-3.30 — The reservation is exact: a region's height never changes with hovering, and the reservation collapses when locked
 
-**Priority:** P2 · **Status:** Planned, replaces DRAG-3.17 · **Rule:** wiki board-drag-interaction §5
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
 
 *Given* a drag at Board layer, *when* each region's total height is measured, first while the cursor is elsewhere and then while the region is the hover target, *then* the two heights are equal, for every shape:
 
@@ -293,11 +208,11 @@ The case asserts one shared fixed height, without fixing its pixel value. The re
 
 *When* the drag locks into anything, a column, sub-row or Card, *then* every region's reservation is gone, collapsed and not merely hidden, and cards render next to each other with no reserved space. Popping back out to Board restores it.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-band-contracts.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`, `tests/ui/drag-column-bands.spec.ts`
 
 ## DRAG-3.31 — Band labels name the within-action: "Move Top", "Move Bottom", "Move to {name}"
 
-**Priority:** P2 · **Status:** Planned, replaces DRAG-3.18 · **Rule:** wiki board-drag-interaction §5
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
 
 *Given* a drag at Board layer:
 
@@ -308,36 +223,36 @@ The case asserts one shared fixed height, without fixing its pixel value. The re
 
 The labels are asserted as text; their look is open.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-band-contracts.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`
 
 ## DRAG-3.32 — Band guides show only at Board layer
 
-**Priority:** P2 · **Status:** Planned, replaces DRAG-3.20 · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §1.1
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §1.1
 
-*Given* a drag at Board layer and workphase column and sub-row regions with real cards, *then* those positional regions show their two band dividers ([DRAG-3.5](drag-3-card-column-bands.md), [DRAG-3.15](drag-3-card-column-bands.md)). Empty regions and the Done and Backlog columns retain their single-band geometry ([DRAG-3.26](drag-3-card-column-bands.md), [DRAG-3.27](drag-3-card-column-bands.md), [DRAG-3.33](drag-3-card-column-bands.md)); the two-divider assertion concerns positional regions. Which band a release resolves by is shown by the ghost, not by the guides ([DRAG-3.11](drag-3-card-column-bands.md)). *When* the drag locks into a column, sub-row or a Card's Descendants, *then* no region shows any dividers. This case asserts where guides appear, not how they look.
+*Given* a drag at Board layer and workphase column and sub-row regions with real cards, *then* those positional regions show their two band dividers ([DRAG-3.35](drag-3-card-column-bands.md), [DRAG-3.15](drag-3-card-column-bands.md)). Empty regions and the Done and Backlog columns retain their single-band geometry ([DRAG-3.26](drag-3-card-column-bands.md), [DRAG-3.27](drag-3-card-column-bands.md), [DRAG-3.33](drag-3-card-column-bands.md)); the two-divider assertion concerns positional regions. Which band a release resolves by is shown by the ghost, not by the guides ([DRAG-3.11](drag-3-card-column-bands.md)). *When* the drag locks into a column, sub-row or a Card's Descendants, *then* no region shows any dividers. This case asserts where guides appear, not how they look.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-band-contracts.spec.ts`
 
 ## DRAG-3.33 — An empty region is a single band; any release is a workphase-only move
 
-**Priority:** P1 · **Status:** Planned, replaces DRAG-3.10 · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.1
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.1
 
 *Given* a workphase column region with no items, and Free Card `X` from a workphase outside its covered set, *when* `X` at Board layer is released anywhere in it, *then* the request is a workphase-only move with no anchor. There's no first or last to carve two zones around, so the region has one zone, `h` tall. The server keeps the item's position, or gives an item with none the append fallback ([TC-2.24](../item-positioning/part-2-anchor-resolution.md)). An empty Done or Backlog column has the same one-zone geometry, and writes its status as [DRAG-3.26](drag-3-card-column-bands.md) and [DRAG-3.27](drag-3-card-column-bands.md) say.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-band-contracts.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`, `server/tests/routes/items.positioning.test.ts`, `tests/ui/drag-column-bands.spec.ts`
 
 ## DRAG-3.34 — A Card from the Backlog or Done column, dropped in a workphase column, ends Active there
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §4, wiki item-status §4.2, wiki board-drag-interaction §5
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-positioning §4, wiki item-status §4.2, wiki board-drag-interaction §5
 
 *Given* a board with a column covering workphase `Doing`, Free Backlog Card `B` at position `p`, and Free Done Card `D` with `completedAt` set, *when* `B` at Board layer is released in the middle band of `Doing`'s column, *then* after the response `B` is Active in `Doing`, and `B.position` is exactly `p`. *When* `D` is released the same way, *then* `D` is Active in `Doing`, its `completedAt` is null, and it previews last in the column and lands by the append fallback ([DRAG-6.10](drag-6-preview-reconciliation.md)). In a merged column such an item takes the column's entry workphase, since it holds no workphase to be a member of its covered set, and in an expanded column it takes the exact sub-row's.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-backlog-list.spec.ts`
 
 ## DRAG-3.35 — With two or more cards, a workphase column's dividers sit `h` in from each edge, derived rather than tuned
 
-**Priority:** P1 · **Status:** Planned, replaces DRAG-3.5 · **Rule:** wiki board-drag-interaction §5
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
 
 *Given* a workphase column's region with two or more cards, not the hover target, *when* a release happens just above the top divider (less than `h` below the content's top edge) and just below it (more than `h` below), *then* they resolve by the top band ([DRAG-3.1](drag-3-card-column-bands.md)) and the middle band ([DRAG-3.3](drag-3-card-column-bands.md)) respectively, and the same holds mirrored at the bottom divider ([DRAG-3.2](drag-3-card-column-bands.md)). Each dead zone outside the list is `(h + gap) / 2` tall. Every divider position and dead-zone height comes from `h` and `gap`; no tunable value moves them. That the top divider cuts through the first card (and the bottom one through the last) is intended. The Done column and the Backlog column have no dividers, whatever their card count ([DRAG-3.26](drag-3-card-column-bands.md), [DRAG-3.27](drag-3-card-column-bands.md)).
 
-**Automation test:** —
+**Automation test:** `client/src/components/workflow/dragBands.test.ts`, `tests/ui/drag-backlog-list.spec.ts`

@@ -27,7 +27,7 @@ test.use({ viewport: { width: 2500, height: 1000 } });
 
 for (const detached of [false, true]) {
   test(
-    `${detached ? 'BCU-5.7' : 'BCU-5.6'}: filing an Unknown-workphase parent reconciles exactly its attached branch without reloading`,
+    `${detached ? 'BCU-5.13' : 'BCU-5.12'}: filing an Unknown-workphase parent reconciles exactly its attached branch without reloading`,
     { tag: [...(!detached ? ['@smoke'] : []), '@area-board-drag-interaction', '@area-item-attachment'] },
     async ({ page, request, projectSidebar }) => {
       await resetAndSeedDb();
@@ -43,6 +43,10 @@ for (const detached of [false, true]) {
         : null;
       const d1 = d ? await seedItem(request, { title: 'D1', parentId: d.id }) : null;
       await deleteWorkphase(request, obsolete.id);
+      // Given: every Stub holds no workphase, and filing P writes nothing to any of them.
+      const stubs = [a, g, d1].filter((item): item is NonNullable<typeof item> => item !== null);
+      const stubsBefore = await Promise.all(stubs.map(item => fetchItem(request, item.id)));
+      for (const stub of stubsBefore) expect(stub, stub.title).toMatchObject({ isAttached: 1, workphaseId: null });
       const board = await fetchDefaultBoard(request, workflow.id);
       // Only a Free, Active item with no workphase is invalid: an Attached item never is, and it holds none.
       const ids = [p, d].filter((item): item is NonNullable<typeof item> => item !== null).map(item => item.id);
@@ -87,8 +91,9 @@ for (const detached of [false, true]) {
           .filter((item): item is NonNullable<typeof item> => item !== null)
           .map(item => fetchItem(request, item.id)),
       );
-      // Filing the parent writes nothing to its Stubs: they hold no workphase before or after.
+      // Filing the parent writes nothing to its Stubs: they hold no workphase before or after, and every row is as it was.
       expect(saved.map(item => item.workphaseId)).toEqual(saved.map(item => (item.id === p.id ? w1.id : null)));
+      expect(await Promise.all(stubs.map(item => fetchItem(request, item.id)))).toEqual(stubsBefore);
       expect(saved.find(item => item.id === a.id)).toMatchObject({ parentId: p.id, isAttached: 1 });
       if (g) expect(saved.find(item => item.id === g.id)).toMatchObject({ parentId: a.id, isAttached: 1 });
       const fresh = await fetchBoard(request, board.id);

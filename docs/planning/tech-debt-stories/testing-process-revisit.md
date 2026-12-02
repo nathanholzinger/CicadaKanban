@@ -176,6 +176,20 @@ Nathan asked whether any review cycles ran on, review after fix after review, ea
   - The breadth came from how the case was written. A Then that crosses several writes with several variants produces that many test rows, so a lever on the ratio sits with the Test Planner, when a case is written.
   - For a variant a Then doesn't name, the test-planner desk is the check. It was never asked in Story 1.
 
+**A restamp re-dissected tests already judged (pass 6, 2026-12-01).** After the Test Planner opened the replacing cases, the QA Engineer moved each old-ID test to its replacing case's ID, adding the assertions earlier passes had named missing. The Test Reviewer was briefed to dissect every one.
+- **Already judged:** 91 of the 98 cases it gave verdicts on had been judged before, mostly in pass 4b, against the same replacing case's Then under the old ID. Seven were new.
+- **Its 12 test gaps:**
+  - **3 on new cases,** a real first dissection: ATT-1.17, TC-2.38 and TC-5.16.
+  - **4 follow-ups to the round's own edits,** which a confirming pass would also have caught: ATT-5.14, TC-2.43, ATT-7.9 and ATT-9.19. ATT-5.14 is a regression the edit caused: it deleted the assertion that X1 holds no workphase.
+  - **5 second opinions on tests whose bodies hadn't changed:** ATT-6.6, ATT-12.10, ATT-1.18, ATT-1.23 and ATT-7.12. ATT-6.6 and ATT-12.10 changed only in their titles, and earlier passes had judged both whole. Some are right: pass 4b missed that ATT-6.6 never shows P being Done before the reopen.
+- **Cost:** about $12 at list price, over 3 hours 45 minutes, plus $1.50 for the Code Reviewer.
+- **Why it happened:**
+  - The workflow caps dissections at two per scope: the first pass while a test is written, and the coverage review (`test-coverage-workflow.md` §4). A third needs Nathan's request.
+  - §3's table sends "a case ID added to its title" to the Test Reviewer, and §4 reads that as a dissection, even when the test was already dissected against that same Then under its old ID.
+  - The plan's handoff also scheduled it: old-ID tests wait "until each replacing case is Open, then each is dissected and stamped".
+  - The Architect's prompt asked for "one Test Reviewer pass" without saying a confirming one.
+- **The result:** passes 4b and 6 used both dissections, so the coverage review dissecting these tests again would be a third.
+
 ### Other notes from the review
 
 - **A dead session's work should survive.** Drafts written to a scratchpad are lost to the next session, while drafts in the repo would have kept passes 4–5.
@@ -214,6 +228,10 @@ Proposed by the Architect, for Nathan to rule when this is groomed.
    - **A stopping rule:** a dissection plus one confirming pass. A one-line gap left after the confirming pass is fixed and recorded without another pass. Anything bigger goes to Nathan. Both writers already did this informally.
    - **Variants to the desk first:** a gap that adds a variant or a row to a test matrix the Then doesn't plainly name goes to the test-planner desk before it's written.
    - **Case breadth:** the Test Planner weighs how many writes and variants a Then crosses when it writes one, since each combination becomes a test row (ATT-9.22).
+   - **A restamp is a confirming pass.** A test already dissected against a case's Then, under any ID, has had its first dissection for that case. This covers an old-ID test judged against its replacing case.
+     - Adding that case's ID later takes a confirming pass on what changed since, not another dissection.
+     - The two-dissection cap is counted per Then, not per title.
+     - The coverage review then dissects such a test once, as the cap's second, unless it was already dissected twice.
    - **Code reviews of test code:** either require the QA Engineer's confirming pass or waive it explicitly for test code.
    - **Keep watching:** each story's Results report passes per thread, so a cycle that runs long shows up at the close.
 
@@ -234,7 +252,7 @@ To be groomed when it's scheduled. A likely order:
 | `.claude/personas/qa-engineer.md` | Sizing before a fan-out, batches, fresh confirming reviewers, the stopping rule, the code-review confirming pass, recording in the repo (D3, D4) |
 | `.claude/personas/coder.md` | Vitest without case IDs, lean route tests (D2) |
 | `.claude/agents/test-reviewer.md` | Dissects catalog carriers and approved gap-closers only. Variants go to the desk. The Review log file (D2, D3, D4) |
-| `.claude/guides/test-coverage-workflow.md` | Which tests the reviewer judges, the roles table, continuing versus fresh reviewers, the stopping rule (D2–D4) |
+| `.claude/guides/test-coverage-workflow.md` | Which tests the reviewer judges, the roles table, continuing versus fresh reviewers, the stopping rule, and in §3–§4 a restamp's confirming pass with the two-dissection cap counted per Then (D2–D4) |
 | `.claude/guides/testing-strategy.md` | Surface first, and when an internal test closes a gap (D2) |
 | `.claude/guides/story-plan-template.md` | The Review log as a file beside the plan (D3) |
 | `.claude/agents/test-reconciler.md` | Where it reads the Review log (D3) |

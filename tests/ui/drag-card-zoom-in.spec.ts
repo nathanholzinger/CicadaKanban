@@ -28,10 +28,10 @@ import { columnRegionKey, descendantsRegionKey } from '../../client/src/componen
 test.use({ viewport: { width: 2400, height: 1100 } });
 
 // Both former skipped zoom paths pass through Board. The own-column return
-// proves DRAG-4.1; only the foreign-column setup has DRAG-4.15's premises.
+// proves DRAG-4.36; only the foreign-column setup has DRAG-4.39's premises.
 for (const foreign of [false, true]) {
   test(
-    `${foreign ? 'DRAG-4.1, DRAG-4.15, DRAG-4.39' : 'DRAG-4.1'}: B01 ${foreign ? 'cross-column' : 'own-column return'} zoom immediately attaches last and holds no workphase`,
+    `${foreign ? 'DRAG-4.36, DRAG-4.39' : 'DRAG-4.36'}: B01 ${foreign ? 'cross-column' : 'own-column return'} zoom immediately attaches last and holds no workphase`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = `B01 ${foreign ? 'Cross' : 'Return'}`;
@@ -44,6 +44,8 @@ for (const foreign of [false, true]) {
       const s1 = await seedItem(request, { title: 'S1', parentId: p.id });
       const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
+      // Given: X is a Free Active Card in a workphase.
+      expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id, isAttached: 0 });
       const targetColumn = await mergeRange(
         request,
         s.board,
@@ -93,7 +95,7 @@ for (const foreign of [false, true]) {
         side: 'after',
       });
       const saved = await fetchItem(request, x.id);
-      expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
+      expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, status: 'active', workphaseId: null });
       expect(saved.position).toBeGreaterThan(beforeS2.position);
       expect(beforeS2.position).toBeGreaterThan(beforeS1.position);
       const { children: previousChildren, ...previousFields } = beforeP;
@@ -117,7 +119,7 @@ for (const foreign of [false, true]) {
 }
 
 test(
-  'DRAG-4.15, DRAG-4.39, DRAG-4.22: B27 a cleared cue followed by a Board release over P uses the merged column band, not attachment',
+  'DRAG-4.39, DRAG-4.22: B27 a cleared cue followed by a Board release over P uses the merged column band, not attachment',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'B27 Board Contrast';

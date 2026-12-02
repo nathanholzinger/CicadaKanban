@@ -7,7 +7,6 @@
 | TC-5.1 | A reindex keeps the scope's order | P0 | Automated |
 | TC-5.2 | Crossing the magnitude threshold reindexes before the append | P0 | Automated |
 | TC-5.3 | The magnitude threshold scales with the scope's size | P1 | Automated |
-| TC-5.4 | Active items reindex as one scope, across every active workphase | P0 | Automated |
 | TC-5.5 | Done items are never reindexed | P1 | Automated |
 | TC-5.6 | A reindex breaks an exact tie by creation time | P1 | Automated |
 | TC-5.7 | An attached-siblings reindex doesn't touch the workflow scope | P0 | Automated |
@@ -18,9 +17,8 @@
 | TC-5.12 | With no reindex, the disclosure is absent or empty | P1 | Automated |
 | TC-5.13 | The disclosure covers the whole reindexed scope, not the caller's view | P0 | Automated |
 | TC-5.14 | Every item write that can reindex discloses | P1 | Automated |
-| TC-5.15 | Done items don't count toward the magnitude threshold | P2 | Open |
-| TC-5.16 | A workflow's Free Backlog and Active items reindex as one scope, whatever workphase each holds or lacks | P0 | Planned, replaces TC-5.4 |
-| TC-5.17 | Only the workflow's Free Backlog and Active items count toward the magnitude threshold | P2 | Planned, replaces TC-5.15 |
+| TC-5.16 | A workflow's Free Backlog and Active items reindex as one scope, whatever workphase each holds or lacks | P0 | Automated |
+| TC-5.17 | Only the workflow's Free Backlog and Active items count toward the magnitude threshold | P2 | Automated |
 
 ---
 
@@ -47,14 +45,6 @@
 *Given* a scope of 1,200 items whose true last is at `1250`, *when* an item is appended, at `1251`, *then* no reindex happens: `1251` doesn't cross `max(1000, 1200 + 100)`, which is `1300`.
 
 **Automation test:** `server/tests/lib/positionResolver.test.ts`
-
-## TC-5.4 — Active items reindex as one scope, across every active workphase
-
-**Priority:** P0 · **Status:** Automated · **Rule:** wiki item-positioning §5
-
-*Given* a workflow's Free items in two non-terminal workphases, `W1` and `W2`, *when* a reindex fires in `W1`, by either trigger, *then* `W2`'s items are renumbered in the same operation, in one sequence with `W1`'s and in their combined order. No workphase is reindexed on its own.
-
-**Automation test:** `server/tests/routes/items.positioning.test.ts`
 
 ## TC-5.5 — Done items are never reindexed
 
@@ -124,7 +114,7 @@
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki positioning §7, wiki item-positioning §5.1
 
-*Given* a workflow's scope of Free items across workphases `W1` and `W2`, and a caller whose view holds only `W1`'s items, *when* its write triggers a reindex of that scope, *then* `reindexed` also holds a pair for each of `W2`'s renumbered items: every item the reindex touched ([TC-5.4](part-5-reindex.md)). *And given* the reindexed scope is `P`'s attached children, *then* it holds a pair for every child of `P` that was renumbered. What a caller does with ids it doesn't hold is [TC-5a.4](part-5a-client-reconciliation.md).
+*Given* a workflow's scope of Free items across workphases `W1` and `W2`, and a caller whose view holds only `W1`'s items, *when* its write triggers a reindex of that scope, *then* `reindexed` also holds a pair for each of `W2`'s renumbered items: every item the reindex touched ([TC-5.16](part-5-reindex.md)). *And given* the reindexed scope is `P`'s attached children, *then* it holds a pair for every child of `P` that was renumbered. What a caller does with ids it doesn't hold is [TC-5a.4](part-5a-client-reconciliation.md).
 
 **Automation test:** `server/tests/routes/items.positioning.test.ts`, `server/tests/routes/items.hierarchy.test.ts`
 
@@ -136,26 +126,18 @@
 
 **Automation test:** `server/tests/routes/items.positioning.test.ts`, `server/tests/routes/items.hierarchy.test.ts`
 
-## TC-5.15 — Done items don't count toward the magnitude threshold
-
-**Priority:** P2 · **Status:** Open · **Rule:** wiki positioning §6, wiki item-positioning §5
-
-*Given* a workflow with 950 done Free items and 5 active Free items, the last of them at `1040`, *when* a Free item is appended, *then* the scope is reindexed first, and the new item takes `6`. `n` is 5, since done items have no position and aren't in the scope, so `1041` crosses `max(1000, 5 + 100)`, which is `1000`.
-
-**Automation test:** —
-
 ## TC-5.16 — A workflow's Free Backlog and Active items reindex as one scope, whatever workphase each holds or lacks
 
-**Priority:** P0 · **Status:** Planned, replaces TC-5.4 · **Rule:** wiki item-positioning §5
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki item-positioning §5
 
 *Given* a workflow with workphases `W1` and `W2`, and Free items in projects that use it: Active items in `W1` and in `W2`, a Backlog item with no workphase, and an Active item with no workphase, *when* a reindex fires in `W1`, by either trigger, *then* every one of them is renumbered in the same operation, in one sequence and in their combined order. No workphase is reindexed on its own, and no item is left out for holding none. A Free Done item and an attached child are not renumbered: the first has no position, and the second is in its parent's scope.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/items.positioning.test.ts`
 
 ## TC-5.17 — Only the workflow's Free Backlog and Active items count toward the magnitude threshold
 
-**Priority:** P2 · **Status:** Planned, replaces TC-5.15 · **Rule:** wiki positioning §6, wiki item-positioning §5
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki positioning §6, wiki item-positioning §5
 
 *Given* a workflow with 950 Free Done items and 5 Free Backlog or Active items, some of them with no workphase, the last of them at `1040`, and an attached child that is Done, *when* a Free item is appended, *then* the scope is reindexed first, and the new item takes `6`. `n` is 5, since Done items have no position and aren't in the scope, and the attached child has its own scope, so `1041` crosses `max(1000, 5 + 100)`, which is `1000`.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/items.positioning.test.ts`

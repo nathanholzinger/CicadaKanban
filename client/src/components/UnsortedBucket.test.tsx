@@ -23,7 +23,7 @@ function bucket(items: Item[]) {
   );
 }
 
-describe('ATT-9.3: an attached item shows with its parent, whatever its own workphaseId says', () => {
+describe('ATT-9.16: an attached item shows with its parent, whatever its own workphaseId says', () => {
   it('is not listed in Unsorted, and raises nothing there', () => {
     // An attached item whose own workphaseId is none, under a parent that is filed.
     const parent = makeItem('a', { workphaseId: 'w1' });

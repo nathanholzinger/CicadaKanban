@@ -78,13 +78,14 @@ test(
   },
 );
 
-test('TC-2.35: an unread scope field supplies no move intent and cannot change a supported move or its position', async ({
+test('TC-2.44: an unread scope field supplies no move intent and cannot change a supported move or its position', async ({
   request,
 }) => {
   await resetAndSeedDb();
   const scenario = await seedApiWriteScenario(request);
   await pinItemPosition(request, scenario.item.id, 2.37);
   expect(await fetchItem(request, scenario.item.id)).toMatchObject({
+    status: 'active',
     workphaseId: scenario.w1.id,
     position: 2.37,
     isAttached: 0,
@@ -94,7 +95,7 @@ test('TC-2.35: an unread scope field supplies no move intent and cannot change a
   expect(refused.status()).toBe(400);
   expect(refused.headers()['content-type']).toContain('application/json');
   const error = (await refused.json()).error;
-  for (const field of ['workphaseId', 'parentId', 'isAttached', 'anchorId']) expect(error).toContain(field);
+  for (const field of ['workphaseId', 'parentId', 'isAttached', 'status', 'anchorId']) expect(error).toContain(field);
   expect(error).toMatch(/required|intent|name/i);
   expect(await readApiState(request)).toEqual(before);
 
@@ -112,6 +113,7 @@ test('TC-2.35: an unread scope field supplies no move intent and cannot change a
     });
     expect(response.status()).toBe(200);
     const expected = {
+      status: 'active',
       workphaseId: scenario.w2.id,
       position: 2.37,
       parentId: scenario.parent.id,

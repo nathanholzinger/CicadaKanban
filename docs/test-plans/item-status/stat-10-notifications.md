@@ -7,7 +7,7 @@
 | ID | Case | Priority | Status |
 |---|---|---|---|
 | STAT-10.1 | A write that files an item in a notifying workphase raises one notification | P1 | Planned |
-| STAT-10.2 | The notification names the item's title as the write leaves it | P2 | Planned |
+| STAT-10.2 | The notification names the item's title as the write leaves it | P2 | Automated |
 | STAT-10.3 | A change of status raises no notification | P1 | Planned |
 
 ---
@@ -22,11 +22,11 @@
 
 ## STAT-10.2 — The notification names the item's title as the write leaves it
 
-**Priority:** P2 · **Status:** Planned · **Rule:** wiki item-status §7.2
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki item-status §7.2
 
 *Given* the setup, and Free Active item `X` titled `Old` in `Doing`, *when* one edit renames `X` to `New` and moves it to `Review`, *then* the notification raised reads with `New`, and not `Old`.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/items.status.test.ts`
 
 ## STAT-10.3 — A change of status raises no notification
 

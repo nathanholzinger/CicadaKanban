@@ -72,7 +72,7 @@ test.describe('drag-target classification', () => {
     await resetAndSeedDb();
   });
 
-  test('DRAG-2.1, DRAG-2.2, DRAG-2.3, DRAG-2.7, DRAG-2.10, ATT-4.9: every visible target is classified at pickup and agrees with an attached-parent API move', async ({
+  test('DRAG-2.1, DRAG-2.2, DRAG-2.3, DRAG-2.7, DRAG-2.10, ATT-4.15: every visible target is classified at pickup and agrees with an attached-parent API move', async ({
     page,
     request,
     projectSidebar,
@@ -111,7 +111,12 @@ test.describe('drag-target classification', () => {
     const v = await seedItem(request, { title: 'V', projectId: project.id, workphaseId: inProgress.id });
     const all = [x, s, d, d1, ...chain, tOver, v];
     const baseline = await savedTargetRows(request, all);
-    expect(await fetchItem(request, x.id)).toMatchObject({ parentId: null, isAttached: 0, workphaseId: todo.id });
+    expect(await fetchItem(request, x.id)).toMatchObject({
+      parentId: null,
+      isAttached: 0,
+      status: 'active',
+      workphaseId: todo.id,
+    });
     expect(await fetchItem(request, s.id)).toMatchObject({ parentId: x.id, isAttached: 1 });
     expect(await fetchItem(request, d.id)).toMatchObject({ parentId: x.id, isAttached: 0 });
     expect(await fetchItem(request, d1.id)).toMatchObject({ parentId: d.id, isAttached: 1 });
@@ -193,6 +198,7 @@ test.describe('drag-target classification', () => {
           expect(await fetchItem(request, x.id)).toMatchObject({
             parentId: target.id,
             isAttached: 1,
+            status: 'active',
             workphaseId: null,
           });
         } else {
@@ -225,7 +231,7 @@ test.describe('drag-target classification', () => {
 
       await pickUp(page, itemRow(page, s1.id).getByRole('button', { name: 'S1' }));
 
-      // P (S1's own Card), Q (the zoom-in reparent, DRAG-5.4) and Q's own Stub
+      // P (S1's own Card), Q (the zoom-in reparent, DRAG-5.20) and Q's own Stub
       // are ordinary Valid targets; only S1 itself is Cycle-forming.
       await expect(itemRow(page, s2.id)).toHaveAttribute('data-drop-state', 'valid');
       await expect(itemRow(page, s1.id)).toHaveAttribute('data-drop-state', 'cycle-forming');

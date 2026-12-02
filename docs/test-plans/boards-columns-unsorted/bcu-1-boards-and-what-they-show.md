@@ -14,8 +14,8 @@
 | BCU-1.8 | A shared change begun on another board refreshes the board currently selected | P1 | Automated |
 | BCU-1.9 | A failed switch cannot show the previous board under the selected board's name or controls | P0 | Automated |
 | BCU-1.10 | A board read cannot undo a write whose answer was applied while it ran | P0 | Automated |
-| BCU-1.11 | A board places each item by its status first, then how it's tracked, then its workphase | P0 | Planned |
-| BCU-1.12 | A project that comes to use another workflow brings its Backlog and Done items to that workflow's Backlog and Done columns | P1 | Planned |
+| BCU-1.11 | A board places each item by its status first, then how it's tracked, then its workphase | P0 | Automated |
+| BCU-1.12 | A project that comes to use another workflow brings its Backlog and Done items to that workflow's Backlog and Done columns | P1 | Automated |
 
 ---
 
@@ -72,7 +72,7 @@
 - `E`, `D`'s child, with no workflow of its own, holding `e`;
 - `Z`, top-level, on a workflow of its own, `WZ`, holding `z`;
 
-*when* a board of `WF` is read, *then* its items are `a`, `b` and `c`, and not `d`, `e` or `z`: `D` uses its own workflow, and `E` uses `D`'s, its nearest ancestor that has one. *When* a board of `WF2` is read, *then* its items are `d` and `e`, and not `z`: `Z` uses only its own. *And given* `A` also holds `a0`, with no workphase, *then* `WF`'s board returns `a0` too ([BCU-5.2](bcu-5-unsorted.md)).
+*when* a board of `WF` is read, *then* its items are `a`, `b` and `c`, and not `d`, `e` or `z`: `D` uses its own workflow, and `E` uses `D`'s, its nearest ancestor that has one. *When* a board of `WF2` is read, *then* its items are `d` and `e`, and not `z`: `Z` uses only its own. *And given* `A` also holds `a0`, with no workphase, *then* `WF`'s board returns `a0` too ([BCU-5.8](bcu-5-unsorted.md)).
 
 **Automation test:** `server/tests/routes/boards.test.ts`, `tests/ui/workflow-inheritance.spec.ts`
 
@@ -80,7 +80,7 @@
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §3, wiki project-tree §10
 
-*Given* project `P1`, with no workflow of its own, under project `Q1` on workflow `WF1`; Free item `X` in `P1`, at workphase `w1` of `WF1`; and project `Q2` on workflow `WF2`, *when* `P1` is moved under `Q2`, *then* a board of `WF1` no longer returns `X`, and a board of `WF2` does, with `X` still holding `w1`. That `X` is in Unsorted there is [TC-7.20](../item-positioning/part-7-board-placement-intents.md)'s and [BCU-5.2](bcu-5-unsorted.md)'s.
+*Given* project `P1`, with no workflow of its own, under project `Q1` on workflow `WF1`; Free item `X` in `P1`, at workphase `w1` of `WF1`; and project `Q2` on workflow `WF2`, *when* `P1` is moved under `Q2`, *then* a board of `WF1` no longer returns `X`, and a board of `WF2` does, with `X` still holding `w1`. That `X` is in Unsorted there is [TC-7.20](../item-positioning/part-7-board-placement-intents.md)'s and [BCU-5.8](bcu-5-unsorted.md)'s.
 
 **Automation test:** `server/tests/routes/boards.test.ts`
 
@@ -132,16 +132,16 @@ This holds even though the successful write's follow-up load starts after the se
 
 ## BCU-1.11 — A board places each item by its status first, then how it's tracked, then its workphase
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki boards-columns-unsorted §3, wiki boards-columns-unsorted §10, wiki item-status §2.3
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §3, wiki boards-columns-unsorted §10, wiki item-status §2.3
 
 *Given* workflow `WF` with workphases `Todo`, `Doing` and `Review`, a board of `WF` with columns covering `Todo` and `Doing`, and in a project that uses `WF`: Free Backlog item `B`, Free Done item `D`, Free Active item `X` in `Doing`, Free Active item `U` with no workphase, and `S`, a Stub attached to `X`, *when* the board is read and drawn, *then* `GET /api/boards/:id` returns all five items, each with its `status` and `effectiveStatus`. The board shows `B` in its Backlog column, `D` in its Done column, `X` in the column covering `Doing` with `S` as a Stub inside its Card, and `U` in Unsorted. Unsorted's `invalidItems` lists `U` alone. A Backlog or Done item is never in Unsorted, whatever workphase it holds.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/boards.test.ts`, `tests/ui/board-status-lists.spec.ts`
 
 ## BCU-1.12 — A project that comes to use another workflow brings its Backlog and Done items to that workflow's Backlog and Done columns
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki boards-columns-unsorted §3, wiki project-tree §10
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §3, wiki project-tree §10
 
 *Given* project `P1`, with no workflow of its own, under project `Q1` on workflow `WF1`, holding Free Backlog item `B`, Free Done item `D` and Free Active item `X` at workphase `w1` of `WF1`, and project `Q2` on workflow `WF2`, *when* `P1` is moved under `Q2`, *then* a board of `WF1` no longer returns any of them, and a board of `WF2` shows `B` in its Backlog column and `D` in its Done column. `X`, Active and still holding `w1`, is listed under Unsorted there ([TC-7.20](../item-positioning/part-7-board-placement-intents.md)).
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/boards.test.ts`

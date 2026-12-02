@@ -125,6 +125,9 @@ test('STAT-3.5: an edit that names none of parent, attachment, status and workph
   const y = await seedDoneItem(request, { title: 'Y', projectId: setup.p1.id });
   const s = await seedItem(request, { title: 'S', parentId: x.id });
   const agent = await seedAgent(request, { name: 'STAT-3.5 agent', claudeProjectId: 'p', surface: 'chat' });
+  // Given: S is attached to X, and Y is Done.
+  expect(await fetchItem(request, s.id)).toMatchObject({ parentId: x.id, isAttached: 1 });
+  expect((await fetchItem(request, y.id)).status).toBe('done');
 
   for (const item of [x, y, s]) {
     const before = await fetchItem(request, item.id);

@@ -34,7 +34,7 @@ test.describe('Unsorted: an item of unknown workphase, after a write to it', () 
   }
 
   test(
-    'a rename shows on its Card at once',
+    'BCU-5.14: a rename shows on its Card at once',
     { tag: ['@area-boards-columns-unsorted', '@area-item-sheet'] },
     async ({ page, request, projectSidebar }) => {
       const unsorted = await openLost(page, request, projectSidebar, 'Unknown Rename Project');

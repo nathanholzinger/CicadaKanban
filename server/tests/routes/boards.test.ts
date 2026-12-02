@@ -15,6 +15,7 @@ import {
   readBoard,
   boardsOf,
   covers,
+  getRow,
   itemIdsOn,
   move,
   setItemWorkphase,
@@ -137,13 +138,15 @@ describe('GET /api/boards/:id', () => {
     expect(onBoardOne.position).toBe(onBoardTwo.position);
   });
 
-  it('TC-2.16: surfaces items whose workphase was deleted as invalidItems (Unknown status)', async () => {
+  it('TC-2.39, BCU-5.8: lists an Active item whose workphase was deleted as an invalid item, still in the workflow order', async () => {
     const {
       project,
       board,
       phases: [todo, keep],
     } = await workflowWithPhases(['Todo', 'Keep']);
     const stranded = await createItem({ projectId: project.id, workphaseId: todo.id });
+    // Given: X is Free and Active, holding the workphase.
+    expect(stranded).toMatchObject({ status: 'active', workphaseId: todo.id, isAttached: 0 });
 
     // Deleting the workphase nulls the item's workphaseId (SET NULL) rather than
     // deleting it — the board must still surface it instead of dropping it.
@@ -156,7 +159,11 @@ describe('GET /api/boards/:id', () => {
     expect(invalidIds).toContain(stranded.id);
     expect(res.body.unsorted.needsAttention).toBe(true);
     // It holds no workphase but is Active in a project that uses the workflow, so it's in the workflow's order.
-    expect((await request(app).get(`/api/items/${stranded.id}`)).body.positionScope).toBe('workflow');
+    expect((await request(app).get(`/api/items/${stranded.id}`)).body).toMatchObject({
+      status: 'active',
+      workphaseId: null,
+      positionScope: 'workflow',
+    });
     void keep;
   });
 
@@ -377,23 +384,36 @@ describe('what a board is and shows', () => {
     expect(itemIdsOn(await readBoard(wf.board.id))).toEqual(new Set([ia.id, ib.id, ic.id, a0.id]));
   });
 
-  it('BCU-1.6: a project that comes to use another workflow takes its items to that workflow’s boards', async () => {
+  it('BCU-1.6, BCU-1.12: a project that comes to use another workflow takes its items to that workflow’s boards', async () => {
     const q1 = await templatedWorkflow('quick', { name: 'Q1' });
     const q2 = await templatedWorkflow('quick', { name: 'Q2' });
     const p1 = await createProject({ name: 'P1', parentId: q1.project.id });
     const w1 = q1.workphaseIds[0];
     const x = await createItem({ projectId: p1.id, workphaseId: w1, title: 'X' });
+    const b = await createItem({ projectId: p1.id, title: 'B' });
+    const d = await createItem({ projectId: p1.id, title: 'D', status: 'done' });
+    // Given: B is Free Backlog, D is Free Done and X is Free Active in W1, all in P1.
+    expect([x, b, d].map(i => getRow(i.id))).toMatchObject([
+      { projectId: p1.id, status: 'active', workphaseId: w1, isAttached: 0 },
+      { projectId: p1.id, status: 'backlog', isAttached: 0 },
+      { projectId: p1.id, status: 'done', isAttached: 0 },
+    ]);
     const [board1] = await boardsOf(q1.workflow.id);
     const [board2] = await boardsOf(q2.workflow.id);
-    expect(itemIdsOn(await readBoard(board1.id))).toContain(x.id);
-    expect(itemIdsOn(await readBoard(board2.id))).not.toContain(x.id);
+    const before1 = await readBoard(board1.id);
+    expect(itemIdsOn(before1)).toEqual(new Set([x.id, b.id, d.id]));
+    expect(before1.backlog.map(i => i.id)).toEqual([b.id]);
+    expect(before1.done.map(i => i.id)).toEqual([d.id]);
+    expect(itemIdsOn(await readBoard(board2.id)).size).toBe(0);
 
     const moved = await request(app).patch(`/api/projects/${p1.id}/move`).send({ parentId: q2.project.id });
     expect(moved.status).toBe(200);
 
-    expect(itemIdsOn(await readBoard(board1.id))).not.toContain(x.id);
+    expect(itemIdsOn(await readBoard(board1.id)).size).toBe(0);
     const onNew = await readBoard(board2.id);
     expect(itemIdsOn(onNew)).toContain(x.id);
+    expect(onNew.backlog.map(i => i.id)).toEqual([b.id]);
+    expect(onNew.done.map(i => i.id)).toEqual([d.id]);
     // Still holding the old workflow's workphase, so it's in Unsorted there.
     expect(onNew.unsorted.invalidItems.map(i => i.id)).toEqual([x.id]);
     expect((await request(app).get(`/api/items/${x.id}`)).body.workphaseId).toBe(w1);
@@ -478,7 +498,7 @@ describe('Unsorted', () => {
     expect(await uncovered()).toEqual([w1.id, w3.id]);
   });
 
-  it('BCU-5.2: invalidItems lists each item the board shows whose workphase is missing or isn’t the workflow’s', async () => {
+  it('BCU-5.8: invalidItems lists each Free Active item the board shows whose workphase is missing or isn’t the workflow’s', async () => {
     const wf = await templatedWorkflow('quick', { name: 'P' });
     const other = await templatedWorkflow('quick', { name: 'Q' });
     const [boardOfWf] = await boardsOf(wf.workflow.id);
@@ -492,18 +512,24 @@ describe('Unsorted', () => {
     const q1 = await itemIn(other.project.id, null, 'Q1');
     // A Backlog item holds no workphase and is nobody's Unknown workphase: it is in the Backlog list.
     const backlog = await createItem({ projectId: wf.project.id, title: 'Backlog' });
+    // A Done item holds no workphase either, and is in the Done list.
+    const done = await createItem({ projectId: wf.project.id, title: 'D1', status: 'done' });
     // The API refuses a workphase of another workflow, so Y gets one by a direct edit.
     setItemWorkphase(y.id, other.workphaseIds[0]);
+    // Given: X, Y and Z are Free and Active, and X holds no workphase.
+    expect([x, y, z].map(i => getRow(i.id).status)).toEqual(['active', 'active', 'active']);
+    expect(getRow(x.id).workphaseId).toBeNull();
 
     const board = await readBoard(boardOfWf.id);
     expect(board.unsorted.invalidItems.map(i => i.id).sort()).toEqual([x.id, y.id].sort());
     expect(itemIdsOn(board)).toContain(z.id);
     expect(board.backlog.map(i => i.id)).toEqual([backlog.id]);
+    expect(board.done.map(i => i.id)).toEqual([done.id]);
     // Q1 is another project's, on another workflow: not on this board at all.
     expect(itemIdsOn(board)).not.toContain(q1.id);
   });
 
-  it('BCU-5.3, BCU-5.9: needsAttention is true when uncovered or invalidItems holds anything', async () => {
+  it('BCU-5.9: needsAttention is true when uncovered or invalidItems holds anything', async () => {
     const { project, workflow } = await templatedWorkflow('quick');
     const [{ id: boardId }] = await boardsOf(workflow.id);
     const needsAttention = async () => (await readBoard(boardId)).unsorted.needsAttention;
@@ -529,7 +555,7 @@ describe('Unsorted', () => {
     expect(board.unsorted.needsAttention).toBe(true);
   });
 
-  it('BCU-5.4, BCU-5.10: an Attached item is never an invalid item, whatever workphase it holds', async () => {
+  it('BCU-5.10, ATT-9.16: an Attached item is never an invalid item, whatever workphase it holds', async () => {
     const { project, workflow, workphaseIds } = await templatedWorkflow('flow');
     const [{ id: boardId }] = await boardsOf(workflow.id);
     const [foreign] = (await workflowWithPhases(['V1'])).phases;

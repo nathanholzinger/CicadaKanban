@@ -55,7 +55,7 @@ describe('the Backlog and Done lists', () => {
   it.each([
     ['backlog', 'Backlog'],
     ['done', 'Done'],
-  ] as const)('DRAG-3.31: at Board layer a populated list reads "Move to %s" in one bottom zone', (status, name) => {
+  ] as const)('at Board layer a populated list reads "Move to %s" in one bottom zone', (status, name) => {
     const { getByText, queryByText } = render(frame(status, [makeItem('a', { status })], sessionAt(null)));
 
     expect(getByText(`Move to ${name}`, { exact: true })).toBeInTheDocument();
@@ -66,17 +66,14 @@ describe('the Backlog and Done lists', () => {
   it.each([
     ['backlog', 'Backlog'],
     ['done', 'Done'],
-  ] as const)(
-    'DRAG-3.31: an empty list names itself too, and the label gives way to the incoming ghost (%s)',
-    (status, name) => {
-      const { getByText, queryByText, container, rerender } = render(frame(status, [], sessionAt(null)));
-      expect(getByText(`Move to ${name}`, { exact: true })).toBeInTheDocument();
+  ] as const)('an empty list names itself too, and the label gives way to the incoming ghost (%s)', (status, name) => {
+    const { getByText, queryByText, container, rerender } = render(frame(status, [], sessionAt(null)));
+    expect(getByText(`Move to ${name}`, { exact: true })).toBeInTheDocument();
 
-      rerender(frame(status, [makeItem(CARRIED.id, { status })], sessionAt(null)));
-      expect(container.querySelector('[data-item-id="x"]')).not.toBeNull();
-      expect(queryByText(`Move to ${name}`, { exact: true })).not.toBeInTheDocument();
-    },
-  );
+    rerender(frame(status, [makeItem(CARRIED.id, { status })], sessionAt(null)));
+    expect(container.querySelector('[data-item-id="x"]')).not.toBeNull();
+    expect(queryByText(`Move to ${name}`, { exact: true })).not.toBeInTheDocument();
+  });
 
   it('counts the cards other than the carried one, for the band reservation', () => {
     const { container } = render(

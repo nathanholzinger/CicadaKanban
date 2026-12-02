@@ -307,14 +307,15 @@ Backlog or Active item takes a place at the end of the workflow's order
 ([`../item-positioning/`](../item-positioning/) §7.3). A write that names
 a workphase for a destination that uses no workflow is refused (§2a).
 
-**Planned:** Each detached descendant of the moving item arrives the same
-way: an Active one holds no workphase, and a Backlog or Active one takes
-a place at the end of the workflow's order. **Why:** a descendant that
-kept the workphase of the workflow it left could be moved on, through a
-project that uses none, to a third workflow whose workphases don't
-include it, which the refusal above exists to prevent. In the example
-below, `X`'s detached child `C`, Active in `Doing`, is Active with no
-workphase in `V`, and is in Unsorted.
+Each detached descendant of the moving item arrives the same way,
+whether the moving item ends Free or Attached: an Active one holds no
+workphase, and a Backlog or Active one takes a place at the end of the
+workflow's order. **Why:** a descendant that kept the workphase of the
+workflow it left could be moved on, through a project that uses none, to
+a third workflow whose workphases don't include it, which the refusal
+above exists to prevent. In the example below, if `X` has a detached
+child `C`, Active in `Doing`, `C` arrives in `V` Active with no workphase,
+and is in Unsorted.
 
 **Planned:** A Free item in the subtree that goes **out into a project
 that uses none** has its workphase cleared by the write, since the new

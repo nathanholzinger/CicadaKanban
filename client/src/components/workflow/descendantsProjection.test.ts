@@ -235,7 +235,7 @@ describe('a foreign entry held until the pointer moves', () => {
       parentId: 'S1',
       anchor: null,
     },
-  ])('DRAG-1.5, DRAG-4.34: $axis pointer movement selects the new gap and depth without an entry hold', moved => {
+  ])('DRAG-1.5, DRAG-4.40: $axis pointer movement selects the new gap and depth without an entry hold', moved => {
     const entered = advanceProjection(NO_PROJECTION, foreign());
     const state = advanceProjection(
       entered,

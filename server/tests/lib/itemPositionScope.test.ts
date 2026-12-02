@@ -24,7 +24,7 @@ describe('classifyPositionScope', () => {
     expect(classifyPositionScope({ isAttached: false, parentId: null, status: 'backlog' }, false)).toBe('none');
   });
 
-  it('TC-7.18: classifies a Free Backlog or Active item as workflow, whatever workphase it holds or lacks', () => {
+  it('classifies a Free Backlog or Active item as workflow, whatever workphase it holds or lacks', () => {
     // The classification reads the project's workflow and the status, never a stored workphase, so an
     // item holding another workflow's workphase, or none, is in its own project's workflow's order.
     expect(classifyPositionScope({ isAttached: false, parentId: null, status: 'active' }, true)).toBe('workflow');

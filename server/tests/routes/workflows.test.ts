@@ -358,7 +358,7 @@ describe('POST /api/workflows', () => {
     expect(res.body.workphases.map((p: { name: string }) => p.name)).toEqual(['Backlog']);
   });
 
-  it('TREE-10.5, TREE-10.14: clones phases from a template when templateId is given', async () => {
+  it('TREE-10.14: clones phases from a template when templateId is given', async () => {
     const project = await createProject();
     const flow = await findTemplateByName('flow');
     const res = await request(app).post('/api/workflows').send({
@@ -383,7 +383,7 @@ describe('POST /api/workflows', () => {
     expect(detail.columns.map(c => c.displayName)).toEqual(['Todo', 'In Progress', 'Review']);
   });
 
-  it('TREE-10.6, TREE-10.15: clones phases from an existing workflow when sourceWorkflowId is given', async () => {
+  it('TREE-10.15: clones phases from an existing workflow when sourceWorkflowId is given', async () => {
     const source = await createWorkflow((await createProject()).id);
     await createWorkphase(source.id, { name: 'Backlog', triggersNotification: true });
     await createWorkphase(source.id, { name: 'Done' });

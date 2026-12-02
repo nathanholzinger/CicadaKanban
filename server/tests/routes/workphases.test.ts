@@ -10,6 +10,8 @@ import {
   readBoard,
   columnOn,
   covers,
+  getRow,
+  move,
   reorderWorkphases,
   workflowWithPhases,
 } from '../fixtures.js';
@@ -124,7 +126,7 @@ describe('PUT /api/workphases/:id', () => {
   // Whether an item is finished is its own status, so a workphase has no setting for it: a write that
   // carries one ignores it, as it does any field it doesn't read (wiki item-status §2.1).
   describe('a done setting', () => {
-    it('is ignored by a create and an edit, which re-file no item and refuse no column', async () => {
+    it('STAT-1.4: is ignored by a create and an edit, which re-file no item and refuse no column', async () => {
       const { project, workflow, board } = await workflowWithPhases([]);
       const created = await request(app)
         .post('/api/workphases')
@@ -132,27 +134,44 @@ describe('PUT /api/workphases/:id', () => {
       expect(created.status).toBe(201);
       expect(created.body).not.toHaveProperty('isTerminal');
       const review = created.body;
+      // Every later read of the workphase carries no Done setting.
+      const workflowRead = await request(app).get(`/api/workflows/${workflow.id}`);
+      expect(workflowRead.body.workphases.map((p: { id: string }) => p.id)).toContain(review.id);
+      for (const p of workflowRead.body.workphases) expect(p).not.toHaveProperty('isTerminal');
+
       const other = await createWorkphase(workflow.id, { name: 'Next' });
-      await createColumn(board.id, review.id, other.id, { name: 'Both' });
+      const both = await createColumn(board.id, review.id, other.id, { name: 'Both' });
+      // A Free item moved into that workphase is Active, completedAt null, and the board shows it in the column.
+      const mover = await createItem({ projectId: project.id, workphaseId: other.id, title: 'Mover' });
+      expect(getRow(mover.id)).toMatchObject({ isAttached: 0, status: 'active', workphaseId: other.id });
+      const moved = await move(mover.id, { workphaseId: review.id });
+      expect(moved.status).toBe(200);
+      expect(moved.body).toMatchObject({ status: 'active', workphaseId: review.id, completedAt: null });
+      const reviewRow = (await columnOn(board.id, both.id)).subRows.find(r => r.workphase.id === review.id)!;
+      expect(reviewRow.items.map(i => i.id)).toEqual([mover.id]);
+
       const items = [
         await createItem({ projectId: project.id, workphaseId: review.id, title: 'A' }),
         await createItem({ projectId: project.id, workphaseId: review.id, title: 'B' }),
       ];
       const itemsRead = async () =>
-        Promise.all(items.map(async i => (await request(app).get(`/api/items/${i.id}`)).body));
+        Promise.all([mover, ...items].map(async i => (await request(app).get(`/api/items/${i.id}`)).body));
       const before = await itemsRead();
+      expect(before.map(i => [i.status, i.completedAt, i.workphaseId])).toEqual([
+        ['active', null, review.id],
+        ['active', null, review.id],
+        ['active', null, review.id],
+      ]);
 
-      // An edit that sets it in either direction changes no item and is refused by no column.
-      for (const isTerminal of [true, false, true]) {
+      // An edit that holds the field as true, false, 7, null or an array is accepted as the same edit without it
+      // would be, changes no item and is refused by no column.
+      for (const isTerminal of [true, false, 7, null, ['x'], true]) {
         const res = await request(app).put(`/api/workphases/${review.id}`).send({ isTerminal });
-        expect(res.status).toBe(200);
-        expect(res.body).not.toHaveProperty('isTerminal');
+        expect(res.status, JSON.stringify(isTerminal)).toBe(200);
+        expect(res.body, JSON.stringify(isTerminal)).not.toHaveProperty('isTerminal');
+        expect(res.body.name).toBe('Review');
       }
       expect(await itemsRead()).toEqual(before);
-      expect(before.map(i => [i.status, i.completedAt])).toEqual([
-        ['active', null],
-        ['active', null],
-      ]);
     });
   });
 });
@@ -248,7 +267,7 @@ describe('PATCH /api/workphases/reorder', () => {
     expect(ends(restored)).toEqual([w[0].id, w[2].id]);
   });
 
-  it('BCU-4.7, BCU-4.8: a workphase reorder isn’t checked against a board’s columns', async () => {
+  it('BCU-4.8: a workphase reorder isn’t checked against a board’s columns', async () => {
     const { board, phases } = await workflowWithPhases(['W1', 'W2', 'W3', 'W4', 'Done']);
     const w = phases.slice(0, 4);
     const d1 = phases[4];

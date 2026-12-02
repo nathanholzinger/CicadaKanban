@@ -34,7 +34,7 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 | DRAG-6.29 | Answers for different items preserve positions set by the later write | P0 | Automated |
 | DRAG-6.30 | The forced-stop banner fades and its active item flash has two amber pulses | P1 | Manual |
 | DRAG-6.31 | A pending row pulses from its own configured strength without pulsing nested rows or the line | P1 | Manual |
-| DRAG-6.32 | The Backlog column previews an incoming item at its kept position, and one with none last | P1 | Planned |
+| DRAG-6.32 | The Backlog column previews an incoming item at its kept position, and one with none last | P1 | Automated |
 
 ---
 
@@ -74,7 +74,7 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10
 
-*Given* a previewed drop whose write the server rejects, *when* the rejection arrives, *then* the board drops the previewed placement and resyncs its items from the server. The previewed order isn't kept, and no value from the preview survives ([ATT-3.7](../item-attachment/att-3-reparent-placement-atomicity.md)). A rejection should be nearly unreachable, since an invalid target is never poppable ([DRAG-1.7](drag-1-contexts-and-popping.md), [DRAG-1.8](drag-1-contexts-and-popping.md)); one arriving at all means the board's and the API's checks have drifted apart ([ATT-4.9](../item-attachment/att-4-legal-parent-depth-cap.md)).
+*Given* a previewed drop whose write the server rejects, *when* the rejection arrives, *then* the board drops the previewed placement and resyncs its items from the server. The previewed order isn't kept, and no value from the preview survives ([ATT-3.13](../item-attachment/att-3-reparent-placement-atomicity.md)). A rejection should be nearly unreachable, since an invalid target is never poppable ([DRAG-1.7](drag-1-contexts-and-popping.md), [DRAG-1.8](drag-1-contexts-and-popping.md)); one arriving at all means the board's and the API's checks have drifted apart ([ATT-4.15](../item-attachment/att-4-legal-parent-depth-cap.md)).
 
 **Automation test:** `tests/ui/drag-preview-reconciliation.spec.ts`
 
@@ -106,7 +106,7 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10
 
-*Given* Card `X` with `position` `null` (a reopened done item, or an item getting its first workphase), *when* it is previewed with the "keep its position" placement (a middle-band release, [DRAG-3.3](drag-3-card-column-bands.md)), *then* the ghost, and the pending marker after release, sit at the **end** of the receiving list, not the top, matching the append fallback the write resolves to ([TC-2.24](../item-positioning/part-2-anchor-resolution.md), [TC-6.9](../item-positioning/part-6-active-done-split.md)).
+*Given* Card `X` with `position` `null` (a reopened done item, or an item getting its first workphase), *when* it is previewed with the "keep its position" placement (a middle-band release, [DRAG-3.3](drag-3-card-column-bands.md)), *then* the ghost, and the pending marker after release, sit at the **end** of the receiving list, not the top, matching the append fallback the write resolves to ([TC-2.24](../item-positioning/part-2-anchor-resolution.md), [TC-6.17](../item-positioning/part-6-active-done-split.md)).
 
 **Automation test:** `client/src/components/workflow/placement.test.ts`, `client/src/components/workflow/itemListOps.test.ts`
 
@@ -114,7 +114,7 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10
 
-*Given* a done column rendering `D1, D2` by `completedAt`, and Card `X` with no `completedAt` yet, *when* `X` is released into the done column ([DRAG-3.9](drag-3-card-column-bands.md)), *then* the preview and the pending marker place `X` **after** `D2`, since a missing `completedAt` sorts last, matching the server's stamp on the write. *When* the response lands with `completedAt` set, *then* `X` stays where it was previewed.
+*Given* a done column rendering `D1, D2` by `completedAt`, and Card `X` with no `completedAt` yet, *when* `X` is released into the done column ([DRAG-3.26](drag-3-card-column-bands.md)), *then* the preview and the pending marker place `X` **after** `D2`, since a missing `completedAt` sorts last, matching the server's stamp on the write. *When* the response lands with `completedAt` set, *then* `X` stays where it was previewed.
 
 **Automation test:** `client/src/components/workflow/itemListOps.test.ts`
 
@@ -300,8 +300,8 @@ A pending Card pulses only its own content. A Stub without pending state keeps i
 
 ## DRAG-6.32 — The Backlog column previews an incoming item at its kept position, and one with none last
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10, wiki board-drag-interaction §5, wiki item-positioning §7.4
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10, wiki board-drag-interaction §5, wiki item-positioning §7.4
 
 *Given* a Backlog column rendering `B1` (`1.0`) and `B2` (`3.0`), and Free Active Card `X` at position `2.0` in a workphase column, *when* `X` is released in the Backlog column ([DRAG-3.27](drag-3-card-column-bands.md)), *then* the preview and the pending marker place `X` between `B1` and `B2`, where its kept position falls, and the response leaves it there. *Given* instead Free Done Card `D` with no position, *when* `D` is released in the Backlog column, *then* the preview and the pending marker place `D` after `B2`, last, matching the append fallback the write resolves to ([DRAG-6.10](drag-6-preview-reconciliation.md)). The response leaves it there.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-backlog-list.spec.ts`, `client/src/components/workflow/itemListOps.test.ts`, `client/src/components/workflow/placement.test.ts`

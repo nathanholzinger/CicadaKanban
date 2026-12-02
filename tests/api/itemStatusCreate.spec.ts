@@ -39,11 +39,21 @@ test('STAT-4.1: a create that names neither a status nor a workphase makes a Bac
   expect(inP0.status).toBe(201);
   expect(inP0.body).toMatchObject({ status: 'backlog', workphaseId: null, positionScope: 'none' });
 
-  // A detached child of either, naming neither, is the same.
-  for (const parent of [inP0.body, inP1.body]) {
+  // A detached child of either, naming neither, is the same, and its positionScope follows the project it takes
+  // from its parent: the workflow in P1, none in P0.
+  for (const [parent, positionScope] of [
+    [inP0.body, 'none'],
+    [inP1.body, 'workflow'],
+  ] as const) {
     const child = await createItemRaw(request, { title: 'Child', parentId: parent.id, isAttached: false });
     expect(child.status).toBe(201);
-    expect(child.body).toMatchObject({ status: 'backlog', workphaseId: null, isAttached: 0 });
+    expect(child.body).toMatchObject({
+      status: 'backlog',
+      workphaseId: null,
+      completedAt: null,
+      isAttached: 0,
+      positionScope,
+    });
   }
 });
 
@@ -174,7 +184,8 @@ test('STAT-4.8: a child created detached is a Free create: it takes no workphase
   request,
 }) => {
   const setup = await seedStatusSetup(request, 'STAT-4.8');
-  const r = await seedItem(request, { title: 'R', projectId: setup.p1.id, workphaseId: setup.todo.id });
+  // R is in Review, so its workphase is neither the first nor D's, and a create filed by R's would show it.
+  const r = await seedItem(request, { title: 'R', projectId: setup.p1.id, workphaseId: setup.review.id });
   const d = await seedItem(request, {
     title: 'D',
     parentId: r.id,
@@ -182,7 +193,8 @@ test('STAT-4.8: a child created detached is a Free create: it takes no workphase
     workphaseId: setup.doing.id,
   });
   const a = await seedItem(request, { title: 'A', parentId: d.id });
-  // Given: D is a detached child of R, in Doing, and A is attached to D.
+  // Given: R is top-level in Review, D a detached child of R in Doing, and A is attached to D.
+  expect(await fetchItem(request, r.id)).toMatchObject({ parentId: null, workphaseId: setup.review.id });
   expect(await fetchItem(request, d.id)).toMatchObject({ parentId: r.id, isAttached: 0, workphaseId: setup.doing.id });
   expect(a.isAttached).toBe(1);
 

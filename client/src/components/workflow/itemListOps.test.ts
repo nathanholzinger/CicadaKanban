@@ -296,7 +296,7 @@ describe('hasUnknownWorkphaseItem', () => {
     );
   });
 
-  it('ATT-9.3: never counts an Attached item that holds no workphase', () => {
+  it('ATT-9.16: never counts an Attached item that holds no workphase', () => {
     const items = [item('a'), item('s', { parentId: 'a', workphaseId: null })];
     expect(hasUnknownWorkphaseItem(items, WORKFLOW)).toBe(false);
     expect(getUnknownWorkphaseItemsFrom(items, WORKFLOW)).toEqual([]);
@@ -564,9 +564,9 @@ describe('workphaseOnlySlot', () => {
   });
 });
 
-// ATT-9.3's chain: D is Free in w2, A is attached to D, and X to A, with X's
+// ATT-9.16's chain: D is Free in w2, A is attached to D, and X to A, with X's
 // own workphaseId drifted, to w3 or to none.
-describe('ATT-9.3: an attached item shows with its parent, whatever its own workphaseId says', () => {
+describe('ATT-9.16: an attached item shows with its parent, whatever its own workphaseId says', () => {
   const items = [
     item('d', { workphaseId: 'w2', position: 1 }),
     item('a', { parentId: 'd', workphaseId: 'w2', position: 1 }),

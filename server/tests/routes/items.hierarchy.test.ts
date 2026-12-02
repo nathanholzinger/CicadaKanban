@@ -136,7 +136,7 @@ describe('PATCH /items/:id/move — request validation', () => {
     expect(accepted.body.parentId).toBe(deepEnough);
   });
 
-  it('ATT-1.8: a move or an edit that would leave the flag on a parentless item is refused', async () => {
+  it('ATT-1.8, ATT-1.17: a move or an edit that would leave the flag on a parentless item is refused', async () => {
     const { project, todo } = await setupWorkflow();
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     const p = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
@@ -180,13 +180,16 @@ describe('PATCH /items/:id/move — request validation', () => {
     expect(res.status).toBe(200);
   });
 
-  it('ATT-3.7, TC-7.10: rejects an anchor outside the resulting scope, committing nothing', async () => {
+  it('ATT-3.13, TC-7.10: rejects an anchor outside the resulting scope, committing nothing', async () => {
     const { project, todo } = await setupWorkflow();
     const { p } = await cardWithTwoStubs(project.id, todo.id, 'P');
     const q = await cardWithTwoStubs(project.id, todo.id, 'Q');
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     const x1 = await createItem({ projectId: project.id, parentId: x.id, title: 'X1' });
     const before = { x: getRow(x.id), x1: getRow(x1.id) };
+    // Given: X is a Free Active Card in a workphase, with an attached child.
+    expect(before.x).toMatchObject({ status: 'active', workphaseId: todo.id, isAttached: 0 });
+    expect(before.x1).toMatchObject({ parentId: x.id, isAttached: 1, workphaseId: null });
 
     const res = await move(x.id, { parentId: p.id, isAttached: true, anchorId: q.s1.id, side: 'after' });
     expect(res.status).toBe(400);
@@ -208,29 +211,58 @@ describe('PATCH /items/:id/move — request validation', () => {
     expect(getRow(x.id)).toEqual(before);
   });
 
-  it('TC-7.10: rejects an anchor for a Free item that ends in no order, and accepts one for an item with no workphase', async () => {
+  it('STAT-5.6: a move that names an anchor for an item left with no place in an order is refused, and nothing is written', async () => {
+    // The setup: A Free Active in Todo at 1.0, B Free Backlog at 2.0, D Free Done with no position, C Free
+    // Active in Todo at 3.0, and a project that uses no workflow with M, Free and Active, and N with no project.
+    const { project, todo } = await setupWorkflow();
+    const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' });
+    const b = await createItem({ projectId: project.id, title: 'B' });
+    const d = await createItem({ projectId: project.id, status: 'done', title: 'D' });
+    const c = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'C' });
+    setItemPosition(a.id, 1.0);
+    setItemPosition(b.id, 2.0);
+    setItemPosition(c.id, 3.0);
+    const noWorkflow = await createProject({ name: 'No workflow' });
+    const m = await createItem({ projectId: noWorkflow.id, status: 'active', title: 'M' });
+    const mAnchor = await createItem({ projectId: noWorkflow.id, status: 'active', title: 'M anchor' });
+    const n = await createItem({ status: 'active', title: 'N' });
+    const nAnchor = await createItem({ status: 'active', title: 'N anchor' });
+    const rows = () => [a, b, d, m, n].map(item => getRow(item.id));
+    const before = rows();
+    // Given.
+    expect(before[0]).toMatchObject({ status: 'active', workphaseId: todo.id, position: 1.0, completedAt: null });
+    expect(before[1]).toMatchObject({ status: 'backlog', workphaseId: null, position: 2.0 });
+    expect(before[2]).toMatchObject({ status: 'done', position: null });
+    expect(before[2].completedAt).not.toBeNull();
+    expect(before[3]).toMatchObject({ status: 'active', position: null, isAttached: 0 });
+    expect(before[4]).toMatchObject({ status: 'active', projectId: null, position: null });
+
+    const refusals: [string, string, Record<string, unknown>][] = [
+      ['A made Done, naming an anchor', a.id, { status: 'done', anchorId: c.id, side: 'after' }],
+      ['D left Done, naming an anchor', d.id, { anchorId: c.id, side: 'after' }],
+      ['M, in a project that uses no workflow', m.id, { anchorId: mAnchor.id, side: 'after' }],
+      ['N, with no project', n.id, { anchorId: nAnchor.id, side: 'after' }],
+      ['B reparented under an item of that project', b.id, { parentId: mAnchor.id, anchorId: m.id, side: 'after' }],
+    ];
+    for (const [label, id, body] of refusals) {
+      const res = await move(id, body);
+      expect(res.status, label).toBe(400);
+      expect(res.body.error, label).toMatch(/holds no place in an order/);
+      expect(rows(), label).toEqual(before);
+    }
+  });
+
+  it("TC-2.39: an Active item with no workphase is in its workflow's order, so a move may name an anchor for it", async () => {
     const { project, todo } = await setupWorkflow();
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     const b = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'B' });
-    const noWorkflow = await createProject({ name: 'No workflow' });
-    const bare = await createItem({ projectId: noWorkflow.id, title: 'Bare' });
-    const bareAnchor = await createItem({ projectId: noWorkflow.id, title: 'Bare anchor' });
-    const before = { x: getRow(x.id), bare: getRow(bare.id) };
+    // Given: X is Free and Active in a workphase.
+    expect(getRow(x.id)).toMatchObject({ isAttached: 0, status: 'active', workphaseId: todo.id });
 
-    // A Free item that ends Done holds no place in an order, so no anchor can place it.
-    const done = await move(x.id, { status: 'done', anchorId: b.id, side: 'after' });
-    expect(done.status).toBe(400);
-    expect(done.body.error).toMatch(/holds no place in an order/);
-    // Nor can one in a project that uses no workflow.
-    const none = await move(bare.id, { anchorId: bareAnchor.id, side: 'after' });
-    expect(none.status).toBe(400);
-    expect(none.body.error).toMatch(/holds no place in an order/);
-    expect({ x: getRow(x.id), bare: getRow(bare.id) }).toEqual(before);
-
-    // An Active item with no workphase is in its project's workflow's order, so an anchor places it.
     const placed = await move(x.id, { workphaseId: null, anchorId: b.id, side: 'after' });
     expect(placed.status).toBe(200);
     expect(placed.body).toMatchObject({ workphaseId: null, status: 'active', positionScope: 'workflow' });
+    expect(placed.body.position).toBeGreaterThan(b.position);
   });
 });
 
@@ -256,32 +288,38 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
     }
   });
 
-  it('ATT-1.7, ATT-3.6, TC-7.11: attaches with placement: every field lands in one commit, and nothing is written to the Stubs', async () => {
+  it('ATT-1.23, ATT-3.12, TC-7.11: attaches with placement: every field lands in one commit, and nothing is written to the Stubs', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const { p, s1, s2 } = await cardWithTwoStubs(project.id, inProgress.id);
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     const x1 = await createItem({ projectId: project.id, parentId: x.id, title: 'X1' });
     setItemPosition(x.id, 50.0);
+    // Given: X is a Free Active Card in a workphase with an attached child X1.
+    expect(getRow(x.id)).toMatchObject({ status: 'active', workphaseId: todo.id, isAttached: 0 });
+    const x1Before = getRow(x1.id);
+    expect(x1Before).toMatchObject({ parentId: x.id, isAttached: 1, workphaseId: null });
 
     const res = await move(x.id, { parentId: p.id, isAttached: true, anchorId: s1.id, side: 'after' });
     expect(res.status).toBe(200);
     expect(res.body.parentId).toBe(p.id);
     expect(res.body.isAttached).toBe(1);
     expect(res.body.workphaseId).toBeNull(); // an Attached item holds none
+    expect(res.body.status).toBe('active'); // its own status, as it was
     expect(res.body.positionScope).toBe('attached-siblings');
     // Drawn from P's sibling list — not 50.0 kept, not a workflow-wide value.
     expect(res.body.position).toBe(1.5);
-    expect(getRow(x1.id).workphaseId).toBeNull(); // no cascade
+    expect(getRow(x1.id)).toEqual(x1Before); // X1's row is as it was: no cascade
     expect([getRow(s1.id).position, getRow(s2.id).position]).toEqual([1.0, 2.0]); // siblings untouched
   });
 
-  it("ATT-3.1, ATT-3.5, ATT-3.9, ATT-7.5: reparents while attached against the NEW parent's scope, never the old", async () => {
+  it("ATT-3.1, ATT-3.5, ATT-7.11: reparents while attached against the NEW parent's scope, never the old", async () => {
     const { project, todo } = await setupWorkflow();
     const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' });
     await createItem({ projectId: project.id, parentId: a.id, title: 'A1' });
     await createItem({ projectId: project.id, parentId: a.id, title: 'A2' });
-    const x = await createItem({ projectId: project.id, parentId: a.id, title: 'X' });
+    const x = await createItem({ projectId: project.id, parentId: a.id, title: 'X', status: 'active' });
     expect(x.position).toBe(3.0);
+    expect(x).toMatchObject({ status: 'active', isAttached: 1, workphaseId: null });
     const b = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'B' });
     const b1 = await createItem({ projectId: project.id, parentId: b.id, title: 'B1' });
     const b2 = await createItem({ projectId: project.id, parentId: b.id, title: 'B2' });
@@ -291,6 +329,7 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
     const res = await move(x.id, { parentId: b.id, anchorId: b1.id, side: 'after' }); // flag omitted: stays attached
     expect(res.status).toBe(200);
     expect(res.body.isAttached).toBe(1);
+    expect(res.body).toMatchObject({ parentId: b.id, workphaseId: null, status: 'active' });
     expect(res.body.position).toBeGreaterThan(100.0);
     expect(res.body.position).toBeLessThan(200.0);
     expect(getRow(b1.id).position).toBe(100.0);
@@ -322,18 +361,21 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
     expect((await request(app).get(`/api/items/${a.id}`)).body.children).toEqual([]);
   });
 
-  it('ATT-7.5: moving a Stub into another Card as its Stub is one reparent, never a detach', async () => {
+  it('ATT-7.11: moving a Stub into another Card as its Stub is one reparent, never a detach', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const p = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
-    const x = await createItem({ projectId: project.id, parentId: p.id, title: 'X' });
+    const x = await createItem({ projectId: project.id, parentId: p.id, title: 'X', status: 'active' });
     const { p: q, s1: q1 } = await cardWithTwoStubs(project.id, inProgress.id, 'Q');
     const logged = hierarchyEntries(x.id).length;
+    // Given: X is an Active Stub of P, and Q is another Card.
+    expect(x).toMatchObject({ parentId: p.id, isAttached: 1, status: 'active', workphaseId: null });
 
     const res = await move(x.id, { parentId: q.id, isAttached: true, anchorId: q1.id, side: 'after' });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       parentId: q.id,
       isAttached: 1,
+      status: 'active', // its own status, as it was
       workphaseId: null,
       positionScope: 'attached-siblings',
     });
@@ -347,13 +389,21 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
     ).toEqual(['Reparented from "P" to "Q" (attached)']);
   });
 
-  it('ATT-1.2, ATT-1.7, ATT-7.1, ATT-7.2, ATT-9.4, TC-2.14, TC-7.13: detaches with placement into the workflow scope, keeping the parent', async () => {
+  it('ATT-1.18, ATT-1.23, ATT-7.1, ATT-7.9, ATT-9.17, TC-2.39, TC-7.13: detaches with placement into the workflow scope, keeping the parent', async () => {
     const { project, todo } = await setupWorkflow();
     const { p, s2: x } = await cardWithTwoStubs(project.id, todo.id);
     const f1 = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'F1' });
     const f2 = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'F2' });
     setItemPosition(f1.id, 10.0);
     setItemPosition(f2.id, 11.0);
+    // Given: X is an Active Stub of P, with a sibling-scoped position.
+    expect(getRow(x.id)).toMatchObject({
+      parentId: p.id,
+      isAttached: 1,
+      status: 'active',
+      workphaseId: null,
+      position: 2.0,
+    });
 
     const res = await move(x.id, { isAttached: false, anchorId: f1.id, side: 'after' });
     expect(res.status).toBe(200);
@@ -362,6 +412,45 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
     expect(res.body.positionScope).toBe('workflow');
     expect(res.body.position).toBe(10.5); // against the anchor, not the sibling-scoped 2.0
     expect(res.body.workphaseId).toBe(todo.id); // filed in the workphase it was shown in, as it is Active
+    // Free, it keeps its own status, and its own status governs it.
+    expect(res.body).toMatchObject({ status: 'active', effectiveStatus: 'active' });
+  });
+
+  it('ATT-7.9, ATT-1.18: a detached Done child takes no position', async () => {
+    const { project, todo } = await setupWorkflow();
+    const p = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
+    const done = await createItem({ projectId: project.id, parentId: p.id, title: 'Done', status: 'done' });
+    expect(done).toMatchObject({ isAttached: 1, status: 'done', positionScope: 'attached-siblings' });
+
+    const detachedDone = await move(done.id, { isAttached: false });
+    expect(detachedDone.status).toBe(200);
+    expect(detachedDone.body).toMatchObject({
+      parentId: p.id,
+      isAttached: 0,
+      status: 'done',
+      effectiveStatus: 'done',
+      position: null,
+      positionScope: 'none',
+    });
+  });
+
+  // Skipped: red at the detach. The child keeps the sibling position it held (1), where the case expects null, because
+  // nothing drops a stored position when an item ends in no order.
+  it.skip('ATT-7.9, TC-2.41: a child detached in a project that uses no workflow takes no position, whatever its status', async () => {
+    const noWorkflow = await createProject({ name: 'No workflow' });
+    const q = await createItem({ projectId: noWorkflow.id, status: 'active', title: 'Q' });
+    const child = await createItem({ projectId: noWorkflow.id, parentId: q.id, title: 'Child', status: 'active' });
+    expect(child).toMatchObject({ isAttached: 1, status: 'active', positionScope: 'attached-siblings' });
+
+    const detached = await move(child.id, { isAttached: false });
+    expect(detached.status).toBe(200);
+    expect(detached.body).toMatchObject({
+      parentId: q.id,
+      isAttached: 0,
+      status: 'active',
+      position: null,
+      positionScope: 'none',
+    });
   });
 
   it('TC-2.20: attaching into an empty Stub list takes the append fallback — bootstrap 1.0', async () => {
@@ -374,13 +463,15 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
     expect(res.body.position).toBe(1.0);
   });
 
-  it('ATT-7.6, ATT-8.2, TC-2.23: a redundant re-attach to the same parent is not a scope change and keeps its position', async () => {
+  it('ATT-7.12, ATT-8.2, TC-2.23: a redundant re-attach to the same parent is not a scope change and keeps its position', async () => {
     const { project, todo } = await setupWorkflow();
     const { p, s1 } = await cardWithTwoStubs(project.id, todo.id);
     const logged = hierarchyEntries(s1.id).length;
+    const before = getRow(s1.id);
     const res = await move(s1.id, { parentId: p.id, isAttached: true });
     expect(res.status).toBe(200);
     expect(res.body.position).toBe(1.0);
+    expect(res.body.status).toBe(before.status); // its own status, as it was
     expect(hierarchyEntries(s1.id)).toHaveLength(logged); // nothing changed, nothing logged
   });
 
@@ -388,18 +479,25 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
   // is unchanged, the flag is not, and the flag is the scope. Pinned because
   // a caller that reads "same parentId" as "already here" no-ops the
   // gesture.
-  it('ATT-7.6, ATT-8.1: a detached child re-attached to the parent it still names is a real attach', async () => {
+  it('ATT-7.12, ATT-8.1: a detached child re-attached to the parent it still names is a real attach', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const { p, s1, s2 } = await cardWithTwoStubs(project.id, todo.id);
     const logged = hierarchyEntries(s1.id).length;
     await move(s1.id, { isAttached: false, workphaseId: inProgress.id }); // detach, own workphase
-    expect(getRow(s1.id)).toMatchObject({ parentId: p.id, isAttached: 0, workphaseId: inProgress.id });
+    // Given: X is detached from P, Free and Active in a workphase.
+    expect(getRow(s1.id)).toMatchObject({
+      parentId: p.id,
+      isAttached: 0,
+      workphaseId: inProgress.id,
+      status: 'active',
+    });
 
     const res = await move(s1.id, { parentId: p.id, isAttached: true });
     expect(res.status).toBe(200);
     expect(res.body.parentId).toBe(p.id);
     expect(res.body.isAttached).toBe(1);
-    expect(res.body.workphaseId).toBeNull(); // attaching clears the workphase it was filed in (ATT-1.7)
+    expect(res.body.status).toBe('active'); // its own status, as it was
+    expect(res.body.workphaseId).toBeNull(); // attaching clears the workphase it was filed in (ATT-1.23)
     expect(res.body.positionScope).toBe('attached-siblings');
     expect(res.body.position).toBeGreaterThan(s2.position); // last among P's Stubs — a fresh sibling-scoped position
     expect(
@@ -432,7 +530,7 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
     }
   });
 
-  it('ATT-3.9: a reparent that omits the flag keeps each child Free or Attached; one that names it lands in that state', async () => {
+  it('ATT-3.14: a reparent that omits the flag keeps each child Free or Attached, and its own status; one that names it lands in that state', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' });
     const { p: b } = await cardWithTwoStubs(project.id, inProgress.id, 'B');
@@ -440,8 +538,17 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
       createItem({ projectId: project.id, parentId: a.id, title: 'X', isAttached: false, workphaseId: todo.id });
     // Active, so that detached it is filed in the workphase its Card is shown in.
     const attachedChild = () => createItem({ projectId: project.id, parentId: a.id, title: 'Y', status: 'active' });
-    const free = { parentId: b.id, isAttached: 0, workphaseId: todo.id, positionScope: 'workflow' };
-    const attached = { parentId: b.id, isAttached: 1, workphaseId: null, positionScope: 'attached-siblings' };
+    // Given: X is a Free Active detached child of A, Y an Attached one, and every child is Active.
+    expect(await freeChild()).toMatchObject({ isAttached: 0, status: 'active', workphaseId: todo.id });
+    expect(await attachedChild()).toMatchObject({ isAttached: 1, status: 'active', workphaseId: null });
+    const free = { parentId: b.id, isAttached: 0, status: 'active', workphaseId: todo.id, positionScope: 'workflow' };
+    const attached = {
+      parentId: b.id,
+      isAttached: 1,
+      status: 'active',
+      workphaseId: null,
+      positionScope: 'attached-siblings',
+    };
 
     // Flag omitted: X keeps its own workphase; Y holds none, appended after B's two Stubs.
     const x = await move((await freeChild()).id, { parentId: b.id });
@@ -493,22 +600,24 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
     expect(anchored.body.position).toBeLessThan(11.0);
   });
 
-  it('ATT-1.8, ATT-7.7: reparent to root (parentId: null) clears the flag and re-resolves a workflow position', async () => {
+  it('ATT-1.8, ATT-7.13: reparent to root (parentId: null) clears the flag and re-resolves a workflow position', async () => {
     const { project, todo } = await setupWorkflow();
     const { s1: x } = await cardWithTwoStubs(project.id, todo.id);
     const f = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'F' });
     setItemPosition(f.id, 40.0);
+    expect(getRow(x.id)).toMatchObject({ status: 'active', isAttached: 1, workphaseId: null });
 
     const res = await move(x.id, { parentId: null });
     expect(res.status).toBe(200);
     expect(res.body.parentId).toBeNull();
     expect(res.body.isAttached).toBe(0);
+    expect(res.body.status).toBe('active'); // its own status, as it was
     expect(res.body.workphaseId).toBe(todo.id); // Active, so filed in the workphase it was shown in
     expect(res.body.positionScope).toBe('workflow');
     expect(res.body.position).toBe(41); // appended past the workflow's true last item
   });
 
-  it('ATT-7.7: reparent to root from under a done parent leaves the child its own status, in the first workphase', async () => {
+  it('ATT-7.13: reparent to root from under a done parent leaves the child its own status, in the first workphase', async () => {
     const { project, todo } = await setupWorkflow();
     const { p, s1: x } = await cardWithTwoStubs(project.id, todo.id);
     expect((await move(p.id, { status: 'done' })).status).toBe(200);
@@ -547,13 +656,15 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
 });
 
 describe('PATCH /items/:id/move — done parents and the Done status', () => {
-  it('ATT-6.1, ATT-6.4, ATT-6.2, ATT-6.5, TC-2.20, TC-7.15, TC-7.22: attaching to a done parent keeps the child its own status and no workphase, with no completedAt and a position', async () => {
+  it('ATT-6.4, ATT-6.5, TC-2.20, TC-7.22: attaching to a done parent keeps the child its own status and no workphase, with no completedAt and a position', async () => {
     const { project, todo } = await setupWorkflow();
     const { p, s1 } = await cardWithTwoStubs(project.id, todo.id);
     expect((await move(p.id, { status: 'done' })).status).toBe(200);
     expect(getRow(p.id).position).toBeNull(); // P is a done Free item
     expect(getRow(p.id).completedAt).not.toBeNull();
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
+    // Given: X is a Free Active item in a workphase, with no completion time.
+    expect(x).toMatchObject({ status: 'active', workphaseId: todo.id, completedAt: null, isAttached: 0 });
     // What an attached child under a done parent reads as: done by derivation, with no completedAt, no
     // workphase and a real sibling position.
     const attachedUnderP = {
@@ -576,13 +687,15 @@ describe('PATCH /items/:id/move — done parents and the Done status', () => {
     expect(last.body).toMatchObject({ ...attachedUnderP, positionScope: 'attached-siblings', position: 3.0 });
   });
 
-  it('ATT-6.3, ATT-6.6: reopening a done parent makes its Stub not done, writing nothing on it', async () => {
+  it('ATT-6.6: reopening a done parent makes its Stub not done, writing nothing on it', async () => {
     const { project, todo } = await setupWorkflow();
     const p = await createItem({ projectId: project.id, status: 'done', title: 'P' });
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     expect((await move(x.id, { parentId: p.id, isAttached: true })).status).toBe(200);
     const before = getRow(x.id);
     expect(before).toMatchObject({ workphaseId: null, completedAt: null, status: 'active' });
+    // Given: under its done parent, the Stub reads Done.
+    expect((await request(app).get(`/api/items/${x.id}`)).body.effectiveStatus).toBe('done');
 
     const reopened = await move(p.id, { status: 'active' });
     expect(reopened.status).toBe(200);
@@ -591,11 +704,13 @@ describe('PATCH /items/:id/move — done parents and the Done status', () => {
     expect((await request(app).get(`/api/items/${x.id}`)).body.effectiveStatus).toBe('active');
   });
 
-  it('ATT-7.4: a detached child made Done is done like any Free item, and keeps its parent', async () => {
+  it('ATT-7.10: a detached Active child made Done is done like any Free item, and keeps its parent', async () => {
     const { project, todo } = await setupWorkflow();
     const p = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
-    const x = await createItem({ projectId: project.id, parentId: p.id, title: 'X' });
+    const x = await createItem({ projectId: project.id, parentId: p.id, title: 'X', status: 'active' });
     expect((await move(x.id, { isAttached: false })).status).toBe(200);
+    // Given: X is detached from P, with the parent link kept, and Free Active in a workphase.
+    expect(getRow(x.id)).toMatchObject({ parentId: p.id, isAttached: 0, status: 'active', workphaseId: todo.id });
 
     const res = await move(x.id, { status: 'done' });
     expect(res.status).toBe(200);
@@ -605,11 +720,34 @@ describe('PATCH /items/:id/move — done parents and the Done status', () => {
       status: 'done',
       workphaseId: null,
       position: null,
+      positionScope: 'none',
     });
     expect(res.body.completedAt).not.toBeNull();
   });
 
-  it('TC-2.8, TC-2.37: a done Free item cannot be an anchor, and the refused move writes nothing', async () => {
+  it("ATT-7.10, ATT-1.18: a child detached in place under a Done parent is Active, with no completion time, filed by ATT-9.19's rule", async () => {
+    const { project, todo } = await setupWorkflow();
+    const p = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
+    const x = await createItem({ projectId: project.id, parentId: p.id, title: 'X', status: 'active' });
+    expect((await move(p.id, { status: 'done' })).status).toBe(200);
+    // Given: P is Done, and X's own status is active.
+    expect(getRow(p.id)).toMatchObject({ status: 'done', workphaseId: null });
+    expect(getRow(x.id)).toMatchObject({ parentId: p.id, isAttached: 1, status: 'active', completedAt: null });
+
+    const res = await move(x.id, { isAttached: false });
+    expect(res.status).toBe(200);
+    // Its parent's status stops applying to it. P shows no workphase, so the first one applies.
+    expect(res.body).toMatchObject({
+      parentId: p.id,
+      isAttached: 0,
+      status: 'active',
+      effectiveStatus: 'active',
+      completedAt: null,
+      workphaseId: todo.id,
+    });
+  });
+
+  it('TC-2.37: a done Free item cannot be an anchor, and the refused move writes nothing', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const d = await createItem({ projectId: project.id, status: 'done', title: 'D' });
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
@@ -621,11 +759,12 @@ describe('PATCH /items/:id/move — done parents and the Done status', () => {
     expect(getRow(x.id)).toEqual(before); // no workphase change, no position
   });
 
-  it('ATT-1.12: attaching a Done Free item leaves its status and completedAt, under a live parent or a done one', async () => {
+  it("STAT-8.5: attaching a Done Free item leaves its status and completedAt, under a live parent or a done one, through the parent's closing and reopening and the item's detach, while an Active Stub of a done parent reads Done", async () => {
     const { project, todo } = await setupWorkflow();
     const p = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
     const x = await createItem({ projectId: project.id, status: 'done', title: 'X' });
     expect(getRow(x.id)).toMatchObject({ position: null, completedAt: expect.any(Number) });
+    const t = getRow(x.id).completedAt;
     const res = await move(x.id, { parentId: p.id, isAttached: true });
     expect(res.status).toBe(200);
     // completedAt follows the item's own status, so attaching doesn't touch it; the Stub keeps a position.
@@ -634,11 +773,20 @@ describe('PATCH /items/:id/move — done parents and the Done status', () => {
       status: 'done',
       effectiveStatus: 'done',
       workphaseId: null,
-      completedAt: getRow(x.id).completedAt,
+      completedAt: t,
       position: 1.0,
       positionScope: 'attached-siblings',
     });
     expect(res.body.completedAt).not.toBeNull();
+
+    // P set to done and then to active, and X detached: X's completedAt is still t.
+    for (const status of ['done', 'active']) {
+      expect((await move(p.id, { status })).status).toBe(200);
+      expect(getRow(x.id).completedAt, `P ${status}`).toBe(t);
+    }
+    const detached = await move(x.id, { isAttached: false });
+    expect(detached.status).toBe(200);
+    expect(detached.body).toMatchObject({ isAttached: 0, status: 'done', completedAt: t });
 
     // Under a done parent it reads the same, and still holds the completedAt it had.
     const doneParent = await createItem({ projectId: project.id, status: 'done', title: 'Done P' });
@@ -654,16 +802,27 @@ describe('PATCH /items/:id/move — done parents and the Done status', () => {
       positionScope: 'attached-siblings',
       position: 1.0,
     });
+
+    // A Free Active item attached to a Done parent reads Done by derivation, and stores no completion time.
+    const w = await createItem({ projectId: project.id, parentId: doneParent.id, title: 'W', status: 'active' });
+    expect(w).toMatchObject({ isAttached: 1, status: 'active', completedAt: null });
+    expect((await request(app).get(`/api/items/${w.id}`)).body).toMatchObject({
+      effectiveStatus: 'done',
+      completedAt: null,
+    });
   });
 });
 
 describe('atomicity', () => {
-  it('ATT-3.7, ATT-4.4: a depth-cap rejection leaves the item and its subtree byte-identical', async () => {
+  it('ATT-3.13, ATT-4.4: a depth-cap rejection leaves the item and its subtree byte-identical', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const deepest = await createChain(project.id, inProgress.id, ITEM_DEPTH_CAP - 1);
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     const x1 = await createItem({ projectId: project.id, parentId: x.id, title: 'X1' });
     const before = { x: getRow(x.id), x1: getRow(x1.id) };
+    // Given: X is a Free Active Card in a workphase, with an attached child.
+    expect(before.x).toMatchObject({ status: 'active', workphaseId: todo.id, isAttached: 0 });
+    expect(before.x1).toMatchObject({ parentId: x.id, isAttached: 1, workphaseId: null });
 
     const res = await move(x.id, { parentId: deepest.id, isAttached: true });
     expect(res.status).toBe(400);
@@ -852,18 +1011,36 @@ describe('hierarchy activity log', () => {
     }
   });
 
-  it('ATT-8.4: an attach that clears the workphase logs the workphase change beside the hierarchy entry, at PUT as at move', async () => {
+  it('ATT-8.5: an attach that clears the workphase logs the workphase change beside the hierarchy entry, at PUT as at move, and a status it also names', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const p = await createItem({ projectId: project.id, workphaseId: inProgress.id, title: 'P' });
+    const ofType = (id: string, type: string) =>
+      db
+        .select()
+        .from(activityLog)
+        .where(eq(activityLog.itemId, id))
+        .all()
+        .filter(e => e.type === type)
+        .map(e => e.content);
     for (const write of [put, move]) {
       const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
+      expect(x).toMatchObject({ status: 'active', workphaseId: todo.id });
       expect((await write(x.id, { parentId: p.id, isAttached: true })).status).toBe(200);
-      const entries = db.select().from(activityLog).where(eq(activityLog.itemId, x.id)).all();
-      const ofType = (type: string) => entries.filter(e => e.type === type).map(e => e.content);
-      expect(ofType('hierarchy_change')).toEqual(['Parented under "P" (attached)']);
-      expect(ofType('workphase_change')).toEqual(['Moved from "Todo" to no workphase']);
+      expect(ofType(x.id, 'hierarchy_change')).toEqual(['Parented under "P" (attached)']);
+      expect(ofType(x.id, 'workphase_change')).toEqual(['Moved from "Todo" to no workphase']);
       // Attaching leaves the item's own status as it was, so none is logged.
-      expect(ofType('item_status_change')).toEqual([]);
+      expect(ofType(x.id, 'item_status_change')).toEqual([]);
+
+      // The same write also naming `status: done` logs the status change too, naming active and done.
+      const y = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Y' });
+      expect(y).toMatchObject({ status: 'active', workphaseId: todo.id });
+      expect((await write(y.id, { parentId: p.id, isAttached: true, status: 'done' })).status).toBe(200);
+      expect(ofType(y.id, 'hierarchy_change')).toEqual(['Parented under "P" (attached)']);
+      expect(ofType(y.id, 'workphase_change')).toEqual(['Moved from "Todo" to no workphase']);
+      const statusEntries = ofType(y.id, 'item_status_change');
+      expect(statusEntries).toHaveLength(1);
+      expect(statusEntries[0]).toMatch(/active/);
+      expect(statusEntries[0]).toMatch(/done/);
     }
   });
 });

@@ -42,6 +42,14 @@ test('STAT-8.1: a write that makes an item Done sets its completedAt', async ({ 
   const x = await seedActiveInDoing(request, setup);
   const z = await seedItem(request, { title: 'Z', projectId: setup.p1.id });
   const w = await seedItem(request, { title: 'W', projectId: setup.p1.id, workphaseId: setup.todo.id });
+  // Given: X is Active in a workphase, Z is Backlog, W is Active in Todo, and none holds a completedAt.
+  for (const [item, status, workphaseId] of [
+    [x, 'active', setup.doing.id],
+    [z, 'backlog', null],
+    [w, 'active', setup.todo.id],
+  ] as const) {
+    expect(await fetchItem(request, item.id), item.title).toMatchObject({ status, workphaseId, completedAt: null });
+  }
 
   const create = await timed(() => createItemRaw(request, { title: 'Done', projectId: setup.p1.id, status: 'done' }));
   expect(create.answer.status).toBe(201);

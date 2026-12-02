@@ -1,7 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { API as BASE } from '../helpers/api';
-import { seedTemplatedWorkflow, pickWorkphases, seedItem, moveItem, fetchItem, updateItem } from '../helpers/seed';
+import {
+  seedTemplatedWorkflow,
+  pickWorkphases,
+  seedItem,
+  moveItem,
+  fetchItem,
+  updateItem,
+  pinItemPosition,
+} from '../helpers/seed';
 
 test.beforeAll(async () => {
   await resetAndSeedDb();
@@ -84,17 +92,21 @@ test(
     const parent = await seedItem(request, { title: 'Parent', projectId: project.id });
     await seedItem(request, { title: 'First sibling', parentId: parent.id });
     const child = await seedItem(request, { title: 'Child', parentId: parent.id });
-    // Given: the child is Attached, with a place among its siblings.
+    // Given: the child is Attached, with a place among its siblings, pinned off the one a re-placement at the end of
+    // its siblings would give.
     expect(child.isAttached).toBe(1);
     expect(child.position).not.toBeNull();
-    expect((await fetchItem(request, child.id)).positionScope).toBe('attached-siblings');
+    const p = 0.37;
+    await pinItemPosition(request, child.id, p);
+    expect(p).not.toBe(child.position);
+    expect(await fetchItem(request, child.id)).toMatchObject({ position: p, positionScope: 'attached-siblings' });
 
     for (const status of ['done', 'backlog', 'active']) {
       const written = await moveItem(request, child.id, { status });
       expect(written.status).toBe(status);
-      expect(written.position).toBe(child.position);
+      expect(written.position).toBe(p);
       expect(written.positionScope).toBe('attached-siblings');
-      expect((await fetchItem(request, child.id)).position).toBe(child.position);
+      expect((await fetchItem(request, child.id)).position).toBe(p);
     }
   },
 );

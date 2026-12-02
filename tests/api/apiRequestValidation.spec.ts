@@ -73,7 +73,7 @@ test('ATT-12.2: an otherwise valid body over the size limit answers JSON 413 wit
 });
 
 test(
-  'ATT-12.3, ATT-12.10: each read field refuses other JSON types without conversion, strings retain their values and nullable fields clear',
+  'ATT-12.10: each read field refuses other JSON types without conversion, strings retain their values and nullable fields clear',
   { tag: ['@area-boards-columns-unsorted', '@area-item-positioning', '@area-item-sheet', '@area-project-tree'] },
   async ({ request }) => {
     test.setTimeout(120_000);
@@ -135,6 +135,10 @@ test(
           expect(stored[field.path]).toBeNull();
         }
       }
+      // The edit's own workphaseId was cleared above, and no other field's clear refiled it.
+      expect((await fetchItem(request, scenario.item.id)).workphaseId).toBeNull();
+      const edit = scenario.writes.find(write => write.name === 'item edit')!;
+      expect((await send(request, edit, { workphaseId: scenario.w1.id })).status()).toBe(200);
       expect((await fetchItem(request, scenario.item.id)).workphaseId).toBe(scenario.w1.id);
       const moved = await moveItem(request, scenario.item.id, { workphaseId: null });
       expect(moved.workphaseId).toBeNull();

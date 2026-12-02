@@ -63,7 +63,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
 
   for (const placement of ['first', 'last', 'nested'] as const) {
     test(
-      `DRAG-1.1, DRAG-5.9, DRAG-5.21: B16 native Stub ${placement} placement never detaches`,
+      `DRAG-1.1, DRAG-5.21: B16 native Stub ${placement} placement never detaches`,
       { tag: ['@area-item-attachment', '@area-item-positioning'] },
       async ({ page, request, projectSidebar }) => {
         const name = 'B16 Native Stub Placement';
@@ -206,7 +206,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
 
   for (const expanded of [false, true]) {
     test(
-      `DRAG-5.1, DRAG-5.17, DRAG-5.2, DRAG-5.18, DRAG-5.24, DRAG-5.10: B17 ${expanded ? 'expanded' : 'merged'} detach files it in the parent's non-entry workphase and saves Q/after`,
+      `DRAG-5.17, DRAG-5.18, DRAG-5.24, DRAG-5.10: B17 ${expanded ? 'expanded' : 'merged'} detach files it in the parent's non-entry workphase and saves Q/after`,
       { tag: ['@area-item-attachment', '@area-item-positioning'] },
       async ({ page, request, projectSidebar }) => {
         const name = `B17 ${expanded ? 'Expanded' : 'Merged'} Detach`;
@@ -334,13 +334,16 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
   for (const freeChildren of [false, true]) {
     for (const moved of [false, true]) {
       test(
-        `DRAG-5.4, DRAG-4.12: B03 ${freeChildren ? 'Free-children-only' : 'empty'} target has one child placement after ${moved ? 'movement' : 'immediate release'}`,
+        `DRAG-5.20, DRAG-4.12: B03 ${freeChildren ? 'Free-children-only' : 'empty'} target has one child placement after ${moved ? 'movement' : 'immediate release'}`,
         { tag: ['@area-item-attachment', '@area-item-positioning'] },
         async ({ page, request, projectSidebar }) => {
           const name = 'B03 Empty Attached Scope';
           const s = await seedBoardFixture(request, name);
           const origin = await seedItem(request, { title: 'Origin', projectId: s.project.id, workphaseId: s.todo.id });
           const x = await seedItem(request, { title: 'X', parentId: origin.id });
+          // Given: X is a Stub of Origin, with its own status, which the reparent leaves as it was.
+          const xBefore = await fetchItem(request, x.id);
+          expect(xBefore).toMatchObject({ parentId: origin.id, isAttached: 1, workphaseId: null });
           const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.doing.id });
           const free = freeChildren
             ? [
@@ -395,6 +398,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
           expect(saved).toMatchObject({
             parentId: p.id,
             isAttached: 1,
+            status: xBefore.status,
             workphaseId: null,
             positionScope: 'attached-siblings',
           });
@@ -464,7 +468,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
 
 for (const place of ['title', 'padding'] as const) {
   test(
-    `DRAG-5.15, DRAG-5.23, DRAG-1.14: B25 ${place} is inside the whole Card and releases the first-child gap`,
+    `DRAG-5.23, DRAG-1.14: B25 ${place} is inside the whole Card and releases the first-child gap`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = `B25 ${place}`;
@@ -507,7 +511,7 @@ for (const place of ['title', 'padding'] as const) {
 for (const expanded of [false, true]) {
   for (const action of ['top', 'middle', 'bottom', 'locked-after-A'] as const) {
     test.skip(
-      `DRAG-5.3: B18 ${expanded ? 'expanded sub-row' : 'merged column'} ${action} detach uses the destination meaning`,
+      `DRAG-5.19: B18 ${expanded ? 'expanded sub-row' : 'merged column'} ${action} detach uses the destination meaning`,
       { tag: ['@area-item-attachment', '@area-item-positioning'] },
       async ({ page, request, projectSidebar }, testInfo) => {
         const name = 'B18 Cross Column Detach';
@@ -671,13 +675,16 @@ for (const expanded of [false, true]) {
 
 for (const foreign of [false, true]) {
   test(
-    `DRAG-5.4: B19 populated target in ${foreign ? 'another' : 'the same'} column receives one immediate last-child reparent`,
+    `DRAG-5.20: B19 populated target in ${foreign ? 'another' : 'the same'} column receives one immediate last-child reparent`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = 'B19 Populated Reparent';
       const s = await seedBoardFixture(request, name);
       const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
       const x = await seedItem(request, { title: 'X', parentId: p.id });
+      // Given: X is a Stub of P, with its own status, which the reparent leaves as it was.
+      const xBefore = await fetchItem(request, x.id);
+      expect(xBefore).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
       const r = await seedItem(request, { title: 'R', projectId: s.project.id, workphaseId: s.todo.id });
       const targetWorkphase = foreign ? s.review.id : s.doing.id;
       const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: targetWorkphase });
@@ -732,7 +739,7 @@ for (const foreign of [false, true]) {
         side: 'after',
       });
       const saved = await fetchItem(request, x.id);
-      expect(saved).toMatchObject({ parentId: q.id, isAttached: 1, workphaseId: null });
+      expect(saved).toMatchObject({ parentId: q.id, isAttached: 1, status: xBefore.status, workphaseId: null });
       expect(saved.position).toBeGreaterThan(beforeS2.position);
       expect(await fetchItem(request, s1.id)).toEqual(beforeS1);
       expect(await fetchItem(request, s2.id)).toEqual(beforeS2);
@@ -831,7 +838,7 @@ for (const ending of ['cancel', 'nowhere'] as const) {
 }
 
 test(
-  'DRAG-5.14, DRAG-5.22: B24 detaching in the Done column previews and saves the newest Free completion without an anchor',
+  'DRAG-5.22: B24 detaching in the Done column previews and saves the newest Free completion without an anchor',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'B24 Done Detach';

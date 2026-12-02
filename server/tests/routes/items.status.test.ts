@@ -218,7 +218,7 @@ describe('an edit or a move that names a workphase or a status', () => {
     }
   });
 
-  it('STAT-5.3, STAT-5.4, STAT-5.5: workphaseId null names none, and active with it leaves an Active item with none', async () => {
+  it('STAT-5.3, STAT-5.5: workphaseId null names none, and active with it leaves an Active item with none', async () => {
     const { project, todo } = await setupWorkflow();
     const item = await createItem({ projectId: project.id, workphaseId: todo.id });
     expect((await move(item.id, { workphaseId: null })).body).toMatchObject({ status: 'active', workphaseId: null });
@@ -474,7 +474,7 @@ describe('what a write records', () => {
 });
 
 describe('notifications', () => {
-  it('STAT-10.1, STAT-10.3: filing an item in a notifying workphase raises one, and a change of status raises none', async () => {
+  it('STAT-10.1: filing an item in a notifying workphase raises one, and a change of status raises none', async () => {
     const {
       project,
       phases: [todo, review],
@@ -522,7 +522,195 @@ describe('order and placement across statuses', () => {
     expect(reopened.body.position).toBe(Math.max(a.position, c.position) + 1);
   });
 
-  it('a project that uses no workflow holds no order: an item moved out of it, or into it, is placed when it enters one', async () => {
+  it('TC-6.18: a write that moves a Free item between Backlog and Active keeps its position, or places it where it names', async () => {
+    const { project, todo, inProgress } = await setupWorkflow();
+    const mid = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Mid' });
+    const last = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Last' });
+    const x = await createItem({ projectId: project.id, title: 'X' });
+    setItemPosition(mid.id, 3.0);
+    setItemPosition(last.id, 5.0);
+    setItemPosition(x.id, 2.37);
+    // Given: X is Free Backlog with no workphase, at a position the append fallback (6) wouldn't give.
+    expect(getRow(x.id)).toMatchObject({
+      status: 'backlog',
+      workphaseId: null,
+      position: 2.37,
+      isAttached: 0,
+      projectId: project.id,
+    });
+
+    // active alone: filed in the first workphase, still at 2.37.
+    const toActive = await move(x.id, { status: 'active' });
+    expect(toActive.status).toBe(200);
+    expect(toActive.body).toMatchObject({ status: 'active', workphaseId: todo.id, position: 2.37 });
+    // backlog alone: still at 2.37.
+    const toBacklog = await move(x.id, { status: 'backlog' });
+    expect(toBacklog.body).toMatchObject({ status: 'backlog', workphaseId: null, position: 2.37 });
+    // A workphase alone makes the Backlog item Active there, still at 2.37.
+    const toWorkphase = await move(x.id, { workphaseId: inProgress.id });
+    expect(toWorkphase.body).toMatchObject({ status: 'active', workphaseId: inProgress.id, position: 2.37 });
+
+    // An anchor and a side as well place it there instead: between Mid (3.0) and Last (5.0), where neither the kept
+    // 2.37 nor the append fallback (6) would put it.
+    expect((await move(x.id, { status: 'backlog' })).body.position).toBe(2.37);
+    const placed = await move(x.id, { status: 'active', anchorId: mid.id, side: 'after' });
+    expect(placed.status).toBe(200);
+    expect(placed.body.status).toBe('active');
+    expect(placed.body.position).toBe(4.0);
+  });
+
+  it('TC-7.24: a status-only move to Backlog keeps the item’s position, and gives one with none the append fallback', async () => {
+    const { project, todo } = await setupWorkflow();
+    const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
+    const d = await createItem({ projectId: project.id, status: 'done', title: 'D' });
+    const last = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Last' });
+    setItemPosition(x.id, 2.37);
+    setItemPosition(last.id, 6.0);
+    // Given: X is Free Active in a workphase at 2.37, D is Free Done with no position, and the true last item is at 6.0.
+    expect(getRow(x.id)).toMatchObject({ status: 'active', workphaseId: todo.id, position: 2.37, isAttached: 0 });
+    expect(getRow(d.id)).toMatchObject({ status: 'done', position: null, isAttached: 0 });
+    expect(getRow(last.id).position).toBe(6.0);
+
+    const dropX = await move(x.id, { status: 'backlog' });
+    expect(dropX.status).toBe(200);
+    expect(dropX.body).toMatchObject({ status: 'backlog', workphaseId: null, position: 2.37 });
+    const dropD = await move(d.id, { status: 'backlog' });
+    expect(dropD.status).toBe(200);
+    expect(dropD.body).toMatchObject({ status: 'backlog', position: 7 });
+  });
+
+  it('TC-6.19: a Free item that enters Done drops its position, and no other position changes or is disclosed', async () => {
+    const { project, todo } = await setupWorkflow();
+    const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' });
+    const b = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'B' });
+    const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
+    // The next append, past 1200, crosses the magnitude threshold.
+    setItemPosition(a.id, 1100);
+    setItemPosition(b.id, 1200);
+    setItemPosition(x.id, 1150);
+    // Given: X is Free and Active among them, with A and B at the positions above.
+    expect([a, b, x].map(i => getRow(i.id))).toMatchObject([
+      { status: 'active', position: 1100, isAttached: 0 },
+      { status: 'active', position: 1200, isAttached: 0 },
+      { status: 'active', position: 1150, isAttached: 0 },
+    ]);
+    const others = [a, b].map(i => getRow(i.id));
+
+    const res = await move(x.id, { status: 'done' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'done', position: null, positionScope: 'none' });
+    expect(res.body).not.toHaveProperty('reindexed');
+    expect([a, b].map(i => getRow(i.id))).toEqual(others);
+  });
+
+  it('TC-2.45: a workflow that loses its last workphase, or gains its first, leaves its Free items’ positions alone', async () => {
+    const {
+      project,
+      workflow,
+      phases: [todo],
+    } = await workflowWithPhases(['Todo']);
+    const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' });
+    const c = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'C' });
+    const b = await createItem({ projectId: project.id, title: 'B' });
+    setItemPosition(a.id, 1.0);
+    setItemPosition(b.id, 2.0);
+    setItemPosition(c.id, 3.0);
+    const read = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
+    const expectHeld = async (label: string) => {
+      for (const [item, position] of [
+        [a, 1.0],
+        [b, 2.0],
+        [c, 3.0],
+      ] as const) {
+        expect(await read(item.id), `${label}: ${item.title}`).toMatchObject({ position, positionScope: 'workflow' });
+      }
+    };
+    // Given: A and C are Active in Todo, B is Backlog, all Free in one project.
+    expect([a, b, c].map(i => getRow(i.id))).toMatchObject([
+      { status: 'active', workphaseId: todo.id, isAttached: 0 },
+      { status: 'backlog', workphaseId: null, isAttached: 0 },
+      { status: 'active', workphaseId: todo.id, isAttached: 0 },
+    ]);
+    await expectHeld('before');
+
+    expect((await request(app).delete(`/api/workphases/${todo.id}`)).status).toBe(204);
+    await expectHeld('Todo deleted');
+    // An item placed after A is at 1.5, between A and B.
+    const n = await createItem({ projectId: project.id, title: 'N' });
+    const placed = await move(n.id, { anchorId: a.id, side: 'after' });
+    expect(placed.status).toBe(200);
+    expect(placed.body.position).toBe(1.5);
+
+    await createWorkphase(workflow.id, { name: 'Again' });
+    await expectHeld('a workphase created');
+  });
+
+  it('TC-2.46: projects that use one workflow share one order, and a project that owns another has its own', async () => {
+    const p = await createProject({ name: 'P' });
+    const w = await createWorkflow(p.id);
+    const wPhase = await createWorkphase(w.id);
+    const q = await createProject({ name: 'Q', parentId: p.id });
+    const r = await createProject({ name: 'R' });
+    const w2 = await createWorkflow(r.id);
+    const w2Phase = await createWorkphase(w2.id);
+    const a = await createItem({ projectId: p.id, title: 'A' });
+    const b = await createItem({ projectId: q.id, workphaseId: wPhase.id, title: 'B' });
+    const c = await createItem({ projectId: p.id, workphaseId: wPhase.id, title: 'C' });
+    const e = await createItem({ projectId: r.id, workphaseId: w2Phase.id, title: 'E' });
+    setItemWorkphase(c.id, w2Phase.id);
+    // Given: A is Backlog with no workphase in P; B is Active in W's phase in Q; C is Active in P holding W2's phase;
+    // E is Active in W2's phase in R.
+    expect([a, b, c, e].map(i => getRow(i.id))).toMatchObject([
+      { projectId: p.id, status: 'backlog', workphaseId: null },
+      { projectId: q.id, status: 'active', workphaseId: wPhase.id },
+      { projectId: p.id, status: 'active', workphaseId: w2Phase.id },
+      { projectId: r.id, status: 'active', workphaseId: w2Phase.id },
+    ]);
+    expect((await request(app).get(`/api/items/${c.id}`)).body.positionScope).toBe('workflow');
+    // Q inherits W and R owns W2.
+    const workflowOf = async (id: string) => (await request(app).get(`/api/items/${id}`)).body.effectiveWorkflowId;
+    expect([await workflowOf(a.id), await workflowOf(b.id), await workflowOf(c.id), await workflowOf(e.id)]).toEqual([
+      w.id,
+      w.id,
+      w.id,
+      w2.id,
+    ]);
+
+    // B is an anchor for A: P and Q share W's order.
+    const beside = await move(a.id, { anchorId: b.id, side: 'after' });
+    expect(beside.status).toBe(200);
+    // Beside B is between B and its successor C, not appended past C.
+    expect(beside.body.position).toBeGreaterThan(getRow(b.id).position!);
+    expect(beside.body.position).toBeLessThan(getRow(c.id).position!);
+    // E, in R's own order, is no anchor for A, and A is as it was.
+    const aBefore = getRow(a.id);
+    const refused = await move(a.id, { anchorId: e.id, side: 'after' });
+    expect(refused.status).toBe(400);
+    expect(getRow(a.id)).toEqual(aBefore);
+
+    // A reindex in W's scope renumbers A, B and C together, in their combined order, and not E.
+    setItemPosition(a.id, 1.0);
+    setItemPosition(b.id, 1.0 + 1e-13);
+    setItemPosition(c.id, 3.0);
+    setItemPosition(e.id, 9.5);
+    const mover = await createItem({ projectId: p.id, workphaseId: wPhase.id, title: 'Mover' });
+    const reindex = await move(mover.id, { anchorId: a.id, side: 'after' });
+    expect(reindex.status).toBe(200);
+    const renumbered = (reindex.body.reindexed as { id: string; position: number }[]).map(pair => pair.id);
+    expect(renumbered).toEqual(expect.arrayContaining([a.id, b.id, c.id]));
+    expect(renumbered).not.toContain(e.id);
+    expect([a, b, c].map(i => getRow(i.id).position)).toEqual([1, 2, 3]);
+    expect(getRow(e.id).position).toBe(9.5);
+
+    // An Attached child is compared only with its parent's other attached children: Free A is no anchor for it.
+    const child = await createItem({ projectId: q.id, parentId: b.id, title: 'Child' });
+    expect(getRow(child.id)).toMatchObject({ isAttached: 1 });
+    const childBefore = getRow(child.id);
+    expect((await move(child.id, { anchorId: a.id, side: 'after' })).status).toBe(400);
+    expect(getRow(child.id)).toEqual(childBefore);
+  });
+
+  it('an item created in a project that uses no workflow holds no position, where one in a workflow project is placed first', async () => {
     const { project: workflowProject, todo } = await setupWorkflow();
     const bare = await createProject({ name: 'No workflow' });
     const first = await createItem({ projectId: workflowProject.id, workphaseId: todo.id });

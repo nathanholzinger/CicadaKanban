@@ -97,7 +97,7 @@ This case asserts the clock's logic, with its threshold as a parameter; its pass
 *Given* a Card that has zoomed in one layer, *when* it is released, *then* the commit is the new layer's within-action and nothing else:
 
 - **Board → Column/sub-row** (sustained `popInDelayMs` in the middle band, [DRAG-3.4](drag-3-card-column-bands.md)): the anchor and side the ghost's named neighbor gives, not the band the cursor is in. The item is now bounded by the new context.
-- **Column/sub-row → Descendants** (the full zoom-in hold): the hierarchy placement at the ghost's gap and depth ([DRAG-4.8](drag-4-attach-and-stub-placement.md)). An immediate release attaches an item from outside as the **last child** ([DRAG-4.1](drag-4-attach-and-stub-placement.md)); after cursor movement, the release commits the chosen gap and depth ([DRAG-4.34](drag-4-attach-and-stub-placement.md)).
+- **Column/sub-row → Descendants** (the full zoom-in hold): the hierarchy placement at the ghost's gap and depth ([DRAG-4.8](drag-4-attach-and-stub-placement.md)). An immediate release attaches an item from outside as the **last child** ([DRAG-4.36](drag-4-attach-and-stub-placement.md)); after cursor movement, the release commits the chosen gap and depth ([DRAG-4.40](drag-4-attach-and-stub-placement.md)).
 
 **Automation test:** `tests/ui/drag-locked-contexts.spec.ts`, `tests/ui/drag-layer-transitions.spec.ts`
 
@@ -244,7 +244,7 @@ A single cursor sample decides both pops, without another movement or a later sa
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §1.1, wiki board-drag-interaction §6.1
 
-*Given* Card `X` alone in column `C1`, so the side highlight names nothing ([DRAG-4.23](drag-4-attach-and-stub-placement.md)), and a Valid Card `Q` in column `C2`, *when* the cursor rests on `Q` for well past the full zoom-in hold while `X` is still locked in `C1` (no pop out has fired), *then* nothing zooms into `Q`: the side highlight only ever names a neighbor of the ghost in `C1`'s own list, and `Q` never becomes one. A release commits `C1`'s within-action, which for a card alone writes nothing ([DRAG-1.24](drag-1-contexts-and-popping.md)). Attaching to `Q` takes a pop out to Board, a pop into `C2`, then a zoom into `Q` ([DRAG-4.15](drag-4-attach-and-stub-placement.md)).
+*Given* Card `X` alone in column `C1`, so the side highlight names nothing ([DRAG-4.23](drag-4-attach-and-stub-placement.md)), and a Valid Card `Q` in column `C2`, *when* the cursor rests on `Q` for well past the full zoom-in hold while `X` is still locked in `C1` (no pop out has fired), *then* nothing zooms into `Q`: the side highlight only ever names a neighbor of the ghost in `C1`'s own list, and `Q` never becomes one. A release commits `C1`'s within-action, which for a card alone writes nothing ([DRAG-1.24](drag-1-contexts-and-popping.md)). Attaching to `Q` takes a pop out to Board, a pop into `C2`, then a zoom into `Q` ([DRAG-4.39](drag-4-attach-and-stub-placement.md)).
 
 *And given* an expanded column, with `X` alone in sub-row `W2` and Card `Q` in sub-row `W3` of the same column, *then* the same holds: `Q` is in a different context, and isn't a zoom-in target from `W2`.
 

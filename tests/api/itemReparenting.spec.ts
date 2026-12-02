@@ -111,9 +111,7 @@ test('ATT-5.17: a reparent between two places that use no workflow changes no st
   expect(movedZ.completedAt).toBe(z.completedAt);
 });
 
-// Skipped: red at its third clause. A Free item moved back under an item of a project with no workflow keeps its
-// position (7), where the case expects null and a positionScope of "none", because nothing clears it on the way out.
-test.skip('TC-7.21: a Free item moved between a project that uses no workflow and one that uses a workflow enters or leaves the order', async ({
+test('TC-7.21: a Free item moved from a project that uses no workflow under an item of one that uses a workflow enters the order', async ({
   request,
 }) => {
   const wf = await seedWorkflowProject(request, 'TC-7.21 P1');
@@ -123,7 +121,6 @@ test.skip('TC-7.21: a Free item moved between a project that uses no workflow an
   const x = await seedItem(request, { title: 'X', projectId: p0.id });
   const y = await seedItem(request, { title: 'Y', projectId: p0.id, status: 'active' });
   const x2 = await seedItem(request, { title: 'X2', projectId: p0.id });
-  const home = await seedItem(request, { title: 'In P0', projectId: p0.id });
   await pinItemPosition(request, first.id, 3);
   await pinItemPosition(request, b.id, 6);
   // Given: the workflow's true last Free item is at 6, and X and Y hold no position.
@@ -135,12 +132,28 @@ test.skip('TC-7.21: a Free item moved between a project that uses no workflow an
   expect(intoX.positionScope).toBe('workflow');
   expect((await moveItem(request, y.id, under(b.id))).position).toBe(8);
 
-  const outX = await moveItem(request, x.id, under(home.id));
-  expect(outX.position).toBeNull();
-  expect(outX.positionScope).toBe('none');
-
   // A write that names an anchor and a side places the item there: between `first` and `b`.
   const placed = await moveItem(request, x2.id, { ...under(b.id), anchorId: first.id, side: 'after' });
   expect(placed.position).toBeGreaterThan(3);
   expect(placed.position).toBeLessThan(6);
+});
+
+// Skipped: red at the move out. A Free item moved back under an item of a project with no workflow keeps its position
+// (7), where the case expects null and a positionScope of "none", because nothing clears it on the way out.
+test.skip('TC-7.21: a Free item moved back under an item of a project that uses no workflow leaves the order', async ({
+  request,
+}) => {
+  const wf = await seedWorkflowProject(request, 'TC-7.21 P1 leaving');
+  const p0 = await seedProject(request, { name: 'TC-7.21 P0 leaving' });
+  const b = await seedItem(request, { title: 'B', projectId: wf.project.id });
+  const x = await seedItem(request, { title: 'X', projectId: p0.id });
+  const home = await seedItem(request, { title: 'In P0', projectId: p0.id });
+  await pinItemPosition(request, b.id, 6);
+  // Given: X holds a place in the workflow's order, after B.
+  const intoX = await moveItem(request, x.id, under(b.id));
+  expect(intoX).toMatchObject({ position: 7, positionScope: 'workflow' });
+
+  const outX = await moveItem(request, x.id, under(home.id));
+  expect(outX.position).toBeNull();
+  expect(outX.positionScope).toBe('none');
 });

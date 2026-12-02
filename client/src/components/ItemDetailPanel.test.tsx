@@ -131,7 +131,7 @@ describe('the Sheet’s add-child control at the depth cap', () => {
     return within(children).getByRole('button', { name: '+ Add' });
   };
 
-  it('ATT-10.6: is offered for an item one level short of the cap', async () => {
+  it('is offered for an item one level short of the cap', async () => {
     openPanel({ ...detail, depth: CAP - 2 }, CAP);
 
     const add = await addChild();

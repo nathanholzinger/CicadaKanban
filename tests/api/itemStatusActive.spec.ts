@@ -48,6 +48,9 @@ test('STAT-6.2: an item that enters Active with no workphase named, tracked by Q
     for (const projectId of [pe.id, setup.p0.id, undefined]) {
       const backlog = await seedItem(request, { title: 'Backlog', ...(projectId ? { projectId } : {}) });
       const done = await seedDoneItem(request, { title: 'Done', ...(projectId ? { projectId } : {}) });
+      // Given: one Free Backlog item and one Free Done item.
+      expect(await fetchItem(request, backlog.id)).toMatchObject({ status: 'backlog', isAttached: 0 });
+      expect(await fetchItem(request, done.id)).toMatchObject({ status: 'done', isAttached: 0 });
       for (const item of [backlog, done]) {
         await writeOk(kind, request, item.id, { status: 'active' });
         expect(await fetchItem(request, item.id)).toMatchObject({ status: 'active', workphaseId: null });

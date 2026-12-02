@@ -146,6 +146,7 @@ export async function seedApiWriteScenario(request: APIRequestContext) {
       target: itemTarget,
       fields: [
         text('title'),
+        ref('workphaseId', w1.id, true),
         text('description', 'description', true),
         text('assigneeType', 'agent', true),
         ref('agentId', agent.id, true),

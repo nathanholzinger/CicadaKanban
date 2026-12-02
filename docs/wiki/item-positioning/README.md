@@ -452,9 +452,9 @@ workflow and one that uses a workflow takes the append fallback entering
 the workflow's order, and holds no place leaving it
 ([`../item-attachment/`](../item-attachment/) §9).
 
-**Planned:** Its detached descendants take the append fallback entering
-the workflow's order too ([`../item-attachment/`](../item-attachment/)
-§9).
+A moved item's detached descendants take the append fallback entering
+the workflow's order too, whether the moved item ends Free or Attached
+([`../item-attachment/`](../item-attachment/) §9).
 
 **Planned:** An item that holds no place has none to compare, so no
 position is left comparing against nothing.

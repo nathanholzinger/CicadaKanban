@@ -7,6 +7,7 @@ import {
   addWorkphases,
   deleteColumn,
   fetchDefaultBoard,
+  fetchItem,
   pinItemPosition,
   reorderColumns,
   seedBareWorkflow,
@@ -172,9 +173,10 @@ test("BCU-8.3: the Backlog column lists the workflow's Free Backlog items in its
   await pinItemPosition(request, b2.id, 1);
   await pinItemPosition(request, b1.id, 2);
   await pinItemPosition(request, b3.id, 3);
-  // Given: the three completions are in the order the case names.
+  // Given: the three completions are in the order the case names, and the Stub is Backlog, attached to the Card.
   expect(d1.completedAt).toBeLessThan(d3.completedAt);
   expect(d3.completedAt).toBeLessThan(d2.completedAt);
+  expect(await fetchItem(request, stub.id)).toMatchObject({ parentId: card.id, isAttached: 1, status: 'backlog' });
 
   await projectSidebar.openBoard(name);
   await expect(article(column(page, 'Backlog'), 'b1')).toBeVisible();

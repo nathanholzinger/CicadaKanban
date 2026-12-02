@@ -228,6 +228,8 @@ for (const origin of ['Backlog', 'Done'] as const) {
       // Given: the Card holds the status of the list it's in, and a Backlog item holds a position.
       expect(before.status).toBe(origin.toLowerCase());
       expect(before.position).toBe(origin === 'Backlog' ? 1.5 : null);
+      // A Done Card holds the completion time the drop must clear.
+      if (origin === 'Done') expect(before.completedAt).toEqual(expect.any(Number));
       const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
       await projectSidebar.openBoard(name);
       await expect.poll(() => titlesIn(column(page, origin))).toEqual(['Card']);

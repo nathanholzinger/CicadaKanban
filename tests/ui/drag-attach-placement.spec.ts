@@ -34,7 +34,7 @@ import {
 test.use({ viewport: { width: 2400, height: 1100 } });
 
 test(
-  'DRAG-4.1: B02 a detached child already parented to P reattaches last, holding no workphase',
+  'DRAG-4.36: B02 a detached child already parented to P reattaches last, holding no workphase',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'B02 Detached Child Return';
@@ -43,6 +43,13 @@ test(
     const s1 = await seedItem(request, { title: 'S1', parentId: p.id });
     const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
     const x = await seedItem(request, { title: 'X', parentId: p.id, isAttached: false, workphaseId: s.todo.id });
+    // Given: X is a Free Active detached child of P, in a workphase.
+    expect(await fetchItem(request, x.id)).toMatchObject({
+      parentId: p.id,
+      isAttached: 0,
+      status: 'active',
+      workphaseId: s.todo.id,
+    });
     const beforeP = await fetchItem(request, p.id);
     const beforeS1 = await fetchItem(request, s1.id);
     const beforeS2 = await fetchItem(request, s2.id);
@@ -65,7 +72,7 @@ test(
       side: 'after',
     });
     const saved = await fetchItem(request, x.id);
-    expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
+    expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, status: 'active', workphaseId: null });
     expect(saved.position).toBeGreaterThan(beforeS2.position);
     const { children: previousChildren, ...previousFields } = beforeP;
     const { children: currentChildren, ...currentFields } = await fetchItem(request, p.id);
@@ -81,7 +88,7 @@ test(
 
 for (const moved of [false, true]) {
   test(
-    `DRAG-4.3, DRAG-4.37, DRAG-4.13, DRAG-4.38: B04 done-parent ${moved ? 'first-child' : 'immediate last-child'} attach preserves sibling positions`,
+    `DRAG-4.37, DRAG-4.38: B04 done-parent ${moved ? 'first-child' : 'immediate last-child'} attach preserves sibling positions`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }, testInfo) => {
       const name = 'B04 Done Parent';

@@ -54,7 +54,7 @@ test.use({ viewport: { width: 2400, height: 1100 } });
 
 for (const aim of ['top', 'bottom', 'D1', 'D2'] as const) {
   test(
-    `DRAG-3.9, DRAG-3.26: done release at ${aim} has no positional bands or anchor and reserves newest completion at the bottom`,
+    `DRAG-3.26: done release at ${aim} has no positional bands or anchor and reserves newest completion at the bottom`,
     { tag: ['@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seedBoardFixture(request, 'Done Band Contract');
@@ -111,7 +111,7 @@ for (const aim of ['top', 'bottom', 'D1', 'D2'] as const) {
 for (const isDoneList of [false, true]) {
   for (const fraction of [0.03, 0.5, 0.97]) {
     test(
-      `DRAG-3.10: empty ${isDoneList ? 'Done list' : 'active'} one-zone height equals the carried Card and release at ${fraction} changes only ${isDoneList ? 'status' : 'workphase'}`,
+      `${isDoneList ? 'DRAG-3.31, DRAG-3.33' : 'DRAG-3.33'}: empty ${isDoneList ? 'Done list' : 'active'} one-zone height equals the carried Card and release at ${fraction} changes only ${isDoneList ? 'status' : 'workphase'}`,
       { tag: ['@area-item-positioning'] },
       async ({ page, request, projectSidebar }) => {
         const s = await seedBoardFixture(request, 'Empty Band Contract');
@@ -130,6 +130,8 @@ for (const isDoneList of [false, true]) {
         await expect(region.locator('[data-carve-zone]')).toHaveCount(1);
         const b = await boxOf(carveZone(region, 'single'));
         expect(b.height).toBe(h);
+        // The empty Done list names itself, as an empty workphase column does (DRAG-3.31).
+        if (isDoneList) await expect(carveZone(region, 'single')).toHaveText('Move to Done');
         const old = await boxOf(region);
         await hoverTo(page, { x: b.x + b.width / 2, y: b.y + b.height * fraction });
         await expect(itemRow(region, x.id)).toBeVisible();
@@ -225,7 +227,7 @@ for (const expanded of [false, true]) {
   );
 }
 
-test("DRAG-3.18: labels distinguish the empty region name from the Done list's and yield to its ghost", async ({
+test("DRAG-3.31: labels distinguish the empty region name from the Done and Backlog lists' and yield to its ghost", async ({
   page,
   request,
   projectSidebar,
@@ -246,7 +248,11 @@ test("DRAG-3.18: labels distinguish the empty region name from the Done list's a
   await expect(carveZone(empty, 'single')).toHaveText('Move to Empty display');
   const done = dragRegion(column(page, 'Done'));
   await expect(carveZone(done, 'single')).toHaveText('Move to Done');
-  for (const region of [positional, empty, done]) {
+  // The Backlog list holds no card, and names itself too.
+  expect(await titlesIn(column(page, 'Backlog'))).toEqual([]);
+  const backlog = dragRegion(column(page, 'Backlog'));
+  await expect(carveZone(backlog, 'single')).toHaveText('Move to Backlog');
+  for (const region of [positional, empty, done, backlog]) {
     await hoverTo(page, await center(region));
     await expect(itemRow(region, x.id)).toBeVisible();
     await expect(region.getByText(/^Move /)).toHaveCount(0);
@@ -258,7 +264,7 @@ test("DRAG-3.18: labels distinguish the empty region name from the Done list's a
 });
 
 test(
-  'DRAG-3.23: popping into the Done column previews and commits the newest completion without an anchor',
+  'DRAG-3.28: popping into the Done column previews and commits the newest completion without an anchor',
   { tag: ['@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const s = await seedBoardFixture(request, 'Locked Done Commit');
@@ -285,7 +291,7 @@ test(
 );
 
 test(
-  'DRAG-3.24: an own Done-list ghost stays D1/X/D2 through up/down moves and set-down writes nothing',
+  'DRAG-3.29: an own Done-list ghost stays D1/X/D2 through up/down moves and set-down writes nothing',
   { tag: ['@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const s = await seedBoardFixture(request, 'Done Own Slot');
@@ -318,7 +324,7 @@ test(
 );
 
 for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
-  test(`DRAG-3.17, DRAG-3.20, DRAG-3.32: exact Board reservations and dividers collapse in layout when locked in ${lock} and return at Board`, async ({
+  test(`DRAG-3.30, DRAG-3.32: exact Board reservations and dividers collapse in layout when locked in ${lock} and return at Board`, async ({
     page,
     request,
     projectSidebar,
@@ -332,6 +338,8 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
     await seedItem(request, { title: 'R2', projectId: s.project.id, workphaseId: s.review.id });
     await seedDoneItem(request, { title: 'D1', projectId: s.project.id });
     await seedDoneItem(request, { title: 'D2', projectId: s.project.id });
+    await seedItem(request, { title: 'K1', projectId: s.project.id });
+    await seedItem(request, { title: 'K2', projectId: s.project.id });
     const expanded = await mergeRange(request, s.board, s.doing.id, s.review.id, 'expanded');
     const tuning = await seedDragTuning(page, {
       ...NO_POP,
@@ -347,7 +355,9 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
     const sub = dragRegion(page, subrowRegionKey(expanded, s.review.id));
     const empty = dragRegion(page, subrowRegionKey(expanded, s.doing.id));
     const doneRegion = dragRegion(column(page, 'Done'));
-    const regions = [positional, sub, empty, doneRegion];
+    // The Backlog list holds K1 and K2: like the Done list, it has no dividers, whatever its card count.
+    const backlogRegion = dragRegion(column(page, 'Backlog'));
+    const regions = [positional, sub, empty, doneRegion, backlogRegion];
     const baseline = await Promise.all(regions.map(region => boxOf(region)));
     const pBox = await boxOf(itemRow(page, p.id));
     const bBox = await boxOf(itemRow(page, b.id));
@@ -359,9 +369,12 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
       expect((await boxOf(carveZone(region, 'top'))).height).toBe((h + gap) / 2);
       expect((await boxOf(carveZone(region, 'bottom'))).height).toBe((h + gap) / 2);
     }
-    for (const region of [empty, doneRegion]) await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
+    for (const region of [empty, doneRegion, backlogRegion]) {
+      await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
+    }
     expect((await boxOf(carveZone(empty, 'single'))).height).toBe(h);
     expect((await boxOf(carveZone(doneRegion, 'single'))).height).toBe(h + gap);
+    expect((await boxOf(carveZone(backlogRegion, 'single'))).height).toBe(h + gap);
     const boardSizes = await Promise.all(regions.map(region => boxOf(region)));
     for (let i = 0; i < regions.length; i++) {
       await hoverTo(page, await center(regions[i]));
@@ -413,6 +426,7 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
     }
     expect((await boxOf(carveZone(empty, 'single'))).height).toBe(h);
     expect((await boxOf(carveZone(doneRegion, 'single'))).height).toBe(h + gap);
+    expect((await boxOf(carveZone(backlogRegion, 'single'))).height).toBe(h + gap);
     for (let i = 0; i < regions.length; i++) expect((await boxOf(regions[i])).height).toBe(boardSizes[i].height);
     await cancel(page);
   });

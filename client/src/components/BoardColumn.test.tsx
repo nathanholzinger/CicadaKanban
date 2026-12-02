@@ -137,7 +137,7 @@ describe('the board-layer band label source', () => {
   const filed = makeItem('d', { workphaseId: 'done-phase' });
 
   it.each(['merged', 'expanded'] as const)(
-    'DRAG-3.18: a populated column over a workphase named Done keeps Top and Bottom, as any column (%s)',
+    'a populated column over a workphase named Done keeps Top and Bottom, as any column (%s)',
     displayMode => {
       const { getByText, queryByText } = render(frame(sessionAt(null), [{ ...namedDone, displayMode }], [filed]));
 
@@ -147,7 +147,7 @@ describe('the board-layer band label source', () => {
     },
   );
 
-  it('DRAG-3.18: an empty active region names the region and populated active regions keep Top and Bottom', () => {
+  it('an empty active region names the region and populated active regions keep Top and Bottom', () => {
     const { getByText, queryByText, rerender } = render(frame(sessionAt(null), [active], []));
     expect(getByText('Move to Working display', { exact: true })).toBeInTheDocument();
     expect(queryByText('Move to active-phase', { exact: true })).not.toBeInTheDocument();

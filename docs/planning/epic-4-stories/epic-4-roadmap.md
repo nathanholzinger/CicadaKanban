@@ -646,7 +646,13 @@ which this story's G13 and G21 decide.
   item-positioning §7.3's last sentence stay Planned for it, with ATT-5.16.
   So does TC-7.21's third clause, an item moved back out reading a null
   `position`: that clause's test in `tests/api/itemReparenting.spec.ts` is
-  skipped until the clear is built.
+  skipped until the clear is built. So does ATT-7.9's last clause: a child
+  detached in a project that uses no workflow reads a null `position`,
+  whatever its status. It's the same drop of a stored position when an
+  item ends in no order, reached by a detach in place rather than a move.
+  Its test in `server/tests/routes/items.hierarchy.test.ts` is skipped
+  until then, and Story 5 adds its Backlog and Done variants (Story 1's
+  Triage, 2026-12-01).
 - **An Active item in a workflow with no workphase is drawn nowhere.** The
   board response lists it in `unsorted.invalidItems` without raising
   `needsAttention`, and the client draws it in no column, list or group.

@@ -335,7 +335,7 @@ describe('locked at a Card’s Descendants layer', () => {
     expect(s.outsideSince).toBe(OUT);
   });
 
-  it('DRAG-5.1, DRAG-5.13: leaving the Card’s box for popDelayMs is one pop, to the column the Card sits in', () => {
+  it('DRAG-5.17, DRAG-5.13: leaving the Card’s box for popDelayMs is one pop, to the column the Card sits in', () => {
     const away = step(startPopSession(P.key), aboveP, 0, inLayer);
     const popped = step(away, aboveP, OUT, inLayer);
     expect(popped.contextKey).toBe(A.key);

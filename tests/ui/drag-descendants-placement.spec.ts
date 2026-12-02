@@ -42,7 +42,7 @@ test.use({ viewport: { width: 2400, height: 1100 } });
 
 for (const expanded of [false, true]) {
   test(
-    `DRAG-4.1, DRAG-4.30: B09 stationary foreign entry from ${expanded ? 'sub-row' : 'column'} starts after the nested last subtree`,
+    `DRAG-4.36, DRAG-4.30: B09 stationary foreign entry from ${expanded ? 'sub-row' : 'column'} starts after the nested last subtree`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }, testInfo) => {
       const name = 'B09 Nested Last Seed';
@@ -52,6 +52,8 @@ for (const expanded of [false, true]) {
       const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
       const s2a = await seedItem(request, { title: 'S2a', parentId: s2.id });
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
+      // Given: X is a Free Active Card in a workphase.
+      expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id, isAttached: 0 });
       const col = expanded
         ? await mergeRange(request, s.board, s.todo.id, s.doing.id, 'expanded')
         : columnForWorkphase(s.board, s.todo.id).id;
@@ -109,7 +111,12 @@ for (const expanded of [false, true]) {
         anchorId: s2.id,
         side: 'after',
       });
-      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
+      expect(await fetchItem(request, x.id)).toMatchObject({
+        parentId: p.id,
+        isAttached: 1,
+        status: 'active',
+        workphaseId: null,
+      });
       expect((await fetchItem(request, x.id)).position).toBeGreaterThan((await fetchItem(request, s2.id)).position);
     },
   );
@@ -324,7 +331,7 @@ for (const state of [
 
 for (const invalidRelease of [false, true]) {
   test(
-    `DRAG-4.18, DRAG-4.32, DRAG-5.9, DRAG-5.21: B15 ${invalidRelease ? 'invalid release restores origin' : 'invalid depth cue clears at a valid shallower state in the same gap'}`,
+    `DRAG-4.18, DRAG-4.32, DRAG-5.21: B15 ${invalidRelease ? 'invalid release restores origin' : 'invalid depth cue clears at a valid shallower state in the same gap'}`,
     { tag: [...(invalidRelease ? ['@smoke'] : []), '@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = 'B15 Cap State';
@@ -387,7 +394,7 @@ for (const origin of ['free', 'foreign-stub'] as const) {
   for (const approach of ['above', 'below'] as const) {
     for (const destination of ['first', 'middle', 'deep'] as const) {
       test(
-        `${origin === 'foreign-stub' && approach === 'above' && destination === 'first' ? 'DRAG-4.19, DRAG-4.34, DRAG-4.40, DRAG-5.4' : `DRAG-4.34, DRAG-4.40${origin === 'foreign-stub' ? ', DRAG-5.4' : ''}`}: B13 ${origin} from ${approach} follows the cursor to ${destination}`,
+        `${origin === 'foreign-stub' && approach === 'above' && destination === 'first' ? 'DRAG-4.19, DRAG-4.40, DRAG-5.20' : `DRAG-4.40${origin === 'foreign-stub' ? ', DRAG-5.20' : ''}`}: B13 ${origin} from ${approach} follows the cursor to ${destination}`,
         { tag: ['@area-item-attachment', '@area-item-positioning'] },
         async ({ page, request, projectSidebar }, testInfo) => {
           const name = 'B13 Moving Foreign Entry';

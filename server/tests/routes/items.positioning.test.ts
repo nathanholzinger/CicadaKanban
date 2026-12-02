@@ -5,10 +5,12 @@ import { app } from '../../src/index.js';
 import { db } from '../../src/db/index.js';
 import { items } from '../../src/db/schema.js';
 import {
+  createProject,
   createWorkphase,
   createItem,
   setItemPosition,
   setItemParent,
+  setItemWorkphase,
   workflowWithPhases,
   setupWorkflow,
   getRow,
@@ -45,11 +47,40 @@ describe('position resolution', () => {
     return { ...created, position };
   }
 
-  it('TC-2.6: a create with no anchor goes after the true last Free item, in whichever workphase it is', async () => {
-    const { project, todo, inProgress } = await setupThreePhases();
-    await itemAt(project.id, inProgress.id, 4.2);
-    const created = await createItem({ projectId: project.id, workphaseId: todo.id });
-    expect(created.position).toBe(5);
+  it('TC-2.36: a create with no anchor goes after the true last Free item, whatever workphase or status either holds', async () => {
+    // The true last item at 4.2: Active in a workphase, Backlog with none, or Active with none.
+    const lastItems = {
+      'Active in another workphase': async (projectId: string, inProgressId: string) =>
+        (await itemAt(projectId, inProgressId, 4.2)).id,
+      'Backlog with no workphase': async (projectId: string) => {
+        const created = await createItem({ projectId, title: 'Last' });
+        setItemPosition(created.id, 4.2);
+        return created.id;
+      },
+      'Active with no workphase': async (projectId: string) => {
+        const created = await createItem({ projectId, status: 'active', workphaseId: null, title: 'Last' });
+        setItemPosition(created.id, 4.2);
+        return created.id;
+      },
+    };
+    // A create as Active in a workphase, as Backlog, and as Active with none.
+    const creates = {
+      'Active in a workphase': (projectId: string, todoId: string) =>
+        createItem({ projectId, workphaseId: todoId, title: 'New' }),
+      Backlog: (projectId: string) => createItem({ projectId, title: 'New' }),
+      'Active with no workphase': (projectId: string) =>
+        createItem({ projectId, status: 'active', workphaseId: null, title: 'New' }),
+    };
+
+    for (const [lastLabel, makeLast] of Object.entries(lastItems)) {
+      for (const [createLabel, create] of Object.entries(creates)) {
+        const { project, todo, inProgress } = await setupThreePhases();
+        const lastId = await makeLast(project.id, inProgress.id);
+        expect(getRow(lastId).position, lastLabel).toBe(4.2);
+        const created = await create(project.id, todo.id);
+        expect(created.position, `${createLabel} after ${lastLabel}`).toBe(5);
+      }
+    }
   });
 
   it("TC-2.7: an empty workphase isn't an empty scope: a create there goes after the workflow's last item", async () => {
@@ -59,11 +90,16 @@ describe('position resolution', () => {
     expect(created.position).toBe(4);
   });
 
-  it("TC-2.10: a Free item's true neighbor may be in another workphase, and is never an attached child", async () => {
+  it("TC-2.38: a Free item's true neighbor may be in another workphase or in none, and is never an attached child", async () => {
     const { project, todo, inProgress } = await setupThreePhases();
     const a = await itemAt(project.id, todo.id, 1.0, 'A');
     await itemAt(project.id, inProgress.id, 2.0, 'B');
     await itemAt(project.id, todo.id, 3.0, 'C');
+    // E, a Backlog item with no workphase, and F, an Active item with none: the true last of the scope.
+    const e = await createItem({ projectId: project.id, title: 'E' });
+    setItemPosition(e.id, 4.0);
+    const f = await createItem({ projectId: project.id, status: 'active', workphaseId: null, title: 'F' });
+    setItemPosition(f.id, 5.0);
     const child = await createItem({ projectId: project.id, parentId: a.id, title: 'A1' });
     setItemPosition(child.id, 1.2);
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
@@ -71,6 +107,21 @@ describe('position resolution', () => {
     const res = await move(x.id, { anchorId: a.id, side: 'after' });
     expect(res.status).toBe(200);
     expect(res.body.position).toBe(1.5); // between A and B, not between A and its child's 1.2
+
+    // F holds no workphase, and is the true last item of the scope: after it is 6.
+    const y = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Y' });
+    // Y starts at 2.5, mid-order, so a move that left it where it was could not read 6.
+    setItemPosition(y.id, 2.5);
+    const afterF = await move(y.id, { anchorId: f.id, side: 'after' });
+    expect(afterF.status).toBe(200);
+    expect(afterF.body.position).toBe(6);
+
+    // E, which holds no workphase either, may be named as an anchor too.
+    const z = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Z' });
+    const afterE = await move(z.id, { anchorId: e.id, side: 'after' });
+    expect(afterE.status).toBe(200);
+    expect(afterE.body.position).toBeGreaterThan(4.0);
+    expect(afterE.body.position).toBeLessThan(5.0);
   });
 
   it('TC-2.31: a move naming its own workphase and no anchor appends the item', async () => {
@@ -84,12 +135,18 @@ describe('position resolution', () => {
     expect(res.body.position).toBe(3);
   });
 
-  it('TC-2.24, DRAG-3.3, DRAG-3.10: an item with no position takes the append fallback when it is assigned a workphase', async () => {
+  it('TC-2.24, DRAG-3.3, DRAG-3.33: a workphase-only move keeps the position an item has, and gives one with none the append fallback', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const pb = await createItem({ projectId: project.id, workphaseId: inProgress.id, title: 'PB' });
     setItemPosition(pb.id, 3.0);
+    const kept = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Kept' });
+    setItemPosition(kept.id, 2.0);
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     setItemPosition(x.id, null);
+
+    const stays = await move(kept.id, { workphaseId: inProgress.id });
+    expect(stays.status).toBe(200);
+    expect(stays.body.position).toBe(2.0); // the position it had
 
     const refiled = await move(x.id, { workphaseId: inProgress.id });
     expect(refiled.status).toBe(200);
@@ -131,23 +188,39 @@ describe('position resolution', () => {
     expect(child.position).toBe(3);
   });
 
-  it('TC-5.4, TC-5.13, TC-5.14: the magnitude trigger renumbers every active workphase in one sequence, and discloses them all', async () => {
+  it('TC-5.16, TC-5.13, TC-5.14: the magnitude trigger renumbers the Free Backlog and Active items as one scope, whatever workphase each holds or lacks, and discloses them all', async () => {
     const { project, todo, inProgress } = await setupThreePhases();
-    // Both created before either is pinned: a create after a pin this high would reindex on its own.
+    // All created before any is pinned: a create after a pin this high would reindex on its own. Active items in two
+    // workphases, a Backlog item with no workphase and an Active item with none.
     const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' });
     const b = await createItem({ projectId: project.id, workphaseId: inProgress.id, title: 'B' });
+    const backlog = await createItem({ projectId: project.id, title: 'Backlog' });
+    const activeNone = await createItem({ projectId: project.id, status: 'active', workphaseId: null, title: 'None' });
+    // A Free Done item holds no position, and an attached child is in its parent's scope.
+    const done = await createItem({ projectId: project.id, status: 'done', title: 'Done' });
+    const child = await createItem({ projectId: project.id, parentId: a.id, title: 'Child' });
     setItemPosition(a.id, 1100);
     setItemPosition(b.id, 1200);
+    setItemPosition(backlog.id, 1300);
+    setItemPosition(activeNone.id, 1400);
+    const childRow = getRow(child.id);
+    expect(childRow).toMatchObject({ position: 1.0, isAttached: 1 });
+    expect(getRow(done.id)).toMatchObject({ position: null, status: 'done' });
 
-    // n = 2, so the next append (1201) crosses max(1000, 102).
+    // n = 4, so the next append (1401) crosses max(1000, 104).
     const res = await request(app).post('/api/items').send({ title: 'N', projectId: project.id, workphaseId: todo.id });
     expect(res.status).toBe(201);
-    expect(res.body.position).toBe(3);
+    expect(res.body.position).toBe(5);
     expect(res.body.reindexed).toEqual([
       { id: a.id, position: 1 },
       { id: b.id, position: 2 },
-      { id: res.body.id, position: 3 },
+      { id: backlog.id, position: 3 },
+      { id: activeNone.id, position: 4 },
+      { id: res.body.id, position: 5 },
     ]);
+    // No Done item and no attached child was renumbered.
+    expect(getRow(done.id).position).toBeNull();
+    expect(getRow(child.id)).toEqual(childRow);
   });
 
   it("TC-5.17: only the workflow's Free Backlog and Active items count toward the magnitude threshold", async () => {
@@ -212,16 +285,33 @@ describe('position resolution', () => {
     ).toEqual([]);
   });
 
-  it('TC-6.9: a reopened done item takes the append fallback, not the position it had before', async () => {
-    const { project, todo } = await setupTwoPhases();
-    const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
-    expect(x.position).toBe(1.0);
-    await itemAt(project.id, todo.id, 6.0, 'E');
-    expect((await move(x.id, { status: 'done' })).body.position).toBeNull();
+  it('TC-6.17: a Free Done item that leaves Done by naming a status or a workphase takes the append fallback, not the position it had before', async () => {
+    // Names a status, or a workphase: the append fallback, 7. Each starts from its own workflow, whose true last is at 6.0.
+    for (const name of ['active', 'backlog', 'a workphase'] as const) {
+      const { project, todo } = await setupTwoPhases();
+      const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
+      expect(x.position).toBe(1.0);
+      await itemAt(project.id, todo.id, 6.0, 'E');
+      expect((await move(x.id, { status: 'done' })).body.position).toBeNull();
+      expect(getRow(x.id)).toMatchObject({ status: 'done', position: null });
 
-    const res = await move(x.id, { workphaseId: todo.id });
+      const body = name === 'a workphase' ? { workphaseId: todo.id } : { status: name };
+      const res = await move(x.id, body);
+      expect(res.status, name).toBe(200);
+      expect(res.body.position, name).toBe(7); // not the 1.0 it had before
+    }
+  });
+
+  it('TC-6.17: a Free Done item that leaves Done and names an anchor is placed there', async () => {
+    const { project, todo } = await setupTwoPhases();
+    const a = await itemAt(project.id, todo.id, 2.0, 'A');
+    await itemAt(project.id, todo.id, 3.0, 'B');
+    const x = await createItem({ projectId: project.id, status: 'done', title: 'X' });
+    expect(getRow(x.id)).toMatchObject({ status: 'done', position: null });
+
+    const res = await move(x.id, { status: 'active', anchorId: a.id, side: 'after' });
     expect(res.status).toBe(200);
-    expect(res.body.position).toBe(7);
+    expect(res.body.position).toBe(2.5);
   });
 
   it('TC-7.1: "first in list" is a before-anchor on the first item, and resolves by the floor-bounded prepend', async () => {
@@ -290,13 +380,14 @@ describe('position resolution', () => {
     expect(child).toHaveProperty('positionScope'); // TC-2.18: positionScope sits beside it
   });
 
-  it('TC-2.18, TC-6.1, TC-6.3: POST a Done item gets no position, but a completedAt timestamp', async () => {
+  it('TC-2.18, STAT-8.1, TC-6.14: POST a Done item gets no position, but a completedAt timestamp', async () => {
     const { project } = await setupTwoPhases();
     const before = Date.now();
     const res = await request(app).post('/api/items').send({ title: 'Shipped', projectId: project.id, status: 'done' });
     const after = Date.now();
     expect(res.status).toBe(201);
     expect(res.body.position).toBeNull(); // TC-2.18: the other half of position's number|null shape
+    expect(res.body.positionScope).toBe('none'); // TC-6.14: created Done
     expect(res.body.completedAt).toBeGreaterThanOrEqual(before); // the time of the write
     expect(res.body.completedAt).toBeLessThanOrEqual(after);
   });
@@ -320,19 +411,21 @@ describe('position resolution', () => {
     expect(res.body.positionScope).toBe('attached-siblings');
   });
 
-  it('ATT-7.2, TC-2.19: detaching reassigns a fresh position scoped to the workflow', async () => {
+  it('ATT-7.9, TC-2.19: detaching reassigns a fresh position scoped to the workflow', async () => {
     const { project, todo } = await setupTwoPhases();
     await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Existing root' }); // position 1.0
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' }); // position 2.0
     const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child' }); // attached, position 1.0 among siblings
+    expect(child).toMatchObject({ status: 'backlog', position: 1.0, positionScope: 'attached-siblings' });
 
     const res = await put(child.id, { isAttached: false });
     expect(res.status).toBe(200);
     expect(res.body.position).toBe(3); // appended past the workflow's last Free item, not 1.0 kept
     expect(res.body.positionScope).toBe('workflow');
+    expect(res.body.status).toBe('backlog'); // a Backlog item takes a workflow position, and keeps its status
   });
 
-  it('ATT-7.4, TC-6.3: detaching a Done child clears its position, and it keeps the completedAt it had', async () => {
+  it('ATT-7.9, TC-6.14: detaching a Done child clears its position, and it keeps the completedAt it had', async () => {
     const { project, todo } = await setupTwoPhases();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     // Attached and Done on its own: it keeps a sibling position, and a completedAt of its own.
@@ -343,6 +436,7 @@ describe('position resolution', () => {
     const res = await put(child.id, { isAttached: false });
     expect(res.status).toBe(200);
     expect(res.body.position).toBeNull();
+    expect(res.body.positionScope).toBe('none');
     expect(res.body.completedAt).toBe(child.completedAt);
   });
 
@@ -394,7 +488,7 @@ describe('position resolution', () => {
     expect(reorder.body.position).toBeLessThan(a.position);
   });
 
-  it('TC-2.17, TC-2.42: a parentless item that holds the attachment flag has positionScope "workflow"', async () => {
+  it('TC-2.42: a parentless item that holds the attachment flag has positionScope "workflow"', async () => {
     const {
       project,
       phases: [todo],
@@ -499,7 +593,7 @@ describe('position resolution', () => {
     expect(res.status).toBe(400);
   });
 
-  it('TC-2.8, TC-2.37: move rejects a non-existent anchorId, and writes neither the workphase nor a position', async () => {
+  it('TC-2.37: move rejects a non-existent anchorId, and writes neither the workphase nor a position', async () => {
     const { project, todo, review } = await setupTwoPhases();
     const a = await createItem({ projectId: project.id, workphaseId: todo.id });
     const res = await move(a.id, { anchorId: 'no-such-item', side: 'after', workphaseId: review.id });
@@ -529,8 +623,8 @@ describe('position resolution', () => {
     }
   });
 
-  it('TC-2.8, TC-2.37: move rejects anchoring to a done item (no position to anchor against)', async () => {
-    const { project, todo } = await setupTwoPhases();
+  it('TC-2.37: move rejects anchoring to a done item (no position to anchor against)', async () => {
+    const { project, todo, review } = await setupTwoPhases();
     const active = await createItem({ projectId: project.id, workphaseId: todo.id });
     const doneItem = await createItem({ title: 'Done item', projectId: project.id, status: 'done' });
     const before = getRow(active.id);
@@ -540,9 +634,12 @@ describe('position resolution', () => {
     expect(res.body.error).toMatch(/no position to anchor against/);
     expect(getRow(active.id)).toEqual(before);
 
-    // The same refusal for a write that also names a status X doesn't hold writes no status either.
+    // The same refusal for a write that also names a status or a workphase X doesn't hold writes neither.
     const withStatus = await move(active.id, { anchorId: doneItem.id, side: 'after', status: 'backlog' });
     expect(withStatus.status).toBe(400);
+    expect(getRow(active.id)).toEqual(before);
+    const withWorkphase = await move(active.id, { anchorId: doneItem.id, side: 'after', workphaseId: review.id });
+    expect(withWorkphase.status).toBe(400);
     expect(getRow(active.id)).toEqual(before);
   });
 
@@ -618,7 +715,7 @@ describe('position resolution', () => {
     });
   });
 
-  it('TC-6.1, TC-6.3: making an item Done clears its position and workphase, and sets completedAt', async () => {
+  it('STAT-8.1, TC-6.14: making an item Done clears its position and workphase, and sets completedAt', async () => {
     const { project, todo } = await setupTwoPhases();
     const item = await createItem({ projectId: project.id, workphaseId: todo.id });
 
@@ -626,23 +723,27 @@ describe('position resolution', () => {
     const res = await move(item.id, { status: 'done' });
     const after = Date.now();
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ status: 'done', position: null, workphaseId: null });
+    expect(res.body).toMatchObject({ status: 'done', position: null, positionScope: 'none', workphaseId: null });
     expect(res.body.completedAt).toBeGreaterThanOrEqual(before); // the time of the write
     expect(res.body.completedAt).toBeLessThanOrEqual(after);
   });
 
-  it('TC-6.2, TC-6.9: reopening a Done item clears completedAt and assigns a fresh position', async () => {
+  it('STAT-8.2, TC-6.17: reopening a Done item, by a status or a workphase, clears completedAt and assigns a fresh position', async () => {
     const { project, todo } = await setupTwoPhases();
     const existing = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Existing' }); // position 1.0
-    const item = await createItem({ title: 'Shipped', projectId: project.id, status: 'done' });
-    expect(item.completedAt).toBeGreaterThan(0);
 
-    const res = await move(item.id, { workphaseId: todo.id });
-    expect(res.status).toBe(200);
-    expect(res.body.completedAt).toBeNull();
-    // TC-6.9: proves the fresh position specifically follows append-fallback
-    // (past the true last item in scope) — not just "some non-null value".
-    expect(res.body.position).toBeGreaterThan(existing.position);
+    // Each write starts from another Done item: a status active, a status backlog, then a workphase.
+    for (const body of [{ status: 'active' }, { status: 'backlog' }, { workphaseId: todo.id }]) {
+      const item = await createItem({ title: 'Shipped', projectId: project.id, status: 'done' });
+      expect(item.completedAt).toBeGreaterThan(0);
+
+      const res = await move(item.id, body);
+      expect(res.status, JSON.stringify(body)).toBe(200);
+      expect(res.body.completedAt, JSON.stringify(body)).toBeNull();
+      // TC-6.17: proves the fresh position specifically follows append-fallback
+      // (past the true last item in scope) — not just "some non-null value".
+      expect(res.body.position, JSON.stringify(body)).toBeGreaterThan(existing.position);
+    }
   });
 
   it('TC-2.13: GET returns positionScope = "attached-siblings" for an attached child', async () => {
@@ -680,30 +781,131 @@ describe('position resolution', () => {
     expect(children.find(c => c.id === detachedChild.id)?.positionScope).toBe('none');
   });
 
-  it('ATT-1.1, TC-2.14: GET returns positionScope = "workflow" for a top-level item in a non-terminal workphase', async () => {
+  it('ATT-1.17: a top-level item is read as Free: its own status governs it, and its scope follows its status and project', async () => {
     const { project, todo } = await setupTwoPhases();
-    const item = await createItem({ projectId: project.id, workphaseId: todo.id });
+    const noWorkflow = await createProject({ name: 'No workflow' });
+    const read = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
+    const backlog = await createItem({ projectId: project.id, title: 'Backlog' });
+    const active = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Active' });
+    const done = await createItem({ projectId: project.id, status: 'done', title: 'Done' });
+    const noProject = await createItem({ status: 'active', title: 'No project' });
+    const unTracked = await createItem({ projectId: noWorkflow.id, status: 'active', title: 'No workflow' });
 
-    const res = await request(app).get(`/api/items/${item.id}`);
-    expect(res.status).toBe(200);
-    expect(res.body.positionScope).toBe('workflow');
+    const expected = [
+      [backlog, 'backlog', 'workflow'],
+      [active, 'active', 'workflow'],
+      [done, 'done', 'none'],
+      [noProject, 'active', 'none'],
+      [unTracked, 'active', 'none'],
+    ] as const;
+    for (const [item, status, positionScope] of expected) {
+      const body = await read(item.id);
+      expect(body, item.title).toMatchObject({
+        parentId: null,
+        isAttached: 0,
+        status,
+        effectiveStatus: status,
+        positionScope,
+      });
+    }
   });
 
-  it('TC-2.15: GET returns positionScope = "none" for a done item', async () => {
+  it('TC-2.39: a Free Backlog or Active item in a project that uses a workflow reads positionScope "workflow", whatever workphase it holds', async () => {
+    const { project, todo } = await setupTwoPhases();
+    const {
+      phases: [foreign],
+    } = await workflowWithPhases(['Foreign']);
+    const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
+    const kinds = {
+      'Active in one of its workphases': await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' }),
+      'Backlog with no workphase': await createItem({ projectId: project.id, title: 'B' }),
+      'Active with no workphase': await createItem({
+        projectId: project.id,
+        status: 'active',
+        workphaseId: null,
+        title: 'C',
+      }),
+      'Active holding another workflow workphase': await createItem({
+        projectId: project.id,
+        workphaseId: todo.id,
+        title: 'D',
+      }),
+      'a detached child': await createItem({
+        projectId: project.id,
+        parentId: parent.id,
+        isAttached: false,
+        workphaseId: todo.id,
+        title: 'E',
+      }),
+    };
+    setItemWorkphase(kinds['Active holding another workflow workphase'].id, foreign.id);
+    // Given: each kind is as its label says, the foreign workphase read back from the row.
+    const given = {
+      'Active in one of its workphases': { status: 'active', workphaseId: todo.id, isAttached: 0 },
+      'Backlog with no workphase': { status: 'backlog', workphaseId: null, isAttached: 0 },
+      'Active with no workphase': { status: 'active', workphaseId: null, isAttached: 0 },
+      'Active holding another workflow workphase': { status: 'active', workphaseId: foreign.id, isAttached: 0 },
+      'a detached child': { status: 'active', workphaseId: todo.id, isAttached: 0 },
+    };
+    for (const [label, item] of Object.entries(kinds)) {
+      expect(getRow(item.id), label).toMatchObject(given[label as keyof typeof given]);
+    }
+
+    for (const [label, item] of Object.entries(kinds)) {
+      const res = await request(app).get(`/api/items/${item.id}`);
+      expect(res.status, label).toBe(200);
+      expect(res.body.positionScope, label).toBe('workflow');
+    }
+  });
+
+  it('TC-2.40: GET returns positionScope = "none" and no position for a Free Done item', async () => {
     const { project } = await setupTwoPhases();
     const item = await createItem({ title: 'Shipped', projectId: project.id, status: 'done' });
 
     const res = await request(app).get(`/api/items/${item.id}`);
     expect(res.status).toBe(200);
-    expect(res.body.positionScope).toBe('none');
+    expect(res.body).toMatchObject({ status: 'done', positionScope: 'none', position: null });
   });
 
-  describe('multi-workphase active-scope reindex', () => {
+  it('TC-2.41, ATT-1.18: GET returns positionScope = "none" and no position for a Free item with no project, or whose project uses no workflow', async () => {
+    const noWorkflow = await createProject({ name: 'No workflow' });
+    const child = async (parent: { id: string }, projectId?: string) =>
+      createItem({ projectId, parentId: parent.id, isAttached: false, status: 'active', title: 'Detached' });
+    const noProjectTop = await createItem({ status: 'backlog', title: 'No project, Backlog' });
+    const noProjectActive = await createItem({ status: 'active', title: 'No project, Active' });
+    const noWorkflowTop = await createItem({ projectId: noWorkflow.id, title: 'No workflow, Backlog' });
+    const noWorkflowActive = await createItem({
+      projectId: noWorkflow.id,
+      status: 'active',
+      title: 'No workflow, Active',
+    });
+    const detachedNoProject = await child(noProjectActive);
+    const detachedNoWorkflow = await child(noWorkflowActive, noWorkflow.id);
+
+    for (const item of [
+      noProjectTop,
+      noProjectActive,
+      noWorkflowTop,
+      noWorkflowActive,
+      detachedNoProject,
+      detachedNoWorkflow,
+    ]) {
+      const res = await request(app).get(`/api/items/${item.id}`);
+      expect(res.status, item.title).toBe(200);
+      expect(res.body, item.title).toMatchObject({ positionScope: 'none', position: null });
+    }
+
+    // An Attached child instead stays in its parent's attached-sibling scope, even with no project.
+    const attached = await createItem({ parentId: noProjectActive.id, title: 'Attached' });
+    expect((await request(app).get(`/api/items/${attached.id}`)).body.positionScope).toBe('attached-siblings');
+  });
+
+  describe('multi-workphase workflow-scope reindex', () => {
     async function getPosition(id: string) {
       return (await request(app).get(`/api/items/${id}`)).body.position;
     }
 
-    it('TC-2.12, TC-5.1, TC-5.4, TC-5.9, TC-5.13, TC-5.14: reindexes every non-terminal workphase in the workflow together, in one coordinated pass, in their combined order', async () => {
+    it('TC-2.12, TC-5.1, TC-5.16, TC-5.9, TC-5.13, TC-5.14: reindexes every workphase in the workflow, and the items holding none, together, in one coordinated pass, in their combined order', async () => {
       const { project, todo, inProgress } = await setupThreePhases();
 
       // An item in a DIFFERENT non-terminal workphase, same workflow — this is what
@@ -720,6 +922,17 @@ describe('position resolution', () => {
       setItemPosition(itemT2.id, 1.0 + 1e-13);
       const itemT3 = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'T3' });
       setItemPosition(itemT3.id, 6.0);
+      // A Backlog item with no workphase, and an Active one with none: past T3, in the same scope.
+      const itemB = await createItem({ projectId: project.id, title: 'B' });
+      const itemN = await createItem({ projectId: project.id, status: 'active', workphaseId: null, title: 'N' });
+      setItemPosition(itemB.id, 7.0);
+      setItemPosition(itemN.id, 8.0);
+      // A Free Done item holds no position, and an attached child is in its parent's scope: neither is renumbered.
+      const itemDone = await createItem({ projectId: project.id, status: 'done', title: 'Done' });
+      const itemChild = await createItem({ projectId: project.id, parentId: itemT1.id, title: 'T1 child' });
+      const childRow = getRow(itemChild.id);
+      expect(childRow).toMatchObject({ isAttached: 1, position: 1.0 });
+      expect(getRow(itemDone.id)).toMatchObject({ status: 'done', position: null });
 
       const mover = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Mover' });
       const res = await move(mover.id, { anchorId: itemT1.id, side: 'after' });
@@ -727,12 +940,15 @@ describe('position resolution', () => {
 
       // Precision exhausted between T1 and T2 -> the reindex ran over the
       // full workflow-wide scope (positionScopeFor), not just `todo` ->
-      // T1/T2/P1/T3 all land as clean sequential integers in one pass, then
-      // Mover's insert retries and resolves the now-open T1/T2 gap.
+      // T1/T2/P1/T3 and the two items holding no workphase all land as clean
+      // sequential integers in one pass, then Mover's insert retries and
+      // resolves the now-open T1/T2 gap.
       expect(await getPosition(itemT1.id)).toBe(1);
       expect(await getPosition(itemT2.id)).toBe(2);
       expect(await getPosition(itemP1.id)).toBe(3); // the coordination proof: a different workphase, reindexed together
       expect(await getPosition(itemT3.id)).toBe(4); // and in the combined order, past P1
+      expect(await getPosition(itemB.id)).toBe(5); // no item is left out for holding no workphase
+      expect(await getPosition(itemN.id)).toBe(6);
       expect(res.body.position).toBe(1.5);
       // Every renumbered item is disclosed, In Progress's P1 too, and then the mover's own pair.
       expect(res.body.reindexed).toEqual([
@@ -740,15 +956,20 @@ describe('position resolution', () => {
         { id: itemT2.id, position: 2 },
         { id: itemP1.id, position: 3 },
         { id: itemT3.id, position: 4 },
+        { id: itemB.id, position: 5 },
+        { id: itemN.id, position: 6 },
         { id: mover.id, position: 1.5 },
       ]);
+      // The Done item and the attached child are in neither the renumbering nor the disclosure.
+      expect(getRow(itemDone.id).position).toBeNull();
+      expect(getRow(itemChild.id)).toEqual(childRow);
     });
 
     // A Done item (position: null) is no member of its workflow's scope, and a reindex that ordered by
     // position without its own isNotNull filter would give a null-positioned member a real position all the
     // same, as SQLite sorts NULL first in ASC order. The scope's own status filter keeps it out; this pins
     // that its row, and no pair of the disclosure, is touched.
-    it('TC-5.5: excludes a done item from an active-scope reindex', async () => {
+    it("TC-5.5: excludes a done item from a reindex of the workflow's scope", async () => {
       const { project, todo, inProgress } = await setupThreePhases();
 
       const itemT1 = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'T1' });
@@ -766,7 +987,7 @@ describe('position resolution', () => {
       const doneBefore = getRow(doneItem.id);
       const res = await move(mover.id, { anchorId: itemT1.id, side: 'after' });
 
-      // The reindex ran over the workflow's active scope, and the done item isn't among its pairs.
+      // The reindex ran over the workflow's scope, and the done item isn't among its pairs.
       expect(res.status).toBe(200);
       expect(res.body.reindexed).toEqual([
         { id: itemT1.id, position: 1 },

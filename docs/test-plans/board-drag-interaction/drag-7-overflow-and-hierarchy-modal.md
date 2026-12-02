@@ -9,7 +9,7 @@
 - `T` has no attached children, and one Free child, `G`.
 - `B`, at level 1, comes after `A`'s subtree, with no children.
 
-So the section's rows are `A` … `Q`, `R`, `R`'s overflow row, `T` and `B`, and the modal's are `A` … `Q`, `R`, `R1`, `R1a`, `R2`, `T` and `B`. Where a case drags `X`, it's an item with no children at `P`'s Descendants layer: a Free Card from elsewhere on the board, zoomed directly into `P`'s Descendants ([DRAG-1.35](drag-1-contexts-and-popping.md)), or a Stub of `P`'s outside the tree, picked up in the section ([DRAG-5.9](drag-5-detach-and-overflow.md)). Placement at the layer is the same for both, so a case holds for either, unless it names one. *The modal hold* is the hold that opens the modal during a drag: a dwell, `modalHoldDwellMs`, then a cue, `modalHoldCueMs`, each tunable. Placement by gap and depth is [DRAG-4](drag-4-attach-and-stub-placement.md)'s; cases here assert what the overflow row and the modal add to it.
+So the section's rows are `A` … `Q`, `R`, `R`'s overflow row, `T` and `B`, and the modal's are `A` … `Q`, `R`, `R1`, `R1a`, `R2`, `T` and `B`. Where a case drags `X`, it's an item with no children at `P`'s Descendants layer: a Free Card from elsewhere on the board, zoomed directly into `P`'s Descendants ([DRAG-1.35](drag-1-contexts-and-popping.md)), or a Stub of `P`'s outside the tree, picked up in the section ([DRAG-5.21](drag-5-detach-and-overflow.md)). Placement at the layer is the same for both, so a case holds for either, unless it names one. *The modal hold* is the hold that opens the modal during a drag: a dwell, `modalHoldDwellMs`, then a cue, `modalHoldCueMs`, each tunable. Placement by gap and depth is [DRAG-4](drag-4-attach-and-stub-placement.md)'s; cases here assert what the overflow row and the modal add to it.
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
@@ -100,7 +100,7 @@ No state lies right of the overflow row: an offset past level `L + 1` clamps to 
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §7, wiki board-drag-interaction §7.3
 
-*Given* the tree, with the modal open by a click ([DRAG-7.7](drag-7-overflow-and-hierarchy-modal.md)), *when* `R1` is picked up in the modal and pulled out of it past the pop-out threshold, so the modal closes and the drag is in `P`'s column/sub-row ([DRAG-7.10](drag-7-overflow-and-hierarchy-modal.md)), the side highlight names `P` for the full zoom-in hold, and the cursor hasn't moved since that zoom, *then* the ghost is in the last gap, below `B`, at level 1, as `P`'s last child. `R1`'s own slot, under `R`, is behind `R`'s overflow row, which reads "1 child" meanwhile ([DRAG-7.2](drag-7-overflow-and-hierarchy-modal.md)). A release then commits `R1.parentId = P`, attached, last among `P`'s attached children, after `B`, with `R1a` still its child. Released in the column instead, before zooming back in, `R1` becomes Free with `parentId = R`, placed by the column's within-action ([DRAG-5.1](drag-5-detach-and-overflow.md)).
+*Given* the tree, with the modal open by a click ([DRAG-7.7](drag-7-overflow-and-hierarchy-modal.md)), *when* `R1` is picked up in the modal and pulled out of it past the pop-out threshold, so the modal closes and the drag is in `P`'s column/sub-row ([DRAG-7.10](drag-7-overflow-and-hierarchy-modal.md)), the side highlight names `P` for the full zoom-in hold, and the cursor hasn't moved since that zoom, *then* the ghost is in the last gap, below `B`, at level 1, as `P`'s last child. `R1`'s own slot, under `R`, is behind `R`'s overflow row, which reads "1 child" meanwhile ([DRAG-7.2](drag-7-overflow-and-hierarchy-modal.md)). A release then commits `R1.parentId = P`, attached, last among `P`'s attached children, after `B`, with `R1a` still its child. Released in the column instead, before zooming back in, `R1` becomes Free with `parentId = R`, placed by the column's within-action ([DRAG-5.17](drag-5-detach-and-overflow.md)).
 
 *Given* instead `R`, whose slot the section shows, is picked up in the modal and pulled out the same way, *then* back in the section its ghost starts in its own slot, between `Q` and `T`, at level `L`, and a release there writes nothing ([DRAG-4.30](drag-4-attach-and-stub-placement.md), [DRAG-4.29](drag-4-attach-and-stub-placement.md)).
 
@@ -124,27 +124,27 @@ No state lies right of the overflow row: an offset past level `L + 1` clamps to 
 
 ## DRAG-7.9 — A drag in the modal starts at the Card's Descendants layer and places by gap and depth at any level
 
-**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §7.3, wiki board-drag-interaction §7.1, wiki board-drag-interaction §7.2, wiki hierarchy-placement §1, wiki hierarchy-placement §5
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §7.3, wiki board-drag-interaction §7.1, wiki board-drag-interaction §7.2, wiki hierarchy-placement §1, wiki hierarchy-placement §5, wiki item-attachment §2
 
-*Given* the tree, with the modal open by a click, *when* `R2` is picked up from its row in the modal, *then* its drag starts at `P`'s Descendants layer, with no pop, as any Stub's does ([DRAG-5.9](drag-5-detach-and-overflow.md)). *When* it's released:
+*Given* the tree, with the modal open by a click, *when* `R2` is picked up from its row in the modal, *then* its drag starts at `P`'s Descendants layer, with no pop, as any Stub's does ([DRAG-5.21](drag-5-detach-and-overflow.md)). *When* it's released:
 - in the gap between `R1` and `R1a` → one state, `R1`'s first child: `R2.parentId = R1`, attached, before `R1a`;
 - in the gap between `R1a` and `T`, with `R2` itself passed over, aligned with `R1a` at level `L + 2` → `R2.parentId = R1`, attached, after `R1a`;
 - in that gap at level `L + 1`, its own gap and depth → nothing is written ([DRAG-4.29](drag-4-attach-and-stub-placement.md)): the modal shows every level, so nothing between Top and Bottom is unseen;
 - in a tab state whose resulting depth exceeds `CAP` → marked invalid, and a release writes nothing ([DRAG-4.18](drag-4-attach-and-stub-placement.md));
 
-*then* each saved placement leaves `R2` attached, with `P`'s workphase. The first two gaps place `R2` among rows hidden by the section's overflow row ([DRAG-7.4](drag-7-overflow-and-hierarchy-modal.md)).
+*then* each saved placement leaves `R2` attached, holding no workphase. The first two gaps place `R2` among rows hidden by the section's overflow row ([DRAG-7.4](drag-7-overflow-and-hierarchy-modal.md)).
 
 **Automation test:** `tests/ui/drag-7-hierarchy-modal.spec.ts`
 
 ## DRAG-7.10 — Leaving the modal closes it and pops directly to the Card's column or sub-row
 
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §7.3, wiki board-drag-interaction §8
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §7.3, wiki board-drag-interaction §8
 
 *Given* a drag in the modal, opened by a click or by a hold, with Card `P` in column or expanded sub-row `K`, *when* the cursor satisfies `popDelayMs` or the enabled `popDistancePx` outside the modal's box while remaining inside `K`, *then* exactly one pop closes the modal and takes the drag directly to `K`, Free, bounded by `K` and shown as shortCard. No further exit from `P`'s box is required. A release with the ghost after Card `Q` commits `K`'s placement, `{anchorId: Q, side: after}`: a Stub picked up attached has `isAttached: false` with its original `parentId` preserved; an item brought in Free stays Free with its original `parentId`. No attach into `P` is committed. From an expanded sub-row, reaching Board or a sibling sub-row requires another pop out of `K`.
 
 *When* the cursor instead leaves the modal's box without satisfying either pop-out threshold and comes back, *then* the modal stays open, and the drag stays at its Descendants layer. *When* it leaves a second time, with each excursion shorter than `popDelayMs` but their combined time longer than `popDelayMs`, and neither satisfies enabled `popDistancePx`, *then* the modal stays open through both excursions: returning to the box restarts the pop-out clock from zero. The modal's box includes its header: *when* the cursor rests over the header for well past `popDelayMs`, *then* no pop happens, and the modal stays open.
 
-**Automation test:** `tests/ui/drag-7-hierarchy-modal.spec.ts`, `client/src/components/workflow/popSession.test.ts`
+**Automation test:** —
 
 ## DRAG-7.11 — While the modal is open, the Card and its section under the backdrop take no part in the drag
 
@@ -312,17 +312,17 @@ The same holds whichever way the cursor came to the gap: moving down to it, from
 
 ## DRAG-7.29 — The side highlight can name an overflow row, and a release still places by gap and depth
 
-**Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §7.1, wiki board-drag-interaction §7
+**Priority:** P2 · **Status:** Open · **Rule:** wiki board-drag-interaction §7.1, wiki board-drag-interaction §7
 
 *Given* the tree, with the ghost of `X` in a gap beside `R`'s overflow row, *when* the side highlight names the overflow row as the ghost's neighbor, *then* it's drawn on the overflow row, as it is on any row it names. A release commits what the gap and the depth say, never `X` as a child of the overflow row: from the gap between `R` and the overflow row, `R`'s first child ([DRAG-7.3](drag-7-overflow-and-hierarchy-modal.md)); from the gap below it at level `L + 1`, `R`'s last child ([DRAG-7.4](drag-7-overflow-and-hierarchy-modal.md)).
 
-**Automation test:** `tests/ui/drag-7-overflow-row.spec.ts`
+**Automation test:** —
 
 ## DRAG-7.31 — A hidden Stub returned to its pickup slot after reopening the modal writes nothing
 
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §7, wiki board-drag-interaction §7.1, wiki board-drag-interaction §7.3, wiki hierarchy-placement §5
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §7, wiki board-drag-interaction §7.1, wiki board-drag-interaction §7.3, wiki hierarchy-placement §5, wiki item-attachment §2
 
-*Given* `R2` picked up in the modal at its original position `p`, *when* it pops out to `P`'s column, zooms back into `P`, starts as `P`'s last child because its pickup slot is hidden in the section ([DRAG-7.6](drag-7-overflow-and-hierarchy-modal.md)), then reopens the modal by a hold, and the user moves the ghost back to `R2`'s original gap after `R1a` and before `T`, at level `L + 1`, and releases, *then* no item write request is sent from pickup through release. `R2.parentId = R`, it remains attached with position `p` and `P`'s workphase, and the modal stays open showing it in that original slot. The modal shows the full hierarchy, so the section's hidden-slot seed doesn't turn this set-down into a move.
+*Given* `R2` picked up in the modal at its original position `p`, *when* it pops out to `P`'s column, zooms back into `P`, starts as `P`'s last child because its pickup slot is hidden in the section ([DRAG-7.6](drag-7-overflow-and-hierarchy-modal.md)), then reopens the modal by a hold, and the user moves the ghost back to `R2`'s original gap after `R1a` and before `T`, at level `L + 1`, and releases, *then* no item write request is sent from pickup through release. `R2.parentId = R`, it remains attached with position `p`, holding no workphase, and the modal stays open showing it in that original slot. The modal shows the full hierarchy, so the section's hidden-slot seed doesn't turn this set-down into a move.
 
 **Automation test:** `tests/ui/drag-7-hierarchy-modal.spec.ts`
 

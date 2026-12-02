@@ -75,7 +75,7 @@ describe('placementFor', () => {
       });
     });
 
-    it('DRAG-3.23: the Done list never anchors, even onto one of its own cards — same fallback as a bare container', () => {
+    it('DRAG-3.28: the Done list never anchors, even onto one of its own cards — same fallback as a bare container', () => {
       const done = region('status:done', rect(0, 0, 100, 400));
       expect(
         placementFor(subject(startPopSession(done.key)), [done], {
@@ -85,7 +85,7 @@ describe('placementFor', () => {
       ).toEqual({ status: 'done', slot: 'existing' });
     });
 
-    it('DRAG-3.27: the Backlog list never anchors either: it keeps the item’s position, or appends one with none', () => {
+    it('DRAG-3.27, DRAG-3.28: the Backlog list never anchors either: it keeps the item’s position, or appends one with none', () => {
       const backlog = region('status:backlog', rect(0, 0, 100, 400));
       const onto = { anchorId: 'backlog-card', side: 'before' as const };
       expect(placementFor(subject(startPopSession(backlog.key)), [backlog], onto)).toEqual({
@@ -140,7 +140,7 @@ describe('placementFor', () => {
     });
   });
 
-  it("DRAG-3.9: Board layer — the Done list previews no positioned insert in any band, whatever the item's own position", () => {
+  it("DRAG-3.26: Board layer — the Done list previews no positioned insert in any band, whatever the item's own position", () => {
     const done = region('status:done', rect(120, 0, 100, 400));
     for (const p of [bTop, bMiddle, bBottom]) {
       for (const position of [1, null]) {
@@ -337,14 +337,14 @@ describe('placementFor', () => {
     const stub = (pop: PopSession, position: number | null) =>
       subject(pop, { workphaseId: null, position, origin, containingCardId: P });
 
-    it('DRAG-5.4: at a *different* Card, the within-action is attach as its last child', () => {
+    it('DRAG-5.20: at a *different* Card, the within-action is attach as its last child', () => {
       expect(placementFor(stub(startPopSession(otherCard.key), null), [otherCard])).toEqual({
         parentId: otherCard.cardId,
         slot: 'last',
       });
     });
 
-    it("DRAG-5.9: at its own Descendants layer, mid-drag, it sits at origin — dnd-kit's own sortable strategy draws the reorder (this branch never sees a real `over`; a release there goes through releaseDescendants instead)", () => {
+    it("DRAG-5.21: at its own Descendants layer, mid-drag, it sits at origin — dnd-kit's own sortable strategy draws the reorder (this branch never sees a real `over`; a release there goes through releaseDescendants instead)", () => {
       expect(placementFor(stub(startPopSession(cardP.key), null), [cardP])).toBe(origin);
     });
 
@@ -368,7 +368,7 @@ describe('placementFor', () => {
       });
     });
 
-    it("DRAG-5.1, DRAG-6.12: a real anchor at the column layer resolves exactly like any Card's anchor+side", () => {
+    it("DRAG-5.17, DRAG-6.12: a real anchor at the column layer resolves exactly like any Card's anchor+side", () => {
       expect(placementFor(stub(startPopSession(A.key), 3), regions, { anchorId: 'q', side: 'after' })).toEqual({
         parentId: null,
         workphaseId: activeWorkphase,
@@ -377,7 +377,7 @@ describe('placementFor', () => {
       });
     });
 
-    it('DRAG-5.3, DRAG-6.12: at Board layer (genuinely popped out), it also previews Free at the append slot', () => {
+    it('DRAG-5.19, DRAG-6.12: at Board layer (genuinely popped out), it also previews Free at the append slot', () => {
       expect(placementFor(stub(hoverAt(bMiddle), 3), regions)).toEqual({
         parentId: null,
         workphaseId: B.targetWorkphaseId,
@@ -395,7 +395,7 @@ describe('placementFor', () => {
       const rendered = [{ id: 'a' }, { id: 'b' }];
       const stubItem = { workphaseId: null, status: 'active' as const };
 
-      it('DRAG-5.3: the Board-layer middle band sends the detach, the region’s workphase and Active, with no anchor', () => {
+      it('DRAG-5.19: the Board-layer middle band sends the detach, the region’s workphase and Active, with no anchor', () => {
         const placement = placementFor(stub(hoverAt(bMiddle), 3), regions);
         expect(toRequest(stubItem, origin, placement, rendered)).toEqual({
           workphaseId: B.targetWorkphaseId,
@@ -404,7 +404,7 @@ describe('placementFor', () => {
         });
       });
 
-      it('DRAG-5.1, DRAG-5.2: a release on the bare container of the Card’s own column names that workphase and Active too, with no anchor', () => {
+      it('DRAG-5.17, DRAG-5.18: a release on the bare container of the Card’s own column names that workphase and Active too, with no anchor', () => {
         const placement = placementFor(stub(startPopSession(A.key), 3), regions, 'container');
         expect(toRequest({ workphaseId: activeWorkphase, status: 'active' }, origin, placement, rendered)).toEqual({
           workphaseId: activeWorkphase,
@@ -413,7 +413,7 @@ describe('placementFor', () => {
         });
       });
 
-      it('DRAG-3.2, DRAG-5.3: the bottom band still sends the anchor after the last row', () => {
+      it('DRAG-3.2, DRAG-5.19: the bottom band still sends the anchor after the last row', () => {
         const placement = placementFor(stub(hoverAt(bBottom), 3), regions);
         expect(toRequest(stubItem, origin, placement, rendered)).toEqual({
           workphaseId: B.targetWorkphaseId,
@@ -426,7 +426,7 @@ describe('placementFor', () => {
     });
 
     // The case's lock clause is the combination no other test holds: the pop machine's lock
-    // (popSession.test.ts's DRAG-1.11) and the request a locked detach sends (dragRequest.test.ts's DRAG-5.1) are
+    // (popSession.test.ts's DRAG-1.11) and the request a locked detach sends (dragRequest.test.ts's DRAG-5.17) are
     // each tested apart, and neither carries a Stub out of its Card, through Board, into a different column.
     it("DRAG-5.19: a Stub that pops out to its Card's column, then to Board, and rests in another column's middle band for popInDelayMs is locked there, and its release is that column's reposition", () => {
       const withCardP = [...regions, cardP];
@@ -483,7 +483,7 @@ describe('placementFor', () => {
       });
     });
 
-    it('DRAG-5.24: a detaching Stub in the Backlog list previews the append, since its position means nothing there', () => {
+    it('a detaching Stub in the Backlog list previews the append, since its position means nothing there', () => {
       const backlog = region('status:backlog', rect(0, 0, 100, 400));
       expect(placementFor(stub(startPopSession(backlog.key), 3), [backlog])).toEqual({
         parentId: null,

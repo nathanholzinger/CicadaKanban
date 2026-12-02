@@ -55,6 +55,51 @@ describe('GET /api/items/:id', () => {
     expect(childRes.body.effectiveWorkflowId).toBe(workflow.id);
   });
 
+  it("TREE-10.16: an item's read returns the workflow its project uses as effectiveWorkflowId, and no workflowId", async () => {
+    const p = await createProject({ name: 'P' });
+    const wf = await createWorkflow(p.id);
+    const phase = await createWorkphase(wf.id);
+    const q = await createProject({ name: 'Q', parentId: p.id });
+    const r = await createProject({ name: 'R' });
+    const wf2 = await createWorkflow(r.id);
+    const phase2 = await createWorkphase(wf2.id);
+    const p0 = await createProject({ name: 'P0' });
+    const i = await createItem({ projectId: p.id, workphaseId: phase.id, title: 'i' });
+    const j = await createItem({ projectId: q.id, workphaseId: phase.id, title: 'j' });
+    const k = await createItem({ projectId: r.id, workphaseId: phase2.id, title: 'k' });
+    const m = await createItem({ projectId: p0.id, title: 'm' });
+    const n = await createItem({ title: 'n' });
+    const s = await createItem({ projectId: q.id, parentId: j.id, title: 's' });
+    // Given: Q has no workflow of its own and sits under P, and S is a Stub in Q.
+    expect(await request(app).get(`/api/projects/${q.id}`)).toMatchObject({ body: { parentId: p.id, workflows: [] } });
+    expect(getRow(s.id)).toMatchObject({ projectId: q.id, isAttached: 1 });
+
+    const read = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
+    for (const [item, expected] of [
+      [i, wf.id],
+      [j, wf.id],
+      [s, wf.id],
+      [k, wf2.id],
+      [m, null],
+      [n, null],
+    ] as const) {
+      const body = await read(item.id);
+      expect(body.effectiveWorkflowId, item.title).toBe(expected);
+      expect(body, item.title).not.toHaveProperty('workflowId');
+    }
+
+    // The value is the same whatever an item's status, and whatever workphase it holds or lacks.
+    for (const [label, fields] of [
+      ['Backlog with no workphase', { status: 'backlog' }],
+      ['Active with no workphase', { status: 'active', workphaseId: null }],
+      ['Active in a workphase', { status: 'active', workphaseId: phase.id }],
+      ['Done', { status: 'done' }],
+    ] as const) {
+      const item = await createItem({ projectId: q.id, title: label, ...fields });
+      expect(await read(item.id), label).toMatchObject({ effectiveWorkflowId: wf.id });
+    }
+  });
+
   it('reads a null effectiveWorkflowId for an item with no project, and for one whose project uses no workflow', async () => {
     const bare = await createProject();
     const inBare = await createItem({ projectId: bare.id });
@@ -271,7 +316,7 @@ describe('POST /api/items', () => {
     expect(countItems()).toBe(before);
   });
 
-  it('ATT-10.1, ATT-10.10: a create names its project, its parent, or both, and makes an item with no project with neither', async () => {
+  it('ATT-10.10: a create names its project, its parent, or both, and makes an item with no project with neither', async () => {
     const project = await createProject();
     const parent = await createItem({ projectId: project.id, title: 'P' });
     const before = countItems();
@@ -292,15 +337,22 @@ describe('POST /api/items', () => {
     expect(countItems()).toBe(before + 3);
   });
 
-  it('ATT-10.2: a child is created Attached unless the create clears the flag', async () => {
+  it('ATT-10.11: a child is created Attached unless the create clears the flag, and an Attached child holds no workphase', async () => {
     const {
       project,
       phases: [todo, inProgress],
     } = await workflowWithPhases(['Todo', 'In Progress']);
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
+    // Given: P is Free and Active in a workphase.
+    expect(parent).toMatchObject({ status: 'active', workphaseId: todo.id, isAttached: 0 });
 
     const attached = await createItem({ projectId: project.id, parentId: parent.id, title: 'Attached' });
-    expect(attached).toMatchObject({ isAttached: 1, workphaseId: null, positionScope: 'attached-siblings' });
+    expect(attached).toMatchObject({
+      isAttached: 1,
+      workphaseId: null,
+      status: 'backlog',
+      positionScope: 'attached-siblings',
+    });
 
     const detached = await createItem({
       projectId: project.id,
@@ -312,12 +364,13 @@ describe('POST /api/items', () => {
     expect(detached).toMatchObject({
       parentId: parent.id,
       isAttached: 0,
+      status: 'active',
       workphaseId: inProgress.id,
       positionScope: 'workflow',
     });
   });
 
-  it('ATT-10.3: a create may omit the workphase', async () => {
+  it('STAT-4.1: a create may omit the workphase and the status, and makes a Backlog item with no workphase', async () => {
     const {
       project,
       workflow,
@@ -330,13 +383,28 @@ describe('POST /api/items', () => {
     // No workphase and no status makes a Backlog item, which is in the workflow's order and in the
     // board's Backlog list, not Unsorted.
     const top = await createItem({ projectId: project.id, title: 'No workphase' });
-    expect(top).toMatchObject({ workphaseId: null, status: 'backlog', positionScope: 'workflow' });
+    expect(top).toMatchObject({ workphaseId: null, status: 'backlog', completedAt: null, positionScope: 'workflow' });
     const boardRes = await request(app).get(`/api/boards/${board.id}`);
     expect(boardRes.body.backlog.map((i: { id: string }) => i.id)).toContain(top.id);
     expect(boardRes.body.unsorted.invalidItems).toEqual([]);
 
     const inBare = await createItem({ projectId: bare.id, title: 'In a project with no workflow' });
-    expect(inBare).toMatchObject({ workphaseId: null, positionScope: 'none' });
+    expect(inBare).toMatchObject({ workphaseId: null, status: 'backlog', completedAt: null, positionScope: 'none' });
+
+    // A detached child of either, naming neither, is the same: its scope follows the project it takes from its parent.
+    for (const [item, positionScope] of [
+      [top, 'workflow'],
+      [inBare, 'none'],
+    ] as const) {
+      const child = await createItem({ parentId: item.id, isAttached: false, title: 'Detached child' });
+      expect(child).toMatchObject({
+        isAttached: 0,
+        status: 'backlog',
+        workphaseId: null,
+        completedAt: null,
+        positionScope,
+      });
+    }
 
     // An attached child holds no workphase, named or not.
     const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child' });

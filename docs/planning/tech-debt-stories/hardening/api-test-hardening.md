@@ -28,6 +28,26 @@ From the [E2E Smoke Suite's audit](../../../archive/code-quality-audit-e2e-smoke
 - **`pathOf` can quietly send a missing target.** `requestEnforcement.test.ts:281-296` picks the fixture id by the path's prefix. When `exists` is true and no prefix matches, it puts `missing` in the path. A "(a target that exists)" test (lines 309 and 335) would then send the same requests as its "no such target" twin, and still pass. Today every body-taking path with a parameter matches a prefix. A guard that throws when `exists` is true and a `{param}` matched no prefix would catch a later route. **Owner:** Coder/QA Engineer.
 - **The MCP comparison reads `type` off a nullable argument.** `mcpTools.test.ts:146-147` and `:249` read the argument's JSON Schema `type`, which a nullable argument doesn't have, since Zod emits `anyOf`. No tool advertises one today. It goes with W5 above, which is about the same `compare`. **Owner:** Coder/QA Engineer.
 
+From [Epic 4 Story 1](../../epic-4-stories/story-1-status-model.md)'s Phase 6, the Test Reviewer's pass 6 (2026-12-01). Nathan deferred ATT-9.16 here by ID, and it stays `Open`.
+- **ATT-9.16: an Attached item shows with its parent, whatever its own stored workphase says.** Its Given puts a workphase on an attached item by a direct database edit, a state no write produces.
+  - **What carries it:**
+    - `server/tests/routes/boards.test.ts` "BCU-5.10", which Story 1 stamps ATT-9.16, for the API clause: `invalidItems` doesn't list the item.
+    - Two internal tests, `client/src/components/workflow/itemListOps.test.ts`'s ATT-9.16 tests and `client/src/components/UnsortedBucket.test.tsx`'s ATT-9.16 describe block. They show the drifted item in its parent's attached list, in no column and not in Unsorted. They're in no approved category, and Nathan hasn't approved them. Their stamps sit on `describe` blocks, and a mapping goes on each test's own title.
+  - **Not asserted at any layer:** "`X` is still a Stub in `D`'s Card".
+  - **Options:**
+    - a test route that drifts an item's workphase, then a Playwright test;
+    - an internal render test, with Nathan's approval;
+    - `Manual`.
+  - **Owner:** QA Engineer, with the Coder for a test route.
+
+From [Epic 4 Story 1](../../epic-4-stories/story-1-status-model.md)'s coverage review (2026-12-02), saved as `docs/audits/coverage-review-story-1-status-model.md`. Nathan deferred each entry here at triage. Each is an untested clause or a test-quality concern in a counted test, and none fails today.
+- **A write that keeps a Free item's position discloses no reindex, even when the scope's next append would cross the magnitude threshold: no case holds it.** Wiki item-positioning §2.1's last paragraph says a write that keeps or drops an item's position resolves no position, so it reindexes nothing and discloses nothing. TC-6.19 (`server/tests/routes/items.status.test.ts:582`) holds only the drop half, a Free item that enters Done. A write that keeps the position, such as Backlog ↔ Active or a workphase-only move, has no case, so a change that made it reindex or disclose a reindex would pass. **Fix:** a case on the keep half, in a workflow whose Free Backlog and Active items sit where the next append would cross the threshold. It asserts that no position changes and that `reindexed` is absent. **Level:** the test plan, then a route test. **Owner:** Test Planner, then the QA Engineer.
+- **ATT-5.14's `PUT` test can't fail on "changes no status or workphase".** `server/tests/routes/items.crossProject.test.ts:126` runs in a Given ATT-5.14 doesn't name, so the stamped test proves less than the case says. Check which tests carry the case's other clauses before dropping the ID, since dropping it could leave a clause with no carrier. **Fix:** align the test's Given with the case, or drop the ID once another test carries the clause. **Level:** tests. **Owner:** QA Engineer.
+- **ATT-10.11 doesn't assert the attached child's `parentId`.** `server/tests/routes/items.test.ts:340`. **Fix:** assert it. **Level:** tests. **Owner:** QA Engineer.
+- **ATT-5.11's and ATT-5.17's route-less specs don't read `V`'s status before the write.** `tests/api/itemReparenting.spec.ts:31` and `:85`. Each asserts the status after the write against a value it never read, so "keeps its status" can't tell an unchanged status from one the setup already had. **Fix:** read the status first. **Level:** tests. **Owner:** QA Engineer.
+- **The `flow` template's names and notification flags are pinned in TREE-10.10, TREE-10.11 and TREE-10.14.** `server/tests/routes/workflows.test.ts:293`, `:306`, `:327`, `:340`, `:350` and `:361`. The template is due for retirement ([its story](../retire-quick-workflow-template.md)), and the pins would fail on its removal. **Fix:** when that story retires it, move the pins to a template that stays, or assert the copy's settings against the template read at test time. **Level:** tests. **Owner:** QA Engineer, with that story.
+- **STAT-9.6 reads the stored rows, not `GET /api/items/:id`'s `activity`.** `server/tests/lib/statusMigration.test.ts:310`. A gap only if the Test Planner means the case to read through the API. **Fix:** a question for the Test Planner first: does STAT-9.6 mean the stored entry or the API's read of it? **Level:** the test plan, possibly then tests. **Owner:** Test Planner, then the QA Engineer.
+
 ## Approach and phases
 
 To be groomed when it's scheduled.
@@ -40,6 +60,8 @@ To be groomed when it's scheduled.
 - `server/tests/contracts/requestEnforcement.test.ts`: the smoke suite audit's #13, the fields check's direction, matching by operation, and `pathOf`'s guard.
 - `tests/api/apiRequestValidation.spec.ts`: N4's reorder-field check, in ATT-12.3.
 - `tests/api/`: G1's and G2's smoke sentinels, new tests, in a file that doesn't make smoke wait on the matrices' file.
+- `client/src/components/workflow/itemListOps.test.ts`, `client/src/components/UnsortedBucket.test.tsx`, and a test route with a Playwright test, or an internal render test: ATT-9.16.
+- `server/tests/routes/items.status.test.ts`, `items.crossProject.test.ts`, `items.test.ts`, `workflows.test.ts`, `server/tests/lib/statusMigration.test.ts` and `tests/api/itemReparenting.spec.ts`: Epic 4 Story 1's coverage review entries.
 
 ## Amendments
 
@@ -47,6 +69,8 @@ To be groomed when it's scheduled.
 - **2026-11-22:** Received the follow-ups audit's request R4 (Nathan): W5, `mcpTools.test.ts::compare`'s one-way nullability check, and N4, ATT-12.3's reorder-field check. No test changed with this deferral.
 - **2026-11-23:** Received the E2E Smoke Suite's gaps G1 and G2 (Nathan): smoke sentinels for a body that isn't an object and a field of the wrong type. Both stay recorded gaps in smoke, which the gate covers. No test changed with this deferral.
 - **2026-11-23:** Received the E2E Smoke Suite audit's #13 (Nathan): four questions for the Test Reviewer about `requestEnforcement.test.ts` and `mcpTools.test.ts`. No test changed with this deferral.
+- **2026-12-01:** Received ATT-9.16 from Epic 4 Story 1's Phase 6 (Nathan): an Attached item with a drifted workphase, whose drawn clause no surface test reaches. No test changed with this deferral.
+- **2026-12-02:** Received six entries from Epic 4 Story 1's coverage review (Nathan): a candidate case for a write that keeps a Free item's position, and five quality concerns about tests that still count (ATT-5.14, ATT-10.11, the ATT-5.11 and ATT-5.17 specs, the `flow` template's pins, STAT-9.6). No test, catalog status or Automation line changed with this deferral.
 
 ## Open questions
 

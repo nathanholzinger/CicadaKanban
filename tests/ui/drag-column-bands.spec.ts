@@ -90,7 +90,7 @@ test.describe('Card → column drop bands', () => {
   // keeps that true through any card-chrome change — it doesn't probe
   // *why*, unit tests already do that; it just measures the real rendered
   // box before and after.
-  test('DRAG-3.17: the reservation invariant — hovering a region never changes its own rendered height, for a positional, an empty, and the Done-with-cards region alike', async ({
+  test('DRAG-3.30: the reservation invariant — hovering a region never changes its own rendered height, for a positional, an empty, and the Done-with-cards region alike', async ({
     page,
     request,
     projectSidebar,
@@ -134,7 +134,7 @@ test.describe('Card → column drop bands', () => {
   // could shift by the padding alone (12px) the moment it stops being the
   // live hover target. Same invariant as above, read off the sub-row's own
   // region rather than a merged column's.
-  test("DRAG-3.17: the reservation invariant — an expanded column's own empty sub-row doesn't shift by its droppable padding either", async ({
+  test("DRAG-3.30: the reservation invariant — an expanded column's own empty sub-row doesn't shift by its droppable padding either", async ({
     page,
     request,
     projectSidebar,
@@ -494,7 +494,7 @@ test.describe('Card → column drop bands', () => {
   );
 
   test(
-    'DRAG-3.9, DRAG-3.26: the Done column produces no anchor — every band is a status-only move',
+    'DRAG-3.26: the Done column produces no anchor — every band is a status-only move',
     { tag: ['@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);
@@ -522,7 +522,7 @@ test.describe('Card → column drop bands', () => {
   );
 
   test(
-    'DRAG-3.10: an empty column is a workphase-only move in any band',
+    'DRAG-3.33: an empty column is a workphase-only move in any band',
     { tag: ['@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);
