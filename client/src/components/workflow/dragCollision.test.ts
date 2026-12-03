@@ -3,6 +3,7 @@ import type { CollisionDetection, Over } from '@dnd-kit/core';
 import { rect } from '../../test/dragFixtures';
 import { SHORT_CARD_HEIGHT_PX, STUB_ROW_HEIGHT_PX } from '../cardMetrics';
 import { overflowRowId } from './descendantsSection';
+import { statusContainerId } from './dragRegions';
 import {
   dropAnchorFor,
   resolveBoardCollisions,
@@ -146,6 +147,25 @@ describe('resolveBoardCollisions', () => {
       collisionArgs('card-a', itemRowData('card'), [
         { id: overflowRowId('child-1'), data: itemRowData('overflow', 'child-1') },
         { id: 'col-1', data: columnData() },
+      ]),
+      null,
+    );
+    expect(result.map(r => r.id)).toEqual(['col-1']);
+  });
+
+  // The Backlog and Done lists lie past the first and last column, outside the columns' sortable
+  // context, and `onColumnDrop` ignores any `over` that isn't a column: a column dragged past an
+  // end must still land on the nearest column, so only columns are its candidates.
+  it('a column drag collides only with the other columns, never a status list, a Card or a sub-row', () => {
+    const result = resolveBoardCollisions(
+      collisionArgs('col-2', columnData(), [
+        { id: 'col-1', data: columnData(), rect: rect(100, 0, 100, 400) },
+        { id: 'col-2', data: columnData(), rect: rect(200, 0, 100, 400) },
+        // Nearer than any column: the Backlog list, a plain droppable with no data, overlapping the pointer.
+        { id: statusContainerId('backlog'), data: {}, rect: rect(0, 0, 10, 10) },
+        { id: statusContainerId('done'), data: {}, rect: rect(0, 0, 10, 10) },
+        { id: 'card-a', data: itemRowData('card'), rect: rect(0, 0, 10, 10) },
+        { id: 'child-1', data: itemRowData('stub', 'card-a', 'card-a'), rect: rect(0, 0, 10, 10) },
       ]),
       null,
     );

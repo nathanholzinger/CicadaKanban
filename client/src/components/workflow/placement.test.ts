@@ -7,8 +7,9 @@ import {
   resolvePlacementOver,
   type PlacementSubject,
 } from './placement';
-import { freeOrigin, rect, region, stubOrigin } from '../../test/dragFixtures';
-import type { Placement } from './itemListOps';
+import { freeOrigin, rect, region, statusOrigin, stubOrigin } from '../../test/dragFixtures';
+import { makeItem } from '../../test/itemFixture';
+import { drawnItem, type Placement } from './itemListOps';
 import { toRequest } from './dragRequest';
 import { POP_TEST_TUNING as tuning, hoverAt, runPop, step, threeColumnBoard } from '../../test/popFixtures';
 
@@ -26,7 +27,8 @@ const IN = tuning.popInDelayMs;
 describe('placementFor', () => {
   const activeWorkphase = A.coveredWorkphaseIds[0];
   // Every case before the Stub-drag block is a Free Card drag: `origin` names its
-  // own workphase and carries no parent opinion, and `containingCardId` is null (a
+  // own workphase, or its status when the Card is dragged from the Backlog or Done list, and
+  // carries no parent opinion, and `containingCardId` is null (a
   // Free Card never has one), so neither changes these cases' outcome. A Stub's
   // `origin` does: the Descendants branch reads both, and the card-list
   // branch reads `origin` to preview a Stub as Free (the describe blocks below).
@@ -163,6 +165,24 @@ describe('placementFor', () => {
       });
       expect(placementFor(fromDone, [A, backlog])).toEqual({ status: 'backlog', slot: 'append' });
     }
+  });
+
+  // A row migrated to Done still holds its old workphase and its position. The drag reads the item as
+  // drawn (`drawnItem`), so neither makes it a member of a column it isn't in or gives it a slot.
+  it('DRAG-3.34: Board layer — a Done item holding a covered, non-entry workphase and a position, dropped on a merged column’s middle band, previews Active in the entry workphase, at the append slot', () => {
+    const merged = region('column:m', rect(120, 0, 100, 400), {
+      coveredWorkphaseIds: ['w1', 'w2'],
+      targetWorkphaseId: 'w1',
+    });
+    const migrated = makeItem('d', { status: 'done', workphaseId: 'w2', position: 5 });
+    const drawn = drawnItem(migrated, new Map());
+    const s = hoverAt(bMiddle, [A, merged]);
+    const dragged = subject(s, {
+      workphaseId: drawn.workphaseId,
+      position: drawn.position,
+      origin: statusOrigin('done'),
+    });
+    expect(placementFor(dragged, [A, merged])).toEqual({ workphaseId: 'w1', status: 'active', slot: 'append' });
   });
 
   // No position to keep — a reopened done item, a first-time assignment —

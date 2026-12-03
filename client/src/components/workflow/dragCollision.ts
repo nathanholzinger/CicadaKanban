@@ -161,8 +161,16 @@ export function resolveBoardCollisions(
     // candidate, as in stock dnd-kit sortable: over its own slot, `over` is
     // itself and nothing shuffles (the lean still names a neighbor,
     // `dropAnchorFor`). Excluded, the ghost would jump to a neighbor's slot,
-    // even at pickup. A column drag still never collides with itself.
-    if (!session) return container.id !== args.active.id; // column drag, or no machine in play
+    // even at pickup. A column drag still never collides with itself, and
+    // only with other columns: the Backlog and Done lists lie past the first
+    // and last column outside the columns' sortable context, so a column
+    // released over one of them would name a container the drop ignores.
+    if (!session) {
+      // A column drag, which reaches columns only, or an item's with no machine in play, which
+      // keeps every other container.
+      if (container.id === args.active.id) return false;
+      return isItemData(args.active.data.current) || isColumnData(data);
+    }
     if (!session.context) return false;
     if (container.id === session.context.containerId) return true;
     const rect = args.droppableRects.get(container.id);

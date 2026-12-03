@@ -100,10 +100,10 @@ import type { ModalReading } from './modalPlacement';
 import { placementFor, placementRegion, resolvePlacementOver, type OverlayForm } from './placement';
 import { EVERY_LEVEL, descendantsChildrenOf } from './descendantsSection';
 import {
+  drawnItem,
+  drawnWorkphaseId,
   renderedIsStub,
   renderedParentId,
-  renderedStatus,
-  renderedWorkphaseId,
   withPendingParents,
   type Placement,
   type Placements,
@@ -591,8 +591,9 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // Card lists only: a Descendants release resolves from its projection
   // (`releaseDescendants`), never from the region's rendered items.
   //
-  // A call of its own, never merged with `BoardColumn.tsx`'s render lists:
-  // both already read the same selectors (`getMergedColumnItems`,
+  // A call of its own, never merged with the render lists (`BoardColumn.tsx`'s,
+  // and the Backlog and Done lists', which `BoardView.tsx` renders through
+  // `StatusColumn.tsx`): both read the same selectors (`getMergedColumnItems`,
   // `getWorkphaseItems`, `getStatusItems`), so the release list and the rendered list can't
   // disagree.
   function regionItems(region: CardListRegion): Item[] {
@@ -666,12 +667,12 @@ export function useBoardDnd(deps: BoardDndDeps) {
     // look like no change (nothing sent, or an anchor-only request the
     // server applies in the new workphase), and a Stub whose detach or
     // attach hadn't landed yet would start in the wrong layer.
+    //
+    // An item drawn Backlog or Done holds no workphase, and a Free one drawn Done no position, though a row
+    // migrated to Done still carries both: `drawnItem` reads them as none, so a stale workphase never
+    // makes the item a member of a column it isn't in, nor a stale position stand for a slot it doesn't hold.
     const { placements } = deps;
-    const activeItem = {
-      ...stored,
-      workphaseId: renderedWorkphaseId(stored, placements),
-      status: renderedStatus(stored, placements),
-    };
+    const activeItem = drawnItem(stored, placements);
     const parentId = renderedParentId(stored, placements);
 
     // Depths and cycles are counted over the tree as the writes still in
@@ -715,7 +716,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
       const containingCard = deps.items.find(i => i.id === containingCardId);
       beginDragAt({
         activeItem: containingCard
-          ? { ...activeItem, workphaseId: renderedWorkphaseId(containingCard, placements) }
+          ? { ...activeItem, workphaseId: drawnWorkphaseId(containingCard, placements) }
           : activeItem,
         classification,
         priorPlacement,

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { freeOrigin } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
 import { workedList, workedResponse } from '../../test/reindexFixtures';
 import type { MoveItemInput } from '../../api/items';
@@ -31,6 +32,21 @@ describe('freeItemOrder / findInversion', () => {
       'X',
       'B',
     ]);
+  });
+
+  it('leaves out an item drawn Done, though its row still holds a position', () => {
+    const items = [
+      item('A', { position: 1 }),
+      item('migrated', { status: 'done', workphaseId: null, position: 5 }),
+      item('B', { position: 9 }),
+    ];
+    expect(freeItemOrder(items, new Map())).toEqual(['A', 'B']);
+    // Reopened by a write still in flight, it is drawn Active and counts again.
+    const reopened = placements([['migrated', { status: 'active', workphaseId: 'todo', slot: 'existing' }]]);
+    expect(freeItemOrder(items, reopened)).toEqual(['A', 'migrated', 'B']);
+    // And dropped into Done by one, an Active item leaves the order.
+    const finishing = placements([['A', { status: 'done', slot: 'existing' }]]);
+    expect(freeItemOrder(items, finishing)).toEqual(['B']);
   });
 
   it('finds nothing when the sequences agree over their shared ids', () => {
@@ -89,7 +105,7 @@ describe('completeItemWrite', () => {
 });
 
 // A write answers with the row it wrote alone, and the board folds in that row alone: an Attached item
-// holds no workphase and reads its parent's status on every read (wiki item-status §3), so the loaded copies
+// holds no workphase and reads its parent's status on every read (wiki item-status §5), so the loaded copies
 // of a written item's attached descendants stay as the last read gave them.
 describe('completeItemWrite: the written row alone', () => {
   // P holds C (attached), which holds G (attached), and F (detached), which holds FG (attached). Y is apart.
@@ -148,7 +164,7 @@ describe('completeItemWrite: status and workphase currency', () => {
     expect(setBy(next)).toEqual({ P: 2 });
   });
 
-  it('records the written row when only its status changed', () => {
+  it('records the written row when its status changed, and the workphase it clears with it', () => {
     const next = completeItemWrite(
       { ...EMPTY_ITEM_LIST_STATE, items: list() },
       item('P', { workphaseId: null, status: 'backlog' }),
@@ -158,6 +174,7 @@ describe('completeItemWrite: status and workphase currency', () => {
     );
 
     expect(setBy(next)).toEqual({ P: 2 });
+    expect(placed(next.items, 'P')).toEqual(['backlog', null]);
   });
 
   it('records nothing for an answer that carries the status and workphase the row already holds', () => {
@@ -272,7 +289,7 @@ describe('the preview through its responses', () => {
       item('C', { workphaseId: 'todo', position: 3 }),
       item('X', { workphaseId: 'todo', position: 4 }),
     ];
-    const origin: Placement = { workphaseId: 'todo', slot: 'existing' };
+    const origin = freeOrigin('todo');
     // X popped out of Todo and released in Doing's band, whose list holds only B.
     const cases: Array<[string, Placement, number, string[]]> = [
       ['top', { workphaseId: 'doing', slot: 'first' }, 1.5, ['A', 'X', 'B', 'C']], // before B
@@ -314,7 +331,7 @@ describe('the preview through its responses', () => {
       item('E', { workphaseId: 'todo', position: 5 }),
       item('X', { workphaseId: 'doing', position: 9 }),
     ];
-    const origin: Placement = { workphaseId: 'doing', slot: 'existing' };
+    const origin = freeOrigin('doing');
     const column = [{ id: 'A' }, { id: 'C' }, { id: 'E' }];
     type Anchor = { anchorId: string; side: 'before' | 'after' };
     const cases: Array<[string, Placement, Anchor, number, string[]]> = [

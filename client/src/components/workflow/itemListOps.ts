@@ -101,6 +101,27 @@ export function renderedWorkphaseId(item: Item, placements: Placements): string 
   return placements.get(item.id)?.workphaseId ?? item.workphaseId;
 }
 
+// The workphase an item holds as drawn: `renderedWorkphaseId` while it is drawn Active, none otherwise.
+// A Backlog or Done item holds no workphase (wiki item-status §2.1), though its row may still carry
+// one, which a row migrated to Done does. What a drag reads, so a stale one never says where an item is.
+export function drawnWorkphaseId(item: Item, placements: Placements): string | null {
+  return renderedStatus(item, placements) === 'active' ? renderedWorkphaseId(item, placements) : null;
+}
+
+// The item as a drag starts from it: its status and workphase as drawn, and no position while it is
+// drawn Free and Done, since a Free Done item holds none (wiki item-positioning §6) though a migrated
+// row may still carry one. A Stub keeps its own, which orders it among its siblings.
+export function drawnItem(item: Item, placements: Placements): Item {
+  const status = renderedStatus(item, placements);
+  const holdsNone = status === 'done' && !renderedIsStub(item, placements);
+  return {
+    ...item,
+    workphaseId: drawnWorkphaseId(item, placements),
+    status,
+    position: holdsNone ? null : item.position,
+  };
+}
+
 // The status an item is *rendered* under — its placement's, if it has one, else its own. Membership
 // only; the item's data is untouched. A Free item's own status is what it reads as (an Attached one is
 // drawn as a Stub in its parent's Card and is in no list).

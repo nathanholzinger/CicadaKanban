@@ -3,12 +3,12 @@
 import type { Item } from '../types';
 
 // positionScope is server-computed in production (never hand-set by a caller). The
-// fixture derives it from isAttached/parentId, so a test doesn't track two things that
-// always agree: an attached item with a parent is 'attached-siblings', any other
-// 'workflow'. It is never 'none', which the API gives a Free Done item and one whose project
-// uses no workflow (`itemPositionScope.ts::classifyPositionScope`), since the fixture knows neither.
+// fixture derives it from isAttached/parentId and status, so a test doesn't track things that
+// always agree: an attached item with a parent is 'attached-siblings', a Free Done item 'none'
+// (`itemPositionScope.ts::classifyPositionScope`), any other 'workflow'. It is never 'none' for
+// an item whose project uses no workflow, which the fixture doesn't know.
 // `effectiveStatus` is the item's own status unless a test says otherwise: it differs only for an
-// Attached item under a parent that is later than it (wiki item-status §3).
+// Attached item under a parent that is later than it (wiki item-status §5).
 // isAttached defaults to a child's state: set with a parent, clear without
 // (wiki item-attachment §1, §14). An explicit override still wins, for tests about
 // the field itself.
@@ -33,7 +33,7 @@ export function makeItem(id: string, overrides: Partial<Item> = {}): Item {
     createdAt: 0,
     updatedAt: 0,
     completedAt: null,
-    positionScope: isAttached && parentId ? 'attached-siblings' : 'workflow',
+    positionScope: isAttached && parentId ? 'attached-siblings' : status === 'done' ? 'none' : 'workflow',
     ...overrides,
   };
 }

@@ -82,8 +82,11 @@ export interface PlacementSubject {
 }
 
 // The ghost: always the *locked* context's own within-action when there is
-// one — Column/sub-row: the slot a real drop resolved to (`over`), or
-// 'existing' while that's still unknown (mid-drag); Board layer: the
+// one — Column/sub-row: the slot a real drop resolved to (`over`), or, while that's still
+// unknown (mid-drag), the no-anchor fallback (`noAnchorSlot`): 'existing', or 'append' for a
+// Stub previewing Free and for an item with no position. The Backlog or Done list offers no
+// placement by drag, so it draws that fallback, unless a pending prior placement already
+// draws the item there; Board layer: the
 // hovered band's slot; a Card's Descendants layer: the Card's last child for
 // an item arriving from outside, or the drag's own slot for the drag's own
 // containing Card. Never previews a foreign region a mere hover hasn't

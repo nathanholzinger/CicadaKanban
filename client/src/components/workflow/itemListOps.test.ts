@@ -12,6 +12,8 @@ import {
   removeItemAndDescendants,
   applyPlacements,
   workphaseOnlySlot,
+  drawnItem,
+  drawnWorkphaseId,
   renderedIsStub,
   renderedParentId,
   renderedStatus,
@@ -51,6 +53,51 @@ describe('rendered reads (what a drag starts from)', () => {
   it('a pending detach (parentId: null): Free, under the workphase it detaches to', () => {
     const detaching = placements([['s', { parentId: null, workphaseId: 'w2', slot: 'last' }]]);
     expect([renderedIsStub(stub, detaching), renderedWorkphaseId(stub, detaching)]).toEqual([false, 'w2']);
+  });
+});
+
+// The item a drag starts from holds a workphase only while it is drawn Active, and a position unless
+// it is drawn Free and Done, whatever the stored row still carries (wiki item-status §2.1 and wiki item-positioning §6).
+describe('drawnItem / drawnWorkphaseId', () => {
+  it('an Active item with no placement is the stored row', () => {
+    const active = item('x', { isAttached: 0, workphaseId: 'w1', position: 3 });
+    expect(drawnItem(active, placements([]))).toEqual(active);
+    expect(drawnWorkphaseId(active, placements([]))).toBe('w1');
+  });
+
+  it('a Done item reads as holding neither the workphase nor the position its row carries', () => {
+    const migrated = item('d', { isAttached: 0, status: 'done', workphaseId: 'w2', position: 5 });
+    expect(drawnItem(migrated, placements([]))).toMatchObject({ status: 'done', workphaseId: null, position: null });
+  });
+
+  it('a Stub of a Done status keeps the position that orders it among its siblings', () => {
+    const stubOfDone = item('s', { parentId: 'p', status: 'done', workphaseId: null, position: 3 });
+    expect(drawnItem(stubOfDone, placements([]))).toMatchObject({ status: 'done', position: 3 });
+  });
+
+  it('a Backlog item reads as holding no workphase, and keeps its position', () => {
+    const backlog = item('b', { isAttached: 0, status: 'backlog', workphaseId: 'w2', position: 5 });
+    expect(drawnItem(backlog, placements([]))).toMatchObject({ status: 'backlog', workphaseId: null, position: 5 });
+  });
+
+  // Y moved from Late's non-entry workphase to Backlog, and its write is in flight: drawn Backlog, it holds
+  // no workphase, so a drag back onto Late doesn't read the one its row still names.
+  it('an item with a pending move to Backlog reads as holding no workphase', () => {
+    const y = item('y', { isAttached: 0, workphaseId: 'w2', position: 5 });
+    const toBacklog = placements([['y', { status: 'backlog', slot: 'last' }]]);
+    expect(drawnItem(y, toBacklog)).toMatchObject({ status: 'backlog', workphaseId: null, position: 5 });
+  });
+
+  it('an item with a pending move to Done reads as holding no position', () => {
+    const y = item('y', { isAttached: 0, workphaseId: 'w2', position: 5 });
+    const toDone = placements([['y', { status: 'done', slot: 'existing' }]]);
+    expect(drawnItem(y, toDone)).toMatchObject({ status: 'done', workphaseId: null, position: null });
+  });
+
+  it('an item with a pending move from Backlog to a workphase reads as Active there', () => {
+    const b = item('b', { isAttached: 0, status: 'backlog', workphaseId: null, position: 5 });
+    const toWorkphase = placements([['b', { status: 'active', workphaseId: 'w2', slot: 'last' }]]);
+    expect(drawnItem(b, toWorkphase)).toMatchObject({ status: 'active', workphaseId: 'w2', position: 5 });
   });
 });
 

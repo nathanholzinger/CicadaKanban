@@ -11,18 +11,28 @@ import type { Item } from '../../types';
 import type { ItemWriteResponse } from '../../api/items';
 import { byPositionThenCreatedAt } from '../../lib/hierarchy';
 import { applyWriteResponse, recordSet, setLater } from '../../lib/positionedWrite';
-import { NO_PLACEMENTS, applyPlacements, renderedIsStub, type Placement, type Placements } from './itemListOps';
+import {
+  NO_PLACEMENTS,
+  applyPlacements,
+  renderedIsStub,
+  renderedStatus,
+  type Placement,
+  type Placements,
+} from './itemListOps';
 
 // The board-wide rendered order of Free, positioned items — what the ordinal
 // preview makes a claim about. Positions compare workflow-wide, so the
 // claim "X sits right after A" holds across the whole loaded set, not just
-// one column. Unpositioned items (done, or no workphase) make no ordering
-// claim and are left out — and, once a Card previews attaching, so does
-// it: its position is about to stop being comparable to anything, exactly
-// like a done item's, and the tripwire (findInversion) must not judge it
-// against a scale it's leaving.
+// one column. An item drawn Done, or one with no position, makes no ordering
+// claim and is left out: a Free Done item holds no position (wiki item-positioning §6),
+// though a row migrated to Done may still carry one. So is a Card that
+// previews attaching, once it does: its position is about to stop being
+// comparable to anything, exactly like a Done item's, and the tripwire
+// (findInversion) must not judge it against a scale it's leaving.
 export function freeItemOrder(items: readonly Item[], placements: Placements): string[] {
-  const sorted = items.filter(i => !renderedIsStub(i, placements) && i.position !== null).sort(byPositionThenCreatedAt);
+  const sorted = items
+    .filter(i => !renderedIsStub(i, placements) && renderedStatus(i, placements) !== 'done' && i.position !== null)
+    .sort(byPositionThenCreatedAt);
   return applyPlacements(sorted, placements).map(i => i.id);
 }
 
