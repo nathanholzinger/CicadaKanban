@@ -48,6 +48,14 @@ From [Epic 4 Story 1](../../epic-4-stories/story-1-status-model.md)'s coverage r
 - **The `flow` template's names and notification flags are pinned in TREE-10.10, TREE-10.11 and TREE-10.14.** `server/tests/routes/workflows.test.ts:293`, `:306`, `:327`, `:340`, `:350` and `:361`. The template is due for retirement ([its story](../retire-quick-workflow-template.md)), and the pins would fail on its removal. **Fix:** when that story retires it, move the pins to a template that stays, or assert the copy's settings against the template read at test time. **Level:** tests. **Owner:** QA Engineer, with that story.
 - **STAT-9.6 reads the stored rows, not `GET /api/items/:id`'s `activity`.** `server/tests/lib/statusMigration.test.ts:310`. A gap only if the Test Planner means the case to read through the API. **Fix:** a question for the Test Planner first: does STAT-9.6 mean the stored entry or the API's read of it? **Level:** the test plan, possibly then tests. **Owner:** Test Planner, then the QA Engineer.
 
+From [Epic 4 Story 1](../../epic-4-stories/story-1-status-model.md)'s code quality audit (2026-12-03), its server-test duplication on the Watch List. Nathan deferred it here. A test-quality concern: nothing fails today, and each copy costs an edit wherever the route's response changes.
+- **Server route tests redeclare the same three helpers, and `fixtures.ts` has none of them.**
+  - **Read an item:** a local lambda over `GET /api/items/:id` at `server/tests/routes/boards.test.ts:439`, `items.crossProject.test.ts:231`, `items.positioning.test.ts:41` and `:787`, `items.status.test.ts:366`, `:618` and `:671`, `items.test.ts:77` and `:565`, and `workflows.test.ts:665` and `:705`. Their names differ (`itemOf`, `read`, `fetchItem`, `positionOf`, `workphaseOf`), and so does what each returns.
+  - **Read an item's activity entries:** `server/tests/itemHierarchyFixtures.ts:13`, `routes/items.crossProject.test.ts:156`, `items.hierarchy.test.ts:918` and `:1020`, `items.status.test.ts:28` and `items.test.ts:807`.
+  - **Send one write both ways:** the `[['move', move], ['PUT', put]]` table is written out at 14 sites: `items.workphase.test.ts` (9), `items.hierarchy.test.ts` (4) and `items.crossProject.test.ts` (1). `fixtures.ts:207-209` holds `move` and `put`, and nothing pairs them.
+  - **Scenario:** a change to the item read, such as a renamed field, means editing about 11 lambdas, and one missed still passes against a stale shape. A new write path that should be held to both routes is missed wherever the table is hand-written.
+  - **Fix:** add `readItem`, `activityOf` and a `bothWrites` table to `fixtures.ts`, then replace the copies one file at a time. **Level:** tests. **Owner:** QA Engineer.
+
 ## Approach and phases
 
 To be groomed when it's scheduled.
@@ -62,6 +70,7 @@ To be groomed when it's scheduled.
 - `tests/api/`: G1's and G2's smoke sentinels, new tests, in a file that doesn't make smoke wait on the matrices' file.
 - `client/src/components/workflow/itemListOps.test.ts`, `client/src/components/UnsortedBucket.test.tsx`, and a test route with a Playwright test, or an internal render test: ATT-9.16.
 - `server/tests/routes/items.status.test.ts`, `items.crossProject.test.ts`, `items.test.ts`, `workflows.test.ts`, `server/tests/lib/statusMigration.test.ts` and `tests/api/itemReparenting.spec.ts`: Epic 4 Story 1's coverage review entries.
+- `server/tests/fixtures.ts` and the route tests that redeclare its helpers (`boards`, `items`, `items.crossProject`, `items.hierarchy`, `items.positioning`, `items.status`, `items.workphase`, `workflows`) and `server/tests/itemHierarchyFixtures.ts`: Epic 4 Story 1's code quality audit entry.
 
 ## Amendments
 
@@ -71,6 +80,7 @@ To be groomed when it's scheduled.
 - **2026-11-23:** Received the E2E Smoke Suite audit's #13 (Nathan): four questions for the Test Reviewer about `requestEnforcement.test.ts` and `mcpTools.test.ts`. No test changed with this deferral.
 - **2026-12-01:** Received ATT-9.16 from Epic 4 Story 1's Phase 6 (Nathan): an Attached item with a drifted workphase, whose drawn clause no surface test reaches. No test changed with this deferral.
 - **2026-12-02:** Received six entries from Epic 4 Story 1's coverage review (Nathan): a candidate case for a write that keeps a Free item's position, and five quality concerns about tests that still count (ATT-5.14, ATT-10.11, the ATT-5.11 and ATT-5.17 specs, the `flow` template's pins, STAT-9.6). No test, catalog status or Automation line changed with this deferral.
+- **2026-12-03:** Received the server tests' duplicated read, activity and write-pair helpers from Epic 4 Story 1's code quality audit (Nathan). No test changed with this deferral.
 
 ## Open questions
 

@@ -49,7 +49,8 @@ projects (tree via parent_id self-ref, depth-capped)
 | `items` | Kanban cards — tree via `parent_id`, with a `status` (backlog, active or done), derive workflow via the project's effective workflow (no `workflow_id` on items directly) |
 | `item_types` | Descriptive labels: Epic, Story, Task (seeded) |
 | `agents` | Claude agent registrations (`claude_project_id`, `surface`, `repo_path`) |
-| `labels` / `item_labels` | Flat global tags, many-to-many. Provisional: the tag system is due to be replaced, so fix bugs here but don't consolidate or refactor it || `chat_threads` / `chat_messages` | Agent conversation threads — **schema only, no API/UI yet** |
+| `labels` / `item_labels` | Flat global tags, many-to-many. Provisional: the tag system is due to be replaced, so fix bugs here but don't consolidate or refactor it |
+| `chat_threads` / `chat_messages` | Agent conversation threads — **schema only, no API/UI yet** |
 | `attachments` | External file links per item (a label, a type and an optional URL), added and deleted in the item's Sheet |
 | `activity_log` | Audit trail on items |
 | `notifications` | Created when an item moves to a `triggers_notification` workphase, polled by frontend every 15s |
@@ -193,7 +194,7 @@ KanbanApp/
 │   ├── archive/         ← closed plans, audits, reports and walkthroughs (frozen — skip unless asked)
 │   ├── wiki/            ← feature-organized source of truth (hardened, testable rules) — read before touching item status, positioning, attachment, board drag, hierarchy placement, the project tree, or boards/columns/Unsorted
 │   └── test-plans/      ← feature-organized test-case catalog, folder-aligned with wiki/ (a page of shared rules has none)
-├── scripts/             ← repo tooling (check-docs, audit-scope)
+├── scripts/             ← repo tooling (check-docs, audit-scope, e2e-run, report-catalog)
 ├── tools/               ← API contract generation and checks (api-contracts/, see its README); developer-only, never imported at runtime
 ├── server/              ← src/ and tests/; its AGENTS.md holds the server's rules and the API route table, src/db/AGENTS.md how a table is designed
 ├── client/src/          ← its AGENTS.md holds the client's rules; components/workflow/AGENTS.md the board's drag layer

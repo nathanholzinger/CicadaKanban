@@ -38,16 +38,29 @@ Nathan routed Quick Items G9 and the second half of ATT-5.11 here on 2026-11-28.
 | The projects use different workflows | Decide whether to keep the current refusal for a Free root or detached descendant, or support re-filing. If allowed, decide how *each* Free item gets a valid destination when descendants started in different workphases. Compare an explicit mapping, a destination default and retaining an unresolved item for Unsorted. Include missing or already-foreign workphases. |
 | One or both projects have no effective workflow | **Ruled in Quick Items Story 1** (Nathan, 2026-11-29; wiki item-attachment §9). Not crossing workflows: a move into a project that uses a workflow leaves the item with no workphase unless the write names one, and a move out into one that uses none clears its workphase. Nathan expects to allow cross-workflow moves eventually, and to revisit this then. Left here: finding an item whose destination has no board, which waits for the Inbox epic. |
 | A top-level item changes project without choosing a parent | Today's item move derives the project from the target parent. Decide whether direct project reassignment should exist and, if so, what happens to the parent link, attachment, and subtree when the destination is a project root. |
+| The new parent has no project | Entry 3: the child keeps its old project today, so the hierarchy spans two. Decide whether the project becomes none, taking the subtree off every board, or the reparent is refused. |
 | A project changes effective workflow | Moving a project in the sidebar, adding an overriding workflow or deleting an inherited workflow can affect many items without changing their project IDs. Identify the inheriting project subtree, stopping at a local override. Decide whether the same re-filing rule can serve those items, including old workphases that were deleted. See wiki project-tree §6 and §10. |
 
 Apply the Quick Items tracking rules to each item in a moved subtree. If the destination owns or inherits a workflow with zero phases, the item can be Active and behaves as Quick regardless of saved mode. If the destination workflow has phases, a Free, Active item using Workflow tracking with a missing or foreign workphase falls under Unsorted. Story 5 covers loss of workflow access and what happens when access returns. [Free Quick Items](../../epic-4-stories/epic-4-roadmap.md#story-5--free-quick-items)
 
 For each allowed transition, follow the moving item, an attached descendant and a detached branch through status, workphase, position scope and `completedAt`. Check anchor legality in the resulting scope, reindex disclosure, board visibility (including Unsorted), and which changes warrant activity or notifications. Use the status and ordering rules in force when scheduled, including any Quick Item rules already introduced. Retain the existing cycle and subtree depth checks when a new parent is involved.
 
+### 3. A reparent under a parent that has no project leaves the child in its old project
+
+**Source:** Epic 4 Story 1's code quality audit (2026-12-03), finding #4, which Nathan deferred here. The code predates that story.
+
+**Locations:** `server/src/lib/itemHierarchy.ts:187` (`parent?.projectId ?? item.projectId`) and the cascade guard at `:560` (`projectChanged && resulting.projectId`), as of 2026-12-03. The line dates from 2026-09-11.
+
+**Problem:** a parent whose `projectId` is null is read by `??` as "no parent row", so the child keeps its own project, `projectChanged` is false and nothing cascades. `parentRefusal` has no same-project check, and the comment above the derivation says the project "is derived from the parent below". A create refuses the same state (`server/src/routes/items.ts`, "parentId belongs to a different project").
+
+**Scenario:** an agent runs `create_item {title: 'P'}` with no project, then `update_item {item_id: C, parent_id: P, is_attached: true}` with `C` in project A on workflow W. `C` stays in A and is Attached to `P`, whose nearest Free ancestor is on no board, so `C` shows nowhere: the state a create is refused to prevent. Without `is_attached`, `C` is a detached child of an item in no project. Only the API or MCP reaches it, since the Sheet's parent picker lists the item's own project.
+
+**Fix and question:** wiki item-attachment §9 says a hierarchy can't straddle two projects, and doesn't say what the project becomes when the parent has none. Either cascade the null project to the child and its whole subtree, which takes them off every board, or refuse the reparent of an item that has a project under a project-less parent, in the create's words. Lean: refuse, since the caller asked to change a parent, not to pull a subtree out of its project. The Inbox epic may later want a deliberate move to a project-less destination. **Level:** the wiki, then the test plan, the code and its tests. **Owner:** a question for the PO and Nathan first, then the Test Planner, the QA Engineer and the Coder.
+
 ## Approach and phases
 
-1. At grooming, the PO and Nathan settle the open cases in entry 2 against the status and positioning models then in force. The PO records changed rules in the wiki and the Test Planner maps them to cases. The existing client defect in entry 1 already has a rule.
-2. The Coder fixes entry 1 and implements any approved move behavior through the shared hierarchy primitive used by item update and move. If re-filing is approved, validate the whole subtree and its destination before committing the project, hierarchy, workphase and position changes together.
+1. At grooming, the PO and Nathan settle the open cases in entry 2, and the choice in entry 3, against the status and positioning models then in force. The PO records changed rules in the wiki and the Test Planner maps them to cases. The existing client defect in entry 1 already has a rule.
+2. The Coder fixes entries 1 and 3 and implements any approved move behavior through the shared hierarchy primitive used by item update and move. If re-filing is approved, validate the whole subtree and its destination before committing the project, hierarchy, workphase and position changes together.
 3. QA checks the persisted subtree and what the board and Sheet show immediately after the same write. Use the API for cases a board scoped to one workflow cannot reach.
 
 ## Acceptance

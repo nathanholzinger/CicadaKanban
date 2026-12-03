@@ -36,7 +36,7 @@ There's no CI; everything runs locally.
 
 ## Smoke and areas
 
-**An area is a test-plan folder and its case-ID prefix:** `DRAG`, `TREE`, `ATT`, `BCU` and `TC`, and `item-sheet`, which has no cases yet. A suite narrows one, by an ID's suite number: `DRAG-7` is the overflow row and the hierarchy modal.
+**An area is a test-plan folder and its case-ID prefix:** `DRAG`, `TREE`, `ATT`, `BCU`, `TC` and `STAT`, and `item-sheet`, which has no cases yet. A suite narrows one, by an ID's suite number: `DRAG-7` is the overflow row and the hierarchy modal.
 - **A test is in the areas its case IDs name.**
 - **A test with no case ID, or one that also exercises an area its IDs don't name,** carries that area's tag in its details: `test('…', { tag: ['@area-project-tree'] }, …)`. A tag never goes in a title, which still starts with its IDs. A suite is chosen by IDs only, so a tagged test runs with its area but with no suite.
 - **`npm run check:e2e-areas`,** which `lint` runs, fails a Playwright test no area reaches, and a tag that names no area. It also holds the area table in `scripts/e2e-run/areas.mts` to the catalog, so a new test-plan folder needs a row there.
@@ -72,7 +72,7 @@ There's no CI; everything runs locally.
 | Playwright API | `tests/api/` | The REST API, through the running server. |
 | Server routes | `server/tests/routes/` | Vitest and supertest against the exported app, with a real database. Runs one file at a time, since every file shares one SQLite database. Setup comes from `server/tests/fixtures.ts`, such as `workflowWithPhases` for a project, its workflow, board and workphases, and `move`, `put` and `getRow` for an item's writes and its stored row. Its `create*` helpers assert their status, so a refused setup step fails at its own line; a test of a refusal sends the request itself. `server/tests/itemHierarchyFixtures.ts` adds what only the hierarchy tests share. Those helpers send their requests through `server/tests/http.ts::connect`; a route test's own requests use supertest's `request(app)`. |
 | Server contracts | `server/tests/contracts/` | Checks that the API's contract matches the code: every mounted route is registered and every registration is answered by a route, real responses meet their schemas, request schemas agree with what the routes accept, the generated artifacts are current, and the other consumers agree with their operations: the client's API calls (clientTransport.test.ts), the authored bruno/ requests and the MCP tools (mcpTools.test.ts, with mcpStdio.test.ts over the real stdio transport). They aren't counted for catalog coverage: a case ID in a corpus is a supplementary claim. Requests go through `server/tests/http.ts::connect`, which reuses one server and its connections. A suite that sends thousands of requests through `request(app)` uses up Windows' dynamic ports and fails with `connect EADDRINUSE`. |
-| Server lib | `server/tests/lib/` | Shared domain logic in `server/src/lib/`, and the deep seed in `server/src/db/`. |
+| Server lib | `server/tests/lib/` | Shared domain logic in `server/src/lib/`, the deep seed in `server/src/db/`, and the migrations (`runMigrations.test.ts`, `statusMigration.test.ts`). |
 | Client units | Next to the code, as `*.test.ts(x)` | Pure modules and hooks, in jsdom with Testing Library. Items come from `itemFixture.ts::makeItem` and projects from `projectFixture.ts::makeProject`, never a hand-written literal. |
 | Scripts | Next to the code in `scripts/`, as `*.test.mts` | Repo tooling, such as the docs checker, on `node:test`. |
 

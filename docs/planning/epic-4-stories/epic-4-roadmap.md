@@ -508,6 +508,85 @@ story finishes the board's side of the status model.
   write (`writes.complete`'s `needsResync`) and accept the "Loading board…"
   flash, or something narrower. If Story 4's checkbox is the first to draw
   the value, both move there.
+- **`BoardView.tsx` holds state and wiring beside the board's rendering**
+  (Story 1's code quality audit, Nathan, 2026-12-03). At 513 lines it holds
+  the hierarchy modal's open state (`:65-66`, `:131-144`), the workphase
+  notice (`:51`, passed to the panel at `:321`) and the board root's drag
+  attributes (`:370-384`), and `useWorkphaseManagement.ts` holds
+  `addingWorkphase` and `newWorkphaseName` (`:9-10`), drafts only the
+  workphase panel uses. The Backlog choice (G8) adds more state here.
+  **Fix:** move the modal's state and the root attributes out, into a hook
+  and a small component, and the drafts into the panel.
+  `workflow/AGENTS.md` names `BoardView.tsx` as the owner of the modal's
+  state, so that line changes with it. **Level:** code. **Owner:** the Coder.
+- **`StatusColumn.tsx` copies `BoardColumn.tsx`'s frame** (same audit). The
+  header row's classes (`mb-3 flex items-center gap-1.5 px-1`,
+  `BoardColumn.tsx:93`, `StatusColumn.tsx:42`) and the body wrapper's
+  (`relative flex min-h-[120px] flex-1 flex-col`, `BoardColumn.tsx:144`,
+  `StatusColumn.tsx:46`) are each written twice, so the two column kinds
+  drift whenever one changes. Whether the Backlog and Done lists reorder
+  among a board's columns and turn on or off, the first plan question
+  above, settles whether `StatusColumn` is a variant of `BoardColumn`.
+  **Fix:** once that's decided, share the frame. The two title and body
+  constants `StatusColumn` imports from `BoardColumn.tsx` move to
+  `boardBadges.tsx` earlier, in the audit's fix batches, so this entry is
+  the frame alone. **Level:** code. **Owner:** the Coder.
+- **`useBoardDnd.ts`'s pickup derivation is testable only by rendering the
+  hook** (Story 1's code quality audit, Watch List 28, Nathan, 2026-12-03).
+  The file is 962 lines, and by the audit's count holds seven jobs. The
+  start of `handleDragStart` (`:641-744`) is its one clean seam: pure up to
+  `beginDragAt`, it derives the active item as the board draws it, the
+  classification, the `origin`, the containing Card and the carried branch.
+  This story's Backlog placement by drag edits that block. **Fix:** do it
+  first in this story's build, so the Backlog drag's changes land in a pure
+  function with its own unit tests. Move the block into one, called from
+  `handleDragStart`, and update the lines of `workflow/AGENTS.md` that name
+  `handleDragStart` and `beginDragAt`. **Level:** code and tests. **Owner:**
+  the Coder.
+- **A drag locked in the Backlog or Done list holds its context only over
+  the short list** (Story 1's code quality audit, finding #3, Nathan,
+  2026-12-03). A list is drawn as a content-sized list inside a full-height
+  column body (`StatusColumn.tsx:46-60`) and its region kind is `'status'`,
+  so `dragStructure.ts:155` gives `boundsRect` only to a `'column'` and
+  `dragOverlayGeometry.ts:165-168` clamps `y` for every kind but a column.
+  The cursor going down into the empty body, and resting past
+  `popDelayMs`, pops the drag out to Board. The carried copy can't follow,
+  and a release writes nothing, where in a merged column the same release
+  commits. With a one-card list the copy can't move vertically at all. No
+  data is wrong. Wiki board-drag-interaction §2 and §3 give the outer-body
+  bound to merged columns, and a DRAG-1 case holds it
+  (`docs/test-plans/board-drag-interaction/drag-1-contexts-and-popping.md`,
+  "merged column `K` whose cards fill only the top part of its body"); none
+  names the lists. **Fix:** in the same Phase 1 pass that edits §2's rule 6
+  and §6.1 for G17, the PO extends the bound to the lists. It follows from
+  the merged column's rule, so it can be a deduction recorded in the plan's
+  Amendments, or a ruling if Nathan disputes it. The Test Planner adds a
+  list variant to that case. Then `dragStructure.ts:155` treats `'status'`
+  as `'column'` and `dragOverlayGeometry.ts:166` leaves `y` unclamped, with
+  a Playwright variant and a Vitest case. In the same pass the PO checks, from
+  the audit, whether §1's region list should name the lists, and whether §1.1
+  and §3 should say a Descendants layer's parent can be a status list (a Card
+  in a list has the region key `status:backlog` or `status:done` as its
+  parent's). **Level:** the wiki, then the test plan, then code and tests.
+  **Owner:** the PO, then the Test Planner, the QA Engineer and the Coder.
+- **The retired case IDs in `compatibilityCases.ts` name cases the plans no
+  longer have** (Story 1's code quality audit, from the Code Reviewer's F2,
+  Nathan, 2026-12-03). `server/tests/contracts/compatibilityCases.ts:115,
+  119, 121, 139, 145, 151, 157, 162, 334, 346` name ATT-1.3, ATT-1.6, ATT-9.1,
+  ATT-9.4, ATT-9.5, ATT-9.11, ATT-7.7, TC-6.1, TC-6.2, TC-6.3, TC-6.9,
+  TC-2.16 and TC-7.18. The names key entries in
+  `apiCompatibility.test.ts.snap`, so renaming a case regenerates its
+  snapshot. The renumbering the diff applied gives the likely replacements:
+  ATT-1.3 and ATT-1.6 to ATT-1.19 and ATT-1.22, ATT-9.1 to ATT-9.14, ATT-9.4
+  to ATT-9.17, ATT-9.5 to ATT-9.18, ATT-9.11 to ATT-9.21, ATT-7.7 to ATT-7.13,
+  TC-6.1 and TC-6.3 to STAT-8.1 and TC-6.14, TC-6.2 and TC-6.9 to STAT-8.2 and
+  TC-6.17, and TC-2.16 and TC-7.18 to TC-2.39 or TC-2.41, and TC-7.23 (check
+  these two against the plan). Nothing breaks: a stale ID in a case name is
+  comment-truth. **Fix:** whoever next regenerates the corpus renames them in
+  that update. Each ID added to a title takes a Test Reviewer pass, since a
+  corpus case may not prove the replacing case, and then the ID is dropped
+  instead. **Level:** tests. **Owner:** the QA Engineer, with the Test
+  Reviewer.
 
 **Depends on:** Story 1.
 
@@ -604,6 +683,22 @@ its parent's status allows.
 
 **Builds:** G11 and G12 at the surface, and the answer to Q18.
 
+**Inbound,** from Story 1's code quality audit (Nathan, 2026-12-03).
+- **The board's answer-fold is written three times, and the checkbox is a
+  fourth write path.** In
+  `client/src/components/workflow/useItemManagement.ts`, `complete`
+  (`:101-118`, a drag's answer, with the placement it recorded and
+  `newer`), `handleCreateItem` (`:155-165`, an inline create's) and
+  `foldSheetAnswer` (`:172-177`, the Sheet's, which passes no `newer`) each
+  take the write's number, answer `positionWrites`, count the answer and
+  call `completeItemWrite`. The sidebar does the same in one `foldWrite`
+  (`sidebar/useProjectCollection.ts:123`). The steps are the write-ordering
+  guard (client `AGENTS.md`, Writes), so a checkbox that copies them a
+  fourth time leaves four places to keep in step, and a fix to one is
+  missed in another. **Fix:** one fold that the three callers and the
+  checkbox pass their own inputs to (`recorded`, `newer`, `sent`).
+  **Level:** code and its tests. **Owner:** the Coder.
+
 **Depends on:** Stories 1–3. The checkbox alone could move up into Story
 2 if it's wanted sooner. Q18's order waits for Story 3.
 
@@ -673,6 +768,36 @@ which this story's G13 and G21 decide.
   workflow has a workphase is `workflow`, and the Attached one `quick`. The
   Test Planner names each value when this story builds §2.2's second
   passage.
+
+**Also inbound,** from Story 1's code quality audit (Nathan, 2026-12-03).
+- **The rule "where a Free item that holds no place in an order is placed"
+  is written three times, and the copies disagree.** A create answers
+  `position: null` for a Free item that is Done or in a project with no
+  workflow (`server/src/lib/itemHierarchy.ts::resolveCreatePlacement`,
+  `:330-333`). A write nulls the position only for Done, and leaves a
+  no-workflow item's alone (`applyHierarchyRequest`'s Free branch,
+  `:532-555`, with the `wasInOrder` test at `:539-543`). Both follow
+  `itemPositionScope.ts::classifyPositionScope` (`:23-33`) for the scope.
+  The disagreement is the clear in the first item above, which Story 1
+  deferred, so sharing the decision before it is built would build the
+  clear. **Scenario:** child C, created Attached under Q in a project with
+  no workflow, holds position 1. `PATCH /items/C/move {isAttached: false}`
+  answers `position: 1, positionScope: 'none'`, where a create of the same
+  detached child answers `position: null`. Giving the project a workflow
+  later puts C in the order at its old sibling number, the hole in "A Free
+  item of a project that gains a workflow holds no position". **Fix:**
+  build the clear and the decision together, so a create and a write read
+  one rule. **Level:** code. **Owner:** the Coder.
+- **The hierarchy fields are spelled out at each place that carries them,
+  so a new one is edited in all.** `server/src/schemas/items.ts` lists them
+  at `:65` (`intentFields`), `:80` (the order an error names them), `:104`
+  (the message) and `:116-118` (the shape handed on); `routes/items.ts` at
+  `:196` and `:205-206` (the `PUT`) and `:125-136` (the create, one field
+  at a time); `lib/mcpTools.ts` at `:140` and `:176`. If `trackingMode` is
+  written through the same request shape, each site takes it, and a site
+  missed is a field that one write accepts and another drops. **Fix:** one
+  field list in `schemas/items.ts` that the others read. **Level:** code.
+  **Owner:** the Coder.
 
 **Depends on:** Stories 1–3.
 
