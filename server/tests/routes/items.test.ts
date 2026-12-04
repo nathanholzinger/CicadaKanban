@@ -539,7 +539,7 @@ describe('PATCH /api/items/:id/move', () => {
     expect(res.status).toBe(404);
   });
 
-  it('returns 400 when no workphaseId, parentId, isAttached or anchorId is given', async () => {
+  it('returns 400 when no workphaseId, parentId, isAttached, status or anchorId is given', async () => {
     const project = await createProject();
     const item = await createItem({ projectId: project.id });
     const res = await request(app).patch(`/api/items/${item.id}/move`).send({});

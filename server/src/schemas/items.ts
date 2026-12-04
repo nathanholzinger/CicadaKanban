@@ -1,5 +1,6 @@
 // Item request shapes, ordered compatibility errors, and serialized item/detail responses.
-// Entity existence, hierarchy policy, positioning and writes remain in the hierarchy primitive.
+// Row existence is mostly the route's: the parent, project, type and agent a request names. The
+// hierarchy checks, positioning and the hierarchy write are the hierarchy primitive's.
 //
 // A create's and an edit's fields are parsed one at a time (`common.ts::parseTypedField`, and
 // `parseReferenceField` for a reference), at the stage each one's 400 has always come at: those 400s

@@ -214,6 +214,119 @@ Rulings are Nathan's, from the planning session of 2026-12-03. He approved this 
 
 **Lapsing with the audit,** unless Nathan routes them: the rest of the Watch List (`itemListOps.ts`'s split, the large test files, `seed.ts`, template and tooling duplication, `e2e-run`'s case-ID grammar and the other tooling items, #34 to #36, #38 and #39), and the Informational findings (#41, #42 and #44; #43 was taken and done).
 
+## Results
+
+**Batch 2, Part B (QA Engineer, 2026-12-03).** Tree id of the working tree `452d1ffdb92367f1958cd2539058cd4c0102b28e` (untracked files included; it also holds the Coder's Part A edits under `server/src`, `server/AGENTS.md` and the `mcpStdio` snapshot, which this part didn't write). Nothing is committed.
+
+- **State: green.** `npm run check` on that tree: exit 0. `check:docs` 626 files, 0 hits; `check-e2e-areas` 480 tests, 0 findings; server Vitest 1593 passed, 1 skipped; client 1147 passed; scripts all passed. No Playwright test changed, so no E2E run and no JSON report this part.
+- **What this part did (findings #16, #17, #23, #25, server tests only):**
+  - **#16:** the comment and title fixes in `items.positioning.test.ts` (the GET-children comment, the header, the "non-terminal" comment), `items.hierarchy.test.ts`, `columns.test.ts`, `workphases.test.ts`, `items.status.test.ts` (header lists the notifications and placement blocks), `items.test.ts` (the move-400 title names `status`), `workflows.test.ts` (the TREE-10.13 comment), `statusMigration.test.ts` (the stray completion time is on the Stub) and `parseParity.test.ts` ("its flag"). The `OQ1` tag is out of `itemWriteCases.ts`'s section comment and `OQ2` out of its case name. Two Givens changed: `boardContents.test.ts`'s `own` project now has a workflow (`createWorkflow(own.id)`), and `workflows.test.ts`'s `foreign` item is created Active. Each Given is now asserted before its When (the Test Reviewer's two gaps).
+  - **#17:** the three corpus names now say what their snapshots record, and keep any ID they carry: `compatibilityCases.ts` TC-2.16 and TC-7.18, and `itemWriteCases.ts`'s "child attaches by default and takes its parent's project, and no workphase". The `apiCompatibility` and `apiItemWrites` snapshots regenerated: a before-and-after comparison of every key and body shows four keys renamed (the three names and `OQ2`'s), every renamed body identical, and no value changed under an unchanged key.
+  - **#23:** `boardContents.test.ts` takes `BoardBody`, `readBoard` and the new `itemsOn` from `fixtures.ts` (its local `Board` type, `readBoard` and two inlined walks are gone, and `itemIdsOn` is built on `itemsOn`); `BoardBody` gained `entryWorkphaseId`, `itemDepthCap` and an optional item `title`, and `readBoard` fails a non-2xx read at its own line. `items.positioning.test.ts`'s `setupTwoPhases` and `setupThreePhases` are replaced by `setupWorkflow()` (its two-phase tests now also see an `In Progress` phase; no test relied on the order).
+  - **#25:** `addTemplatePhase` deleted from `fixtures.ts`, with the imports only it used.
+- **Check for each test change (the workflow's table):** a comment or a title's wording outside a case ID, the header and `OQ` tag edits and the three renames: the gate. The `setupWorkflow` and `itemsOn`/`readBoard` swaps: a run of the files (the full server suite is green). The two Given edits: the Test Reviewer, pass 1 (two test gaps, both fixed) and pass 2 (confirming, both closed, no regression). No test was deleted and no case ID was added or dropped, so no handoff line and no coverage report this part. The Code Reviewer on the diff: no Fix findings and two Consider items, both taken as a comment-only change. No shared helper's behavior changed beyond `readBoard`'s status check, so no `/code-review`.
+- **A note for the Coder and Nathan:** two server Vitest runs at once share `data/vitest-test.db` and fail each other with "database is locked". Mine and the Coder's collided around 14:13 to 14:20; the Coder and I now tell each other before a run. Those failures were not regressions.
+- **Case state:** unchanged. No case was authored or changed.
+- **Open for Nathan:** nothing from this part.
+- **Handoff:** Story 1's plan (Architect), per this plan's Handoff: its Living-docs line saying `workflows.test.ts` uses `addTemplatePhase` can now take its note, since the helper is deleted.
+- **Files in scope:** `server/tests/fixtures.ts`, `contracts/boardContents.test.ts`, `contracts/compatibilityCases.ts`, `contracts/itemWriteCases.ts`, `contracts/parseParity.test.ts`, the `apiCompatibility` and `apiItemWrites` snapshots, `lib/statusMigration.test.ts`, and under `routes/` `columns`, `items.hierarchy`, `items.positioning`, `items.status`, `items.test`, `workflows` and `workphases`; and this plan.
+- **Next command:** the stop for Nathan's review once the Coder's Part A is ready (one stop after both parts), then batch 3.
+- **JSON reports:** none (no Playwright run).
+- **Tree id at the reviewers' last pass:** `452d1ffdb92367f1958cd2539058cd4c0102b28e` (the Test Reviewer's pass 2). The Code Reviewer judged `f6630dc934be8e1b1f8f012ad10091dd0e69e564`; after it came the two added Given assertions and the header comment, which pass 2 judged.
+
+## Review log
+
+**Batch 2, Part B (QA Engineer, 2026-12-03).** Verdicts word for word, with the tree id each judged.
+
+### Test Reviewer, pass 1, on tree `f6630dc934be8e1b1f8f012ad10091dd0e69e564`
+
+A review while the tests are written, over the two tests whose Given changed and the fixtures swap. Neither test carries a case ID, so it judged each against its own title, the wiki and the writing rules.
+
+Tree f6630dc934be8e1b1f8f012ad10091dd0e69e564. Neither test carries a case ID, so I judged each one against its own title, the wiki section for its area, and the writing rules. Both tests prove what their titles say. Each has one test gap against the rule "asserts its Given before its When". The helper swap caused no regression.
+
+**1. c:\Users\natha\Dev\KanbanApp\server\tests\contracts\boardContents.test.ts, "follows the board of a workflow by project: an inheriting project is on it, one with its own workflow is not"**
+
+Verdict: proves what its title says. Rule: wiki boards-columns-unsorted §3 (a board returns the items of every project that uses its workflow), with project-tree §10 (a project uses its own workflow, or else its nearest ancestor's).
+- **"an inheriting project is on it":** line 133, `toContain(inheriting.id)` on the Work column's Todo sub-row. The item is created in the main workflow's Todo. That create would be refused if the child project used another workflow, so this positive check can't pass from a wrong start.
+- **"one with its own workflow is not":** line 136, `expect(itemIdsOn(board)).not.toContain(ids.foreignItem)`, which checks all six lists. Lines 138-139 are its positive counterpart: the foreign board's uncovered row holds exactly that item. The fixture gives the foreign project a workflow of its own. This clause holds on that check, whatever the 'No workphase' line does.
+- **The changed Given:** before the change, `own` used no workflow. Its 'No workphase' line then tested §3a's "a project that uses no workflow is in no workflow's list", not this title. Now `own` has a workflow of its own, which matches the title and the comment above it.
+- **Is the changed Given asserted?** Yes. `createWorkflow(own.id)` fails at its own line unless the server answers 2xx (`created` in fixtures.ts). That answer comes from the app.
+- **Test gap (Given before When), line 134 only:** the test throws away the 'No workphase' item's create response, so it never asserts the item's starting state (Free, Active, no workphase). Yet the check reads only `board.unsorted.invalidItems`, which is where wiki §3 puts such an item if the board took it. If the item started in any other state, say Backlog, the line would pass whatever the board did. Two ways to close it:
+  - assert the `status` and `workphaseId` the create answered, before the read; or
+  - keep the item's id and check `itemIdsOn(board)` for it, as line 136 does.
+
+  The title doesn't depend on this line. This is §5's check 3, not a missing clause.
+- **Observes through the app:** yes, `GET /api/boards/:id` via `readBoard`. The apiBoards snapshot shows board items carry `title`, so the title-based check is not empty for lack of a title.
+
+**2. c:\Users\natha\Dev\KanbanApp\server\tests\routes\workflows.test.ts, "returns every item of every project that uses the workflow, in every status, with computed depth" (describe 'GET /api/workflows/:id/items')**
+
+Verdict: proves what its title says. Rule: wiki boards-columns-unsorted §3a.
+- **"every item of every project that uses the workflow":** line 110's exact id set. It includes the inheriting project's item and leaves out `foreign`.
+- **"in every status":** lines 113-120 check active, Backlog with effective active (the Attached child), Backlog, and Done.
+- **"with computed depth":** line 112, `[0, 1]` for root and child.
+- **The changed Given:** `foreign` is now a Free, Active item in this workflow's phase. That is the state §3a names: "an item filed in one of the workflow's workphases from a project that uses another workflow ... isn't in this list". Before, it was a Backlog item holding a workphase, a state a workphase doesn't hold. A list that picked up a workflow's Active items by workphase would have passed the old test. The change means it now fails it.
+- **Test gap (Given before When), `foreign` at lines 98-99:** nothing asserts the create's `status: 'active'` or the direct `setItemWorkphase` write before the read. The exclusion is only an absence from line 110's exact set. It passes just the same if the create came back Backlog, or if the write didn't land. BCU-7.3 in the same file sets up the same state and asserts it before its When, with `expect(getRow(f.id)).toMatchObject({ status: 'active', workphaseId: todo.id, projectId: r.id })`. That form would close this gap.
+- **Observes through the app:** yes, `GET /api/workflows/:id/items`, plus `GET /api/items/:id` for each row.
+
+**Regressions in boardContents.test.ts from the helper swap: none.**
+- **"gives each item the scope its place implies" (line 50):** `itemsOn(board)` reads the same six lists as the old inlined walk, in the same order: column sub-rows, uncovered sub-rows, invalidItems, backlog, done, attached. The Map and the `toEqual` on it are unchanged.
+- **"follows the board..." (line 136):** `itemIdsOn` is now a Set built from `itemsOn`, holding the same ids as the old array. Under Vitest ^4.1.10, `toContain` accepts any iterable, so `not.toContain` on a Set really checks membership. The passing positive `toContain` checks on `itemIdsOn` Sets in boards.test.ts (lines 414 and 525) confirm this.
+- **No list is missed:** the apiBoards snapshot shows `GET /api/boards/:id` has six item lists: `columns[].subRows[].items`, `unsorted.uncovered[].items`, `unsorted.invalidItems`, `backlog`, `done` and `attached`. `itemsOn` reads all six.
+- **`readBoard`:** the old local version required exactly 200; the shared one requires any 2xx, checked at its own line. No assertion in the file is about the read's status, and every test reads the same body.
+- **Type changes:** `BoardBody` gains `entryWorkphaseId`, `itemDepthCap` and an optional `title`, and `workphasesOf` takes a wider type. These affect compile time only.
+
+Other files read: c:\Users\natha\Dev\KanbanApp\server\tests\fixtures.ts, c:\Users\natha\Dev\KanbanApp\server\tests\contracts\compatibilityFixture.ts and c:\Users\natha\Dev\KanbanApp\server\tests\contracts\__snapshots__\apiBoards.test.ts.snap.
+
+### Code Reviewer, on the diff from tree `c5bfb123c903d0d21b952c0014a96b96980e42e5` (HEAD) to `f6630dc934be8e1b1f8f012ad10091dd0e69e564`, `server/tests` only
+
+Review of the server/tests diff (c5bfb123c903d0d21b952c0014a96b96980e42e5 to f6630dc934be8e1b1f8f012ad10091dd0e69e564): no Fix findings, two Consider items. The brief carried no reasons, so I judged the diff alone.
+
+**Snapshot key renames: match.**
+- The apiCompatibility `TC-2.16` and `TC-7.18` keys equal the new `name` strings in `compatibilityCases.ts` character for character.
+- The apiItemWrites `create: child attaches by default and takes its parent's project, and no workphase` key and the `edit: a rename and a move into a notifying workphase name the new title` key equal the new names in `itemWriteCases.ts`. The OQ2 snapshot body moved unchanged to its sorted position.
+- The new titles are borne out by the snapshot bodies. TC-2.16 shows `workphaseId` null, `effectiveWorkflowId` set and `positionScope` "workflow". The TC-7.18 body shows `effectiveWorkflowId` set and `positionScope` "workflow".
+
+**Stale-name search: clean.** `addTemplatePhase`, `setupTwoPhases`, `setupThreePhases`, `OQ1` and `OQ2` have no remaining references in `server/tests` or the code. Code comments naming terminal workphases or a Done column are gone from `server/tests/**/*.ts`. The `isTerminal` hits that remain are assertions or request probes, not comments.
+
+**Comment and title claims checked against code: all hold.**
+- **Imports and helpers:** the `items.positioning` imports are consistent after the helper removal. The new `readBoard` and `itemsOn` in `fixtures.ts` match their callers and header comments.
+- **Test comments:**
+  - The `items.positioning` comment on the GET children test matches its assertions.
+  - The `statusMigration` comment matches the `stub` and `stubOfDone` rows.
+  - The `workflows.test.ts` TREE-10.13 comment is supported by the board 404 asserted just above it.
+  - The `columns.test`, `workphases.test` and `parseParity` comments match the code. The workphase create schema has `triggersNotification` as its only flag.
+  - The `items.hierarchy` and `items.positioning` headers match their files.
+  - The `items.test` move-400 title matches its `{}` body.
+- **Provenance:** the `OQ1` and `OQ2` tag removals satisfy code-comments (a).
+
+**Consider (judgment calls for the writer to note; Nathan decides)**
+1. `server/tests/routes/items.status.test.ts`, header, lines 22-23: it now says "the notifications a move makes". The `notifications` describe holds STAT-10.1 (filing an item) and STAT-10.2 (an edit that renames and files). Neither is only a move, so "a write makes" would match the tests.
+2. `server/tests/routes/items.status.test.ts`, same header: "the order and placement an item takes across statuses" covers the `order and placement across statuses` describe only loosely. TC-2.45, TC-2.46 and the two last tests are about a workflow's Free items and project-shared order, not statuses. Widen the clause, or leave it.
+
+Tree ids reviewed: c5bfb123c903d0d21b952c0014a96b96980e42e5 to f6630dc934be8e1b1f8f012ad10091dd0e69e564.
+
+*QA Engineer's disposition:* both Consider items taken, as a comment-only change to the header (now "the notifications a write makes, and where a write places a Free item in its workflow's order").
+
+### Test Reviewer, pass 2 (confirming), on tree `452d1ffdb92367f1958cd2539058cd4c0102b28e`
+
+Confirming pass, tree 452d1ffdb92367f1958cd2539058cd4c0102b28e. Both gaps are closed, and neither change caused a regression.
+
+**Gap 1, closed.** c:\Users\natha\Dev\KanbanApp\server\tests\contracts\boardContents.test.ts, "follows the board of a workflow by project: an inheriting project is on it, one with its own workflow is not". The writing rule here is "asserts its Given before its When".
+- **Before:** the 'No workphase' item's create response was discarded. Its only check was `board.unsorted.invalidItems.map(item => item.title ?? '')).not.toContain('No workphase')`, so it could pass from a wrong starting state.
+- **After, line 131:** the response is kept as `unfiled`.
+- **After, line 132:** `expect(unfiled).toMatchObject({ status: 'active', workphaseId: null, projectId: own.id })` asserts the item's starting state before the read at line 133. It reads the create's response, which is what the app stored.
+- **After, line 135:** `expect(itemIdsOn(board)).not.toContain(unfiled.id)` checks all six lists by id. That covers everything the old check did, and the check no longer depends on where the item would land.
+
+No regression: lines 134, 137, 139 and 140 are unchanged, so the inheriting item and the foreign item are still checked as before.
+
+**Gap 2, closed.** c:\Users\natha\Dev\KanbanApp\server\tests\routes\workflows.test.ts, "returns every item of every project that uses the workflow, in every status, with computed depth", same writing rule.
+- **Before:** nothing asserted `foreign`'s starting state before the read. The `status: 'active'` it was created with and the `setItemWorkphase` write both went unchecked.
+- **After, line 100:** `expect(getRow(foreign.id)).toMatchObject({ status: 'active', workphaseId: phase.id, projectId: other.id })` comes after `setItemWorkphase` and before the When at line 102. This is the same form BCU-7.3 uses. An exact-set check at line 111 that leaves `foreign` out now proves the case the test is about: an Active item filed in this workflow's phase from a project on another workflow.
+
+No regression: lines 111-129 are unchanged.
+
+**c:\Users\natha\Dev\KanbanApp\server\tests\routes\items.status.test.ts, lines 22-24:** the change is to the file's header comment only. No import, helper or assertion in that range changed, so there is nothing to judge.
+
 ## Amendments
 
 - **2026-12-03:** written by the Architect from the planning session. The audit's Fix Now findings #2 to #4 were ruled in Story 1's Triage. Nathan approved the plan the same day and took the rest (#1, #5 to #16, #18, #19, #22, #25 and #26).

@@ -7,31 +7,12 @@
 import { describe, expect, it } from 'vitest';
 import { app } from '../../src/index.js';
 import { ITEM_DEPTH_CAP } from '../../src/lib/itemTree.js';
-import { createItem, createProject } from '../fixtures.js';
+import { createItem, createProject, createWorkflow, itemIdsOn, itemsOn, readBoard } from '../fixtures.js';
 import { createCompatibilityFixture } from './compatibilityHarness.js';
 import { connect } from '../http.js';
 
-type SubRow = { workphase: { id: string }; items: { id: string; positionScope: string }[] };
-type Board = {
-  columns: { id: string; displayName: string; broken: boolean; entryWorkphaseId: string; subRows: SubRow[] }[];
-  unsorted: {
-    uncovered: SubRow[];
-    invalidItems: { id: string; positionScope: string; title?: string }[];
-    needsAttention: boolean;
-  };
-  backlog: { id: string; positionScope: string }[];
-  done: { id: string; positionScope: string }[];
-  attached: { id: string; positionScope: string }[];
-  itemDepthCap: number;
-};
-
-async function readBoard(id: string): Promise<Board> {
-  const response = await connect(app).get(`/api/boards/${id}`).expect(200);
-  return response.body;
-}
-
 const idsOf = (rows: { id: string }[]) => rows.map(row => row.id).sort();
-const workphasesOf = (rows: SubRow[]) => rows.map(row => row.workphase.id);
+const workphasesOf = (rows: { workphase: { id: string } }[]) => rows.map(row => row.workphase.id);
 
 describe('what a board shows, from the fixture', () => {
   it('fills a column from the workphases it covers, in the workflow order, and the rest is Unsorted', async () => {
@@ -66,16 +47,7 @@ describe('what a board shows, from the fixture', () => {
   it('gives each item the scope its place implies', async () => {
     const { ids } = await createCompatibilityFixture('board-columns');
     const board = await readBoard(ids.board);
-    const scopes = new Map(
-      [
-        ...board.columns.flatMap(column => column.subRows.flatMap(row => row.items)),
-        ...board.unsorted.uncovered.flatMap(row => row.items),
-        ...board.unsorted.invalidItems,
-        ...board.backlog,
-        ...board.done,
-        ...board.attached,
-      ].map(item => [item.id, item.positionScope]),
-    );
+    const scopes = new Map(itemsOn(board).map(item => [item.id, item.positionScope]));
     expect(Object.fromEntries(scopes)).toEqual({
       // Free Active items are ordered against the workflow's, whatever workphase each holds, or lacks: a stored
       // workphase doesn't say which workflow an item belongs to.
@@ -152,22 +124,17 @@ describe('what a board shows, from the fixture', () => {
     const { ids } = await createCompatibilityFixture('board-columns');
     // The child project owns no workflow, so it uses the main one: an item it files in Todo is on the board.
     const inheriting = await createItem({ projectId: ids.childProject, workphaseId: ids.todo, title: 'Inheriting' });
-    // A project outside this workflow's subtree has its item on no board of it, even one with no workphase.
+    // A project with a workflow of its own is outside this workflow's subtree, so its item is on no board of this
+    // one, even one with no workphase.
     const own = await createProject({ name: 'Own workflow project' });
-    await createItem({ projectId: own.id, title: 'No workphase', status: 'active', workphaseId: null });
+    await createWorkflow(own.id);
+    const unfiled = await createItem({ projectId: own.id, title: 'No workphase', status: 'active', workphaseId: null });
+    expect(unfiled).toMatchObject({ status: 'active', workphaseId: null, projectId: own.id });
     const board = await readBoard(ids.board);
     expect(board.columns[0].subRows[0].items.map(item => item.id)).toContain(inheriting.id);
-    expect(board.unsorted.invalidItems.map(item => item.title ?? '')).not.toContain('No workphase');
+    expect(itemIdsOn(board)).not.toContain(unfiled.id);
     // The foreign project's item is on the foreign board and not here.
-    const everyId = [
-      ...board.columns.flatMap(column => column.subRows.flatMap(row => row.items)),
-      ...board.unsorted.uncovered.flatMap(row => row.items),
-      ...board.unsorted.invalidItems,
-      ...board.backlog,
-      ...board.done,
-      ...board.attached,
-    ].map(item => item.id);
-    expect(everyId).not.toContain(ids.foreignItem);
+    expect(itemIdsOn(board)).not.toContain(ids.foreignItem);
     const foreign = await readBoard(ids.foreignBoard);
     expect(workphasesOf(foreign.unsorted.uncovered)).toEqual([ids.foreignPhase]);
     expect(foreign.unsorted.uncovered[0].items.map(item => item.id)).toEqual([ids.foreignItem]);

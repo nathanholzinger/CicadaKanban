@@ -6,7 +6,6 @@ import { db } from '../../src/db/index.js';
 import { items } from '../../src/db/schema.js';
 import {
   createProject,
-  createWorkphase,
   createItem,
   setItemPosition,
   setItemParent,
@@ -19,25 +18,10 @@ import {
 } from '../fixtures.js';
 
 // Where an item's position comes from through the item routes: the create and move rules, which
-// items count as neighbors, a move into or out of a terminal workphase, `positionScope` on a
+// items count as neighbors, a move to or from the Done status, `positionScope` on a
 // read, and the reindex scopes.
 
 describe('position resolution', () => {
-  async function setupTwoPhases() {
-    const {
-      project,
-      workflow,
-      phases: [todo, review],
-    } = await workflowWithPhases(['Todo', 'Review']);
-    return { project, workflow, todo, review };
-  }
-
-  async function setupThreePhases() {
-    const { project, workflow, todo, review } = await setupTwoPhases();
-    const inProgress = await createWorkphase(workflow.id, { name: 'In Progress' });
-    return { project, workflow, todo, inProgress, review };
-  }
-
   const fetchItem = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
 
   // An item created at the workflow's end, then pinned to `position` (written directly: no request names one).
@@ -74,7 +58,7 @@ describe('position resolution', () => {
 
     for (const [lastLabel, makeLast] of Object.entries(lastItems)) {
       for (const [createLabel, create] of Object.entries(creates)) {
-        const { project, todo, inProgress } = await setupThreePhases();
+        const { project, todo, inProgress } = await setupWorkflow();
         const lastId = await makeLast(project.id, inProgress.id);
         expect(getRow(lastId).position, lastLabel).toBe(4.2);
         const created = await create(project.id, todo.id);
@@ -84,14 +68,14 @@ describe('position resolution', () => {
   });
 
   it("TC-2.7: an empty workphase isn't an empty scope: a create there goes after the workflow's last item", async () => {
-    const { project, todo, inProgress } = await setupThreePhases();
+    const { project, todo, inProgress } = await setupWorkflow();
     await itemAt(project.id, todo.id, 3.0);
     const created = await createItem({ projectId: project.id, workphaseId: inProgress.id });
     expect(created.position).toBe(4);
   });
 
   it("TC-2.38: a Free item's true neighbor may be in another workphase or in none, and is never an attached child", async () => {
-    const { project, todo, inProgress } = await setupThreePhases();
+    const { project, todo, inProgress } = await setupWorkflow();
     const a = await itemAt(project.id, todo.id, 1.0, 'A');
     await itemAt(project.id, inProgress.id, 2.0, 'B');
     await itemAt(project.id, todo.id, 3.0, 'C');
@@ -125,7 +109,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.31: a move naming its own workphase and no anchor appends the item', async () => {
-    const { project, todo, inProgress } = await setupThreePhases();
+    const { project, todo, inProgress } = await setupWorkflow();
     const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
     expect(x.position).toBe(1.0);
     await createItem({ projectId: project.id, workphaseId: inProgress.id, title: 'Y' }); // 2.0
@@ -154,7 +138,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.5: every prepend before the true first item stays above 0.0, through the reindex that repeating it forces', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     let first = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'first' });
     expect(first.position).toBe(1.0);
     const resolved: number[] = [];
@@ -175,7 +159,7 @@ describe('position resolution', () => {
   });
 
   it("TC-3.4: a new attached child goes after its own parent's last child, whatever is last in the workphase", async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const p = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
     const q = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Q' });
     await createItem({ projectId: project.id, parentId: p.id, title: 'P1' }); // 1.0
@@ -189,7 +173,7 @@ describe('position resolution', () => {
   });
 
   it('TC-5.16, TC-5.13, TC-5.14: the magnitude trigger renumbers the Free Backlog and Active items as one scope, whatever workphase each holds or lacks, and discloses them all', async () => {
-    const { project, todo, inProgress } = await setupThreePhases();
+    const { project, todo, inProgress } = await setupWorkflow();
     // All created before any is pinned: a create after a pin this high would reindex on its own. Active items in two
     // workphases, a Backlog item with no workphase and an Active item with none.
     const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' });
@@ -224,7 +208,7 @@ describe('position resolution', () => {
   });
 
   it("TC-5.17: only the workflow's Free Backlog and Active items count toward the magnitude threshold", async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     // Five Free Backlog and Active items, some with no workphase: a Backlog one and an Active one holding none, and
     // Active ones in Todo. All created before the last is pinned: a create after a pin this high would reindex.
     const backlog = await createItem({ projectId: project.id, title: 'B' });
@@ -288,7 +272,7 @@ describe('position resolution', () => {
   it('TC-6.17: a Free Done item that leaves Done by naming a status or a workphase takes the append fallback, not the position it had before', async () => {
     // Names a status, or a workphase: the append fallback, 7. Each starts from its own workflow, whose true last is at 6.0.
     for (const name of ['active', 'backlog', 'a workphase'] as const) {
-      const { project, todo } = await setupTwoPhases();
+      const { project, todo } = await setupWorkflow();
       const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
       expect(x.position).toBe(1.0);
       await itemAt(project.id, todo.id, 6.0, 'E');
@@ -303,7 +287,7 @@ describe('position resolution', () => {
   });
 
   it('TC-6.17: a Free Done item that leaves Done and names an anchor is placed there', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const a = await itemAt(project.id, todo.id, 2.0, 'A');
     await itemAt(project.id, todo.id, 3.0, 'B');
     const x = await createItem({ projectId: project.id, status: 'done', title: 'X' });
@@ -315,7 +299,7 @@ describe('position resolution', () => {
   });
 
   it('TC-7.1: "first in list" is a before-anchor on the first item, and resolves by the floor-bounded prepend', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const a = await itemAt(project.id, todo.id, 2.0, 'A');
     await itemAt(project.id, todo.id, 3.0, 'B');
     await itemAt(project.id, todo.id, 4.0, 'C');
@@ -327,7 +311,7 @@ describe('position resolution', () => {
   });
 
   it('TC-7.2: "last in list" is an after-anchor on the last item: an append when it is the true last, a fit before an unseen neighbor', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     await itemAt(project.id, todo.id, 2.0, 'A');
     await itemAt(project.id, todo.id, 3.0, 'B');
     const c = await itemAt(project.id, todo.id, 4.0, 'C');
@@ -344,7 +328,7 @@ describe('position resolution', () => {
   });
 
   it("TC-X.1: a detached child is positioned in the workflow, not among its parent's children", async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const p = await itemAt(project.id, todo.id, 10.0, 'P');
     const detachedChild = async (title: string, position: number) => {
       const created = await createItem({
@@ -367,7 +351,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.7, TC-2.18, TC-3.4: POST scopes a new attached child to its true siblings, not the whole workphase', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     // Unrelated top-level items sharing the workphase must not pollute the
     // new child's position, as they would if the scope were the workphase.
     await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Unrelated 1' });
@@ -381,7 +365,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.18, STAT-8.1, TC-6.14: POST a Done item gets no position, but a completedAt timestamp', async () => {
-    const { project } = await setupTwoPhases();
+    const { project } = await setupWorkflow();
     const before = Date.now();
     const res = await request(app).post('/api/items').send({ title: 'Shipped', projectId: project.id, status: 'done' });
     const after = Date.now();
@@ -393,7 +377,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.20: attaching to a parent reassigns a fresh position scoped to the new siblings', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     await createItem({ projectId: project.id, parentId: parent.id, title: 'Existing sibling' }); // position 1.0
     const detached = await createItem({
@@ -412,7 +396,7 @@ describe('position resolution', () => {
   });
 
   it('ATT-7.9, TC-2.19: detaching reassigns a fresh position scoped to the workflow', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Existing root' }); // position 1.0
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' }); // position 2.0
     const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child' }); // attached, position 1.0 among siblings
@@ -426,7 +410,7 @@ describe('position resolution', () => {
   });
 
   it('ATT-7.9, TC-6.14: detaching a Done child clears its position, and it keeps the completedAt it had', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     // Attached and Done on its own: it keeps a sibling position, and a completedAt of its own.
     const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child', status: 'done' });
@@ -441,7 +425,7 @@ describe('position resolution', () => {
   });
 
   it('ATT-3.1, TC-2.21: reparenting while staying attached reassigns a fresh position scoped to the new parent', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const parentA = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent A' });
     const parentB = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent B' });
     await createItem({ projectId: project.id, parentId: parentB.id, title: 'Existing under B' }); // position 1.0
@@ -453,7 +437,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.23: a redundant re-attach to the same parent leaves position untouched', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child' });
     // A sibling after it: a re-attach treated as a scope change would append past this one, to 3.
@@ -505,7 +489,7 @@ describe('position resolution', () => {
   });
 
   it('move resolves anchorId+side against the true neighbor, not a client-supplied guess', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' }); // 1.0
     const b = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'B' }); // 2.0
     const c = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'C' }); // 3.0
@@ -530,7 +514,7 @@ describe('position resolution', () => {
     }
 
     async function seedABC() {
-      const { project, todo } = await setupTwoPhases();
+      const { project, todo } = await setupWorkflow();
       const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' }); // 1.0
       const b = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'B' }); // 2.0
       const c = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'C' }); // 3.0
@@ -570,7 +554,7 @@ describe('position resolution', () => {
   });
 
   it('TC-X.6: excludes the item itself from its own scope query on reposition', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const a = await createItem({ projectId: project.id, workphaseId: todo.id }); // 1.0
     const x = await createItem({ projectId: project.id, workphaseId: todo.id }); // 2.0
     await createItem({ projectId: project.id, workphaseId: todo.id }); // b: 3.0
@@ -587,14 +571,14 @@ describe('position resolution', () => {
   });
 
   it('move rejects an invalid side when anchorId is given', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const a = await createItem({ projectId: project.id, workphaseId: todo.id });
     const res = await move(a.id, { anchorId: a.id, side: 'sideways' });
     expect(res.status).toBe(400);
   });
 
   it('TC-2.37: move rejects a non-existent anchorId, and writes neither the workphase nor a position', async () => {
-    const { project, todo, review } = await setupTwoPhases();
+    const { project, todo, review } = await setupWorkflow();
     const a = await createItem({ projectId: project.id, workphaseId: todo.id });
     const res = await move(a.id, { anchorId: 'no-such-item', side: 'after', workphaseId: review.id });
     expect(res.status).toBe(400);
@@ -624,7 +608,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.37: move rejects anchoring to a done item (no position to anchor against)', async () => {
-    const { project, todo, review } = await setupTwoPhases();
+    const { project, todo, review } = await setupWorkflow();
     const active = await createItem({ projectId: project.id, workphaseId: todo.id });
     const doneItem = await createItem({ title: 'Done item', projectId: project.id, status: 'done' });
     const before = getRow(active.id);
@@ -652,7 +636,7 @@ describe('position resolution', () => {
     });
 
     it("TC-7.10: rejects anchoring a detached item against someone else's attached child", async () => {
-      const { project, todo } = await setupTwoPhases();
+      const { project, todo } = await setupWorkflow();
       const detached = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Detached' });
       const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
       const attachedChild = await createItem({ projectId: project.id, parentId: parent.id, title: 'Attached Child' });
@@ -664,7 +648,7 @@ describe('position resolution', () => {
     });
 
     it('rejects anchoring an attached child against an attached child of a different parent', async () => {
-      const { project, todo } = await setupTwoPhases();
+      const { project, todo } = await setupWorkflow();
       const parentA = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent A' });
       const parentB = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent B' });
       const childOfA = await createItem({ projectId: project.id, parentId: parentA.id, title: 'Child of A' });
@@ -676,7 +660,7 @@ describe('position resolution', () => {
     });
 
     it('TC-7.10: rejects anchoring against an item in a different workflow', async () => {
-      const { project, todo } = await setupTwoPhases();
+      const { project, todo } = await setupWorkflow();
       const subject = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Subject' });
 
       const {
@@ -696,7 +680,7 @@ describe('position resolution', () => {
     });
 
     it('still allows anchoring within the same workflow-wide scope (sanity check against a false-positive reject)', async () => {
-      const { project, todo } = await setupTwoPhases();
+      const { project, todo } = await setupWorkflow();
       const a = await createItem({ projectId: project.id, workphaseId: todo.id });
       const b = await createItem({ projectId: project.id, workphaseId: todo.id });
 
@@ -705,7 +689,7 @@ describe('position resolution', () => {
     });
 
     it('still allows anchoring within the same attached-siblings scope (sanity check against a false-positive reject)', async () => {
-      const { project, todo } = await setupTwoPhases();
+      const { project, todo } = await setupWorkflow();
       const parent = await createItem({ projectId: project.id, workphaseId: todo.id });
       const childA = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child A' });
       const childB = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child B' });
@@ -716,7 +700,7 @@ describe('position resolution', () => {
   });
 
   it('STAT-8.1, TC-6.14: making an item Done clears its position and workphase, and sets completedAt', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const item = await createItem({ projectId: project.id, workphaseId: todo.id });
 
     const before = Date.now();
@@ -729,7 +713,7 @@ describe('position resolution', () => {
   });
 
   it('STAT-8.2, TC-6.17: reopening a Done item, by a status or a workphase, clears completedAt and assigns a fresh position', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const existing = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Existing' }); // position 1.0
 
     // Each write starts from another Done item: a status active, a status backlog, then a workphase.
@@ -747,7 +731,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.13: GET returns positionScope = "attached-siblings" for an attached child', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child' });
 
@@ -756,12 +740,10 @@ describe('position resolution', () => {
     expect(res.body.positionScope).toBe('attached-siblings');
   });
 
-  // GET /:id computes every child's positionScope from one batched
-  // workphase lookup; two distinct workphases across parent + children in
-  // one response catch a batching mistake that only shows up with more than
-  // one workphaseId involved.
+  // Each child row of one response carries its own scope: the attached child reads attached-siblings and the
+  // detached Done child reads none, beside the parent's workflow scope.
   it('GET attaches positionScope to the item and to every child in its children array', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
     const attachedChild = await createItem({ projectId: project.id, parentId: parent.id, title: 'Attached Child' });
     const detachedChild = await createItem({
@@ -782,7 +764,7 @@ describe('position resolution', () => {
   });
 
   it('ATT-1.17: a top-level item is read as Free: its own status governs it, and its scope follows its status and project', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const noWorkflow = await createProject({ name: 'No workflow' });
     const read = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
     const backlog = await createItem({ projectId: project.id, title: 'Backlog' });
@@ -811,7 +793,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.39: a Free Backlog or Active item in a project that uses a workflow reads positionScope "workflow", whatever workphase it holds', async () => {
-    const { project, todo } = await setupTwoPhases();
+    const { project, todo } = await setupWorkflow();
     const {
       phases: [foreign],
     } = await workflowWithPhases(['Foreign']);
@@ -859,7 +841,7 @@ describe('position resolution', () => {
   });
 
   it('TC-2.40: GET returns positionScope = "none" and no position for a Free Done item', async () => {
-    const { project } = await setupTwoPhases();
+    const { project } = await setupWorkflow();
     const item = await createItem({ title: 'Shipped', projectId: project.id, status: 'done' });
 
     const res = await request(app).get(`/api/items/${item.id}`);
@@ -906,9 +888,9 @@ describe('position resolution', () => {
     }
 
     it('TC-2.12, TC-5.1, TC-5.16, TC-5.9, TC-5.13, TC-5.14: reindexes every workphase in the workflow, and the items holding none, together, in one coordinated pass, in their combined order', async () => {
-      const { project, todo, inProgress } = await setupThreePhases();
+      const { project, todo, inProgress } = await setupWorkflow();
 
-      // An item in a DIFFERENT non-terminal workphase, same workflow — this is what
+      // An item in a DIFFERENT workphase, same workflow — this is what
       // proves the coordinated (not per-workphase) scope. It is created first, and
       // `todo`'s last item sits past it, so neither the order the rows were inserted in
       // nor `todo` before `inProgress` gives the order by position: T1, T2, P1, T3.
@@ -970,7 +952,7 @@ describe('position resolution', () => {
     // same, as SQLite sorts NULL first in ASC order. The scope's own status filter keeps it out; this pins
     // that its row, and no pair of the disclosure, is touched.
     it("TC-5.5: excludes a done item from a reindex of the workflow's scope", async () => {
-      const { project, todo, inProgress } = await setupThreePhases();
+      const { project, todo, inProgress } = await setupWorkflow();
 
       const itemT1 = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'T1' });
       const itemT2 = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'T2' });
@@ -1010,7 +992,7 @@ describe('position resolution', () => {
   // rather than trusting the construction argument alone.
   describe('reindex scope isolation: attached-siblings vs. workflow-wide', () => {
     it('TC-5.7: an attached-siblings reindex does not touch an unrelated workflow-wide item', async () => {
-      const { project, todo } = await setupTwoPhases();
+      const { project, todo } = await setupWorkflow();
 
       const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
       const childA = await createItem({ projectId: project.id, parentId: parent.id, title: 'ChildA' });
@@ -1036,7 +1018,7 @@ describe('position resolution', () => {
     });
 
     it("TC-5.8: a workflow-wide reindex does not touch an unrelated parent's attached children", async () => {
-      const { project, todo } = await setupTwoPhases();
+      const { project, todo } = await setupWorkflow();
 
       const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
       const childA = await createItem({ projectId: project.id, parentId: parent.id, title: 'ChildA' });

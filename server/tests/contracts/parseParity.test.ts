@@ -178,7 +178,7 @@ describe('bounded structural parse parity', () => {
     }
   });
 
-  // A workphase's create reads its fields through its schema, the name and flags as typed fields and the
+  // A workphase's create reads its fields through its schema, the name and its flag as typed fields and the
   // workflow as a reference, so each field's own parse is compared with the aggregate and the document,
   // the way a workflow's is.
   it('workphase create fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {

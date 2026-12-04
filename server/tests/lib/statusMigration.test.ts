@@ -194,8 +194,8 @@ describe('migration 0012: item status', () => {
     // No workflow to order in: a project that uses none, and no project at all.
     addItem({ id: 'noWorkflow', project_id: 'P4', position: 3 });
     addItem({ id: 'noProject' });
-    // Attached, under a Free item and under a Done one that holds a stray completion time: Active, in their
-    // parent's order, whatever the workphase they copied.
+    // Attached, under a Free item and under a Done one: Active, in their parent's order, whatever the workphase
+    // they copied. The Stub of the Done one holds a stray completion time.
     addItem({ id: 'stub', parent_id: 'todo', project_id: 'P1', workphase_id: 'todo1', position: 1, is_attached: 1 });
     addItem({
       id: 'stubOfDone',

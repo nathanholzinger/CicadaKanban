@@ -1362,7 +1362,7 @@ exports[`the MCP server over stdio > lists the nine tools with their exact names
     "name": "update_item",
   },
   {
-    "description": "Place an item next to another (anchor_id with side), optionally changing its values in the same write: a workphase, a status, a parent or the attach state. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status.",
+    "description": "Place an item next to another (anchor_id with side), optionally changing its values in the same write: a workphase or a status. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status. To change an item's parent or attach state, use update_item.",
     "inputSchema": {
       "properties": {
         "anchor_id": {

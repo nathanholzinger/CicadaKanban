@@ -183,7 +183,7 @@ export const mcpTools: McpTool[] = [
   {
     name: 'move_item',
     description:
-      "Place an item next to another (anchor_id with side), optionally changing its values in the same write: a workphase, a status, a parent or the attach state. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status.",
+      "Place an item next to another (anchor_id with side), optionally changing its values in the same write: a workphase or a status. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status. To change an item's parent or attach state, use update_item.",
     input: z.looseObject({
       item_id: itemId,
       workphase_id: optionalReferenceSchema.describe('Target workphase ID; null names none.'),

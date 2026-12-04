@@ -96,7 +96,7 @@ export const itemWriteCases: CompatibilityCase[] = [
     201,
   ),
   create(
-    'child attaches by default and takes its parent project and workphase',
+    "child attaches by default and takes its parent's project, and no workphase",
     f => ({ parentId: f.parentItem, title: 'New' }),
     201,
   ),
@@ -202,7 +202,7 @@ export const itemWriteCases: CompatibilityCase[] = [
     assigneeType: {},
   })),
 
-  // ── Create: the attachment flag, a boolean (OQ1) ──
+  // ── Create: the attachment flag, a boolean ──
   create('string "false" is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: 'false', title: 'New' })),
   create('string "true" is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: 'true', title: 'New' })),
   create('a null flag is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: null, title: 'New' })),
@@ -451,7 +451,7 @@ export const itemWriteCases: CompatibilityCase[] = [
   edit('a status of a wrong type is refused', () => ({ status: ['done'] })),
   edit('a workphase with Done is refused as contradicting', f => ({ workphaseId: f.active, status: 'done' })),
   edit(
-    'OQ2: a rename and a move into a notifying workphase name the new title',
+    'a rename and a move into a notifying workphase name the new title',
     f => ({ title: 'Renamed', workphaseId: f.active }),
     200,
     'detachedChild',

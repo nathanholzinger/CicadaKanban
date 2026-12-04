@@ -37,7 +37,8 @@ export function classifyPositionScope(
 // everything else (wiki item-positioning §2): every Free Backlog or Active item of every project that
 // uses that workflow, so a Free item with no project or no workflow has an empty scope. Attached
 // children are always left out, since they render nested under their parent rather than as flat list
-// members (the same filter as the client's `itemListOps.ts::selectBoardItems`). `excludeId` keeps the
+// members (the same filter as the client's `itemListOps.ts::selectBoardItems`). A reindex renumbers the
+// workflow-order scope as one (wiki item-positioning §5). `excludeId` keeps the
 // subject's own (possibly just-updated) row out of its own scope query.
 export function positionScopeFor(
   subject: { isAttached: boolean; parentId: string | null; projectId: string | null },

@@ -3,8 +3,7 @@ import request from 'supertest';
 import { eq } from 'drizzle-orm';
 import { app } from '../src/index.js';
 import { db, sqlite } from '../src/db/index.js';
-import { randomUUID } from 'crypto';
-import { columns, items, projects, workflowTemplatePhases, workflowTemplates } from '../src/db/schema.js';
+import { columns, items, projects } from '../src/db/schema.js';
 import { connect } from './http.js';
 
 // The body of a setup request whose status is asserted. A refused create that handed back its
@@ -81,31 +80,6 @@ export async function findTemplateByName(name: 'quick' | 'flow') {
   return res.body.find((t: { name: string }) => t.name === name);
 }
 
-// Adds a phase to a seeded template by writing the row, for the tests of a template no write produces: the
-// API reads templates only, and a seeded one holds no terminal phase.
-export function addTemplatePhase(
-  template: 'quick' | 'flow',
-  phase: { name: string; isTerminal?: boolean; triggersNotification?: boolean },
-) {
-  const { id: templateId } = db.select().from(workflowTemplates).where(eq(workflowTemplates.name, template)).get()!;
-  const last = db
-    .select({ position: workflowTemplatePhases.position })
-    .from(workflowTemplatePhases)
-    .where(eq(workflowTemplatePhases.templateId, templateId))
-    .all();
-  db.insert(workflowTemplatePhases)
-    .values({
-      id: randomUUID(),
-      templateId,
-      name: phase.name,
-      position: Math.max(0, ...last.map(p => p.position)) + 1,
-      triggersNotification: phase.triggersNotification ? 1 : 0,
-      isTerminal: phase.isTerminal ? 1 : 0,
-      createdAt: Date.now(),
-    })
-    .run();
-}
-
 // A project with a workflow built from the "quick" (Todo) or "flow"
 // (Todo, In Progress, Review) template, so its default board starts with
 // real 1:1 columns.
@@ -148,41 +122,50 @@ export async function setupWorkflow(name = 'P') {
   return { project, workflow, todo, inProgress, review };
 }
 
-type ItemRef = { id: string; positionScope: string; status: string; effectiveStatus: string };
+type ItemRef = { id: string; positionScope: string; status: string; effectiveStatus: string; title?: string };
+type SubRow = { workphase: { id: string }; items: ItemRef[] };
 export type ResolvedColumn = {
   id: string;
   displayName: string;
   broken: boolean;
   startWorkphaseId: string;
   endWorkphaseId: string;
-  subRows: { workphase: { id: string }; items: ItemRef[] }[];
+  entryWorkphaseId: string;
+  subRows: SubRow[];
 };
 // A board as `GET /api/boards/:id` returns it, narrowed to the fields the board tests read.
 export type BoardBody = {
   columns: ResolvedColumn[];
   unsorted: {
-    uncovered: { workphase: { id: string }; items: ItemRef[] }[];
+    uncovered: SubRow[];
     invalidItems: ItemRef[];
     needsAttention: boolean;
   };
   backlog: ItemRef[];
   done: ItemRef[];
   attached: ItemRef[];
+  itemDepthCap: number;
 };
 
 // Every item a board returns, wherever it sits: in a column, in an uncovered
 // workphase, in `invalidItems`, or in the lists of the Backlog, the Done and the Attached items.
-export function itemIdsOn(board: BoardBody): Set<string> {
-  const ids = new Set<string>();
-  for (const column of board.columns) for (const row of column.subRows) for (const i of row.items) ids.add(i.id);
-  for (const row of board.unsorted.uncovered) for (const i of row.items) ids.add(i.id);
-  for (const i of board.unsorted.invalidItems) ids.add(i.id);
-  for (const i of [...board.backlog, ...board.done, ...board.attached]) ids.add(i.id);
-  return ids;
+export function itemsOn(board: BoardBody): ItemRef[] {
+  return [
+    ...board.columns.flatMap(column => column.subRows.flatMap(row => row.items)),
+    ...board.unsorted.uncovered.flatMap(row => row.items),
+    ...board.unsorted.invalidItems,
+    ...board.backlog,
+    ...board.done,
+    ...board.attached,
+  ];
 }
 
+export const itemIdsOn = (board: BoardBody): Set<string> => new Set(itemsOn(board).map(item => item.id));
+
+// A board as the route answers it; a read that isn't a 200 fails here, not a step later on a missing field.
 export async function readBoard(boardId: string) {
-  return (await connect(app).get(`/api/boards/${boardId}`)).body as BoardBody;
+  const res = await connect(app).get(`/api/boards/${boardId}`);
+  return created(res, 'GET /boards/:id') as BoardBody;
 }
 
 export async function boardsOf(workflowId: string) {

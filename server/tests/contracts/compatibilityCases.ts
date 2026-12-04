@@ -331,7 +331,7 @@ export const compatibilityCases: CompatibilityCase[] = [
     status: 200,
   },
   {
-    name: 'TC-2.16: unsorted item detail has null workflow and no scope',
+    name: "TC-2.16: an Active item with no workphase reads its project's workflow and the workflow scope",
     method: 'get',
     path: f => `/api/items/${f.unsortedItem}`,
     status: 200,
@@ -343,7 +343,7 @@ export const compatibilityCases: CompatibilityCase[] = [
     status: 200,
   },
   {
-    name: 'TC-7.18: foreign item detail derives stored workflow but no scope',
+    name: "TC-7.18: an item filed in a foreign workphase reads its project's workflow and the workflow scope",
     method: 'get',
     path: f => `/api/items/${f.movingItem}`,
     fixture: 'foreign-item',

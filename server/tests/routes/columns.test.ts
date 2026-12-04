@@ -27,7 +27,7 @@ async function setupCleanBoard() {
   return { project, workflow, board, todo, inProgress, done };
 }
 
-// A workflow with non-terminal workphases Todo, Doing, Review and Ship (`w[0]` to
+// A workflow with workphases Todo, Doing, Review and Ship (`w[0]` to
 // `w[3]`), in that order, and two boards, `board` and `otherBoard`, that start
 // with no columns.
 async function setupFour() {

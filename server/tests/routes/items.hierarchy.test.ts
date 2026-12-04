@@ -19,7 +19,7 @@ import {
 import { hierarchyEntries, cardWithTwoStubs } from '../itemHierarchyFixtures.js';
 
 // Atomic reparent-with-placement through the item routes: attach, detach and reparent, done
-// parents and done columns, the depth cap, atomicity, the hierarchy activity log, reindex
+// parents and the Done status, the depth cap, atomicity, the hierarchy activity log, reindex
 // disclosure, and the guards PUT and POST share.
 
 // A straight parent chain L1 → L2 → … → L{length} built through POST, so

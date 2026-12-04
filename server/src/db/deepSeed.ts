@@ -53,7 +53,7 @@ interface SeedNode {
   description?: string;
   /** A Free child: set apart from its parent, drawn as a Card of its own. */
   free?: boolean;
-  /** The workphase a Card or Free child sits in; a Stub takes its Card's. */
+  /** The workphase a Card or Free child sits in; a Stub holds none. */
   workphase?: string;
   children?: SeedNode[];
 }

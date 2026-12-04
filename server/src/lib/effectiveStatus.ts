@@ -1,5 +1,5 @@
 // effectiveStatusReader: an item's effective status, worked out from its own status and its Attached
-// ancestors' (wiki item-status §5). Never stored, so every answer that returns an item works it out
+// ancestors' (wiki item-status §5, wiki item-attachment §2). Never stored, so every answer that returns an item works it out
 // again, from the ancestors even when the answer leaves them out. Sits beside `itemTree.ts`, whose
 // parentId walk it follows, with the same cycle guard.
 

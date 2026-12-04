@@ -1574,7 +1574,7 @@ exports[`item write compatibility corpus > create: attached child under a parent
 }
 `;
 
-exports[`item write compatibility corpus > create: child attaches by default and takes its parent project and workphase 1`] = `
+exports[`item write compatibility corpus > create: child attaches by default and takes its parent's project, and no workphase 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -4305,90 +4305,6 @@ exports[`item write compatibility corpus > edit: JSON null rejected by the body 
 }
 `;
 
-exports[`item write compatibility corpus > edit: OQ2: a rename and a move into a notifying workphase name the new title 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Moved from "Todo" to "Active"",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<detachedChild>",
-          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
-          "type": "workphase_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "title": "Renamed",
-            "updated_at": 1800000060000,
-            "workphase_id": "<active>",
-          },
-          "before": {
-            "title": "Detached child",
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<detachedChild>",
-        },
-      ],
-    },
-    "notifications": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<notifications:new:1>",
-          "is_read": 0,
-          "item_id": "<detachedChild>",
-          "message": ""Renamed" moved to "Active"",
-          "type": "item_in_workphase",
-          "workflow_id": "<workflow>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "title": "Renamed",
-      "workphaseId": "<active>",
-    },
-    "method": "put",
-    "path": "/api/items/<detachedChild>",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "effectiveStatus": "active",
-    "id": "<detachedChild>",
-    "isAttached": 0,
-    "parentId": "<movingItem>",
-    "position": 5,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "status": "active",
-    "title": "Renamed",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<active>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`item write compatibility corpus > edit: a description that is a number is refused as mistyped 1`] = `
 {
   "changes": {},
@@ -4674,6 +4590,90 @@ exports[`item write compatibility corpus > edit: a refused hierarchy change writ
     "error": "parentId does not reference an existing item",
   },
   "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: a rename and a move into a notifying workphase name the new title 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Moved from "Todo" to "Active"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<detachedChild>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "title": "Renamed",
+            "updated_at": 1800000060000,
+            "workphase_id": "<active>",
+          },
+          "before": {
+            "title": "Detached child",
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<detachedChild>",
+        },
+      ],
+    },
+    "notifications": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<notifications:new:1>",
+          "is_read": 0,
+          "item_id": "<detachedChild>",
+          "message": ""Renamed" moved to "Active"",
+          "type": "item_in_workphase",
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "title": "Renamed",
+      "workphaseId": "<active>",
+    },
+    "method": "put",
+    "path": "/api/items/<detachedChild>",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<detachedChild>",
+    "isAttached": 0,
+    "parentId": "<movingItem>",
+    "position": 5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Renamed",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<active>",
+  },
+  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;

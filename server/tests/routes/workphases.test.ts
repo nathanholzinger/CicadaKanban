@@ -16,7 +16,7 @@ import {
   workflowWithPhases,
 } from '../fixtures.js';
 
-// A workflow with non-terminal workphases W1 to W4, in that order, and a board with
+// A workflow with workphases W1 to W4, in that order, and a board with
 // two columns: `a`, from W1 to W3, and `b`, covering W4 alone.
 async function setupAB() {
   const { project, workflow, board, phases: w } = await workflowWithPhases(['W1', 'W2', 'W3', 'W4']);

@@ -71,7 +71,7 @@ router.get('/:id', (req, res) => {
 });
 
 // Create an item, in the project it names or its parent's (wiki item-attachment §14). The
-// parent and the project are checked here; the flag and the workphase go through
+// parent and the project are checked here; the flag, the status and the workphase go through
 // `itemHierarchy.ts::resolveCreate`, so a create answers as a move does.
 router.post('/', requireObjectBody, (req, res) => {
   const { type, parentId, projectId, workphaseId, agentId } = req.body;
@@ -176,8 +176,8 @@ router.post('/', requireObjectBody, (req, res) => {
       })
       .run();
 
-    // A create records one entry, the item's creation, and none for the status or workphase it starts with
-    // (wiki item-status §7.1).
+    // A create records its creation, none for the status or workphase it starts with, and under a parent
+    // the hierarchy entry below (wiki item-status §7.1).
     logActivity(id, 'created', typeField.value ? `Created as ${typeField.value}` : 'Created', undefined, tx);
     if (parent) logCreatedUnderParent(tx, id, parent, attached);
   });

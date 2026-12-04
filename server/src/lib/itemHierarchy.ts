@@ -231,9 +231,13 @@ function resultingWorkphaseId(
   },
 ): string | null {
   const { isAttachedWithParent, leavesAttachment, status, workflowId, previousWorkflowId, tx } = state;
+  // An Attached item holds no workphase (wiki item-attachment §2), and neither does one that isn't Active.
   if (isAttachedWithParent || status !== 'active') return null;
   if (req.workphaseId !== undefined) return req.workphaseId;
 
+  // A Free Active item keeps its workphase, and drops it on arriving in a workflow it wasn't in. One that
+  // arrives in a project with no workflow keeps it too: the clear on the way out isn't built yet
+  // (wiki item-attachment §9).
   const wasFreeActive = Boolean(!item.isAttached || !item.parentId) && item.status === 'active';
   if (wasFreeActive) return workflowId !== null && workflowId !== previousWorkflowId ? null : item.workphaseId;
 
@@ -377,8 +381,8 @@ export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): 
     // An anchor places the item in an order, and a Free item that ends Done, or has no workflow, has
     // none to be placed in (wiki item-status §4.2). Checked against the scope the item ends up in, not
     // its current one: an anchor among the new parent's children is legal although the item isn't one
-    // of them yet (wiki positioning §2). A done item has no position, so it can never be an anchor
-    // (wiki item-positioning §7.4).
+    // of them yet (wiki positioning §2). A Free Done item has no position, so it can't be an anchor
+    // (wiki item-positioning §7.4); an Attached one keeps its position and can.
     if (!resulting.isAttachedWithParent) {
       if (resulting.status === 'done') return DONE_ANCHOR_ERROR;
       if (!resulting.workflowId) return NO_ORDER_ANCHOR_ERROR;
@@ -520,7 +524,8 @@ export function applyHierarchyRequest(
   const reindexed: ReindexedPosition[] = [];
   const scope = () => resultingScope(item, resulting, tx);
   if (resulting.isAttachedWithParent) {
-    // An Attached item keeps a position among its siblings whatever its status (wiki item-positioning §6).
+    // An Attached item keeps a position among its siblings whatever its status (wiki item-positioning §6,
+    // wiki item-attachment §2).
     if (req.anchorId !== undefined) {
       updates.position = resolvePositionByAnchorAndSide(items, scope(), tx, req.side, req.anchorId, reindexed);
     } else if (scopeChanged) {
@@ -547,12 +552,14 @@ export function applyHierarchyRequest(
       updates.position = resolveAppendPosition(items, scope(), tx, reindexed);
     } else if (typeof req.workphaseId === 'string' && !workphaseChanged) {
       // A same-workphase "move" with no anchor is a reorder-to-end (wiki item-positioning §2); a move into
-      // another workphase keeps the position, which is comparable workflow-wide.
+      // another workphase keeps the position, which is comparable workflow-wide (wiki item-positioning §7.5).
       updates.position = resolveAppendPosition(items, scope(), tx, reindexed);
     }
   }
-  // Otherwise (a Free item with no workflow, a Free reparent with no anchor, a no-op re-attach): the
-  // scope didn't change and nothing asked for placement — position is left alone.
+  // Otherwise (a Free item with no workflow, a Free reparent with no anchor, a no-op re-attach):
+  // position is left alone. A reparent with no anchor keeps it by rule (wiki item-positioning §7.3). An item
+  // that leaves a workflow for a project with none keeps the position and workphase it held too, though the
+  // wiki has it hold neither there: that clear isn't built yet (wiki item-attachment §9), so they stay as stored.
 
   tx.update(items).set(updates).where(eq(items.id, item.id)).run();
 

@@ -20,7 +20,8 @@ import {
 } from '../fixtures.js';
 
 // What an item's status is and what a write does with it (wiki item-status): the field, a create's table, an
-// edit's and a move's, entering and leaving Active, effective status, completion and what a write records.
+// edit's and a move's, entering and leaving Active, effective status, completion, what a write records, the
+// notifications a write makes, and where a write places a Free item in its workflow's order.
 
 const activityOf = (itemId: string) =>
   db

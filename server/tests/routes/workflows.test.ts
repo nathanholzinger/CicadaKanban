@@ -95,8 +95,9 @@ describe('GET /api/workflows/:id/items', () => {
     // does: the item belongs to its own project's workflow, so it is not this one's.
     const other = await createProject();
     await createWorkflow(other.id);
-    const foreign = await createItem({ projectId: other.id, title: 'Foreign' });
+    const foreign = await createItem({ projectId: other.id, status: 'active', title: 'Foreign' });
     setItemWorkphase(foreign.id, phase.id);
+    expect(getRow(foreign.id)).toMatchObject({ status: 'active', workphaseId: phase.id, projectId: other.id });
 
     const res = await request(app).get(`/api/workflows/${workflow.id}/items`);
     expect(res.status).toBe(200);
@@ -602,7 +603,7 @@ describe('DELETE /api/workflows/:id', () => {
     expect((await request(app).get(`/api/boards/${boardId}`)).status).toBe(404);
 
     // The item is NOT deleted — deleting the workphases nulls its workphaseId
-    // (ON DELETE SET NULL), so it survives and surfaces as "Unknown status".
+    // (ON DELETE SET NULL), so it survives with a null workphase. The board is gone too, so no board lists it.
     const itemRes = await request(app).get(`/api/items/${item.id}`);
     expect(itemRes.status).toBe(200);
     expect(itemRes.body.workphaseId).toBeNull();
