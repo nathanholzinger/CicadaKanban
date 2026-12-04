@@ -19,7 +19,6 @@ import { useBoardManagement } from './workflow/useBoardManagement';
 import { useBoardLoad } from './workflow/useBoardLoad';
 import { useWorkphaseManagement } from './workflow/useWorkphaseManagement';
 import { useColumnManagement } from './workflow/useColumnManagement';
-import { hasUnknownWorkphaseItem } from './workflow/itemListOps';
 import { useItemManagement } from './workflow/useItemManagement';
 import { useBoardDnd } from './workflow/useBoardDnd';
 import { DragSessionContext, PlacementsContext } from './workflow/DragSessionContext';
@@ -109,6 +108,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     getMergedColumnItems,
     getStatusItems,
     getUnknownWorkphaseItems,
+    hasUnknownWorkphaseItems,
     getAttachedChildren,
     handleCreateItem,
     handleItemUpdated,
@@ -281,6 +281,9 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
   // bucket's too, so changing the setting leaves every Card drawn as it is until the board next loads.
   const attachedChildrenDefault = Boolean(board.showAttachedChildren);
 
+  const workphaseIds = workphases.map(w => w.id);
+  const needsAttention = board.unsorted.uncovered.length > 0 || hasUnknownWorkphaseItems(workphaseIds);
+
   return (
     <>
       {cue}
@@ -423,15 +426,9 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
 
                           <UnsortedBucket
                             uncoveredWorkphases={board.unsorted.uncovered.map(r => r.workphase)}
-                            unknownWorkphaseItems={getUnknownWorkphaseItems(workphases.map(w => w.id))}
+                            unknownWorkphaseItems={getUnknownWorkphaseItems(workphaseIds)}
                             getWorkphaseItems={getWorkphaseItems}
-                            needsAttention={
-                              board.unsorted.uncovered.length > 0 ||
-                              hasUnknownWorkphaseItem(
-                                items,
-                                workphases.map(w => w.id),
-                              )
-                            }
+                            needsAttention={needsAttention}
                             itemTypes={itemTypes}
                             childCounts={childCounts}
                             getAttachedChildren={getAttachedChildren}

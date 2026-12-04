@@ -1,9 +1,10 @@
 // Test fixtures for drag geometry, shared by the drag tests (regions, the pop machine,
 // band resolution, placement): the `Rect`, the two region shapes, the three `origin`
-// shapes, a board's columns, the DOM elements a region is read from, and a whole drag
+// shapes, the item a request reads, a board's columns, the DOM elements a region is read from, and a whole drag
 // session. One place for each shape, so a new field lands in one fixture rather than in
 // every test.
 
+import type { Item, ItemStatus } from '../types';
 import type { CardListRegion, DescendantsRegion, Rect } from '../components/workflow/dragRegions';
 import type { DropColumn } from '../components/workflow/dragStructure';
 import { descendantsRegionKey, dragRegionProps, parseRegionKey } from '../components/workflow/dragRegions';
@@ -92,6 +93,15 @@ export function statusOrigin(status: 'backlog' | 'done'): Placement {
 
 export function stubOrigin(parentId: string): Placement {
   return { parentId, slot: 'existing' };
+}
+
+// The `item` argument of `toRequest`: the status and workphase the carried item holds, a Free Active one on
+// `workphaseId` unless `status` says otherwise.
+export function carriedItem(
+  workphaseId: string | null,
+  status: ItemStatus = 'active',
+): Pick<Item, 'workphaseId' | 'status'> {
+  return { workphaseId, status };
 }
 
 // A drag session as the board holds it: a Free Card carried in no context, classified over a tree of

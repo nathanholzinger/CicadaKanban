@@ -7,8 +7,7 @@
 import { useDroppable } from '@dnd-kit/core';
 import type { Item, ItemType } from '../types';
 import CardList from './CardList';
-import { COUNT_BADGE } from './boardBadges';
-import { COLUMN_BODY_BASE, COLUMN_TITLE_BASE } from './BoardColumn';
+import { COLUMN_BODY_BASE, COLUMN_TITLE_BASE, COUNT_BADGE } from './boardBadges';
 import { statusContainerId, statusRegionKey, type StatusList } from './workflow/dragRegions';
 import { useIsCardBeingDragged } from './workflow/DragSessionContext';
 

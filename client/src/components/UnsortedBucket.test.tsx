@@ -2,18 +2,19 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { Item } from '../types';
 import UnsortedBucket from './UnsortedBucket';
-import { getUnknownWorkphaseItemsFrom, hasUnknownWorkphaseItem } from './workflow/itemListOps';
+import { getUnknownWorkphaseItemsFrom } from './workflow/itemListOps';
 import { makeItem } from '../test/itemFixture';
 
 // The bucket for a board whose workflow has one workphase, `w1`, that a column covers: what `BoardView`
 // hands it from the live items.
 function bucket(items: Item[]) {
+  const unknown = getUnknownWorkphaseItemsFrom(items, ['w1']);
   return (
     <UnsortedBucket
       uncoveredWorkphases={[]}
-      unknownWorkphaseItems={getUnknownWorkphaseItemsFrom(items, ['w1'])}
+      unknownWorkphaseItems={unknown}
       getWorkphaseItems={() => []}
-      needsAttention={hasUnknownWorkphaseItem(items, ['w1'])}
+      needsAttention={unknown.length > 0}
       itemTypes={[]}
       childCounts={{}}
       getAttachedChildren={() => []}

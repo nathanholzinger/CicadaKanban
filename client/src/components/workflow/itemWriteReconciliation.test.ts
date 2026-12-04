@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { freeOrigin } from '../../test/dragFixtures';
+import { carriedItem, freeOrigin } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
 import { workedList, workedResponse } from '../../test/reindexFixtures';
 import type { MoveItemInput } from '../../api/items';
@@ -297,7 +297,7 @@ describe('the preview through its responses', () => {
     ];
     for (const [band, ghost, resolved, order] of cases) {
       const response = item('X', { workphaseId: 'doing', position: resolved });
-      const request = toRequest({ workphaseId: 'todo', status: 'active' }, origin, ghost, [{ id: 'B' }])!;
+      const request = toRequest(carriedItem('todo'), origin, ghost, [{ id: 'B' }])!;
       // The marker the send block records for the write, as the board would hold it.
       let marker: Placement | null = null;
       const writes: ItemWriteTracker = {
@@ -353,7 +353,7 @@ describe('the preview through its responses', () => {
     ];
     for (const [drop, ghost, anchor, resolved, order] of cases) {
       const response = item('X', { workphaseId: 'todo', position: resolved });
-      const request = toRequest({ workphaseId: 'doing', status: 'active' }, origin, ghost, column)!;
+      const request = toRequest(carriedItem('doing'), origin, ghost, column)!;
       // The marker the send block records for the write, as the board would hold it.
       let marker: Placement | null = null;
       const writes: ItemWriteTracker = {

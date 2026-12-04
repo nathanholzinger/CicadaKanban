@@ -243,6 +243,10 @@ the carried copy's second line and its wording).
   workphase and makes the item Active in it; a status list (`CardListRegion.statusList`, the keys
   `dragRegions.ts::statusRegionKey`) names a status, holds no workphase, and offers no placement by drag. Never
   write `kind !== 'descendants'` to mean it.
+- **Whether a list holds an item:** `itemListOps.ts::listHolds`, over the status and workphase the
+  item is drawn with. The selectors, `placement.ts::drawsInList` and `regionListFor`'s member test
+  ask it, and Unsorted's "needs attention" badge reads the Unknown-workphase list itself
+  (`useItemManagement.ts::hasUnknownWorkphaseItems`), never a second test over the stored rows.
 - **Registering an element as a drag region:** `dragRegions.ts::dragRegionProps`,
   spread onto the region's own root element. An element that isn't inside its Card
   (the hierarchy modal's list) passes the Card's id as `parentCardId`. A test

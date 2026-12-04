@@ -145,6 +145,13 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     return getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, filterProjectId, placements);
   }
 
+  // Whether Unsorted's Unknown-workphase list holds anything, whatever project the board is filtered to: the
+  // part of the "needs attention" badge that reads the live items, as the API's `needsAttention` counts every
+  // project's (wiki boards-columns-unsorted §10).
+  function hasUnknownWorkphaseItems(workflowWorkphaseIds: readonly string[]): boolean {
+    return getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, undefined, placements).length > 0;
+  }
+
   function getAttachedChildren(parentId: string): Item[] {
     return getAttachedChildrenFrom(items, parentId, placements);
   }
@@ -208,6 +215,7 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     getMergedColumnItems,
     getStatusItems,
     getUnknownWorkphaseItems,
+    hasUnknownWorkphaseItems,
     getAttachedChildren,
     handleCreateItem,
     handleItemUpdated,

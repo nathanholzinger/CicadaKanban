@@ -5,8 +5,9 @@
 //     slot in a list without any position value being invented for it.
 //     `position` is never touched client-side; the number is the server's
 //     to produce;
-//   - the list *selectors*: which items a column, sub-row, the Backlog or Done list, or a Stub list
-//     renders, in what order;
+//   - the list *selectors*: which items a column, sub-row, the Backlog or Done list, Unsorted's
+//     Unknown-workphase list, or a Stub list renders, in what order, by `listHolds` (also read by
+//     `placement.ts::drawsInList`);
 //   - the attached children of a parent as the board draws them (`getAttachedChildrenFrom`), which
 //     `descendantsSection.ts` walks into a Card's section.
 // A write's response is folded into these lists by `itemWriteReconciliation.ts`.
@@ -218,9 +219,32 @@ function byCompletedAtThenCreatedAt(a: Item, b: Item): number {
   return at(a) - at(b) || a.createdAt - b.createdAt;
 }
 
-// Shared by every list selector below, which differ only in what counts as "belongs to this list,"
-// supplied via `claims`: the status and workphase an item is rendered under (a Free item is in the list
-// its status names, and an Active one in its workphase's).
+// The lists a Free item can be drawn in, by what each holds: the Backlog or Done list (a status), a
+// column or sub-row (Active in one of its workphases), and Unsorted's Unknown-workphase list (Active in
+// none of the workflow's workphases).
+export type ListMembers =
+  { status: StatusList } | { workphaseIds: readonly string[] } | { unknownTo: readonly string[] };
+
+// The one rule for whether a list holds an item drawn with this status and workphase: a Free item is in
+// the list its status names, and an Active one in its workphase's, which a Backlog or Done item holds none
+// of whatever its row still says (wiki item-status §2.1). Unsorted's list has nothing to be unknown against
+// in a workflow with no workphase: an Active item there is tracked by Quick (wiki item-status §2.3). A
+// placement may leave either field out, which holds in no list that names it.
+export function listHolds(
+  list: ListMembers,
+  status: ItemStatus | undefined,
+  workphaseId: string | null | undefined,
+): boolean {
+  if ('status' in list) return status === list.status;
+  if (status !== 'active') return false;
+  if ('workphaseIds' in list) return !!workphaseId && list.workphaseIds.includes(workphaseId);
+  return (
+    list.unknownTo.length > 0 && workphaseId !== undefined && (!workphaseId || !list.unknownTo.includes(workphaseId))
+  );
+}
+
+// Shared by every list selector below, which differ only in the list whose members they pick
+// (`listHolds`, over the status and workphase each item is rendered under).
 //
 // Stubs render nested inside their parent's Card (see getAttachedChildrenFrom)
 // instead of as top-level board cards. The Done list's items have no stored position —
@@ -228,14 +252,14 @@ function byCompletedAtThenCreatedAt(a: Item, b: Item): number {
 // including when the batch is empty.
 function selectBoardItems(
   items: readonly Item[],
-  claims: (status: ItemStatus, workphaseId: string | null) => boolean,
+  list: ListMembers,
   filterProjectId: string | undefined,
   byCompletion: boolean,
   placements: Placements,
 ): Item[] {
   const filtered = items.filter(
     item =>
-      claims(renderedStatus(item, placements), renderedWorkphaseId(item, placements)) &&
+      listHolds(list, renderedStatus(item, placements), renderedWorkphaseId(item, placements)) &&
       (!filterProjectId || item.projectId === filterProjectId) &&
       !renderedIsStub(item, placements),
   );
@@ -251,13 +275,7 @@ export function getWorkphaseItemsFrom(
   filterProjectId?: string,
   placements: Placements = NO_PLACEMENTS,
 ): Item[] {
-  return selectBoardItems(
-    items,
-    (status, id) => status === 'active' && id === workphaseId,
-    filterProjectId,
-    false,
-    placements,
-  );
+  return selectBoardItems(items, { workphaseIds: [workphaseId] }, filterProjectId, false, placements);
 }
 
 // A merged column's item list is a union-sort across its covered
@@ -270,14 +288,7 @@ export function getMergedColumnItemsFrom(
   filterProjectId?: string,
   placements: Placements = NO_PLACEMENTS,
 ): Item[] {
-  const coveredSet = new Set(coveredWorkphaseIds);
-  return selectBoardItems(
-    items,
-    (status, id) => status === 'active' && id !== null && coveredSet.has(id),
-    filterProjectId,
-    false,
-    placements,
-  );
+  return selectBoardItems(items, { workphaseIds: coveredWorkphaseIds }, filterProjectId, false, placements);
 }
 
 // The Backlog or Done list: the Free items of that status (wiki boards-columns-unsorted §3b). Backlog
@@ -288,40 +299,23 @@ export function getStatusItemsFrom(
   filterProjectId?: string,
   placements: Placements = NO_PLACEMENTS,
 ): Item[] {
-  return selectBoardItems(items, s => s === status, filterProjectId, status === 'done', placements);
+  return selectBoardItems(items, { status }, filterProjectId, status === 'done', placements);
 }
 
 // Unsorted's Unknown-workphase list (wiki boards-columns-unsorted §10): the live Free, Active items whose
 // workphase is missing or isn't one of the workflow's, in a workflow that has workphases, read from the
 // board's items as every column's list is, so an edit, a delete or a reassignment shows with no reload.
 // Stubs nest in their parent's Card, and an item a pending move takes to a column leaves the list at its
-// release, as in a column's. A Backlog or Done item is in its status's list, and an Active one in a
-// workflow with no workphase is tracked by Quick, with nothing to be unknown against (wiki item-status §2.3).
+// release, as in a column's. The "needs attention" badge reads it with no project filter
+// (`useItemManagement.ts::hasUnknownWorkphaseItems`), so it counts other projects' items as the API's
+// `needsAttention` does (wiki boards-columns-unsorted §10) and, like the list, drops an item at its release.
 export function getUnknownWorkphaseItemsFrom(
   items: readonly Item[],
   workflowWorkphaseIds: readonly string[],
   filterProjectId?: string,
   placements: Placements = NO_PLACEMENTS,
 ): Item[] {
-  const known = new Set(workflowWorkphaseIds);
-  return selectBoardItems(
-    items,
-    (status, id) => status === 'active' && known.size > 0 && (!id || !known.has(id)),
-    filterProjectId,
-    false,
-    placements,
-  );
-}
-
-// Whether any live Free, Active item has an unknown workphase, other projects' ones included: what the
-// API's `needsAttention` counts over `invalidItems` (wiki boards-columns-unsorted §10), over the live items
-// in place of the board load's.
-export function hasUnknownWorkphaseItem(items: readonly Item[], workflowWorkphaseIds: readonly string[]): boolean {
-  const known = new Set(workflowWorkphaseIds);
-  return (
-    known.size > 0 &&
-    items.some(item => item.status === 'active' && !isStub(item) && (!item.workphaseId || !known.has(item.workphaseId)))
-  );
+  return selectBoardItems(items, { unknownTo: workflowWorkphaseIds }, filterProjectId, false, placements);
 }
 
 // A Card whose own placement previews it attaching

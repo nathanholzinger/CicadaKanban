@@ -7,7 +7,7 @@ import {
   resolvePlacementOver,
   type PlacementSubject,
 } from './placement';
-import { freeOrigin, rect, region, statusOrigin, stubOrigin } from '../../test/dragFixtures';
+import { carriedItem, freeOrigin, rect, region, statusOrigin, stubOrigin } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
 import { drawnItem, type Placement } from './itemListOps';
 import { toRequest } from './dragRequest';
@@ -219,7 +219,7 @@ describe('placementFor', () => {
   // append fallback puts it last in the whole workflow (wiki item-positioning §2).
   describe('what an item with no position asks the server for', () => {
     const rendered = [{ id: 'a' }, { id: 'b' }];
-    const reopened = { workphaseId: 'wp-done', status: 'active' as const };
+    const reopened = carriedItem('wp-done');
     const noPosition = (pop: PopSession) => subject(pop, { workphaseId: 'wp-done', position: null });
 
     it('DRAG-3.3, DRAG-6.10: the Board-layer middle band sends the region’s workphase alone, with no anchor', () => {
@@ -230,7 +230,7 @@ describe('placementFor', () => {
     });
 
     it('DRAG-6.10: a release on the bare container of the column it is already in names its workphase, which asks for the append', () => {
-      const own = { workphaseId: activeWorkphase, status: 'active' as const };
+      const own = carriedItem(activeWorkphase);
       const placement = placementFor(subject(startPopSession(A.key), { position: null }), regions, 'container');
       expect(toRequest(own, freeOrigin(activeWorkphase), placement, rendered)).toEqual({
         workphaseId: activeWorkphase,
@@ -254,9 +254,7 @@ describe('placementFor', () => {
         workphaseId: B.targetWorkphaseId,
       });
       const own = placementFor(subject(hoverAt(points.inA)), regions);
-      expect(
-        toRequest({ workphaseId: activeWorkphase, status: 'active' }, freeOrigin(activeWorkphase), own, rendered),
-      ).toBeNull();
+      expect(toRequest(carriedItem(activeWorkphase), freeOrigin(activeWorkphase), own, rendered)).toBeNull();
     });
   });
 
@@ -413,7 +411,7 @@ describe('placementFor', () => {
     // list's last row is the bottom band's claim.
     describe('what the append slot asks the server for', () => {
       const rendered = [{ id: 'a' }, { id: 'b' }];
-      const stubItem = { workphaseId: null, status: 'active' as const };
+      const stubItem = carriedItem(null);
 
       it('DRAG-5.19: the Board-layer middle band sends the detach, the region’s workphase and Active, with no anchor', () => {
         const placement = placementFor(stub(hoverAt(bMiddle), 3), regions);
@@ -426,7 +424,7 @@ describe('placementFor', () => {
 
       it('DRAG-5.17, DRAG-5.18: a release on the bare container of the Card’s own column names that workphase and Active too, with no anchor', () => {
         const placement = placementFor(stub(startPopSession(A.key), 3), regions, 'container');
-        expect(toRequest({ workphaseId: activeWorkphase, status: 'active' }, origin, placement, rendered)).toEqual({
+        expect(toRequest(carriedItem(activeWorkphase), origin, placement, rendered)).toEqual({
           workphaseId: activeWorkphase,
           status: 'active',
           isAttached: false,
@@ -453,7 +451,7 @@ describe('placementFor', () => {
       const named = { anchorId: 'c-card', side: 'after' as const };
       // Given: C is a different column, whose covered set doesn't hold the workphase P is shown in.
       expect(C.coveredWorkphaseIds).not.toContain(activeWorkphase);
-      const stubItem = { workphaseId: null, status: 'backlog' as const };
+      const stubItem = carriedItem(null, 'backlog');
 
       // X pops out of P's Descendants layer to P's column (the pop-out clock runs from the first sample outside)...
       let session = step(startPopSession(cardP.key), aboveP, 0, withCardP);

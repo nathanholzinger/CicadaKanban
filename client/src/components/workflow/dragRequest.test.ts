@@ -1,12 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { makeItem } from '../../test/itemFixture';
-import { freeOrigin, statusOrigin, stubOrigin } from '../../test/dragFixtures';
+import { carriedItem, freeOrigin, statusOrigin, stubOrigin } from '../../test/dragFixtures';
 import { isIdentity, toRequest, sendItemMove } from './dragRequest';
 import { getWorkphaseItemsFrom, type Placement } from './itemListOps';
 import type { ItemWriteTracker } from './useItemManagement';
-
-// The Free, Active item a drag carries, on workphase list `workphaseId`.
-const active = (workphaseId: string | null) => ({ workphaseId, status: 'active' as const });
 
 // A placement that resolves to the item's own *origin* list and ordinal
 // writes nothing.
@@ -107,22 +104,27 @@ describe('TC-2.11: toRequest', () => {
   const others = [{ id: 'A' }, { id: 'B' }, { id: 'C' }];
 
   it('a null placement sends nothing — drawn where it already is', () => {
-    expect(toRequest(active('w1'), freeOrigin('w1'), null, others)).toBeNull();
+    expect(toRequest(carriedItem('w1'), freeOrigin('w1'), null, others)).toBeNull();
   });
 
   it('an identity sends nothing', () => {
-    expect(toRequest(active('w2'), freeOrigin('w2'), { workphaseId: 'w2', slot: 'existing' }, others)).toBeNull();
+    expect(toRequest(carriedItem('w2'), freeOrigin('w2'), { workphaseId: 'w2', slot: 'existing' }, others)).toBeNull();
   });
 
   it('DRAG-3.3: cross-column, no anchor: workphaseId alone (outsider, middle band)', () => {
-    expect(toRequest(active('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: 'existing' }, others)).toEqual({
+    expect(toRequest(carriedItem('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: 'existing' }, others)).toEqual({
       workphaseId: 'w2',
     });
   });
 
   it('cross-column with a specific anchor: workphaseId + anchor + side', () => {
     expect(
-      toRequest(active('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: { anchorId: 'A', side: 'after' } }, others),
+      toRequest(
+        carriedItem('w1'),
+        freeOrigin('w1'),
+        { workphaseId: 'w2', slot: { anchorId: 'A', side: 'after' } },
+        others,
+      ),
     ).toEqual({
       workphaseId: 'w2',
       anchorId: 'A',
@@ -131,12 +133,12 @@ describe('TC-2.11: toRequest', () => {
   });
 
   it("TC-7.1, TC-7.2, TC-7.4, DRAG-3.1, DRAG-3.2: first/last resolve to a concrete anchor beside others' own edge", () => {
-    expect(toRequest(active('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: 'first' }, others)).toEqual({
+    expect(toRequest(carriedItem('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: 'first' }, others)).toEqual({
       workphaseId: 'w2',
       anchorId: 'A',
       side: 'before',
     });
-    expect(toRequest(active('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: 'last' }, others)).toEqual({
+    expect(toRequest(carriedItem('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: 'last' }, others)).toEqual({
       workphaseId: 'w2',
       anchorId: 'C',
       side: 'after',
@@ -146,7 +148,12 @@ describe('TC-2.11: toRequest', () => {
   it("DRAG-5.19: append names no place among others, so a detach into a populated list sends no anchor, where 'last' sends one", () => {
     const stubOriginOfP = stubOrigin('P');
     const detach = (slot: Placement['slot']) =>
-      toRequest(active(null), stubOriginOfP, { parentId: null, workphaseId: 'w2', status: 'active', slot }, others);
+      toRequest(
+        carriedItem(null),
+        stubOriginOfP,
+        { parentId: null, workphaseId: 'w2', status: 'active', slot },
+        others,
+      );
     expect(detach('append')).toEqual({ workphaseId: 'w2', status: 'active', isAttached: false });
     expect(detach('last')).toEqual({
       workphaseId: 'w2',
@@ -171,20 +178,25 @@ describe('TC-2.11: toRequest', () => {
     );
     expect(rendered.map(i => i.id)).toEqual(['A', 'B', 'M', 'D', 'E']);
     const place = (slot: Placement['slot']) =>
-      toRequest(active('w1'), freeOrigin('w1'), { workphaseId: 'todo', slot }, rendered);
+      toRequest(carriedItem('w1'), freeOrigin('w1'), { workphaseId: 'todo', slot }, rendered);
     expect(place('first')).toEqual({ workphaseId: 'todo', anchorId: 'A', side: 'before' });
     expect(place('last')).toEqual({ workphaseId: 'todo', anchorId: 'E', side: 'after' });
   });
 
   it('DRAG-1.23, DRAG-3.33: empty others: a first-slot placement sends a bare workphase move, no anchor to resolve', () => {
-    expect(toRequest(active('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: 'first' }, [])).toEqual({
+    expect(toRequest(carriedItem('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: 'first' }, [])).toEqual({
       workphaseId: 'w2',
     });
   });
 
   it('same workphase, a real anchor: no workphaseId sent, just the anchor (in-context reorder)', () => {
     expect(
-      toRequest(active('w2'), freeOrigin('w2'), { workphaseId: 'w2', slot: { anchorId: 'A', side: 'before' } }, others),
+      toRequest(
+        carriedItem('w2'),
+        freeOrigin('w2'),
+        { workphaseId: 'w2', slot: { anchorId: 'A', side: 'before' } },
+        others,
+      ),
     ).toEqual({
       anchorId: 'A',
       side: 'before',
@@ -193,25 +205,30 @@ describe('TC-2.11: toRequest', () => {
 
   it("DRAG-3.28: a Done list never anchors — placementFor falls back to 'existing' for one, so toRequest never sees a first/last/anchor slot for it", () => {
     expect(
-      toRequest(active('w1'), freeOrigin('w1'), { status: 'done', slot: 'existing' }, [{ id: 'D1' }, { id: 'D2' }]),
+      toRequest(carriedItem('w1'), freeOrigin('w1'), { status: 'done', slot: 'existing' }, [
+        { id: 'D1' },
+        { id: 'D2' },
+      ]),
     ).toEqual({ status: 'done' });
   });
 
   it('DRAG-3.27: a drop on the Backlog list writes the status alone, with no workphase and no anchor', () => {
-    expect(toRequest(active('w1'), freeOrigin('w1'), { status: 'backlog', slot: 'existing' }, [{ id: 'B1' }])).toEqual({
+    expect(
+      toRequest(carriedItem('w1'), freeOrigin('w1'), { status: 'backlog', slot: 'existing' }, [{ id: 'B1' }]),
+    ).toEqual({
       status: 'backlog',
     });
   });
 
   it('DRAG-3.34: a drag out of Done or Backlog names the column it lands in and its status, even a workphase the row still holds', () => {
-    const done = { workphaseId: 'w1', status: 'done' as const };
     const placement: Placement = { workphaseId: 'w1', status: 'active', slot: 'existing' };
-    expect(toRequest(done, { workphaseId: 'w1', status: 'done', slot: 'existing' }, placement, others)).toEqual({
+    expect(
+      toRequest(carriedItem('w1', 'done'), { workphaseId: 'w1', status: 'done', slot: 'existing' }, placement, others),
+    ).toEqual({
       workphaseId: 'w1',
       status: 'active',
     });
-    const backlog = { workphaseId: null, status: 'backlog' as const };
-    expect(toRequest(backlog, statusOrigin('backlog'), placement, others)).toEqual({
+    expect(toRequest(carriedItem(null, 'backlog'), statusOrigin('backlog'), placement, others)).toEqual({
       workphaseId: 'w1',
       status: 'active',
     });
@@ -219,12 +236,13 @@ describe('TC-2.11: toRequest', () => {
 
   it('writes nothing for a set-down whose request has nothing to say', () => {
     // A Backlog item that holds no position, put back among Backlog items: the 'append' slot names no place.
-    const backlog = { workphaseId: null, status: 'backlog' as const };
-    expect(toRequest(backlog, statusOrigin('backlog'), { status: 'backlog', slot: 'append' }, others)).toBeNull();
+    expect(
+      toRequest(carriedItem(null, 'backlog'), statusOrigin('backlog'), { status: 'backlog', slot: 'append' }, others),
+    ).toBeNull();
   });
 
   it('DRAG-4.12, DRAG-5.20: an attach into a Card with no other children: parentId + isAttached, and no anchor to send', () => {
-    expect(toRequest(active('w1'), freeOrigin('w1'), { parentId: 'card-1', slot: 'last' }, [])).toEqual({
+    expect(toRequest(carriedItem('w1'), freeOrigin('w1'), { parentId: 'card-1', slot: 'last' }, [])).toEqual({
       parentId: 'card-1',
       isAttached: true,
     });
@@ -232,7 +250,10 @@ describe('TC-2.11: toRequest', () => {
 
   it('DRAG-4.36: an attach as the last child of a Card with children: parentId + isAttached, and the anchor after its last child', () => {
     expect(
-      toRequest(active('w1'), freeOrigin('w1'), { parentId: 'card-1', slot: 'last' }, [{ id: 'S1' }, { id: 'S2' }]),
+      toRequest(carriedItem('w1'), freeOrigin('w1'), { parentId: 'card-1', slot: 'last' }, [
+        { id: 'S1' },
+        { id: 'S2' },
+      ]),
     ).toEqual({ parentId: 'card-1', isAttached: true, anchorId: 'S2', side: 'after' });
   });
 
@@ -242,7 +263,7 @@ describe('TC-2.11: toRequest', () => {
   it('DRAG-5.5: a Descendants-layer sibling reorder (parentId matching origin, an anchor slot): sends only the anchor + side', () => {
     const origin = stubOrigin('card-p');
     expect(
-      toRequest(active('w1'), origin, { parentId: 'card-p', slot: { anchorId: 'S2', side: 'after' } }, [
+      toRequest(carriedItem('w1'), origin, { parentId: 'card-p', slot: { anchorId: 'S2', side: 'after' } }, [
         { id: 'S1' },
         { id: 'S2' },
       ]),
@@ -257,7 +278,7 @@ describe('TC-2.11: toRequest', () => {
     const origin = stubOrigin('card-p');
     expect(
       toRequest(
-        active('w1'),
+        carriedItem('w1'),
         origin,
         { parentId: null, workphaseId: 'w2', status: 'active', slot: { anchorId: 'Q', side: 'after' } },
         [],
@@ -269,7 +290,7 @@ describe('TC-2.11: toRequest', () => {
     const origin = stubOrigin('card-p');
     expect(
       toRequest(
-        { workphaseId: null, status: 'backlog' },
+        carriedItem(null, 'backlog'),
         origin,
         { parentId: null, workphaseId: 'w1', status: 'active', slot: { anchorId: 'Q', side: 'after' } },
         [],
@@ -280,7 +301,7 @@ describe('TC-2.11: toRequest', () => {
   it('DRAG-5.22: a Stub set down in the Backlog or Done list takes that status and no workphase', () => {
     for (const status of ['backlog', 'done'] as const) {
       expect(
-        toRequest(active('w1'), stubOrigin('card-p'), { parentId: null, status, slot: 'existing' }, others),
+        toRequest(carriedItem('w1'), stubOrigin('card-p'), { parentId: null, status, slot: 'existing' }, others),
       ).toEqual({
         status,
         isAttached: false,
@@ -296,7 +317,7 @@ describe('TC-2.11: toRequest', () => {
   it('DRAG-4.40: a reparent with an anchor slot for a *different* parent is a full reparent-with-placement, not a bare reorder', () => {
     const origin = stubOrigin('card-p');
     expect(
-      toRequest(active('w1'), origin, { parentId: 'card-q', slot: { anchorId: 'other-stub', side: 'before' } }, [
+      toRequest(carriedItem('w1'), origin, { parentId: 'card-q', slot: { anchorId: 'other-stub', side: 'before' } }, [
         { id: 'other-stub' },
       ]),
     ).toEqual({ parentId: 'card-q', isAttached: true, anchorId: 'other-stub', side: 'before' });

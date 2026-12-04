@@ -7,7 +7,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { Item } from '../../types';
 import { createItem, type ItemWriteResponse } from '../../api/items';
 import { makeItem } from '../../test/itemFixture';
-import { hasUnknownWorkphaseItem } from './itemListOps';
+import type { Placement } from './itemListOps';
 import { useItemManagement } from './useItemManagement';
 
 vi.mock('../../api/items');
@@ -28,11 +28,11 @@ function openBoard(items: Item[] = START()) {
       .getWorkphaseItems('todo')
       .map(item => item.id);
   const positions = () => Object.fromEntries(board().items.map(item => [item.id, item.position]));
-  // A drag's write: sent now, and answered when the test says.
-  const sendMove = (id: string) => {
+  // A drag's write: sent now, with the placement a release leaves on the item, and answered when the test says.
+  const sendMove = (id: string, pending: Placement | null = null) => {
     let seq = 0;
     act(() => {
-      seq = board().writes.begin(id, null);
+      seq = board().writes.begin(id, pending);
     });
     return (response: ItemWriteResponse) =>
       act(() => {
@@ -283,9 +283,10 @@ describe('an answer the Sheet passes up, for a row’s status and workphase', ()
   });
 });
 
-// The Unsorted bucket's "needs attention" badge counts a Free, Active item whose workphase is unknown, as the
-// API's `needsAttention` does (wiki boards-columns-unsorted §10); an Attached item is in no list of its own,
-// so none of its fields raises it.
+// The Unsorted bucket's "needs attention" badge is Unsorted's own list read with no project filter
+// (`hasUnknownWorkphaseItems`), so it counts a Free, Active item whose workphase is unknown, as the API's `needsAttention`
+// does (wiki boards-columns-unsorted §10), and goes down when the list does, at the item's release. An Attached
+// item is in no list of its own, so none of its fields raises it.
 describe('filing an item out of Unknown workphase', () => {
   // P has no workphase, and nor do C under it and G under C.
   const unknownBranch = () => [
@@ -294,13 +295,23 @@ describe('filing an item out of Unknown workphase', () => {
     makeItem('G', { parentId: 'C', workphaseId: null }),
   ];
 
-  it('takes the badge down once P’s answer lands, whatever its Attached descendants hold', () => {
+  it('takes the badge down at P’s release, whatever its Attached descendants hold, and keeps it down once the answer lands', () => {
     const { board, sendMove } = openBoard(unknownBranch());
-    const badge = () => hasUnknownWorkphaseItem(board().items, ['todo']);
+    const badge = () => board().hasUnknownWorkphaseItems(['todo']);
     expect(badge()).toBe(true);
 
-    sendMove('P')(makeItem('P', { workphaseId: 'todo' }));
-
+    const answerP = sendMove('P', { status: 'active', workphaseId: 'todo', slot: 'append' });
     expect(badge()).toBe(false);
+
+    answerP(makeItem('P', { workphaseId: 'todo' }));
+    expect(badge()).toBe(false);
+  });
+
+  it('counts an unknown item of another project while the board is filtered to one, where the list leaves it out', () => {
+    const hook = renderHook(() => useItemManagement('p1', 'p1'));
+    act(() => hook.result.current.replaceItems([makeItem('O', { projectId: 'p2', workphaseId: null })]));
+
+    expect(hook.result.current.hasUnknownWorkphaseItems(['todo'])).toBe(true);
+    expect(hook.result.current.getUnknownWorkphaseItems(['todo'])).toEqual([]);
   });
 });

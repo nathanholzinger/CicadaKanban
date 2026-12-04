@@ -9,7 +9,7 @@
 
 import type { Item } from '../../types';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
-import { hasParentOpinion, workphaseOnlySlot, type Placement } from './itemListOps';
+import { hasParentOpinion, listHolds, workphaseOnlySlot, type ListMembers, type Placement } from './itemListOps';
 import type { CardListRegion, DragRegion } from './dragRegions';
 import type { DescendantsProjection } from './DragSessionContext';
 import type { PopSession } from './popSession';
@@ -183,17 +183,18 @@ export function placementFor(
   return cardListPlacement(band === 'top' ? 'first' : 'last');
 }
 
+// What a card-list region holds, in `itemListOps.ts::listHolds`'s terms: its status for the Backlog or Done
+// list, else the workphases it covers.
+function membersOf(region: CardListRegion): ListMembers {
+  return region.statusList ? { status: region.statusList } : { workphaseIds: region.coveredWorkphaseIds };
+}
+
 // Whether `placement` draws the item in this card list: Free (no parent
-// opinion, or detaching to none) under the status the list holds, and the workphase the region covers.
-// Every card-list placement names its status (`cardListPlacement`).
+// opinion, or detaching to none) and `listHolds` says the region's list holds it. Every card-list placement names its status
+// (`cardListPlacement`).
 function drawsInList(placement: Placement, region: CardListRegion): boolean {
   if (hasParentOpinion(placement) && placement.parentId !== null) return false;
-  if (region.statusList) return placement.status === region.statusList;
-  return (
-    placement.status === 'active' &&
-    placement.workphaseId !== undefined &&
-    region.coveredWorkphaseIds.includes(placement.workphaseId)
-  );
+  return listHolds(membersOf(region), placement.status, placement.workphaseId);
 }
 
 // What a drop on a card list claims for the item (wiki item-status §4.2). The Backlog or Done list
@@ -205,7 +206,7 @@ export function regionListFor(
   activeWorkphaseId: string | null,
 ): Required<Pick<Placement, 'status'>> & Pick<Placement, 'workphaseId'> {
   if (region.statusList) return { status: region.statusList };
-  const member = activeWorkphaseId !== null && region.coveredWorkphaseIds.includes(activeWorkphaseId);
+  const member = activeWorkphaseId !== null && listHolds(membersOf(region), 'active', activeWorkphaseId);
   return { status: 'active', workphaseId: member ? activeWorkphaseId : (region.targetWorkphaseId ?? undefined) };
 }
 

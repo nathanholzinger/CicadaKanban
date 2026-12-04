@@ -7,7 +7,7 @@ import {
   getAttachedChildrenFrom,
   getStatusItemsFrom,
   getUnknownWorkphaseItemsFrom,
-  hasUnknownWorkphaseItem,
+  listHolds,
   computeChildCounts,
   removeItemAndDescendants,
   applyPlacements,
@@ -331,59 +331,68 @@ describe('getUnknownWorkphaseItemsFrom', () => {
     const pending = placements([['foreign', { workphaseId: 'doing', slot: 'last' }]]);
     expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW, undefined, pending))).toEqual(['none', 'other-project']);
   });
-});
-
-describe('hasUnknownWorkphaseItem', () => {
-  const WORKFLOW = ['todo', 'doing'];
-
-  it('is true for an item with no workphase or a foreign one, whichever project it is in', () => {
-    expect(hasUnknownWorkphaseItem([item('a'), item('b', { workphaseId: null })], WORKFLOW)).toBe(true);
-    expect(hasUnknownWorkphaseItem([item('a'), item('b', { projectId: 'p2', workphaseId: 'gone' })], WORKFLOW)).toBe(
-      true,
-    );
-  });
 
   it('ATT-9.16: never counts an Attached item that holds no workphase', () => {
-    const items = [item('a'), item('s', { parentId: 'a', workphaseId: null })];
-    expect(hasUnknownWorkphaseItem(items, WORKFLOW)).toBe(false);
-    expect(getUnknownWorkphaseItemsFrom(items, WORKFLOW)).toEqual([]);
+    const attached = [item('a'), item('s', { parentId: 'a', workphaseId: null })];
+    expect(getUnknownWorkphaseItemsFrom(attached, WORKFLOW)).toEqual([]);
   });
 
-  it('counts Free, Active items only: a Backlog or Done item with no workphase is in its own list', () => {
-    const items = [
+  it('lists Free, Active items only: a Backlog or Done item with no workphase is in its own list', () => {
+    const other = [
       item('a'),
       item('b', { status: 'backlog', workphaseId: null }),
       item('d', { status: 'done', workphaseId: 'gone', position: null }),
     ];
-    expect(hasUnknownWorkphaseItem(items, WORKFLOW)).toBe(false);
-    expect(getUnknownWorkphaseItemsFrom(items, WORKFLOW)).toEqual([]);
+    expect(getUnknownWorkphaseItemsFrom(other, WORKFLOW)).toEqual([]);
   });
 
-  it('is false in a workflow with no workphase, where an Active item is tracked by Quick and has none to be unknown against', () => {
-    const items = [item('a', { workphaseId: null })];
-    expect(hasUnknownWorkphaseItem(items, [])).toBe(false);
-    expect(getUnknownWorkphaseItemsFrom(items, [])).toEqual([]);
+  it('lists nothing in a workflow with no workphase, where an Active item is tracked by Quick and has none to be unknown against', () => {
+    expect(getUnknownWorkphaseItemsFrom([item('a', { workphaseId: null })], [])).toEqual([]);
   });
 
-  it('is false when every item has one of the workflow’s workphases, and when there are no items', () => {
-    expect(hasUnknownWorkphaseItem([item('a'), item('b', { workphaseId: 'doing' })], WORKFLOW)).toBe(false);
-    expect(hasUnknownWorkphaseItem([], WORKFLOW)).toBe(false);
+  it('lists nothing when every item has one of the workflow’s workphases, and when there are no items', () => {
+    expect(getUnknownWorkphaseItemsFrom([item('a'), item('b', { workphaseId: 'doing' })], WORKFLOW)).toEqual([]);
+    expect(getUnknownWorkphaseItemsFrom([], WORKFLOW)).toEqual([]);
+  });
+});
+
+// The one rule every list selector and the drag's "is it drawn in this list" ask.
+describe('listHolds', () => {
+  it('the Backlog or Done list holds the items of its status, whatever workphase the row still holds', () => {
+    expect(listHolds({ status: 'done' }, 'done', 'todo')).toBe(true);
+    expect(listHolds({ status: 'done' }, 'done', null)).toBe(true);
+    expect(listHolds({ status: 'done' }, 'backlog', null)).toBe(false);
+    expect(listHolds({ status: 'backlog' }, 'active', 'todo')).toBe(false);
   });
 
-  it('turns false when the only unknown item is deleted or given a workphase', () => {
-    const items = [item('a'), item('b', { workphaseId: null })];
-    expect(
-      hasUnknownWorkphaseItem(
-        items.filter(i => i.id !== 'b'),
-        WORKFLOW,
-      ),
-    ).toBe(false);
-    expect(
-      hasUnknownWorkphaseItem(
-        items.map(i => ({ ...i, workphaseId: 'todo' })),
-        WORKFLOW,
-      ),
-    ).toBe(false);
+  it('a column or sub-row holds an Active item in one of its workphases, and nothing else', () => {
+    const column = { workphaseIds: ['todo', 'doing'] };
+    expect(listHolds(column, 'active', 'doing')).toBe(true);
+    expect(listHolds(column, 'active', 'review')).toBe(false);
+    expect(listHolds(column, 'active', null)).toBe(false);
+    expect(listHolds(column, 'done', 'todo')).toBe(false);
+    expect(listHolds(column, 'backlog', 'todo')).toBe(false);
+    expect(listHolds({ workphaseIds: [] }, 'active', 'todo')).toBe(false);
+  });
+
+  it('Unsorted’s Unknown-workphase list holds an Active item with none of the workflow’s workphases', () => {
+    const unknown = { unknownTo: ['todo', 'doing'] };
+    expect(listHolds(unknown, 'active', null)).toBe(true);
+    expect(listHolds(unknown, 'active', 'gone')).toBe(true);
+    expect(listHolds(unknown, 'active', 'doing')).toBe(false);
+    expect(listHolds(unknown, 'backlog', null)).toBe(false);
+    expect(listHolds(unknown, 'done', 'gone')).toBe(false);
+  });
+
+  it('Unsorted’s list holds nothing in a workflow with no workphase, where Quick tracks an Active item', () => {
+    expect(listHolds({ unknownTo: [] }, 'active', null)).toBe(false);
+  });
+
+  it('a placement that leaves out its status or workphase holds in no list that names it', () => {
+    expect(listHolds({ status: 'done' }, undefined, undefined)).toBe(false);
+    expect(listHolds({ workphaseIds: ['todo'] }, undefined, 'todo')).toBe(false);
+    expect(listHolds({ workphaseIds: ['todo'] }, 'active', undefined)).toBe(false);
+    expect(listHolds({ unknownTo: ['todo'] }, 'active', undefined)).toBe(false);
   });
 });
 

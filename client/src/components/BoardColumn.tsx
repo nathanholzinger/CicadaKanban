@@ -7,18 +7,13 @@ import { useState } from 'react';
 import type { Column, Item, ItemType, Workphase } from '../types';
 import CardList, { DROP_HIGHLIGHT_CLASS } from './CardList';
 import ConfirmDeleteButton from './ConfirmDeleteButton';
-import { COUNT_BADGE, AttentionBadge } from './boardBadges';
+import { COLUMN_BODY_BASE, COLUMN_TITLE_BASE, COUNT_BADGE, AttentionBadge } from './boardBadges';
 import WorkphaseCardList from './WorkphaseCardList';
 import { columnData } from './workflow/dragCollision';
 import { columnRegionKey, subrowContainerId, subrowRegionKey } from './workflow/dragRegions';
 import { useDragSession, useIsCardBeingDragged } from './workflow/DragSessionContext';
 import InlineItemForm from './InlineItemForm';
 import { DragHandleIcon } from './icons';
-
-// Shared with the Backlog and Done lists (`StatusColumn.tsx`), which are drawn as columns.
-export const COLUMN_TITLE_BASE = 'truncate text-sm font-semibold tracking-wide text-zinc-300';
-export const COLUMN_BODY_BASE =
-  'flex flex-1 flex-col gap-2 overflow-y-auto rounded-xl p-2 transition-colors duration-200';
 
 interface BoardColumnProps {
   column: Column;
