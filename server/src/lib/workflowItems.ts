@@ -59,10 +59,12 @@ export function getProjectsUsingWorkflow(workflowId: string, tx?: Tx): Set<strin
 }
 
 // The workflow a project uses: the one it owns, or the nearest ancestor project's
-// (wiki project-tree §10), or null when no project up the chain owns one. The inverse of
-// getProjectsUsingWorkflow for one project. The foreign-workphase check compares a workphase's
-// workflow against it, and the cross-workflow check compares one project's against another's.
-export function effectiveWorkflowIdForProject(projectId: string, tx?: Tx): string | null {
+// (wiki project-tree §10), or null when no project up the chain owns one, or when `projectId` is
+// null (no project). The inverse of getProjectsUsingWorkflow for one project. The
+// foreign-workphase check compares a workphase's workflow against it, and the cross-workflow check
+// compares one project's against another's.
+export function effectiveWorkflowIdForProject(projectId: string | null, tx?: Tx): string | null {
+  if (projectId === null) return null;
   const e = tx ?? db;
   const lineage = [projectId, ...ancestorsOf(projects, projectId, tx).map(project => project.id)];
   for (const id of lineage) {

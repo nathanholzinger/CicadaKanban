@@ -6,6 +6,7 @@ import { createDefaultBoard } from '../lib/defaultBoard.js';
 import { isColumnBroken, getCoveredWorkphases, computeUnsorted } from '../lib/columnRanges.js';
 import { getOrderedWorkphases, publicWorkphase, workphasesInOrder } from '../lib/workphaseOrder.js';
 import { getBoardScopeItems } from '../lib/workflowItems.js';
+import { isAttachedChild } from '../lib/attachedChild.js';
 import { deleteBoardsById } from '../lib/boardCascade.js';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { refuse } from '../lib/parseRequest.js';
@@ -65,9 +66,8 @@ router.get('/:id', (req, res) => {
   // Each item is in one place. An Attached item is in `attached`, whatever its status, and shows with its
   // nearest Free ancestor. A Free Backlog or Done item is in the list of its status, and a Free Active
   // item stays in a workphase's sub-row, `uncovered` or `invalidItems` (wiki boards-columns-unsorted §3b).
-  const isAttached = (item: ItemWithFacts) => Boolean(item.isAttached) && item.parentId !== null;
-  const attached = scopedItems.filter(isAttached);
-  const free = scopedItems.filter(item => !isAttached(item));
+  const attached = scopedItems.filter(item => isAttachedChild(item));
+  const free = scopedItems.filter(item => !isAttachedChild(item));
   const backlog = free.filter(item => item.status === 'backlog');
   const done = free.filter(item => item.status === 'done');
   const activeItems = free.filter(item => item.status === 'active');

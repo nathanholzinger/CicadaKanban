@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import { db, type Tx } from '../db/index.js';
 import { items } from '../db/schema.js';
 import { laterStatus, type ItemStatus } from '../domain/itemStatus.js';
+import { isAttachedChild } from './attachedChild.js';
 
 export type StatusSource = { id: string; parentId: string | null; isAttached: number | boolean; status: ItemStatus };
 
@@ -35,7 +36,7 @@ export function effectiveStatusReader(tx?: Tx): (item: StatusSource) => ItemStat
     let effective = item.status;
     const visited = new Set([item.id]);
     let link: StatusSource = item;
-    while (link.isAttached && link.parentId && !visited.has(link.parentId)) {
+    while (isAttachedChild(link) && !visited.has(link.parentId)) {
       const parent = rowOf(link.parentId);
       if (!parent) break;
       visited.add(parent.id);

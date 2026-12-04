@@ -546,3 +546,82 @@ describe('the workphase a write gives an item', () => {
     expect(projectlessNull.body).toMatchObject({ projectId: null, workphaseId: null });
   });
 });
+
+// A create and a move check a named workphase by one set of rules, so the same inputs get the same
+// refusal from each, in the same order: Attached, then a status that contradicts, then the workflow.
+describe('a named workphase on a create and on a move', () => {
+  it('is refused with the same message by both', async () => {
+    const { project, todo } = await setupWorkflow('P1');
+    const { todo: foreign } = await setupWorkflow('Other');
+    const bare = await createProject({ name: 'No workflow' });
+    const parent = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Parent' });
+    const free = await createItem({ projectId: project.id, title: 'Free in P1' });
+    const inBare = await createItem({ projectId: bare.id, title: 'Free in the bare project' });
+    const projectless = await createItem({ title: 'No project' });
+
+    // `create` is the body of a create and `move` the body of a move of `mover`, both with the same
+    // workphase, status, attachment and project outcome.
+    const cases = [
+      {
+        label: 'an Attached child',
+        create: { parentId: parent.id, workphaseId: todo.id },
+        mover: free,
+        move: { parentId: parent.id, isAttached: true, workphaseId: todo.id },
+        message: /an attached item holds no workphase/,
+      },
+      {
+        label: 'an Attached child naming a status that contradicts, which Attached beats',
+        create: { parentId: parent.id, workphaseId: todo.id, status: 'backlog' },
+        mover: free,
+        move: { parentId: parent.id, isAttached: true, workphaseId: todo.id, status: 'backlog' },
+        message: /an attached item holds no workphase/,
+      },
+      {
+        label: 'a Backlog status',
+        create: { projectId: project.id, workphaseId: todo.id, status: 'backlog' },
+        mover: free,
+        move: { workphaseId: todo.id, status: 'backlog' },
+        message: /a workphase applies only to an Active item/,
+      },
+      {
+        label: 'a Done status, which beats a workphase of another workflow',
+        create: { projectId: project.id, workphaseId: foreign.id, status: 'done' },
+        mover: free,
+        move: { workphaseId: foreign.id, status: 'done' },
+        message: /a workphase applies only to an Active item/,
+      },
+      {
+        label: "a workphase of a workflow the item's project does not use",
+        create: { projectId: project.id, workphaseId: foreign.id },
+        mover: free,
+        move: { workphaseId: foreign.id },
+        message: /belongs to a workflow this item's project does not use/,
+      },
+      {
+        label: 'a project that uses no workflow',
+        create: { projectId: bare.id, workphaseId: todo.id },
+        mover: inBare,
+        move: { workphaseId: todo.id },
+        message: /has no workflow to take a workphase from/,
+      },
+      {
+        label: 'no project',
+        create: { workphaseId: todo.id },
+        mover: projectless,
+        move: { workphaseId: todo.id },
+        message: /has no workflow to take a workphase from/,
+      },
+    ];
+
+    for (const { label, create, mover, move: moveBody, message } of cases) {
+      const created = await request(app)
+        .post('/api/items')
+        .send({ title: 'New', ...create });
+      const moved = await move(mover.id, moveBody);
+      expect(created.status, label).toBe(400);
+      expect(moved.status, label).toBe(400);
+      expect(created.body.error, label).toMatch(message);
+      expect(created.body.error, label).toBe(moved.body.error);
+    }
+  });
+});

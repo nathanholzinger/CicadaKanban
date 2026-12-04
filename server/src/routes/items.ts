@@ -65,7 +65,7 @@ router.get('/:id', (req, res) => {
 
   // The workflow the item's project uses, since a stored workphase can't say which workflow an item
   // belongs to (wiki item-status §2.1).
-  const effectiveWorkflowId = item.projectId ? effectiveWorkflowIdForProject(item.projectId) : null;
+  const effectiveWorkflowId = effectiveWorkflowIdForProject(item.projectId);
 
   res.json({ ...facts(item), effectiveWorkflowId, depth, children, activity });
 });

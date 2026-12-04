@@ -129,7 +129,7 @@ Each batch ends with the Coder's review checks (`.claude/personas/coder.md`, "Co
 | `server/tests/contracts/*`, `routes/*`, `fixtures.ts`, `lib/statusMigration.test.ts` | 2 | test text, fixtures, three names |
 | `client/src/components/workflow/drag*.ts`, `BandGuides.tsx`, `workflow/AGENTS.md`, client tests | 3 | comments and test text |
 | `tests/ui/drag-5-stub-detach.spec.ts`, `boards-layer.spec.ts`, `tests/helpers/*` comments, `bruno/items/move-item.bru` | 3 | B18 and B21, the swap, comments |
-| `server/src/lib/attachedChild.ts` (new), `itemHierarchy.ts`, `effectiveStatus.ts`, `itemPositionScope.ts`, `workflowItems.ts`, `itemFacts.ts`, `routes/boards.ts`, `routes/items.ts` | 4 | the three shared rules |
+| `server/src/lib/attachedChild.ts` (new), `itemHierarchy.ts`, `effectiveStatus.ts`, `itemPositionScope.ts`, `workflowItems.ts`, `itemFacts.ts`, `routes/boards.ts`, `routes/items.ts`, `tests/lib/attachedChild.test.ts` (new), `tests/lib/workflowItems.test.ts`, `tests/routes/items.workphase.test.ts` | 4 | the three shared rules and their tests |
 | `server/src/lib/itemWriteRecords.ts`, `itemCreate.ts` (new), `itemHierarchy.ts`, root `AGENTS.md` | 5 | the split |
 | `server/src/lib/boardContents.ts` (new), `routes/boards.ts`, `columnRanges.ts`, `columnRanges.test.ts` | 6 | the read model |
 | `client/src/components/workflow/itemListOps.ts`, `placement.ts`, `dragRequest.test.ts`, `BoardView.tsx`, `BoardColumn.tsx`, `StatusColumn.tsx`, `boardBadges.tsx` | 7 | membership, #21, the builder, the constants |
@@ -150,6 +150,7 @@ Each batch ends with the Coder's review checks (`.claude/personas/coder.md`, "Co
 ## Triage
 
 - **The audit's required findings** are in the Close-out below, each with its tier, lean and where it lands. Three were ruled in Story 1's Triage ("The code quality audit's findings #2, #3 and #4"): #2 is left as implementation (batch 1), #3 is deferred to Story 2 and #4 to Cross-Project Item Moves.
+- **Batch 4, the null-project guard (Coder):** `workflowItems.ts::effectiveWorkflowIdForProject` now takes `string | null` and answers null for a null project, in place of a second helper beside `workflowIdForWorkphase`. Every caller already passed a nullable project, and a near-twin name for the same lookup would invite the next copy. Say if the plan's separate helper is wanted instead.
 - **Notes the audit addressed to other roles,** which don't come from a finding:
   - **QA Engineer, then the Test Reviewer** (tests that may not prove their case):
     - `tests/ui/drag-attach-placement.spec.ts:203-264`: B05's quick-release variant asserts positions that hold whether or not the write ran, and the same spec shows a Card set back in its own slot sending an anchor write where DRAG-7.19 and DRAG-3.29 send nothing.

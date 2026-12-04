@@ -19,9 +19,8 @@ export type ItemWithFacts = ItemRow & { effectiveStatus: ItemStatus; positionSco
 export function itemFactsReader(tx?: Tx) {
   const effectiveStatus = effectiveStatusReader(tx);
   // Remembered per project, so a list of items reads each project's workflow once.
-  const usesWorkflowOf = new Map<string, boolean>();
+  const usesWorkflowOf = new Map<string | null, boolean>();
   const usesWorkflow = (projectId: string | null): boolean => {
-    if (projectId === null) return false;
     if (!usesWorkflowOf.has(projectId)) {
       usesWorkflowOf.set(projectId, effectiveWorkflowIdForProject(projectId, tx) !== null);
     }

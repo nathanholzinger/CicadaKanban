@@ -10,11 +10,12 @@
 // positionScopeFor is an items query over `items`, so it lives here rather than in
 // positionResolver.ts. Read by itemHierarchy.ts, `itemFacts.ts::itemFactsReader` (the classification,
 // for every item answer) and the deep seed.
-import { and, eq, inArray, ne, not, isNotNull, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, ne, not, type SQL } from 'drizzle-orm';
 import type { Tx } from '../db/index.js';
 import { items } from '../db/schema.js';
 import type { ItemStatus } from '../domain/itemStatus.js';
 import type { PositionScope } from '../domain/positioning.js';
+import { attachedChildSql, isAttachedChild } from './attachedChild.js';
 import { effectiveWorkflowIdForProject, getProjectsUsingWorkflow } from './workflowItems.js';
 export type { PositionScope } from '../domain/positioning.js';
 
@@ -24,7 +25,7 @@ export function classifyPositionScope(
   item: { isAttached: boolean; parentId: string | null; status: ItemStatus },
   usesWorkflow: boolean,
 ): PositionScope {
-  if (item.isAttached && item.parentId) return 'attached-siblings';
+  if (isAttachedChild(item)) return 'attached-siblings';
   // A Free Done item is ordered by completedAt, and one with no workflow has no order to be in: the
   // same practical bucket though the reasons differ.
   if (item.status === 'done' || !usesWorkflow) return 'none';
@@ -45,20 +46,19 @@ export function positionScopeFor(
   excludeId?: string,
   tx?: Tx,
 ): SQL {
-  const base: SQL =
-    subject.isAttached && subject.parentId
-      ? and(eq(items.parentId, subject.parentId), eq(items.isAttached, 1))!
-      : and(
-          inArray(items.projectId, projectsInOrderWith(subject.projectId, tx)),
-          ne(items.status, 'done'),
-          not(and(eq(items.isAttached, 1), isNotNull(items.parentId))!),
-        )!;
+  const base: SQL = isAttachedChild(subject)
+    ? and(eq(items.parentId, subject.parentId), eq(items.isAttached, 1))!
+    : and(
+        inArray(items.projectId, projectsInOrderWith(subject.projectId, tx)),
+        ne(items.status, 'done'),
+        not(attachedChildSql),
+      )!;
   return excludeId ? and(base, not(eq(items.id, excludeId)))! : base;
 }
 
 // The projects whose items share a Free item's order: the ones that use its project's workflow, none
 // when it has no project or no workflow.
 function projectsInOrderWith(projectId: string | null, tx?: Tx): string[] {
-  const workflowId = projectId ? effectiveWorkflowIdForProject(projectId, tx) : null;
+  const workflowId = effectiveWorkflowIdForProject(projectId, tx);
   return workflowId ? [...getProjectsUsingWorkflow(workflowId, tx)] : [];
 }

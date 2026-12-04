@@ -12,6 +12,7 @@ import { items, workphases, notifications } from '../db/schema.js';
 import { defaultItemStatus, type ItemStatus } from '../domain/itemStatus.js';
 import { existsById } from './getOrNotFound.js';
 import { ancestorsOf, parentRefusal, walkItemDescendants } from './itemTree.js';
+import { isAttachedChild } from './attachedChild.js';
 import { positionScopeFor } from './itemPositionScope.js';
 import {
   anchorRefusal,
@@ -49,7 +50,7 @@ type ResultingState = {
   parentId: string | null;
   /** The stored flag. Cleared whenever the parent is cleared (wiki item-attachment §1's invariant). */
   attachedFlag: boolean;
-  /** attachedFlag && parentId — the effective "is a Stub" test the rest of the code uses. */
+  /** `attachedChild.ts::isAttachedChild` of the resulting flag and parent: the effective "is a Stub" test. */
   isAttachedWithParent: boolean;
   /** Attached before the write and Free after it. */
   leavesAttachment: boolean;
@@ -80,7 +81,7 @@ function shownWith(itemId: string, tx?: Tx): ItemRow | undefined {
   const item = (tx ?? db).select().from(items).where(eq(items.id, itemId)).get();
   if (!item) return undefined;
   const chain = [item, ...ancestorsOf<ItemRow>(items, itemId, tx)];
-  return chain.find(link => !link.isAttached || !link.parentId) ?? chain[chain.length - 1];
+  return chain.find(link => !isAttachedChild(link)) ?? chain[chain.length - 1];
 }
 
 const ATTACHED_WORKPHASE_ERROR = 'an attached item holds no workphase; omit workphaseId or send null';
@@ -104,10 +105,21 @@ const ANCHOR_ERRORS: Record<AnchorRefusal, string> = {
 };
 const DONE_ANCHOR_TARGET_ERROR = 'anchorId has no position to anchor against: it is a Done item';
 
-// A named workphase belongs to the workflow its item's project uses (wiki item-attachment §2a). An item
-// with no project, or whose project uses no workflow, has none to take one from.
-function workphaseRefusal(projectId: string | null, workphaseId: string): string | null {
-  const workflowId = projectId ? effectiveWorkflowIdForProject(projectId) : null;
+// Why a workphase named for an item is refused, or null when it isn't: the one set of checks a create
+// and a move both make, in this order, so the same inputs get the same message. `endsAttached` and
+// `projectId` are the item's after the write; `status` is the one the request names, if any.
+//   - an item that ends Attached holds no workphase (wiki item-attachment §2a);
+//   - a workphase and a status that isn't Active contradict each other (wiki api-standards §2.3a);
+//   - a Free item's workphase belongs to the workflow its project uses (wiki item-attachment §2a), and
+//     an item with no project, or whose project uses no workflow, has none to take one from.
+function namedWorkphaseRefusal(
+  workphaseId: string,
+  after: { endsAttached: boolean; projectId: string | null },
+  status: ItemStatus | undefined,
+): string | null {
+  if (after.endsAttached) return ATTACHED_WORKPHASE_ERROR;
+  if (status === 'backlog' || status === 'done') return WORKPHASE_STATUS_ERROR;
+  const workflowId = effectiveWorkflowIdForProject(after.projectId);
   if (!workflowId) return NO_WORKFLOW_ERROR;
   if (workflowIdForWorkphase(workphaseId) === workflowId) return null;
   return "workphaseId belongs to a workflow this item's project does not use; name a workphase of that workflow";
@@ -181,12 +193,12 @@ function deriveResultingState(
   // whose flag is clear, becomes a detached child (wiki item-attachment §4).
   // The write that clears the parent clears the flag with it.
   const attachedFlag = parentCleared ? false : req.isAttached !== undefined ? req.isAttached : Boolean(item.isAttached);
-  const isAttachedWithParent = attachedFlag && parentId !== null;
-  const wasAttachedWithParent = Boolean(item.isAttached) && Boolean(item.parentId);
+  const isAttachedWithParent = isAttachedChild({ isAttached: attachedFlag, parentId });
+  const wasAttachedWithParent = isAttachedChild(item);
   const leavesAttachment = wasAttachedWithParent && !isAttachedWithParent;
   const projectId = typeof req.parentId === 'string' ? (parent?.projectId ?? item.projectId) : item.projectId;
-  const workflowId = projectId ? effectiveWorkflowIdForProject(projectId, tx) : null;
-  const previousWorkflowId = item.projectId ? effectiveWorkflowIdForProject(item.projectId, tx) : null;
+  const workflowId = effectiveWorkflowIdForProject(projectId, tx);
+  const previousWorkflowId = effectiveWorkflowIdForProject(item.projectId, tx);
 
   // A workphase named for a Free item makes it Active there, whatever it held (wiki item-status §4.2).
   const namesWorkphase = typeof req.workphaseId === 'string';
@@ -238,7 +250,7 @@ function resultingWorkphaseId(
   // A Free Active item keeps its workphase, and drops it on arriving in a workflow it wasn't in. One that
   // arrives in a project with no workflow keeps it too: the clear on the way out isn't built yet
   // (wiki item-attachment §9).
-  const wasFreeActive = Boolean(!item.isAttached || !item.parentId) && item.status === 'active';
+  const wasFreeActive = !isAttachedChild(item) && item.status === 'active';
   if (wasFreeActive) return workflowId !== null && workflowId !== previousWorkflowId ? null : item.workphaseId;
 
   if (!workflowId) return null;
@@ -284,20 +296,15 @@ export function resolveCreate(
   // without stores it clear (wiki item-attachment §1).
   if (!parent && req.isAttached) return { error: PARENTLESS_ATTACH_ERROR };
   const attached = parent ? (req.isAttached ?? true) : false;
-  if (attached) {
-    // An Attached child holds no workphase (wiki item-status §4.1).
-    if (typeof named === 'string') return { error: ATTACHED_WORKPHASE_ERROR };
-    return { attached, status: req.status ?? defaultItemStatus, workphaseId: null };
-  }
   if (typeof named === 'string') {
-    // A workphase and a status that isn't Active contradict each other (wiki api-standards §2.3a).
-    if (req.status === 'backlog' || req.status === 'done') return { error: WORKPHASE_STATUS_ERROR };
-    const refusal = workphaseRefusal(projectId, named);
+    const refusal = namedWorkphaseRefusal(named, { endsAttached: attached, projectId }, req.status);
     if (refusal) return { error: refusal };
-    return { attached, status: 'active', workphaseId: named };
   }
+  // An Attached child holds no workphase (wiki item-status §4.1).
+  if (attached) return { attached, status: req.status ?? defaultItemStatus, workphaseId: null };
+  if (typeof named === 'string') return { attached, status: 'active', workphaseId: named };
   const status = req.status ?? defaultItemStatus;
-  const workflowId = projectId ? effectiveWorkflowIdForProject(projectId) : null;
+  const workflowId = effectiveWorkflowIdForProject(projectId);
   return {
     attached,
     status,
@@ -331,7 +338,7 @@ export function resolveCreatePlacement(
     const scope = positionScopeFor({ isAttached: true, parentId, projectId }, undefined, tx);
     return { position: resolveAppendPosition(items, scope, tx, reindexed), completedAt };
   }
-  const inOrder = status !== 'done' && projectId !== null && effectiveWorkflowIdForProject(projectId, tx) !== null;
+  const inOrder = status !== 'done' && effectiveWorkflowIdForProject(projectId, tx) !== null;
   if (!inOrder) return { position: null, completedAt };
   const scope = positionScopeFor({ isAttached: false, parentId: null, projectId }, undefined, tx);
   return { position: resolveAppendPosition(items, scope, tx, reindexed), completedAt };
@@ -364,13 +371,12 @@ export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): 
     return PARENTLESS_ATTACH_ERROR;
   }
   if (typeof req.workphaseId === 'string') {
-    // An item that stays Attached holds no workphase (wiki item-attachment §2a).
-    if (resulting.isAttachedWithParent) return ATTACHED_WORKPHASE_ERROR;
-    // A workphase and a status that isn't Active contradict each other (wiki api-standards §2.3a).
-    if (req.status === 'backlog' || req.status === 'done') return WORKPHASE_STATUS_ERROR;
-    // A Free item's workphase belongs to its project's workflow, with or without
-    // a reparent in the same write (wiki item-attachment §2a).
-    const refusal = workphaseRefusal(resulting.projectId, req.workphaseId);
+    // Against the project the item ends in, with or without a reparent in the same write.
+    const refusal = namedWorkphaseRefusal(
+      req.workphaseId,
+      { endsAttached: resulting.isAttachedWithParent, projectId: resulting.projectId },
+      req.status,
+    );
     if (refusal) return refusal;
   }
   // A reparent can't cross workflows with a Free item in the subtree (wiki item-attachment §9).
@@ -404,7 +410,7 @@ function isFreeDone(itemId: string): boolean {
     .from(items)
     .where(eq(items.id, itemId))
     .get();
-  return row?.status === 'done' && !(row.isAttached && row.parentId);
+  return row?.status === 'done' && !isAttachedChild(row);
 }
 
 function hierarchyChangeContent(
@@ -413,7 +419,7 @@ function hierarchyChangeContent(
   oldParent?: ParentRow,
   newParent?: ParentRow,
 ): string {
-  const wasAttached = Boolean(item.isAttached) && Boolean(item.parentId);
+  const wasAttached = isAttachedChild(item);
   const oldName = oldParent ? `"${oldParent.title}"` : 'none';
   const newName = newParent ? `"${newParent.title}"` : 'none';
   if (resulting.parentId === null) return `Made top-level (was under ${oldName})`;
@@ -495,7 +501,7 @@ export function applyHierarchyRequest(
   const newParent = typeof req.parentId === 'string' ? getParent(req.parentId, tx) : oldParent;
   const resulting = deriveResultingState(item, req, newParent, tx);
 
-  const wasAttachedWithParent = Boolean(item.isAttached) && Boolean(item.parentId);
+  const wasAttachedWithParent = isAttachedChild(item);
   const wasFreeActive = !wasAttachedWithParent && item.status === 'active';
   // The workphase the item held before the write, as far as anything reads it: one a Backlog, Done or
   // Attached item still carries means nothing (wiki item-status §2.1).
