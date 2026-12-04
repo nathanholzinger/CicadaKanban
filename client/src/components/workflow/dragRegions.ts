@@ -51,7 +51,7 @@ interface RegionCommon {
    * space below its last card reads as still inside instead of nowhere. The hierarchy modal's
    * Descendants region is its list, and its bounds the whole dialog: the header above the list
    * is not a region of its own, but a cursor over it is still in the modal. Undefined for a
-   * sub-row (its own `rect` already is its full bound) and a Card's own box.
+   * sub-row (its own `rect` already is its full bound), the Backlog and Done lists, and a Card's own box.
    */
   boundsRect?: Rect;
 }
@@ -62,10 +62,10 @@ export type StatusList = 'backlog' | 'done';
 // A card-list region — a merged column's list, an expanded column's
 // sub-row, or the Backlog or Done list: a flat list of Free items (Cards), the context for Free items.
 // Named for the property every consumer actually tests rather than for the
-// column it happens to resemble: Free items are the ones with a workphase
-// and a workflow-scoped position, which is why a workphase list has bands, a
-// target workphase, and an anchor+side within-action (the Backlog and Done lists
-// have bands too, collapsed to one, and name a status instead of a workphase).
+// column it happens to resemble: every card list holds Free items, which are Cards. A
+// workphase list, holding the Free and Active ones, has bands, a target workphase, and an
+// anchor+side within-action (the Backlog and Done lists have bands too, collapsed to one, and
+// name a status instead of a workphase).
 // A Descendants region holds Stubs (attached — none of that applies): a Stub
 // *list*, not a card list. Board is a card list's parent layer unconditionally:
 // `parentRegionKey` is always null, never a branch elsewhere has to ask.
@@ -106,7 +106,8 @@ export interface CardListRegion extends RegionCommon {
 // A Card's Descendants region: the Card's whole box on the board, or the hierarchy
 // modal's list while the modal holds the layer. One per Card, never one per Stub, and
 // every Card has one, a childless Card included. Reachable only as a zoom-in target
-// from the column/sub-row that contains the Card (`parentRegionKey`), never a
+// from the card list that contains the Card (`parentRegionKey`: a column, a sub-row, or the
+// Backlog or Done list), never a
 // Board-layer target in its own right. It is where a Stub's drag starts and where manual
 // gap + depth placement happens. Carries no workphase/card-count fields: the
 // within-action reads `parentId` off the resolved placement instead of this
@@ -115,7 +116,7 @@ export interface DescendantsRegion extends RegionCommon {
   kind: 'descendants';
   /** The Card whose descendants layer this is — same id as the key's own suffix. */
   cardId: string;
-  /** The column/sub-row that contains this Card — where its own pop-out lands (never Board directly). */
+  /** The card list that contains this Card (a column, sub-row, or the Backlog or Done list) — where its own pop-out lands (never Board directly). */
   parentRegionKey: string;
 }
 

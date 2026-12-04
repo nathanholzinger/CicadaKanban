@@ -33,7 +33,7 @@ export interface Reservation {
   /**
    * 'positional': real cards, positions apply — two zones, a real divider.
    * 'status': the Backlog or Done list with cards — one bottom-only zone, sized for
-   * the ghost that previews last there. 'empty' / 'none': nothing
+   * the height the ghost adds there. 'empty' / 'none': nothing
    * else here — one zone spanning the whole region, only the label
    * distinguishing a still-positional empty region from a status list with
    * nothing in it yet (both render identically today).
@@ -50,7 +50,8 @@ export interface Reservation {
 // edges in to `(heightPx + gapPx) / 2` instead of the normal `heightPx`, so
 // the card stays a real, unlabeled middle band rather than being bisected
 // into top/bottom with nothing left between; a status list with cards reserves one bottom-only
-// zone of `heightPx + gapPx`, exactly where its ghost (which previews last there) lands.
+// zone of `heightPx + gapPx`, the height its ghost adds on joining. The ghost lands last in the Done
+// list, and at the item's kept position in the Backlog list, or last when it holds none.
 export function reservationFor(
   region: Pick<CardListRegion, 'statusList' | 'cardCount'>,
   metrics: ShortCardMetrics,

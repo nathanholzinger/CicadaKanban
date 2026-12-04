@@ -118,8 +118,8 @@ export function resolveDragStructure(
   return structure;
 }
 
-// The live half: a region's rect, content rect, and (column/sub-row only)
-// card count — the three facts that can change on every pointer sample
+// The live half: a region's rect, content rect and bounds rect, and (card lists only)
+// card count — the facts that can change on every pointer sample
 // (the ghost's insertion can change a body's height mid-drag, or move
 // which list carries the count at all), read fresh against the
 // structure's cached element references. `scope` is the pop machine's
@@ -127,8 +127,8 @@ export function resolveDragStructure(
 // own children (`parentRegionKey === scope`) are worth reading at all,
 // since nothing else is reachable from where the drag currently is (Board
 // never reads a Descendants region; a locked column never reads another
-// column's). At Board (`scope: null`) that's every column/sub-row,
-// none of which ever carry a non-null `parentRegionKey`. A region whose
+// column's). At Board (`scope: null`) that's every card list (a column, a sub-row, or the Backlog
+// or Done list), none of which ever carry a non-null `parentRegionKey`. A region whose
 // element sits inside a vertically scrolling ancestor (a sub-row, inside
 // its column's `overflow-y-auto` body — a Card is one too) is clipped to
 // that ancestor's own visible box — scrolled fully out of view, it yields
@@ -257,7 +257,7 @@ function descendantsStructure(
   return { dom, key, kind: 'descendants', cardId, parentRegionKey };
 }
 
-// The card count a column/sub-row's own element carries
+// The card count a card list's own element carries
 // (DRAG_CARD_COUNT_ATTR, set by the React side) — 0 when absent rather than
 // NaN, so an element without the attribute (a test fixture) degrades to
 // "empty region" instead of poisoning every downstream arithmetic comparison.
@@ -267,7 +267,7 @@ function cardCountOf(el: HTMLElement): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-// The region that contains a Card — its column/sub-row — walking up the DOM
+// The region that contains a Card — its card list (a column, a sub-row, or the Backlog or Done list) — walking up the DOM
 // from the Card's element to the nearest ancestor that also carries
 // `[data-drag-region]`. A Descendants region on the Card's own root walks up
 // from `el`; one that names its Card (`DRAG_PARENT_CARD_ATTR`: the hierarchy

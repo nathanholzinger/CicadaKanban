@@ -101,8 +101,8 @@ describe('isIdentity', () => {
 
 // The request a resolved placement turns into — the one adapter from the
 // ghost's own terms to the item's. `item` is only consulted for its own
-// current `workphaseId` (whether the field is worth sending); the identity
-// check itself is `origin`'s job (`isIdentity`, tested above).
+// current `workphaseId` and `status` (whether each field is worth sending); the
+// identity check itself is `origin`'s job (`isIdentity`, tested above).
 describe('TC-2.11: toRequest', () => {
   const others = [{ id: 'A' }, { id: 'B' }, { id: 'C' }];
 
@@ -176,7 +176,7 @@ describe('TC-2.11: toRequest', () => {
     expect(place('last')).toEqual({ workphaseId: 'todo', anchorId: 'E', side: 'after' });
   });
 
-  it('DRAG-1.23, DRAG-3.33: empty others: first/last send a bare workphase move, no anchor to resolve', () => {
+  it('DRAG-1.23, DRAG-3.33: empty others: a first-slot placement sends a bare workphase move, no anchor to resolve', () => {
     expect(toRequest(active('w1'), freeOrigin('w1'), { workphaseId: 'w2', slot: 'first' }, [])).toEqual({
       workphaseId: 'w2',
     });

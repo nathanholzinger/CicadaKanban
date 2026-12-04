@@ -38,8 +38,6 @@ export interface RawAnswer {
   body: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- a response body read field by field
 }
 
-// A write sent as it is, whatever it answers: the cases that expect a refusal need the status and the body, where
-// the seed helpers fail on one.
 // A refusal that isn't JSON (a 404 or 500 from the default handler) reads as `{ error: <the text> }`, so a spec
 // reports the status it got and not a parse error.
 async function bodyOf(res: APIResponse): Promise<RawAnswer['body']> {
@@ -51,6 +49,8 @@ async function bodyOf(res: APIResponse): Promise<RawAnswer['body']> {
   }
 }
 
+// `createItemRaw`, `editItemRaw` and `moveItemRaw` send a write as it is, whatever it answers: the cases that
+// expect a refusal need the status and the body, where the seed helpers fail on one.
 export async function createItemRaw(request: APIRequestContext, data: Record<string, unknown>): Promise<RawAnswer> {
   const res = await request.post(`${API}/items`, { data });
   return { status: res.status(), body: await bodyOf(res) };

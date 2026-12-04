@@ -222,8 +222,8 @@ export async function seedDoneItem(
 }
 
 // A Free item the board can't place: Active, with no workphase, in a project that uses a workflow. A create
-// with no workphase is a Backlog item, and one that names `active` starts at the workflow's first workphase, so
-// this item is made by a write that names both (wiki item-status §4.3). It shows in Unsorted, under "Unknown
+// with no workphase is a Backlog item, and one that names `active` alone starts at the workflow's first workphase,
+// so this item is made by a write that names `active` and a null workphase (wiki item-status §4.3), here a move. It shows in Unsorted, under "Unknown
 // workphase" (wiki boards-columns-unsorted §10).
 export async function seedUnknownWorkphaseItem(
   request: APIRequestContext,

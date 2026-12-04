@@ -13,7 +13,7 @@ import {
 } from '../helpers/boardDragSurface';
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn, placementShown } from '../helpers/overflowTree';
-import { settleOnTopBand, settleOnBottomBand, stableCenter, bandDivider } from '../helpers/boardDragScenario';
+import { stableCenter, bandDivider } from '../helpers/boardDragScenario';
 import { subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { test, expect } from '../fixtures';
 import { resetAndSeedDb } from '../helpers/db';
@@ -505,172 +505,123 @@ for (const place of ['title', 'padding'] as const) {
   );
 }
 
-// Skipped: the locked-after-A variants each failed once at five workers, the merged one on a connection reset
-// between API calls and the expanded one on a 30 s wait for a carve divider. They come back once each cause
-// is found.
+// Skipped: both locked-after-A variants (the merged column and the expanded sub-row) each failed once at five
+// workers, the merged one on a connection reset between API calls and the expanded one on a 30 s wait for a carve
+// divider. They come back once each cause is found. The top, middle and bottom variants were copies of
+// drag-stub-column-drops.spec.ts's, which runs them.
 for (const expanded of [false, true]) {
-  for (const action of ['top', 'middle', 'bottom', 'locked-after-A'] as const) {
-    test.skip(
-      `DRAG-5.19: B18 ${expanded ? 'expanded sub-row' : 'merged column'} ${action} detach uses the destination meaning`,
-      { tag: ['@area-item-attachment', '@area-item-positioning'] },
-      async ({ page, request, projectSidebar }, testInfo) => {
-        const name = 'B18 Cross Column Detach';
-        const s = await seedBoardFixture(request, name);
-        const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
-        const x = await seedItem(request, { title: 'X', parentId: p.id });
-        const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
-        const a = await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: s.review.id });
-        const b = await seedItem(request, { title: 'B', projectId: s.project.id, workphaseId: s.review.id });
-        const freeBefore = await Promise.all([p, q, a, b].map(row => fetchItem(request, row.id)));
-        const col = await mergeRange(request, s.board, s.doing.id, s.review.id, expanded ? 'expanded' : 'merged');
-        const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
-        const targetKey = expanded ? subrowRegionKey(col, s.review.id) : columnRegionKey(col);
-        const targetWorkphase = expanded ? s.review.id : s.doing.id;
-        const tuning = await seedDragTuning(page, {
-          ...NO_POP,
-          popDelayMs: 650,
-          popInDelayMs: action === 'locked-after-A' ? 650 : NO_POP.popInDelayMs,
-          popSnapMs: 0,
-        });
-        await page.setViewportSize({ width: 1280, height: 1100 });
-        await projectSidebar.openBoard(name);
-        const writes = watchWrites(page);
-        await pickUp(page, itemRowButton(page, x.id, 'X'));
-        await awaitDragContext(page, descendantsRegionKey(p.id));
-        await hoverTo(page, await center(itemRow(page, q.id)));
-        await awaitDragContext(page, originKey, clocksMargin(tuning.popDelayMs));
-        await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'short-card');
-        const target = dragRegion(page, targetKey);
-        await hoverTo(page, await gapBetween(dragRegion(page, originKey), target));
-        await awaitPoppedOut(page, tuning);
-        await awaitDragContext(page, null);
-        let bandAim: { x: number; y: number } | null = null;
-        if (action === 'top') await settleOnTopBand(page, target);
-        else if (action === 'bottom') await settleOnBottomBand(page, target);
-        else {
-          await hoverTo(page, await stableCenter(target));
-          const top = await bandDivider(target, 'top');
-          const bottom = await bandDivider(target, 'bottom');
-          bandAim = { x: top.x, y: (top.y + bottom.y) / 2 };
-          await hoverTo(page, bandAim);
-        }
-        if (action !== 'locked-after-A') await expect(dragMachine(page)).toHaveAttribute('data-drag-band', action);
-        if (action === 'locked-after-A') {
-          await awaitDragContext(page, targetKey, clocksMargin(tuning.popInDelayMs));
-          if (expanded) {
-            let point = bandAim!;
-            const frames: unknown[] = [];
-            const record = async (stage: string) => {
-              const region = await dragBoxOf(target);
-              frames.push({
-                stage,
-                cursor: point,
-                region,
-                copy: await dragBoxOf(dragOverlay(page)),
-                ghost: await dragBoxOf(itemRow(target, x.id)),
-                A: await dragBoxOf(itemRow(target, a.id)),
-                B: await dragBoxOf(itemRow(target, b.id)),
-                order: await paintedCardOrder(target),
-                context: await dragMachine(page).getAttribute('data-drag-context'),
-                line: await dropLineOn(page),
-              });
-              return region;
-            };
-            try {
-              await record('locked in Review');
-              // Sub-row reservations collapse on lock; aim at the currently painted B.
-              for (let pass = 0; pass < 3; pass++) {
-                const box = await dragBoxOf(itemRow(target, b.id));
-                point = { x: box.x + box.width / 2, y: box.y + box.height * 0.15 };
-                await hoverTo(page, point);
-                await record(`painted B aim ${pass + 1}`);
-                if ((await paintedCardOrder(target)).join(',') === 'A,X,B') break;
-              }
-              await expect.poll(() => paintedCardOrder(target)).toEqual(['A', 'X', 'B']);
-              for (let pass = 0; pass < 3; pass++) {
-                point = await leanAtGhost(page, itemRow(target, x.id), point, 'up', 1);
-                const region = await record(`lean ${pass + 1}`);
-                expect(point.y, 'the reposition aim remains inside the live Review sub-row').toBeGreaterThanOrEqual(
-                  region.y,
-                );
-                expect(point.y).toBeLessThanOrEqual(region.y + region.height);
-                await awaitDragContext(page, targetKey);
-                if ((await dropLineOn(page))?.row === a.id) break;
-              }
-              await expect.poll(() => dropLineOn(page)).toEqual({ row: a.id, side: 'after' });
-              await page.screenshot({ path: testInfo.outputPath('B18-held-before-release.png') });
-            } finally {
-              await testInfo.attach('B18-held-live-aim', {
-                body: JSON.stringify({ ids: { A: a.id, B: b.id, X: x.id }, targetKey, frames }),
-                contentType: 'application/json',
-              });
-            }
-          } else {
-            let point = await topQuarter(itemRow(page, b.id));
+  test.skip(
+    `DRAG-5.19: B18 ${expanded ? 'expanded sub-row' : 'merged column'} locked-after-A detach uses the destination meaning`,
+    { tag: ['@area-item-attachment', '@area-item-positioning'] },
+    async ({ page, request, projectSidebar }, testInfo) => {
+      const name = 'B18 Cross Column Detach';
+      const s = await seedBoardFixture(request, name);
+      const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
+      const x = await seedItem(request, { title: 'X', parentId: p.id });
+      const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
+      const a = await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: s.review.id });
+      const b = await seedItem(request, { title: 'B', projectId: s.project.id, workphaseId: s.review.id });
+      const col = await mergeRange(request, s.board, s.doing.id, s.review.id, expanded ? 'expanded' : 'merged');
+      const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+      const targetKey = expanded ? subrowRegionKey(col, s.review.id) : columnRegionKey(col);
+      const targetWorkphase = expanded ? s.review.id : s.doing.id;
+      const tuning = await seedDragTuning(page, {
+        ...NO_POP,
+        popDelayMs: 650,
+        popInDelayMs: 650,
+        popSnapMs: 0,
+      });
+      await page.setViewportSize({ width: 1280, height: 1100 });
+      await projectSidebar.openBoard(name);
+      const writes = watchWrites(page);
+      await pickUp(page, itemRowButton(page, x.id, 'X'));
+      await awaitDragContext(page, descendantsRegionKey(p.id));
+      await hoverTo(page, await center(itemRow(page, q.id)));
+      await awaitDragContext(page, originKey, clocksMargin(tuning.popDelayMs));
+      await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'short-card');
+      const target = dragRegion(page, targetKey);
+      await hoverTo(page, await gapBetween(dragRegion(page, originKey), target));
+      await awaitPoppedOut(page, tuning);
+      await awaitDragContext(page, null);
+      await hoverTo(page, await stableCenter(target));
+      const top = await bandDivider(target, 'top');
+      const bottom = await bandDivider(target, 'bottom');
+      const bandAim = { x: top.x, y: (top.y + bottom.y) / 2 };
+      await hoverTo(page, bandAim);
+      await awaitDragContext(page, targetKey, clocksMargin(tuning.popInDelayMs));
+      if (expanded) {
+        let point = bandAim;
+        const frames: unknown[] = [];
+        const record = async (stage: string) => {
+          const region = await dragBoxOf(target);
+          frames.push({
+            stage,
+            cursor: point,
+            region,
+            copy: await dragBoxOf(dragOverlay(page)),
+            ghost: await dragBoxOf(itemRow(target, x.id)),
+            A: await dragBoxOf(itemRow(target, a.id)),
+            B: await dragBoxOf(itemRow(target, b.id)),
+            order: await paintedCardOrder(target),
+            context: await dragMachine(page).getAttribute('data-drag-context'),
+            line: await dropLineOn(page),
+          });
+          return region;
+        };
+        try {
+          await record('locked in Review');
+          // Sub-row reservations collapse on lock; aim at the currently painted B.
+          for (let pass = 0; pass < 3; pass++) {
+            const box = await dragBoxOf(itemRow(target, b.id));
+            point = { x: box.x + box.width / 2, y: box.y + box.height * 0.15 };
             await hoverTo(page, point);
-            point = await topQuarter(itemRow(page, b.id));
-            await hoverTo(page, point);
-            await leanAtGhost(page, itemRow(page, x.id), point, 'up');
-            await expect.poll(() => dropLineOn(page)).toEqual({ row: a.id, side: 'after' });
+            await record(`painted B aim ${pass + 1}`);
+            if ((await paintedCardOrder(target)).join(',') === 'A,X,B') break;
           }
-        } else await awaitDragContext(page, null);
-        const expectedOrder =
-          action === 'top' ? ['X', 'A', 'B'] : action === 'locked-after-A' ? ['A', 'X', 'B'] : ['A', 'B', 'X'];
-        await expect.poll(() => paintedCardOrder(target)).toEqual(expectedOrder);
-        if (action !== 'locked-after-A') {
-          await awaitDragContext(page, null);
-          await expect(dragMachine(page)).toHaveAttribute('data-drag-band', action);
-        }
-        expect(writes).toEqual([]);
-        if (action === 'middle') {
-          await testInfo.attach('B18-before-release', {
-            body: JSON.stringify({
-              namedRows: { P: p.id, Q: q.id, A: a.id, B: b.id, X: x.id },
-              context: await dragMachine(page).getAttribute('data-drag-context'),
-              state: await dragMachine(page).getAttribute('data-drag-state'),
-              band: await dragMachine(page).getAttribute('data-drag-band'),
-              targetKey,
-              targetWorkphase,
-              cursor: bandAim,
-              copy: await dragBoxOf(dragOverlay(page)),
-              ghost: await dragBoxOf(itemRow(target, x.id)),
-              region: await dragBoxOf(target),
-              paintedOrder: await paintedCardOrder(target),
-              before: await fetchItem(request, x.id),
-            }),
-            contentType: 'application/json',
-          });
-          await page.screenshot({ path: testInfo.outputPath('B18-before-release.png') });
-        }
-        await releaseMove(page, x.id);
-        const saved = await fetchItem(request, x.id);
-        if (action === 'middle') {
-          await testInfo.attach('B18-saved-result', {
-            body: JSON.stringify({ writes: await settledWrites(page, writes), saved }),
+          await expect.poll(() => paintedCardOrder(target)).toEqual(['A', 'X', 'B']);
+          for (let pass = 0; pass < 3; pass++) {
+            point = await leanAtGhost(page, itemRow(target, x.id), point, 'up', 1);
+            const region = await record(`lean ${pass + 1}`);
+            expect(point.y, 'the reposition aim remains inside the live Review sub-row').toBeGreaterThanOrEqual(
+              region.y,
+            );
+            expect(point.y).toBeLessThanOrEqual(region.y + region.height);
+            await awaitDragContext(page, targetKey);
+            if ((await dropLineOn(page))?.row === a.id) break;
+          }
+          await expect.poll(() => dropLineOn(page)).toEqual({ row: a.id, side: 'after' });
+          await page.screenshot({ path: testInfo.outputPath('B18-held-before-release.png') });
+        } finally {
+          await testInfo.attach('B18-held-live-aim', {
+            body: JSON.stringify({ ids: { A: a.id, B: b.id, X: x.id }, targetKey, frames }),
             contentType: 'application/json',
           });
         }
-        expectOneMove(await settledWrites(page, writes), x.id, {
-          isAttached: false,
-          workphaseId: targetWorkphase,
-          ...(action === 'top'
-            ? { anchorId: a.id, side: 'before' }
-            : action === 'bottom'
-              ? { anchorId: b.id, side: 'after' }
-              : action === 'locked-after-A'
-                ? { anchorId: a.id, side: 'after' }
-                : {}),
-        });
-        expect(saved).toMatchObject({ parentId: p.id, isAttached: 0, workphaseId: targetWorkphase });
-        if (action === 'top') expect(saved.position).toBeLessThan((await fetchItem(request, a.id)).position);
-        else if (action === 'locked-after-A') {
-          expect(saved.position).toBeGreaterThan((await fetchItem(request, a.id)).position);
-          expect(saved.position).toBeLessThan((await fetchItem(request, b.id)).position);
-        } else expect(saved.position).toBeGreaterThan(Math.max(...freeBefore.map(row => row.position)));
-        await expect.poll(() => paintedCardOrder(target)).toEqual(expectedOrder);
-      },
-    );
-  }
+      } else {
+        let point = await topQuarter(itemRow(page, b.id));
+        await hoverTo(page, point);
+        point = await topQuarter(itemRow(page, b.id));
+        await hoverTo(page, point);
+        await leanAtGhost(page, itemRow(page, x.id), point, 'up');
+        await expect.poll(() => dropLineOn(page)).toEqual({ row: a.id, side: 'after' });
+      }
+      await expect.poll(() => paintedCardOrder(target)).toEqual(['A', 'X', 'B']);
+      expect(writes).toEqual([]);
+      await releaseMove(page, x.id);
+      const saved = await fetchItem(request, x.id);
+      expectOneMove(await settledWrites(page, writes), x.id, {
+        isAttached: false,
+        status: 'active',
+        workphaseId: targetWorkphase,
+        anchorId: a.id,
+        side: 'after',
+      });
+      expect(saved).toMatchObject({ parentId: p.id, isAttached: 0, workphaseId: targetWorkphase });
+      expect(saved.position).toBeGreaterThan((await fetchItem(request, a.id)).position);
+      expect(saved.position).toBeLessThan((await fetchItem(request, b.id)).position);
+      await expect.poll(() => paintedCardOrder(target)).toEqual(['A', 'X', 'B']);
+    },
+  );
 }
 
 for (const foreign of [false, true]) {
@@ -751,8 +702,9 @@ for (const foreign of [false, true]) {
   );
 }
 
-// Skipped: the nowhere variant failed once at five workers, reading the carried copy's height against the
-// ghost row's before the row had followed the copy's form. It comes back once the cause is found.
+// Skipped: both variants, `cancel` and `nowhere`. The nowhere variant failed once at five workers, reading the
+// carried copy's height against the ghost row's before the row had followed the copy's form, and the cancel
+// variant is skipped with it, as the same test. Both come back once the cause is found.
 for (const ending of ['cancel', 'nowhere'] as const) {
   test.skip(`DRAG-5.10: B21 both copies switch through Q and back to P before ${ending} restores the original Stub`, async ({
     page,

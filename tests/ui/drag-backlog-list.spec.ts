@@ -39,7 +39,7 @@ import { columnRegionKey, statusRegionKey, subrowRegionKey } from '../../client/
 
 // The Backlog list's drops (wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki boards-columns-unsorted §3b), beside
 // the Done list's in drag-band-contracts.spec.ts. The list is a single band: a release anywhere in it writes
-// `status: backlog`, names no anchor, and keeps the item's position.
+// `status: backlog`, names no anchor, and leaves the item at the position it holds, or last when it holds none.
 test.use({ viewport: { width: 2400, height: 1100 } });
 
 // A board with Backlog items `B1` (1) and `B2` (3), and a Free Active Card `X` in Todo at position 2, so X's place in the

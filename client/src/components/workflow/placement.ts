@@ -136,7 +136,8 @@ export function placementFor(
   //   - **A foreign item** (a Free Card, or a Stub detached from a
   //     *different* Card, zooming into this section for the first time):
   //     there's no `origin`/`priorPlacement` restore point here, so the
-  //     ghost previews attaching as `region.cardId`'s last child. So does a
+  //     ghost previews attaching as `region.cardId`'s last child
+  //     (wiki board-drag-interaction §6). So does a
   //     Stub of this Card whose own slot the section doesn't draw
   //     (`projection.slotHidden`): a ghost can't be drawn in a slot that
   //     isn't there.

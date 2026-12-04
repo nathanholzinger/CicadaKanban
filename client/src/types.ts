@@ -45,7 +45,7 @@ export interface Workphase {
 export type PositionScope = components['schemas']['PositionScope'];
 
 // Whether an item is Backlog, Active or Done. An Attached item's own status can read differently from the
-// `effectiveStatus` the board shows for it (wiki item-status §5).
+// `effectiveStatus` the API returns for it (wiki item-status §5).
 export type ItemStatus = components['schemas']['ItemStatus'];
 
 export interface Item {

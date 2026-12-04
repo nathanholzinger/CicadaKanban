@@ -32,7 +32,7 @@ interface CardListProps {
   getAttachedChildren: (parentId: string) => Item[];
   defaultExpanded: boolean;
   onCardClick: (id: string) => void;
-  /** Set when this list is itself the dnd-kit droppable (an expanded column's sub-row) — adds the padded/rounded droppable-surface styling. Omit for a list whose droppable is an ancestor (a merged column's body) or that is drag-source only (Unsorted). */
+  /** Set when this list is itself the dnd-kit droppable (an expanded column's sub-row, or the Backlog or Done list) — adds the padded/rounded droppable-surface styling. Omit for a list whose droppable is an ancestor (a merged column's body) or that is drag-source only (Unsorted). */
   droppable?: boolean;
   /** Droppable node ref, from the caller's own `useDroppable`. Ignored unless `droppable` is set. */
   containerRef?: (element: HTMLElement | null) => void;
@@ -52,8 +52,9 @@ interface CardListProps {
 // reads no `over` in a status list).
 const NO_SHUFFLE: SortingStrategy = () => null;
 
-// Every card list's wiring, spelled once — BoardColumn's merged list and
-// WorkphaseCardList's (sub-rows and Unsorted groups) render through it. Two
+// Every card list's wiring, spelled once — BoardColumn's merged list,
+// WorkphaseCardList's (sub-rows and Unsorted groups) and StatusColumn's (the Backlog and Done lists)
+// render through it. Two
 // invariants the reservation math leans on live here and nowhere else:
 // every card list uses the one `CARD_LIST_GAP_CLASS`, and the list element
 // is a plain flex column that DragCarveFrame's own `relative` wrap sits
@@ -77,7 +78,7 @@ export default function CardList({
     : '';
 
   // A droppable list that's also a drag region (an expanded column's
-  // sub-row) puts its padded/rounded surface chrome — and the droppable
+  // sub-row, or the Backlog or Done list) puts its padded/rounded surface chrome — and the droppable
   // node ref itself — on DragCarveFrame's own wrap instead of this div, so
   // the empty-zone label DragCarveFrame substitutes for `children` carries
   // the identical padding rather than a bare, unpadded box (otherwise the

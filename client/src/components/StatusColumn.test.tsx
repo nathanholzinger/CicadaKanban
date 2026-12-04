@@ -44,18 +44,21 @@ describe('the Backlog and Done lists', () => {
     expect(getByText('2')).toBeInTheDocument();
   });
 
-  it.each(['backlog', 'done'] as const)('registers one drag region under its reserved key (%s)', status => {
-    const { container } = render(frame(status, [makeItem('a', { status })]));
+  it.each(['backlog', 'done'] as const)(
+    'registers its list under its reserved key, beside the Card’s own region (%s)',
+    status => {
+      const { container } = render(frame(status, [makeItem('a', { status })]));
 
-    const regions = container.querySelectorAll(`[${DRAG_REGION_ATTR}]`);
-    expect(regions).toHaveLength(2); // the list, and the Card in it, which is its own Descendants region
-    expect(container.querySelector(`[${DRAG_REGION_ATTR}="${statusRegionKey(status)}"]`)).not.toBeNull();
-  });
+      const regions = container.querySelectorAll(`[${DRAG_REGION_ATTR}]`);
+      expect(regions).toHaveLength(2); // the list, and the Card in it, which is its own Descendants region
+      expect(container.querySelector(`[${DRAG_REGION_ATTR}="${statusRegionKey(status)}"]`)).not.toBeNull();
+    },
+  );
 
   it.each([
     ['backlog', 'Backlog'],
     ['done', 'Done'],
-  ] as const)('at Board layer a populated list reads "Move to %s" in one bottom zone', (status, name) => {
+  ] as const)('at Board layer a populated list reads "Move to %s" in one zone', (status, name) => {
     const { getByText, queryByText } = render(frame(status, [makeItem('a', { status })], sessionAt(null)));
 
     expect(getByText(`Move to ${name}`, { exact: true })).toBeInTheDocument();

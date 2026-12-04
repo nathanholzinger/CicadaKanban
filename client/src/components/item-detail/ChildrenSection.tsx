@@ -49,8 +49,8 @@ export function ChildrenSection({
 
   async function handleCreate(title: string, type: string | null): Promise<boolean> {
     try {
-      // An attached child takes its parent's workphase, and naming another is
-      // refused (wiki item-attachment §2a), so the create names none.
+      // An attached child holds no workphase, and naming one is refused
+      // (wiki item-attachment §2a), so the create names none.
       const child = await createItem({ type, title, parentId: item.id, projectId: item.projectId ?? undefined });
       onChildCreated(child);
       return true;

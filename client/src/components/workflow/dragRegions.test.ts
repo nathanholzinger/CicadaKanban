@@ -84,7 +84,7 @@ describe('parseRegionKey', () => {
   });
 });
 
-// `cardListAt` is Board's lookup: only a column or sub-row. A locked column/sub-row's own
+// `cardListAt` is Board's lookup: a column, a sub-row or a status list. A locked column/sub-row's own
 // Cards aren't found here: they come from the named relation,
 // `popSession.ts::namedCardCandidate`.
 describe('cardListAt (Board layer)', () => {

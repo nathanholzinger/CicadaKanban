@@ -11,7 +11,7 @@ import { SHORT_CARD_METRICS } from './cardMetrics';
 // The column drop bands, made visible (wiki board-drag-interaction §5):
 // content-anchored and space-reserving. These are Board layer's own cues,
 // and only Board layer's: while a Card is genuinely locked into anything —
-// a column/sub-row, or a Card — every carve-out disappears, since nothing
+// a card list, or a Card — every carve-out disappears, since nothing
 // about a bare hover elsewhere changes what a release commits.
 //
 // The reservation is exact — a region's total rendered height never
@@ -41,8 +41,8 @@ import { SHORT_CARD_METRICS } from './cardMetrics';
 //     ghost with no sibling to gap against.
 //   - a status list with cards: one *bottom-only* zone of `h + gap`, the height
 //     the ghost adds when it joins. The Done list's ghost always previews last (as the
-//     newest completion), exactly where the zone is; the Backlog list's falls at the
-//     item's kept position, but the height is what holds. Reserving nothing here would
+//     newest completion); the Backlog list's falls at the item's kept position, or last when it
+//     holds none. Either way the height is what holds. Reserving nothing here would
 //     let the ghost's entry grow the region.
 //
 // Two special cases: an empty region carves the *full* card height, not
@@ -57,7 +57,7 @@ import { SHORT_CARD_METRICS } from './cardMetrics';
 //
 // Card (KanbanCard.tsx) draws the active-context outline directly on
 // itself, for its own Descendants section too; this file draws it for a
-// column/sub-row instead, plus everything above.
+// card list (a column, sub-row, or the Backlog or Done list) instead, plus everything above.
 
 const DIVIDER = 'pointer-events-none absolute right-2 left-2 border-t border-dashed border-zinc-400/35';
 const ZONE_LABEL =
@@ -91,7 +91,8 @@ interface DragCarveFrameProps {
 
 // Wraps a region's own card-list content (dead-zones-and-all at Board
 // layer) — the one place the band geometry becomes pixels, and the
-// column/sub-row site of `dragRegionProps` (`dragRegions.ts`): this
+// card-list site of `dragRegionProps` (`dragRegions.ts`), for a column, a sub-row and the Backlog or
+// Done list alike (each through `CardList.tsx`): this
 // component's own root is always "the region"
 // `dragStructure.ts::resolveDragStructure` finds, in every branch below, so a
 // carve-out div is always a descendant of it rather than a sibling a
@@ -177,7 +178,7 @@ export function DragCarveFrame({
     if (reservation.shape !== 'status')
       return hasActiveItemRow ? wrap(cards) : wrap(<SingleZone reservation={reservation} targetLabel={targetLabel} />);
     // 'status', with cards: a real bottom-only reservation, sized for the
-    // ghost that previews last there — not an absolute overlay, which
+    // height the ghost adds there — not an absolute overlay, which
     // would let the ghost's entry grow the region.
     return wrap(
       <>

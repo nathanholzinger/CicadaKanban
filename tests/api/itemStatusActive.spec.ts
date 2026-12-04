@@ -11,7 +11,7 @@ import {
   writeOk,
 } from '../helpers/itemStatusSetup';
 
-// Entering and leaving Active, attaching and detaching (wiki item-status §4.3–§4.5, §5). The setup:
+// Entering and leaving Active, attaching and detaching (wiki item-status §4.3–§4.6, §5). The setup:
 // WF with Todo, Doing and Review, project P1 using it, P0 using no workflow, PE using a workflow with no workphase.
 // Each case holds for an edit and for a move that names the same values, so each runs once for both.
 

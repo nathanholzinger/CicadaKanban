@@ -170,6 +170,7 @@ Each batch ends with the Coder's review checks (`.claude/personas/coder.md`, "Co
 - **Root `AGENTS.md` (Architect):** after batch 5, the hierarchy-primitive guardrail's reference to `itemHierarchy.ts::resolveCreate` points at `itemCreate.ts`. The Architect writes it with batch 5.
 - **Story 1's plan (Architect):** its Living-docs handoff still says `workflows.test.ts` uses `addTemplatePhase`. When batch 2 deletes the helper, that line gets a note.
 - **Done (Architect, 2026-12-03), #43:** root `AGENTS.md` splits the fused `labels` / `item_labels` and `chat_threads` / `chat_messages` rows and lists `e2e-run` and `report-catalog` under `scripts/`. `.claude/guides/testing-strategy.md` lists `STAT` among the areas, and its `Server lib` row names the migrations.
+- **Tests deleted, carrying an ID (QA Engineer, batch 3, 2026-12-04):** `tests/ui/drag-5-stub-detach.spec.ts`'s six skipped `DRAG-5.19: B18 … {top, middle, bottom} detach uses the destination meaning` tests, for the merged column and the expanded sub-row (Nathan's ruling, Decisions: copies of `drag-stub-column-drops.spec.ts`, which runs them). They were skipped, so they counted for nothing. The `locked-after-A` variants stay skipped, under the same title.
 - **Test plans and wiki:** no change. No finding in a batch alters a rule or a case.
 - **Coverage:** batch 3's deleted B18 variants go in the living-docs handoff, then the coverage report (QA Engineer, then the Reconciler).
 - **Landed elsewhere:** Story 2's Inbound holds #3, F2, the pickup derivation, the `BoardView.tsx` state and the `StatusColumn` frame. Story 4's holds the answer-fold, Story 5's #27 and the hierarchy-field list, Cross-Project Item Moves' #4 (entry 3), and API Test Hardening's server test helpers.
@@ -216,23 +217,28 @@ Rulings are Nathan's, from the planning session of 2026-12-03. He approved this 
 
 ## Results
 
-**Batch 2, Part B (QA Engineer, 2026-12-03).** Tree id of the working tree `452d1ffdb92367f1958cd2539058cd4c0102b28e` (untracked files included; it also holds the Coder's Part A edits under `server/src`, `server/AGENTS.md` and the `mcpStdio` snapshot, which this part didn't write). Nothing is committed.
+**Batch 3, Part B (QA Engineer, 2026-12-04).** Tree id of the working tree `f631076b4f1a3bf3e443849fa929f5277de356e5` (untracked files included; it also holds the Coder's Part A edits under `client/src`, `workflow/AGENTS.md` and `bruno/`, which this part didn't write; the plan edits below came after it). Nothing is committed.
 
-- **State: green.** `npm run check` on that tree: exit 0. `check:docs` 626 files, 0 hits; `check-e2e-areas` 480 tests, 0 findings; server Vitest 1593 passed, 1 skipped; client 1147 passed; scripts all passed. No Playwright test changed, so no E2E run and no JSON report this part.
-- **What this part did (findings #16, #17, #23, #25, server tests only):**
-  - **#16:** the comment and title fixes in `items.positioning.test.ts` (the GET-children comment, the header, the "non-terminal" comment), `items.hierarchy.test.ts`, `columns.test.ts`, `workphases.test.ts`, `items.status.test.ts` (header lists the notifications and placement blocks), `items.test.ts` (the move-400 title names `status`), `workflows.test.ts` (the TREE-10.13 comment), `statusMigration.test.ts` (the stray completion time is on the Stub) and `parseParity.test.ts` ("its flag"). The `OQ1` tag is out of `itemWriteCases.ts`'s section comment and `OQ2` out of its case name. Two Givens changed: `boardContents.test.ts`'s `own` project now has a workflow (`createWorkflow(own.id)`), and `workflows.test.ts`'s `foreign` item is created Active. Each Given is now asserted before its When (the Test Reviewer's two gaps).
-  - **#17:** the three corpus names now say what their snapshots record, and keep any ID they carry: `compatibilityCases.ts` TC-2.16 and TC-7.18, and `itemWriteCases.ts`'s "child attaches by default and takes its parent's project, and no workphase". The `apiCompatibility` and `apiItemWrites` snapshots regenerated: a before-and-after comparison of every key and body shows four keys renamed (the three names and `OQ2`'s), every renamed body identical, and no value changed under an unchanged key.
-  - **#23:** `boardContents.test.ts` takes `BoardBody`, `readBoard` and the new `itemsOn` from `fixtures.ts` (its local `Board` type, `readBoard` and two inlined walks are gone, and `itemIdsOn` is built on `itemsOn`); `BoardBody` gained `entryWorkphaseId`, `itemDepthCap` and an optional item `title`, and `readBoard` fails a non-2xx read at its own line. `items.positioning.test.ts`'s `setupTwoPhases` and `setupThreePhases` are replaced by `setupWorkflow()` (its two-phase tests now also see an `In Progress` phase; no test relied on the order).
-  - **#25:** `addTemplatePhase` deleted from `fixtures.ts`, with the imports only it used.
-- **Check for each test change (the workflow's table):** a comment or a title's wording outside a case ID, the header and `OQ` tag edits and the three renames: the gate. The `setupWorkflow` and `itemsOn`/`readBoard` swaps: a run of the files (the full server suite is green). The two Given edits: the Test Reviewer, pass 1 (two test gaps, both fixed) and pass 2 (confirming, both closed, no regression). No test was deleted and no case ID was added or dropped, so no handoff line and no coverage report this part. The Code Reviewer on the diff: no Fix findings and two Consider items, both taken as a comment-only change. No shared helper's behavior changed beyond `readBoard`'s status check, so no `/code-review`.
-- **A note for the Coder and Nathan:** two server Vitest runs at once share `data/vitest-test.db` and fail each other with "database is locked". Mine and the Coder's collided around 14:13 to 14:20; the Coder and I now tell each other before a run. Those failures were not regressions.
+- **State: green.**
+  - `npm run check` on the tree before the plan edits: exit 0. `check:docs` 626 files, 0 hits; `check-e2e-areas` 480 tests, 0 findings; server Vitest 1593 passed, 1 skipped; client 1147 passed; scripts all passed.
+  - **The E2E runs this part takes (the two Playwright files whose code changed):**
+    - `tests/ui/boards-layer.spec.ts` (`tests/output/qa-b3-boards-layer.json`): 13 passed, 0 failed, 0 flaky. The swapped test, "a column reorder via the API is reflected in the rendered order", took 418 ms against 634 ms in the last green run (`qa-p7-full1.json`).
+    - `tests/ui/drag-5-stub-detach.spec.ts` (`tests/output/qa-b3-detach.json`): 19 passed, 4 skipped, 0 failed, 0 flaky. The skips are B18's two `locked-after-A` variants and B21's two. Every test that ran took 0.93 to 1.06 times its last green time (the slowest ratio is B16, 2353 to 2500 ms), and the six deleted tests are the only ones in the old run and not the new.
+  - **The batch's area runs (DRAG, BCU and STAT, at the Coder's request, after its Part A review; smoke ran first and passed):** `tests/output/qa-b3-areas.json`, the area phase: 463 passed, 20 skipped, 0 failed, 0 flaky, 362 s on 4 workers. The `drag-backlog-list`, `drag-column-bands` and `itemStatusActive` specs changed by a comment only, and run in it.
+  - `npm run report:catalog` (`scratchpad/coverage-b3.txt`): no lost coverage, no `Manual` case a running test carries, no stale Automation line, no case with two statuses. Totals across 578 cases: Automated 530, Open 33, Manual 10, Planned 5, unchanged. No Reconciler write was needed.
+- **What this part did (findings #13, #15, #16, #18, #19, #20, #22 and #24, tests and helpers only):**
+  - **#15 and #22:** client test text brought in line with what each test checks. `itemListOps.test.ts` ("Unknown-workphase list"; "given a workphase"; its duplicate local `placements` is deleted), `dragRegions.test.ts` (`cardListAt` includes the status lists), `dragFixtures.ts` (three `origin` shapes), `dragRequest.test.ts` (`item` is read for `workphaseId` and `status`; the empty-others title says a first-slot placement, the one slot it asserts), `UnsortedBucket.test.tsx` (it no longer says it counts the item), `useBoardLoad.test.ts` (two titles) and `StatusColumn.test.tsx` (two titles: "one zone", and "registers its list … beside the Card's own region"). The other #15 sites in `placement.test.ts`, `itemWriteReconciliation.test.ts` and `itemFixture.ts`, and #22's two origins, were done in batch 1, and I checked each against the code. `workflow/AGENTS.md`'s #15 line was the Coder's.
+  - **#13, #16 (the spec comment), #18, #19:** `drag-backlog-list.spec.ts`'s header says a release leaves the item at the position it holds, or last when it holds none (DRAG-6.32 shows a Done Card going last); `itemStatusActive.spec.ts` cites item-status §4.3–§4.6 and §5; `boardDragScenario.ts` (two comments: a status list, and what a release in the single band writes), `drag-column-bands.spec.ts` (the lists are in the viewport's width), `itemRepositioningScenario.ts` (which items hold a `null` position), `itemStatusSetup.ts` (the raw-write paragraph moved to `createItemRaw`, which it describes) and `seed.ts` (a create naming `active` and a null workphase makes the unplaceable item too); `args.test.mts`'s title says a grep is refused below.
+  - **#20:** B18's three variants (top, middle, bottom) are deleted for both layouts, six tests, with the dead branches of the body. `locked-after-A` stays skipped, with `status: 'active'` added to its `expectOneMove`, and its skip comment names both of its variants and says where the others went. B21's skip comment names both `cancel` and `nowhere`. The unused `settleOnTopBand` and `settleOnBottomBand` imports are gone.
+  - **#24's swap:** `boards-layer.spec.ts` calls `seed.ts::reorderColumns` in place of its hand-rolled `PATCH /columns/reorder`.
+- **Check for each test change (the workflow's table):** a comment, or a title's wording outside a case ID (the client and E2E text edits, including DRAG-1.23's and DRAG-3.33's title wording with their IDs unchanged): the gate. The `reorderColumns` swap: a run of its file, with each test's time compared to its last green run (above). Six skipped ID-bearing tests deleted: the living-docs handoff line (this plan's Handoff), then the coverage report (above); B18's variants were skipped and counted nothing. `status: 'active'` added to a skipped test: nothing counts it, and it isn't judged. No case ID was added or any assertion of a running test changed, so no Test Reviewer pass this part. The Code Reviewer on the diff: one Fix (a missing word in the `boardDragScenario.ts` comment) and one Consider (the `args.test.mts` title promised more than its test checks), both taken. No `/code-review`: the helper changes are comments only.
+- **Not taken, for the next batch or Nathan:** the Triage's notes to the QA Engineer (tests that may not prove their case: `drag-attach-placement.spec.ts` B05, `items.workphase.test.ts`'s title, `run.test.mts:96-101`, `itemListOps.test.ts`'s Backlog-and-Done title, `UnsortedBucket.test.tsx`'s copied wiring, the carried-while-`Planned` cases, the repeated case titles, DRAG-3.30's and DRAG-3.31's two files, `reachability.test.mts`). They need reading and, where one changes an assertion, the Test Reviewer, so none was started: the plan's lean is batches 3 and 8, and I'd take them with batch 8's helper work unless Nathan says otherwise.
 - **Case state:** unchanged. No case was authored or changed.
-- **Open for Nathan:** nothing from this part.
-- **Handoff:** Story 1's plan (Architect), per this plan's Handoff: its Living-docs line saying `workflows.test.ts` uses `addTemplatePhase` can now take its note, since the helper is deleted.
-- **Files in scope:** `server/tests/fixtures.ts`, `contracts/boardContents.test.ts`, `contracts/compatibilityCases.ts`, `contracts/itemWriteCases.ts`, `contracts/parseParity.test.ts`, the `apiCompatibility` and `apiItemWrites` snapshots, `lib/statusMigration.test.ts`, and under `routes/` `columns`, `items.hierarchy`, `items.positioning`, `items.status`, `items.test`, `workflows` and `workphases`; and this plan.
-- **Next command:** the stop for Nathan's review once the Coder's Part A is ready (one stop after both parts), then batch 3.
-- **JSON reports:** none (no Playwright run).
-- **Tree id at the reviewers' last pass:** `452d1ffdb92367f1958cd2539058cd4c0102b28e` (the Test Reviewer's pass 2). The Code Reviewer judged `f6630dc934be8e1b1f8f012ad10091dd0e69e564`; after it came the two added Given assertions and the header comment, which pass 2 judged.
+- **Open for Nathan:** whether the Triage's QA notes go with batch 8 (my recommendation) or each in its own pass.
+- **Files in scope:** under `client/src`, `components/StatusColumn.test.tsx`, `components/UnsortedBucket.test.tsx`, `components/workflow/{dragRegions,dragRequest,itemListOps,useBoardLoad}.test.ts` and `test/dragFixtures.ts`; `scripts/e2e-run/args.test.mts`; under `tests/`, `api/itemStatusActive.spec.ts`, `helpers/{boardDragScenario,itemRepositioningScenario,itemStatusSetup,seed}.ts` and `ui/{boards-layer,drag-5-stub-detach,drag-backlog-list,drag-column-bands}.spec.ts`; and this plan.
+- **Next command:** the batch-3 stop for Nathan's review and commit (both parts are done and the area runs are green); then batch 4.
+- **JSON reports:** `tests/output/qa-b3-boards-layer.json`, `tests/output/qa-b3-detach.json`, `tests/output/qa-b3-areas.json`; the last full run is `qa-p7-full1.json`.
+- **Tree id at the reviewers' last pass:** `b36336643c0bc55eb654d76f5f58a3d75689ff9e` (the Code Reviewer). Two comment-and-title wording fixes followed it (the `boardDragScenario.ts` comment and the `args.test.mts` title).
 
 ## Review log
 
@@ -326,6 +332,45 @@ No regression: lines 134, 137, 139 and 140 are unchanged, so the inheriting item
 No regression: lines 111-129 are unchanged.
 
 **c:\Users\natha\Dev\KanbanApp\server\tests\routes\items.status.test.ts, lines 22-24:** the change is to the file's header comment only. No import, helper or assertion in that range changed, so there is nothing to judge.
+
+### Code Reviewer, batch 3 Part B, on the diff from tree `6f28221570e50f36a067f0a7305d17852e6a53e4` (HEAD) to `b36336643c0bc55eb654d76f5f58a3d75689ff9e`, the client test files, `scripts/e2e-run/args.test.mts` and `tests/`
+
+Reviewed the diff from tree 6f28221570e50f36a067f0a7305d17852e6a53e4 to b36336643c0bc55eb654d76f5f58a3d75689ff9e. The brief carried no reasons for the change.
+
+**Fix**
+
+1. `c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragScenario.ts`, the comment the diff rewrites above the single-band helper (about line 193). Rule: `.claude/guides/comment-truth.md`, the comment must be true and readable.
+   - The new text reads "A release in a list's writes its status alone". A word is missing, and the sentence does not parse. It likely means "in a list's band" or "in a status list's band".
+   - The same sentence then says "in an empty column's, a workphase-only move", which has the same gap.
+   - Fix: reword to something like "A release in a status list writes its status alone, `{ status: 'done' }` or `{ status: 'backlog' }` with no workphase (DRAG-3.26, DRAG-3.27); in an empty column it is a workphase-only move." 
+   - The claims themselves are right. `dragBands.ts::reservationFor` gives a status list a single band, and the case IDs exist in the test-plan catalog.
+
+**Consider**
+
+2. `c:\Users\natha\Dev\KanbanApp\scripts\e2e-run\args.test.mts`, line 7. Rule: `.claude/guides/comment-truth.md`, a test title must not promise what its test doesn't check.
+   - The new title is "hands every argument after smoke to Playwright, a grep apart". The test asserts only that `--headed` and a spec path pass through. It sets no grep apart and asserts nothing about one.
+   - The grep refusal is the next-but-four test, "refuses a grep in either mode…".
+   - The title is true of `args.mts::parseArgs`, but the phrase is cryptic and the test doesn't check it.
+   - Options: revert to the old title, or write "hands every argument after smoke to Playwright (a grep is refused, below)", or drop the clause.
+
+**Checked, no finding**
+
+- **Client comments and titles:**
+  - `dragRegions.test.ts` (the `cardListAt` comment) and `dragRequest.test.ts` (the `toRequest` comment) match `dragRegions.ts::cardListAt` and `dragRequest.ts::toRequest`.
+  - `dragFixtures.ts`: "three origin shapes" matches `freeOrigin`, `statusOrigin` and `stubOrigin`.
+  - `StatusColumn.test.tsx`, `UnsortedBucket.test.tsx`, `itemListOps.test.ts` and `useBoardLoad.test.ts`: the reworded titles match their assertions.
+  - `itemListOps.test.ts`: the removed local `placements` helper is still defined at module scope (line 26).
+  - `useBoardLoad.test.ts`: "the board's own rows" matches `useBoardLoad.ts`, which reads each column's sub-row workphases plus `unsorted.uncovered`.
+- **Tests:**
+  - `itemStatusActive.spec.ts`: §4.6 exists in the wiki, and STAT-6.8 covers it.
+  - `seed.ts::seedUnknownWorkphaseItem` and `itemStatusSetup.ts`: both comments match their code and the wiki.
+  - `boards-layer.spec.ts` now uses `reorderColumns`, which exists in `seed.ts`. The `API` import is no longer used anywhere in that file.
+  - `drag-5-stub-detach.spec.ts`: the skip comments are accurate. `drag-stub-column-drops.spec.ts` runs the top, middle and bottom variants for both the merged and expanded cases and asserts `status: 'active'`. The imports the diff removed (`settleOnTopBand`, `settleOnBottomBand`) were only used by the deleted code.
+  - `drag-backlog-list.spec.ts`: "leaves the item at the position it holds, or last when it holds none" matches wiki item-positioning §6 and §7.4.
+
+Tree ids reviewed: 6f28221570e50f36a067f0a7305d17852e6a53e4 to b36336643c0bc55eb654d76f5f58a3d75689ff9e.
+
+*QA Engineer's disposition:* both taken. The comment now reads "A release in a status list writes its status alone … in an empty column it is a workphase-only move", and the title "hands every argument after smoke to Playwright, except a grep, which is refused below".
 
 ## Amendments
 

@@ -13,12 +13,12 @@ its own header.
   is a strict stack, never more than one layer deep from wherever the cursor is. A
   drag starts in exactly one **context**: a Stub's is
   `descendantsRegionKey(containingCardId)`, deterministically; a Free Card's is the
-  column or sub-row under the cursor at pickup (a hit test,
+  card list under the cursor at pickup, a column, a sub-row, or the Backlog or Done list (a hit test,
   `useBoardDnd.ts::beginDragAt`), or none from Unsorted. It is either **locked** to it
   (DragOverlay clamped, cursor roaming inside) or **popped out** (cursor left past a
   delay/distance threshold, card follows the cursor at the parent layer). A pop out of a
-  Descendants layer lands in the Card's column or sub-row, Free, so detaching a Stub is one
-  pop; a pop out of a column lands at Board.
+  Descendants layer lands in the Card's card list (its column or sub-row, or the Backlog or Done
+  list), Free, so detaching a Stub is one pop; a pop out of a card list lands at Board.
 - **A release always commits the locked layer's own within-action** — never a foreign
   region's — regardless of where the bare cursor rests. Column/sub-row and Descendants
   alike: the drop lands where the ghost is — dnd-kit's sortable shuffle decides its
@@ -361,9 +361,9 @@ the carried copy's second line and its wording).
 - E2E specs seed drag tuning via `tests/helpers/dragGesture.ts::seedDragTuning`
   (presets `NO_POP`/`POP_OUT_ONLY`/`SUSTAINED`) and read thresholds back from the
   value it returns, never a literal; import region keys from `dragRegions.ts` rather
-  than re-spelling `column:`/`subrow:`/`descendants:`. Unit tests of the pop machine
+  than re-spelling `column:`/`subrow:`/`status:`/`descendants:`. Unit tests of the pop machine
   and placement share one board and runner (`client/src/test/popFixtures.ts`:
-  `threeColumnBoard`, which also holds column A's two Cards and one Card's section;
+  `threeColumnBoard`, which also holds column A's two Cards, each a Descendants region;
   `POP_TEST_TUNING`, which pins the values the cases depend on; `POP_TEST_METRICS`;
   `step`, `runPop`, `hoverAt`).
   Use `dragGesture.ts`
@@ -395,8 +395,8 @@ the carried copy's second line and its wording).
   `data-drag-overlay` (`dragRegions.ts::DRAG_OVERLAY_ATTR`, which the E2E helper's
   "drag finished" wait counts down) and `data-drag-overlay-form`, its second line, in
   either form, `data-carried-branch`, and a Card that is
-  the locked context `data-active-context`. `data-drag-context` is a `column:`, `subrow:`
-  or `descendants:` key, never a Card's own. A region's element carries
+  the locked context `data-active-context`. `data-drag-context` is a `column:`, `subrow:`,
+  `status:` or `descendants:` key, never a Card's own. A region's element carries
   `data-drag-region` (its key), a card list's also `data-drag-card-count`, and the
   carve-out's zones and dividers `data-carve-zone` and `data-carve-divider`. A Card's root
   is its Descendants region, so it carries `data-drag-region` and, always, `data-drag-card`

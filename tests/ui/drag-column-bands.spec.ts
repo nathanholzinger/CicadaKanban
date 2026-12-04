@@ -36,7 +36,7 @@ import {
   middleGapPoint,
 } from '../helpers/boardDragScenario';
 
-// Four columns and the sidebar must fit without triggering horizontal auto-scroll.
+// Four columns, the Backlog and Done lists and the sidebar must fit without triggering horizontal auto-scroll.
 test.use({ viewport: { width: 2200, height: 900 } });
 
 test.describe('Card → column drop bands', () => {

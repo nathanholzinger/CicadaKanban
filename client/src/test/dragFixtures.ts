@@ -1,5 +1,5 @@
 // Test fixtures for drag geometry, shared by the drag tests (regions, the pop machine,
-// band resolution, placement): the `Rect`, the two region shapes, the two `origin`
+// band resolution, placement): the `Rect`, the two region shapes, the three `origin`
 // shapes, a board's columns, the DOM elements a region is read from, and a whole drag
 // session. One place for each shape, so a new field lands in one fixture rather than in
 // every test.

@@ -1,6 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { API } from '../helpers/api';
 import { resetAndSeedDb } from '../helpers/db';
 import { column, titlesIn } from '../helpers/boardLocators';
 import { atFraction, hoverTo, pickUp, release } from '../helpers/dragGesture';
@@ -8,6 +7,7 @@ import {
   addPhaseColumn,
   seedBareWorkflow,
   addWorkphases,
+  reorderColumns,
   reorderWorkphases,
   seedBoard,
   seedColumn,
@@ -347,15 +347,10 @@ test.describe('board and column lifecycle', () => {
       const colA = await seedColumn(request, workflow.id, todo.id);
       const colB = await seedColumn(request, workflow.id, shipped.id);
 
-      const reorder = await request.patch(`${API}/columns/reorder`, {
-        data: {
-          columnOrders: [
-            { id: colA.id, position: 2 },
-            { id: colB.id, position: 1 },
-          ],
-        },
-      });
-      expect(reorder.ok(), `PATCH /columns/reorder → ${reorder.status()}`).toBe(true);
+      await reorderColumns(request, [
+        { id: colA.id, position: 2 },
+        { id: colB.id, position: 1 },
+      ]);
 
       await projectSidebar.openBoard('Column Reorder UI Project');
 

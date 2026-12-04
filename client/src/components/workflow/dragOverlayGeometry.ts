@@ -160,8 +160,8 @@ export function clampToCurrentContext(
   const context = regions.find(r => r.key === pop.contextKey);
   if (!context) return transform;
   const x = clampAxis(transform.x, rect.left, rect.width, context.rect.left, context.rect.right);
-  // A sub-row bounds both axes; so does a Card's Descendants layer — a merged
-  // column bounds x only.
+  // A sub-row bounds both axes; so do the Backlog and Done lists and a Card's
+  // Descendants layer — a merged column bounds x only.
   const y =
     context.kind !== 'column'
       ? clampAxis(transform.y, rect.top, rect.height, context.rect.top, context.rect.bottom)

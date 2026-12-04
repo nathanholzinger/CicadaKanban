@@ -292,7 +292,7 @@ describe('getMergedColumnItemsFrom', () => {
   });
 });
 
-// Unsorted's Unknown-status list: the live items whose workphase is none, or not one of the workflow's.
+// Unsorted's Unknown-workphase list: the live items whose workphase is none, or not one of the workflow's.
 describe('getUnknownWorkphaseItemsFrom', () => {
   const WORKFLOW = ['todo', 'doing'];
   const items = [
@@ -370,7 +370,7 @@ describe('hasUnknownWorkphaseItem', () => {
     expect(hasUnknownWorkphaseItem([], WORKFLOW)).toBe(false);
   });
 
-  it('turns false when the only unknown item is deleted or given a status', () => {
+  it('turns false when the only unknown item is deleted or given a workphase', () => {
     const items = [item('a'), item('b', { workphaseId: null })];
     expect(
       hasUnknownWorkphaseItem(
@@ -554,8 +554,6 @@ describe('selectors with placements', () => {
 });
 
 describe('selectors with a status placement', () => {
-  const placements = (entries: Array<[string, Placement]>) => new Map(entries);
-
   it('DRAG-3.28: an Active item previewed in the Done list leaves its column for it, with its data untouched', () => {
     const items = [item('A', { position: 1 }), item('X', { position: 3 })];
     const p = placements([['X', { status: 'done', slot: 'existing' }]]);

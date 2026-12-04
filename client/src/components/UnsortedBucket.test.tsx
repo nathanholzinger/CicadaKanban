@@ -38,7 +38,7 @@ describe('ATT-9.16: an attached item shows with its parent, whatever its own wor
 });
 
 describe('Unknown workphase, read from the live items', () => {
-  it('lists an item of no workphase with its title as it is now, counts it, and flags the bucket', () => {
+  it('lists an item of no workphase with its title as it is now, and flags the bucket', () => {
     const { rerender } = render(bucket([makeItem('u', { workphaseId: null, title: 'Before' })]));
     expect(screen.getByText('Unknown workphase')).toBeInTheDocument();
     expect(screen.getByText('Before')).toBeInTheDocument();

@@ -28,10 +28,14 @@ docs {
   `workphaseId` alone (no anchor) is a distinct case: it keeps the item's
   existing `position` unchanged rather than appending — position is
   workflow-scoped, so changing only the workphase doesn't invalidate the
-  existing value. It makes a Free item Active in that workphase, whatever
-  status it held. `status` (`backlog`, `active` or `done`) may be sent alone,
-  or beside the others: a workphase with `backlog` or `done` is a 400, and
-  so is an anchor for an item that ends Done or has no workflow.
+  existing value. Only an item already in the workflow's order keeps it: one
+  that held no position, was Attached, or came from another workflow or none
+  is appended, and so is a move to the workphase the item already holds (a
+  reorder to the end). It makes a Free
+  item Active in that workphase, whatever status it held. `status`
+  (`backlog`, `active` or `done`) may be sent alone, or beside the others: a
+  workphase with `backlog` or `done` is a 400, and so is an anchor for a Free
+  item that ends Done or has no workflow.
 
   No caller names a final position: a request with a `position` is a 400
   that says to name an anchor and side instead (wiki positioning §2).

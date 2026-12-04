@@ -101,7 +101,7 @@ beforeEach(() => {
 // The response places each item in exactly one list, and the load hands the item state all of them: a Done or
 // Backlog item and an Attached one have no sub-row to be read from, and the load builds no region for them.
 describe('what a load hands the item state', () => {
-  it('collects the Backlog, Done and Attached lists beside the sub-rows, unsorted and invalid items', async () => {
+  it('collects the Backlog, Done and Attached lists beside the sub-rows', async () => {
     const backlog = makeItem('BL', { status: 'backlog', workphaseId: null, position: 1 });
     const done = makeItem('DN', { status: 'done', workphaseId: null, position: null, completedAt: 5 });
     const attached = makeItem('AT', { parentId: 'X1', workphaseId: null });
@@ -119,7 +119,7 @@ describe('what a load hands the item state', () => {
     expect(replaceItems.mock.calls[0][0].map(item => item.id)).toEqual(['X1', 'BL', 'DN', 'AT']);
   });
 
-  it('derives the workflow’s workphases from the columns alone, whatever the lists hold', async () => {
+  it('derives the workflow’s workphases from the board’s own rows, whatever the lists hold', async () => {
     const done = makeItem('DN', { status: 'done', workphaseId: 'W-old-done', position: null });
     vi.mocked(fetchBoard).mockResolvedValueOnce(
       boardOf('A', [{ id: 'CA', rows: [{ workphase: phase('W1', 'Ready', 1), items: [] }] }], { done: [done] }),

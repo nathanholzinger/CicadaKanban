@@ -152,7 +152,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     boardDrawn,
   });
 
-  // Workphase changes affect which statuses a board's columns cover (a new
+  // Workphase changes affect which workphases a board's columns cover (a new
   // workphase may land in Unsorted, a delete may shrink/remove columns) — the
   // hook only updates the local workphases list, so reload the resolved board
   // structure afterward to keep columns/Unsorted in sync.
