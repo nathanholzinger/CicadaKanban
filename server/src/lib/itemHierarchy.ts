@@ -1,15 +1,13 @@
 // validateHierarchyRequest / applyHierarchyRequest — the one reparent/attach/status/workphase/
-// placement implementation behind PUT /items/:id and PATCH /items/:id/move;
-// resolveCreate — a create's attachment flag, status and workphase, checked by the same rules in
-// the same order (POST /items), with getParent for the parent row it takes;
-// resolveCreatePlacement — where that create puts the new item;
-// logCreatedUnderParent — the hierarchy entry a create under a parent logs (POST /items).
+// placement implementation behind PUT /items/:id and PATCH /items/:id/move, with getParent for the
+// parent row they take. It exports the checks a create shares (`namedWorkphaseRefusal`,
+// `firstWorkphaseFor`, `completedAtFor` and the two error messages), applied by `itemCreate.ts`. The
+// records a write leaves are `itemWriteRecords.ts`'s.
 
 import { and, eq, inArray, ne, type SQL } from 'drizzle-orm';
-import { randomUUID } from 'crypto';
 import { db, type Tx } from '../db/index.js';
-import { items, workphases, notifications } from '../db/schema.js';
-import { defaultItemStatus, type ItemStatus } from '../domain/itemStatus.js';
+import { items, workphases } from '../db/schema.js';
+import type { ItemStatus } from '../domain/itemStatus.js';
 import { existsById } from './getOrNotFound.js';
 import { ancestorsOf, parentRefusal, walkItemDescendants } from './itemTree.js';
 import { isAttachedChild } from './attachedChild.js';
@@ -22,7 +20,7 @@ import {
   type ReindexedPosition,
 } from './positionResolver.js';
 import { effectiveWorkflowIdForProject, firstWorkphaseOf, workflowIdForWorkphase } from './workflowItems.js';
-import { logActivity } from './activityLog.js';
+import { logHierarchyWrite, logWorkphaseChange } from './itemWriteRecords.js';
 import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
 
 // ============================================================
@@ -90,8 +88,8 @@ const WORKPHASE_STATUS_ERROR =
 const NO_WORKFLOW_ERROR =
   'this item has no workflow to take a workphase from: its project uses none, or it has no project; omit workphaseId or send null';
 // A bogus workphaseId would otherwise surface as an opaque FK-violation 500.
-const MISSING_WORKPHASE_ERROR = 'workphaseId does not reference an existing workphase';
-const PARENTLESS_ATTACH_ERROR = 'isAttached requires a parentId';
+export const MISSING_WORKPHASE_ERROR = 'workphaseId does not reference an existing workphase';
+export const PARENTLESS_ATTACH_ERROR = 'isAttached requires a parentId';
 const DONE_ANCHOR_ERROR = 'anchorId cannot place a Done item: it holds no place in an order';
 const NO_ORDER_ANCHOR_ERROR =
   'anchorId cannot place this item: it has no project, or its project uses no workflow, so it holds no place in an order';
@@ -112,7 +110,7 @@ const DONE_ANCHOR_TARGET_ERROR = 'anchorId has no position to anchor against: it
 //   - a workphase and a status that isn't Active contradict each other (wiki api-standards §2.3a);
 //   - a Free item's workphase belongs to the workflow its project uses (wiki item-attachment §2a), and
 //     an item with no project, or whose project uses no workflow, has none to take one from.
-function namedWorkphaseRefusal(
+export function namedWorkphaseRefusal(
   workphaseId: string,
   after: { endsAttached: boolean; projectId: string | null },
   status: ItemStatus | undefined,
@@ -166,13 +164,13 @@ function resultingScope(item: ItemRow, resulting: ResultingState, tx?: Tx): SQL 
 // Where a Free item entering Active with no workphase named is filed: the first workphase of its
 // project's workflow, or none when it's tracked by Quick, that is when the workflow has no workphase,
 // the project uses none, or the item has no project (wiki item-status §4.3).
-function firstWorkphaseFor(workflowId: string | null, tx?: Tx): string | null {
+export function firstWorkphaseFor(workflowId: string | null, tx?: Tx): string | null {
   return workflowId ? (firstWorkphaseOf(workflowId, tx)?.id ?? null) : null;
 }
 
 // The `completedAt` a write leaves: set when the item's own status becomes Done, kept while it stays
 // Done and clear otherwise, Free or Attached (wiki item-status §6). `previous` is null for a create.
-function completedAtFor(
+export function completedAtFor(
   previous: { status: ItemStatus; completedAt: number | null } | null,
   next: ItemStatus,
   now: number,
@@ -269,81 +267,6 @@ function resultingWorkphaseId(
   return firstWorkphaseFor(workflowId, tx);
 }
 
-// A create, once the route has settled what only it can: the parent row (null for a
-// top-level item) and the project the item lands in, the parent's when it has one, or none.
-export type CreateRequest = {
-  parent: ParentRow | null;
-  projectId: string | null;
-  /** undefined = attached when there is a parent (wiki item-attachment §14). The wire value is a boolean or left out; the route has refused any other type. */
-  isAttached?: boolean;
-  /** undefined = the workphase the create's rules give; null = none, on purpose (wiki item-status §4.3). */
-  workphaseId?: string | null;
-  /** undefined = the create's own default (wiki item-status §4.1). */
-  status?: ItemStatus;
-};
-
-// What a create leaves its new item as, or the first 400 message that refuses it: the
-// flag, the status and the workphase, under the rules a move or an edit follows and in the order
-// validateHierarchyRequest checks them, so a create and a move can't disagree
-// (wiki item-attachment §14, wiki item-status §4.1). The parent's own legality is the route's, with the project, and
-// so is the shape of the workphase it names.
-export function resolveCreate(
-  req: CreateRequest,
-): { attached: boolean; status: ItemStatus; workphaseId: string | null } | { error: string } {
-  const { parent, projectId, workphaseId: named } = req;
-  if (typeof named === 'string' && !existsById(workphases, named)) return { error: MISSING_WORKPHASE_ERROR };
-  // The flag is a child's: a create with no parent and the flag set is refused, and one
-  // without stores it clear (wiki item-attachment §1).
-  if (!parent && req.isAttached) return { error: PARENTLESS_ATTACH_ERROR };
-  const attached = parent ? (req.isAttached ?? true) : false;
-  if (typeof named === 'string') {
-    const refusal = namedWorkphaseRefusal(named, { endsAttached: attached, projectId }, req.status);
-    if (refusal) return { error: refusal };
-  }
-  // An Attached child holds no workphase (wiki item-status §4.1).
-  if (attached) return { attached, status: req.status ?? defaultItemStatus, workphaseId: null };
-  if (typeof named === 'string') return { attached, status: 'active', workphaseId: named };
-  const status = req.status ?? defaultItemStatus;
-  const workflowId = effectiveWorkflowIdForProject(projectId);
-  return {
-    attached,
-    status,
-    workphaseId: status === 'active' && named === undefined ? firstWorkphaseFor(workflowId) : null,
-  };
-}
-
-// Where a create puts its new item, inside the create's transaction, and whether it's complete. An
-// attached child is scoped to (parentId, isAttached), its true siblings whatever its status
-// (wiki item-positioning §3). A Free Backlog or Active item is appended to its project's workflow's
-// order (wiki item-positioning §2), and one that is Done, or has no workflow, takes no position at
-// all: a done list is ordered by completedAt instead (wiki item-positioning §6).
-//
-// A resolveAppendPosition can trigger a reindex of the whole scope, which writes one row at a time,
-// so the caller wraps this in a transaction: without one each of those writes would auto-commit
-// individually.
-export function resolveCreatePlacement(
-  tx: Tx,
-  create: {
-    attached: boolean;
-    parentId: string | null;
-    projectId: string | null;
-    status: ItemStatus;
-    now: number;
-  },
-  reindexed: ReindexedPosition[],
-): { position: number | null; completedAt: number | null } {
-  const { attached, parentId, projectId, status, now } = create;
-  const completedAt = completedAtFor(null, status, now);
-  if (attached && parentId) {
-    const scope = positionScopeFor({ isAttached: true, parentId, projectId }, undefined, tx);
-    return { position: resolveAppendPosition(items, scope, tx, reindexed), completedAt };
-  }
-  const inOrder = status !== 'done' && effectiveWorkflowIdForProject(projectId, tx) !== null;
-  if (!inOrder) return { position: null, completedAt };
-  const scope = positionScopeFor({ isAttached: false, parentId: null, projectId }, undefined, tx);
-  return { position: resolveAppendPosition(items, scope, tx, reindexed), completedAt };
-}
-
 // Request validation of a request whose shape the caller has already checked
 // (`schemas/items.ts::parseHierarchyShape`). Returns the first 400 message, or null when the
 // request is legal. Order: the named workphase exists → parent legality → resulting-state
@@ -411,47 +334,6 @@ function isFreeDone(itemId: string): boolean {
     .where(eq(items.id, itemId))
     .get();
   return row?.status === 'done' && !isAttachedChild(row);
-}
-
-function hierarchyChangeContent(
-  item: ItemRow,
-  resulting: ResultingState,
-  oldParent?: ParentRow,
-  newParent?: ParentRow,
-): string {
-  const wasAttached = isAttachedChild(item);
-  const oldName = oldParent ? `"${oldParent.title}"` : 'none';
-  const newName = newParent ? `"${newParent.title}"` : 'none';
-  if (resulting.parentId === null) return `Made top-level (was under ${oldName})`;
-  if (resulting.parentId !== item.parentId) {
-    const suffix = resulting.isAttachedWithParent ? ' (attached)' : ' (detached)';
-    return item.parentId ? `Reparented from ${oldName} to ${newName}${suffix}` : `Parented under ${newName}${suffix}`;
-  }
-  if (resulting.isAttachedWithParent && !wasAttached) return `Attached to ${newName}`;
-  return `Detached from ${newName}`;
-}
-
-// The entry an item's activity gains when a write changes the workphase it holds
-// (wiki item-status §7.1). Returns the workphase it moved to, which the caller may notify on.
-function logWorkphaseChange(
-  tx: Tx,
-  itemId: string,
-  fromWorkphaseId: string | null,
-  toWorkphaseId: string | null,
-): typeof workphases.$inferSelect | null {
-  const workphaseRow = (id: string | null) =>
-    id ? (tx.select().from(workphases).where(eq(workphases.id, id)).get() ?? null) : null;
-  const oldWorkphase = workphaseRow(fromWorkphaseId);
-  const newWorkphase = workphaseRow(toWorkphaseId);
-  const named = (workphase: typeof oldWorkphase) => (workphase ? `"${workphase.name}"` : 'no workphase');
-  logActivity(
-    itemId,
-    'workphase_change',
-    `Moved from ${named(oldWorkphase)} to ${named(newWorkphase)}`,
-    { fromWorkphaseId, toWorkphaseId },
-    tx,
-  );
-  return newWorkphase;
 }
 
 // Settles the detached descendants of an item that arrives in a workflow, so none keeps a workphase of a
@@ -586,68 +468,17 @@ export function applyHierarchyRequest(
     }
   }
 
-  // --- Activity log (wiki item-attachment §11a, plus the status and workphase entries of wiki item-status §7.1) ---
-  const flagChanged = wasAttachedWithParent !== resulting.isAttachedWithParent;
-  if (parentChanged || flagChanged) {
-    const metadata = {
-      fromParentId: item.parentId,
-      toParentId: resulting.parentId,
-      fromAttached: wasAttachedWithParent,
-      toAttached: resulting.isAttachedWithParent,
-      ...(projectChanged ? { fromProjectId: item.projectId, toProjectId: resulting.projectId } : {}),
-    };
-    logActivity(
-      item.id,
-      'hierarchy_change',
-      hierarchyChangeContent(item, resulting, oldParent, newParent),
-      metadata,
-      tx,
-    );
-  }
-  if (statusChanged) {
-    logActivity(
-      item.id,
-      'item_status_change',
-      `Status changed from ${item.status} to ${resulting.status}`,
-      { fromStatus: item.status, toStatus: resulting.status },
-      tx,
-    );
-  }
-  if (workphaseChanged) {
-    const newWorkphase = logWorkphaseChange(tx, item.id, heldWorkphaseId, resulting.workphaseId);
-    if (newWorkphase?.triggersNotification) {
-      tx.insert(notifications)
-        .values({
-          id: randomUUID(),
-          itemId: item.id,
-          workflowId: newWorkphase.workflowId,
-          message: `"${item.title}" moved to "${newWorkphase.name}"`,
-          type: 'item_in_workphase',
-          isRead: 0,
-          createdAt: now,
-        })
-        .run();
-    }
-  }
+  // --- Activity log and notification ---
+  logHierarchyWrite(tx, {
+    item,
+    wasAttached: wasAttachedWithParent,
+    heldWorkphaseId,
+    resulting,
+    changed: { parent: parentChanged, project: projectChanged, status: statusChanged, workphase: workphaseChanged },
+    oldParent,
+    newParent,
+    now,
+  });
 
   return { reindexed };
-}
-
-// A create under a parent is a hierarchy change too
-// (wiki item-attachment §11a): the new item's activity records the parent it
-// was created under and whether it's attached to it, in the metadata shape
-// applyHierarchyRequest logs. Takes the create's own transaction, so the entry commits with the insert.
-export function logCreatedUnderParent(
-  tx: Tx,
-  itemId: string,
-  parent: { id: string; title: string },
-  attached: boolean,
-): void {
-  logActivity(
-    itemId,
-    'hierarchy_change',
-    `Created under "${parent.title}" (${attached ? 'attached' : 'detached'})`,
-    { fromParentId: null, toParentId: parent.id, fromAttached: false, toAttached: attached },
-    tx,
-  );
 }

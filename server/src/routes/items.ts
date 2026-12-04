@@ -11,12 +11,11 @@ import { itemFactsReader } from '../lib/itemFacts.js';
 import {
   applyHierarchyRequest,
   getParent,
-  logCreatedUnderParent,
-  resolveCreate,
-  resolveCreatePlacement,
   validateHierarchyRequest,
   type HierarchyRequest,
 } from '../lib/itemHierarchy.js';
+import { resolveCreate, resolveCreatePlacement } from '../lib/itemCreate.js';
+import { logCreatedUnderParent } from '../lib/itemWriteRecords.js';
 import { effectiveWorkflowIdForProject } from '../lib/workflowItems.js';
 import { logActivity } from '../lib/activityLog.js';
 import { refuse } from '../lib/parseRequest.js';
@@ -72,7 +71,7 @@ router.get('/:id', (req, res) => {
 
 // Create an item, in the project it names or its parent's (wiki item-attachment §14). The
 // parent and the project are checked here; the flag, the status and the workphase go through
-// `itemHierarchy.ts::resolveCreate`, so a create answers as a move does.
+// `itemCreate.ts::resolveCreate`, so a create answers as a move does.
 router.post('/', requireObjectBody, (req, res) => {
   const { type, parentId, projectId, workphaseId, agentId } = req.body;
 

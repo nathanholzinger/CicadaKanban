@@ -117,8 +117,8 @@ contract, server tests), `server/src/db/` (designing a table or a relationship),
   `applyHierarchyRequest`). `POST /items` has no existing item to validate, so it checks
   a new item's parent at the route (`itemTree.ts::parentRefusal`: it exists and the
   depth cap holds; the project is the parent's), but takes its attachment flag, status
-  and workphase from the primitive's `itemHierarchy.ts::resolveCreate`, so a create and
-  a move can't disagree. Don't reimplement reparent/attach/status/workphase/depth-cap
+  and workphase from `itemCreate.ts::resolveCreate`, which applies the primitive's checks,
+  so a create and a move can't disagree. Don't reimplement reparent/attach/status/workphase/depth-cap
   logic at the route level.
 - **Reindex disclosure must be folded in, never merged alone.** Any item-write or
   project-write response may carry `reindexed: {id, position}[]`, and every client write
