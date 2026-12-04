@@ -1,5 +1,5 @@
 // Range coverage/overlap/broken-column detection, range validation and the
-// Unsorted bucket for board columns. Shrink-on-workphase-delete also lives here.
+// uncovered workphases for board columns. Shrink-on-workphase-delete also lives here.
 
 import { db, type Tx } from '../db/index.js';
 import { boards, columns, workphases } from '../db/schema.js';
@@ -8,7 +8,6 @@ import { getOrderedWorkphases } from './workphaseOrder.js';
 
 type Workphase = typeof workphases.$inferSelect;
 type ColumnRow = typeof columns.$inferSelect;
-type ItemRow = { workphaseId: string | null } & Record<string, unknown>;
 type ColumnRange = { startWorkphaseId: string; endWorkphaseId: string };
 
 // ============================================================
@@ -95,23 +94,19 @@ export function validateColumnRange(
   return { ok: true };
 }
 
-// The board's Unsorted bucket (wiki boards-columns-unsorted §10).
-export function computeUnsorted<T extends ItemRow>(
+// The workphases no column covers: the first half of the board's Unsorted bucket (wiki boards-columns-unsorted §10).
+// The other half, the Active items with no workphase of the workflow, is
+// `boardContents.ts::partitionActiveItems`'s.
+export function computeUncovered(
   orderedWorkphases: Workphase[],
   boardColumns: ColumnRange[],
   rankMap: Map<string, number>,
-  workflowItems: T[],
-): { uncovered: Workphase[]; invalidItems: T[] } {
+): Workphase[] {
   const covered = new Set<string>();
   for (const col of boardColumns) {
     for (const w of getCoveredWorkphases(col, orderedWorkphases, rankMap)) covered.add(w.id);
   }
-  const uncovered = orderedWorkphases.filter(w => !covered.has(w.id));
-
-  const workphaseIdSet = new Set(orderedWorkphases.map(w => w.id));
-  const invalidItems = workflowItems.filter(i => !i.workphaseId || !workphaseIdSet.has(i.workphaseId));
-
-  return { uncovered, invalidItems };
+  return orderedWorkphases.filter(w => !covered.has(w.id));
 }
 
 // Same shape as `db`, but also satisfied by the `tx` handle inside a
