@@ -347,7 +347,8 @@ export async function fetchProjectDepthCap(request: APIRequestContext): Promise<
 export interface PositionedItemPlan<K extends string> {
   key: K;
   projectId: string;
-  workphaseId: string;
+  /** Left out, the item is a Backlog item: a create with no workphase holds none. Named, the create makes it Active in it. */
+  workphaseId?: string;
   position: number;
   /** Defaults to `Item ${key}`. */
   title?: string;
@@ -377,7 +378,8 @@ export async function seedPositionedItems<K extends string>(
 ): Promise<Record<K, SeededItem & { position: number }>> {
   const created: SeededItem[] = [];
   for (const { key, projectId, workphaseId, title } of plan) {
-    created.push(await seedItem(request, { title: title ?? `Item ${key}`, projectId, workphaseId }));
+    const data = { title: title ?? `Item ${key}`, projectId, ...(workphaseId ? { workphaseId } : {}) };
+    created.push(await seedItem(request, data));
   }
   const items = {} as Record<K, SeededItem & { position: number }>;
   for (const [i, { key, position }] of plan.entries()) {
@@ -461,7 +463,7 @@ export async function fetchDefaultBoard(request: APIRequestContext, workflowId: 
 
 // The column whose entry workphase is `workphaseId` — a merged column that
 // covers it further in isn't found.
-export function columnForWorkphase(board: SeededBoard, workphaseId: string): SeededColumn {
+export function columnForWorkphase(board: Pick<SeededBoard, 'columns'>, workphaseId: string): SeededColumn {
   const found = board.columns.find(c => c.entryWorkphaseId === workphaseId);
   if (!found) throw new Error(`No column covers workphase "${workphaseId}" as its entry`);
   return found;

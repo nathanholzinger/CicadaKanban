@@ -22,8 +22,9 @@ import {
   NO_POP,
 } from '../helpers/dragGesture';
 import { holdNextWrite, settledWrites, watchBoardLoads, watchWrites } from '../helpers/requestHarness';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 2500, height: 1000 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 for (const detached of [false, true]) {
   test(

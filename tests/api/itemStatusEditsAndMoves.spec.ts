@@ -1,16 +1,16 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
-import { readApiJson } from '../helpers/apiSurfaceState';
+import { placeOnBoard, readApiJson } from '../helpers/apiSurfaceState';
 import {
   fetchDefaultBoard,
   fetchItem,
   moveItem,
-  pinItemPosition,
   seedDoneItem,
   seedItem,
+  seedPositionedItems,
   setWorkphaseNotifies,
 } from '../helpers/seed';
-import { placeOnBoard, seedStatusSetup, KINDS, writeBy, writeOk, moveItemRaw } from '../helpers/itemStatusSetup';
+import { seedStatusSetup, KINDS, writeBy, writeOk, moveItemRaw } from '../helpers/itemStatusSetup';
 
 // What an edit (PUT /items/:id) and a move (PATCH /items/:id/move) make of an item that names a workphase or a status
 // (wiki item-status §4.2). The setup: WF with Todo, Doing and Review, and in P1, A a Free Active item
@@ -24,13 +24,16 @@ test.beforeAll(async () => {
 
 async function seedAtoD(request: APIRequestContext, name: string) {
   const setup = await seedStatusSetup(request, name);
-  const a = await seedItem(request, { title: 'A', projectId: setup.p1.id, workphaseId: setup.todo.id });
-  const b = await seedItem(request, { title: 'B', projectId: setup.p1.id });
-  const c = await seedItem(request, { title: 'C', projectId: setup.p1.id, workphaseId: setup.todo.id });
+  const {
+    A: a,
+    B: b,
+    C: c,
+  } = await seedPositionedItems(request, [
+    { key: 'A', projectId: setup.p1.id, workphaseId: setup.todo.id, position: 1, title: 'A' },
+    { key: 'B', projectId: setup.p1.id, position: 2, title: 'B' },
+    { key: 'C', projectId: setup.p1.id, workphaseId: setup.todo.id, position: 3, title: 'C' },
+  ]);
   const d = await seedDoneItem(request, { title: 'D', projectId: setup.p1.id });
-  await pinItemPosition(request, a.id, 1);
-  await pinItemPosition(request, b.id, 2);
-  await pinItemPosition(request, c.id, 3);
   // Given: each item holds what the setup says.
   expect(await fetchItem(request, a.id)).toMatchObject({
     status: 'active',

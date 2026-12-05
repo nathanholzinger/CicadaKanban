@@ -22,8 +22,9 @@ import {
   descendantsRegionKey,
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 2200, height: 1000 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 // Measure the space after the title inside the card's content box. This also
 // observes an empty slot reserved by a fixed wrapper, without requiring an empty node.

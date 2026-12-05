@@ -7,13 +7,16 @@ import {
   mergeRange,
   paintedItemIds,
   paintedCardOrder,
+  popOutToColumn,
   releaseMove,
   seedBoardFixture,
+  seedDetachBoard,
   setSectionExpanded,
 } from '../helpers/boardDragSurface';
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn, placementShown } from '../helpers/overflowTree';
 import { stableCenter, bandDivider } from '../helpers/boardDragScenario';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 import { subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { test, expect } from '../fixtures';
 import { resetAndSeedDb } from '../helpers/db';
@@ -515,12 +518,7 @@ for (const expanded of [false, true]) {
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }, testInfo) => {
       const name = 'B18 Cross Column Detach';
-      const s = await seedBoardFixture(request, name);
-      const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
-      const x = await seedItem(request, { title: 'X', parentId: p.id });
-      const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
-      const a = await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: s.review.id });
-      const b = await seedItem(request, { title: 'B', projectId: s.project.id, workphaseId: s.review.id });
+      const { s, p, x, q, a, b } = await seedDetachBoard(request, name);
       const col = await mergeRange(request, s.board, s.doing.id, s.review.id, expanded ? 'expanded' : 'merged');
       const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
       const targetKey = expanded ? subrowRegionKey(col, s.review.id) : columnRegionKey(col);
@@ -531,13 +529,10 @@ for (const expanded of [false, true]) {
         popInDelayMs: 650,
         popSnapMs: 0,
       });
-      await page.setViewportSize({ width: 1280, height: 1100 });
+      await page.setViewportSize(BOARD_VIEWPORT);
       await projectSidebar.openBoard(name);
       const writes = watchWrites(page);
-      await pickUp(page, itemRowButton(page, x.id, 'X'));
-      await awaitDragContext(page, descendantsRegionKey(p.id));
-      await hoverTo(page, await center(itemRow(page, q.id)));
-      await awaitDragContext(page, originKey, clocksMargin(tuning.popDelayMs));
+      await popOutToColumn(page, tuning, { p: p.id, x: x.id, q: q.id }, originKey);
       await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'short-card');
       const target = dragRegion(page, targetKey);
       await hoverTo(page, await gapBetween(dragRegion(page, originKey), target));

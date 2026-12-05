@@ -62,8 +62,10 @@ import {
   type StopCueRecord,
 } from '../helpers/stopRun';
 import { settledWrites, watchWrites, type RecordedWrite } from '../helpers/requestHarness';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 2200, height: 900 } });
+// The 12 fillers above P (`treeScene`) are counted to push P's section below this window's bottom edge, so the height is its own.
+test.use({ viewport: { ...BOARD_VIEWPORT, height: 900 } });
 
 test.beforeEach(async () => {
   await resetAndSeedDb();

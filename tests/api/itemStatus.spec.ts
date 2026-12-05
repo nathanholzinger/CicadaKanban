@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { API } from '../helpers/api';
-import { readApiJson } from '../helpers/apiSurfaceState';
-import { placeOnBoard } from '../helpers/itemStatusSetup';
+import { placeOnBoard, readApiJson } from '../helpers/apiSurfaceState';
 import {
   addWorkphases,
   assignLabel,

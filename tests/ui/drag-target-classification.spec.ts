@@ -59,8 +59,9 @@ import { columnForWorkphase } from '../helpers/seed';
 import { hierarchyModal } from '../helpers/boardLocators';
 import { awaitModalHold } from '../helpers/dragGesture';
 import { holdForcedStopCause } from '../helpers/forcedStopCause';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 2400, height: 1400 } });
+test.use({ viewport: { ...BOARD_VIEWPORT, height: 1400 } });
 
 // Pickup classification, rendered target tiers and attached-parent API parity.
 // Static pickups disable pops; transition tests explicitly observe their reached contexts.

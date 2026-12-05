@@ -56,6 +56,7 @@ import {
 } from '../../client/src/components/workflow/dragRegions';
 import { DESCENDANTS_INDENT_PX, descendantsIndentPx } from '../../client/src/components/cardMetrics';
 import { DEFAULT_DRAG_TUNING, type DragTuning } from '../../client/src/components/workflow/dragTuning';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // The hierarchy modal: a Card's whole hierarchy, opened by a click on an overflow row. While it's
 // open it is the Card's Descendants layer, drawn whole. The cases assert what it draws and what a
@@ -67,7 +68,9 @@ import { DEFAULT_DRAG_TUNING, type DragTuning } from '../../client/src/component
 
 // The board's Backlog and Done lists add two columns to the board, which a window of the default width
 // would scroll the Card's column out of.
-test.use({ viewport: { width: 1900, height: 720 } });
+// The hierarchy modal is at most 80vh tall, so its size follows the window's height: these cases size what the modal
+// holds against a window 720 px tall. A case that needs the board's Cards all in view sets the taller window itself.
+test.use({ viewport: { ...BOARD_VIEWPORT, height: 720 } });
 
 test.beforeEach(async () => {
   await resetAndSeedDb();
@@ -487,7 +490,7 @@ async function expectLeavesOnce(
 ) {
   const name = `Leaving ${arrival} ${expanded ? 'sub-row' : 'column'} ${threshold} ${where}`;
   // A window tall enough that P, F, G and CardQ are all in view in K, as the other board drag specs use.
-  await page.setViewportSize({ width: 1800, height: 1100 });
+  await page.setViewportSize(BOARD_VIEWPORT);
   const t = await seedLeaving(request, name, expanded, arrival === 'hold-free');
   const tuning = await seedDragTuning(page, leavingTuning(arrival, threshold));
   await projectSidebar.openBoard(name);
@@ -910,7 +913,7 @@ test('DRAG-7.10: in an expanded sub-row, reaching Board takes another pop out of
   projectSidebar,
 }) => {
   const name = 'Leaving Sub-row To Board Project';
-  await page.setViewportSize({ width: 1800, height: 1100 });
+  await page.setViewportSize(BOARD_VIEWPORT);
   const t = await seedLeaving(request, name, true, false);
   const tuning = await seedDragTuning(page, leavingTuning('click', 'clock'));
   await projectSidebar.openBoard(name);
@@ -937,7 +940,7 @@ test.skip(
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Leaving Sub-row Sibling Project';
-    await page.setViewportSize({ width: 1800, height: 1100 });
+    await page.setViewportSize(BOARD_VIEWPORT);
     const t = await seedLeaving(request, name, true, false);
     // A distance wide enough that the sibling sub-row's first rows are nearer K than it.
     const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'distance'), popDistancePx: 60 });
@@ -987,7 +990,7 @@ test('DRAG-7.10, DRAG-1.14: with the distance off, an excursion out of the modal
   projectSidebar,
 }) => {
   const name = 'Hierarchy Modal Clock Excursion Project';
-  await page.setViewportSize({ width: 1800, height: 1100 });
+  await page.setViewportSize(BOARD_VIEWPORT);
   const t = await seedLeaving(request, name, false, false);
   const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'clock'), popDelayMs: 3000 });
   await projectSidebar.openBoard(name);
@@ -1010,7 +1013,7 @@ test('DRAG-7.10: an excursion out of the modal shorter than the pop-out distance
   projectSidebar,
 }) => {
   const name = 'Hierarchy Modal Distance Excursion Project';
-  await page.setViewportSize({ width: 1800, height: 1100 });
+  await page.setViewportSize(BOARD_VIEWPORT);
   const t = await seedLeaving(request, name, false, false);
   const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'distance'), popDistancePx: 600 });
   await projectSidebar.openBoard(name);

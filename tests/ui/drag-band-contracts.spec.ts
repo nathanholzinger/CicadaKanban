@@ -49,8 +49,9 @@ import {
   statusRegionKey,
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 2400, height: 1100 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 for (const aim of ['top', 'bottom', 'D1', 'D2'] as const) {
   test(

@@ -40,6 +40,7 @@ import {
 import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { DEFAULT_DRAG_TUNING } from '../../client/src/components/workflow/dragTuning';
 import { MODAL_EDGE_MARGIN_PX } from '../../client/src/components/workflow/modalPlacement';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // The hold that opens the hierarchy modal during a drag: while the ghost sits directly above or
 // below an overflow row, at its level, a silent dwell and then a cue end in the modal opening
@@ -56,7 +57,9 @@ const BACKLOG_LIST_PX = 288 + 16;
 
 // The board's Backlog and Done lists add two columns to the board, which a window of the default width
 // would scroll the Card's column out of.
-test.use({ viewport: { width: 1900, height: 720 } });
+// The hierarchy modal is at most 80vh tall, so its size follows the window's height: the cases here size the modal's
+// list, and where it lies against the window's edges, against a window 720 px tall.
+test.use({ viewport: { ...BOARD_VIEWPORT, height: 720 } });
 
 test.beforeEach(async () => {
   await resetAndSeedDb();
@@ -922,7 +925,7 @@ for (const kind of ['stub', 'free'] as const) {
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = `Modal Hold Reopen ${kind} Project`;
-      await page.setViewportSize({ width: 1800, height: 1100 });
+      await page.setViewportSize(BOARD_VIEWPORT);
       const tree = await seedOverflowTree(request, name);
       const { workflow, todo, p, r, r1, f, x } = tree;
       const z = kind === 'free' ? await seedFreeCard(request, tree) : null;

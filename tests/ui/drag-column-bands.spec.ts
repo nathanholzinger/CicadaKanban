@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { moveItem, pinItemPosition, fetchItem, deleteColumn, updateColumn } from '../helpers/seed';
+import { moveItem, pinItemPosition, fetchItem } from '../helpers/seed';
 import {
   pickUp,
   hoverTo,
@@ -20,6 +20,7 @@ import {
   type Point,
 } from '../helpers/dragGesture';
 import { article, column, dragRegion, titlesIn } from '../helpers/boardLocators';
+import { mergeRange } from '../helpers/boardDragSurface';
 import { columnOrder, fullOrder } from '../helpers/itemRepositioningScenario';
 import { subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import {
@@ -35,9 +36,10 @@ import {
   bandDivider,
   middleGapPoint,
 } from '../helpers/boardDragScenario';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // Four columns, the Backlog and Done lists and the sidebar must fit without triggering horizontal auto-scroll.
-test.use({ viewport: { width: 2200, height: 900 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 test.describe('Card → column drop bands', () => {
   test(
@@ -144,17 +146,10 @@ test.describe('Card → column drop bands', () => {
     // `foldReviewIntoInProgress` (used elsewhere in this file), which always
     // seeds a card into Review: this case needs Review's own sub-row to
     // start genuinely empty.
-    const inProgressCol = s.columns.find(c => c.entryWorkphaseId === s.phase.inProgress.id)!;
-    const reviewCol = s.columns.find(c => c.entryWorkphaseId === s.phase.review.id)!;
-    await deleteColumn(request, reviewCol.id);
-    await updateColumn(request, inProgressCol.id, {
-      startWorkphaseId: s.phase.inProgress.id,
-      endWorkphaseId: s.phase.review.id,
-      displayMode: 'expanded',
-    });
+    const inProgressColId = await mergeRange(request, s, s.phase.inProgress.id, s.phase.review.id, 'expanded');
     const tuning = await seedDragTuning(page, POP_OUT_ONLY);
     await openBoard(page, projectSidebar);
-    const reviewRow = dragRegion(page, subrowRegionKey(inProgressCol.id, s.phase.review.id));
+    const reviewRow = dragRegion(page, subrowRegionKey(inProgressColId, s.phase.review.id));
     // The merged range's own displayName isn't the literal "In Progress"
     // (the DRAG-3.6, DRAG-3.7 case below meets the same thing) — matched by
     // substring here too.
@@ -437,9 +432,9 @@ test.describe('Card → column drop bands', () => {
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);
       const tuning = await seedDragTuning(page, POP_OUT_ONLY);
-      const { col } = await foldReviewIntoInProgress(request, s, 'expanded');
+      const { colId } = await foldReviewIntoInProgress(request, s, 'expanded');
       await openBoard(page, projectSidebar);
-      const reviewRow = dragRegion(page, subrowRegionKey(col.id, s.phase.review.id));
+      const reviewRow = dragRegion(page, subrowRegionKey(colId, s.phase.review.id));
 
       // X from Todo into the Review sub-row's top band: before Y, exactly
       // Review. X starts locked to Todo, so it also has to pop out to Board

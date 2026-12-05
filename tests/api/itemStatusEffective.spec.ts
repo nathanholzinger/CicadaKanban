@@ -1,7 +1,8 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { fetchItem, moveItem, seedItem } from '../helpers/seed';
-import { createItemRaw, editItemRaw, holdsRowOf, moveItemRaw, seedStatusSetup } from '../helpers/itemStatusSetup';
+import { holdsRowOf } from '../helpers/apiSurfaceState';
+import { createItemRaw, editItemRaw, moveItemRaw, seedStatusSetup } from '../helpers/itemStatusSetup';
 
 // Effective status (wiki item-status §5): an Attached item reads as the later of its own status and its parent's
 // effective status. The setup: project P1 using a workflow with Todo, Doing and Review, in it P a Free Active

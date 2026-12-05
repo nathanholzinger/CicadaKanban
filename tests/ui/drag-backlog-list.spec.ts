@@ -2,9 +2,9 @@ import { test, expect } from '../fixtures';
 import {
   columnForWorkphase,
   fetchItem,
-  pinItemPosition,
   seedDoneItem,
   seedItem,
+  seedPositionedItems,
   seedUnknownWorkphaseItem,
 } from '../helpers/seed';
 import { article, column, dragOverlay, dragRegion, itemRow, titlesIn } from '../helpers/boardLocators';
@@ -36,22 +36,26 @@ import {
 } from '../helpers/boardDragSurface';
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { columnRegionKey, statusRegionKey, subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // The Backlog list's drops (wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki boards-columns-unsorted §3b), beside
 // the Done list's in drag-band-contracts.spec.ts. The list is a single band: a release anywhere in it writes
 // `status: backlog`, names no anchor, and leaves the item at the position it holds, or last when it holds none.
-test.use({ viewport: { width: 2400, height: 1100 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 // A board with Backlog items `B1` (1) and `B2` (3), and a Free Active Card `X` in Todo at position 2, so X's place in the
 // workflow's order is between them. Every item is created before any is pinned.
 async function seedBacklogBoard(request: Parameters<typeof seedBoardFixture>[0], name: string) {
   const s = await seedBoardFixture(request, name);
-  const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
-  const b1 = await seedItem(request, { title: 'B1', projectId: s.project.id });
-  const b2 = await seedItem(request, { title: 'B2', projectId: s.project.id });
-  await pinItemPosition(request, b1.id, 1);
-  await pinItemPosition(request, x.id, 2);
-  await pinItemPosition(request, b2.id, 3);
+  const {
+    X: x,
+    B1: b1,
+    B2: b2,
+  } = await seedPositionedItems(request, [
+    { key: 'X', projectId: s.project.id, workphaseId: s.todo.id, position: 2, title: 'X' },
+    { key: 'B1', projectId: s.project.id, position: 1, title: 'B1' },
+    { key: 'B2', projectId: s.project.id, position: 3, title: 'B2' },
+  ]);
   return { s, x, b1, b2 };
 }
 
@@ -121,11 +125,10 @@ test('DRAG-3.29: an own Backlog-list ghost stays B1/X/B2 through up/down moves a
   projectSidebar,
 }) => {
   const s = await seedBoardFixture(request, 'Backlog Own Slot');
-  const rows: Record<string, { id: string }> = {};
-  for (const title of ['B1', 'X', 'B2']) rows[title] = await seedItem(request, { title, projectId: s.project.id });
-  await pinItemPosition(request, rows.B1.id, 1);
-  await pinItemPosition(request, rows.X.id, 2);
-  await pinItemPosition(request, rows.B2.id, 3);
+  const rows = await seedPositionedItems(
+    request,
+    ['B1', 'X', 'B2'].map((title, i) => ({ key: title, projectId: s.project.id, position: i + 1, title })),
+  );
   await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
   await projectSidebar.openBoard('Backlog Own Slot');
   // Given: the list reads B1, X, B2 in the workflow's order, and X is a Free Backlog item.
@@ -215,15 +218,15 @@ for (const origin of ['Backlog', 'Done'] as const) {
       const inside = mode === 'column' ? s.doing.id : s.review.id;
       const merged = mode === 'column' ? null : await mergeRange(request, s.board, s.doing.id, s.review.id, mode);
       const expectedWorkphase = mode === 'merged' ? s.doing.id : inside;
-      const a = await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: inside });
-      const c = await seedItem(request, { title: 'C', projectId: s.project.id, workphaseId: inside });
+      const { C: c } = await seedPositionedItems(request, [
+        { key: 'A', projectId: s.project.id, workphaseId: inside, position: 1, title: 'A' },
+        { key: 'C', projectId: s.project.id, workphaseId: inside, position: 3, title: 'C' },
+      ]);
+      const backlogCard = { key: 'Card', projectId: s.project.id, position: 1.5, title: 'Card' };
       const card =
         origin === 'Backlog'
-          ? await seedItem(request, { title: 'Card', projectId: s.project.id })
+          ? (await seedPositionedItems(request, [backlogCard])).Card
           : await seedDoneItem(request, { title: 'Card', projectId: s.project.id });
-      await pinItemPosition(request, a.id, 1);
-      await pinItemPosition(request, c.id, 3);
-      if (origin === 'Backlog') await pinItemPosition(request, card.id, 1.5);
       const before = await fetchItem(request, card.id);
       // Given: the Card holds the status of the list it's in, and a Backlog item holds a position.
       expect(before.status).toBe(origin.toLowerCase());

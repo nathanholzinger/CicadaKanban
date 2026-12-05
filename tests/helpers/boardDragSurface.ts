@@ -6,11 +6,12 @@ import {
   deleteColumn,
   fetchDefaultBoard,
   pickWorkphases,
+  seedItem,
   seedTemplatedWorkflow,
   updateColumn,
   type SeededBoard,
 } from './seed';
-import { dragOverlay } from './boardLocators';
+import { dragOverlay, itemRow, itemRowButton } from './boardLocators';
 import {
   awaitDragContext,
   center,
@@ -33,6 +34,34 @@ export async function seedBoardFixture(request: APIRequestContext, name: string)
   const workflow = await addPhaseColumn(request, templated, 'Shipped');
   const [todo, doing, review, shipped] = pickWorkphases(workflow, 'Todo', 'In Progress', 'Review', 'Shipped');
   return { project, workflow, board: await fetchDefaultBoard(request, workflow.id), todo, doing, review, shipped };
+}
+
+// The board of a Stub detached into a column: P, a Free Active Card in Todo, with the Stub X (its own status the
+// default, Backlog), and Q beside it in Todo, over which the first pop is held. A and B are Free Active Cards in
+// Review, the column the band tests release the Stub in.
+export async function seedDetachBoard(request: APIRequestContext, name: string) {
+  const s = await seedBoardFixture(request, name);
+  const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
+  const x = await seedItem(request, { title: 'X', parentId: p.id });
+  const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
+  const a = await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: s.review.id });
+  const b = await seedItem(request, { title: 'B', projectId: s.project.id, workphaseId: s.review.id });
+  return { s, p, x, q, a, b };
+}
+
+// Picks the Stub X up, and pops it out of P's Descendants into its own column, which is `originKey`'s region, ready
+// to move on to Board layer. It reads the layer from the app's `data-drag-context` attribute. The tuning is the one
+// `seedDragTuning` returned.
+export async function popOutToColumn(
+  page: Page,
+  tuning: Pick<DragTuning, 'popDelayMs'>,
+  ids: { p: string; x: string; q: string },
+  originKey: string,
+) {
+  await pickUp(page, itemRowButton(page, ids.x, 'X'));
+  await awaitDragContext(page, descendantsRegionKey(ids.p));
+  await hoverTo(page, await center(itemRow(page, ids.q)));
+  await awaitDragContext(page, originKey, clocksMargin(tuning.popDelayMs));
 }
 
 export function dragBoxOf(locator: Locator) {
@@ -80,7 +109,7 @@ export async function releaseMove(page: Page, id: string) {
 
 export async function mergeRange(
   request: APIRequestContext,
-  board: SeededBoard,
+  board: Pick<SeededBoard, 'columns'>,
   start: string,
   end: string,
   displayMode: 'merged' | 'expanded',

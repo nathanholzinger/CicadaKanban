@@ -1,15 +1,6 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
-import { resetAndSeedDb } from './db';
-import {
-  addPhaseColumn,
-  seedTemplatedWorkflow,
-  pickWorkphases,
-  seedPositionedItems,
-  fetchDefaultBoard,
-  deleteColumn,
-  updateColumn,
-  type SeededColumn,
-} from './seed';
+import { seedPositionedItems, type SeededColumn } from './seed';
+import { mergeRange, seedBoardFixture } from './boardDragSurface';
 import {
   awaitPoppedOut,
   boxOf,
@@ -55,11 +46,15 @@ export interface Scenario {
 // workphase-only move of X lands it *between* B and C by its kept position,
 // which is what tells the middle band apart from either edge band.
 export async function seed(request: APIRequestContext): Promise<Scenario> {
-  await resetAndSeedDb();
-  const { project, workflow: templated } = await seedTemplatedWorkflow(request, PROJECT);
-  const workflow = await addPhaseColumn(request, templated, 'Shipped');
-  const [todo, inProgress, review, shipped] = pickWorkphases(workflow, 'Todo', 'In Progress', 'Review', 'Shipped');
-  const board = await fetchDefaultBoard(request, workflow.id);
+  const {
+    project,
+    workflow,
+    board,
+    todo,
+    doing: inProgress,
+    review,
+    shipped,
+  } = await seedBoardFixture(request, PROJECT);
   const items = await seedPositionedItems(request, [
     { key: 'A', projectId: project.id, workphaseId: inProgress.id, position: 1 },
     { key: 'B', projectId: project.id, workphaseId: inProgress.id, position: 2 },
@@ -78,24 +73,17 @@ export async function seed(request: APIRequestContext): Promise<Scenario> {
 
 // In Progress and Review folded into one column (merged, or expanded into
 // two sub-rows), with Y seeded into Review at 5 — the fixture DRAG-3.6,
-// DRAG-3.7, DRAG-3.8 and DRAG-1.6 share. Returns the surviving column and Y.
+// DRAG-3.7, DRAG-3.8 and DRAG-1.6 share. Returns the surviving column's id and Y.
 export async function foldReviewIntoInProgress(
   request: APIRequestContext,
   s: Scenario,
   displayMode: 'merged' | 'expanded',
-): Promise<{ col: Scenario['columns'][number]; y: { id: string } }> {
-  const col = s.columns.find(c => c.entryWorkphaseId === s.phase.inProgress.id)!;
-  const reviewCol = s.columns.find(c => c.entryWorkphaseId === s.phase.review.id)!;
-  await deleteColumn(request, reviewCol.id);
-  await updateColumn(request, col.id, {
-    startWorkphaseId: s.phase.inProgress.id,
-    endWorkphaseId: s.phase.review.id,
-    displayMode,
-  });
+): Promise<{ colId: string; y: { id: string } }> {
+  const colId = await mergeRange(request, s, s.phase.inProgress.id, s.phase.review.id, displayMode);
   const { Y: y } = await seedPositionedItems(request, [
     { key: 'Y', projectId: s.projectId, workphaseId: s.phase.review.id, position: 5 },
   ]);
-  return { col, y };
+  return { colId, y };
 }
 
 export async function openBoard(page: Page, projectSidebar: { openBoard: (name: string) => Promise<void> }) {

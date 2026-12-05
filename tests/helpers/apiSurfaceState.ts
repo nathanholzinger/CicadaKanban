@@ -1,5 +1,6 @@
-// Reads stored resource values through the public API, including item activity and owner links.
-// It observes API responses, not browser attributes or the database behind the server.
+// Reads stored resource values through the public API, including item activity and owner links, and answers
+// questions about what the board's answer holds. It observes API responses, not browser attributes or the database
+// behind the server.
 
 import { expect, type APIRequestContext } from '@playwright/test';
 import { API } from './api';
@@ -41,6 +42,31 @@ export async function readBoardItems(request: APIRequestContext, boardId: string
   return { board, items, columnRows, uncoveredRows };
 }
 
+// Whether any object in `value`, however deep, is the row with this id.
+export const holdsRowOf = (value: unknown, id: string): boolean =>
+  Array.isArray(value)
+    ? value.some(entry => holdsRowOf(entry, id))
+    : value !== null && typeof value === 'object'
+      ? (value as { id?: unknown }).id === id || Object.values(value).some(entry => holdsRowOf(entry, id))
+      : false;
+
+// Where the board's answer places an item, read from GET /boards/:id: a list (`backlog`, `done`, `attached`,
+// `invalid`), `column:<workphase id>` for a workphase row of a column, or `uncovered:<workphase id>` for a row of
+// Unsorted's workphases no column covers. An item the board places once comes back as one entry; a second entry
+// is a duplicate.
+export async function placeOnBoard(request: APIRequestContext, boardId: string, itemId: string): Promise<string[]> {
+  const { board, columnRows, uncoveredRows } = await readBoardItems(request, boardId);
+  const has = (list: Array<{ id: string }>) => list.some(item => item.id === itemId);
+  const where: string[] = [];
+  if (has(board.backlog)) where.push('backlog');
+  if (has(board.done)) where.push('done');
+  if (has(board.attached)) where.push('attached');
+  if (has(board.unsorted.invalidItems)) where.push('invalid');
+  for (const row of columnRows) if (has(row.items)) where.push(`column:${row.workphase.id}`);
+  for (const row of uncoveredRows) if (has(row.items)) where.push(`uncovered:${row.workphase.id}`);
+  return where;
+}
+
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) {
     const entries = value.map(canonical);
@@ -78,15 +104,9 @@ export async function readApiState(request: APIRequestContext) {
     for (const item of items) itemIds.add(item.id);
   }
   for (const board of lists.boards) {
-    const detail = await readApiJson(request, `/boards/${board.id}`);
+    const { board: detail, items } = await readBoardItems(request, board.id);
     details[`board/${board.id}`] = detail;
-    for (const item of detail.unsorted.invalidItems) itemIds.add(item.id);
-    for (const row of [
-      ...detail.unsorted.uncovered,
-      ...detail.columns.flatMap((column: { subRows: unknown[] }) => column.subRows),
-    ]) {
-      for (const item of row.items) itemIds.add(item.id);
-    }
+    for (const item of items) itemIds.add(item.id);
   }
   for (const id of itemIds) {
     const item = await readApiJson(request, `/items/${id}`);

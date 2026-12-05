@@ -1,7 +1,7 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { API } from './api';
-import { readApiJson, readBoardItems } from './apiSurfaceState';
+import { readApiJson } from './apiSurfaceState';
 import { seedBareWorkflow, seedItem, seedProject, seedWorkflowWithColumns } from './seed';
 
 // The setup the item-status specs share: workflow `WF` with workphases Todo, Doing and Review in that order and a
@@ -94,29 +94,4 @@ export async function writeOk(kind: Kind, request: APIRequestContext, id: string
 // How many items GET /api/workflows/:id/items lists: a refused create leaves it as it was.
 export async function countWorkflowItems(request: APIRequestContext, workflowId: string): Promise<number> {
   return (await readApiJson(request, `/workflows/${workflowId}/items`)).length;
-}
-
-// Whether any object in `value`, however deep, is the row with this id.
-export const holdsRowOf = (value: unknown, id: string): boolean =>
-  Array.isArray(value)
-    ? value.some(entry => holdsRowOf(entry, id))
-    : value !== null && typeof value === 'object'
-      ? (value as { id?: unknown }).id === id || Object.values(value).some(entry => holdsRowOf(entry, id))
-      : false;
-
-// Where the board's answer places an item, read from GET /boards/:id: a list (`backlog`, `done`, `attached`,
-// `invalid`), `column:<workphase id>` for a workphase row of a column, or `uncovered:<workphase id>` for a row of
-// Unsorted's workphases no column covers. An item the board places once comes back as one entry; a second entry
-// is a duplicate.
-export async function placeOnBoard(request: APIRequestContext, boardId: string, itemId: string): Promise<string[]> {
-  const { board, columnRows, uncoveredRows } = await readBoardItems(request, boardId);
-  const has = (list: Array<{ id: string }>) => list.some(item => item.id === itemId);
-  const where: string[] = [];
-  if (has(board.backlog)) where.push('backlog');
-  if (has(board.done)) where.push('done');
-  if (has(board.attached)) where.push('attached');
-  if (has(board.unsorted.invalidItems)) where.push('invalid');
-  for (const row of columnRows) if (has(row.items)) where.push(`column:${row.workphase.id}`);
-  for (const row of uncoveredRows) if (has(row.items)) where.push(`uncovered:${row.workphase.id}`);
-  return where;
 }

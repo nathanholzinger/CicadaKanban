@@ -40,8 +40,9 @@ import {
   descendantsRegionKey,
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 2400, height: 1000 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 for (const pop of [false, true]) {
   test(

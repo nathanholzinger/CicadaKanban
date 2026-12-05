@@ -19,11 +19,12 @@ import { article, column, itemRow } from '../helpers/boardLocators';
 import { ANSWER, dropXAtEndOfInProgress, seed, openBoard } from '../helpers/boardDragScenario';
 import { dropLineOn, holdAt } from '../helpers/overflowTree';
 import { resetAndSeedDb } from '../helpers/db';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // The pending state of a dropped row while its write is unanswered: which rows are marked, which are not,
 // and what a pending row does to the drag that follows (DRAG-6.23, DRAG-6.24).
 
-test.use({ viewport: { width: 2200, height: 900 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 // Skipped: red. The app doesn't mark a carried item pending (`useIsPending`), where the case's ghost keeps the
 // marker. Held back for batch 4j, to weigh a fix against what the clause proves.

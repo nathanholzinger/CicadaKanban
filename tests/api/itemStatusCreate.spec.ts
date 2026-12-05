@@ -1,11 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
-import { readApiJson } from '../helpers/apiSurfaceState';
+import { placeOnBoard, readApiJson } from '../helpers/apiSurfaceState';
 import { fetchDefaultBoard, fetchItem, seedItem, setWorkphaseNotifies } from '../helpers/seed';
 import {
   countWorkflowItems,
   createItemRaw,
-  placeOnBoard,
   seedActiveInDoing,
   seedEmptyWorkflowProject,
   seedStatusSetup,

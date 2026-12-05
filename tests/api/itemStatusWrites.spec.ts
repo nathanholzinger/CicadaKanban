@@ -1,7 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { readBoardItems, readApiJson } from '../helpers/apiSurfaceState';
-import { fetchDefaultBoard, pinItemPosition, seedAgent, seedDoneItem, seedItem, fetchItem } from '../helpers/seed';
+import {
+  fetchDefaultBoard,
+  pinItemPosition,
+  seedAgent,
+  seedDoneItem,
+  seedItem,
+  seedPositionedItems,
+  fetchItem,
+} from '../helpers/seed';
 import {
   countWorkflowItems,
   createItemRaw,
@@ -88,12 +96,12 @@ test('STAT-3.3: a status of another type, or null, is refused and is not read as
 
 test('STAT-3.4: an edit or a move that leaves the status out keeps it', async ({ request }) => {
   const setup = await seedStatusSetup(request, 'STAT-3.4');
-  const x = await seedActiveInDoing(request, setup);
-  const z = await seedItem(request, { title: 'Z', projectId: setup.p1.id });
+  const { X: x, Z: z } = await seedPositionedItems(request, [
+    { key: 'X', projectId: setup.p1.id, workphaseId: setup.doing.id, position: 2, title: 'X' },
+    { key: 'Z', projectId: setup.p1.id, position: 1, title: 'Z' },
+  ]);
   const y = await seedDoneItem(request, { title: 'Y', projectId: setup.p1.id });
   const host = await seedItem(request, { title: 'Host', projectId: setup.p1.id });
-  await pinItemPosition(request, x.id, 2);
-  await pinItemPosition(request, z.id, 1);
   expect([(await fetchItem(request, z.id)).position, (await fetchItem(request, x.id)).position]).toEqual([1, 2]);
   // Given: the statuses and what each holds.
   expect(await fetchItem(request, z.id)).toMatchObject({ status: 'backlog', workphaseId: null });

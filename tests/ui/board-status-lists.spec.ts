@@ -8,21 +8,22 @@ import {
   deleteColumn,
   fetchDefaultBoard,
   fetchItem,
-  pinItemPosition,
   reorderColumns,
   seedBareWorkflow,
   seedColumn,
   seedDoneItem,
   seedItem,
+  seedPositionedItems,
   seedProject,
   seedUnknownWorkphaseItem,
   seedWorkflowWithColumns,
   updateColumn,
 } from '../helpers/seed';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // The board's own Backlog and Done lists (wiki boards-columns-unsorted §3b), and where a board places each item
 // (wiki boards-columns-unsorted §3). The lists add two columns to every board, which a window of the default width would scroll out of view.
-test.use({ viewport: { width: 1900, height: 720 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 test.beforeAll(async () => {
   await resetAndSeedDb();
@@ -158,9 +159,11 @@ test("BCU-8.3: the Backlog column lists the workflow's Free Backlog items in its
   const q = await seedProject(request, { name: 'BCU-8.3 Q', parentId: p.id });
   const { project: r } = await seedBareWorkflow(request, 'BCU-8.3 R');
 
-  const b1 = await seedItem(request, { title: 'b1', projectId: p.id });
-  const b3 = await seedItem(request, { title: 'b3', projectId: p.id });
-  const b2 = await seedItem(request, { title: 'b2', projectId: q.id });
+  await seedPositionedItems(request, [
+    { key: 'b1', projectId: p.id, position: 2, title: 'b1' },
+    { key: 'b3', projectId: p.id, position: 3, title: 'b3' },
+    { key: 'b2', projectId: q.id, position: 1, title: 'b2' },
+  ]);
   // Completion order: d1, then d3, then d2.
   const d1 = await seedDoneItem(request, { title: 'd1', projectId: p.id });
   await expect.poll(() => Date.now()).toBeGreaterThan(d1.completedAt);
@@ -170,9 +173,6 @@ test("BCU-8.3: the Backlog column lists the workflow's Free Backlog items in its
   const card = await seedItem(request, { title: 'Card', projectId: p.id, workphaseId: todo.id, status: 'active' });
   const stub = await seedItem(request, { title: 's', parentId: card.id });
   await seedItem(request, { title: 'r', projectId: r.id });
-  await pinItemPosition(request, b2.id, 1);
-  await pinItemPosition(request, b1.id, 2);
-  await pinItemPosition(request, b3.id, 3);
   // Given: the three completions are in the order the case names, and the Stub is Backlog, attached to the Card.
   expect(d1.completedAt).toBeLessThan(d3.completedAt);
   expect(d3.completedAt).toBeLessThan(d2.completedAt);

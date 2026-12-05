@@ -47,8 +47,9 @@ import {
   descendantsRegionKey,
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 2400, height: 1000 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 for (const kind of ['merged', 'expanded', 'unsorted', 'nested Stub'] as const) {
   test(`DRAG-1.1: pickup chooses exactly the ${kind} starting context`, async ({ page, request, projectSidebar }) => {

@@ -14,10 +14,11 @@ import {
   seedItem,
   seedTemplatedWorkflow,
 } from '../helpers/seed';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // The board's Backlog and Done lists add two columns to every board, which a window of the default width
 // would scroll the column handles out of.
-test.use({ viewport: { width: 1900, height: 720 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 // This file's templated workflows use "quick" rather than the seed helper's "flow" default. Its Todo
 // phase exists at workflow-creation time, so the auto-bootstrapped default board starts with a real

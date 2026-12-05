@@ -1,6 +1,6 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
-import { placeOnBoard } from '../helpers/itemStatusSetup';
+import { placeOnBoard } from '../helpers/apiSurfaceState';
 import {
   fetchDefaultBoard,
   fetchItem,

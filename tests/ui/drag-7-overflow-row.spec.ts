@@ -28,6 +28,7 @@ import {
 } from '../helpers/dragGesture';
 import { article, dragOverlay, hierarchyModal, itemPanel, itemRow, overflowRow } from '../helpers/boardLocators';
 import { dropLineOn, holdAt, sectionRows, seedGivenTree, seedOverflowTree } from '../helpers/overflowTree';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 import { descendantsIndentPx } from '../../client/src/components/cardMetrics';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
@@ -497,7 +498,7 @@ test('DRAG-7.27: P carried and zoomed into another Card’s section draws no ove
   projectSidebar,
 }) => {
   const name = 'Overflow Row Card Carried Project';
-  await page.setViewportSize({ width: 1800, height: 1100 });
+  await page.setViewportSize(BOARD_VIEWPORT);
   const { project, workflow, todo, r, t } = await seedGivenTree(request, name);
   await seedItem(request, { title: 'T1', parentId: t.id });
   // The Given: P's tree, six levels deep, fits under another Card.

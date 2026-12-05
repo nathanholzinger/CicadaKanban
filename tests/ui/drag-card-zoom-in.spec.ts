@@ -24,8 +24,9 @@ import {
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 2400, height: 1100 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 // Both former skipped zoom paths pass through Board. The own-column return
 // proves DRAG-4.36; only the foreign-column setup has DRAG-4.39's premises.
