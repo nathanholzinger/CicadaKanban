@@ -1,6 +1,6 @@
 # TC-6 — Active/done split
 
-**Next ID:** TC-6.21
+**Next ID:** TC-6.23
 
 | ID      | Case                                                                              | Priority | Status     |
 | ------- | --------------------------------------------------------------------------------- | -------- | ---------- |
@@ -13,6 +13,8 @@
 | TC-6.18 | A write that moves a Free item between Backlog and Active keeps its position       | P0       | Automated |
 | TC-6.19 | A Free item that enters Done drops its position, and no other position changes     | P1       | Automated |
 | TC-6.20 | An Attached child keeps its position whatever its own status                        | P1       | Automated |
+| TC-6.21 | Done items are ordered by completion, the newest first | P0 | Planned, replaces TC-6.4 |
+| TC-6.22 | Done items completed at the same moment read newest created first | P2 | Planned, replaces TC-6.10 |
 
 ---
 
@@ -87,3 +89,19 @@
 *Given* attached child `X` of `P` at sibling-scoped position `p`, *when* `X`'s own status is set to `done`, then `backlog`, then `active`, *then* after each write `X.position` is still `p` and its `positionScope` is still `"attached-siblings"`.
 
 **Automation test:** `tests/api/attachedChildren.spec.ts`
+
+## TC-6.21 — Done items are ordered by completion, the newest first
+
+**Priority:** P0 · **Status:** Planned, replaces TC-6.4 · **Rule:** wiki item-positioning §6
+
+*Given* Free Done items `D1`, `D2` and `D3`, created in that order but completed at distinct times in the order `D2`, `D3`, `D1`, *when* their done list is sorted, *then* it reads `D1, D3, D2`: by `completedAt`, newest first, regardless of their creation order. They have no stored positions. When completion times tie, the newest created reads first ([TC-6.22](part-6-active-done-split.md)).
+
+**Automation test:** —
+
+## TC-6.22 — Done items completed at the same moment read newest created first
+
+**Priority:** P2 · **Status:** Planned, replaces TC-6.10 · **Rule:** wiki item-positioning §6
+
+*Given* Free Done items `A`, completed at 10:00, and `B` and `C`, both completed at 10:05, with `B` created before `C`, *when* their done list is sorted, *then* it reads `C, B, A`. *And given* `C` was created before `B`, *then* it reads `B, C, A`. An item previewed into a done list reads first ([DRAG-6.33](../board-drag-interaction/drag-6-preview-reconciliation.md)).
+
+**Automation test:** —

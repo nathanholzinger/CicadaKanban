@@ -436,6 +436,35 @@ Card, not the place it's drawn in, so a redraw that put back a list the
 user closed, or closed one they opened, would undo it with nothing
 erroring.
 
+**Planned:** **A Stub whose effective status is Done is drawn as done**
+([`../item-status/`](../item-status/) §5), wherever the board draws it:
+in a Card's list of Stubs, in the hierarchy modal
+([`../board-drag-interaction/`](../board-drag-interaction/) §9), and as
+the ghost and the carried copy during a drag
+([`../board-drag-interaction/`](../board-drag-interaction/) §5a). That's
+a Stub completed under an Active Card, and every Stub of a Card in the
+Done column, whatever its own status. A Stub whose effective status is
+Backlog or Active has no done look, and the two are drawn the same. How
+the done look looks isn't a rule yet (Open questions).
+
+**Planned:** **The board works a Stub's effective status out from the
+statuses it holds:** the Stub's own and its Attached ancestors', up to
+and including the first Free one, by
+[`../item-status/`](../item-status/) §5's rule. It never draws an
+effective status an earlier answer carried. So a parent's status write
+shows on its Stubs when the parent's answer lands, with no reload, and
+an answer for a Stub that lands after its parent's write leaves the Stub
+drawn by the parent's new status. Before an answer, a previewed item
+counts with the status its preview shows
+([`../board-drag-interaction/`](../board-drag-interaction/) §10): the
+Stubs of a Card dropped on the Done column are drawn as done from the
+release, and a Stub dropped under a Done Card is drawn as done from the
+release. **Why:** an effective status carried by an answer is the one the
+server worked out when it answered, and a parent's later write changes
+it without touching the Stub, so a kept copy would show a status the
+Stub no longer has. The API and the MCP tools still answer the server's
+own `effectiveStatus`.
+
 ## 13. Deleting an item deletes its subtree
 
 **Deleting an item permanently deletes every descendant with it,
@@ -522,3 +551,9 @@ Not settled. Don't derive test cases from anything in this section. Everything o
   starts an unset list is each board's own. Whether a list the user set
   follows the Card to another board of the workflow, or starts again
   from that board's setting, is undecided.
+- **How a Stub drawn as done looks (§12).** The working placeholder is
+  the title struck through, in a muted text color, on the row's content.
+  It's not drawn by opacity, which the drag uses for a row's tier
+  ([`../board-drag-interaction/`](../board-drag-interaction/) §4.1). The
+  final look, and whether a Card has a done look of its own, are
+  undecided.

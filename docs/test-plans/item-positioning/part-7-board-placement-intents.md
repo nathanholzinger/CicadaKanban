@@ -1,6 +1,6 @@
 # TC-7 — Placement intents from the board gesture
 
-**Next ID:** TC-7.25
+**Next ID:** TC-7.26
 
 Which gesture or band produces which request is [`../board-drag-interaction/`](../board-drag-interaction/INDEX.md)'s. These cases hold the request's form and what the server resolves it to. A placement that takes a path wiki item-positioning §2 already has, as an empty region, the Done column and the middle band do, is asserted with the DRAG case that makes the request: [DRAG-3.3](../board-drag-interaction/drag-3-card-column-bands.md), [DRAG-3.26](../board-drag-interaction/drag-3-card-column-bands.md), [DRAG-3.33](../board-drag-interaction/drag-3-card-column-bands.md) and [DRAG-4.12](../board-drag-interaction/drag-4-attach-and-stub-placement.md). What a legal parent is, and what attaching means, is [`../item-attachment/`](../item-attachment/INDEX.md)'s.
 
@@ -20,6 +20,7 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 | TC-7.22 | A Done Card's Stubs are anchorable and place normally | P0 | Automated |
 | TC-7.23 | An item holding a workphase its project's workflow doesn't use is in that workflow's order | P1 | Automated |
 | TC-7.24 | A status-only move to Backlog keeps the item's position, and gives one with none the append fallback | P0 | Automated |
+| TC-7.25 | First and last in the Backlog list are anchor requests on its first and last rendered items | P0 | Planned |
 
 ---
 
@@ -138,3 +139,11 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 *Given* Free Active item `X` in a workphase at position `2.37`, and Free Done item `D` with no position, in a workflow whose true last Free Backlog or Active item is at `6.0`, *when* a move names only `status: backlog` for `X`, as a drop on the Backlog column does, *then* `X` is Backlog, with no workphase, and its position is exactly `2.37`. *When* a move names only `status: backlog` for `D`, *then* `D` is Backlog, and its position is `7`, by the append fallback. A move that names only `status: done` is [TC-6.14](part-6-active-done-split.md)'s.
 
 **Automation test:** `server/tests/routes/items.status.test.ts`
+
+## TC-7.25 — First and last in the Backlog list are anchor requests on its first and last rendered items
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-positioning §7.1, wiki item-positioning §7.4, wiki item-positioning §2
+
+*Given* a workflow whose Free Backlog and Active items are, in its order: `Z` (`1.0`, Active), `B1` (`2.0`, Backlog), `A` (`2.5`, Active), `B2` (`3.0`, Backlog) and `Y` (`4.0`, Active), so its Backlog list renders `B1, B2`, and Free Active item `X` at `5.0`, *when* `X` is placed first in the Backlog list, *then* the request is `status: backlog` with `{anchorId: B1, side: before}`, and `X` is Backlog, with no workphase, at position `1.5`: between `Z` and `B1`, first in the list the user was looking at, and not ahead of `Z`. *When* `X` is placed last in the Backlog list instead, *then* the request is `status: backlog` with `{anchorId: B2, side: after}`, and `X`'s position is `3.5`, between `B2` and `Y`. A placement in an empty Backlog list is a status write with no anchor ([TC-7.24](part-7-board-placement-intents.md)).
+
+**Automation test:** —

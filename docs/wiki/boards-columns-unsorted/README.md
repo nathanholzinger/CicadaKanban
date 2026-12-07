@@ -137,6 +137,10 @@ lists their Free Done items by completion, oldest first
 ([`../item-positioning/`](../item-positioning/) §6). An Attached item is
 in neither list: it shows as a Stub in its nearest Free ancestor's Card.
 
+**Planned:** The Done column lists the Free Done items by completion,
+newest first ([`../item-positioning/`](../item-positioning/) §6).
+Replaces "by completion, oldest first".
+
 Neither column offers a placement by drag. A Card dropped on the
 Backlog column becomes Backlog and keeps its position, and one dropped on
 the Done column becomes Done and holds none
@@ -145,6 +149,16 @@ the Done column becomes Done and holds none
 set back down in the list it's in writes nothing. A Backlog item still
 holds its place in the workflow's order, and a write that names an anchor
 places it there ([`../item-positioning/`](../item-positioning/) §2).
+
+**Planned:** The Backlog column offers a placement by drag, as any
+column does, and only the Done column offers none. A Card dropped on the
+Backlog column becomes Backlog, placed first or last by the column's top
+or bottom band, beside a neighbor once the drag is in the column, or at
+the position it keeps from the middle band
+([`../board-drag-interaction/`](../board-drag-interaction/) §2, §5). One
+dropped on the Done column becomes Done and holds none. A Card set back
+down in the Done list writes nothing. Replaces this section's paragraph
+"Neither column offers a placement by drag".
 
 A workphase named "Backlog" or "Done" is an ordinary
 workphase with an ordinary column, and an item in it is Active

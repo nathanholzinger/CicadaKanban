@@ -1,6 +1,6 @@
 # BCU-8 — The Backlog and Done columns
 
-**Next ID:** BCU-8.4
+**Next ID:** BCU-8.5
 
 What a drop on either column writes is [DRAG-3.26](../board-drag-interaction/drag-3-card-column-bands.md)'s and [DRAG-3.27](../board-drag-interaction/drag-3-card-column-bands.md)'s, and what the server does with it is [TC-7.24](../item-positioning/part-7-board-placement-intents.md)'s and [TC-6.14](../item-positioning/part-6-active-done-split.md)'s.
 
@@ -9,6 +9,7 @@ What a drop on either column writes is [DRAG-3.26](../board-drag-interaction/dra
 | BCU-8.1 | Every board shows a Backlog column before its columns and a Done column after them | P0 | Automated |
 | BCU-8.2 | The Backlog and Done columns aren't among a board's columns, and no column write changes them | P1 | Automated |
 | BCU-8.3 | The Backlog column lists the workflow's Free Backlog items in its order, and the Done column its Free Done items by completion | P0 | Automated |
+| BCU-8.4 | The Backlog column lists the workflow's Free Backlog items in its order, and the Done column its Free Done items newest completion first | P0 | Planned, replaces BCU-8.3 |
 
 ---
 
@@ -35,3 +36,11 @@ What a drop on either column writes is [DRAG-3.26](../board-drag-interaction/dra
 *Given* project `P`, which owns workflow `WF`, and its child `Q`, which uses it, Free Backlog items `b1` (`2.0`) and `b3` (`3.0`) in `P` and `b2` (`1.0`) in `Q`, Free Done items `d1` (completed `10:00`), `d2` (`10:05`) and `d3` (`10:02`) in `P`, a Backlog Stub `s` attached to a Free Active Card, and a Free Backlog item `r` in project `R` on another workflow, *when* a board of `WF` is drawn, *then* its Backlog column lists `b2`, `b1`, `b3`, in the workflow's order across both projects, and its Done column lists `d1`, `d3`, `d2`, oldest completion first. `s` is in neither: it is a Stub inside its Card. `r` is on no board of `WF`.
 
 **Automation test:** `tests/ui/board-status-lists.spec.ts`
+
+## BCU-8.4 — The Backlog column lists the workflow's Free Backlog items in its order, and the Done column its Free Done items newest completion first
+
+**Priority:** P0 · **Status:** Planned, replaces BCU-8.3 · **Rule:** wiki boards-columns-unsorted §3b, wiki item-positioning §2, wiki item-positioning §6
+
+*Given* project `P`, which owns workflow `WF`, and its child `Q`, which uses it, Free Backlog items `b1` (`2.0`) and `b3` (`3.0`) in `P` and `b2` (`1.0`) in `Q`, Free Done items `d1` (completed `10:00`), `d2` (`10:05`) and `d3` (`10:02`) in `P`, a Backlog Stub `s` attached to a Free Active Card, and a Free Backlog item `r` in project `R` on another workflow, *when* a board of `WF` is drawn, *then* its Backlog column lists `b2`, `b1`, `b3`, in the workflow's order across both projects, and its Done column lists `d2`, `d3`, `d1`, newest completion first. `s` is in neither: it is a Stub inside its Card. `r` is on no board of `WF`.
+
+**Automation test:** —

@@ -1,6 +1,6 @@
 # Epic 4 Story 2 — The Board Under the Status Model
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** planning. Phase 0's decisions, D1–D6, are ruled, and one open question, the done look's placeholder, is Nathan's · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phase 2 written, for Nathan's review. Phase 0's decisions, D1–D6, are ruled, and so is the done look's placeholder · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -22,12 +22,50 @@ It builds the roadmap's G12, G16 and G17, and Phase 0's answers to the four ques
 
 ## Scope
 
-- **Wiki passages** *(the PO, Phase 1; each a `**Planned:**` passage)*. Expected, for the PO to confirm and fill in:
-  - wiki item-positioning §6 (the Done list's order, its tie-break and a previewed item) and §7.1 (its paragraph on the Done and Backlog columns);
-  - wiki board-drag-interaction §2 (rule 6, and the outer-body bound for the lists), §3, §5 (the zone shapes, and the paragraph on the Done and Backlog columns), §6.1, §9 (a Stub row drawn as done) and §10 (the Done list's preview). Its Open question on zooming into a Card in the Done or Backlog column is answered and removed. From finding #3 (Inbound deferrals), the PO also checks whether §1's region list names the lists, and whether §1.1 and §3 say a Descendants layer's parent can be a list;
-  - wiki item-attachment §12 (a Stub drawn as done, and the effective status it's drawn by);
-  - wiki boards-columns-unsorted §3b, if it describes either list's order or drag.
-- **Test-plan cases** *(the Test Planner, Phase 2)*. Expected areas: DRAG-3.26–3.31 (the lists' bands, a set-down, the reservation and the labels), DRAG-1.25's merged-column bound (a list variant, finding #3), DRAG-6's preview cases, item-positioning part 6 (the Done list's order), BCU-8 (the Backlog and Done columns), ATT-12 (a Stub's look), and a case that replaces retired ATT-1.15's check (D5).
+- **Wiki passages** *(the PO, Phase 1; each a `**Planned:**` passage)*:
+  - **wiki item-positioning:**
+    - §6: the Done list's order, its tie-break and a previewed item;
+    - §7.1: its paragraph on the Done and Backlog columns;
+    - §7.4: the Backlog column takes positioned inserts;
+    - §7.5: its last paragraph, the Backlog column's middle band.
+  - **wiki board-drag-interaction:**
+    - §2: rule 6, and the outer-body bound for the lists;
+    - §3 and §3.1: the bound, and the Done column's zoom keyed on the Card under the cursor;
+    - §5: the zone shapes, and the paragraph on the Done and Backlog columns;
+    - §5a: a Stub-row ghost and carried copy drawn as done;
+    - §6.1: the Backlog column's zoom, and the Done column's under the cursor;
+    - §9: the hierarchy modal's rows drawn as done;
+    - §10: the Done list's preview.
+    - Its Open question on zooming into a Card in the Done or Backlog column is removed, since it's answered.
+    - §1 and §1.1 now name the lists as column regions at the Column/sub-row layer. They're unmarked, since this describes what Story 1 built (Amendments).
+  - **wiki item-attachment §12:** a Stub drawn as done, and the effective status it's drawn by. A new Open question holds the done look's placeholder.
+  - **wiki boards-columns-unsorted §3b:** the Done list's order, and the Backlog list's placement by drag.
+- **Test-plan cases** *(the Test Planner, Phase 2)*. Every new case is `Planned`, beside the live case it replaces, except DRAG-1.39. At close the PO clears the built passages' markers, so the cases become `Open`. The Test Planner then deletes each replaced live case, trims the live cases listed below, and repoints the links to them.
+  - **board-drag-interaction:**
+    - DRAG-1.38: the lists' bound (finding #3);
+    - DRAG-3.36–3.40: the Backlog list's bands, an empty list, a pop in, a reorder and a set-down;
+    - DRAG-3.41–3.43: the Done list's zone at the top, and both lists' reservation and labels;
+    - DRAG-3.44: the Stub-row copies drawn as done;
+    - DRAG-4.41–4.43: the zoom in each list;
+    - DRAG-6.33 and 6.34: the previews;
+    - DRAG-7.36: the hierarchy modal's rows.
+    - **Open, not Planned:** DRAG-1.39. A Card in either list starts at Column layer, and its Descendants pop out into the list. It comes from §1 and §1.1's unmarked text, which describes what Story 1 built.
+  - **item-positioning:** TC-6.21 and 6.22 (the Done list's order) and TC-7.25 (the Backlog list's first and last).
+  - **boards-columns-unsorted:** BCU-8.4.
+  - **item-attachment:** ATT-1.24 (D4), and ATT-1.25–1.27 (D5, replacing retired ATT-1.15's check).
+  - **Live cases deleted at close, each with its replacement:**
+    - DRAG-3.26 by DRAG-3.41;
+    - DRAG-3.27 by DRAG-3.36 and 3.37;
+    - DRAG-4.37 by DRAG-4.42;
+    - DRAG-6.11 by DRAG-6.33;
+    - DRAG-6.32 by DRAG-6.34;
+    - TC-6.4 and 6.10 by TC-6.21 and 6.22;
+    - BCU-8.3 by BCU-8.4.
+  - **Live cases trimmed at close, where only part of the Then changes:**
+    - DRAG-3.28 and 3.29 lose their Backlog halves, which DRAG-3.39 and 3.40 hold. Their Done halves stand.
+    - DRAG-3.30, 3.31, 3.32 and 3.35 lose what they say about the Backlog column and the Done column's zone. DRAG-3.42 and 3.43 hold it.
+    - TC-7.24's "as a drop on the Backlog column does" becomes the middle band's, or an empty Backlog column's.
+    - Links to the deleted cases are repointed, among them BCU-8's preamble, DRAG-3.33 and DRAG-5.22.
 
 ## Inbound deferrals
 
@@ -63,7 +101,7 @@ All six are ruled. D1 settles the Backlog list's drag, D2 and D3 the Done list's
 
 **D4. A Stub is drawn as done whenever its effective status is Done (G12).** *G12 ruled; which Stubs ruled, Nathan, 2026-12-06.* An attached Done item shows where its Free ancestor shows, in that Card's list, drawn as done. Touches wiki item-attachment §12 and board-drag-interaction §9's Stub rows.
 - **Which Stubs:** every one whose effective status (G11) is Done. That's a Stub completed under an Active Card, and every Stub of a Card in the Done list. Not only where it differs from its Card, and not by its own status.
-- **The look** is a working placeholder, and the wiki holds it as one, under its Open questions. Which placeholder is Nathan's (Open questions).
+- **The look** is a working placeholder, and the wiki holds it as one, under its Open questions. The placeholder is the title struck through, in a muted text color (Nathan, 2026-12-06; Amendments).
 
 **D5. The board works a Stub's effective status out from the statuses it holds.** *Ruled, Nathan, 2026-12-06.* The rule for wiki item-attachment §12, beside D4: a Stub is drawn by the effective status its own status and its Attached ancestors' give (G11), as the board holds them, never an older answer's. A parent's status write shows on its Stubs when its answer lands.
 - **The board works it out itself,** rather than keeping the `effectiveStatus` the last answer gave. The server never stores it either (`server/src/lib/effectiveStatus.ts`), so this moves no data, only where the board's copy comes from.
@@ -184,10 +222,35 @@ The Coder fills it in as the phases land.
 - **2026-12-06:** Nathan ruled the stale `effectiveStatus` and the refresh after a parent's status write, from the roadmap's Inbound: the board works a Stub's effective status out from the statuses it holds. It's in Wiki rulings carried here; the Inbound entry moves in with the plan.
 - **2026-12-06:** C-6b closed (the Architect, Nathan agreeing). Story 1 removed the client's `isTerminal` reads and made list membership one rule (`itemListOps.ts::listHolds`). The covered workphases are read from `column.subRows` in two places, each a one-line read of server data. The rest stays with Board Rework's column merging and expanding entry, item 2.
 - **2026-12-06:** plan written by the Architect, from the stub, the roadmap's Story 2 entry and the rulings above. "Wiki rulings carried here" became Phase 0's D1–D5, and D6 records C-6b. The roadmap's "For its plan" and Inbound items moved into Goal, Phase 0 and Inbound deferrals, with the lines the audit cited checked against the code and corrected where batch 7 moved them (`useBoardDnd.ts`, `BoardView.tsx`, the two column frames).
+- **2026-12-06 — Nathan's rulings before Phase 1 (PO).**
+  - **The done look's placeholder:** the title struck through, in a muted text color. A Stub whose effective status is Backlog and one whose effective status is Active are drawn the same, in plain text. Written in wiki item-attachment §12, with the placeholder under its Open questions. The plan's Open question is closed.
+  - **The carried Stub copy matches the ghost:** both are drawn as done whenever the item would read Done where the ghost is. Written in wiki board-drag-interaction §5a. A shortCard copy draws no done look, since a Card has none.
+  - **Story 4's checkbox,** given with the first ruling. It's recorded in [Story 4](story-4-stub-checkboxes.md)'s Amendments and isn't in this story's wiki.
+- **2026-12-07 — Phase 1, the wiki (PO).** D1–D5 are written in as `**Planned:**` passages, in the sections Scope lists.
+  - **Scope additions:** item-positioning §7.4 and §7.5's last paragraph, which said the Backlog column offers no placement by drag. Also board-drag-interaction §3.1's zoom clock and §5a's drag copies.
+  - **Deductions:**
+    - **The lists in board-drag-interaction §1 and §1.1 (finding #3).** Each list is a column region whose box is its list, and sits at the Column/sub-row layer, so a Card in a list has its Descendants below that list. This follows from boards-columns-unsorted §3b, which makes them columns, and from §2 rule 6 and §5, which already treat each list as a context. It describes what Story 1 built (the audit's finding #3), so it's unmarked.
+    - **The Done list's outer-body bound** (board-drag-interaction §2, §3). It follows from the merged column's rule, since the geometry is the same: a content-sized list in a full-height body. The Backlog list's is D1's.
+    - **D3's details** (§6.1, §3, §3.1). They follow from §6.1's stages, keyed on the Card under the cursor:
+      - the dwell shows nothing new, since there's no side highlight;
+      - both clocks reset when the Card under the cursor changes, the cursor leaving every Card included, and on a pop-out and a cancel;
+      - over the ghost or the list's empty body there's no Card, so nothing starts;
+      - an invalid target never starts the dwell (§3.2);
+      - a release before the pop commits the list's own within-action (§1.1 rule 1).
+    - **A previewed item's statuses** (item-attachment §12). Before an answer, a Stub counts with the status its preview shows, by §10's "the preview shows where the write will actually land the item". So a Card dropped on the Done column draws its Stubs as done from the release. Phase 1 asked for this.
+    - **D1's set-down follows rule 5, not "writes nothing".** D1 says a Card set back in its own slot in the Backlog list "writes nothing, as there", and Phase 2 lists "a set-down in its own slot writing nothing". But in a column, board-drag-interaction §2 rule 5 saves the named anchor when the card has a neighbor, because unseen items can sit between the neighbors, and only a card alone in its list writes nothing. That reason holds in the Backlog list: Active items share its order (G20), so they can sit between two Backlog neighbors. D1's ruling is that the list drags as a column does, so the wiki's rule 6 applies rules 1–5 there. **For the Architect:** D1's bullet and Phase 2's line say otherwise. They're left as written for the Architect to correct, or for Nathan to dispute the deduction.
+  - **Removed:** board-drag-interaction's Open question on zooming into a Card in the Done or Backlog column, which D1 and D3 answer. Rule 6's live text still points to it until the Planned rule 6 is built.
+- **2026-12-07 — Phase 2, the test plan (Test Planner).** The cases are listed in Scope.
+  - **The Backlog list's set-down follows the wiki** (Nathan, 2026-12-07). A card with a neighbor saves the named anchor (wiki board-drag-interaction §2, rule 5). Only a card alone in the list writes nothing. DRAG-3.40 holds it. **For the Architect:** D1's bullet and Phase 2's line still say a set-down "writes nothing".
+  - **The lists' bound is its own case, DRAG-1.38,** beside DRAG-1.25 rather than a variant inside it. DRAG-1.25 is live, and a case carries one status.
+  - **Scope's "ATT-12 (a Stub's look)" is ATT-1,** which holds item-attachment §12's cases. ATT-12 holds API requests.
 
 ## Open questions
 
-- **For Nathan:** the done look's placeholder. The Architect proposes the title struck through, in a muted text color. Not opacity: the drag draws a row's target tier by its content's opacity (`dragChrome.tsx`, `contentClassName`), so a faded Stub would read as a tier. Needed before Phase 6. The final look goes to [Board Rework](../tech-debt-stories/board-rework.md) when this story closes.
+- **A check-back for the PO: DRAG-3.37's set-down from the Backlog column's middle band** (the Test Planner, 2026-12-07).
+  - **The case:** a Backlog Card popped out to Board, brought back and released in its own column's middle band writes nothing.
+  - **Where it comes from:** the middle-band row of wiki board-drag-interaction §5 says an item already in the column, released there, "is simply being set back down". The row tests that by covered-set membership, which is a workphase column's term. The Planned passage gives the Backlog column a positional region's bands, but doesn't say what its middle band does for an item already in the list.
+  - **Lean:** it's a set-down, as the case says, and the case carries a Beyond the wiki note. The PO may write it in, rule otherwise, or rule that the wiki says enough. The case isn't held meanwhile.
 
 ## Triage
 

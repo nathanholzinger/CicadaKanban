@@ -1,6 +1,6 @@
 # ATT-1 — Free / Attached state model
 
-**Next ID:** ATT-1.24
+**Next ID:** ATT-1.28
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
@@ -16,6 +16,10 @@
 | ATT-1.21 | A Stub under a Done parent reads as Done by derivation, with nothing stored | P1 | Automated |
 | ATT-1.22 | A detached child is not affected by its parent moving or changing status | P0 | Automated |
 | ATT-1.23 | The state consequences always move together | P0 | Automated |
+| ATT-1.24 | A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain | P1 | Planned |
+| ATT-1.25 | A parent's status write shows on its Stubs when its answer lands, with no reload | P1 | Planned |
+| ATT-1.26 | An older answer for a Stub can't undo the look a later parent status write gives it | P0 | Planned |
+| ATT-1.27 | Before an answer, a previewed item counts with the status its preview shows | P1 | Planned |
 
 ---
 
@@ -127,3 +131,48 @@
 No read shows one consequence flipped and another not.
 
 **Automation test:** `server/tests/routes/items.hierarchy.test.ts`, `server/tests/routes/items.workphase.test.ts`, `tests/ui/attached-children.spec.ts`
+
+## ATT-1.24 — A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §12, wiki item-status §5
+
+*Given* these Cards on one board, each with its list of Stubs expanded:
+
+- Card `A`, Active in a workphase column, with attached Stubs `S1`, whose own status is `done`, and `S2`, `active`, and `S1a`, `active`, attached to `S1`;
+- Card `K`, in the Backlog column, with attached Stubs `K1`, `active`, and `K2`, `backlog`;
+- Card `D`, in the Done column, with attached Stubs `D1`, `backlog`, and `D2`, `active`;
+
+*when* the board renders, *then* `S1`, `S1a`, `D1` and `D2` are drawn as done: their effective status is Done, `S1a`'s through `S1` and `D1`'s and `D2`'s through `D`, whatever their own. `S2`, `K1` and `K2` aren't: `S2` and `K1` read Active and `K2` Backlog, and the three are drawn alike. The done look itself is open; the case asserts which Stubs carry it, and that a Backlog Stub and an Active Stub can't be told apart by it. The hierarchy modal's rows are [DRAG-7.36](../board-drag-interaction/drag-7-overflow-and-hierarchy-modal.md)'s, and a drag's copies are [DRAG-3.44](../board-drag-interaction/drag-3-card-column-bands.md)'s.
+
+**Automation test:** —
+
+## ATT-1.25 — A parent's status write shows on its Stubs when its answer lands, with no reload
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §12, wiki item-status §5
+
+*Given* Card `P`, Active in a workphase column, with attached Stubs `C`, whose own status is `active`, `C1`, `backlog`, attached to `C`, and `S`, `done`, *when* `P` is set to `done` by a write that isn't a drag, such as its Sheet's, *then* once `P`'s answer lands, `P` is in the Done column and `C` and `C1` are drawn as done, as `S` already was, with no board reload between the write and that moment. *When* `P` is then set to `active` the same way, *then* once its answer lands `C` and `C1` are drawn plain again, and `S` is still drawn as done. Neither write changes `C`, `C1` or `S` on the server ([ATT-1.21](att-1-free-attached-state.md)).
+
+**Automation test:** —
+
+## ATT-1.26 — An older answer for a Stub can't undo the look a later parent status write gives it
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-attachment §12, wiki item-status §5, wiki board-drag-interaction §10
+
+*Given* Card `P`, Active in a workphase column, with attached Stubs `C` and `S` in that sibling order, and `G` attached to `C`, each with own status `active`, *when* these writes are sent and saved in this order, with their successful answers held:
+
+- reorder `C` after `S` among `P`'s attached children, whose answer carries `C` with `effectiveStatus` `active`;
+- set `P` to `done`;
+
+*then*, when `P`'s answer is applied first and `C`'s older answer second, `P` is in the Done column, `S` then `C` in its list, with `G` under `C`, and `C`, `G` and `S` are drawn as done. `C`'s answer leaves `C` and `G` drawn as done: the board draws `C` by the statuses it holds, not by the `effectiveStatus` the answer carried. Applying the answers in their saved order ends the same.
+
+*Given* instead `P` starts Done and the second write sets it to `active`, with the reorder's answer carrying `C` with `effectiveStatus` `done`, *when* the answers are applied in either order, *then* `P` ends Active, in a workphase column, and `C`, `G` and `S` are drawn plain.
+
+**Automation test:** —
+
+## ATT-1.27 — Before an answer, a previewed item counts with the status its preview shows
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §12, wiki board-drag-interaction §10, wiki item-status §5
+
+*Given* Card `P`, Active in a workphase column, with attached Stubs `S1`, whose own status is `active`, and `S2`, `backlog`, *when* `P` is released on the Done column, *then* from the release, while `P` is still pending, `S1` and `S2` are drawn as done, and they stay drawn as done when the answer lands. *Given* Card `D` in the Done column, and Card `A`, Active in a workphase column, with attached Stub `V`, whose own status is `active`, *when* `V` is released under `D`, in `D`'s list of Stubs, *then* from the release `V` is drawn as done, and it stays drawn as done when the answer lands. *Given* Card `E` in the Done column, with attached Stub `W`, whose own status is `active`, *when* `E` is released in a workphase column's middle band, *then* from the release `W` is drawn plain, and it stays plain when the answer lands.
+
+**Automation test:** —

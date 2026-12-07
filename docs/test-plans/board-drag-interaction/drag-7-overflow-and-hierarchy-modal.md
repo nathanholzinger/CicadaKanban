@@ -1,6 +1,6 @@
 # DRAG-7 — Depth overflow and the hierarchy modal
 
-**Next ID:** DRAG-7.36
+**Next ID:** DRAG-7.37
 
 **Terms.** `L` is `sectionLevels`, the tunable number of levels a Card's section shows. A row's *level* is its depth below Card `P`: `P`'s children are at level 1, so the section shows levels 1 to `L`, and an overflow row sits at the level of the children it stands for. *The tree* is `P`'s hierarchy, with `P` top-level, `L` at least 2, and `CAP` deep enough for every state a case names, unless a case says otherwise:
 - `A`, at level 1, heads a chain of attached Stubs, one per level, down to `Q`, at level `L − 1`. When `L` is 2, `Q` is `A`.
@@ -47,6 +47,7 @@ So the section's rows are `A` … `Q`, `R`, `R`'s overflow row, `T` and `B`, and
 | DRAG-7.33 | Child links replace the Sheet over the same modal | P1 | Automated |
 | DRAG-7.34 | An edit in the Sheet appears in the open modal | P1 | Automated |
 | DRAG-7.35 | An empty hierarchy modal closes immediately while its Sheet stays open | P2 | Automated |
+| DRAG-7.36 | The hierarchy modal draws a Stub as done as a Card's section does, and the overflow row draws no done look | P1 | Planned |
 
 ---
 
@@ -367,3 +368,11 @@ After each, the same modal remains at its prior place, with the same list order,
 *When* the Sheet is then closed by its X, its backdrop or Escape, each from that state, *then* the board is shown with no hierarchy modal. The old modal is not restored or reopened, and no additional hierarchy write is caused by closing either surface. The Sheet-open hold on dismissal gestures does not postpone this automatic close.
 
 **Automation test:** `tests/ui/drag-7-modal-sheet.spec.ts`
+
+## DRAG-7.36 — The hierarchy modal draws a Stub as done as a Card's section does, and the overflow row draws no done look
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §9, wiki item-attachment §12, wiki item-status §5
+
+*Given* the tree, with `P` Active and every row's own status `active` except `R`'s, which is `done`, *when* the board renders, *then* in `P`'s section `R` is drawn as done and `A` … `Q`, `T` and `B` aren't, and `R`'s overflow row draws no done look. *When* the modal is opened, *then* `R`, `R1`, `R1a` and `R2` are drawn as done, since their effective status is Done, and `A` … `Q`, `T` and `B` aren't. *Given* instead `P` is in the Done column, *then* every row of the section and of the modal is drawn as done, whatever its own status, and the overflow row still draws none. The done look itself is open; the case asserts which rows carry it.
+
+**Automation test:** —

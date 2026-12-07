@@ -44,6 +44,9 @@ something else. There are two kinds:
     context is **the individual sub-row**, not the column containing them.
     Sibling sub-rows are separate contexts, and moving between two sub-rows
     of the same column is a context change like any other.
+  - **The Backlog column and the Done column**
+    ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3b)
+    each have one region, their list box, as a merged column does.
 - **A Card's Descendants** — the context for its Stubs (its attached
   descendants, **at every depth** — one Descendants layer per Card, never
   one per Stub; §7.1's root), and for any item that zooms into the Card
@@ -92,7 +95,9 @@ one moment it most needs to.
 
 **Every Card has a Descendants layer, a childless one included.** A
 childless Card's has one state, which makes the item its only child
-(§7.1).
+(§7.1). The Backlog column and the Done column are at the Column/sub-row
+layer, so a Card in either list has its Descendants below that list, and
+popping out of it lands in the list.
 
 **The Card has no layer of its own** between its column and its
 Descendants. Why not: a release there could only make the item the last
@@ -191,6 +196,12 @@ While the item is in-context:
   column's full available-height box) — taller than, and never resized to
   match, the content-sized box §5's bands carve out of. Sub-rows have no such gap (a sub-row's
   box already is its full bound) and are unaffected either way.
+
+  **Planned:** The Backlog column and the Done column are bounded as a
+  merged column is. Each draws its cards as a content-sized list in a
+  full-height body, so the context holds over its outer body, and the
+  carried card follows the cursor up and down anywhere in it, held back
+  only sideways.
 - A **ghost** shows the slot it would land in, and a **side highlight** on
   a neighboring item shows which item it is anchoring to and on which side.
   In a column or sub-row, **a release lands the item exactly where the
@@ -231,6 +242,19 @@ While the item is in-context:
      down, writes nothing, and a release in either names no card, so
      rule 3's side highlight has no slot to show. Which Card it names
      here, and how it's drawn, isn't a rule yet (Open questions).
+
+     **Planned:** **The Done column has no slot to choose, and the
+     Backlog column is ordered as any column is.** The Backlog column's
+     items hold places in the workflow's order, and rules 1–5 hold there
+     as in any column. The Done column's Free items carry no position and
+     read newest completion first
+     ([`../item-positioning/`](../item-positioning/) §6), so its ghost
+     doesn't follow rule 1's shuffle: an item from another column rests
+     first, as the newest completion (§10), and a card already in the list
+     rests in its own slot. A card set back down in the Done list writes
+     nothing. A release there names no card, so the Done column draws no
+     side highlight, and the Card a drag zooms into there is §6.1's.
+     Replaces rule 6.
 
   **Why not the half of the hovered card:** the gap is drawn from list
   order, so choosing the side by which half of a card the carried card's
@@ -279,6 +303,11 @@ each way moves exactly one layer of §1.1's stack:
   toward its own pop-in, and sliding into the middle band after it pops in
   at once. The item is now positioned within the new context under its
   rules **and bounded by it**, exactly as it was bounded by the one before.
+
+**Planned:** For the Backlog column and the Done column, as for a merged
+column, "the context" is the outer body (§2). In the Done column, the
+Card a hold zooms into is the one under the cursor, not one the side
+highlight names (§6.1).
 
 A release while genuinely popped out to Board still resolves by whatever
 column/sub-row is under the cursor: its band (§5), or nothing at all
@@ -331,6 +360,8 @@ committed. Each edge of §1.1's stack has its own clock:
   sum. It's kept apart from `popInDelayMs` because this is the edge that
   can mean a reparent, so it can be tuned to a more deliberate hold than
   an ordinary column pop-in.
+  - **Planned:** In the Done column the two stages key on the Card under
+    the cursor (§6.1).
 
 **Whatever the values, zero included, a pointer sample settles.** With
 the clocks at 0 and `popDistancePx` small, a transition fires the
@@ -520,6 +551,13 @@ content rect and live card count on every sample:
   **"Move to Backlog"**. One with *no* cards collapses to the empty case
   above.
 
+**Planned:** The Backlog column with cards is a positional region, and
+only the Done column with cards takes the third shape, with its zone at
+the **top**, where an item from elsewhere previews (§10): one top-only
+zone of `h + gap`, labeled **"Move to Done"**. With no cards, either
+collapses to the empty case, as now. Replaces the first shape's "neither
+the Done column nor the Backlog column" and the third shape.
+
 The carve is measured against the region's real content, **never the
 visible-scrolled slice** — sharper than §1's "clipped to visible," which
 governs only whether the cursor is *in* the region at all. A divider
@@ -609,6 +647,25 @@ not only what a release *resolves to*. (A done *Card's* Stubs do keep
 positions, and **are** anchorable — §7 applies inside a done card
 normally.)
 
+**Planned:** **The Backlog column takes a positional region's bands**,
+labeled "Move Top" and "Move Bottom": the top places an item first, the
+bottom last, and the middle keeps its position, or places it last with
+none to keep
+([`../item-positioning/`](../item-positioning/) §2.1 and §7.5). Each writes `status: backlog`, with the first or last Backlog
+item as the anchor for the top or the bottom, and none for the middle.
+An empty Backlog column takes the empty region's single zone, "Move to
+Backlog". **The Done column collapses to a single band**, labeled "Move
+to Done", whatever its card count, with a top-only zone of `h + gap`
+when it holds cards. A drop on it writes `status: done` with no anchor
+and holds no position, so an item from elsewhere previews first in the
+Done list (§10). A Card, a Stub or an item from Unsorted may be dropped
+on either column, and it becomes a Free item with that status. The Done
+column offers no positioned insert: Free done items carry no position,
+so they can't serve as anchors. That changes the geometry a carried card
+sees while hovering, not only what a release resolves to. A done Card's
+Stubs keep positions, and are anchorable (§7). Replaces the paragraph
+"The Done column and the Backlog column each collapse to a single band".
+
 ## 5a. The dragged card's own visual collapse
 
 **At Board and Column/sub-row layers, both visible copies of a Card being
@@ -628,6 +685,17 @@ through the switch in both directions. **Why:** a shortCard held inside a
 Card's box covers most of the descendants section, hiding exactly the rows
 the user is placing among — and at Descendants layer (§7) the rows are
 where a depth is chosen.
+
+**Planned:** **Both Stub-row copies are drawn as done whenever the item
+would read Done where the ghost is**: its own status and the statuses of
+the Attached ancestors it would have there, up to and including the
+first Free one ([`../item-status/`](../item-status/) §5;
+[`../item-attachment/`](../item-attachment/) §12). The ghost previews
+where the release lands the item (§10), and the carried copy matches it,
+so one item never shows two looks side by side. A Done Stub carried
+from a Done Card into an Active Card's section loses the look as the
+drag zooms into that Card, unless its own status is Done. A shortCard
+copy draws no done look, since a Card has none.
 
 **Every Stub-sized row is one fixed height, with a type pill or
 without.** That's a section's rows, the ghost among them, an overflow
@@ -773,6 +841,25 @@ still holds, and both are tunable, like every other threshold (§3.1).
 The Card's own box keeps its other jobs: bounding the carried copy once
 inside, and deciding when the drag pops back out. A ghost alone in its
 list names no card, so there is nothing to zoom into from there.
+
+**Planned:** **In the Backlog column, the Card zoomed into is the one
+the side highlight names**, as in any column (§2, rule 6). **In the
+Done column, it's the Card under the cursor**, and no side highlight is
+drawn. The Done list's cards don't make room for the carried card as it
+moves (§2, rule 6), so the Card under the cursor holds still, and
+resting on it has one meaning. The stages above hold, keyed on that
+Card in place of the named relation:
+- the dwell shows nothing new, as there's no side highlight;
+- the cue runs on the Card under the cursor;
+- both clocks reset whenever the Card under the cursor changes, the
+  cursor leaving every Card included, and on a pop-out and a cancel;
+- the cursor over the ghost, or over the list's empty body, is over no
+  Card, so nothing starts;
+- an invalid target never starts the dwell.
+
+A release before the pop commits the Done list's own within-action
+(§2, rule 6): `status: done` for an item from another column, and
+nothing for a card already in the list.
 
 ## 7. The Descendants layer: manual hierarchy placement
 
@@ -1068,6 +1155,10 @@ modal, or a reload that lands mid-drag and stops the drag (§10).
 a click is. The drag that placed it under the cursor has ended (§10),
 so nothing places it there again.
 
+**Planned:** The modal's rows draw a Stub as done as a Card's section
+does ([`../item-attachment/`](../item-attachment/) §12). The overflow row
+is a control, not an item, so it draws no done look.
+
 How the overflow row and the modal look, including the modal's size,
 how it shows the Card at its root, and how a Sheet shows above it,
 isn't a rule yet (Open questions).
@@ -1219,6 +1310,11 @@ oldest.** A card dragged into a done column has no `completedAt` yet; the
 done list orders a missing one last, not first, matching the server's
 stamp on the write.
 
+**Planned:** A done list reads newest completion first
+([`../item-positioning/`](../item-positioning/) §6), so it orders a
+missing `completedAt` first, matching the server's stamp on the write.
+Replaces this section's "orders a missing one last, not first".
+
 ---
 
 ## Open questions
@@ -1252,14 +1348,6 @@ Not settled. Don't derive test cases from anything in this section. Everything o
   row is a muted count in a row the size of a Stub's, and the modal is a
   box headed by the Card's title, with an X button. A Sheet opened from
   it draws over it, and the Sheet's backdrop dims the modal.
-- **Zooming into a Card in the Done or Backlog column (§2, rule 6;
-  §6.1).** The Card zoomed into is the one the side highlight names, a
-  neighbor of the ghost. Either list's ghost doesn't follow the shuffle,
-  so only the Cards beside it could be named. What the highlight shows in
-  either list is decided with this: its release names no card, so naming
-  the Card to zoom into is the highlight's only job there. Today it's drawn as if
-  the ghost had slid: carrying `X` over `D1` in `D1, X, D2` draws it at
-  `D1`'s top, where `X` isn't.
 - **Free-item reparent as a board gesture.** Would add a third
   drop-meaning to disambiguate here. See
   [`../item-attachment/`](../item-attachment/) Open questions.

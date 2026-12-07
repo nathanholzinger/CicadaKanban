@@ -1,6 +1,6 @@
 # DRAG-3 — Board-layer drop bands, and the dragged card's shape
 
-**Next ID:** DRAG-3.36
+**Next ID:** DRAG-3.45
 
 **Terms.** Cases are at Board layer unless they say otherwise. `h` is shortCard's height, and `gap` is the card lists' shared gap: fixed facts about the card component, not tunable values. *Released without popping in* means a release at Board layer before the region's pop in has fired. Each band produces a request shape catalogued in [`../item-positioning/part-7-board-placement-intents.md`](../item-positioning/part-7-board-placement-intents.md); cases here assert which request a release produces.
 
@@ -31,6 +31,15 @@
 | DRAG-3.33 | An empty region is a single band; any release is a workphase-only move | P1 | Automated |
 | DRAG-3.34 | A Card from the Backlog or Done column, dropped in a workphase column, ends Active there | P1 | Automated |
 | DRAG-3.35 | With two or more cards, a workphase column's dividers sit `h` in from each edge, derived rather than tuned | P1 | Automated |
+| DRAG-3.36 | The Backlog column's top band places an item first and its bottom band last, as `status: backlog` writes with an anchor | P0 | Planned, replaces DRAG-3.27 |
+| DRAG-3.37 | The Backlog column's middle band is a `status: backlog` write with no anchor, which keeps the item's position | P0 | Planned |
+| DRAG-3.38 | An empty Backlog column is a single band, "Move to Backlog": a `status: backlog` write with no anchor | P1 | Planned |
+| DRAG-3.39 | A Card popped into the Backlog column is placed by the ghost's named neighbor, as in any column | P0 | Planned |
+| DRAG-3.40 | Within its own Backlog list a card is placed by the named neighbor, and set back down it saves the anchor; only a card alone writes nothing | P0 | Planned |
+| DRAG-3.41 | The Done column is a single band, its one zone at the top; any release is a `status: done` write with no anchor | P0 | Planned, replaces DRAG-3.26 |
+| DRAG-3.42 | The Backlog column with cards is carved and reserved as a positional region, and the Done column's one zone is reserved at the top | P2 | Planned |
+| DRAG-3.43 | The Backlog column's zones read "Move Top" and "Move Bottom", or "Move to Backlog" when it's empty | P2 | Planned |
+| DRAG-3.44 | Both Stub-row copies are drawn as done whenever the item would read Done where the ghost is | P1 | Planned |
 
 ---
 
@@ -256,3 +265,89 @@ The labels are asserted as text; their look is open.
 *Given* a workphase column's region with two or more cards, not the hover target, *when* a release happens just above the top divider (less than `h` below the content's top edge) and just below it (more than `h` below), *then* they resolve by the top band ([DRAG-3.1](drag-3-card-column-bands.md)) and the middle band ([DRAG-3.3](drag-3-card-column-bands.md)) respectively, and the same holds mirrored at the bottom divider ([DRAG-3.2](drag-3-card-column-bands.md)). Each dead zone outside the list is `(h + gap) / 2` tall. Every divider position and dead-zone height comes from `h` and `gap`; no tunable value moves them. That the top divider cuts through the first card (and the bottom one through the last) is intended. The Done column and the Backlog column have no dividers, whatever their card count ([DRAG-3.26](drag-3-card-column-bands.md), [DRAG-3.27](drag-3-card-column-bands.md)).
 
 **Automation test:** `client/src/components/workflow/dragBands.test.ts`, `tests/ui/drag-backlog-list.spec.ts`
+
+## DRAG-3.36 — The Backlog column's top band places an item first and its bottom band last, as `status: backlog` writes with an anchor
+
+**Priority:** P0 · **Status:** Planned, replaces DRAG-3.27 · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.1, wiki item-positioning §7.4, wiki boards-columns-unsorted §3b
+
+*Given* a board whose Backlog column lists Free Backlog items `B1, B2` in the workflow's order, Free Card `X`, Active in a workphase column, and Free Done Card `D`, *when* `X` at Board layer is released in the Backlog column's top band, *then* the request is `status: backlog` with `{anchorId: B1, side: before}`, and no workphase. After the response `X` is Backlog, with no workphase, and the Backlog column reads `X, B1, B2`. *When* `X` is released in the bottom band instead, *then* the request is `status: backlog` with `{anchorId: B2, side: after}`, and the column reads `B1, B2, X`. *When* `D` is released in either band, *then* the request is the same, with `D`'s anchor and side, and after the response `D` is Backlog, at that end of the list, with `completedAt` null. Where the server places the item against an anchor is [TC-7.25](../item-positioning/part-7-board-placement-intents.md)'s.
+
+**Automation test:** —
+
+## DRAG-3.37 — The Backlog column's middle band is a `status: backlog` write with no anchor, which keeps the item's position
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.5, wiki item-positioning §2.1
+
+*Given* a board whose Backlog column lists Free Backlog items `B1` (`1.0`) and `B2` (`3.0`), Free Card `X`, Active in a workphase column at position `2.0`, and Free Done Card `D` with no position, *when* `X` at Board layer is released in the Backlog column's middle band without popping in, *then* the request is `status: backlog`, with no `anchorId` and no workphase. After the response `X` is Backlog, with no workphase, and `X.position` is exactly `2.0`, so the column reads `B1, X, B2`. *When* `D` is released the same way, *then* the request is the same, and `D` is Backlog, last in the column, by the append fallback ([TC-7.24](../item-positioning/part-7-board-placement-intents.md)). *When* `B1` is popped out of the Backlog column to Board, brought back into its middle band and released without popping in, *then* nothing is written: `B1` is being set back down, and its status and position are unchanged. Where each item previews is [DRAG-6.34](drag-6-preview-reconciliation.md)'s.
+
+**Beyond the wiki:** the set-down of an item already in the Backlog list applies the middle-band row of wiki board-drag-interaction §5, "an item already in this column … released here is simply being set back down", to the Backlog column. The row names a covered-set member, which is a workphase column's term; the case reads an item already in the list as the Backlog column's counterpart.
+
+**Automation test:** —
+
+## DRAG-3.38 — An empty Backlog column is a single band, "Move to Backlog": a `status: backlog` write with no anchor
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.1, wiki item-positioning §7.5
+
+*Given* a board whose Backlog column holds no items, Free Card `X`, Active in a workphase column at position `p`, and Free Done Card `D` with no position, *when* `X` at Board layer is released anywhere in the Backlog column, *then* the request is `status: backlog`, with no `anchorId` and no workphase, and after the response `X` is Backlog, with `X.position` exactly `p`. *When* `D` is released the same way, *then* the request is the same, and `D` takes the append fallback ([TC-7.24](../item-positioning/part-7-board-placement-intents.md)). The column has one zone, `h` tall, labeled "Move to Backlog" ([DRAG-3.43](drag-3-card-column-bands.md)), as any empty region has ([DRAG-3.33](drag-3-card-column-bands.md)).
+
+**Automation test:** —
+
+## DRAG-3.39 — A Card popped into the Backlog column is placed by the ghost's named neighbor, as in any column
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §2, wiki board-drag-interaction §3, wiki item-positioning §7.4, wiki boards-columns-unsorted §3b
+
+*Given* a Backlog column rendering `B1, B2, B3`, and Card `X`, Active in a workphase column, popped into the Backlog column, *when* the cursor moves through the list, *then* the cards shuffle to open the ghost's gap wherever the carried card is, and the side highlight names a neighbor of the ghost. *When* the ghost is between `B1` and `B2` and the carried card is above the ghost's middle, *then* the side highlight is on `B1`, and a release commits `status: backlog` with `{anchorId: B1, side: after}`. *When* the carried card is below the ghost's middle, *then* the side highlight is on `B2`, and a release commits `status: backlog` with `{anchorId: B2, side: before}`. Either way `X` lands between `B1` and `B2`, where the ghost was, Backlog, with no workphase. *When* the ghost is above `B1`, *then* `B1` is the one neighbor, and a release commits `{anchorId: B1, side: before}`; below `B3`, `{anchorId: B3, side: after}`. *Given* `X` is a Free Done Card instead, *then* the same holds, and `X`'s `completedAt` is null after the response.
+
+**Automation test:** —
+
+## DRAG-3.40 — Within its own Backlog list a card is placed by the named neighbor, and set back down it saves the anchor; only a card alone writes nothing
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §2, wiki item-positioning §2, wiki positioning §5
+
+*Given* a Backlog column rendering `B1, X, B2, B3`, and Free Active item `U`, in a workphase column, whose position falls between `B1`'s and `X`'s in the workflow's order, *when* `X` is picked up and the ghost moves to between `B2` and `B3`, with the side highlight on `B2`, and `X` is released, *then* a request places `X` with `{anchorId: B2, side: after}`, and the column reads `B1, B2, X, B3`. `X` is still Backlog, with no workphase. *When* `X` is instead released in its own slot with the side highlight on `B1`, *then* a request is made with `{anchorId: B1, side: after}`, and `X`'s saved position lands directly after `B1`'s, so that it now also sorts before `U`. The column still reads `B1, X, B2, B3`.
+
+*And given* `X` alone in the Backlog list, *when* it is picked up and set back down in its own slot, *then* nothing is written: there is no neighbor to name. A card set back down in the Done list is [DRAG-3.29](drag-3-card-column-bands.md)'s.
+
+**Automation test:** —
+
+## DRAG-3.41 — The Done column is a single band, its one zone at the top; any release is a `status: done` write with no anchor
+
+**Priority:** P0 · **Status:** Planned, replaces DRAG-3.26 · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki boards-columns-unsorted §3b
+
+*Given* a board whose Done column lists Free Done items `D2, D1`, newest completion first, and Free Card `X`, Active in a workphase column, *when* `X` at Board layer is released anywhere in the Done column's region (near the top, near the bottom, over `D1`, over `D2`), *then* every release sends the same write: `status: done`, with no `anchorId` and no workphase. The server sets `X.completedAt` and drops `X.position` ([STAT-8.1](../item-status/stat-8-completion.md), [TC-6.14](../item-positioning/part-6-active-done-split.md)). The Done column has no top or bottom band, whatever its card count: a Free Done item has no position to anchor against. Its one reserved zone is at the top, where the ghost previews as the newest completion ([DRAG-6.33](drag-6-preview-reconciliation.md)). An empty Done column has the empty region's one zone ([DRAG-3.33](drag-3-card-column-bands.md)). A card already in it, set back down, is [DRAG-3.29](drag-3-card-column-bands.md)'s.
+
+**Automation test:** —
+
+## DRAG-3.42 — The Backlog column with cards is carved and reserved as a positional region, and the Done column's one zone is reserved at the top
+
+**Priority:** P2 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5
+
+*Given* a drag at Board layer, *when* the Backlog column holds two or more cards and isn't the hover target, *then* it has two zones of `(h + gap) / 2` outside the list, one above the first card and one below the last, and its dividers sit `h` in from each edge, as a workphase column's do ([DRAG-3.35](drag-3-card-column-bands.md)). *When* it holds exactly one card, *then* each divider sits `(h + gap) / 2` in from its edge ([DRAG-3.15](drag-3-card-column-bands.md)). *When* it is the hover target, *then* both zones collapse and the ghost row takes their place, and its total height is the same as when it isn't.
+
+*When* the Done column holds cards, *then* it has one zone of `h + gap`, above its first card, and no dividers. *When* it is the hover target, *then* the zone gives way to the ghost, first in the list, and its total height is unchanged. *When* the drag locks into anything, *then* both columns' reservations collapse, as every region's does ([DRAG-3.30](drag-3-card-column-bands.md)).
+
+**Automation test:** —
+
+## DRAG-3.43 — The Backlog column's zones read "Move Top" and "Move Bottom", or "Move to Backlog" when it's empty
+
+**Priority:** P2 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5
+
+*Given* a drag at Board layer, *when* the Backlog column holds one or more cards and isn't the hover target, *then* its top zone reads **"Move Top"** and its bottom zone **"Move Bottom"**, and the middle band has no label. *When* it holds no cards, *then* its one zone reads **"Move to Backlog"**. *Given* the Done column, with cards or none, *then* its one zone reads **"Move to Done"**. *When* either column is the hover target, *then* its zones, and their labels, give way to the ghost. The labels are asserted as text; their look is open.
+
+**Automation test:** —
+
+## DRAG-3.44 — Both Stub-row copies are drawn as done whenever the item would read Done where the ghost is
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12, wiki item-status §5
+
+*Given* Card `P` in the Done column with attached Stubs `S`, whose own status is `active`, and `T`, whose own status is `done`, and Card `A`, Active in a workphase column, with attached Stub `V`, whose own status is `active`:
+
+- *when* `S` is picked up, *then* its ghost and its carried copy, both Stub rows in `P`'s section, are drawn as done;
+- *when* `S` pops out to the Done column, *then* both copies are shortCard, and draw no done look;
+- *when* `S` then pops out to Board, pops into `A`'s column and zooms into `A`, *then* both copies are Stub rows again, and neither is drawn as done: at the ghost `S` would read Active;
+- *when* `T` is carried into `A`'s section the same way, *then* both its copies are drawn as done there, since its own status is Done;
+- *when* `V` is carried from `A`'s section into `P`'s, *then* both its copies have no done look in `A`'s section, and both are drawn as done from the zoom into `P`.
+
+At every point the ghost and the carried copy are drawn alike. The done look itself is open; the case asserts which copies carry it.
+
+**Automation test:** —

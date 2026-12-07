@@ -1,6 +1,6 @@
 # DRAG-6 — Optimistic preview, reconciliation, and failure
 
-**Next ID:** DRAG-6.33
+**Next ID:** DRAG-6.35
 
 The generic client rules (the ordinal preview, pending isn't `null`, the reconciliation order, the tie-break) are in [`../item-positioning/part-2-anchor-resolution.md`](../item-positioning/part-2-anchor-resolution.md) and [`../item-positioning/part-5a-client-reconciliation.md`](../item-positioning/part-5a-client-reconciliation.md). This suite holds what the board adds: applying the placement on release, the pending marker, showing a response that disagrees with the preview as the server saved it, sequencing responses for the same or different items, and resyncing on failure. A placement can carry a `parentId` (an attach), and every rule here applies to it unchanged.
 
@@ -35,6 +35,8 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 | DRAG-6.30 | The forced-stop banner fades and its active item flash has two amber pulses | P1 | Manual |
 | DRAG-6.31 | A pending row pulses from its own configured strength without pulsing nested rows or the line | P1 | Manual |
 | DRAG-6.32 | The Backlog column previews an incoming item at its kept position, and one with none last | P1 | Automated |
+| DRAG-6.33 | A done list previews an incoming item first, as the newest completion | P1 | Planned, replaces DRAG-6.11 |
+| DRAG-6.34 | The Backlog column previews an incoming item by its band: first, last, at its kept position, or last with none | P1 | Planned, replaces DRAG-6.32 |
 
 ---
 
@@ -305,3 +307,19 @@ A pending Card pulses only its own content. A Stub without pending state keeps i
 *Given* a Backlog column rendering `B1` (`1.0`) and `B2` (`3.0`), and Free Active Card `X` at position `2.0` in a workphase column, *when* `X` is released in the Backlog column ([DRAG-3.27](drag-3-card-column-bands.md)), *then* the preview and the pending marker place `X` between `B1` and `B2`, where its kept position falls, and the response leaves it there. *Given* instead Free Done Card `D` with no position, *when* `D` is released in the Backlog column, *then* the preview and the pending marker place `D` after `B2`, last, matching the append fallback the write resolves to ([DRAG-6.10](drag-6-preview-reconciliation.md)). The response leaves it there.
 
 **Automation test:** `tests/ui/drag-backlog-list.spec.ts`, `client/src/components/workflow/itemListOps.test.ts`, `client/src/components/workflow/placement.test.ts`
+
+## DRAG-6.33 — A done list previews an incoming item first, as the newest completion
+
+**Priority:** P1 · **Status:** Planned, replaces DRAG-6.11 · **Rule:** wiki board-drag-interaction §10, wiki item-positioning §6
+
+*Given* a Done column rendering `D2, D1`, newest completion first, and Card `X` with no `completedAt` yet, *when* `X` is released into the Done column ([DRAG-3.41](drag-3-card-column-bands.md)), *then* the preview and the pending marker place `X` **first**, before `D2`, since a missing `completedAt` sorts first, matching the server's stamp on the write. *When* the response lands with `completedAt` set, *then* `X` stays where it was previewed.
+
+**Automation test:** —
+
+## DRAG-6.34 — The Backlog column previews an incoming item by its band: first, last, at its kept position, or last with none
+
+**Priority:** P1 · **Status:** Planned, replaces DRAG-6.32 · **Rule:** wiki board-drag-interaction §10, wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki item-positioning §7.5
+
+*Given* a Backlog column rendering `B1` (`1.0`) and `B2` (`3.0`), Free Active Card `X` at position `2.0` in a workphase column, and Free Done Card `D` with no position, *when* `X` is released in the Backlog column's top band, *then* the preview and the pending marker place `X` first, before `B1`. *When* it is released in the bottom band, *then* they place it last, after `B2`. *When* it is released in the middle band, *then* they place it between `B1` and `B2`, where its kept position falls. *When* `D` is released in the middle band, *then* they place `D` after `B2`, last, matching the append fallback the write resolves to ([DRAG-6.10](drag-6-preview-reconciliation.md)). In each, the response leaves the item where it was previewed. Popped into the column, the item previews in the ghost's slot ([DRAG-3.39](drag-3-card-column-bands.md)).
+
+**Automation test:** —
