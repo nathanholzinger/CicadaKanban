@@ -167,15 +167,15 @@ describe('placementFor', () => {
     }
   });
 
-  // A row migrated to Done still holds its old workphase and its position. The drag reads the item as
-  // drawn (`drawnItem`), so neither makes it a member of a column it isn't in or gives it a slot.
+  // A row migrated to Done keeps its old workphase. The drag reads the item as drawn (`drawnItem`), whatever
+  // workphase and position its row carries, so neither makes it a member of a column it isn't in or gives it a slot.
   it('DRAG-3.34: Board layer — a Done item holding a covered, non-entry workphase and a position, dropped on a merged column’s middle band, previews Active in the entry workphase, at the append slot', () => {
     const merged = region('column:m', rect(120, 0, 100, 400), {
       coveredWorkphaseIds: ['w1', 'w2'],
       targetWorkphaseId: 'w1',
     });
-    const migrated = makeItem('d', { status: 'done', workphaseId: 'w2', position: 5 });
-    const drawn = drawnItem(migrated, new Map());
+    const staleDone = makeItem('d', { status: 'done', workphaseId: 'w2', position: 5 });
+    const drawn = drawnItem(staleDone, new Map());
     const s = hoverAt(bMiddle, [A, merged]);
     const dragged = subject(s, {
       workphaseId: drawn.workphaseId,

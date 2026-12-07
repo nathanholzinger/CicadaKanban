@@ -17,7 +17,9 @@ What's ruled out of the MVP, what's built and frozen, and the stories deferred w
 |---|---|---|
 | Assistive tech and screen reading | Announcements, live regions, and how a control is exposed to assistive tech. Keyboard use isn't in this area: a control that takes no keyboard focus is a rule. `ForcedStopCue.tsx`'s `role="status"` may stay, with no rule and no test. | [Findings with no story yet](#findings-with-no-story-yet) |
 | UI recovery after a server failure | How the UI shows a write that failed or timed out, beyond what's built, when the database stays correct and a refresh brings the UI back in line with it. | [Findings with no story yet](#findings-with-no-story-yet) |
-| The final look | The cues' final look, the zoom-in morph, placeholder UI and the system-wide consistency pass. | [Epic 8+ decisions](epic-8-decisions.md), its Deferred sections |
+| The final look | The drag's: the cues' final look, the zoom-in morph and the drag's other placeholder UI. | [Descendants Highlight Cue](tech-debt-stories/descendants-highlight-cue.md), its Inbound deferrals |
+| | The board's: placeholder UI in how a board looks, behaves and is configured, outside a drag. | [Board Rework](tech-debt-stories/board-rework.md), its Inbound deferrals |
+| | The rest: other placeholder UI and the system-wide consistency pass. | [Epic 8+ decisions](epic-8-decisions.md), its Deferred sections |
 | Message banners | A banner's look, placement and kinds, the forced-stop banner's included. | [UI Message Banners](tech-debt-stories/ui-message-banners.md) |
 
 ## Built and frozen
@@ -31,8 +33,9 @@ What's listed here stays as it is, with its existing tests. During the MVP it ge
 
 - **Hardening stories,** one per area, in [`tech-debt-stories/hardening/`](tech-debt-stories/hardening/README.md). [Drag Automation Hardening](tech-debt-stories/hardening/drag-automation-hardening.md) holds Epic 3.5 Story 10's returned and deferred work, and takes the board and sidebar drag suites' deferred test work: unnamed variants, candidate cases, and tests re-weighed on cost or flakiness.
 - [UI Message Banners](tech-debt-stories/ui-message-banners.md)
-- [Descendants Highlight Cue](tech-debt-stories/descendants-highlight-cue.md)
-- [Epic 8+ decisions](epic-8-decisions.md): placeholder UI, the column merge and expand rework, and the board's presentation.
+- [Descendants Highlight Cue](tech-debt-stories/descendants-highlight-cue.md): the Descendants layer's highlight cue, the drag's final cues and the zoom-in morph.
+- [Board Rework](tech-debt-stories/board-rework.md): the column merge and expand rework, the board's presentation and placeholder UI, and the Backlog and Done columns' questions.
+- [Epic 8+ decisions](epic-8-decisions.md): the rest of the placeholder UI.
 
 ## Findings with no story yet
 

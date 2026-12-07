@@ -25,7 +25,8 @@ import {
 // claim "X sits right after A" holds across the whole loaded set, not just
 // one column. An item drawn Done, or one with no position, makes no ordering
 // claim and is left out: a Free Done item holds no position (wiki item-positioning §6),
-// though a row migrated to Done may still carry one. So is a Card that
+// though its row still carries one while a pending write makes it Done or
+// detaches it into Done. So is a Card that
 // previews attaching, once it does: its position is about to stop being
 // comparable to anything, exactly like a Done item's, and the tripwire
 // (findInversion) must not judge it against a scale it's leaving.

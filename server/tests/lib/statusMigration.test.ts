@@ -1,6 +1,6 @@
-// Migration 0012 (`drizzle/0012_item_status.sql`): a database is migrated to 0011 by drizzle's migrator, seeded
-// with each case the status backfill and the workflow-order placement name, then migrated to 0012 by the same
-// migrator. It runs on a database of its own, never the shared test one.
+// Migrations 0012 (`drizzle/0012_item_status.sql`) and 0013 (`drizzle/0013_done_items_hold_no_position.sql`): a
+// database is migrated part way by drizzle's migrator, seeded with each case a migration names, then migrated on by
+// the same migrator. Each test runs on a database of its own, never the shared test one.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import Database from 'better-sqlite3';
@@ -57,6 +57,8 @@ const addPhase = (id: string, workflowId: string, position: number, isTerminal =
   });
 type LegacyItem = {
   id: string;
+  // Only once 0012 has added the column.
+  status?: 'backlog' | 'active' | 'done';
   parent_id?: string;
   project_id?: string;
   workphase_id?: string;
@@ -117,6 +119,13 @@ function itemRow(id: string) {
     updatedAt: number;
   };
 }
+const statusAndPosition = (ids: string[]) =>
+  Object.fromEntries(
+    ids.map(id => {
+      const { status, position } = itemRow(id);
+      return [id, { status, position }];
+    }),
+  );
 const templatePhases = (name: string) =>
   (
     sqlite
@@ -361,5 +370,51 @@ describe('migration 0012: item status', () => {
         column => column.name === 'status',
       ),
     ).toMatchObject({ notnull: 1 });
+  });
+});
+
+describe('migration 0013: a Free Done item holds no position', () => {
+  it('drops the position every Free Done row holds, and leaves an Attached child and every other row as it was', () => {
+    migrateWith(foldersUpTo(11));
+    addProject('P1');
+    addWorkflow('W1', 'P1');
+    addPhase('todo1', 'W1', 1);
+    addPhase('done1', 'W1', 2, 1);
+    // Filed in the terminal phase with a position, so 0012 makes each Free one Done with its position kept: a
+    // top-level item, and a child that isn't attached.
+    addItem({ id: 'done', project_id: 'P1', workphase_id: 'done1', position: 3, completed_at: 500, updated_at: 900 });
+    addItem({ id: 'active', project_id: 'P1', workphase_id: 'todo1', position: 2 });
+    addItem({ id: 'freeChild', parent_id: 'active', project_id: 'P1', workphase_id: 'done1', position: 4 });
+    addItem({
+      id: 'stubOfDone',
+      parent_id: 'done',
+      project_id: 'P1',
+      workphase_id: 'done1',
+      position: 1,
+      is_attached: 1,
+    });
+    migrateWith(foldersUpTo(12));
+    // An Attached child whose own status is Done, holding its place among its siblings.
+    addItem({ id: 'attachedDone', parent_id: 'done', project_id: 'P1', position: 2, is_attached: 1, status: 'done' });
+    const ids = ['done', 'freeChild', 'attachedDone', 'stubOfDone', 'active'];
+    expect(statusAndPosition(ids)).toEqual({
+      done: { status: 'done', position: 3 },
+      freeChild: { status: 'done', position: 4 },
+      attachedDone: { status: 'done', position: 2 },
+      stubOfDone: { status: 'active', position: 1 },
+      active: { status: 'active', position: 2 },
+    });
+
+    migrateWith(foldersUpTo(13));
+
+    expect(statusAndPosition(ids)).toEqual({
+      done: { status: 'done', position: null },
+      freeChild: { status: 'done', position: null },
+      attachedDone: { status: 'done', position: 2 },
+      stubOfDone: { status: 'active', position: 1 },
+      active: { status: 'active', position: 2 },
+    });
+    // Only the position moved: the completion time, the workphase and the update time stay.
+    expect(itemRow('done')).toMatchObject({ completedAt: 500, workphaseId: 'done1', updatedAt: 900 });
   });
 });

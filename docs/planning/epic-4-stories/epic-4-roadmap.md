@@ -102,9 +102,12 @@ rule says otherwise. Each names the question it answers.
   item and a Quick Item are never in it, except that an Active item behaving as
   Quick in a workflow with no workphase may or may not be (not ruled, Nathan, 2026-11-29;
   no work makes such an item findable before the Inbox epic).
-- **G8. A board shows Done, and may show Backlog** (Q5). Done is
-  probably required and Backlog probably optional, a board's own choice.
-  Neither merges into a column with a workphase, for now.
+- **G8. A board shows Backlog and Done** (Q5; Nathan, 2026-12-06). Every
+  board shows both, Backlog first and Done last, and neither merges into a
+  column with a workphase. Whether a board may hide either, reorder them
+  among its columns or merge them waits in
+  [Board Rework](../tech-debt-stories/board-rework.md). G8 first left
+  Backlog a board's own choice.
 - **G9. A move between workflows keeps today's behavior** (Q8). The
   [Cross-Project Item Moves hardening story](../tech-debt-stories/hardening/cross-project-item-moves.md)
   owns further rules and implementation for moving and re-filing a subtree.
@@ -205,7 +208,7 @@ builds the answer.
 | Q2 | A workphase outside Active, or on an attached item | Ruled in D2. Leaving Active or attaching clears the workphase |
 | Q3 | Made Active with no workphase named | Ruled: G6 |
 | Q4 | The terminal flag, and its migration | Ruled: G5. Split between Stories 1 and 7 |
-| Q5 | Backlog and Done on a board | Ruled: G8. Placement is Story 2's plan's |
+| Q5 | Backlog and Done on a board | Ruled: G8. Story 1's placement stands; hiding, reordering and merging wait in Board Rework |
 | Q6 | Which items hold a board position | Ruled in G20 and D3, including initial placement during the upgrade |
 | Q7 | What needs-attention flags | Ruled: G7 |
 | Q8 | A move between workflows | Ruled: G9 |
@@ -420,7 +423,7 @@ Redrawn again the same day, after Story 1's plan's D4 and D6: Story 1
 takes the board's minimum, Story 2 narrows to what's left of the board,
 and Story 7 takes the migration's deletions.
 
-### Story 1 — The status model
+### Story 1 — The status model ✅ (done 2026-12-06)
 [Story 1 plan](story-1-status-model.md). Phase 0's decisions, D1–D6, are ruled.
 
 **Goal:** every item holds a status. Done becomes an item status, and an
@@ -465,128 +468,27 @@ fixed in the story.
 
 ### Story 2 — The board under the status model
 **Plan:** [`story-2-board-under-status-model.md`](story-2-board-under-status-model.md)
-(a stub; it holds the wiki rulings Story 1's Phase 1 leaves for it).
+(planning; Phase 0's decisions are ruled).
 
-**Goal:** a board chooses whether to show Backlog, a Backlog list takes a
-manual order, a Done list reads newest first, and a Stub is drawn by its
-own status. Story 1 gave the board minimal Backlog and Done columns; this
-story finishes the board's side of the status model.
+**Goal:** a Backlog list takes a manual order, a Done list reads newest
+first, and a Stub whose effective status is Done is drawn as done. Story 1 gave the board
+minimal Backlog and Done columns; this story finishes the board's side of
+the status model.
 
-**Builds:** G8's Backlog choice, G12, G16 and G17.
+**Builds:** G12, G16 and G17. G8's Backlog choice left this story
+(Nathan, 2026-12-06): Story 1's columns stay as built, the Backlog list
+always shown and first, the Done list always shown and last, ahead of
+Unsorted, neither with the column controls or an add-item form. Hiding,
+reordering and merging them wait in
+[Board Rework](../tech-debt-stories/board-rework.md).
 
-**For its plan:**
-- where the Backlog column sits, how a board turns it on or off, and whether
-  Backlog and Done reorder among a board's columns. Story 1 ships the
-  Backlog list first and the Done list last, ahead of Unsorted, neither
-  with the column controls or an add-item form (accepted as built, Nathan,
-  2026-11-30);
-- a manual order within the Backlog list, which Story 1's column doesn't take;
-- how a newest-first Done list breaks a tie, and where an item previewed
-  into it reads. Today a tie reads in creation order and a previewed
-  item reads last (wiki item-positioning §6).
-
-**Inbound:**
-- §12's two drag questions, and the side highlight's ruling that goes
-  with them;
-- Story 6.1's C-6b: the card-list facts derived in three places
-  (`epic-8-decisions.md`, the column rework's item 2), unless Story 1
-  takes it with its `isTerminal` reads;
-- a Stub's stale `effectiveStatus`, deferred out of Story 1 (Nathan,
-  2026-11-29). A parent's status write changes what its Attached
-  descendants read, so an older answer for a child could put back an
-  `effectiveStatus` read before the write. Story 1's ATT-1.15 guarded the
-  same hazard under the workphase cascade and is retired with it (G10).
-  No wiki rule says what the client does, and nothing draws an effective
-  status until a Stub does, so the hazard can't be tested before this
-  story's done look. Needs the PO's rule, where the Stub's look is written
-  (wiki item-attachment §12), and a Test Planner case that replaces
-  ATT-1.15's check. The same write leaves a second gap, deferred with it
-  (Nathan, 2026-11-30): Story 1's board doesn't refresh a loaded Stub's
-  `effectiveStatus` after its parent's status write. The written row's
-  answer is folded in, and its Stubs keep what the last board read gave
-  them. Choose the refresh with the rule: read the board again after such a
-  write (`writes.complete`'s `needsResync`) and accept the "Loading board…"
-  flash, or something narrower. If Story 4's checkbox is the first to draw
-  the value, both move there.
-- **`BoardView.tsx` holds state and wiring beside the board's rendering**
-  (Story 1's code quality audit, Nathan, 2026-12-03). At 513 lines it holds
-  the hierarchy modal's open state (`:65-66`, `:131-144`), the workphase
-  notice (`:51`, passed to the panel at `:321`) and the board root's drag
-  attributes (`:370-384`), and `useWorkphaseManagement.ts` holds
-  `addingWorkphase` and `newWorkphaseName` (`:9-10`), drafts only the
-  workphase panel uses. The Backlog choice (G8) adds more state here.
-  **Fix:** move the modal's state and the root attributes out, into a hook
-  and a small component, and the drafts into the panel.
-  `workflow/AGENTS.md` names `BoardView.tsx` as the owner of the modal's
-  state, so that line changes with it. **Level:** code. **Owner:** the Coder.
-- **`StatusColumn.tsx` copies `BoardColumn.tsx`'s frame** (same audit). The
-  header row's classes (`mb-3 flex items-center gap-1.5 px-1`,
-  `BoardColumn.tsx:93`, `StatusColumn.tsx:42`) and the body wrapper's
-  (`relative flex min-h-[120px] flex-1 flex-col`, `BoardColumn.tsx:144`,
-  `StatusColumn.tsx:46`) are each written twice, so the two column kinds
-  drift whenever one changes. Whether the Backlog and Done lists reorder
-  among a board's columns and turn on or off, the first plan question
-  above, settles whether `StatusColumn` is a variant of `BoardColumn`.
-  **Fix:** once that's decided, share the frame. The two title and body
-  constants `StatusColumn` imports from `BoardColumn.tsx` move to
-  `boardBadges.tsx` earlier, in the audit's fix batches, so this entry is
-  the frame alone. **Level:** code. **Owner:** the Coder.
-- **`useBoardDnd.ts`'s pickup derivation is testable only by rendering the
-  hook** (Story 1's code quality audit, Watch List 28, Nathan, 2026-12-03).
-  The file is 962 lines, and by the audit's count holds seven jobs. The
-  start of `handleDragStart` (`:641-744`) is its one clean seam: pure up to
-  `beginDragAt`, it derives the active item as the board draws it, the
-  classification, the `origin`, the containing Card and the carried branch.
-  This story's Backlog placement by drag edits that block. **Fix:** do it
-  first in this story's build, so the Backlog drag's changes land in a pure
-  function with its own unit tests. Move the block into one, called from
-  `handleDragStart`, and update the lines of `workflow/AGENTS.md` that name
-  `handleDragStart` and `beginDragAt`. **Level:** code and tests. **Owner:**
-  the Coder.
-- **A drag locked in the Backlog or Done list holds its context only over
-  the short list** (Story 1's code quality audit, finding #3, Nathan,
-  2026-12-03). A list is drawn as a content-sized list inside a full-height
-  column body (`StatusColumn.tsx:46-60`) and its region kind is `'status'`,
-  so `dragStructure.ts:155` gives `boundsRect` only to a `'column'` and
-  `dragOverlayGeometry.ts:165-168` clamps `y` for every kind but a column.
-  The cursor going down into the empty body, and resting past
-  `popDelayMs`, pops the drag out to Board. The carried copy can't follow,
-  and a release writes nothing, where in a merged column the same release
-  commits. With a one-card list the copy can't move vertically at all. No
-  data is wrong. Wiki board-drag-interaction §2 and §3 give the outer-body
-  bound to merged columns, and a DRAG-1 case holds it
-  (`docs/test-plans/board-drag-interaction/drag-1-contexts-and-popping.md`,
-  "merged column `K` whose cards fill only the top part of its body"); none
-  names the lists. **Fix:** in the same Phase 1 pass that edits §2's rule 6
-  and §6.1 for G17, the PO extends the bound to the lists. It follows from
-  the merged column's rule, so it can be a deduction recorded in the plan's
-  Amendments, or a ruling if Nathan disputes it. The Test Planner adds a
-  list variant to that case. Then `dragStructure.ts:155` treats `'status'`
-  as `'column'` and `dragOverlayGeometry.ts:166` leaves `y` unclamped, with
-  a Playwright variant and a Vitest case. In the same pass the PO checks, from
-  the audit, whether §1's region list should name the lists, and whether §1.1
-  and §3 should say a Descendants layer's parent can be a status list (a Card
-  in a list has the region key `status:backlog` or `status:done` as its
-  parent's). **Level:** the wiki, then the test plan, then code and tests.
-  **Owner:** the PO, then the Test Planner, the QA Engineer and the Coder.
-- **The retired case IDs in `compatibilityCases.ts` name cases the plans no
-  longer have** (Story 1's code quality audit, from the Code Reviewer's F2,
-  Nathan, 2026-12-03). `server/tests/contracts/compatibilityCases.ts:115,
-  119, 121, 139, 145, 151, 157, 162, 334, 346` name ATT-1.3, ATT-1.6, ATT-9.1,
-  ATT-9.4, ATT-9.5, ATT-9.11, ATT-7.7, TC-6.1, TC-6.2, TC-6.3, TC-6.9,
-  TC-2.16 and TC-7.18. The names key entries in
-  `apiCompatibility.test.ts.snap`, so renaming a case regenerates its
-  snapshot. The renumbering the diff applied gives the likely replacements:
-  ATT-1.3 and ATT-1.6 to ATT-1.19 and ATT-1.22, ATT-9.1 to ATT-9.14, ATT-9.4
-  to ATT-9.17, ATT-9.5 to ATT-9.18, ATT-9.11 to ATT-9.21, ATT-7.7 to ATT-7.13,
-  TC-6.1 and TC-6.3 to STAT-8.1 and TC-6.14, TC-6.2 and TC-6.9 to STAT-8.2 and
-  TC-6.17, and TC-2.16 and TC-7.18 to TC-2.39 or TC-2.41, and TC-7.23 (check
-  these two against the plan). Nothing breaks: a stale ID in a case name is
-  comment-truth. **Fix:** whoever next regenerates the corpus renames them in
-  that update. Each ID added to a title takes a Test Reviewer pass, since a
-  corpus case may not prove the replacing case, and then the ID is dropped
-  instead. **Level:** tests. **Owner:** the QA Engineer, with the Test
-  Reviewer.
+**For its plan, and Inbound:** moved into the plan when it was written
+(2026-12-06). Its Phase 0 holds the answers to the plan questions (the
+Backlog list's drag, and the Done list's tie-break). Its Inbound
+deferrals hold §12's drag questions, C-6b (closed), a Stub's stale
+`effectiveStatus`, and the Story 1 audit's entries on `BoardView.tsx`'s
+state, `StatusColumn.tsx`'s frame, `useBoardDnd.ts`'s pickup derivation,
+the lists' bound (finding #3) and the retired case IDs (F2).
 
 **Depends on:** Story 1.
 
@@ -881,7 +783,9 @@ For sizing. Each owner makes its own changes, from a story's handoff.
 - [Retire the seeded quick workflow template](../tech-debt-stories/retire-quick-workflow-template.md)
   follows Free Quick Items. Story 1 still removes the seeded Done phases under D6.
 - **The column merging-expanding rework** (`epic-4-decisions.md` §11):
-  already moved to `epic-8-decisions.md`.
+  in [Board Rework](../tech-debt-stories/board-rework.md).
+- **Hiding, reordering or merging the Backlog and Done columns** (G8):
+  [Board Rework](../tech-debt-stories/board-rework.md).
 - **The start datetime** (§10): to the Tags & Type System epic
   (`epic-5-decisions.md`, "Deferred from the Quick Items epic").
 - **Cross-workflow re-filing** (G9) belongs to
@@ -891,7 +795,7 @@ For sizing. Each owner makes its own changes, from a story's handoff.
   deleting an item): that epic's question. Story 1 gives it the three
   statuses to answer against.
 - **How the Backlog and Done columns finally look:** the board's
-  presentation rework, with the rest of `epic-8-decisions.md`'s list.
+  presentation, in [Board Rework](../tech-debt-stories/board-rework.md).
 - **Events for status changes,** such as entering Done: the Dashboard,
   Navigation & Notifications epic (`epic-8-decisions.md`, Q6). Story 1 adds
   no notification rule.

@@ -92,6 +92,13 @@
       "when": 1796003165041,
       "tag": "0012_item_status",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1796497887346,
+      "tag": "0013_done_items_hold_no_position",
+      "breakpoints": true
     }
   ]
 }

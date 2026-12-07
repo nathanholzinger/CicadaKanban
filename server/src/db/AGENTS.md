@@ -10,7 +10,9 @@ applied.
 - **The generator diffs against the newest snapshot in `drizzle/meta/`.** Migrations 0001–0010 have
   no snapshots of their own, so `0011_snapshot.json` stands in for the schema they left, and each
   generated migration adds its own. A data backfill is appended to the generated file before it's
-  applied, as `0012_item_status.sql` does.
+  applied, as `0012_item_status.sql` does. A change to data alone has no diff, so
+  `npm run db:generate -- --custom --name=<name>` writes it an empty file and a snapshot equal to
+  the last, as `0013_done_items_hold_no_position.sql` has.
 - **A rename needs a terminal.** `db:generate` stops to ask whether a column or table was renamed
   or is new, and can't be answered from a script.
 

@@ -66,13 +66,19 @@ describe('drawnItem / drawnWorkphaseId', () => {
   });
 
   it('a Done item reads as holding neither the workphase nor the position its row carries', () => {
-    const migrated = item('d', { isAttached: 0, status: 'done', workphaseId: 'w2', position: 5 });
-    expect(drawnItem(migrated, placements([]))).toMatchObject({ status: 'done', workphaseId: null, position: null });
+    const staleDone = item('d', { isAttached: 0, status: 'done', workphaseId: 'w2', position: 5 });
+    expect(drawnItem(staleDone, placements([]))).toMatchObject({ status: 'done', workphaseId: null, position: null });
   });
 
   it('a Stub of a Done status keeps the position that orders it among its siblings', () => {
     const stubOfDone = item('s', { parentId: 'p', status: 'done', workphaseId: null, position: 3 });
     expect(drawnItem(stubOfDone, placements([]))).toMatchObject({ status: 'done', position: 3 });
+  });
+
+  it('a Stub with a pending detach into the Done list reads as holding no position', () => {
+    const stub = item('s', { parentId: 'p', workphaseId: null, position: 3 });
+    const detachingToDone = placements([['s', { parentId: null, status: 'done', slot: 'existing' }]]);
+    expect(drawnItem(stub, detachingToDone)).toMatchObject({ status: 'done', workphaseId: null, position: null });
   });
 
   it('a Backlog item reads as holding no workphase, and keeps its position', () => {

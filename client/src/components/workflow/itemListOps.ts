@@ -110,8 +110,9 @@ export function drawnWorkphaseId(item: Item, placements: Placements): string | n
 }
 
 // The item as a drag starts from it: its status and workphase as drawn, and no position while it is
-// drawn Free and Done, since a Free Done item holds none (wiki item-positioning §6) though a migrated
-// row may still carry one. A Stub keeps its own, which orders it among its siblings.
+// drawn Free and Done, since a Free Done item holds none (wiki item-positioning §6) though its row still
+// carries one while a pending write makes it Done or detaches it into Done. A Stub keeps its own, which
+// orders it among its siblings.
 export function drawnItem(item: Item, placements: Placements): Item {
   const status = renderedStatus(item, placements);
   const holdsNone = status === 'done' && !renderedIsStub(item, placements);

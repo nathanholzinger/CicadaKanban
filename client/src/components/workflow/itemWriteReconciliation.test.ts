@@ -37,16 +37,22 @@ describe('freeItemOrder / findInversion', () => {
   it('leaves out an item drawn Done, though its row still holds a position', () => {
     const items = [
       item('A', { position: 1 }),
-      item('migrated', { status: 'done', workphaseId: null, position: 5 }),
+      item('D', { status: 'done', workphaseId: null, position: 5 }),
       item('B', { position: 9 }),
     ];
+    // No item write the API takes, and no migration, leaves a Free Done row a position; one that holds one
+    // anyway is still left out.
     expect(freeItemOrder(items, new Map())).toEqual(['A', 'B']);
     // Reopened by a write still in flight, it is drawn Active and counts again.
-    const reopened = placements([['migrated', { status: 'active', workphaseId: 'todo', slot: 'existing' }]]);
-    expect(freeItemOrder(items, reopened)).toEqual(['A', 'migrated', 'B']);
+    const reopened = placements([['D', { status: 'active', workphaseId: 'todo', slot: 'existing' }]]);
+    expect(freeItemOrder(items, reopened)).toEqual(['A', 'D', 'B']);
     // And dropped into Done by one, an Active item leaves the order.
     const finishing = placements([['A', { status: 'done', slot: 'existing' }]]);
     expect(freeItemOrder(items, finishing)).toEqual(['B']);
+    // Detached into Done by one, a Stub stays out of the order, its sibling position with it.
+    const stub = item('S', { parentId: 'A', position: 2 });
+    const detachingToDone = placements([['S', { parentId: null, status: 'done', slot: 'existing' }]]);
+    expect(freeItemOrder([...items, stub], detachingToDone)).toEqual(['A', 'B']);
   });
 
   it('finds nothing when the sequences agree over their shared ids', () => {

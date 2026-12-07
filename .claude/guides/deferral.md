@@ -8,9 +8,18 @@ The home depends on how far the feature is built:
 - **A feature that works as its rules say:** the area's hardening story. That covers an edge case, a defect off the ordinary path, an untested clause, a test-quality concern, a variant the case doesn't name, and a test held back for its cost. The hardening stories are one per area, in
   `docs/planning/tech-debt-stories/hardening/`.
 - **A feature that's a placeholder, or a bare first version a later epic builds out:** that later story. The item goes in its plan's Inbound deferrals or, before its plan is written, its roadmap entry, and whoever writes the plan moves it in. It isn't hardening.
-- **Placeholder UI:** the Deferred sections of the Dashboard, Navigation & Notifications epic's decisions doc, which collects UI that does enough for now but isn't the final product. Context another epic's decisions doc carries, but that epic won't build, moves there too, and the old spot keeps a one-line pointer. The Sheet is the exception: its placeholder state belongs to the Work Item Detail & Chat UI epic's roadmap entry.
-  <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
-  The doc is `docs/planning/epic-8-decisions.md`.
+- **Placeholder UI:** UI that does enough for now but isn't the final product. Its home depends on what it's part of:
+  - **The drag,** the board's or the project sidebar's: its cues, their look and the zoom-in morph. They go in the Inbound deferrals of the Descendants Highlight Cue story,
+    <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
+    `docs/planning/tech-debt-stories/descendants-highlight-cue.md`.
+  - **The board outside a drag:** how it looks, behaves and is configured. It goes in the Inbound deferrals of the Board Rework story,
+    <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
+    `docs/planning/tech-debt-stories/board-rework.md`.
+  - **The Sheet:** the Work Item Detail & Chat UI epic's roadmap entry.
+  - **Anything else:** the Deferred sections of the Dashboard, Navigation & Notifications epic's decisions doc,
+    <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
+    `docs/planning/epic-8-decisions.md`.
+    Context another epic's decisions doc carries, but that epic won't build, moves there too, and the old spot keeps a one-line pointer.
 - **An area the MVP rules out:** one line where the MVP's deferrals catalog says. It isn't a Triage item, and gets no case, rule or session.
   <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
   The catalog is `docs/planning/mvp-deferrals.md`.

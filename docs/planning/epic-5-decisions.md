@@ -224,8 +224,8 @@ itself.
 
 **Why here:** the start datetime is likely to show as a pill on the
 Card, which is tag work. Its date buckets in a column are the column
-merging-expanding rework's (`epic-8-decisions.md`, "Deferred (not
-events-specific): column merging-expanding rework"). When the move
+merging-expanding rework's ([Board Rework](tech-debt-stories/board-rework.md),
+"Column merging and expanding"). When the move
 happens, on a timer or worked out at read, is a design of its own.
 
 **What Epic 4 gives it:** three statuses on every item, Backlog, Active

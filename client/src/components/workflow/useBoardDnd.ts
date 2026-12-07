@@ -668,9 +668,10 @@ export function useBoardDnd(deps: BoardDndDeps) {
     // server applies in the new workphase), and a Stub whose detach or
     // attach hadn't landed yet would start in the wrong layer.
     //
-    // An item drawn Backlog or Done holds no workphase, and a Free one drawn Done no position, though a row
-    // migrated to Done still carries both: `drawnItem` reads them as none, so a stale workphase never
-    // makes the item a member of a column it isn't in, nor a stale position stand for a slot it doesn't hold.
+    // An item drawn Backlog or Done holds no workphase, and a Free one drawn Done no position, though its
+    // row can still carry them: a row migrated to Done keeps its old workphase, and an item a pending write
+    // is moving keeps its row's until the answer lands. `drawnItem` reads them as none, so a stale workphase
+    // never makes the item a member of a column it isn't in, nor a stale position stand for a slot it doesn't hold.
     const { placements } = deps;
     const activeItem = drawnItem(stored, placements);
     const parentId = renderedParentId(stored, placements);
