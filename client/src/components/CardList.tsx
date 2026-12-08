@@ -8,12 +8,8 @@ import type { Item, ItemType } from '../types';
 import KanbanCard from './KanbanCard';
 import { DragCarveFrame } from './BandGuides';
 import { CARD_LIST_GAP_CLASS } from './cardMetrics';
+import { DROP_HIGHLIGHT_CLASS } from './boardBadges';
 import type { StatusList } from './workflow/dragRegions';
-
-// The droppable surface's "a card is over me" highlight — a sub-row's own
-// list applies it to itself (below); a merged column applies it to its body
-// (BoardColumn.tsx), one level up, since its list isn't the droppable.
-export const DROP_HIGHLIGHT_CLASS = 'bg-zinc-700/40 ring-2 ring-blue-500/30';
 
 /** What makes this list a drag region (wiki board-drag-interaction §1) — a card list is one iff it's an unbroken merged column's list, an unbroken expanded column's sub-row (a broken column supplies no region in either form) or the Backlog or Done list; Unsorted's lists are drag-source only. */
 export interface CardListRegionProps {

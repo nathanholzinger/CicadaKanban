@@ -653,7 +653,9 @@ bottom last, and the middle keeps its position, or places it last with
 none to keep
 ([`../item-positioning/`](../item-positioning/) §2.1 and §7.5). Each writes `status: backlog`, with the first or last Backlog
 item as the anchor for the top or the bottom, and none for the middle.
-An empty Backlog column takes the empty region's single zone, "Move to
+An item already in the Backlog list, released in the column's middle
+band, is being set back down, as a covered-set member is in a workphase
+column (the table above), and nothing is written. An empty Backlog column takes the empty region's single zone, "Move to
 Backlog". **The Done column collapses to a single band**, labeled "Move
 to Done", whatever its card count, with a top-only zone of `h + gap`
 when it holds cards. A drop on it writes `status: done` with no anchor

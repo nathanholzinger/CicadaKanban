@@ -1,4 +1,6 @@
-// Workphase rename/delete/add rows + column-shrink notices.
+// Workphase rename/delete/add rows + column-shrink notices. The add form's drafts live here: the board's
+// reload unmounts this panel, so a draft is dropped by whatever reloads the board, and an add that fails
+// asks for no reload and keeps its draft.
 
 import { useState } from 'react';
 import type { Workphase } from '../types';
@@ -8,11 +10,8 @@ import ConfirmDeleteButton from './ConfirmDeleteButton';
 interface WorkphaseManagerPanelProps {
   workphases: Workphase[];
   notice: string;
-  addingWorkphase: boolean;
-  setAddingWorkphase: (v: boolean) => void;
-  newWorkphaseName: string;
-  setNewWorkphaseName: (v: string) => void;
-  onCreate: () => void;
+  /** Whether the workphase was made: only then are the drafts cleared. */
+  onCreate: (name: string) => Promise<boolean>;
   onRename: (id: string, name: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
@@ -20,14 +19,22 @@ interface WorkphaseManagerPanelProps {
 export default function WorkphaseManagerPanel({
   workphases,
   notice,
-  addingWorkphase,
-  setAddingWorkphase,
-  newWorkphaseName,
-  setNewWorkphaseName,
   onCreate,
   onRename,
   onDelete,
 }: WorkphaseManagerPanelProps) {
+  const [addingWorkphase, setAddingWorkphase] = useState(false);
+  const [newWorkphaseName, setNewWorkphaseName] = useState('');
+
+  function cancelAdd() {
+    setAddingWorkphase(false);
+    setNewWorkphaseName('');
+  }
+
+  async function create() {
+    if (await onCreate(newWorkphaseName)) cancelAdd();
+  }
+
   return (
     <div className="space-y-2 rounded-xl border border-zinc-700 bg-zinc-800/50 p-3">
       <p className="text-[11px] font-semibold tracking-widest text-zinc-500 uppercase">Workphases</p>
@@ -47,23 +54,14 @@ export default function WorkphaseManagerPanel({
             aria-label="Workphase name"
             className={INPUT_LG}
             onKeyDown={e => {
-              if (e.key === 'Enter') onCreate();
-              if (e.key === 'Escape') {
-                setAddingWorkphase(false);
-                setNewWorkphaseName('');
-              }
+              if (e.key === 'Enter') create();
+              if (e.key === 'Escape') cancelAdd();
             }}
           />
-          <button onClick={onCreate} className={BTN_PRIMARY}>
+          <button onClick={create} className={BTN_PRIMARY}>
             Add workphase
           </button>
-          <button
-            onClick={() => {
-              setAddingWorkphase(false);
-              setNewWorkphaseName('');
-            }}
-            className={BTN_CANCEL}
-          >
+          <button onClick={cancelAdd} className={BTN_CANCEL}>
             Cancel
           </button>
         </div>

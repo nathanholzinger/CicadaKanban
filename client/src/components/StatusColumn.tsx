@@ -7,7 +7,7 @@
 import { useDroppable } from '@dnd-kit/core';
 import type { Item, ItemType } from '../types';
 import CardList from './CardList';
-import { COLUMN_BODY_BASE, COLUMN_TITLE_BASE, COUNT_BADGE } from './boardBadges';
+import { COLUMN_TITLE_BASE, COUNT_BADGE, ColumnBody, ColumnHeader } from './boardBadges';
 import { statusContainerId, statusRegionKey, type StatusList } from './workflow/dragRegions';
 import { useIsCardBeingDragged } from './workflow/DragSessionContext';
 
@@ -38,27 +38,25 @@ export default function StatusColumn({
 
   return (
     <div role="group" aria-label={label} className="flex w-72 shrink-0 flex-col">
-      <div className="mb-3 flex items-center gap-1.5 px-1">
+      <ColumnHeader>
         <h3 className={COLUMN_TITLE_BASE}>{label}</h3>
         <span className={COUNT_BADGE}>{items.length}</span>
-      </div>
-      <div className="relative flex min-h-[120px] flex-1 flex-col">
-        <div className={`${COLUMN_BODY_BASE} bg-zinc-800/30`}>
-          <CardList
-            items={items}
-            itemTypes={itemTypes}
-            childCounts={childCounts}
-            getAttachedChildren={getAttachedChildren}
-            defaultExpanded={defaultExpanded}
-            onCardClick={onCardClick}
-            droppable
-            containerRef={setNodeRef}
-            isOver={isOver}
-            isCardBeingDragged={isCardBeingDragged}
-            region={{ key: statusRegionKey(status), statusList: status, targetLabel: label }}
-          />
-        </div>
-      </div>
+      </ColumnHeader>
+      <ColumnBody>
+        <CardList
+          items={items}
+          itemTypes={itemTypes}
+          childCounts={childCounts}
+          getAttachedChildren={getAttachedChildren}
+          defaultExpanded={defaultExpanded}
+          onCardClick={onCardClick}
+          droppable
+          containerRef={setNodeRef}
+          isOver={isOver}
+          isCardBeingDragged={isCardBeingDragged}
+          region={{ key: statusRegionKey(status), statusList: status, targetLabel: label }}
+        />
+      </ColumnBody>
     </div>
   );
 }

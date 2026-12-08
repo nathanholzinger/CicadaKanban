@@ -5,9 +5,9 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useState } from 'react';
 import type { Column, Item, ItemType, Workphase } from '../types';
-import CardList, { DROP_HIGHLIGHT_CLASS } from './CardList';
+import CardList from './CardList';
 import ConfirmDeleteButton from './ConfirmDeleteButton';
-import { COLUMN_BODY_BASE, COLUMN_TITLE_BASE, COUNT_BADGE, AttentionBadge } from './boardBadges';
+import { COLUMN_TITLE_BASE, COUNT_BADGE, AttentionBadge, ColumnBody, ColumnHeader } from './boardBadges';
 import WorkphaseCardList from './WorkphaseCardList';
 import { columnData } from './workflow/dragCollision';
 import { columnRegionKey, subrowContainerId, subrowRegionKey } from './workflow/dragRegions';
@@ -63,7 +63,7 @@ export default function BoardColumn({
   const showDropHighlight = !column.broken && column.displayMode === 'merged' && isOver && isCardBeingDragged;
   // A merged column's list is one drag region (wiki board-drag-interaction
   // §1). The list's own flex/gap is CardList's, self-contained rather than
-  // relying on COLUMN_BODY_BASE's gap-2 — DragCarveFrame's wrap div sits
+  // relying on `ColumnBody`'s gap-2 — DragCarveFrame's wrap div sits
   // between them and isn't itself a flex container, since its carve-out
   // math depends on a plain `relative` box with no extra spacing.
   const mergedRegion =
@@ -85,7 +85,7 @@ export default function BoardColumn({
       className={`flex w-72 shrink-0 flex-col ${isDragging ? 'opacity-40' : ''}`}
     >
       {/* Column header */}
-      <div className="mb-3 flex items-center gap-1.5 px-1">
+      <ColumnHeader>
         <button
           {...attributes}
           {...listeners}
@@ -123,7 +123,7 @@ export default function BoardColumn({
             triggerClassName="shrink-0 p-0.5 rounded"
           />
         )}
-      </div>
+      </ColumnHeader>
 
       {deleteError && <p className="mb-2 px-1 text-[11px] text-red-400">{deleteError}</p>}
 
@@ -136,48 +136,46 @@ export default function BoardColumn({
           is, and sizes to its own content rather than the column's
           available height — so a short column's bottom band never strands
           far below its last card. */}
-      <div className="relative flex min-h-[120px] flex-1 flex-col">
-        <div className={`${COLUMN_BODY_BASE} ${showDropHighlight ? DROP_HIGHLIGHT_CLASS : 'bg-zinc-800/30'}`}>
-          {column.displayMode === 'expanded' ? (
-            column.subRows.map(row => (
-              <ExpandedSubRow
-                key={row.workphase.id}
-                columnId={column.id}
-                workphase={row.workphase}
-                items={getWorkphaseItems(row.workphase.id)}
-                itemTypes={itemTypes}
-                childCounts={childCounts}
-                getAttachedChildren={getAttachedChildren}
-                defaultExpanded={defaultExpanded}
-                isCardBeingDragged={isCardBeingDragged && !column.broken}
-                regionKey={column.broken ? undefined : subrowRegionKey(column.id, row.workphase.id)}
-                onCardClick={onCardClick}
-              />
-            ))
-          ) : (
-            <>
-              <CardList
-                items={mergedItems}
-                itemTypes={itemTypes}
-                childCounts={childCounts}
-                getAttachedChildren={getAttachedChildren}
-                defaultExpanded={defaultExpanded}
-                onCardClick={onCardClick}
-                region={mergedRegion}
-              />
-              {/* At Board layer the carve-out's own "Move to {name}" zone
-                  (above) takes this message's place, and locked there is
-                  nothing carved out to say it, so it shows only with no
-                  item drag in progress. */}
-              {mergedItems.length === 0 && !session && (
-                <div className="flex flex-1 items-center justify-center">
-                  <p className="text-xs text-zinc-600">Drop cards here</p>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
+      <ColumnBody highlighted={showDropHighlight}>
+        {column.displayMode === 'expanded' ? (
+          column.subRows.map(row => (
+            <ExpandedSubRow
+              key={row.workphase.id}
+              columnId={column.id}
+              workphase={row.workphase}
+              items={getWorkphaseItems(row.workphase.id)}
+              itemTypes={itemTypes}
+              childCounts={childCounts}
+              getAttachedChildren={getAttachedChildren}
+              defaultExpanded={defaultExpanded}
+              isCardBeingDragged={isCardBeingDragged && !column.broken}
+              regionKey={column.broken ? undefined : subrowRegionKey(column.id, row.workphase.id)}
+              onCardClick={onCardClick}
+            />
+          ))
+        ) : (
+          <>
+            <CardList
+              items={mergedItems}
+              itemTypes={itemTypes}
+              childCounts={childCounts}
+              getAttachedChildren={getAttachedChildren}
+              defaultExpanded={defaultExpanded}
+              onCardClick={onCardClick}
+              region={mergedRegion}
+            />
+            {/* At Board layer the carve-out's own "Move to {name}" zone
+                (above) takes this message's place, and locked there is
+                nothing carved out to say it, so it shows only with no
+                item drag in progress. */}
+            {mergedItems.length === 0 && !session && (
+              <div className="flex flex-1 items-center justify-center">
+                <p className="text-xs text-zinc-600">Drop cards here</p>
+              </div>
+            )}
+          </>
+        )}
+      </ColumnBody>
 
       {/* Add item form */}
       <div className="mt-2 px-1">

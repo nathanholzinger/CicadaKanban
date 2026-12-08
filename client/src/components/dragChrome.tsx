@@ -64,7 +64,7 @@ export function NamedAnchorSync({ onSync }: { onSync: (active: Active, over: Ove
 // (`lib/dragTargets.ts::DropTier`): a legal parent at full strength, an anchor that is
 // not a parent at mid opacity, a target that is not even an anchor at low. By opacity only, no
 // color. The two levels and the carried item's own row (the ghost's) are CSS custom properties
-// BoardView sets from the dev/test panel. The project sidebar draws with the same classes and sets
+// BoardDragRoot sets from the dev/test panel. The project sidebar draws with the same classes and sets
 // the same properties on its own list, from its own values (`useProjectDragReorder.ts`). The
 // classification itself is settled and exposed as `data-drop-state` and `data-drop-tier` for
 // tests; the look is a working placeholder.

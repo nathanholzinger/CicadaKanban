@@ -1,7 +1,7 @@
 // Board orchestration: composes the workflow/ hooks (the board's load among them, `useBoardLoad.ts`),
 // renders the DnD board.
 
-import { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DndContext, DragOverlay, type DragStartEvent } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import type { ItemType, Column } from '../types';
@@ -9,6 +9,7 @@ import { fetchItemTypes } from '../api/itemTypes';
 import BoardColumn from './BoardColumn';
 import UnsortedBucket from './UnsortedBucket';
 import StatusColumn from './StatusColumn';
+import BoardDragRoot from './BoardDragRoot';
 import ColumnEditorModal from './ColumnEditorModal';
 import KanbanCard from './KanbanCard';
 import HierarchyModal from './HierarchyModal';
@@ -28,12 +29,10 @@ import { ForcedStopFlashContext } from './workflow/ForcedStopContext';
 import type { ArmedStop } from './workflow/forcedStop';
 import { useForcedStop } from './workflow/useForcedStop';
 import ForcedStopCue from './ForcedStopCue';
-import { HierarchyModalContext } from './workflow/HierarchyModalContext';
+import { HierarchyModalContext, useHierarchyModalStore } from './workflow/HierarchyModalContext';
 import { CardExpansionContext, useCardExpansionStore } from './workflow/CardExpansionContext';
-import { popState } from './workflow/popSession';
-import type { Point } from './workflow/dragRegions';
 import DragTuningPanel from './DragTuningPanel';
-import { NamedAnchorSync, tierVars } from './dragChrome';
+import { NamedAnchorSync } from './dragChrome';
 
 interface BoardViewProps {
   workflowId: string;
@@ -59,10 +58,6 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
   const forcedStop = useForcedStop(dragTuning.forcedStopCueMs);
   const { reloadStarted, boardDrawn } = forcedStop;
   const [armedStop, setArmedStop] = useState<ArmedStop | null>(null);
-  // The Card whose whole hierarchy the modal shows, when it's open, and where the cursor was if a
-  // hold during a drag opened it (a click opens it centered, with no anchor).
-  const [hierarchyModalOpen, setHierarchyModalOpen] = useState<{ cardId: string; anchor: Point | null } | null>(null);
-  const hierarchyModalCardId = hierarchyModalOpen?.cardId ?? null;
   const boardRootRef = useRef<HTMLDivElement>(null);
   // Which Cards' lists the user has set by hand. It lives here, above the reload, for the same reason
   // the cue does: the reload swaps the board for "Loading board…" and unmounts every Card.
@@ -86,10 +81,6 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
   const {
     workphases,
     setWorkphases,
-    addingWorkphase,
-    setAddingWorkphase,
-    newWorkphaseName,
-    setNewWorkphaseName,
     handleCreateWorkphase: rawHandleCreateWorkphase,
     handleRenameWorkphase: rawHandleRenameWorkphase,
     handleDeleteWorkphase: rawHandleDeleteWorkphase,
@@ -122,26 +113,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
       .catch(err => console.error('Failed to load item types:', err));
   }, []);
 
-  const closeHierarchyModal = useCallback(() => setHierarchyModalOpen(null), []);
-  const openHierarchyModal = useCallback((cardId: string) => setHierarchyModalOpen({ cardId, anchor: null }), []);
-  const openHierarchyModalAt = useCallback(
-    (cardId: string, anchor: Point) => setHierarchyModalOpen({ cardId, anchor }),
-    [],
-  );
-  const hierarchyModal = useMemo(
-    () => ({ openCardId: hierarchyModalCardId, open: openHierarchyModal, close: closeHierarchyModal }),
-    [hierarchyModalCardId, openHierarchyModal, closeHierarchyModal],
-  );
-  // The modal shows a Card that has attached descendants. A Card that is gone, or has none left,
-  // has nothing to show, so it closes.
-  const hierarchyModalCard = items.find(i => i.id === hierarchyModalCardId);
-  const hierarchyModalHasRows = hierarchyModalCardId !== null && getAttachedChildren(hierarchyModalCardId).length > 0;
-  useEffect(() => {
-    if (hierarchyModalCardId !== null && !(hierarchyModalCard && hierarchyModalHasRows)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- a reaction to the items, which this component doesn't own
-      setHierarchyModalOpen(null);
-    }
-  }, [hierarchyModalCardId, hierarchyModalCard, hierarchyModalHasRows]);
+  const hierarchyModal = useHierarchyModalStore(items, getAttachedChildren);
 
   const { board, setBoard, loading, loadBoard } = useBoardLoad({
     activeBoardId,
@@ -156,9 +128,12 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
   // workphase may land in Unsorted, a delete may shrink/remove columns) — the
   // hook only updates the local workphases list, so reload the resolved board
   // structure afterward to keep columns/Unsorted in sync.
-  async function handleCreateWorkphase() {
-    await rawHandleCreateWorkphase();
-    await loadBoard();
+  // A create that made nothing has nothing to reload, and the panel keeps its draft. One that did answers
+  // first, so the panel clears its draft before the reload unmounts it.
+  async function handleCreateWorkphase(name: string) {
+    const made = await rawHandleCreateWorkphase(name);
+    if (made) void loadBoard();
+    return made;
   }
   async function handleRenameWorkphase(id: string, name: string) {
     await rawHandleRenameWorkphase(id, name);
@@ -219,9 +194,9 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     armedStop,
     disarmStop: () => setArmedStop(null),
     rootRef: boardRootRef,
-    hierarchyModalCardId,
-    openHierarchyModalAt,
-    closeHierarchyModal,
+    hierarchyModalCardId: hierarchyModal.state.openCardId,
+    openHierarchyModalAt: hierarchyModal.openAt,
+    closeHierarchyModal: hierarchyModal.state.close,
   });
 
   // The next drag, of any kind, takes the cue away.
@@ -229,18 +204,6 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     forcedStop.clear();
     handleDragStart(event);
   }
-
-  // The tiers' opacities and the active-context outline reach the drag chrome
-  // (`dragChrome.tsx`, which every Card and Stub row draws) as CSS custom
-  // properties, so the dev/test panel can change them without a rebuild.
-  const overlayVars = {
-    ...tierVars({
-      anchor: dragTuning.overlayAnchorOpacity,
-      neither: dragTuning.overlayNeitherOpacity,
-      ghost: dragTuning.overlayGhostOpacity,
-    }),
-    '--active-context-outline': dragTuning.activeContextOutlineColor,
-  } as CSSProperties;
 
   async function submitColumn(data: Parameters<typeof handleCreateColumn>[0]) {
     if (editingColumn === 'new') return handleCreateColumn(data);
@@ -322,10 +285,6 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
             <WorkphaseManagerPanel
               workphases={workphases}
               notice={workphaseNotice}
-              addingWorkphase={addingWorkphase}
-              setAddingWorkphase={setAddingWorkphase}
-              newWorkphaseName={newWorkphaseName}
-              setNewWorkphaseName={setNewWorkphaseName}
               onCreate={handleCreateWorkphase}
               onRename={handleRenameWorkphase}
               onDelete={handleDeleteWorkphase}
@@ -348,45 +307,10 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
             <PlacementsContext value={placements}>
               <DragTuningContext value={dragTuning}>
                 <ForcedStopFlashContext value={dragTuning.forcedStopFlash ? forcedStop.flashItemId : null}>
-                  <HierarchyModalContext value={hierarchyModal}>
+                  <HierarchyModalContext value={hierarchyModal.state}>
                     <CardExpansionContext value={cardExpansion}>
                       <SortableContext items={board.columns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                        {/* data-drag-state / data-drag-context / data-drag-band: the pop
-                    machine's state, for tests.
-                    data-drag-zoom-candidate / data-drag-zoom-phase: the card
-                    the blue line currently names as a zoom-in candidate,
-                    and which stage of the hold it's in — a test surface.
-                    `hover.phase` is only ever set by this candidate kind (a
-                    Board-layer band hover never sets it), so gating on it
-                    also tells the two `hover` shapes apart.
-                    data-drag-projection: the Descendants layer's own live
-                    tab state ("<gap>:<depth>:<valid>") — a test surface.
-                    Undefined whenever the drag isn't currently locked at a
-                    `descendants:` context (`session.projection` is null
-                    then too).
-                    data-drag-modal-hold: the hold that opens the hierarchy
-                    modal ("<overflow row owner id>:<dwell|cue>") — a test
-                    surface, undefined while none runs. */}
-                        <div
-                          ref={boardRootRef}
-                          style={overlayVars}
-                          data-drag-state={session ? popState(session.pop) : undefined}
-                          data-drag-context={session?.pop.contextKey ?? undefined}
-                          data-drag-band={session?.pop.hover?.band ?? undefined}
-                          data-drag-zoom-candidate={session?.pop.hover?.phase ? session.pop.hover.regionKey : undefined}
-                          data-drag-zoom-phase={session?.pop.hover?.phase}
-                          data-drag-projection={
-                            session?.projection
-                              ? `${session.projection.gap}:${session.projection.depth}:${session.projection.valid}`
-                              : undefined
-                          }
-                          data-drag-modal-hold={
-                            session?.pop.modalHold
-                              ? `${session.pop.modalHold.ownerId}:${session.pop.modalHold.phase}`
-                              : undefined
-                          }
-                          className="flex min-h-0 flex-1 items-stretch gap-4 overflow-x-auto pb-4"
-                        >
+                        <BoardDragRoot ref={boardRootRef}>
                           <StatusColumn
                             status="backlog"
                             items={getStatusItems('backlog')}
@@ -439,20 +363,20 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                           {/* Inside the board root, so the drag's regions are read under one element and
                       the overlay colors reach its rows. Its backdrop is `fixed`, so it takes no
                       part in the board's own layout. */}
-                          {hierarchyModalOpen && hierarchyModalCard && hierarchyModalHasRows && (
+                          {hierarchyModal.shown && (
                             <HierarchyModal
-                              key={hierarchyModalCard.id}
-                              card={hierarchyModalCard}
+                              key={hierarchyModal.shown.card.id}
+                              card={hierarchyModal.shown.card}
                               itemTypes={itemTypes}
                               getAttachedChildren={getAttachedChildren}
-                              anchor={hierarchyModalOpen.anchor}
+                              anchor={hierarchyModal.shown.anchor}
                               onPlaced={readModalPlacement}
                               onCardClick={setSelectedItemId}
                               sheetOpen={selectedItemId !== null}
-                              onClose={closeHierarchyModal}
+                              onClose={hierarchyModal.state.close}
                             />
                           )}
-                        </div>
+                        </BoardDragRoot>
                       </SortableContext>
                     </CardExpansionContext>
                   </HierarchyModalContext>

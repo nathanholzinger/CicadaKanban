@@ -280,8 +280,6 @@ The labels are asserted as text; their look is open.
 
 *Given* a board whose Backlog column lists Free Backlog items `B1` (`1.0`) and `B2` (`3.0`), Free Card `X`, Active in a workphase column at position `2.0`, and Free Done Card `D` with no position, *when* `X` at Board layer is released in the Backlog column's middle band without popping in, *then* the request is `status: backlog`, with no `anchorId` and no workphase. After the response `X` is Backlog, with no workphase, and `X.position` is exactly `2.0`, so the column reads `B1, X, B2`. *When* `D` is released the same way, *then* the request is the same, and `D` is Backlog, last in the column, by the append fallback ([TC-7.24](../item-positioning/part-7-board-placement-intents.md)). *When* `B1` is popped out of the Backlog column to Board, brought back into its middle band and released without popping in, *then* nothing is written: `B1` is being set back down, and its status and position are unchanged. Where each item previews is [DRAG-6.34](drag-6-preview-reconciliation.md)'s.
 
-**Beyond the wiki:** the set-down of an item already in the Backlog list applies the middle-band row of wiki board-drag-interaction §5, "an item already in this column … released here is simply being set back down", to the Backlog column. The row names a covered-set member, which is a workphase column's term; the case reads an item already in the list as the Backlog column's counterpart.
-
 **Automation test:** —
 
 ## DRAG-3.38 — An empty Backlog column is a single band, "Move to Backlog": a `status: backlog` write with no anchor

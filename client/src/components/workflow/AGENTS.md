@@ -62,8 +62,8 @@ its own header.
   id. An overflow row is not an item: nothing drags from it, and a press on its count goes
   no further, so it doesn't pick up the Card either. A press on the row's indent is the
   Card's, as beside a Stub row (wiki board-drag-interaction §9).
-  **The hierarchy modal is that same layer, drawn whole.** While it's open (`BoardView.tsx`
-  holds which Card's, `HierarchyModalContext.ts`), its list carries the Card's Descendants
+  **The hierarchy modal is that same layer, drawn whole.** While it's open (`HierarchyModalContext.ts::useHierarchyModalStore`,
+  which `BoardView.tsx` holds), its list carries the Card's Descendants
   region key and names the Card (`DRAG_PARENT_CARD_ATTR`), since it isn't inside the Card's
   element: `dragStructure.ts` reads the Card's column off the Card's own element
   (`DRAG_CARD_ATTR`). The Card's root gives up the key and its section draws static, so one
@@ -94,7 +94,7 @@ its own header.
   the named neighbor, which flips between the row's owner and the overflow row while the gap
   stays. It runs only with the cursor inside the layer, is not a layer change, and the context
   key stays the Card's Descendants. When it has run its length `useBoardDnd.ts::evaluatePop`
-  opens the modal with the cursor (`BoardView.tsx::openHierarchyModalAt`); the modal places
+  opens the modal with the cursor (`HierarchyModalContext.ts::useHierarchyModalStore`'s `openAt`); the modal places
   itself in a layout effect (`HierarchyModal.tsx`, the pure geometry in `modalPlacement.ts`):
   the spot the ghost held under the cursor, the list scrolled to bring it there, the dialog held
   inside the window, its list scrolled no further than the spot's reaching the list's top, under
@@ -159,6 +159,9 @@ The drag gesture's pure, unit-tested modules:
 - `dragCollision.ts` — row-data typing, collision detection, and naming the anchor a
   drop lands beside.
 - `dragRequest.ts` — turning a placement into the API request, and sending it.
+- `dragPickup.ts` — where an item's drag starts: the item as the board draws it, its origin, its containing
+  Card, its classification and its branch, over the tree the writes still in flight leave.
+  `useBoardDnd.ts::handleDragStart` calls it once per pickup.
 - `dragClassification.ts` — the board's adapter over `lib/dragTargets.ts::classifyTargets`:
   classifying every item against the carried one, once per drag start, over the tree its
   pending writes leave, with a Stub as the one row that names its parent.
@@ -202,7 +205,8 @@ The hooks and contexts that run it:
 - `DragTuningContext.ts` — the live tuning values, for the components that draw a drag
   cue from them: a Card's zoom-in cue, timed by `cardPopInDelayMs`.
 - `HierarchyModalContext.ts` — which Card's hierarchy modal is open, and how to open and
-  close it. `BoardView.tsx` owns the state, which `useBoardDnd.ts` also reads and closes.
+  close it, and the store that holds it (`useHierarchyModalStore`, which `BoardView.tsx` holds).
+  `useBoardDnd.ts` also reads which Card's is open, and opens and closes it.
 - `usePendingGhostGuard.ts` — keeps the ghost in place while an earlier write is
   still pending.
 - `useSnapTween.ts` — the eased snap when a pop moves the carried copy's clamp target.
@@ -294,7 +298,7 @@ the carried copy's second line and its wording).
   `subtreeIds`, read by the projection's exclusion (`descendantsProjection.ts`). Never
   re-derive it by filtering for cycle-forming states.
 - **What a carried item takes with it:** `lib/hierarchyPlacement.ts::carriedBranchOf`, read
-  once at pickup (`useBoardDnd.ts::handleDragStart`) from the board's placement-aware
+  once at pickup (`dragPickup.ts::dragStartFor`) from the board's placement-aware
   children (`descendantsSection.ts::descendantsChildrenOf`) and held on the session as `branch`,
   for a Card's pickup and a Stub's alike. Attached links only, so it is not `subtreeIds`,
   which also holds the Free descendants: those stay drawn where they are, at their tier.
@@ -322,7 +326,7 @@ the carried copy's second line and its wording).
 - **The tree a pickup counts over:** `itemListOps.ts::withPendingParents`, each item's
   parent once its pending write lands. A placement's `parentId` when it names one, else
   the stored one, so a pending detach keeps its parent (not `renderedParentId`'s `null`).
-  `handleDragStart` builds it once, for `classifyDragTargets` and the walk to a Stub's
+  `dragPickup.ts::dragStartFor` builds it once, for `classifyDragTargets` and the walk to a Stub's
   containing Card. Never hand either the stored `items`.
 - **A Card's descendants as rows:** `descendantsSection.ts::hierarchyRows`, the one walk. The
   projection drops the dragged subtree from the same list rather than walking again.
@@ -346,7 +350,7 @@ the carried copy's second line and its wording).
   for a moment after any press on a row, a click included, and a listener re-added while that one
   handles an Escape misses the keypress.
 - **Starting and ending a drag:** `useBoardDnd.ts::beginDragAt` starts a Card's drag
-  and a Stub's alike, from the item as the board draws it; `useBoardDnd.ts::endSession`
+  and a Stub's alike, from `dragPickup.ts::dragStartFor`'s item as the board draws it; `useBoardDnd.ts::endSession`
   is the one end.
 - **Sending a move:** `dragRequest.ts::sendItemMove`, the one "send, fold in, or
   resync" block, reached through `useBoardDnd.ts::commitRelease`. It tells `resync` why
@@ -381,7 +385,7 @@ the carried copy's second line and its wording).
   columns, which begins in no context, and calls the hook's handlers with the events they
   read. A Stub's drag begins in its containing Card's Descendants context whatever the columns.
   The gesture itself is tested through the pure modules and the E2E specs.
-- The board root carries, for tests: `data-drag-state` (`locked`/`popped-out`),
+- The board root (`BoardDragRoot.tsx`) carries, for tests: `data-drag-state` (`locked`/`popped-out`),
   `data-drag-context`, `data-drag-band` (the hovered band, Board layer only),
   `data-drag-zoom-candidate`/`data-drag-zoom-phase` (the Card named for a zoom-in, as its
   `descendants:` key, and its hold stage), `data-drag-modal-hold` (`"<overflow row owner id>:<dwell|cue>"`, the hold

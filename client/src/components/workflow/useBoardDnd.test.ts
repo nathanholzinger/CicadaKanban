@@ -1,9 +1,9 @@
-// The drag hook's cases that need its live session: the hierarchy modal reporting its placement,
-// where a Stub's drag starts, what a drag's targets are classified against, the branch a Stub's
-// pickup takes with it, the row a Stub's drag names as the ghost's neighbor, a pointer sample that
-// would cycle through the pop machine, a column reorder whose save fails, and a drag the board
-// stops, an item's or a column's. The gesture itself is tested through the pure modules it runs
-// and the E2E drag specs.
+// The drag hook's cases: the hierarchy modal reporting its placement, where a Stub's drag starts, what
+// a drag's targets are classified against, the branch a pickup takes with it (all three reached
+// through the hook's pickup, which `dragPickup.test.ts` also tests directly), the row a Stub's drag names
+// as the ghost's neighbor, a pointer sample that would cycle through the pop machine, a column reorder
+// whose save fails, and a drag the board stops, an item's or a column's. The gesture itself is tested
+// through the pure modules it runs and the E2E drag specs.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
