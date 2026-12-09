@@ -32,7 +32,8 @@ import { DRAG_OVERLAY_ATTR, descendantsRegionKey } from './workflow/dragRegions'
 // Stub leaving its Card into a column, exactly the case it most needs to
 // show. In a column the anchor is a neighbor of the ghost, not necessarily
 // the card dnd-kit says is `over`, so every row asks whether it's the one
-// named.
+// named. Expects `over` to be a bare container in the Done list
+// (`dragCollision.ts::resolveBoardCollisions`), which names no row, so no line is drawn there.
 //
 // Deliberately separate from the sidebar's line (`SortableProjectRow.tsx`):
 // a release there names the gap and the depth, not a side, so its line rides
@@ -49,9 +50,10 @@ function useLiveDropSide(itemId: string): DropSide | null {
 // Hands the pop machine the name the live line reads, after every render of the drag. The line
 // reads dnd-kit's state at render, while the machine (`useBoardDnd.ts`) hears of it through
 // `onDragMove` and `onDragOver`, which a change to the carried copy's rect alone, with the pointer
-// and the row `over` where they were, fires neither of. Rendered once under `DndContext`, so the
-// Card the zoom clock holds and the row the line names are one answer (wiki board-drag-interaction
-// §2 rule 3; wiki board-drag-interaction §6.1).
+// and the row `over` where they were, fires neither of. Rendered once under `DndContext`, so,
+// wherever the zoom clock keys on the named relation (outside the Done list), the Card it holds
+// and the row the line names are one answer (wiki board-drag-interaction §2 rule 3;
+// wiki board-drag-interaction §6.1).
 export function NamedAnchorSync({ onSync }: { onSync: (active: Active, over: Over | null) => void }) {
   const { active, over } = useDndContext();
   useEffect(() => {
@@ -239,11 +241,12 @@ export function CarriedBranchLine({ branch }: { branch: Pick<CarriedBranch, 'chi
 }
 
 // The cue of a hold, shown only once the hold's dwell has elapsed (the dwell
-// itself shows nothing new beyond the blue line). Two holds draw it, each with
+// itself shows nothing new beyond the blue line, where there is one). Two holds draw it, each with
 // its own clock, phase and reset:
 //   - a Card's zoom-in, which ends in a layer change (wiki board-drag-interaction
 //     §6.1): `cardPopInDelayMs`, `useZoomCandidatePhase`, restarted at `'dwell'`
-//     by any change to the named relation (`popSession.ts::namedCardCandidate`);
+//     by any change to the named relation, or in the Done list to the Card under the
+//     cursor (`popSession.ts::zoomCandidate`);
 //   - the hold on an overflow row that opens the hierarchy modal, which is no
 //     layer change — the drag stays in the same Descendants layer, drawn in
 //     another presentation (wiki board-drag-interaction §7.3): `modalHoldCueMs`,

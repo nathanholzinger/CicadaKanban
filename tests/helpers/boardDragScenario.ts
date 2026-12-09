@@ -99,7 +99,7 @@ export function columnKeyOf(s: Scenario, workphaseId: string): string {
 
 // A band is content-anchored pixels (`dragBands.ts::bandFor`), sized by the
 // shortCard's own fixed height and the card lists' shared gap (neither is a
-// tunable) and the region's own card count and whether it is a status list (Backlog or Done) — never a fraction
+// tunable) and the region's own card count and whether it offers a placement (the Done list doesn't) — never a fraction
 // of the region's height — so a band is targeted by locating the carve-out
 // that marks it (`BandGuides.tsx::DragCarveFrame`), never by recomputing
 // that arithmetic here. A carve-out only exists while this
@@ -181,9 +181,10 @@ export async function dropXAtEndOfInProgress(page: Page, tuning: DragTuning) {
   await settleOnBottomBand(page, dragRegion(inProgress));
   await release(page);
 }
-// The single band a status list (Backlog or Done) or a truly-empty region collapses to. A release in a
-// status list writes its status alone, `{ status: 'done' }` or `{ status: 'backlog' }` with no workphase
-// (DRAG-3.26, DRAG-3.27); in an empty column it is a workphase-only move. Whatever the fixture's tuning.
+// The single band the Done list, an empty Backlog list or a truly-empty region collapses to. A release in
+// the Done list writes `{ status: 'done' }` alone (DRAG-3.41), and in an empty Backlog list
+// `{ status: 'backlog' }` alone (DRAG-3.38); in an empty column it is a workphase-only move. A Backlog list
+// with cards has a positional region's bands instead (DRAG-3.42). Whatever the fixture's tuning.
 // Unlike the top/bottom carve-outs, landing here doesn't shrink the
 // region out from under itself (dragBands.ts::bandFor never gives it a
 // boundary to collapse toward — it's always one band, whatever's inside).

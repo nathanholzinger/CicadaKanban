@@ -86,9 +86,8 @@ describe('parseRegionKey', () => {
   });
 });
 
-// `cardListAt` is Board's lookup: a column, a sub-row or a status list. A locked column/sub-row's own
-// Cards aren't found here: they come from the named relation,
-// `popSession.ts::namedCardCandidate`.
+// `cardListAt` is Board's lookup: a column, a sub-row or a status list. A locked card list's own
+// Cards aren't found here: they come from `popSession.ts::zoomCandidate`.
 describe('cardListAt (Board layer)', () => {
   it('hits the region containing the point', () => {
     expect(cardListAt(regions, { x: 50, y: 200 })).toBe(colA);
@@ -113,7 +112,7 @@ describe('cardListAt (Board layer)', () => {
 });
 
 describe("a Card's Descendants region is never found as Board's child", () => {
-  it('finds the column under a Card, not the Card: the Card is reached by the named relation only', () => {
+  it('finds the column under a Card, not the Card: the Card is reached only from a locked card list', () => {
     const column = region('column:a', rect(0, 0, 100, 400));
     const card = descendantsRegion('card-p', rect(10, 10, 80, 100), column.key);
     expect(cardListAt([column, card], { x: 50, y: 50 })).toBe(column);
@@ -152,8 +151,8 @@ describe('the card lists by kind', () => {
     expect([merged, subrow, backlog, done].map(offersNoPlacement)).toEqual([false, false, false, true]);
   });
 
-  it('boundedByOuterBody: a merged column and the Backlog list, not a sub-row', () => {
-    expect([merged, subrow, backlog].map(boundedByOuterBody)).toEqual([true, false, true]);
+  it('boundedByOuterBody: a merged column and the Backlog and Done lists, not a sub-row', () => {
+    expect([merged, subrow, backlog, done].map(boundedByOuterBody)).toEqual([true, false, true, true]);
   });
 });
 

@@ -15,8 +15,9 @@
 //     for a Card's Descendants layer, Board for a column/sub-row.
 //   - Pop in, Board → a column/sub-row: the cursor rests in its region past
 //     `popInDelayMs`, and is in the middle band when that runs out.
-//   - Zoom in, a column/sub-row → a Card's Descendants layer: the named
-//     relation holds through the dwell and then the cue (`namedCardCandidate`).
+//   - Zoom in, a card list → a Card's Descendants layer: the named relation,
+//     or in the Done list the Card under the cursor, holds through the dwell and
+//     then the cue (`zoomCandidate`).
 // A sample enters each context at most once. A transition re-evaluates the same sample in the context it
 // lands in, so a zoom into a Card the cursor is far from would pop straight back out, and zoom in again,
 // for as long as the clocks and the distance allow. A transition to a context the sample has already been
@@ -32,6 +33,7 @@ import {
   containsPoint,
   descendantsRegionKey,
   isCardList,
+  offersNoPlacement,
   type CardListRegion,
   type DragRegion,
   type Point,
@@ -52,7 +54,7 @@ export interface PopHover {
   /**
    * Board layer only: the band a release would commit right now (exactly
    * the middle band is `poppable`, below). Undefined for a locked
-   * column/sub-row's hover on one of its own Cards — that hover has no
+   * card list's hover on one of its own Cards — that hover has no
    * band at all, just a flat "long enough" duration check.
    */
   band?: Band;
@@ -64,15 +66,16 @@ export interface PopHover {
    */
   poppable?: boolean;
   /**
-   * Locked column/sub-row only: the side `dropAnchorFor` named alongside
+   * Locked card list only: the side `dropAnchorFor` named alongside
    * this candidate card. Holding the same card on its *other* side is a
    * different named relation (wiki board-drag-interaction §6.1) even though
    * `regionKey` alone wouldn't show it, so this is part of the reset key,
-   * compared alongside `regionKey`.
+   * compared alongside `regionKey`. Undefined in the Done list, whose candidate is the Card under
+   * the cursor, with no side.
    */
   side?: DropSide;
   /**
-   * Locked column/sub-row only: which stage of the hold this candidate is
+   * Locked card list only: which stage of the hold this candidate is
    * in — `'dwell'` (nothing shown yet) until `cardZoomDwellMs` elapses,
    * `'cue'` from then until the pop. Recomputed from `since` on every
    * sample, not set once, so a hold that crosses the boundary with the
@@ -114,9 +117,9 @@ export interface PopSession {
   contextKey: string | null;
   /**
    * Board layer: the cursor is hovering a column/sub-row, tracked for its
-   * band and its own zoom-in clock. Locked in a column/sub-row: the *named*
-   * card (`dropAnchorFor`'s own answer, not the cursor's physical position)
-   * is tracked toward zooming into its Descendants layer (no band). Null
+   * band and its own zoom-in clock. Locked in a card list: the *named*
+   * card (`dropAnchorFor`'s own answer, not the cursor's physical position), or in the Done list
+   * the Card under the cursor, is tracked toward zooming into its Descendants layer (no band). Null
    * otherwise — including always, while locked into a Descendants layer, which
    * has no further child to zoom into.
    */
@@ -176,7 +179,7 @@ export function advancePopSession(
   metrics: ShortCardMetrics,
   now: number,
   // The live named relation, `dragCollision.ts::dropAnchorFor`'s own
-  // answer. Only a locked column/sub-row consults it, below, so a caller
+  // answer. Only a locked card list other than the Done list consults it, below, so a caller
   // at any other layer may leave it out.
   namedAnchor: AnchorRelation | null = null,
   parentKeyOf: ParentKeyOf = NO_PARENT_LOOKUP,
@@ -198,7 +201,7 @@ interface Sample {
 
 // `entered`: the contexts this sample has been in so far, `null` for Board (see `transitionTo`).
 function advance(session: PopSession, sample: Sample, entered: ReadonlySet<string | null>): PopSession {
-  const { pointer, regions, tuning, metrics, now, namedAnchor, parentKeyOf } = sample;
+  const { pointer, regions, tuning, metrics, now, parentKeyOf } = sample;
   if (session.contextKey === null) {
     // Board layer: a Card is never a target here (one layer at a time) —
     // only a column/sub-row is hoverable, both for its own band and for the
@@ -216,18 +219,15 @@ function advance(session: PopSession, sample: Sample, entered: ReadonlySet<strin
   // no matter where the bare cursor is. What's left to track: has the
   // cursor left long/far enough to pop back out (to the parent layer, read
   // straight off `parentRegionKey` — null for every column/sub-row, so a
-  // locked one always pops to Board with no branch); and, in a column/sub-row,
-  // is a Card's Descendants layer held as the named relation long enough to
-  // zoom into it. That candidate is found by the *named relation*, not a hit
-  // test; a Descendants layer has no further child to zoom into.
+  // locked one always pops to Board with no branch); and, in a card list,
+  // is a Card's Descendants layer held long enough to zoom into it
+  // (`zoomCandidate`); a Descendants layer has no further child to zoom into.
   const contextRegion = regions.find(r => r.key === session.contextKey);
   const inside = contextRegion !== undefined && containsPoint(containmentRect(contextRegion), pointer);
 
   if (inside) {
     const hover =
-      contextRegion && isCardList(contextRegion)
-        ? namedCardCandidate(session.hover, namedAnchor, regions, tuning, now)
-        : null;
+      contextRegion && isCardList(contextRegion) ? zoomCandidate(session.hover, contextRegion, sample) : null;
     if (hover) {
       if (hover.poppable && now - hover.since >= zoomInDelay(tuning)) {
         return transitionTo(hover.regionKey, sample, entered);
@@ -262,8 +262,18 @@ function transitionTo(key: string | null, sample: Sample, entered: ReadonlySet<s
   return entered.has(key) ? session : advance(session, sample, new Set(entered).add(key));
 }
 
-// A locked column/sub-row's own zoom-in candidate: not whichever Card the
-// cursor physically rests on, but the Card `dropAnchorFor` names as a
+// A locked card list's zoom-in candidate, a Card's Descendants layer (wiki board-drag-interaction
+// §6.1). In the Done list, which offers no placement (`dragRegions.ts::offersNoPlacement`), it's the
+// Card under the cursor: its rows don't slide, so that Card holds still and resting on it has one
+// meaning. In any other card list it's the Card the named relation names.
+function zoomCandidate(current: PopHover | null, list: CardListRegion, sample: Sample): PopHover | null {
+  const { pointer, regions, tuning, now, namedAnchor } = sample;
+  return offersNoPlacement(list)
+    ? cardUnderCursorCandidate(current, list, pointer, regions, tuning, now)
+    : namedCardCandidate(current, namedAnchor, regions, tuning, now);
+}
+
+// The named relation's candidate: not whichever Card the cursor physically rests on, but the Card `dropAnchorFor` names as a
 // neighbor of the ghost — the same relation the live blue line draws
 // (`dragChrome.tsx::useLiveDropSide`) — and the candidate is that Card's
 // Descendants layer. Holding that relation steady is the signal
@@ -279,10 +289,7 @@ function transitionTo(key: string | null, sample: Sample, entered: ReadonlySet<s
 // zoom-in candidate (wiki board-drag-interaction §3.2).
 //
 // `since` resets on *either* a different card or the same card's other
-// side (`PopHover.side`). `phase` is recomputed every call from
-// `now - since`, so a hold that crosses the dwell boundary still returns a
-// genuinely different object even with a motionless cursor (`popDueAt`
-// below schedules a timer for exactly that moment).
+// side (`PopHover.side`).
 function namedCardCandidate(
   current: PopHover | null,
   namedAnchor: AnchorRelation | null,
@@ -293,17 +300,47 @@ function namedCardCandidate(
   if (!namedAnchor) return null;
   const key = descendantsRegionKey(namedAnchor.anchorId);
   const region = regions.find(r => r.key === key);
-  if (!region) return null;
-  const staying = current?.regionKey === region.key && current.side === namedAnchor.side ? current : null;
-  const since = staying?.since ?? now;
-  const phase: NonNullable<PopHover['phase']> = now - since < tuning.cardZoomDwellMs ? 'dwell' : 'cue';
-  return staying && staying.phase === phase
-    ? staying
-    : { regionKey: region.key, since, poppable: true, side: namedAnchor.side, phase };
+  return region ? heldCandidate(current, region.key, namedAnchor.side, tuning, now) : null;
 }
 
-// A Board-layer hover on a column/sub-row. A locked column/sub-row's Card
-// candidate comes from `namedCardCandidate` instead. Keeps the entry time while
+// The Done list's: the Card whose box holds the cursor. Over the ghost, a gap between two cards or
+// the list's empty body, the cursor is over no Card, so nothing starts, and a hold resets as it
+// leaves one. The carried item is Cycle-forming to itself, so its own Card, the ghost, registers no
+// region, and neither does an invalid target, by the same rule as `namedCardCandidate`'s.
+function cardUnderCursorCandidate(
+  current: PopHover | null,
+  list: CardListRegion,
+  pointer: Point,
+  regions: readonly DragRegion[],
+  tuning: DragTuning,
+  now: number,
+): PopHover | null {
+  const card = regions.find(
+    r => r.kind === 'descendants' && r.parentRegionKey === list.key && containsPoint(r.rect, pointer),
+  );
+  return card ? heldCandidate(current, card.key, undefined, tuning, now) : null;
+}
+
+// A zoom-in candidate held on `regionKey` (and, for a named relation, `side`): its `since` carries
+// over while both are what `current` holds, and restarts when either changes. `phase` is recomputed
+// every call from `now - since`, so a hold that crosses the dwell boundary still returns a
+// genuinely different object even with a motionless cursor (`popDueAt`
+// below schedules a timer for exactly that moment).
+function heldCandidate(
+  current: PopHover | null,
+  regionKey: string,
+  side: DropSide | undefined,
+  tuning: DragTuning,
+  now: number,
+): PopHover {
+  const staying = current?.regionKey === regionKey && current.side === side ? current : null;
+  const since = staying?.since ?? now;
+  const phase: NonNullable<PopHover['phase']> = now - since < tuning.cardZoomDwellMs ? 'dwell' : 'cue';
+  return staying && staying.phase === phase ? staying : { regionKey, since, poppable: true, side, phase };
+}
+
+// A Board-layer hover on a column/sub-row. A locked card list's Card
+// candidate comes from `zoomCandidate` instead. Keeps the entry time while
 // the cursor stays in the same region, returning the same object when nothing
 // tracked has changed. The band is read off the region's *live* rect and card
 // count: the reservation is exact, so the hover never changes the region's
@@ -323,8 +360,8 @@ function hoverFor(
 }
 
 // The rect the locked-context "is the cursor still inside" test (above)
-// and `popOutDue`'s distance term measure against. A merged column or the Backlog
-// list must never pop out while the cursor is still somewhere inside it
+// and `popOutDue`'s distance term measure against. A merged column, the Backlog
+// list or the Done list must never pop out while the cursor is still somewhere inside it
 // (wiki board-drag-interaction §2). `rect`/`contentRect` are content-sized,
 // so a short list's own empty space below its last card is
 // nowhere in that box; `boundsRect` (a list bounded by its outer body,
@@ -334,8 +371,7 @@ function hoverFor(
 // enlarging it would move the Board-layer bottom-band boundary down with
 // it, turning that same empty space into the *middle* band (no-op) instead
 // of *bottom* (append). A sub-row's own `rect` already is its full bound,
-// and a Card's has no such ambiguity, so both fall through unchanged, and so
-// does the Done list's.
+// and a Card's has no such ambiguity, so both fall through unchanged.
 //
 // Not the inverse of `dragOverlayGeometry.ts::clampToCurrentContext`'s
 // free y: that decides how far the carried copy follows the cursor,
@@ -375,8 +411,8 @@ function popOutDue(
 // inside the Descendants layer, with neither set), so there's no ambiguity
 // about which clock this reports.
 // The two hover clocks are one expression over `hover.poppable`: a hover
-// with a `phase` is a locked column/sub-row's zoom-in candidate
-// (`namedCardCandidate`, the only hover that sets one) and runs the dwell
+// with a `phase` is a locked card list's zoom-in candidate
+// (`heldCandidate`, the only hover that sets one) and runs the dwell
 // and then the cue (`zoomInDelay`); any other is a Board-layer hover on a
 // column/sub-row (`popInDelayMs`). The modal hold has a clock of its own,
 // `modalHoldDueAt`, ahead of them.

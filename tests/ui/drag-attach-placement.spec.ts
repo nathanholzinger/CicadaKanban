@@ -1,11 +1,12 @@
 import { test, expect } from '../fixtures';
 import { columnForWorkphase, fetchItem, seedDoneItem, seedItem } from '../helpers/seed';
-import { dragOverlay, dragRegion, itemRow } from '../helpers/boardLocators';
+import { dragOverlay, dragRegion, itemRow, zoomCue } from '../helpers/boardLocators';
 import {
   awaitDragContext,
   awaitPoppedOut,
   center,
   clocksMargin,
+  dragMachine,
   gapBetween,
   hoverTo,
   pickUp,
@@ -89,16 +90,16 @@ test(
 
 for (const moved of [false, true]) {
   test(
-    `DRAG-4.37, DRAG-4.38: B04 done-parent ${moved ? 'first-child' : 'immediate last-child'} attach preserves sibling positions`,
+    `DRAG-4.42, DRAG-4.38: B04 the Done Card under the cursor, not beside the ghost, zooms in with no side highlight, and its ${moved ? 'first-child' : 'immediate last-child'} attach preserves sibling positions`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }, testInfo) => {
       const name = 'B04 Done Parent';
       const s = await seedBoardFixture(request, name);
-      const older = await seedDoneItem(request, { title: 'Older', projectId: s.project.id });
-      await expect.poll(() => Date.now()).toBeGreaterThan(older.completedAt);
       const p = await seedDoneItem(request, { title: 'P', projectId: s.project.id });
       const s1 = await seedItem(request, { title: 'S1', parentId: p.id });
       const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
+      await expect.poll(() => Date.now()).toBeGreaterThan(p.completedAt);
+      const newer = await seedDoneItem(request, { title: 'Newer', projectId: s.project.id });
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
       const beforeP = await fetchItem(request, p.id);
       const beforeS1 = await fetchItem(request, s1.id);
@@ -109,7 +110,8 @@ for (const moved of [false, true]) {
         popDelayMs: 650,
         popInDelayMs: 350,
         cardZoomDwellMs: 650,
-        cardPopInDelayMs: 350,
+        // Long enough for the cue to be seen running before the zoom.
+        cardPopInDelayMs: 1600,
         popSnapMs: 0,
       });
       await projectSidebar.openBoard(name);
@@ -125,7 +127,8 @@ for (const moved of [false, true]) {
       await awaitPoppedOut(page, tuning);
       await hoverTo(page, await center(dragRegion(page, doneKey)));
       await awaitDragContext(page, doneKey, clocksMargin(tuning.popInDelayMs));
-      expect(await paintedCardOrder(dragRegion(page, doneKey))).toEqual(['Older', 'P', 'X']);
+      // The ghost rests first, so P, below Newer, isn't its neighbor.
+      expect(await paintedCardOrder(dragRegion(page, doneKey))).toEqual(['X', 'Newer', 'P']);
       await testInfo.attach('B04-done-column-observation', {
         body: JSON.stringify(
           {
@@ -138,6 +141,9 @@ for (const moved of [false, true]) {
         ),
         contentType: 'application/json',
       });
+      await hoverTo(page, await center(itemRow(page, newer.id)));
+      expect(await paintedCardOrder(dragRegion(page, doneKey))).toEqual(['X', 'Newer', 'P']);
+      expect(await dropLineOn(page)).toBeNull();
       const point = await center(itemRow(page, p.id));
       await hoverTo(page, point);
       const held = await dragBoxOf(dragOverlay(page));
@@ -145,6 +151,16 @@ for (const moved of [false, true]) {
       expect(point.x).toBeLessThanOrEqual(held.x + held.width);
       expect(point.y).toBeGreaterThanOrEqual(held.y);
       expect(point.y).toBeLessThanOrEqual(held.y + held.height);
+      // The dwell on P shows nothing new: no card shuffles, no side highlight and no cue.
+      await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-candidate', descendantsRegionKey(p.id));
+      await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'dwell');
+      expect(await paintedCardOrder(dragRegion(page, doneKey))).toEqual(['X', 'Newer', 'P']);
+      expect(await dropLineOn(page)).toBeNull();
+      await expect(zoomCue(page)).toHaveCount(0);
+      await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'cue', {
+        timeout: clocksMargin(tuning.cardZoomDwellMs),
+      });
+      await expect(zoomCue(itemRow(page, p.id))).toBeVisible();
       await awaitDragContext(
         page,
         descendantsRegionKey(p.id),

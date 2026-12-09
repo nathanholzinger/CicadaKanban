@@ -142,7 +142,7 @@ export function reanchorOverlayTransform(
 
 // The overlay's translation clamped to the context's rect — sideways for a
 // list bounded by its outer body (`dragRegions.ts::boundedByOuterBody`: a merged column, the
-// Backlog list), both axes for any other context; untouched with no context
+// Backlog or Done list), both axes for any other context; untouched with no context
 // (wiki board-drag-interaction §2).
 //
 // Not the inverse of `popSession.ts::containmentRect`, which reads the
@@ -161,7 +161,7 @@ export function clampToCurrentContext(
   const context = regions.find(r => r.key === pop.contextKey);
   if (!context) return transform;
   const x = clampAxis(transform.x, rect.left, rect.width, context.rect.left, context.rect.right);
-  // A sub-row bounds both axes; so do the Done list and a Card's Descendants layer.
+  // A sub-row bounds both axes; so does a Card's Descendants layer.
   const y =
     isCardList(context) && boundedByOuterBody(context)
       ? transform.y

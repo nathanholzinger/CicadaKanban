@@ -63,6 +63,19 @@ describe('the Backlog and Done lists', () => {
     expect(queryByText('Move Bottom', { exact: true })).not.toBeInTheDocument();
   });
 
+  it('DRAG-3.42: at Board layer a populated Done list reserves its one zone above its first card', () => {
+    const { container } = render(
+      frame('done', [makeItem('a', { status: 'done' }), makeItem('b', { status: 'done' })], sessionAt(null)),
+    );
+
+    const zone = container.querySelector('[data-carve-zone="single"]');
+    const firstCard = container.querySelector('[data-item-id="a"]');
+    expect(zone).not.toBeNull();
+    expect(firstCard).not.toBeNull();
+    expect(zone!.compareDocumentPosition(firstCard!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector('[data-carve-divider]')).toBeNull();
+  });
+
   it('DRAG-3.43: at Board layer a populated Backlog list reads "Move Top" and "Move Bottom", and no "Move to Backlog"', () => {
     const { getByText, queryByText } = render(
       frame('backlog', [makeItem('a', { status: 'backlog' })], sessionAt(null)),

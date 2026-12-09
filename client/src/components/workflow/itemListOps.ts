@@ -210,14 +210,14 @@ function slotIndex(list: Item[], item: Item, slot: PlacementSlot, sortedIndex: M
 
 // ── Selectors ──────────────────────────────────────────────────────────────
 
-// The Done list's order (wiki item-positioning §6). An item with no
-// completedAt in the Done list is one being previewed into it — the server
-// stamps `now` on the write — so it sorts as the newest completion: the
-// slot the response will put it in (wiki board-drag-interaction §10). Same
-// createdAt tie-break as `lib/hierarchy.ts::byPositionThenCreatedAt`.
+// The Done list's order (wiki item-positioning §6): newest completion first, and a tie newest
+// created first, `lib/hierarchy.ts::byPositionThenCreatedAt`'s tie-break reversed with the rest. An
+// item with no completedAt in the Done list is one being previewed into it, and the server stamps
+// `now` on the write, so it sorts as the newest completion, first: the slot the response will put
+// it in (wiki board-drag-interaction §10).
 function byCompletedAtThenCreatedAt(a: Item, b: Item): number {
   const at = (item: Item) => item.completedAt ?? Number.MAX_SAFE_INTEGER;
-  return at(a) - at(b) || a.createdAt - b.createdAt;
+  return at(b) - at(a) || b.createdAt - a.createdAt;
 }
 
 // The lists a Free item can be drawn in, by what each holds: the Backlog or Done list (a status), a
@@ -293,7 +293,7 @@ export function getMergedColumnItemsFrom(
 }
 
 // The Backlog or Done list: the Free items of that status (wiki boards-columns-unsorted §3b). Backlog
-// is in the workflow's order, Done by completion, oldest first.
+// is in the workflow's order, Done by completion, newest first.
 export function getStatusItemsFrom(
   items: readonly Item[],
   status: StatusList,

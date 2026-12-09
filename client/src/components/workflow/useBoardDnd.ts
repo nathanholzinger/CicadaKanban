@@ -70,6 +70,7 @@ import {
   descendantsCardIdOf,
   descendantsRegionKey,
   isCardList,
+  offersNoPlacement,
   type CardListRegion,
   type DescendantsRegion,
   type DragRegion,
@@ -477,13 +478,16 @@ export function useBoardDnd(deps: BoardDndDeps) {
       const descendantsSectionRect = context?.kind === 'descendants' ? context.rect : null;
       const descendantsCardId = context?.kind === 'descendants' ? context.cardId : null;
       live = {
-        // A zoom-in candidate (a locked column/sub-row's hover on a Card's
+        // A zoom-in candidate (a locked card list's hover on a Card's
         // Descendants layer) never forces `over` — a mere hover, not yet a
         // pop, must never drive anything a release would act on.
         hoverContainerId: hover && isCardList(hover) ? hover.containerId : null,
         // Descendants has its own branch above instead (a card-list
         // container concept doesn't apply to it).
-        context: context && isCardList(context) ? { containerId: context.containerId, rect: context.rect } : null,
+        context:
+          context && isCardList(context)
+            ? { containerId: context.containerId, rect: context.rect, rowsNamed: !offersNoPlacement(context) }
+            : null,
         descendantsSectionRect,
         descendantsCardId,
       };
@@ -784,8 +788,8 @@ export function useBoardDnd(deps: BoardDndDeps) {
     // what the machine's own final state needs, scoped to `current.pop`'s
     // own contextKey/hover by the last sample. `over` only means anything
     // while locked in a column/sub-row/status list or a Descendants layer (the Board-layer
-    // band is `placementFor`'s own branch); a bare container hover or
-    // the Done list's own card both fall back to the same no-anchor slot
+    // band is `placementFor`'s own branch); a bare container hover, which
+    // is all the Done list's `over` ever is, falls back to the same no-anchor slot
     // `placementFor`'s in-context branch already uses mid-drag, so `over`
     // only ever narrows toward a specific anchor, never introduces a new
     // kind of answer. A Stub's drag ends the same way: `origin` is what

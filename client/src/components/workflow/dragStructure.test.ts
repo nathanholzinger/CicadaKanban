@@ -185,15 +185,18 @@ describe('resolveDragStructure / measureRegions', () => {
     expect(region.boundsRect).toMatchObject({ top: 0, bottom: 400 });
   });
 
-  it("DRAG-1.38: the Backlog list's boundsRect is its own outer body, as a merged column's is", () => {
-    const outerBody = rect(0, 0, 300, 400); // y 0..400
-    const contentSized = rect(0, 0, 300, 120); // the list itself — y 0..120
-    document.body.append(scrollBoxEl(outerBody, regionEl(statusRegionKey('backlog'), contentSized)));
+  it.each(['backlog', 'done'] as const)(
+    "DRAG-1.38: the %s list's boundsRect is its own outer body, as a merged column's is",
+    status => {
+      const outerBody = rect(0, 0, 300, 400); // y 0..400
+      const contentSized = rect(0, 0, 300, 120); // the list itself — y 0..120
+      document.body.append(scrollBoxEl(outerBody, regionEl(statusRegionKey(status), contentSized)));
 
-    const [region] = measureRegions(resolveDragStructure(document, []), null) as [CardListRegion];
-    expect(region.rect).toMatchObject({ top: 0, bottom: 120 });
-    expect(region.boundsRect).toMatchObject({ top: 0, bottom: 400 });
-  });
+      const [region] = measureRegions(resolveDragStructure(document, []), null) as [CardListRegion];
+      expect(region.rect).toMatchObject({ top: 0, bottom: 120 });
+      expect(region.boundsRect).toMatchObject({ top: 0, bottom: 400 });
+    },
+  );
 
   it("DRAG-1.25: a sub-row's boundsRect is undefined — its own rect already is its full bound, nothing to add", () => {
     buildScrolledSubrow(rect(0, 0, 300, 150), rect(0, 0, 300, 200));

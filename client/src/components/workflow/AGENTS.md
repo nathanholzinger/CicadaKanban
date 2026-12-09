@@ -30,8 +30,11 @@ its own header.
   `over` names no anchor at all). The Backlog list is ordered as any column is. The Done list is the
   exception: it offers no placement by drag (`dragRegions.ts::offersNoPlacement`), so there is no slot to
   choose and its rows never slide (`CardList.tsx`'s no-shuffle strategy), and the
-  ghost stays where a release will land it (wiki board-drag-interaction §2, rule 6). A merged column and
-  the Backlog list hold their context over their outer body (`dragRegions.ts::boundedByOuterBody`).
+  ghost stays where a release will land it (wiki board-drag-interaction §2, rule 6). Locked there,
+  `over` is the list's container alone (`dragCollision.ts::resolveBoardCollisions`), so no row is named
+  and no blue line drawn, and the Card a hold zooms into is the one under the cursor
+  (`popSession.ts::zoomCandidate`; wiki board-drag-interaction §6.1). A merged column and
+  the Backlog and Done lists hold their context over their outer body (`dragRegions.ts::boundedByOuterBody`).
   Descendants: the gap +
   depth rule (wiki hierarchy-placement §1, as wiki board-drag-interaction §7.1 applies it) —
   the named neighbor picks the **gap**, horizontal offset from a seeded depth picks the
@@ -251,10 +254,11 @@ the carried copy's second line and its wording).
   `dragRegions.ts::statusRegionKey`) names a status and holds no workphase. Never
   write `kind !== 'descendants'` to mean it.
 - **Whether a card list offers a placement:** `dragRegions.ts::offersNoPlacement`, true for the Done list
-  alone: no shuffle, one collapsed band, no anchor. The shuffle, the bands and the placement all ask it,
-  never `statusList`, which names the status a drop writes.
+  alone: no shuffle, one collapsed band, no row named, no anchor, and a zoom keyed on the Card under the
+  cursor. The shuffle, the bands, the collision's candidates, the zoom candidate and the placement all
+  ask it, never `statusList`, which names the status a drop writes.
 - **Whether a card list holds its context over its outer body:** `dragRegions.ts::boundedByOuterBody`, a
-  merged column and the Backlog list. `dragStructure.ts::measureRegions` gives them their `boundsRect`, and
+  merged column and the Backlog and Done lists. `dragStructure.ts::measureRegions` gives them their `boundsRect`, and
   `dragOverlayGeometry.ts::clampToCurrentContext` leaves their y free. Never write `kind === 'column'` to mean it.
 - **Whether a list holds an item:** `itemListOps.ts::listHolds`, over the status and workphase the
   item is drawn with. The selectors, `placement.ts::drawsInList` and `regionListFor`'s member test
@@ -396,7 +400,7 @@ the carried copy's second line and its wording).
   The gesture itself is tested through the pure modules and the E2E specs.
 - The board root (`BoardDragRoot.tsx`) carries, for tests: `data-drag-state` (`locked`/`popped-out`),
   `data-drag-context`, `data-drag-band` (the hovered band, Board layer only),
-  `data-drag-zoom-candidate`/`data-drag-zoom-phase` (the Card named for a zoom-in, as its
+  `data-drag-zoom-candidate`/`data-drag-zoom-phase` (the Card a zoom-in hold is on, as its
   `descendants:` key, and its hold stage), `data-drag-modal-hold` (`"<overflow row owner id>:<dwell|cue>"`, the hold
   that opens the hierarchy modal, absent while none runs), and `data-drag-projection` (`"<gap>:<depth>:<valid>"`, the gap
   counted among all the section's rows, present only while locked at a `descendants:`

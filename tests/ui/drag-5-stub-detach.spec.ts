@@ -807,7 +807,7 @@ test(
     await hoverTo(page, await center(itemRow(page, q.id)));
     await awaitDragContext(page, key, clocksMargin(tuning.popDelayMs));
     await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'short-card');
-    await expect.poll(() => paintedCardOrder(dragRegion(page, key))).toEqual(['P', 'Q', 'X']);
+    await expect.poll(() => paintedCardOrder(dragRegion(page, key))).toEqual(['X', 'Q', 'P']);
     expect(writes).toEqual([]);
     await releaseMove(page, x.id);
     expectOneMove(await settledWrites(page, writes), x.id, { isAttached: false, status: 'done' });
@@ -820,7 +820,7 @@ test(
       position: null,
     });
     expect(saved.completedAt).toBeGreaterThan(qStamp);
-    await expect.poll(() => paintedCardOrder(dragRegion(page, key))).toEqual(['P', 'Q', 'X']);
+    await expect.poll(() => paintedCardOrder(dragRegion(page, key))).toEqual(['X', 'Q', 'P']);
     await expect(itemRow(page, p.id).locator(`[data-item-id="${x.id}"]`)).toHaveCount(0);
   },
 );

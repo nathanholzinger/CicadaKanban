@@ -146,18 +146,18 @@ test("BCU-8.2: the Backlog and Done columns aren't among a board's columns, and 
   expect((await readApiJson(request, `/boards/${board.id}`)).columns).toEqual([]);
 });
 
-test("BCU-8.3: the Backlog column lists the workflow's Free Backlog items in its order, and the Done column its Free Done items by completion", async ({
+test("BCU-8.4: the Backlog column lists the workflow's Free Backlog items in its order, and the Done column its Free Done items newest completion first", async ({
   page,
   request,
   projectSidebar,
 }) => {
-  const name = 'BCU-8.3 Lists';
+  const name = 'BCU-8.4 Lists';
   const {
     project: p,
     phases: [todo],
   } = await seedWorkflowWithColumns(request, name, ['Todo']);
-  const q = await seedProject(request, { name: 'BCU-8.3 Q', parentId: p.id });
-  const { project: r } = await seedBareWorkflow(request, 'BCU-8.3 R');
+  const q = await seedProject(request, { name: 'BCU-8.4 Q', parentId: p.id });
+  const { project: r } = await seedBareWorkflow(request, 'BCU-8.4 R');
 
   await seedPositionedItems(request, [
     { key: 'b1', projectId: p.id, position: 2, title: 'b1' },
@@ -181,7 +181,7 @@ test("BCU-8.3: the Backlog column lists the workflow's Free Backlog items in its
   await projectSidebar.openBoard(name);
   await expect(article(column(page, 'Backlog'), 'b1')).toBeVisible();
   expect(await titlesIn(column(page, 'Backlog'))).toEqual(['b2', 'b1', 'b3']);
-  expect(await titlesIn(column(page, 'Done'))).toEqual(['d1', 'd3', 'd2']);
+  expect(await titlesIn(column(page, 'Done'))).toEqual(['d2', 'd3', 'd1']);
   // The Stub is inside its Card, and the other workflow's item is on no board of this one.
   await expect(itemRow(article(column(page, 'Todo'), 'Card'), stub.id)).toBeVisible();
   await expect(article(page, 's')).toHaveCount(0);

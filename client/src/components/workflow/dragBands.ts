@@ -33,7 +33,7 @@ export interface Reservation {
   /**
    * 'positional': real cards, positions apply — two zones, a real divider. The Backlog list's
    * shape whenever it holds cards.
-   * 'status': the Done list with cards — one bottom-only zone, sized for
+   * 'status': the Done list with cards — one top-only zone, sized for
    * the height the ghost adds there. 'empty' / 'none': nothing
    * else here — one zone spanning the whole region, only the shape
    * distinguishing a still-positional empty region from an empty Done list
@@ -50,7 +50,7 @@ export interface Reservation {
 // nothing to shift out of the way; a region with exactly one card brings both
 // edges in to `(heightPx + gapPx) / 2` instead of the normal `heightPx`, so
 // the card stays a real, unlabeled middle band rather than being bisected
-// into top/bottom with nothing left between; the Done list with cards reserves one bottom-only
+// into top/bottom with nothing left between; the Done list with cards reserves one top-only
 // zone of `heightPx + gapPx`, the height its ghost adds on joining, where the ghost lands. The
 // Backlog list is carved as any workphase list is.
 export function reservationFor(

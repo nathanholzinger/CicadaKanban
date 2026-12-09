@@ -168,7 +168,7 @@ export default function KanbanCard({
   // reveals the ghost landing inside it rather than requiring a click the
   // cursor can't make mid-drag (wiki board-drag-interaction §1.1).
   const expanded = manualExpanded || lockedHere;
-  // Whether this Card is the locked column/sub-row's current zoom-in
+  // Whether this Card is the locked card list's current zoom-in
   // candidate, and which stage of the hold it's in.
   const zoomCandidatePhase = useZoomCandidatePhase(item.id);
   const dragTuning = useDragTuning();

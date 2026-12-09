@@ -230,9 +230,10 @@ export function clipToVisible(rect: Rect, bounds: Rect): Rect | null {
 // The element's painted box, for every region kind. A Card's region rect is read by
 // `popSession.ts::containmentRect` (the locked-context "still inside" test) and
 // `dragOverlayGeometry.ts::clampToCurrentContext` (the overlay clamp); both want where
-// the Card is drawn right now, a sortable shuffle's transform included. No zoom-in
-// candidate is chosen by a rect test (that's `dragCollision.ts::dropAnchorFor`'s named
-// relation), so nothing needs the transform backed out.
+// the Card is drawn right now, a sortable shuffle's transform included. The Done list's
+// zoom-in candidate is the Card whose rect holds the cursor (`popSession.ts::zoomCandidate`),
+// and its rows never slide; every other list's is `dragCollision.ts::dropAnchorFor`'s named
+// relation, chosen by no rect test. So nothing needs the transform backed out.
 function paintedRect(el: HTMLElement): Rect {
   return toRect(el.getBoundingClientRect());
 }

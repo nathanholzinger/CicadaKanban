@@ -21,7 +21,7 @@ test.describe('item positioning on the board', () => {
     await resetAndSeedDb();
   });
 
-  test('TC-6.4: the Done column lists its items by when they were completed, oldest first', async ({
+  test('TC-6.21: the Done column lists its items by when they were completed, newest first', async ({
     page,
     request,
     projectSidebar,
@@ -34,15 +34,20 @@ test.describe('item positioning on the board', () => {
     const d3 = await seedItem(request, { title: 'D3', projectId: project.id, workphaseId: todo.id });
     // Completed in the order D2, D3, D1, each once the clock has passed the one before.
     let lastCompletedAt = 0;
+    const stamps: number[] = [];
     for (const item of [d2, d3, d1]) {
       await expect.poll(() => Date.now()).toBeGreaterThan(lastCompletedAt);
       lastCompletedAt = (await moveItem(request, item.id, { status: 'done' })).completedAt;
+      stamps.push(lastCompletedAt);
     }
+    // Given: D2, D3 and D1 were completed at distinct times, in that order.
+    expect(stamps[0]).toBeLessThan(stamps[1]);
+    expect(stamps[1]).toBeLessThan(stamps[2]);
 
     await projectSidebar.openBoard(name);
 
     // Not creation order, and done items hold no position.
-    await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D2', 'D3', 'D1']);
+    await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D1', 'D3', 'D2']);
     expect(
       (await Promise.all([d1, d2, d3].map(item => fetchItem(request, item.id)))).map(item => item.position),
     ).toEqual([null, null, null]);

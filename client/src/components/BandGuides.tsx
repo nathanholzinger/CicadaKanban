@@ -40,8 +40,8 @@ import { SHORT_CARD_METRICS } from './cardMetrics';
 //   - 1+ cards, in a workphase list or the Backlog list: two zones of `(h + gap) / 2` each.
 //   - genuinely empty: one zone of `h` alone — the hovered list holds the
 //     ghost with no sibling to gap against.
-//   - the Done list with cards: one *bottom-only* zone of `h + gap`, the height
-//     the ghost adds when it joins, where its ghost previews (as the newest completion).
+//   - the Done list with cards: one *top-only* zone of `h + gap`, the height
+//     the ghost adds when it joins, where its ghost previews (first, as the newest completion).
 //     Reserving nothing here would let the ghost's entry grow the region.
 //
 // Two special cases: an empty region carves the *full* card height, not
@@ -176,13 +176,13 @@ export function DragCarveFrame({
     // it instead, same as 'status' below, rather than doubling up.
     if (reservation.shape !== 'status')
       return hasActiveItemRow ? wrap(cards) : wrap(<SingleZone reservation={reservation} targetLabel={targetLabel} />);
-    // 'status', with cards: a real bottom-only reservation, sized for the
-    // height the ghost adds there — not an absolute overlay, which
+    // 'status', with cards: a real top-only reservation, where the ghost previews, sized for
+    // the height the ghost adds there — not an absolute overlay, which
     // would let the ghost's entry grow the region.
     return wrap(
       <>
-        {cards}
         {!hasActiveItemRow && <SingleZone reservation={reservation} targetLabel={targetLabel} />}
+        {cards}
       </>,
     );
   }
@@ -212,7 +212,7 @@ export function DragCarveFrame({
 }
 
 // The one collapsed-band label — 'empty'/'none' get the standalone bordered
-// box (nothing else to show), 'status' sits unbordered right after real
+// box (nothing else to show), 'status' sits unbordered right before real
 // cards.
 function SingleZone({ reservation, targetLabel }: { reservation: Reservation; targetLabel: string }) {
   const bordered = reservation.shape !== 'status';

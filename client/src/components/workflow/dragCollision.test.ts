@@ -219,7 +219,7 @@ describe('resolveBoardCollisions', () => {
   });
 
   describe('under the pop machine', () => {
-    const context = { containerId: 'col-a', rect: rect(0, 0, 100, 400) };
+    const context = { containerId: 'col-a', rect: rect(0, 0, 100, 400), rowsNamed: true };
     const containers: Container[] = [
       { id: 'col-a', data: columnData(), rect: rect(0, 0, 100, 400) },
       { id: 'card-a1', data: itemRowData('card'), rect: rect(5, 10, 90, 50) },
@@ -262,6 +262,21 @@ describe('resolveBoardCollisions', () => {
         session,
       ).map(c => c.id);
       expect(ids).toContain('card-x');
+    });
+
+    it("DRAG-4.42: locked in a list that names no rows (`rowsNamed: false`, the Done list's), `over` is the list's container alone, never a card in it, so no card is named for a side highlight", () => {
+      const session: CollisionSession = {
+        hoverContainerId: null,
+        context: { ...context, rowsNamed: false },
+        descendantsSectionRect: null,
+        descendantsCardId: null,
+      };
+      const own: Container = { id: 'card-x', data: itemRowData('card'), rect: rect(5, 70, 90, 50) };
+      expect(
+        resolveBoardCollisions(collisionArgs('card-x', itemRowData('card'), [...containers, own]), session).map(
+          c => c.id,
+        ),
+      ).toEqual(['col-a']);
     });
 
     it("hovering another region: `over` is exactly that region's container, never a card in it", () => {

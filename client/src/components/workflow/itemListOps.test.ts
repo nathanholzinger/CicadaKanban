@@ -190,12 +190,14 @@ describe('getWorkphaseItemsFrom', () => {
     expect(getWorkphaseItemsFrom(items, 'todo').map(i => i.id)).toEqual(['active']);
   });
 
-  it('sorts the Done list by completedAt instead of position', () => {
+  it('TC-6.21: sorts the Done list by completedAt, newest first, whatever the creation order', () => {
+    // Created D1, D2, D3; completed D2, then D3, then D1.
     const done = [
-      item('shipped-later', { status: 'done', position: null, completedAt: 200 }),
-      item('shipped-first', { status: 'done', position: null, completedAt: 100 }),
+      item('d1', { status: 'done', position: null, createdAt: 1, completedAt: 300 }),
+      item('d2', { status: 'done', position: null, createdAt: 2, completedAt: 100 }),
+      item('d3', { status: 'done', position: null, createdAt: 3, completedAt: 200 }),
     ];
-    expect(getStatusItemsFrom(done, 'done').map(i => i.id)).toEqual(['shipped-first', 'shipped-later']);
+    expect(getStatusItemsFrom(done, 'done').map(i => i.id)).toEqual(['d1', 'd3', 'd2']);
   });
 
   it('DRAG-3.27: lists the Backlog in the workflow’s order, by position', () => {
@@ -214,39 +216,39 @@ describe('getWorkphaseItemsFrom', () => {
       item('stub', { status: 'done', parentId: 'free', position: 1 }),
       item('elsewhere', { status: 'done', projectId: 'p2', position: null, completedAt: 2 }),
     ];
-    expect(getStatusItemsFrom(items, 'done').map(i => i.id)).toEqual(['free', 'elsewhere']);
+    expect(getStatusItemsFrom(items, 'done').map(i => i.id)).toEqual(['elsewhere', 'free']);
     expect(getStatusItemsFrom(items, 'done', 'p1').map(i => i.id)).toEqual(['free']);
   });
 
   // A drop into the Done list previews with slot 'existing', so the sort
   // alone decides where the ghost and the pending marker draw. The server
-  // stamps completedAt on the write, so the item lands last — the preview
-  // has to say the same.
-  it('DRAG-6.11: draws an item with no completedAt at the end of the Done list, where the server will stamp it, and keeps it there once it is stamped', () => {
+  // stamps completedAt on the write, so the item lands first, as the newest
+  // completion: the preview has to say the same.
+  it('DRAG-6.33: draws an item with no completedAt first in the Done list, where the server will stamp it, and keeps it there once it is stamped', () => {
     const done = [
-      item('shipped-later', { status: 'done', position: null, completedAt: 200 }),
-      item('being-dropped', { status: 'done', position: null, completedAt: null }),
-      item('shipped-first', { status: 'done', position: null, completedAt: 100 }),
+      item('d1', { status: 'done', position: null, completedAt: 100 }),
+      item('x', { status: 'done', position: null, completedAt: null }),
+      item('d2', { status: 'done', position: null, completedAt: 200 }),
     ];
     const order = (list: typeof done) => getStatusItemsFrom(list, 'done').map(i => i.id);
-    expect(order(done)).toEqual(['shipped-first', 'shipped-later', 'being-dropped']);
+    expect(order(done)).toEqual(['x', 'd2', 'd1']);
 
     // The response stamps it later than the rest: it stays where it was drawn.
-    const stamped = done.map(i => (i.id === 'being-dropped' ? { ...i, completedAt: 300 } : i));
-    expect(order(stamped)).toEqual(['shipped-first', 'shipped-later', 'being-dropped']);
+    const stamped = done.map(i => (i.id === 'x' ? { ...i, completedAt: 300 } : i));
+    expect(order(stamped)).toEqual(['x', 'd2', 'd1']);
   });
 
-  it('DRAG-6.11: draws an Active item carried to the Done list after the items already completed there', () => {
+  it('DRAG-6.33: draws an Active item carried to the Done list before the items already completed there', () => {
     const items = [
       item('x', { workphaseId: 'todo', position: 2 }),
-      item('d2', { status: 'done', position: null, completedAt: 200 }),
       item('d1', { status: 'done', position: null, completedAt: 100 }),
+      item('d2', { status: 'done', position: null, completedAt: 200 }),
     ];
     const p = placements([['x', { status: 'done', slot: 'existing' }]]);
-    expect(getStatusItemsFrom(items, 'done', undefined, p).map(i => i.id)).toEqual(['d1', 'd2', 'x']);
+    expect(getStatusItemsFrom(items, 'done', undefined, p).map(i => i.id)).toEqual(['x', 'd2', 'd1']);
   });
 
-  it('TC-6.10: breaks an exact completedAt tie by createdAt, oldest first', () => {
+  it('TC-6.22: breaks an exact completedAt tie by createdAt, newest first', () => {
     // A completed at 10:00, and B and C both at 10:05.
     const done = (bCreatedAt: number, cCreatedAt: number) => [
       item('c', { status: 'done', position: null, completedAt: 300, createdAt: cCreatedAt }),
@@ -255,8 +257,8 @@ describe('getWorkphaseItemsFrom', () => {
     ];
     const order = (list: ReturnType<typeof done>) => getStatusItemsFrom(list, 'done').map(i => i.id);
 
-    expect(order(done(1, 2))).toEqual(['a', 'b', 'c']); // B created before C
-    expect(order(done(2, 1))).toEqual(['a', 'c', 'b']); // C created before B
+    expect(order(done(1, 2))).toEqual(['c', 'b', 'a']); // B created before C
+    expect(order(done(2, 1))).toEqual(['b', 'c', 'a']); // C created before B
   });
 });
 

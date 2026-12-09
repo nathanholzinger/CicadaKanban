@@ -32,8 +32,9 @@ export default function BoardDragRoot({ ref, children }: BoardDragRootProps) {
   // data-drag-state / data-drag-context / data-drag-band: the pop
   // machine's state, for tests.
   // data-drag-zoom-candidate / data-drag-zoom-phase: the card
-  // the blue line currently names as a zoom-in candidate,
-  // and which stage of the hold it's in — a test surface.
+  // a zoom-in hold is on (the one the blue line names, or in the
+  // Done list the one under the cursor), and which stage of the
+  // hold it's in — a test surface.
   // `hover.phase` is only ever set by this candidate kind (a
   // Board-layer band hover never sets it), so gating on it
   // also tells the two `hover` shapes apart.

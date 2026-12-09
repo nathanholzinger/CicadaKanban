@@ -48,12 +48,12 @@ interface RegionCommon {
   /**
    * The box the locked-context "is the cursor still inside" test and the pop-out distance
    * measure against, when that is more than `rect` (`popSession.ts::containmentRect`). A merged
-   * column's and the Backlog list's is its own outer body (`boundedByOuterBody`), never clipped to
-   * visible scroll, so a short list's empty space below its last card reads as still inside instead
-   * of nowhere. The hierarchy modal's
+   * column's, the Backlog list's and the Done list's is its own outer body (`boundedByOuterBody`),
+   * never clipped to visible scroll, so a short list's empty space below its last card reads as still
+   * inside instead of nowhere. The hierarchy modal's
    * Descendants region is its list, and its bounds the whole dialog: the header above the list
    * is not a region of its own, but a cursor over it is still in the modal. Undefined for a
-   * sub-row (its own `rect` already is its full bound), the Done list, and a Card's own box.
+   * sub-row (its own `rect` already is its full bound) and a Card's own box.
    */
   boundsRect?: Rect;
 }
@@ -153,12 +153,12 @@ export function offersNoPlacement(region: Pick<CardListRegion, 'statusList'>): b
   return region.statusList === 'done';
 }
 
-// Whether a card list's context holds over its outer body: a merged column and the Backlog list,
-// each drawn as a content-sized list in a full-height body. The cursor in the empty space below the
-// last card is still inside, and the carried card follows it up and down anywhere in the body, held
+// Whether a card list's context holds over its outer body: a merged column and the Backlog and Done
+// lists, each drawn as a content-sized list in a full-height body. The cursor in the empty space below
+// the last card is still inside, and the carried card follows it up and down anywhere in the body, held
 // back only sideways (wiki board-drag-interaction §2, §3). A sub-row's box already is its full bound.
-export function boundedByOuterBody(region: Pick<CardListRegion, 'kind' | 'statusList'>): boolean {
-  return region.kind === 'column' || region.statusList === 'backlog';
+export function boundedByOuterBody(region: Pick<CardListRegion, 'kind'>): boolean {
+  return region.kind === 'column' || region.kind === 'status';
 }
 
 export const DRAG_REGION_ATTR = 'data-drag-region';
@@ -273,9 +273,9 @@ export function containsPoint(rect: Rect, point: Point): boolean {
 
 // The column, sub-row or status list containing the point: Board's own hit test, at the Board
 // layer and at a Free Card's pickup (`useBoardDnd.ts::beginDragAt`). Never a
-// Card's Descendants layer, which only a locked column/sub-row's *named
-// relation* zooms into (`popSession.ts::namedCardCandidate`), not a hit test
-// here. Null over a column's header/footer, the gaps between columns or
+// Card's Descendants layer, which only a locked card list zooms into
+// (`popSession.ts::zoomCandidate`), never a Board-layer hit test like this one.
+// Null over a column's header/footer, the gaps between columns or
 // sub-rows, the space below the last sub-row, or a region currently scrolled
 // out of view.
 export function cardListAt(regions: readonly DragRegion[], point: Point): CardListRegion | null {

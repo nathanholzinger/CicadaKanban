@@ -165,12 +165,12 @@ export function useIsLockedAtCard(itemId: string): boolean {
   return useContext(DragSessionContext)?.pop.contextKey === descendantsRegionKey(itemId);
 }
 
-// Whether this Card is the locked column/sub-row's current zoom-in
-// candidate — the one the blue line names — and which stage of the hold
-// it's in. `'dwell'` shows nothing new (the blue line already draws the
-// relation); `'cue'` is when the dashed outline + fill bar appear.
+// Whether this Card is the locked card list's current zoom-in
+// candidate — the one the blue line names, or in the Done list the one under the cursor — and
+// which stage of the hold it's in. `'dwell'` shows nothing new (the blue line, where there is one,
+// already draws the relation); `'cue'` is when the dashed outline + fill bar appear.
 // `hover.phase` is only ever set by this candidate kind
-// (`popSession.ts::namedCardCandidate`), never by a Board-layer band hover,
+// (`popSession.ts::zoomCandidate`), never by a Board-layer band hover,
 // so no extra check is needed to tell them apart.
 export function useZoomCandidatePhase(itemId: string): 'dwell' | 'cue' | null {
   const hover = useContext(DragSessionContext)?.pop.hover;
