@@ -66,9 +66,10 @@ export interface Item {
   isAttached: number;
   // The item's own status, as stored.
   status: ItemStatus;
-  // What the item reads as: an Attached item reads the later of its own status and its parent's effective
-  // one (wiki item-status §5). The board places a Free item by `status`, which this equals for it, and no
-  // surface draws a Stub's yet.
+  // What the item reads as, as the server worked it out when it answered: an Attached item reads the later of
+  // its own status and its parent's effective one (wiki item-status §5). The board never draws it, since a
+  // parent's later write changes it without touching the item. It places a Free item by `status`, and works a
+  // Stub's out from the statuses it holds (`components/workflow/itemListOps.ts::effectiveStatusReader`).
   effectiveStatus: ItemStatus;
   createdAt: number;
   updatedAt: number;

@@ -85,7 +85,9 @@ export function withPlacement(state: ItemListState, itemId: string, placement: P
 
 // A write answers with the written row alone. It no longer moves its attached descendants: an Attached item
 // holds no workphase and reads its parent's status on every read (wiki item-status §5), so nothing here
-// copies the written row's fields onto them, and their `effectiveStatus` stays what the last read gave.
+// copies the written row's fields onto them. Their `effectiveStatus` stays what the last read gave, and the
+// board draws none of them by it: it works each Stub's out from the statuses it holds
+// (`itemListOps.ts::effectiveStatusReader`), the written row's new one included.
 //
 // Status and workphase currency follow position currency (wiki positioning §8). `placedBy` says which write
 // last set each row's status and workphase, and an answer for write `sent` that lands after a later-sent write

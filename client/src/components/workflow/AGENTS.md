@@ -180,7 +180,8 @@ The drag gesture's pure, unit-tested modules:
   measures the DOM.
 - `dragOverlayGeometry.ts` — the DragOverlay's own geometry: its width, its re-anchor
   across a form switch, and its clamp to the current context.
-- `itemListOps.ts` — list selectors and ordinal placements over the board's items.
+- `itemListOps.ts` — list selectors and ordinal placements over the board's items, and the effective
+  status each item is drawn by.
 - `descendantsSection.ts` — a Card's section: its flat rows (`hierarchyRows`), and the rows
   it draws (`sectionEntries`), cut at the last shown level with an overflow row under it,
   without the branch a carried item takes with it. It reads the children `itemListOps.ts`
@@ -232,6 +233,9 @@ The board's own state, outside the gesture:
   during which an item answer was applied (`useItemManagement.ts`'s `answersApplied`) is read
   again, as part of the same load, so a snapshot that predates a write never undoes it and the
   stop cue's flash plays once, when the board is finally drawn.
+- `EffectiveStatusContext.ts` — the effective status the board draws each item by, from the statuses it
+  holds (`useEffectiveStatusStore`, which `BoardView.tsx` holds around the board and the carried copy). A
+  Stub row's content reads it (`StubRows.tsx::StubBody`) for the done look.
 - `CardExpansionContext.ts` — which Cards' lists of Stubs the user has opened or closed by hand,
   by item id, above the Card remounts and board reloads that would lose a choice held in the Card.
   `BoardView.tsx` holds the store, in memory only.
@@ -264,6 +268,11 @@ the carried copy's second line and its wording).
   item is drawn with. The selectors, `placement.ts::drawsInList` and `regionListFor`'s member test
   ask it, and Unsorted's "needs attention" badge reads the Unknown-workphase list itself
   (`useItemManagement.ts::hasUnknownWorkphaseItems`), never a second test over the stored rows.
+- **An item's effective status as the board draws it:** `itemListOps.ts::effectiveStatusReader`, the walk
+  in `lib/effectiveStatus.ts` over each item's status, parent and attachment as drawn, so a previewed item
+  counts with its preview's status, and the carried item, at a Card's Descendants layer, with the parent
+  its projection resolves to. Rows read it through `EffectiveStatusContext.ts::useDrawnDone`. Never the
+  wire's `effectiveStatus`, which a parent's later write leaves stale (wiki item-attachment §12).
 - **Registering an element as a drag region:** `dragRegions.ts::dragRegionProps`,
   spread onto the region's own root element. An element that isn't inside its Card
   (the hierarchy modal's list) passes the Card's id as `parentCardId`. A test
@@ -410,7 +419,8 @@ the carried copy's second line and its wording).
   the row the side highlight names, an overflow row included, and carries `data-drop-side`
   (`before`/`after`). A hold's cue, a Card's zoom-in or an overflow row's modal hold, carries
   `data-drag-cue` on its fill bar, inside the Card or the row it is drawn on. An overflow row carries
-  `data-overflow-row` (its owner's id) and no `data-item-id`. The hierarchy modal is a
+  `data-overflow-row` (its owner's id) and no `data-item-id`. A Stub-row title drawn as done, the
+carried copy's included, carries `data-done` (`StubRows.tsx::StubBody`), absent otherwise. The hierarchy modal is a
   `role=dialog` named `Hierarchy of <title>`, whose rows carry `data-item-id` (the section's
   rows under it draw with none). The carried copy carries
   `data-drag-overlay` (`dragRegions.ts::DRAG_OVERLAY_ATTR`, which the E2E helper's

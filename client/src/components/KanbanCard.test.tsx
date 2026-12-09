@@ -8,6 +8,10 @@ import { CardExpansionContext, useCardExpansionStore } from './workflow/CardExpa
 import { DragSessionContext, type DescendantsProjection, type DragSession } from './workflow/DragSessionContext';
 import { classifyDragTargets } from './workflow/dragClassification';
 import { DRAG_CARD_ATTR, DRAG_REGION_ATTR, descendantsRegionKey } from './workflow/dragRegions';
+import { DragTuningContext } from './workflow/DragTuningContext';
+import { DEFAULT_DRAG_TUNING } from './workflow/dragTuning';
+import { EffectiveStatusContext } from './workflow/EffectiveStatusContext';
+import { NO_PLACEMENTS, effectiveStatusReader } from './workflow/itemListOps';
 import { startPopSession } from './workflow/popSession';
 import { freeOrigin, makeDragSession, stubOrigin } from '../test/dragFixtures';
 import { makeItem } from '../test/itemFixture';
@@ -337,6 +341,80 @@ describe('a Card whose section holds the branch of a carried item', () => {
     rerender(cardFrame(props));
 
     expect(rowIds(container)).toEqual(['p', 'a', 'd', 'd1', 'd1a', 'c']);
+  });
+});
+
+// A Stub is drawn as done by the effective status the board works out (wiki item-attachment §12): A is Active,
+// with S1 (own Done), S1a under S1, and S2 (own Active); K is Backlog, with K2 (own Backlog).
+describe('a Stub drawn as done', () => {
+  const ITEMS = [
+    makeItem('A'),
+    makeItem('S1', { parentId: 'A', position: 1, status: 'done' }),
+    makeItem('S1a', { parentId: 'S1' }),
+    makeItem('S2', { parentId: 'A', position: 2 }),
+    makeItem('K', { status: 'backlog', workphaseId: null }),
+    makeItem('K2', { parentId: 'K', status: 'backlog' }),
+  ];
+  const [A, S1, , S2, K] = ITEMS;
+  const childrenOf = (parentId: string) => ITEMS.filter(i => i.parentId === parentId);
+  const sectionOf = (item: typeof A) => ({
+    item,
+    childCount: childrenOf(item.id).length,
+    getAttachedChildren: childrenOf,
+  });
+  const renderDrawn = (
+    props: CardProps,
+    context: CardContext = {},
+    sectionLevels = DEFAULT_DRAG_TUNING.sectionLevels,
+  ) =>
+    render(
+      <EffectiveStatusContext value={effectiveStatusReader(ITEMS, NO_PLACEMENTS)}>
+        <DragTuningContext value={{ ...DEFAULT_DRAG_TUNING, sectionLevels }}>
+          {cardFrame(props, context)}
+        </DragTuningContext>
+      </EffectiveStatusContext>,
+    );
+
+  it('ATT-1.24: draws a Stub whose effective status is Done as done in its Card’s section, and a Backlog Stub as an Active one', () => {
+    const active = renderDrawn(sectionOf(A));
+    expect(active.getByText('Item S1')).toHaveClass('line-through');
+    expect(active.getByText('Item S1a')).toHaveClass('line-through');
+    expect(active.getByText('Item S1')).toHaveAttribute('data-done', 'true');
+    const activeTitle = active.getByText('Item S2');
+    expect(activeTitle).not.toHaveClass('line-through');
+    expect(activeTitle).not.toHaveAttribute('data-done');
+    const activeLook = activeTitle.className;
+    active.unmount();
+
+    const backlog = renderDrawn(sectionOf(K));
+    expect(backlog.getByText('Item K2').className).toBe(activeLook);
+  });
+
+  it('draws it as done in the static rows under the hierarchy modal’s backdrop too', () => {
+    const { getByText } = renderDrawn(sectionOf(A), { modalCardId: 'A' });
+
+    expect(getByText('Item S1')).toHaveClass('line-through');
+    expect(getByText('Item S2')).not.toHaveClass('line-through');
+  });
+
+  it('DRAG-7.36: an overflow row draws no done look, though the children it stands for are done', () => {
+    const { getByText, getByTitle } = renderDrawn(sectionOf(A), {}, 1);
+
+    expect(getByText('Item S1')).toHaveClass('line-through');
+    expect(getByTitle('Show the whole hierarchy')).not.toHaveClass('line-through');
+  });
+
+  it('DRAG-3.44: draws the carried copy in its Stub form by the item’s effective status, and no done look as a shortCard', () => {
+    const copy = (item: typeof A, form: 'stub' | 'short-card') => {
+      const rendered = renderDrawn({ item, isOverlay: true, overlayForm: form });
+      const look = rendered.getByText(item.title).className;
+      rendered.unmount();
+      return look;
+    };
+
+    expect(copy(S1, 'stub')).toContain('line-through');
+    expect(copy(S2, 'stub')).not.toContain('line-through');
+    expect(copy(S1, 'short-card')).not.toContain('line-through');
   });
 });
 

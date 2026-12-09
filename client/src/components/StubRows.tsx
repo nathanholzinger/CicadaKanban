@@ -12,6 +12,7 @@ import { OVERFLOW_TEXT_CLASS, STUB_ROW_BOX_CLASS, descendantsIndentPx } from './
 import { DropSideIndicator, INVALID_PLACEMENT_CLASS, ZoomCue, useItemRow } from './dragChrome';
 import { useModalHoldPhase, type DescendantsProjection } from './workflow/DragSessionContext';
 import { useDragTuning } from './workflow/DragTuningContext';
+import { useDrawnDone } from './workflow/EffectiveStatusContext';
 import type { OverflowRowData, SectionEntry } from './workflow/descendantsSection';
 
 // The type pill + one-line title every Stub-tier render
@@ -21,11 +22,26 @@ import type { OverflowRowData, SectionEntry } from './workflow/descendantsSectio
 // row, carried shadow) on `STUB_ROW_BOX_CLASS`. The pill is the
 // Card tier's own `TypePill`, hidden for an unknown type the same way, and
 // no taller than the title's line (`TypePill.tsx`'s `fitsLine`).
+//
+// A Stub whose effective status is Done is drawn as done, in every one of
+// these renders, the ghost and the carried copy included
+// (wiki item-attachment §12, wiki board-drag-interaction §5a). The look is
+// the working placeholder: the title struck through, in a muted text color.
+// It sits on the content, never on the row's root, and isn't drawn by
+// opacity, which the drag's tiers use (`dragChrome.tsx`, `contentClassName`).
+// The title carries `data-done` from the same condition, for tests, so a
+// test doesn't read the placeholder's classes.
 export function StubBody({ item, itemTypes }: { item: Item; itemTypes: ItemType[] }) {
+  const done = useDrawnDone(item.id);
   return (
     <>
       <TypePill item={item} itemTypes={itemTypes} fitsLine />
-      <span className="truncate text-xs text-zinc-300">{item.title}</span>
+      <span
+        className={done ? 'truncate text-xs text-zinc-500 line-through' : 'truncate text-xs text-zinc-300'}
+        data-done={done || undefined}
+      >
+        {item.title}
+      </span>
     </>
   );
 }

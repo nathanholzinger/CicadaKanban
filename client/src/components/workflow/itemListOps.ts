@@ -9,11 +9,13 @@
 //     Unknown-workphase list, or a Stub list renders, in what order, by `listHolds` (also read by
 //     `placement.ts::drawsInList`);
 //   - the attached children of a parent as the board draws them (`getAttachedChildrenFrom`), which
-//     `descendantsSection.ts` walks into a Card's section.
+//     `descendantsSection.ts` walks into a Card's section;
+//   - the effective status each item is drawn by (`effectiveStatusReader`).
 // A write's response is folded into these lists by `itemWriteReconciliation.ts`.
 
 import type { Item, ItemStatus } from '../../types';
 import { byPositionThenCreatedAt, getDescendantIds } from '../../lib/hierarchy';
+import { effectiveStatusOf, type StatusLink } from '../../lib/effectiveStatus';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isStub } from '../../lib/isStub';
 import type { StatusList } from './dragRegions';
@@ -170,6 +172,29 @@ export function renderedIsStub(item: Item, placements: Placements): boolean {
   const placement = placements.get(item.id);
   if (placement && hasParentOpinion(placement)) return placement.parentId != null;
   return isStub(item);
+}
+
+// The effective status each item is drawn by (wiki item-attachment §12): `lib/effectiveStatus.ts`'s walk over
+// each item's status, parent and attachment as the board draws them, so a previewed item counts with the
+// status its preview shows (wiki board-drag-interaction §10), the live ghost's included. Never the
+// `effectiveStatus` an answer carried. `carried` is the dragged item's parent where its ghost is at a Card's
+// Descendants layer: the projection's (`DragSessionContext.ts::DescendantsProjection`'s `resolved`), which
+// the placement doesn't say mid-drag (`placement.ts::placementFor`), so the ghost reads by the ancestors it
+// would have there (wiki board-drag-interaction §5a). Undefined for an id the board doesn't hold.
+export function effectiveStatusReader(
+  items: readonly Item[],
+  placements: Placements,
+  carried: { id: string; parentId: string } | null = null,
+): (itemId: string) => ItemStatus | undefined {
+  const byId = new Map(items.map(item => [item.id, item]));
+  const linkOf = (id: string): StatusLink | undefined => {
+    const item = byId.get(id);
+    if (!item) return undefined;
+    const status = renderedStatus(item, placements);
+    if (carried?.id === id) return { status, parentId: carried.parentId, attached: true };
+    return { status, parentId: renderedParentId(item, placements), attached: renderedIsStub(item, placements) };
+  };
+  return itemId => effectiveStatusOf(itemId, linkOf);
 }
 
 // Layers placements over an already-sorted list: every item with a

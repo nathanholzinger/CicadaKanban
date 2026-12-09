@@ -4,7 +4,14 @@ import { makeItem } from '../../test/itemFixture';
 import { workedList, workedResponse } from '../../test/reindexFixtures';
 import type { MoveItemInput } from '../../api/items';
 import { sendItemMove, toRequest } from './dragRequest';
-import { getWorkphaseItemsFrom, type Placement } from './itemListOps';
+import type { Item } from '../../types';
+import {
+  NO_PLACEMENTS,
+  effectiveStatusReader,
+  getAttachedChildrenFrom,
+  getWorkphaseItemsFrom,
+  type Placement,
+} from './itemListOps';
 import type { ItemWriteTracker } from './useItemManagement';
 import {
   EMPTY_ITEM_LIST_STATE,
@@ -145,6 +152,79 @@ describe('completeItemWrite: the written row alone', () => {
 
     expect(next.items.find(i => i.id === 'P')).toMatchObject({ status: 'done', effectiveStatus: 'done' });
     expect(next.items.find(i => i.id === 'C')).toMatchObject({ status: 'active', effectiveStatus: 'active' });
+  });
+});
+
+// The board draws a Stub by the statuses it holds (`itemListOps.ts::effectiveStatusReader`), so an answer
+// for a parent changes its Stubs' look with no reload, and an answer for a Stub, which carries the
+// `effectiveStatus` the server worked out then, can't put an older one back.
+describe('completeItemWrite: the effective status the Stubs are drawn by', () => {
+  const drawn = (state: { items: Item[] }, ids: string[]) => {
+    const read = effectiveStatusReader(state.items, NO_PLACEMENTS);
+    return Object.fromEntries(ids.map(id => [id, read(id)]));
+  };
+
+  it('ATT-1.25: a parent’s status write shows on its Stubs when its answer lands, with no reload', () => {
+    const start = {
+      ...EMPTY_ITEM_LIST_STATE,
+      items: [
+        item('P'),
+        item('C', { parentId: 'P', workphaseId: null }),
+        item('C1', { parentId: 'C', status: 'backlog', workphaseId: null }),
+        item('S', { parentId: 'P', status: 'done', workphaseId: null }),
+      ],
+    };
+
+    // Each answer is the Sheet's, folded in as it lands.
+    const done = completeItemWrite(start, item('P', { status: 'done', workphaseId: null }), undefined, undefined, 1);
+    expect(drawn(done, ['C', 'C1', 'S'])).toEqual({ C: 'done', C1: 'done', S: 'done' });
+
+    const reopened = completeItemWrite(done, item('P'), undefined, undefined, 2);
+    expect(drawn(reopened, ['C', 'C1', 'S'])).toEqual({ C: 'active', C1: 'active', S: 'done' });
+  });
+
+  // P holds C then S, and G under C. Write 1 reorders C after S, and its answer carries the `effectiveStatus` C
+  // read then; write 2 sets P's status. Both are saved in that order, and their answers land in either.
+  describe('ATT-1.26: an older answer for a Stub can’t undo the look a later parent status write gives it', () => {
+    const tree = (pStatus: 'active' | 'done') => ({
+      ...EMPTY_ITEM_LIST_STATE,
+      items: [
+        item('P', { status: pStatus, workphaseId: pStatus === 'done' ? null : 'todo' }),
+        item('C', { parentId: 'P', workphaseId: null, position: 1, effectiveStatus: pStatus }),
+        item('S', { parentId: 'P', workphaseId: null, position: 2, effectiveStatus: pStatus }),
+        item('G', { parentId: 'C', workphaseId: null, position: 1, effectiveStatus: pStatus }),
+      ],
+    });
+    const cases = [
+      { from: 'active', to: 'done', carried: 'active' },
+      { from: 'done', to: 'active', carried: 'done' },
+    ] as const;
+
+    it.each(cases)('with P set from $from to $to, C’s answer carrying $carried', ({ from, to, carried }) => {
+      const reordered = item('C', { parentId: 'P', workphaseId: null, position: 3, effectiveStatus: carried });
+      const pAnswer = item('P', { status: to, workphaseId: to === 'done' ? null : 'todo' });
+      const orders = [
+        [
+          [pAnswer, 2],
+          [reordered, 1],
+        ],
+        [
+          [reordered, 1],
+          [pAnswer, 2],
+        ],
+      ] as const;
+
+      for (const order of orders) {
+        const end = order.reduce(
+          (state, [answer, sent]) => completeItemWrite(state, answer, undefined, undefined, sent),
+          tree(from),
+        );
+
+        expect(end.items.find(i => i.id === 'P')!.status).toBe(to);
+        expect(getAttachedChildrenFrom(end.items, 'P').map(i => i.id)).toEqual(['S', 'C']);
+        expect(drawn(end, ['C', 'G', 'S'])).toEqual({ C: to, G: to, S: to });
+      }
+    });
   });
 });
 

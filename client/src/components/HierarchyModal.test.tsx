@@ -4,6 +4,8 @@ import { DndContext } from '@dnd-kit/core';
 import HierarchyModal from './HierarchyModal';
 import { DragSessionContext, type DescendantsProjection, type DragSession } from './workflow/DragSessionContext';
 import { classifyDragTargets } from './workflow/dragClassification';
+import { EffectiveStatusContext } from './workflow/EffectiveStatusContext';
+import { NO_PLACEMENTS, effectiveStatusReader } from './workflow/itemListOps';
 import { DRAG_REGION_ATTR, descendantsRegionKey, type Point } from './workflow/dragRegions';
 import { cursorXInList } from './workflow/modalPlacement';
 import { startPopSession } from './workflow/popSession';
@@ -167,6 +169,44 @@ describe('the hierarchy modal’s rows and its Sheet', () => {
     // The X is held off the same way.
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+// P holds A and R, R holds R1, and R1 holds R1a. Every row's own status is Active but R's, which is Done.
+describe('DRAG-7.36: the modal draws a Stub as done as a Card’s section does', () => {
+  const treeUnder = (pStatus: 'active' | 'done') => [
+    makeItem('p', { status: pStatus, workphaseId: pStatus === 'done' ? null : 'todo' }),
+    makeItem('a', { parentId: 'p', position: 1 }),
+    makeItem('r', { parentId: 'p', position: 2, status: 'done' }),
+    makeItem('r1', { parentId: 'r' }),
+    makeItem('r1a', { parentId: 'r1' }),
+  ];
+
+  it.each([
+    { pStatus: 'active', done: ['r', 'r1', 'r1a'], plain: ['a'] },
+    { pStatus: 'done', done: ['a', 'r', 'r1', 'r1a'], plain: [] },
+  ] as const)('with P $pStatus, draws $done as done and $plain plain', ({ pStatus, done, plain }) => {
+    const items = treeUnder(pStatus);
+    render(
+      <DndContext>
+        <EffectiveStatusContext value={effectiveStatusReader(items, NO_PLACEMENTS)}>
+          <HierarchyModal
+            card={items[0]}
+            itemTypes={[]}
+            getAttachedChildren={parentId => items.filter(i => i.parentId === parentId)}
+            anchor={null}
+            onPlaced={vi.fn()}
+            onCardClick={vi.fn()}
+            sheetOpen={false}
+            onClose={vi.fn()}
+          />
+        </EffectiveStatusContext>
+      </DndContext>,
+    );
+
+    const title = (id: string) => within(screen.getByRole('dialog')).getByText(`Item ${id}`);
+    for (const id of done) expect(title(id)).toHaveClass('line-through');
+    for (const id of plain) expect(title(id)).not.toHaveClass('line-through');
   });
 });
 

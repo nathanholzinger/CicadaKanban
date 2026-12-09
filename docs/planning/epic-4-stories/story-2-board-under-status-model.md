@@ -211,6 +211,10 @@ The Coder fills it in as the phases land.
 | `workflow/itemListOps.ts::byCompletedAtThenCreatedAt` | Phase 5, D2: the Done list's order, newest completion first, a tie newest created first, and an item with no `completedAt` (a previewed one) first. |
 | `BandGuides.tsx::DragCarveFrame` (the `'status'` shape) | Phase 5, D2: the Done list's one zone of `h + gap` is drawn above its first card, where the ghost previews. `dragBands.ts::reservationFor` sizes it as before. |
 | `workflow/popSession.ts::zoomCandidate`, `cardUnderCursorCandidate`, `heldCandidate` | Phase 5, D3 (G17): in the Done list the zoom keys on the Card whose region holds the cursor; in any other card list on the named relation (`namedCardCandidate`). `heldCandidate` is the dwell-then-cue clock both share. |
+| `lib/effectiveStatus.ts::effectiveStatusOf`, `laterStatus` | Phase 6, D5: the board's copy of the server's G11 walk (`server/src/lib/effectiveStatus.ts`), with its cycle guard, over the status, parent and attachment the caller gives. Story 4's checkbox reads it, through the reader below. |
+| `workflow/itemListOps.ts::effectiveStatusReader` | Phase 6, D5: the walk over each item as the board draws it (`renderedStatus`, `renderedParentId`, `renderedIsStub`), so a previewed item counts with its preview's status. `carried` is the dragged item's parent at a Card's Descendants layer, from the projection. Never the wire's `effectiveStatus`. |
+| `workflow/EffectiveStatusContext.ts` (`useEffectiveStatusStore`, `useDrawnDone`) | Phase 6, D4 and D5: `BoardView.tsx` holds the reader and provides it around the board and the DragOverlay, so the carried copy reads as its ghost does. |
+| `StubRows.tsx::StubBody` | Phase 6, D4: the done look's placeholder (the title struck through, muted) on every Stub-row render, the section's rows, the hierarchy modal's, the static rows under its backdrop, the ghost and the carried copy. The overflow row and a shortCard don't draw it. |
 | `workflow/dragCollision.ts::CollisionSession` (`context.rowsNamed`) | Phase 5, D3: locked in the Done list, `over` is the list's container alone, so no row is named. No side highlight is drawn and a release names no anchor. `useBoardDnd.ts::collisionDetection` sets it from `offersNoPlacement`. |
 
 ## Results
@@ -1007,12 +1011,26 @@ Nothing open.
       - `:267`, DRAG-3.28, and `:294`, DRAG-3.29: the Done order;
       - `:328`, DRAG-3.30/3.32, three variants: the Backlog list's change, already listed under Phase 4.
     - **Outside these areas, not yet run:** `item-positioning.spec.ts:24`, TC-6.4, oldest first.
+- **Phase 6, a Stub's done look (Coder).**
+  - **The carried Stub, at a Card's Descendants layer, reads by the parent its projection resolves to** (`DescendantsProjection.resolved`), not its placement's. Mid-drag a section's placement keeps the origin's parent, or the Card for an item from outside (`placement.ts::placementFor`), while the ghost is drawn at the projected depth. So a ghost set one level in, under a Stub completed under an Active Card, is drawn as done there, as wiki §5a's "the Attached ancestors it would have there" reads. Leaning: implementation, with no rule of its own.
+  - **Over the depth cap, the ghost still reads by the projected parent,** though a release there commits nothing (from `/code-review`). The ghost is drawn at that depth, with the invalid cue, so it can be drawn as done beside it. No wiki rule says which. Leaning: leave it.
+  - **The done look's test hook is `data-done`,** on `StubBody`'s title, set from the same condition as the look and absent otherwise (the QA Engineer asked, 2026-12-09), so a test needn't read the placeholder's classes. `workflow/AGENTS.md`'s test-surface list names it.
+  - **Checks, on tree `c3d115d8`:** the gate green (server 1600 passed, 1 skipped; client 1213 passed; `check:e2e-areas` 483 tests, 0 findings). `DRAG ATT`, after smoke: 403 passed, 20 skipped, 0 failed, 0 flaky, 380 s (`tests/output/coder-s2p6-areas.json`). No Playwright test broke.
+  - **The written row still carries the wire's `effectiveStatus`,** and `itemWriteReconciliation.ts::withPlacedFields` still holds it with the row's status. Nothing draws it. It stays on the item type, which the contract test holds to the wire.
+  - **ID-bearing Vitest changes:** none changed. **New tests carrying IDs** (for the Test Reviewer):
+    - ATT-1.24: `itemListOps.test.ts` (the reader over the case's board) and `KanbanCard.test.tsx` (a Card's section, and a Backlog Stub drawn as an Active one);
+    - ATT-1.25 and ATT-1.26 (`it.each`, both givens, both answer orders): `itemWriteReconciliation.test.ts`, folding the answers and reading the reader;
+    - ATT-1.27: `itemListOps.test.ts`, the three givens' pending placements;
+    - DRAG-3.44: `itemListOps.test.ts` (a describe, three tests: S, T and V at their ghosts' placements) and `KanbanCard.test.tsx` (the carried copy in its Stub form, and no done look as a shortCard);
+    - DRAG-7.36: `HierarchyModal.test.tsx` (`it.each`, P Active and P Done) and `KanbanCard.test.tsx` (the overflow row draws none).
+    - **Untagged:** `lib/effectiveStatus.test.ts`; in `itemListOps.test.ts`, "reads no row's own `effectiveStatus`…" and the carried item read by its projected parent; in `KanbanCard.test.tsx`, the static rows under the hierarchy modal's backdrop.
 - **Phase 4, the Backlog list's spec (QA Engineer).**
   - **A readability rule the catalog tooling can't follow** (from the Code Reviewer's finding 5, Review log). `.claude/guides/code-readability.md` asks for a computed `${…}` argument that spreads a call to be named above it. For a test title or tag, that hides the test from `scripts/check-docs/extract.mts`, which reads a test's title and tags from the `test(` call's own arguments. `report:catalog` and `check:e2e-areas` are built on it, so a named title drops that test's case IDs and tags from the coverage report and the area check, with no warning: `check:e2e-areas` counted 5 fewer tests and still reported 0 findings. I left the titles inline. **Options:** say in the guide that a test's title and tags stay in its call; teach the extractor to follow a local `const`; make the extractor report a test whose title it can't read; defer it; or leave it as it is, with no rule. **Lean:** say it in the guide, and have the extractor report a title it can't read, so the next test like this fails loudly.
 
 ## Living-docs handoff
 
 - **Planned passages now built:**
+  - *(Coder, Phase 6)* wiki item-attachment §12's two Planned passages (a Stub drawn as done; the board works its effective status out), board-drag-interaction §5a's (both Stub-row copies drawn as done) and §9's (the modal's rows). The placeholder look stays under item-attachment's Open questions.
 - **Passages superseded:**
 - **Implementation passages to place:**
 - **Test-plan cases affected:**
@@ -1026,4 +1044,5 @@ Nothing open.
     - All four replaced cases are deleted at close (Scope).
     - **For the Test Planner:** DRAG-3.28's Then links DRAG-6.11 ("previews and lands as the newest completion"), and Scope's repoint list doesn't name DRAG-3.28.
 - **Vitest tests whose assertions or setup changed:**
+  - *(Coder, Phase 6)* None changed. New ID-bearing carriers for ATT-1.24–1.27, DRAG-3.44 and DRAG-7.36 are listed in Triage, "Phase 6, a Stub's done look".
 - **Wiki sections added, changed, moved or removed** (PO, at close):

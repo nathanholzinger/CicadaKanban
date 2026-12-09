@@ -31,6 +31,7 @@ import { useForcedStop } from './workflow/useForcedStop';
 import ForcedStopCue from './ForcedStopCue';
 import { HierarchyModalContext, useHierarchyModalStore } from './workflow/HierarchyModalContext';
 import { CardExpansionContext, useCardExpansionStore } from './workflow/CardExpansionContext';
+import { EffectiveStatusContext, useEffectiveStatusStore } from './workflow/EffectiveStatusContext';
 import DragTuningPanel from './DragTuningPanel';
 import { NamedAnchorSync } from './dragChrome';
 
@@ -199,6 +200,9 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     closeHierarchyModal: hierarchyModal.state.close,
   });
 
+  // What each Stub is drawn by: the effective status worked out from the statuses the board holds.
+  const effectiveStatusOf = useEffectiveStatusStore(items, placements, session);
+
   // The next drag, of any kind, takes the cue away.
   function startDrag(event: DragStartEvent) {
     forcedStop.clear();
@@ -303,105 +307,108 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
           onDragCancel={handleDragCancel}
         >
           <NamedAnchorSync onSync={syncNamedAnchor} />
-          <DragSessionContext value={session}>
-            <PlacementsContext value={placements}>
-              <DragTuningContext value={dragTuning}>
-                <ForcedStopFlashContext value={dragTuning.forcedStopFlash ? forcedStop.flashItemId : null}>
-                  <HierarchyModalContext value={hierarchyModal.state}>
-                    <CardExpansionContext value={cardExpansion}>
-                      <SortableContext items={board.columns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                        <BoardDragRoot ref={boardRootRef}>
-                          <StatusColumn
-                            status="backlog"
-                            items={getStatusItems('backlog')}
-                            itemTypes={itemTypes}
-                            childCounts={childCounts}
-                            getAttachedChildren={getAttachedChildren}
-                            defaultExpanded={attachedChildrenDefault}
-                            onCardClick={setSelectedItemId}
-                          />
-
-                          {board.columns.map(column => (
-                            <BoardColumn
-                              key={column.id}
-                              column={column}
-                              getWorkphaseItems={getWorkphaseItems}
-                              getMergedColumnItems={getMergedColumnItems}
+          {/* Around the carried copy too, which draws by the same effective status as its ghost. */}
+          <EffectiveStatusContext value={effectiveStatusOf}>
+            <DragSessionContext value={session}>
+              <PlacementsContext value={placements}>
+                <DragTuningContext value={dragTuning}>
+                  <ForcedStopFlashContext value={dragTuning.forcedStopFlash ? forcedStop.flashItemId : null}>
+                    <HierarchyModalContext value={hierarchyModal.state}>
+                      <CardExpansionContext value={cardExpansion}>
+                        <SortableContext items={board.columns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                          <BoardDragRoot ref={boardRootRef}>
+                            <StatusColumn
+                              status="backlog"
+                              items={getStatusItems('backlog')}
+                              itemTypes={itemTypes}
                               childCounts={childCounts}
                               getAttachedChildren={getAttachedChildren}
                               defaultExpanded={attachedChildrenDefault}
-                              itemTypes={itemTypes}
-                              onCreateItem={handleCreateItem}
                               onCardClick={setSelectedItemId}
-                              onEdit={readOnly ? undefined : setEditingColumn}
-                              onDelete={readOnly ? undefined : handleDeleteColumn}
                             />
-                          ))}
 
-                          <StatusColumn
-                            status="done"
-                            items={getStatusItems('done')}
-                            itemTypes={itemTypes}
-                            childCounts={childCounts}
-                            getAttachedChildren={getAttachedChildren}
-                            defaultExpanded={attachedChildrenDefault}
-                            onCardClick={setSelectedItemId}
-                          />
+                            {board.columns.map(column => (
+                              <BoardColumn
+                                key={column.id}
+                                column={column}
+                                getWorkphaseItems={getWorkphaseItems}
+                                getMergedColumnItems={getMergedColumnItems}
+                                childCounts={childCounts}
+                                getAttachedChildren={getAttachedChildren}
+                                defaultExpanded={attachedChildrenDefault}
+                                itemTypes={itemTypes}
+                                onCreateItem={handleCreateItem}
+                                onCardClick={setSelectedItemId}
+                                onEdit={readOnly ? undefined : setEditingColumn}
+                                onDelete={readOnly ? undefined : handleDeleteColumn}
+                              />
+                            ))}
 
-                          <UnsortedBucket
-                            uncoveredWorkphases={board.unsorted.uncovered.map(r => r.workphase)}
-                            unknownWorkphaseItems={getUnknownWorkphaseItems(workphaseIds)}
-                            getWorkphaseItems={getWorkphaseItems}
-                            needsAttention={needsAttention}
-                            itemTypes={itemTypes}
-                            childCounts={childCounts}
-                            getAttachedChildren={getAttachedChildren}
-                            defaultExpanded={attachedChildrenDefault}
-                            onCardClick={setSelectedItemId}
-                          />
+                            <StatusColumn
+                              status="done"
+                              items={getStatusItems('done')}
+                              itemTypes={itemTypes}
+                              childCounts={childCounts}
+                              getAttachedChildren={getAttachedChildren}
+                              defaultExpanded={attachedChildrenDefault}
+                              onCardClick={setSelectedItemId}
+                            />
 
-                          {/* Inside the board root, so the drag's regions are read under one element and
+                            <UnsortedBucket
+                              uncoveredWorkphases={board.unsorted.uncovered.map(r => r.workphase)}
+                              unknownWorkphaseItems={getUnknownWorkphaseItems(workphaseIds)}
+                              getWorkphaseItems={getWorkphaseItems}
+                              needsAttention={needsAttention}
+                              itemTypes={itemTypes}
+                              childCounts={childCounts}
+                              getAttachedChildren={getAttachedChildren}
+                              defaultExpanded={attachedChildrenDefault}
+                              onCardClick={setSelectedItemId}
+                            />
+
+                            {/* Inside the board root, so the drag's regions are read under one element and
                       the overlay colors reach its rows. Its backdrop is `fixed`, so it takes no
                       part in the board's own layout. */}
-                          {hierarchyModal.shown && (
-                            <HierarchyModal
-                              key={hierarchyModal.shown.card.id}
-                              card={hierarchyModal.shown.card}
-                              itemTypes={itemTypes}
-                              getAttachedChildren={getAttachedChildren}
-                              anchor={hierarchyModal.shown.anchor}
-                              onPlaced={readModalPlacement}
-                              onCardClick={setSelectedItemId}
-                              sheetOpen={selectedItemId !== null}
-                              onClose={hierarchyModal.state.close}
-                            />
-                          )}
-                        </BoardDragRoot>
-                      </SortableContext>
-                    </CardExpansionContext>
-                  </HierarchyModalContext>
-                </ForcedStopFlashContext>
-              </DragTuningContext>
-            </PlacementsContext>
-          </DragSessionContext>
+                            {hierarchyModal.shown && (
+                              <HierarchyModal
+                                key={hierarchyModal.shown.card.id}
+                                card={hierarchyModal.shown.card}
+                                itemTypes={itemTypes}
+                                getAttachedChildren={getAttachedChildren}
+                                anchor={hierarchyModal.shown.anchor}
+                                onPlaced={readModalPlacement}
+                                onCardClick={setSelectedItemId}
+                                sheetOpen={selectedItemId !== null}
+                                onClose={hierarchyModal.state.close}
+                              />
+                            )}
+                          </BoardDragRoot>
+                        </SortableContext>
+                      </CardExpansionContext>
+                    </HierarchyModalContext>
+                  </ForcedStopFlashContext>
+                </DragTuningContext>
+              </PlacementsContext>
+            </DragSessionContext>
 
-          <DragOverlay modifiers={dragModifiers}>
-            {session ? (
-              // `overlayForm`/`overlayWidthPx` decide the *shape this same
-              // instance* draws, not which component renders — see
-              // KanbanCard.tsx's file header for why a component-type swap
-              // here would break dnd-kit's own measurement of the overlay.
-              <KanbanCard
-                item={session.activeItem}
-                itemTypes={itemTypes}
-                isOverlay
-                overlayForm={overlayForm}
-                overlayWidthPx={overlayWidthPx}
-                overlayProjection={session.projection}
-                overlayBranch={session.branch}
-              />
-            ) : null}
-          </DragOverlay>
+            <DragOverlay modifiers={dragModifiers}>
+              {session ? (
+                // `overlayForm`/`overlayWidthPx` decide the *shape this same
+                // instance* draws, not which component renders — see
+                // KanbanCard.tsx's file header for why a component-type swap
+                // here would break dnd-kit's own measurement of the overlay.
+                <KanbanCard
+                  item={session.activeItem}
+                  itemTypes={itemTypes}
+                  isOverlay
+                  overlayForm={overlayForm}
+                  overlayWidthPx={overlayWidthPx}
+                  overlayProjection={session.projection}
+                  overlayBranch={session.branch}
+                />
+              ) : null}
+            </DragOverlay>
+          </EffectiveStatusContext>
         </DndContext>
 
         {editingColumn && (
