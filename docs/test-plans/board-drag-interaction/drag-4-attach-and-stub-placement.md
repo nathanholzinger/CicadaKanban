@@ -35,13 +35,12 @@ The consequences of an attach (the status and workphase it leaves, the project c
 | DRAG-4.32 | An over-cap tab state shows a visible invalid cue | P1 | Automated |
 | DRAG-4.33 | Below a nested last item, a sibling placement after each of its ancestors is offered | P1 | Automated |
 | DRAG-4.36 | Releasing immediately after zooming into a Card attaches as its last child, holding no workphase | P0 | Automated |
-| DRAG-4.37 | A Done Card beside the ghost can be zoomed into and attached to | P1 | Automated |
 | DRAG-4.38 | Placement among a Done Card's Stubs works normally | P1 | Automated |
 | DRAG-4.39 | An attach to a Card in another column takes three pops; the destination column's bands play no part | P0 | Automated |
 | DRAG-4.40 | After zooming in from outside, cursor movement chooses the ghost's gap and depth | P0 | Automated |
-| DRAG-4.41 | In the Backlog column, the Card zoomed into is the one the side highlight names | P1 | Planned |
-| DRAG-4.42 | In the Done column, the Card zoomed into is the one under the cursor, and no side highlight is drawn | P0 | Planned, replaces DRAG-4.37 |
-| DRAG-4.43 | In the Done column, both stages reset when the Card under the cursor changes, and nothing starts over the ghost or the empty body | P1 | Planned |
+| DRAG-4.41 | In the Backlog column, the Card zoomed into is the one the side highlight names | P1 | Open |
+| DRAG-4.42 | In the Done column, the Card zoomed into is the one under the cursor, and no side highlight is drawn | P0 | Open |
+| DRAG-4.43 | In the Done column, both stages reset when the Card under the cursor changes, and nothing starts over the ghost or the empty body | P1 | Open |
 
 ---
 
@@ -243,14 +242,6 @@ Moving the cursor after the zoom chooses another placement at the same Descendan
 
 **Automation test:** `tests/ui/drag-card-zoom-in.spec.ts`, `tests/ui/drag-attach-placement.spec.ts`, `tests/ui/drag-descendants-placement.spec.ts`
 
-## DRAG-4.37 — A Done Card beside the ghost can be zoomed into and attached to
-
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §6, wiki board-drag-interaction §6.1, wiki board-drag-interaction §2
-
-*Given* Card `P` in the Done column, the newest completion, *when* `X` pops into the Done column, where its ghost rests after `P` as the newest completion (wiki board-drag-interaction §2, rule 6), the user holds the carried card over `P`, which is also the ghost's only neighbor, for the full zoom-in hold, and releases immediately after the zoom without moving the cursor, *then* the release commits the same attach as [DRAG-4.36](drag-4-attach-and-stub-placement.md): `X.parentId = P`, `X` attached, and last among `P`'s Stubs. What an attach to a Done parent does to `X`'s status and `completedAt` is item-attachment's rule ([ATT-6.4](../item-attachment/att-6-attaching-to-done-parent.md)). The Done column's single band ([DRAG-3.26](drag-3-card-column-bands.md)) governs only a release at Board layer, never a zoom into one of its Cards.
-
-**Automation test:** `tests/ui/drag-attach-placement.spec.ts`
-
 ## DRAG-4.38 — Placement among a Done Card's Stubs works normally
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §6, wiki board-drag-interaction §7.1, wiki item-positioning §7.4, wiki item-attachment §10
@@ -287,7 +278,7 @@ Each release lands exactly where the ghost showed. The ghost neither stays in th
 
 ## DRAG-4.41 — In the Backlog column, the Card zoomed into is the one the side highlight names
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §6.1, wiki board-drag-interaction §2
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §6.1, wiki board-drag-interaction §2
 
 *Given* Card `X` locked in the Backlog column, rendering `B1, B2, B3`, *when* the side highlight names `B1` (with `side: after`) for the full zoom-in hold, *then* `X` enters `B1`'s Descendants layer, whichever card the cursor is over at the time, and the cue runs on `B1`. *When* the side highlight instead names `B2` (with `side: before`) for the full hold, *then* `X` enters `B2`'s Descendants layer. The stages, the cue and the resets are as in any column ([DRAG-4.20](drag-4-attach-and-stub-placement.md), [DRAG-4.21](drag-4-attach-and-stub-placement.md), [DRAG-4.22](drag-4-attach-and-stub-placement.md)), and a release before the cue completes commits the reposition by the named neighbor ([DRAG-3.39](drag-3-card-column-bands.md)).
 
@@ -295,7 +286,7 @@ Each release lands exactly where the ghost showed. The ghost neither stays in th
 
 ## DRAG-4.42 — In the Done column, the Card zoomed into is the one under the cursor, and no side highlight is drawn
 
-**Priority:** P0 · **Status:** Planned, replaces DRAG-4.37 · **Rule:** wiki board-drag-interaction §6.1, wiki board-drag-interaction §3, wiki board-drag-interaction §3.1, wiki board-drag-interaction §2
+**Priority:** P0 · **Status:** Open · **Rule:** wiki board-drag-interaction §6.1, wiki board-drag-interaction §3, wiki board-drag-interaction §3.1, wiki board-drag-interaction §2
 
 *Given* a Done column rendering `P1, P2`, newest completion first, and Card `X` popped into it from a workphase column, its ghost resting first, above `P1`, *when* the cursor moves over the list, *then* no card shuffles, and no side highlight is drawn on any card. *When* the cursor rests over `P2`, which isn't a neighbor of the ghost, *then* for the first `cardZoomDwellMs` nothing new is shown, then a visible cue runs on `P2` for `cardPopInDelayMs`, and when it completes `X` enters `P2`'s Descendants layer. A release immediately after the zoom, without moving the cursor, commits the same attach as [DRAG-4.36](drag-4-attach-and-stub-placement.md): `X.parentId = P2`, `X` attached, and last among `P2`'s Stubs. What an attach to a Done parent does to `X`'s status and `completedAt` is [ATT-6.4](../item-attachment/att-6-attaching-to-done-parent.md)'s. *Given* `X` is instead a Card already in the Done list, picked up there, *then* the same holds for the Card under the cursor. The Done column's single band ([DRAG-3.41](drag-3-card-column-bands.md)) governs only a release at Board layer. The cue's look is open.
 
@@ -303,7 +294,7 @@ Each release lands exactly where the ghost showed. The ghost neither stays in th
 
 ## DRAG-4.43 — In the Done column, both stages reset when the Card under the cursor changes, and nothing starts over the ghost or the empty body
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §6.1, wiki board-drag-interaction §3.1, wiki board-drag-interaction §3.2
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §6.1, wiki board-drag-interaction §3.1, wiki board-drag-interaction §3.2
 
 *Given* Card `X` locked in the Done column, rendering `P1, P2`, with the cue running on `P1` ([DRAG-4.42](drag-4-attach-and-stub-placement.md)):
 

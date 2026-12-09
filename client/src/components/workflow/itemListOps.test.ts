@@ -202,7 +202,7 @@ describe('getWorkphaseItemsFrom', () => {
     expect(getStatusItemsFrom(done, 'done').map(i => i.id)).toEqual(['d1', 'd3', 'd2']);
   });
 
-  it('DRAG-3.27: lists the Backlog in the workflow’s order, by position', () => {
+  it('lists the Backlog in the workflow’s order, by position', () => {
     const items = [
       item('second', { status: 'backlog', workphaseId: null, position: 2 }),
       item('first', { status: 'backlog', workphaseId: null, position: 1 }),
@@ -592,7 +592,7 @@ describe('selectors with a status placement', () => {
     expect(getStatusItemsFrom(items, 'done', undefined, p)).toEqual([]);
   });
 
-  it('DRAG-6.32: a Backlog item previewed in the Backlog list is drawn where its kept position falls, and one with no position last', () => {
+  it('a Backlog item previewed in the Backlog list is drawn where its kept position falls, and one with no position last', () => {
     const items = [
       item('B1', { status: 'backlog', workphaseId: null, position: 1 }),
       item('B3', { status: 'backlog', workphaseId: null, position: 3 }),

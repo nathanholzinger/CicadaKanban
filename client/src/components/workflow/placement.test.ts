@@ -166,7 +166,7 @@ describe('placementFor', () => {
     });
   });
 
-  it("DRAG-3.26: Board layer — the Done list previews no positioned insert in any band, whatever the item's own position", () => {
+  it("DRAG-6.33: Board layer — the Done list previews no positioned insert in any band, whatever the item's own position", () => {
     const done = region('status:done', rect(120, 0, 100, 400));
     for (const p of [bTop, bMiddle, bBottom]) {
       for (const position of [1, null]) {

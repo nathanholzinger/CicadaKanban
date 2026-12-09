@@ -279,6 +279,7 @@ describe('the MCP server over stdio', () => {
   });
 
   for (const scenario of scenarios) {
+    // check-docs-ignore-next-line test-title -- the title is the scenario's name, which keys its snapshot
     it(scenario.name, async () => {
       const fixture = await createCompatibilityFixture(scenario.fixture);
       const normalize = normalizer(fixture.labels);

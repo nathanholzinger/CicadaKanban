@@ -47,7 +47,7 @@ So the section's rows are `A` … `Q`, `R`, `R`'s overflow row, `T` and `B`, and
 | DRAG-7.33 | Child links replace the Sheet over the same modal | P1 | Automated |
 | DRAG-7.34 | An edit in the Sheet appears in the open modal | P1 | Automated |
 | DRAG-7.35 | An empty hierarchy modal closes immediately while its Sheet stays open | P2 | Automated |
-| DRAG-7.36 | The hierarchy modal draws a Stub as done as a Card's section does, and the overflow row draws no done look | P1 | Planned |
+| DRAG-7.36 | The hierarchy modal draws a Stub as done as a Card's section does, and the overflow row draws no done look | P1 | Open |
 
 ---
 
@@ -371,7 +371,7 @@ After each, the same modal remains at its prior place, with the same list order,
 
 ## DRAG-7.36 — The hierarchy modal draws a Stub as done as a Card's section does, and the overflow row draws no done look
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §9, wiki item-attachment §12, wiki item-status §5
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §9, wiki item-attachment §12, wiki item-status §5
 
 *Given* the tree, with `P` Active and every row's own status `active` except `R`'s, which is `done`, *when* the board renders, *then* in `P`'s section `R` is drawn as done and `A` … `Q`, `T` and `B` aren't, and `R`'s overflow row draws no done look. *When* the modal is opened, *then* `R`, `R1`, `R1a` and `R2` are drawn as done, since their effective status is Done, and `A` … `Q`, `T` and `B` aren't. *Given* instead `P` is in the Done column, *then* every row of the section and of the modal is drawn as done, whatever its own status, and the overflow row still draws none. The done look itself is open; the case asserts which rows carry it.
 

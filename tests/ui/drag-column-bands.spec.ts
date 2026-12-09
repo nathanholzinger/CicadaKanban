@@ -489,34 +489,6 @@ test.describe('Card → column drop bands', () => {
   );
 
   test(
-    'DRAG-3.26: the Done column produces no anchor — every band is a status-only move',
-    { tag: ['@area-item-positioning'] },
-    async ({ page, request, projectSidebar }) => {
-      const s = await seed(request);
-      const tuning = await seedDragTuning(page, POP_OUT_ONLY);
-      await moveItem(request, s.items.A.id, { status: 'done' });
-      await openBoard(page, projectSidebar);
-      const todo = column(page, 'Todo');
-      const done = column(page, 'Done');
-
-      // X starts locked to Todo; Done's own single-band carve-out only renders
-      // once genuinely at Board layer, so pop out first — via any point
-      // outside Todo, not necessarily Done itself — before reading it off.
-      await pickUp(page, article(page, 'Item X'));
-      await hoverTo(page, await gapBetween(todo, column(page, 'In Progress')));
-      await awaitPoppedOut(page, tuning);
-      await hoverTo(page, await singleBandPoint(dragRegion(done)));
-      await release(page);
-
-      await expect.poll(async () => (await fetchItem(request, s.items.X.id)).status).toBe('done');
-      const x = await fetchItem(request, s.items.X.id);
-      expect(x.workphaseId).toBeNull();
-      expect(x.position).toBeNull();
-      expect(x.completedAt).not.toBeNull();
-    },
-  );
-
-  test(
     'DRAG-3.33: an empty column is a workphase-only move in any band',
     { tag: ['@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
@@ -526,8 +498,8 @@ test.describe('Card → column drop bands', () => {
       const todo = column(page, 'Todo');
       const review = column(page, 'Review');
 
-      // Same reasoning: pop out from Todo before reading Review's own
-      // (empty) single-band carve-out off.
+      // X starts locked to Todo, and Review's single-band carve-out renders only
+      // at Board layer, so pop out from Todo before reading it off.
       await pickUp(page, article(page, 'Item X'));
       await hoverTo(page, await gapBetween(todo, column(page, 'In Progress')));
       await awaitPoppedOut(page, tuning);

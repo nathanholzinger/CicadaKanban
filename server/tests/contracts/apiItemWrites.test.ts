@@ -15,6 +15,7 @@ describe('item write compatibility corpus', () => {
   });
 
   for (const example of itemWriteCases) {
+    // check-docs-ignore-next-line test-title -- the title is the corpus entry's name, which keys its snapshot
     it(example.name, async () => {
       const fixture = await createCompatibilityFixture(example.fixture);
       const result = await captureCompatibilityCase(app, example, fixture);

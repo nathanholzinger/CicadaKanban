@@ -3,6 +3,7 @@
 // markers come out separately, and are never checked themselves. `testDeclarations` reads
 // the same test calls for what they declare, for the catalog report and the E2E area check:
 // skips, tags, the `describe` around a test, and the ways a computed title can open.
+// `unreadableTitles` finds the test calls whose title `testDeclarations` can't read, and so drops.
 
 import ts from 'typescript';
 
@@ -38,6 +39,8 @@ const TEST_CALLEES = new Set(['it', 'test', 'describe']);
 const SKIP_MEMBERS = new Set(['skip', 'fixme', 'todo']);
 /** Members that take a title but declare no test: a step, and a hook, which may be titled. */
 const NOT_DECLARATIONS = new Set(['step', 'beforeAll', 'beforeEach', 'afterAll', 'afterEach']);
+/** Members that, given no title, take a condition and a reason: `test.skip(isMobile, 'no hover')`. */
+const CONDITION_MEMBERS = new Set(['skip', 'fixme', 'fail', 'slow']);
 /** The most openings one title expands to, so a title built from many conditionals stays small. */
 const MAX_OPENINGS = 32;
 
@@ -319,6 +322,48 @@ export function testDeclarations(sourceFile: ts.SourceFile): TestDeclaration[] {
   };
   visit(sourceFile, []);
   return found;
+}
+
+export interface SourcePosition {
+  /** 1-based. */
+  line: number;
+  /** 1-based. */
+  col: number;
+}
+
+/**
+ * Where a test or `describe` has a title `testDeclarations` can't read, such as a name or a
+ * call, so the catalog report and the E2E area check would miss its case IDs and tags. Each
+ * is the call's own start, where an ignore marker reaches it. Such a call is told from the
+ * other calls on `it`, `test` and `describe` by the body it passes after its first argument:
+ * a function, or a name or a call given last, except to a member that takes a condition and
+ * a reason there (`test.skip(isMobile, reason)`). A step and a hook are exempt, as they
+ * declare no test. A variable named `it`, `test` or `describe` isn't told apart from the
+ * test function.
+ */
+export function unreadableTitles(sourceFile: ts.SourceFile): SourcePosition[] {
+  const found: SourcePosition[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const parts = calleeParts(node.expression);
+      const [first, ...rest] = node.arguments;
+      const declares = parts !== null && !parts.members.some(member => NOT_DECLARATIONS.has(member));
+      if (declares && passesBody(rest, parts.members) && !isTitle(first)) {
+        const at = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
+        found.push({ line: at.line + 1, col: at.character + 1 });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return found;
+}
+
+function passesBody(afterTitle: readonly ts.Expression[], members: string[]): boolean {
+  if (afterTitle.some(arg => ts.isArrowFunction(arg) || ts.isFunctionExpression(arg))) return true;
+  const last = afterTitle.at(-1);
+  const named = last !== undefined && (ts.isIdentifier(last) || ts.isCallExpression(last));
+  return named && !members.some(member => CONDITION_MEMBERS.has(member));
 }
 
 function tagsOf(details: ts.Expression | undefined): string[] {

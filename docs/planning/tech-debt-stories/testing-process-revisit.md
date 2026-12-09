@@ -196,6 +196,34 @@ Nathan asked whether any review cycles ran on, review after fix after review, ea
 - **Check the remaining window before an Opus fan-out.** Three parallel Opus reviewers can spend a window in under an hour.
 - **The classifier false positive** has a workaround: start a new session or switch models. If verbatim copying is the trigger, copying a hand-back by script instead of retyping it would avoid it.
 
+### A test title read from a table
+
+Deferred out of [Epic 4 Story 2](../epic-4-stories/story-2-board-under-status-model.md) (Nathan, 2026-12-09). The current behavior is acceptable; it would be nice for a table-driven title to work.
+
+- **What happens now:** `scripts/check-docs/extract.mts` reads a test's title and tags from the `test(…)`, `it(…)` or `describe(…)` call's own arguments, without running anything.
+  - It reads a string, a template with substitutions, a conditional and a sum.
+  - A title passed by name fails `check:docs`' `test-title` rule. That covers `const title = …; test(title, …)` and a table row's field, `for (const c of cases) test(c.title, …)`. Story 2's Phase 7a added the rule; before it, such a test dropped out of `report:catalog` and `check:e2e-areas` with no warning.
+  - `.claude/guides/code-readability.md` therefore keeps a test's title and tags in its call, as an exception to naming a computed argument.
+  - A table-driven test works today when the title template stays in the call and the case IDs are written out, as `tests/ui/drag-backlog-list.spec.ts`'s band loop does. A conditional picks the ID when the rows span cases.
+- **What would make `c.title` work:**
+  - The extractor follows a name to a `const` in the same file.
+  - For a loop, it finds the array the loop runs over and, when that array is written in the same file, reads each row's title and tags.
+  - An imported table or one built by a function stays unreadable and keeps failing `test-title`. The server's contract corpora are this case: `it(example.name, …)` over `compatibilityCases.ts` and the other tables, each carrying an ignore marker since Story 2.
+  - Once titles can be read this way, the guide's exception could come out.
+- **Cost:** following a name means a scope lookup in the extractor, which today only reads the call. The table read is larger than a `const` lookup.
+
+### Supplementary case IDs that close no gap
+
+Deferred out of [Epic 4 Story 2](../epic-4-stories/story-2-board-under-status-model.md) (Nathan, 2026-12-09), which took the case IDs out of the compatibility corpus's names (`server/tests/contracts/compatibilityCases.ts`).
+
+- **Nathan's direction:**
+  - The catalog's mapping is there to show that every behavior case derived from the wiki is automated, marked manual, or tracked as still to be automated. It isn't there for code coverage.
+  - A supplementary test that closes no gap the main tests leave doesn't need tracking.
+  - It still tells us something if it fails. So where only its mapped case has gone stale, the mapping is removed and the test kept.
+- **What's left to do:** find the other tracked supplementary mappings that close no gap, and remove them the same way.
+- **The rule to revisit:** `.claude/guides/testing-strategy.md`'s server-contracts row says "a case ID in a corpus is a supplementary claim." That allows the kind of mapping the direction removes.
+- **Related:** "Catalog tests and code-coverage tests" above, on which tests carry the catalog's cases at all.
+
 ## Decisions
 
 Proposed by the Architect, for Nathan to rule when this is groomed.
@@ -257,6 +285,7 @@ To be groomed when it's scheduled. A likely order:
 | `.claude/guides/story-plan-template.md` | The Review log as a file beside the plan (D3) |
 | `.claude/agents/test-reconciler.md` | Where it reads the Review log (D3) |
 | `docs/test-plans/README.md` | "Which tests count": the Test Planner's, by handoff (D2) |
+| `scripts/check-docs/extract.mts`, `.claude/guides/code-readability.md` | If taken: a title read from a same-file `const` or table, and the guide's exception removed ("A test title read from a table") |
 
 ## Acceptance
 

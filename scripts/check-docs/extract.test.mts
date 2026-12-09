@@ -8,6 +8,7 @@ import {
   parseScript,
   testDeclarations,
   unfencedLines,
+  unreadableTitles,
 } from './extract.mts';
 
 const lines = (...parts: string[]): string => parts.join('\n');
@@ -369,5 +370,62 @@ describe('testDeclarations', () => {
 
   it('leaves a substitution it cannot resolve as written', () => {
     assert.deepEqual(openingsOf('test(`${name}: t`, () => {});'), [['${name}: t']]);
+  });
+});
+
+const unreadableIn = (text: string): [number, number][] =>
+  unreadableTitles(parseScript('a.test.ts', text)).map(at => [at.line, at.col]);
+
+describe('unreadableTitles', () => {
+  it('finds a test, a describe or an each title given as a name or a call, at the start of its call', () => {
+    const text = lines(
+      'test(title, async () => {});',
+      "test.describe(caseTitle('X-1.1'), { tag: '@a' }, () => {});",
+      '  it.each(rows)(row.name, function () {});',
+      'it(`X-1.2: ${name}`, () => {});',
+      'test(',
+      '  title,',
+      '  async () => {},',
+      ');',
+    );
+    assert.deepEqual(unreadableIn(text), [
+      [1, 1],
+      [2, 1],
+      [3, 3],
+      [5, 1],
+    ]);
+  });
+
+  it('finds one whose body is a name or a call given last', () => {
+    const text = lines('it(row.name, runRow);', "test(title, withFixture('a'));");
+    assert.deepEqual(unreadableIn(text), [
+      [1, 1],
+      [2, 1],
+    ]);
+  });
+
+  it('finds none where testDeclarations reads the title, a conditional or a sum included', () => {
+    const text = lines(
+      "test('X-1.1: plain', () => {});",
+      "test(wide ? 'X-1.2: wide' : 'X-1.3: narrow', () => {});",
+      "test('X-1.4: part ' + part, () => {});",
+    );
+    assert.deepEqual(unreadableIn(text), []);
+  });
+
+  it('finds no step, hook or condition, nor a call that passes no body after its first argument', () => {
+    const text = lines(
+      "test('real', async () => { await test.step(stepTitle, async () => {}); });",
+      'test.beforeEach(setUpTitle, async () => {});',
+      'test.afterAll(async () => {});',
+      'test.use({ viewport });',
+      'it.each(rows);',
+      "test.skip(isMobile, 'no hover');",
+      'test.fixme(isMobile, reason);',
+      'test.slow(isWebkit, slowReason());',
+      "test.skip(({ browserName }) => browserName === 'webkit');",
+      'test.describe(() => {});',
+    );
+    assert.deepEqual(unreadableIn(text), []);
   });
 });

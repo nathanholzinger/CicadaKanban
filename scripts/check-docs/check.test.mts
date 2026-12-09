@@ -314,6 +314,26 @@ describe('case-id', () => {
   });
 });
 
+describe('test-title', () => {
+  it('flags a test whose title the catalog tooling cannot read', () => {
+    assert.deepEqual(rulesIn(TEST, 'it(example.name, () => {});'), ['test-title']);
+    assert.deepEqual(rulesIn('tests/ui/a.spec.ts', "test(title, { tag: '@smoke' }, async () => {});"), ['test-title']);
+  });
+
+  it('flags none in a title it can read, a conditional included', () => {
+    assert.deepEqual(rulesIn(TEST, "it(wide ? 'DRAG-5.1: a' : 'b', () => {});"), []);
+  });
+
+  it('reads only test files', () => {
+    assert.deepEqual(rulesIn(CODE, 'names.map(it => it.replace(pattern, m => m.toUpperCase()));'), []);
+  });
+
+  it('honors an ignore marker above the call, wherever its title sits', () => {
+    assert.deepEqual(rulesIn(TEST, lines(IGNORE('test-title'), 'it(example.name, () => {});')), []);
+    assert.deepEqual(rulesIn(TEST, lines(IGNORE('test-title'), 'it(', '  example.name,', '  () => {},', ');')), []);
+  });
+});
+
 describe('limiting a run to some rules', () => {
   const rulesOnly = (text: string, ...only: string[]): string[] =>
     checkFile(CODE, text, index, new Set(only)).map(finding => finding.rule);

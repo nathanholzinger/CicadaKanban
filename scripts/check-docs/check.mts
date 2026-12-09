@@ -1,9 +1,19 @@
-// One file, end to end: extract its checkable text, run every rule over it, then apply its
-// ignore markers. A marker that's malformed, or that covers nothing, is itself a finding,
-// so exceptions stay visible and can't go stale.
+// One file, end to end: extract its checkable text, run every rule over it, find any test
+// whose title the catalog tooling can't read, then apply its ignore markers. A marker that's
+// malformed, or that covers nothing, is itself a finding, so exceptions stay visible and
+// can't go stale.
 
-import { extractBruno, extractCode, extractMarkdown, type Extracted, type IgnoreMarker } from './extract.mts';
-import { isBruno, isCode, isInTestPlans, isInWiki, wikiPageOfReadme } from './files.mts';
+import {
+  extractBruno,
+  extractFromSource,
+  extractMarkdown,
+  parseScript,
+  unreadableTitles,
+  type Extracted,
+  type IgnoreMarker,
+  type SourcePosition,
+} from './extract.mts';
+import { isBruno, isCode, isInTestPlans, isInWiki, isTestFile, wikiPageOfReadme } from './files.mts';
 import type { RepoIndex } from './repoIndex.mts';
 import { checkSegment, isRuleId, type FileContext, type Finding } from './rules.mts';
 
@@ -19,18 +29,25 @@ export function checkFile(
   only: ReadonlySet<string> | null = null,
 ): Finding[] {
   const context = contextOf(rel);
-  const { segments, markers } = extract(rel, text);
+  const { segments, markers, untitled } = extract(rel, text);
   const findings = segments.flatMap((segment, i) => {
     const previous = segments[i - 1];
     const continues = previous?.source === segment.source && previous.line === segment.line - 1;
     return checkSegment(segment, context, index, continues ? previous.text : null);
   });
+  findings.push(...untitled.map(at => ({ rule: 'test-title' as const, ...at, message: UNREADABLE_TITLE })));
   return applyMarkers(findings, markers, only).sort((a, b) => a.line - b.line || a.col - b.col);
 }
 
-function extract(rel: string, text: string): Extracted {
-  if (isBruno(rel)) return extractBruno(text);
-  return isCode(rel) ? extractCode(rel, text) : extractMarkdown(text);
+const UNREADABLE_TITLE =
+  "the catalog tooling can't read this test's title, so it misses the case IDs and tags; write the title in the call";
+
+/** `untitled`: where a test's title can't be read, which only a test file has. */
+function extract(rel: string, text: string): Extracted & { untitled: SourcePosition[] } {
+  if (isBruno(rel)) return { ...extractBruno(text), untitled: [] };
+  if (!isCode(rel)) return { ...extractMarkdown(text), untitled: [] };
+  const sourceFile = parseScript(rel, text);
+  return { ...extractFromSource(sourceFile), untitled: isTestFile(rel) ? unreadableTitles(sourceFile) : [] };
 }
 
 export function contextOf(rel: string): FileContext {

@@ -468,7 +468,7 @@ fixed in the story.
 
 ### Story 2 — The board under the status model
 **Plan:** [`story-2-board-under-status-model.md`](story-2-board-under-status-model.md)
-(the wiki and the test plan are written; the build is next).
+(built; the handoff and the tests, Phase 7, are next).
 
 **Goal:** a Backlog list takes a manual order, a Done list reads newest
 first, and a Stub whose effective status is Done is drawn as done. Story 1 gave the board

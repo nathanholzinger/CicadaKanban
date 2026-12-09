@@ -39,7 +39,7 @@
 | DRAG-1.35 | One full Card zoom-in hold reaches Descendants directly, with no further layer inside it          | P1       | Automated |
 | DRAG-1.36 | A Stub's starting context follows its containing Card as pending attachments preview it           | P0       | Automated |
 | DRAG-1.37 | A zero-delay pop cycle settles in the context it returns to                                       | P0       | Automated |
-| DRAG-1.38 | A short Backlog or Done list's empty body still counts as the context, and the carried card follows the cursor anywhere in it | P1 | Planned |
+| DRAG-1.38 | A short Backlog or Done list's empty body still counts as the context, and the carried card follows the cursor anywhere in it | P1 | Open |
 | DRAG-1.39 | A Card in the Backlog or Done list starts at Column layer in its list, and popping out of its Descendants lands in the list | P1 | Open |
 
 ---
@@ -389,7 +389,7 @@ The exceptions:
 
 ## DRAG-1.38 — A short Backlog or Done list's empty body still counts as the context, and the carried card follows the cursor anywhere in it
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §2, wiki board-drag-interaction §3
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §2, wiki board-drag-interaction §3
 
 *Given* a Backlog column whose cards fill only the top part of its body, and Card `X` locked in it, *when* the cursor moves into the column's empty body below the last card and rests there for well past `popDelayMs`, *then* `X` doesn't pop out, and the carried card follows the cursor down into the empty body, held back only sideways. For whether the context holds, the list is bounded by the column's outer body, not the content-sized list box its bands use. *Given* instead a Backlog column holding only `X`, *then* the carried card still follows the cursor up and down anywhere in the body. *Given* the Done column the same way, with `X` a card already in it or one popped into it from a workphase column, *then* the same holds.
 

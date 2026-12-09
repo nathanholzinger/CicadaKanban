@@ -436,7 +436,7 @@ Card, not the place it's drawn in, so a redraw that put back a list the
 user closed, or closed one they opened, would undo it with nothing
 erroring.
 
-**Planned:** **A Stub whose effective status is Done is drawn as done**
+**A Stub whose effective status is Done is drawn as done**
 ([`../item-status/`](../item-status/) §5), wherever the board draws it:
 in a Card's list of Stubs, in the hierarchy modal
 ([`../board-drag-interaction/`](../board-drag-interaction/) §9), and as
@@ -447,7 +447,7 @@ Done column, whatever its own status. A Stub whose effective status is
 Backlog or Active has no done look, and the two are drawn the same. How
 the done look looks isn't a rule yet (Open questions).
 
-**Planned:** **The board works a Stub's effective status out from the
+**The board works a Stub's effective status out from the
 statuses it holds:** the Stub's own and its Attached ancestors', up to
 and including the first Free one, by
 [`../item-status/`](../item-status/) §5's rule. It never draws an

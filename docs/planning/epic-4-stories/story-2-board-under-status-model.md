@@ -1,6 +1,6 @@
 # Epic 4 Story 2 — The Board Under the Status Model
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1 and 2 done (Nathan, 2026-12-07); Phase 3, the Coder's groundwork, is next. One check-back for the PO is open and holds nothing (Open questions) · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1–6 done; Nathan triaged the build's items on 2026-12-09 (Triage, Results). Phase 7, the handoff and the tests, is next · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -65,7 +65,8 @@ It builds the roadmap's G12, G16 and G17, and Phase 0's answers to the four ques
     - DRAG-3.28 and 3.29 lose their Backlog halves, which DRAG-3.39 and 3.40 hold. Their Done halves stand.
     - DRAG-3.30, 3.31, 3.32 and 3.35 lose what they say about the Backlog column and the Done column's zone. DRAG-3.42 and 3.43 hold it.
     - TC-7.24's "as a drop on the Backlog column does" becomes the middle band's, or an empty Backlog column's.
-    - Links to the deleted cases are repointed, among them BCU-8's preamble, DRAG-3.33 and DRAG-5.22.
+    - Links to the deleted cases are repointed, among them BCU-8's preamble, DRAG-3.28's Then (to DRAG-6.11), DRAG-3.33 and DRAG-5.22.
+  - **Live case revised at close (7c):** DRAG-5.19, a Stub detached onto the Backlog column, now by the column's bands.
 
 ## Inbound deferrals
 
@@ -78,7 +79,7 @@ Each was routed to Story 2 in the roadmap before this plan existed, and moved he
 - **`StatusColumn.tsx` copies `BoardColumn.tsx`'s frame** (same audit). The header row's classes (`mb-3 flex items-center gap-1.5 px-1`, `BoardColumn.tsx:88`, `StatusColumn.tsx:41`) and the body wrapper's (`relative flex min-h-[120px] flex-1 flex-col`, `BoardColumn.tsx:139`, `StatusColumn.tsx:45`) are each written twice, so the two column kinds drift whenever one changes. The title and body constants inside them already moved to `boardBadges.tsx` in the audit's fix batches, so this is the frame alone. The Backlog and Done lists don't reorder among a board's columns or turn off (G8, Nathan, 2026-12-06), so `StatusColumn` stays its own component rather than a variant of `BoardColumn`. **Fix:** share the frame. **Level:** code. **Owner:** the Coder. Phase 3.
 - **`useBoardDnd.ts`'s pickup derivation is testable only by rendering the hook** (Story 1's code quality audit, Watch List 28, Nathan, 2026-12-03). The file is 964 lines, and by the audit's count holds seven jobs. The start of `handleDragStart` (`:642` to its `beginDragAt` calls, about `:745`) is its one clean seam: pure up to `beginDragAt`, it derives the active item as the board draws it, the classification, the `origin`, the containing Card and the carried branch. D1's drag edits that block. **Fix:** do it first in this story's build, so D1's changes land in a pure function with its own unit tests. Move the block into one, called from `handleDragStart`, and update the lines of `workflow/AGENTS.md` that name `handleDragStart` and `beginDragAt`. **Level:** code and tests. **Owner:** the Coder. Phase 3.
 - **A drag locked in the Backlog or Done list holds its context only over the short list** (Story 1's code quality audit, finding #3, Nathan, 2026-12-03). A list is drawn as a content-sized list inside a full-height column body (`StatusColumn.tsx:45-60`), and its region kind is `'status'`. So `dragStructure.ts:155` gives `boundsRect` only to a `'column'`, and `dragOverlayGeometry.ts:165-168` clamps `y` for every kind but a column. The cursor going down into the empty body, and resting past `popDelayMs`, pops the drag out to Board. The carried copy can't follow, and a release writes nothing, where in a merged column the same release commits. With a one-card list the copy can't move vertically at all. No data is wrong. Wiki board-drag-interaction §2 and §3 give the outer-body bound to merged columns, and a DRAG-1 case holds it (DRAG-1.25, "merged column `K` whose cards fill only the top part of its body"); none names the lists. **Fix:** in Phase 1 the PO extends the bound to the lists. For the Backlog list it follows from D1. For the Done list it follows from the merged column's rule, so it can be a deduction recorded in Amendments, or a ruling if Nathan disputes it. The Test Planner adds a case for the lists beside DRAG-1.25 (DRAG-1.38). Then `dragStructure.ts:155` gives the lists the bound and `dragOverlayGeometry.ts:166` leaves their `y` unclamped, with a Playwright variant and a Vitest case. In the same pass the PO checks, from the audit, whether §1's region list should name the lists, and whether §1.1 and §3 should say a Descendants layer's parent can be a list (a Card in a list has the region key `status:backlog` or `status:done` as its parent's). **Level:** the wiki, then the test plan, then code and tests. **Owner:** the PO, then the Test Planner, the QA Engineer and the Coder. Phases 1, 2, 4 and 5.
-- **The retired case IDs in `compatibilityCases.ts` name cases the plans no longer have** (Story 1's code quality audit, from the Code Reviewer's F2, Nathan, 2026-12-03). `server/tests/contracts/compatibilityCases.ts:115, 119, 121, 139, 145, 151, 157, 162, 334, 346` name ATT-1.3, ATT-1.6, ATT-9.1, ATT-9.4, ATT-9.5, ATT-9.11, ATT-7.7, TC-6.1, TC-6.2, TC-6.3, TC-6.9, TC-2.16 and TC-7.18. The names key entries in `apiCompatibility.test.ts.snap`, so renaming a case regenerates its snapshot. The renumbering the diff applied gives the likely replacements: ATT-1.3 and ATT-1.6 to ATT-1.19 and ATT-1.22, ATT-9.1 to ATT-9.14, ATT-9.4 to ATT-9.17, ATT-9.5 to ATT-9.18, ATT-9.11 to ATT-9.21, ATT-7.7 to ATT-7.13, TC-6.1 and TC-6.3 to STAT-8.1 and TC-6.14, TC-6.2 and TC-6.9 to STAT-8.2 and TC-6.17, and TC-2.16 and TC-7.18 to TC-2.39 or TC-2.41, and TC-7.23 (check these two against the plan). Nothing breaks: a stale ID in a case name is comment-truth. **Fix:** rename them in a corpus update. Each ID added to a title takes a Test Reviewer pass, since a corpus case may not prove the replacing case, and then the ID is dropped instead. **Level:** tests. **Owner:** the QA Engineer, with the Test Reviewer. Phase 7: this story changes no API, so nothing else here regenerates the corpus, and the rename is its own update.
+- **The retired case IDs in `compatibilityCases.ts` name cases the plans no longer have** (Story 1's code quality audit, from the Code Reviewer's F2, Nathan, 2026-12-03). `server/tests/contracts/compatibilityCases.ts:115, 119, 121, 139, 145, 151, 157, 162, 334, 346` name ATT-1.3, ATT-1.6, ATT-9.1, ATT-9.4, ATT-9.5, ATT-9.11, ATT-7.7, TC-6.1, TC-6.2, TC-6.3, TC-6.9, TC-2.16 and TC-7.18. The names key entries in `apiCompatibility.test.ts.snap`, so renaming a case regenerates its snapshot. The renumbering the diff applied gives the likely replacements: ATT-1.3 and ATT-1.6 to ATT-1.19 and ATT-1.22, ATT-9.1 to ATT-9.14, ATT-9.4 to ATT-9.17, ATT-9.5 to ATT-9.18, ATT-9.11 to ATT-9.21, ATT-7.7 to ATT-7.13, TC-6.1 and TC-6.3 to STAT-8.1 and TC-6.14, TC-6.2 and TC-6.9 to STAT-8.2 and TC-6.17, and TC-2.16 and TC-7.18 to TC-2.39 or TC-2.41, and TC-7.23 (check these two against the plan). Nothing breaks: a stale ID in a case name is comment-truth. **Fix:** rename them in a corpus update. Each ID added to a title takes a Test Reviewer pass, since a corpus case may not prove the replacing case, and then the ID is dropped instead. **Level:** tests. **Owner:** the QA Engineer, with the Test Reviewer. Phase 7: this story changes no API, so nothing else here regenerates the corpus, and the rename is its own update. **Nathan, 2026-12-09:** the case IDs come out of the corpus names instead of being renamed (Triage, 7a; Phase 7e).
 
 ## Approach and phases
 
@@ -184,12 +185,70 @@ D4 and D5, with the placeholder D4 names.
 
 ### Phase 7 — Handoff and verification *(PO, Test Planner, QA Engineer)*
 
-- The PO applies the handoff and clears the built Planned passages. The Test Planner updates the affected cases and returns the Open ones to QA.
-- QA covers Scope's Open cases with the shared drag helpers, and the Test Reviewer checks the changed ID-bearing tests, the Coder's Vitest changes included.
-- QA renames F2's retired IDs in their own corpus update, each with a Test Reviewer pass (Inbound deferrals).
-- **Hands-on, by Nathan:** reorder the Backlog list and drop into it from a column; complete a few items and read the Done list's order; drag within the Done list; and set a Card with Stubs to Done and back.
+Phase 7 ends with the story done in good faith: every open question and Triage item answered, every taken item and handoff carried out, and the E2E suite complete. Only the coverage review, the audit, their findings and the checklist's housekeeping are left for Phase 8. The steps run in this order because each reads what the one before it settles.
 
-**Stop:** the full `npm run test:e2e` for the coverage review, after the affected areas pass. Server Vitest runs share a database, so run the gate and Playwright one after the other.
+**7a. Before any test is written against the code** *(in parallel)*:
+- **Hands-on, by Nathan:** reorder the Backlog list and drop into it from a column; complete a few items and read the Done list's order; drag within the Done list; and set a Card with Stubs to Done and back. It comes first, since the code is final and a finding can still change it before 7d's tests are written against it. A finding goes to Triage, and a taken one runs its round before 7c. **Done:** a quick pass found nothing, and Nathan approved moving on (2026-12-09). He'll do a fuller one after Story 4's checkbox is built.
+- **The Coder:**
+  - adds Phases 4 and 5's built passages to the handoff's "Planned passages now built", which lists only Phase 6's: board-drag-interaction §2 rule 6 and the bound, §3, §3.1, §5, §6.1 and §10; item-positioning §6, §7.1, §7.4 and §7.5; and boards-columns-unsorted §3b;
+  - makes `scripts/check-docs/extract.mts` report a test whose title it can't read, with a Vitest test (Triage, Phase 4's spec, taken).
+  - **Stop:** the gate, and a commit.
+- **The Architect** drafts `code-readability.md`'s line on a test's title and tags, for Nathan's approval (the same item). **Done:** Nathan approved it, and it's applied (2026-12-09).
+
+**7b. Retire the deleted cases' IDs from the tests** *(QA Engineer, with the Test Reviewer)*. This goes before 7c, since `check:docs` flags a title naming a case the catalog no longer has.
+- Cut `drag-column-bands.spec.ts`'s "DRAG-3.26: the Done column produces no anchor…" as a duplicate (Results, Nathan).
+- Three Vitest tests still carry a deleted case's ID, and no handoff lists them:
+  - `itemListOps.test.ts`'s "DRAG-3.27: lists the Backlog in the workflow's order, by position";
+  - `itemListOps.test.ts`'s "DRAG-6.32: a Backlog item previewed in the Backlog list…";
+  - `placement.test.ts`'s "DRAG-3.26: Board layer — the Done list previews no positioned insert…".
+
+  Each one is retitled to the case that replaces it where the Test Reviewer finds it proves that case, and otherwise loses the ID or is cut.
+- In the same pass, the Test Reviewer checks the Coder's ID-bearing Vitest changes from Phases 4–6 (the Triage's lists).
+- **Stop:** the gate, and a commit.
+
+**7c. The living docs** *(PO, then the Test Planner)*.
+- **The PO** applies the handoff: it clears this story's built `**Planned:**` markers, and the Planned cases become `Open`. This can run alongside 7b. **Done** (PO, 2026-12-09): every marker in Scope is off, and the handoff's wiki line is filled in. Flipping the Planned cases to `Open` is a test-plan edit, so it's the Test Planner's.
+- **The Test Planner** comes after both. It deletes the replaced cases, makes Scope's trims, repoints the links to the deleted cases, and returns the Open cases to the QA Engineer. **Done** (Test Planner, 2026-12-09):
+  - Scope's 24 Planned cases are `Open`. The eight replaced cases are deleted, with their Automation lines, and Scope's trims are made.
+  - The links to the deleted cases are repointed: BCU-8's and TC-7's preambles, the example in board-drag-interaction's INDEX, DRAG-3.28, 3.32, 3.33 and 3.35, and DRAG-5.22.
+  - **One revision past Scope's list: DRAG-5.19.** Its last sentence said a Stub released on the Backlog column detaches with no anchor. That now holds for the middle band only, so the Then now gives the top and bottom bands' anchors (DRAG-3.36 and 3.37). Its status stays the Reconciler's.
+  - **Returned to the QA Engineer, the Open cases:** DRAG-1.38, DRAG-1.39, DRAG-3.36–3.44, DRAG-4.41–4.43, DRAG-6.33, DRAG-6.34, DRAG-7.36, TC-6.21, TC-6.22, TC-7.25, BCU-8.4 and ATT-1.24–1.27. Also DRAG-5.19, still `Automated`: check whether its tests assert the Backlog column's bands.
+  - **Left for the Reconciler (Phase 8):** the coverage report's four stale Automation lines, DRAG-3.28–3.31 naming `tests/ui/drag-backlog-list.spec.ts`, as the Stop below says.
+  - `check:docs`: 0 hits. `report:catalog`: 595 cases, no lost coverage, no case with two statuses; the 5 left `Planned` are other stories'.
+- **Stop:** the gate, and a commit.
+
+**7d. The surface tests** *(QA Engineer, with the Test Reviewer)*: every Scope case with no surface test yet, using the shared drag helpers. A check of `tests/` on 2026-12-09 found these:
+- **No test at all:** DRAG-1.39, and TC-7.25.
+- **Vitest only:**
+  - DRAG-1.38, DRAG-4.41, ATT-1.24, DRAG-3.44 and DRAG-7.36;
+  - DRAG-4.43's cancel and release clauses (Results, Nathan).
+- **A surface test that covers part of the case:**
+  - DRAG-3.38, which the helpers name but no test carries;
+  - DRAG-4.42's second Given (Results, Nathan).
+- **Added from 7b's triage** (Nathan, 2026-12-09):
+  - ATT-1.25, 1.26 and 1.27, reading `data-done`. Their Vitest tests aren't in an approved category, and keep their IDs as partial carriers;
+  - the Phase 6 Vitest tests' "not drawn as done" checks switch from the `line-through` class to `data-done`, with a Test Reviewer pass;
+  - DRAG-5.19, whose Then the Test Planner revised in 7c: check whether its tests assert the Backlog list's bands.
+
+The other Scope cases are covered:
+- DRAG-6.33 and TC-6.22 rest on Vitest tests in the README's approved categories, or approved by Nathan.
+- Every remaining case has a surface test.
+
+The Test Planner's returned list (7c) adds any case the handoff opens. The coverage review's gaps are misses to look into, not planned work, so none of these waits for it.
+
+**Stop:** the gate and the affected areas, and a commit.
+
+**7e. The corpus's case IDs come out** *(QA Engineer)*, in place of F2's rename (Inbound deferrals; Nathan's ruling is in Triage, 7a). The work, in its own update with its own snapshot:
+- **The names.** Take the case IDs out of the 31 entry names in `server/tests/contracts/compatibilityCases.ts` that carry them, keeping each description. The retired ones go with the rest, TC-2.15 included, which F2's list missed. The names must stay unique.
+- **The snapshot.** Regenerate `apiCompatibility.test.ts.snap`, with the stale keys removed. The diff should change only keys, never a stored response.
+- **The marker.** The ignore marker's reason in `apiCompatibility.test.ts` stops saying the names carry case IDs.
+- **No Test Reviewer pass.** No ID is added, and the corpus doesn't count for catalog coverage.
+
+It touches nothing 7d does, so it can run beside it.
+
+**7f. Triage of Phase 7's own findings** *(Nathan)*: anything raised in 7a–7e. A taken item runs its round here, before the stop.
+
+**Stop:** the full `npm run test:e2e` for the coverage review, after the affected areas pass. Server Vitest runs share a database, so run the gate and Playwright one after the other. The Automation lines the handoff lists, for the cases these tests no longer carry and for TC-6.22's approved mapping, are written in the coverage review's Reconciler pass (Phase 8). A deleted case's line goes with it in 7c.
 
 ### Phase 8 — Close
 
@@ -216,52 +275,41 @@ The Coder fills it in as the phases land.
 | `workflow/EffectiveStatusContext.ts` (`useEffectiveStatusStore`, `useDrawnDone`) | Phase 6, D4 and D5: `BoardView.tsx` holds the reader and provides it around the board and the DragOverlay, so the carried copy reads as its ghost does. |
 | `StubRows.tsx::StubBody` | Phase 6, D4: the done look's placeholder (the title struck through, muted) on every Stub-row render, the section's rows, the hierarchy modal's, the static rows under its backdrop, the ghost and the carried copy. The overflow row and a shortCard don't draw it. |
 | `workflow/dragCollision.ts::CollisionSession` (`context.rowsNamed`) | Phase 5, D3: locked in the Done list, `over` is the list's container alone, so no row is named. No side highlight is drawn and a release names no anchor. `useBoardDnd.ts::collisionDetection` sets it from `offersNoPlacement`. |
+| `scripts/check-docs/extract.mts::unreadableTitles`, `files.mts::isTestFile` | Phase 7a: the `test-title` rule `check.mts` reports, a test or `describe` in a test file whose title the catalog tooling can't read. `report-catalog/sources.mts` reads test files by `isTestFile` too. |
 
 ## Results
 
-**Phase 5, the Done list's Playwright fixes (QA Engineer, 2026-12-08).** Nathan: with Phase 4 committed and Phase 5's code done, fix the remaining Playwright tests; any that fail on the Stub's look wait for Phase 6. None did. The Coder's final tree is `7381d6520707c9c3ee1b51b9ac9e1d0be6f733e1`. This stop changed only `tests/` and this plan's QA sections; the tree id at the reviewers' last pass is `6b7551b0e05906d74054d0a65803cc64a62cf7f6`. Nothing is committed.
+**Phase 7b, the deleted cases' IDs (QA Engineer, 2026-12-09).** Nathan: go ahead with 7b while the Coder finishes 7a. This stop changed three test files and this plan's QA sections. The tree id at the reviewers' last pass is `f7145ed5509157c58de5f22d6daecb3372f7f077`. Nothing is committed.
 
-- **State: green.**
-  - **The area run on the Coder's tree** (smoke, then DRAG and BCU, `tests/output/qa-s2p5-areas.json`): 409 passed, 20 skipped, 13 failed, 0 flaky, 382 s. `item-positioning.spec.ts`, outside those areas, failed TC-6.4 (`qa-s2p5-tc64.json`). All 14 failures assert the old Done list or the Backlog list's single band; none is a regression, and none is the Stub's look. An earlier start of this run overlapped the Coder's gate for about 3 minutes and was stopped; the Coder's server results matched Phase 4's.
-  - **The area run on the fixed tree** (`6b7551b0`, `qa-s2p5-areas2.json`): 422 passed, 20 skipped, 0 failed, 0 flaky, 383 s. `item-positioning.spec.ts` 3 passed (`qa-s2p5-tc621.json`). The Coder reports this run as Phase 5's E2E.
-  - **The gate's checks on test files:** `typecheck:root`, `lint` (`check:docs` 638 files, 0 hits; `check:e2e-areas` 483 tests, 0 findings) and `format:check` pass. No server Vitest ran, since only test files changed after the Coder's green gate.
-  - **Times** against Phase 4's area run (`qa-s2p4-areas.json`): every changed test is within 0.4 s, except B04, at 6.0–6.8 s (`qa-s2p5-fix1.json`) from 4.8–5.3 s: its cue now runs 1600 ms instead of 350 ms, so the cue can be observed.
-- **What changed.** Each expected value comes from the case's Then; where a case is replaced, the test now carries the replacing case:
+- **State:** green.
+  - **`npm run check`** passed on tree `158fbf4fc12f48984ec23f56ad082cde6f35a5da`: server 1600 passed, 1 skipped; client 1213 passed; scripts 403 passed; `check:docs` 641 files, 0 hits; `check:e2e-areas` 482 tests, 0 findings, one fewer for the cut. That tree also holds the Coder's 7a work and the PO's wiki edits, then in progress.
+  - The two changed Vitest files pass alone: `itemListOps.test.ts` and `placement.test.ts`, 126 passed. `check:docs`: 641 files, 0 hits.
+  - No E2E run. The Playwright change is one deleted test and a comment, which the workflow's table sends to the handoff and the gate.
+- **What changed:**
 
-  | Test | Now |
-  |---|---|
-  | `item-positioning.spec.ts` "TC-6.4: …oldest first" | "TC-6.21: …newest first": D1, D3, D2, with the completion order asserted first |
-  | `board-status-lists.spec.ts` "BCU-8.3: …by completion" | "BCU-8.4: …newest completion first": d2, d3, d1 |
-  | `drag-5-stub-detach.spec.ts` "DRAG-5.22: B24…" | Unchanged ID; X previews and lands first, X, Q, P |
-  | `drag-band-contracts.spec.ts` "DRAG-3.26: done release at {aim}…" (4) | "DRAG-3.41: …reserves the newest completion at the top" (4): the zone above the first card, X, D2, D1, the Given order asserted |
-  | `drag-band-contracts.spec.ts` "DRAG-3.28" (its Done half stands) | X, D2, D1, with a clock wait between the completions |
-  | `drag-band-contracts.spec.ts` "DRAG-3.29" (its Done half stands) | Completed D2, X, D1, so the list still reads D1, X, D2, asserted before pickup |
-  | `drag-band-contracts.spec.ts` "DRAG-3.30, DRAG-3.32: …" (3) | "DRAG-3.30, DRAG-3.32, DRAG-3.42: …" (3): the Backlog list with cards is carved as a positional region; the Done list's zone sits above its first card, and its ghost previews first on hover |
-  | `drag-attach-placement.spec.ts` "DRAG-4.37, DRAG-4.38: B04…" (2) | "DRAG-4.42, DRAG-4.38: B04 the Done Card under the cursor, not beside the ghost, zooms in with no side highlight…" (2): no shuffle and no side highlight over the list, then the dwell, the cue on P and the zoom; the attach unchanged |
-  | `tests/helpers/boardDragScenario.ts` | Two comments: the band-sizing note and `singleBandPoint`'s, which said the Backlog list is one band |
+  | Test | Now | Check (the workflow's table) |
+  |---|---|---|
+  | `tests/ui/drag-column-bands.spec.ts` "DRAG-3.26: the Done column produces no anchor — every band is a status-only move" | Deleted, as a duplicate (Nathan). The comment in the DRAG-3.33 test after it, which said "Same reasoning", now stands alone | Deleted: the handoff. The comment: the gate |
+  | `client/src/components/workflow/itemListOps.test.ts` "DRAG-3.27: lists the Backlog in the workflow’s order, by position" | The ID dropped; the test stays, untagged | ID dropped: the handoff |
+  | `itemListOps.test.ts` "DRAG-6.32: a Backlog item previewed in the Backlog list is drawn where its kept position falls…" | The ID dropped; the test stays, untagged | ID dropped: the handoff |
+  | `client/src/components/workflow/placement.test.ts` "DRAG-3.26: Board layer — the Done list previews no positioned insert in any band…" | "DRAG-6.33: …", the rest of the title unchanged | ID dropped: the handoff. ID added: the Test Reviewer |
 
-- **Each test change's check (the workflow's table):** every changed test, the Test Reviewer, a dissection and a confirming pass; the diff, the Code Reviewer (Review log). The helper change is comments only, so the gate.
-- **Corrections after a red run:** B04's first run missed the cue between two polls at a 350 ms cue; it now runs 1600 ms, as the other cue tests do. The Test Reviewer accepted it, and every other corrected expected value (Review log).
+  - **Why each title went the way it did** (the Test Reviewer, Review log): none of the three proves the case that replaces its ID beside the surface tests, which cover each replacing case whole. `placement.test.ts`'s test proves part of DRAG-6.33 instead: any release in the Done list previews with the status-only placement, which the sort then draws first. That mapping falls in the README's approved category 2, so it needs no approval.
+  - **A deleted test isn't skipped here.** `.claude/guides/deferral.md` skips a test Nathan cuts so it can be restored for a case that stays Open. This one's case, DRAG-3.26, is deleted at close, and a skipped title naming it would still trip `check:docs` once the case is gone.
+- **The Coder's ID-bearing Vitest changes from Phases 4–6:** Phases 4 and 5's were dissected at those stops (Review log). Phase 6's new tests had their first pass now:
+  - **ATT-1.24 and ATT-1.26:** proved at the internal layer. Each counts only with your approval of its mapping, since neither falls in an approved category: the done look is visible on the board.
+  - **ATT-1.25, ATT-1.27, DRAG-3.44 and DRAG-7.36:** partial, with test gaps. Among them: ATT-1.25's "P is in the Done column" and "neither write changes C, C1 or S on the server"; ATT-1.27's three "when the answer lands" clauses; DRAG-3.44's ghost row and "the ghost and the carried copy are drawn alike"; DRAG-7.36's rows the case names that the tests' tree lacks, and the section with P in the Done column.
+  - **Across all six,** no test observes the board feeding the effective-status reader its items, pending placements and drag projection. The Test Reviewer recommends one Playwright test per case, reading `data-done`.
+  - **A precision note (not a gap):** several "not drawn as done" assertions read the placeholder's `line-through` rather than `data-done`. They go vacuous once Board Rework changes the look.
 - **Case state:**
-  - TC-6.21, BCU-8.4, DRAG-3.41 and DRAG-4.38: authored, and the Test Reviewer finds each proved. DRAG-5.22, and DRAG-3.28's and 3.29's Done halves, still proved.
-  - DRAG-3.42: now authored for both lists (this loop, with `drag-backlog-list.spec.ts`'s DRAG-3.42 tests), and proved.
-  - DRAG-3.30 and DRAG-3.32: still hold, apart from the Backlog and Done text Scope trims at close.
-  - DRAG-4.42: partial. The first Given (a Card popped in from a workphase column) is proved. The second, a Card already in the Done list picked up there, has no test.
-  - DRAG-4.43: Open at the surface; `popSession.test.ts` covers its resets, but not the cancel or a release before the zoom.
-  - DRAG-6.33 and TC-6.22: Vitest only (below).
-- **Open for Nathan:**
-  - **DRAG-4.42's second Given and DRAG-4.43's cancel and release clauses.** My recommendation: Phase 7's surface tests, with DRAG-3.38 and DRAG-1.38. The IDs stay on B04 and the Vitest tests as partial carriers until then.
-  - **Internal mappings the Test Reviewer proposes:**
-    - approved outright, by the README's second category: `itemListOps.test.ts`'s two DRAG-6.33 tests, which prove the case; and `popSession.test.ts`'s DRAG-4.42, DRAG-4.43 and DRAG-1.38 tests, which are partial;
-    - `itemListOps.test.ts`'s "TC-6.22: breaks an exact completedAt tie by createdAt, newest first": approved outright if you read the tie-break as the second category; otherwise it needs your approval. A tie in `completedAt` can't be seeded through the API;
-    - `dragStructure.test.ts` and `dragOverlayGeometry.test.ts`'s DRAG-1.38 tests, now over both lists: still need your approval, and still partial. My recommendation from Phase 4 stands: approve none yet, and take DRAG-1.38 at the surface in Phase 7.
-  - **`drag-column-bands.spec.ts` "DRAG-3.26: the Done column produces no anchor…".** It still passes and keeps DRAG-3.26, which close deletes. It doesn't prove DRAG-3.41, and the DRAG-3.41 loop asserts everything it does. My recommendation: cut it at close as a duplicate.
-  - **Smoke** (from Phase 4, unanswered): the `@smoke` tag stays on the Backlog list's Active-Card bottom-band release.
-  - **B04's optional Simplify** (the Test Reviewer's): the first-child variant could drop the dwell and cue checks and carry DRAG-4.38 alone, saving about 1.25 s. Not taken; the cost verdict is Keep.
-- **Files in scope:** `tests/ui/item-positioning.spec.ts`, `tests/ui/board-status-lists.spec.ts`, `tests/ui/drag-5-stub-detach.spec.ts`, `tests/ui/drag-band-contracts.spec.ts`, `tests/ui/drag-attach-placement.spec.ts`, `tests/helpers/boardDragScenario.ts`, and this plan.
-- **Next command:** Nathan's review and commit of Phase 5; then Phase 6, the Coder's.
-- **JSON reports:** `tests/output/qa-s2p5-areas.json` (the Coder's tree, 13 failed), `qa-s2p5-tc64.json`, `qa-s2p5-file1.json` (the changed specs, 50 passed, B04's 2 failed), `qa-s2p5-fix1.json` (B04 three times each, 6 passed), `qa-s2p5-areas2.json`, `qa-s2p5-tc621.json`. The last green full run is `qa-p7-full1.json` (Story 1).
-- **Tree ids:** the Code Reviewer and the Test Reviewer's dissection judged `e02f8fc021c831790cc47288553c810bb5d25e66`; the confirming pass, `6b7551b0e05906d74054d0a65803cc64a62cf7f6`. After it, only this plan changed.
+  - DRAG-3.41, DRAG-3.36, DRAG-3.37, DRAG-6.34 and BCU-8.4: unchanged, proved by their surface tests (Phases 4 and 5).
+  - DRAG-6.33: proved by `itemListOps.test.ts`'s two tests (Phase 5); `placement.test.ts`'s is a third, partial carrier.
+  - ATT-1.24 to 1.27, DRAG-3.44 and DRAG-7.36: Vitest only, as above. No Playwright test carries them.
+- **Open for Nathan:** four items, in Triage under "Phase 7b, the deleted cases' IDs": ATT-1.25–1.27 at the surface; the internal mappings for ATT-1.24, DRAG-3.44 and DRAG-7.36; the `line-through` assertions; and `placement.test.ts`’s DRAG-6.33 stamp.
+- **Files in scope:** `tests/ui/drag-column-bands.spec.ts`, `client/src/components/workflow/itemListOps.test.ts`, `client/src/components/workflow/placement.test.ts`, and this plan (Results, Review log, the handoff).
+- **Next command:** Nathan's review and commit of 7b; then 7c, the PO's handoff and the Test Planner's deletions.
+- **JSON reports:** none this stop. The last green area runs are `tests/output/qa-s2p5-areas2.json` (DRAG BCU, Phase 5) and `tests/output/coder-s2p6-areas.json` (DRAG ATT, Phase 6).
+- **Tree ids:** the Test Reviewer's dissection judged `839a9a27784bf6ec4a1d899ba3b179de1b911df5`, before the title changes; the Code Reviewer, `f7145ed5509157c58de5f22d6daecb3372f7f077`, the three title changes made.
 
 ## Review log
 
@@ -837,7 +885,7 @@ None in the brief.
     - the dwell, "nothing new is shown";
     - the cue, "a visible cue runs on P2";
     - the zoom, the attach.
-  - Optional Simplify: the first-child variant doesn't make DRAG-4.42's immediate release, and repeats its dwell and cue checks. It could keep `cardPopInDelayMs: 350` and skip :154-163, which saves about 1.25 s. Its title would then carry DRAG-4.38 alone.
+  - Optional Simplify: the first-child variant doesn't make DRAG-4.42's immediate release, and repeats its dwell and cue checks. It could keep `cardPopInDelayMs: 350` and skip :154-163, which saves about 1.25 s. Its title would then carry DRAG-4.38 alone. **Nathan, 2026-12-09: not taken;** both variants stay as they are.
 - No other test in scope shows a new signal. The DRAG-3.41 loop's four aims differ in the gesture, not the outcome, which is the Then's "anywhere".
 
 **Deferred**
@@ -917,6 +965,204 @@ Files:
 - c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragScenario.ts
 - c:\Users\natha\Dev\KanbanApp\docs\test-plans\board-drag-interaction\drag-3-card-column-bands.md
 
+### Code Reviewer, Phase 7b, the retired IDs, on tree `f7145ed5509157c58de5f22d6daecb3372f7f077` against HEAD `5df920c3`
+
+Code Review of tree f7145ed5509157c58de5f22d6daecb3372f7f077 (against HEAD 5df920c3). The brief carried no reasons for the change, only what to check. I found nothing that must be fixed and one judgment call.
+
+**Consider**
+- `c:\Users\natha\Dev\KanbanApp\client\src\components\workflow\placement.test.ts:169`. Rule: `.claude/guides/comment-truth.md`, a test title that promises what its test doesn't check, and root `AGENTS.md`, a title starts with the ID of the case it covers.
+  - The diff retitles "DRAG-3.26: Board layer — the Done list previews no positioned insert…" to "DRAG-6.33: …".
+  - DRAG-6.33 (`docs/test-plans/board-drag-interaction/drag-6-preview-reconciliation.md:311`) reads "A done list previews an incoming item first, as the newest completion". It is about where the previewed item is drawn, which `itemListOps.ts` decides.
+  - This test only asserts `placementFor(...)` returns `{ status: 'done', slot: 'existing' }` with no anchor, for every band and for position 1 or null. That is the "no anchor" half, which belongs to DRAG-3.41, not to the "first, as newest completion" preview.
+  - The story plan (`story-2-board-under-status-model.md:298, 786, 865`) says the two `itemListOps.test.ts` DRAG-6.33 tests prove the whole case and that "No surface test carries DRAG-6.33". This retitle makes a third carrier.
+  - Whether the test proves the case is the Test Reviewer's call. On the title alone, the ID points at a case whose Then the assertions don't state. Two options: keep the DRAG-6.33 ID only if the Test Reviewer accepts it as partial coverage, or drop the ID and keep the descriptive title, as was done for the other two. Nathan decides.
+
+**Checked, no finding**
+- **Imports and helpers:** every import the deleted test used is still used by the surviving tests in `tests/ui/drag-column-bands.spec.ts`. That covers `seed`, `seedDragTuning`, `POP_OUT_ONLY`, `moveItem` (lines 73 and 102), `openBoard`, `column`, `pickUp`, `article`, `hoverTo`, `gapBetween`, `awaitPoppedOut`, `singleBandPoint`, `dragRegion`, `release` and `fetchItem`. Nothing is left unused.
+- **Reworded comment (lines 501-502):** it is true of the DRAG-3.33 test it sits in. The test seeds with Item X locked to Todo, then pops out through the Todo/In Progress gap and `awaitPoppedOut`, then hovers `singleBandPoint(dragRegion(review))`. `BandGuides.tsx:153-178` renders the single-band zone only when `pop.contextKey === null`, which is Board layer. The reworded comment no longer says "Done" or "via any point outside Todo", so it does not describe the deleted test.
+- **References in code:** no comment, helper header or test title outside docs names DRAG-3.26, DRAG-3.27 or DRAG-6.32. The `boardDragScenario.ts::singleBandPoint` comment cites DRAG-3.41, DRAG-3.38 and DRAG-3.42, not the retired IDs. No remaining test title still reads "Done column produces no anchor".
+- **Living docs, already in the plan's handoff and out of this review's scope:**
+  - Test-plan Automation lines for DRAG-3.26 (`drag-3-card-column-bands.md:182`) and others still list `drag-column-bands.spec.ts`.
+  - DRAG-6.32's Automation line still lists `itemListOps.test.ts` and `placement.test.ts`.
+  - The plan itself still says the retitles are "to do".
+
+Tree reviewed: f7145ed5509157c58de5f22d6daecb3372f7f077
+
+**Disposition (QA Engineer):** the one point, kept. The Test Reviewer's 7b dissection judged `placement.test.ts:169` a partial carrier of DRAG-6.33, in the README's approved category 2, and proposed that mapping, with no ID as the fallback. The fallback is in the Results for Nathan.
+
+### Test Reviewer, Phase 7b, first pass (dissect), on tree `839a9a27784bf6ec4a1d899ba3b179de1b911df5`
+
+Test Reviewer, Epic 4 Story 2, Phase 7b. Review while tests are written. Tree `839a9a27784bf6ec4a1d899ba3b179de1b911df5`. Each Part B test was dissected on its first pass. The brief is in form and carried no reasons.
+
+All 14 tests judged are Vitest internal tests, and no Playwright test carries a Part B case yet. Two cases are proved at the internal layer (ATT-1.24 and ATT-1.26), each on Nathan's approval of its mapping. The other four have test gaps (ATT-1.25, ATT-1.27, DRAG-3.44, DRAG-7.36). None of the three tests in Part A should keep a case ID beside the surface tests.
+
+What I read: the cases' Thens in `docs/test-plans/` and their cited wiki sections, as they stand on this tree. Those were item-attachment §12, item-status §5 and board-drag-interaction §5, §5a, §9 and §10. The §12, §5a and §9 passages had no `**Planned:**` marker when I read them. I also read the tests, the fixtures `client/src/test/itemFixture.ts` and `client/src/test/overflowTreeFixture.ts`, and `client/src/components/workflow/AGENTS.md`. I read no app source.
+
+**Part A: three Vitest tests carrying an ID deleted at close**
+
+**A1. `client/src/components/workflow/itemListOps.test.ts`, "DRAG-3.27: lists the Backlog in the workflow’s order, by position" (`:205`)**
+- **DRAG-3.36 and DRAG-3.37:** proves none of either. It asserts no band, no write and no anchor.
+- **BCU-8.4:** proves part of its Backlog clause. `getStatusItemsFrom(…, 'backlog')` lists `first, second` by position, and leaves the Active and Done items out.
+- **Adds nothing.** `tests/ui/board-status-lists.spec.ts`, "BCU-8.4: the Backlog column lists the workflow's Free Backlog items in its order, and the Done column its Free Done items newest completion first" (`:149`) asserts the whole of BCU-8.4 through the board. That covers both projects, the Stub kept out and the other workflow's item kept out.
+- **Proposed mapping: none. Drop the ID** and keep the test untagged.
+  - It falls in no approved category, because the Backlog list's order is visible without a drag.
+  - The README also bars an internal mapping beside a surface test that covers the whole case.
+
+**A2. `itemListOps.test.ts`, "DRAG-6.32: a Backlog item previewed in the Backlog list is drawn where its kept position falls, and one with no position last" (`:595`)**
+- **DRAG-6.34:** proves part, the two middle-band clauses. X previews between B1 and B3, at its kept position, and D previews last with `append`. It does this from placements the test builds by hand.
+- **Not asserted here:** the top-band and bottom-band previews (first and last), and "the response leaves the item where it was previewed".
+- **Adds nothing.**
+  - `placement.test.ts:179` already proves which band yields which slot.
+  - `tests/ui/drag-backlog-list.spec.ts` covers the whole of DRAG-6.34. The tests are "DRAG-3.36, DRAG-6.34: … released in the Backlog list's {top|bottom} band previews and lands …" (`:116`, X and D) and the two middle-band titles at `:149-150`. Each asserts the painted order before release, while pending, and after the answer.
+  - Its "X and D both at once" assertion is a variant the Then doesn't name.
+- **Proposed mapping: none. Drop the ID.** It would fall in approved category 2 (the ordinal preview, in the list-order module), but it can't be mapped beside a surface test that covers the whole case.
+
+**A3. `client/src/components/workflow/placement.test.ts`, "DRAG-3.26: Board layer — the Done list previews no positioned insert in any band, whatever the item's own position" (`:169`)**
+- **DRAG-3.41:** proves part of "no top or bottom band, whatever its card count", at the preview level only. Every band (top, middle, bottom), at position `1` and at `null`, yields the same `{status: 'done', slot: 'existing'}`.
+- **Not asserted here:** the write itself (no `toRequest`), and the one zone at the top.
+- **Adds nothing to DRAG-3.41.** `tests/ui/drag-band-contracts.spec.ts`, "DRAG-3.41: done release at ${aim} has no positional bands or anchor and reserves the newest completion at the top" (`:58`, top, bottom, D1 and D2) asserts the whole Then. That covers:
+  - no dividers;
+  - one zone, `h + gap` tall, above D2;
+  - the one `{status: 'done'}` write;
+  - the saved `workphaseId: null`, `position: null` and stamped `completedAt`.
+- **It does supply part of DRAG-6.33.** It shows that any Done-list release previews with the status-only placement. `itemListOps.test.ts:243` takes that placement as given and sorts the item first.
+- **Proposed mapping: DRAG-6.33**, partial. It falls in approved category 2 (which anchor a placement names, and the ordinal preview), so it needs no approval. If that isn't wanted, drop the ID.
+  - DRAG-6.33 is outside this pass's case list, so the coverage review should dissect it.
+  - The DRAG-3.41 loop also asserts the painted order `X, D2, D1` before release and after the answer. It doesn't assert it while the write is pending, and it doesn't carry the DRAG-6.33 ID.
+
+**Part B: the Coder's Phase 6 Vitest tests**
+
+**One note for every Part B case.** Every test here gives the component `EffectiveStatusContext` directly, or calls `effectiveStatusReader` itself. None observes the board feeding that reader its items, its pending placements and the drag's projection, around the board and around the carried copy (BoardView's store).
+- Each case has a surface where the rule shows: the Stub-row title's `data-done`, the carried copy's included.
+- The README prefers a surface test where the rule is visible. A Playwright test with `data-done` would prove each case whole, the board's wiring included. I recommend one per case. The internal mappings below are the alternative, on approval.
+
+**ATT-1.24: Proves the case, at the internal layer.** It needs Nathan's approval to count: it's a rendering rule with a surface, so it falls in no approved category.
+- **S1 drawn as done** (own Done, under an Active Card):
+  - `client/src/components/KanbanCard.test.tsx`, "ATT-1.24: draws a Stub whose effective status is Done as done in its Card’s section, and a Backlog Stub as an Active one" (`:378`) asserts `data-done="true"` and `line-through`;
+  - `itemListOps.test.ts`, "ATT-1.24: reads Done for a Stub completed under an Active Card, below it, and under a Done Card, whatever its own; Active or Backlog otherwise" (`:637`) asserts `done`.
+- **S1a drawn as done, through S1:** `:378` asserts `line-through` (not `data-done`); `:637` asserts `done`.
+- **D1 and D2 drawn as done, through a Card in the Done column:** `:637` asserts both `done`. No test draws a Done Card's list of Stubs.
+  - I accept this by composition: `:378` shows that a Stub row draws by the reader's value, and D only changes the reader's input.
+  - To observe it directly, add D, D1 and D2 to `:378`'s fixture.
+- **S2, K1 and K2 not drawn as done:** `:637` asserts S2 and K1 `active` and K2 `backlog`. `:378` asserts S2 has no `line-through` and no `data-done`, and K2's title class equals S2's. K1 is not rendered; its reading is the same `active` as S2's.
+- **"The three are drawn alike, and a Backlog and an Active Stub can't be told apart by the done look":** `:378` compares K2's class with S2's.
+- **Precision note (not a gap):** K2 is never checked for `data-done`.
+
+**ATT-1.25: Test gap**, for the QA Engineer. Test: `client/src/components/workflow/itemWriteReconciliation.test.ts`, "ATT-1.25: a parent’s status write shows on its Stubs when its answer lands, with no reload" (`:167`).
+- **Asserted at the internal layer:**
+  - once P's `done` answer is folded in, C, C1 and S read `done`;
+  - once P's `active` answer is folded in, C and C1 read `active` and S reads `done`;
+  - no reload sits in between: the fold is pure.
+- **Not asserted:**
+  - "P is in the Done column once its answer lands". Nothing reads P at all.
+  - "Neither write changes C, C1 or S on the server". A client unit test can't reach this; it needs an API read in a surface test.
+  - The Given (C and C1 plain, S already done before the first write) is never asserted before the When (`.claude/guides/testing-strategy.md`, "Two writing rules").
+- **Category:** needs Nathan's approval. The Then names a write that isn't a drag, so approved category 2 can't apply.
+
+**ATT-1.26: Proves the case, at the internal layer.** Test: the `it.each` inside `itemWriteReconciliation.test.ts`'s describe "ATT-1.26: an older answer for a Stub can’t undo the look a later parent status write gives it" (`:188`).
+- **Both scenarios are run.** Active to Done with C's answer carrying `active`, and Done to Active with it carrying `done`. Each runs in both answer orders, with sent numbers 1 and 2.
+- **Asserted:**
+  - P's status ends `to`;
+  - P's attached children read `S, C`;
+  - C, G and S read `to`.
+- **"The board draws C by the statuses it holds, not by the `effectiveStatus` the answer carried"** is proved by the P-first order: C's row then carries the stale value, and it still reads `to`.
+- **Narrow gaps, each one line to close:**
+  - "P is in the Done column" and "P ends Active, in a workphase column" are asserted only as P's `status`, never as the list P is in. `getStatusItemsFrom` or `getWorkphaseItemsFrom` would assert it.
+  - "G under C" is asserted only through G's reading `to`.
+  - The Given (all of them plain, or all done, before the writes) isn't asserted.
+- **Category:** its sent-order half fits approved category 2 (the order responses are applied in, in the response-reconciliation module). What it guards, though, is the done look on the board, and a surface test can observe that with the existing `holdNextWrite` harness. I don't claim the category: it needs Nathan's approval.
+
+**ATT-1.27: Test gap**, for the QA Engineer. Test: `itemListOps.test.ts`, "ATT-1.27: before an answer, a previewed item counts with the status its preview shows" (`:675`).
+- **Asserted, from the release (placements standing in for the pending markers):**
+  - S1 and S2 read `done`, with P previewed on the Done column;
+  - V reads `done`, previewed under D;
+  - W reads `active`, with E previewed in a workphase column.
+- **Not asserted:**
+  - The three "… stays drawn as done / stays plain when the answer lands" clauses. No answer is folded in. Fold each answer with `completeItemWrite`, clearing the placement, and read again.
+  - The Given is not asserted before the release. S1 and S2 should read plain, V plain and W done. W matters most: its change from done to plain is the point of the third scenario.
+- **Category:** needs Nathan's approval. It's a preview rule about status, not ordering, and the look is visible on the board while the write is pending.
+
+**DRAG-3.44: Test gap**, for the QA Engineer, with one point I can't tell. Tests:
+- the describe "DRAG-3.44: the carried Stub reads by where its ghost is" (`itemListOps.test.ts:703`) and its three tests:
+  - "S reads Done in P’s section, and Active once its ghost is in A’s";
+  - "T reads Done in A’s section, by its own status";
+  - "V reads Active in A’s section, and Done once its ghost is in P’s";
+- `KanbanCard.test.tsx`, "DRAG-3.44: draws the carried copy in its Stub form by the item’s effective status, and no done look as a shortCard" (`:407`).
+
+Clause by clause:
+- **S picked up, both copies done in P's section:** the reading is asserted (`:714`, `done`). The carried copy's Stub form is shown to draw done for a Done-reading item (`:407`, S1). The ghost row is never rendered.
+- **S popped out to the Done column, both shortCard, no done look:** the carried copy's shortCard form has no `line-through` (`:407`). The ghost's in-list shortCard row is not asserted.
+- **S into A, Stub rows again, neither done:** the reading is `active` (`:716`); the copy's Stub form is plain for an Active-reading item (`:407`, S2). The ghost is not rendered.
+- **T into A, both done:** asserted as a reading only (`:720`).
+- **V from A into P, plain in A's section and done from the zoom into P:** asserted as readings only (`:724-725`).
+- **"At every point the ghost and the carried copy are drawn alike":** no test observes it. It holds only if the board gives the copy and the ghost the same reader over the same state, and that's the seam no test here exercises.
+
+What I can't tell: which input the drag gives the reader at the Descendants layer.
+- The directory's AGENTS.md describes the reader's contract this way: "the carried item, at a Card's Descendants layer, [counts] with the parent its projection resolves to".
+- The three `:703` tests pass a placement instead.
+- Only the untagged test (below) passes the projection, as the third argument.
+- **What would settle it:** the tagged tests reading through the input the drag gives (the projection's `{id, parentId}`), or a Playwright test reading `data-done` on the ghost row and on `[data-drag-overlay]` at each step of the Then.
+
+**Category:** needs Nathan's approval. It's a drawing rule during a drag, neither ordering nor a request.
+
+**DRAG-7.36: Test gap**, for the QA Engineer. Tests:
+- the `it.each` inside the describe "DRAG-7.36: the modal draws a Stub as done as a Card’s section does" (`client/src/components/HierarchyModal.test.tsx:176`);
+- `KanbanCard.test.tsx`, "DRAG-7.36: an overflow row draws no done look, though the children it stands for are done" (`:400`).
+
+Clause by clause:
+- **Section, P Active, R drawn done:** asserted at `:400` (S1, `line-through`), but at `sectionLevels` 1. The case's tree needs `L` of at least 2.
+- **Section, P Active, A … Q, T and B plain:** not asserted in either tagged test.
+- **Section, R's overflow row draws no done look:** `:400` checks only that the element titled 'Show the whole hierarchy' lacks `line-through`. From what I may read, I can't tell whether that element is the whole row. Asserting no `[data-done]` inside `[data-overflow-row]` would settle it.
+- **Modal, P Active, R, R1 and R1a done, and a plain:** asserted at `:176`.
+  - R2, T, B and the A … Q chain are not in the test's tree, and R sits at level 1 rather than level `L`.
+  - The Then names those rows, so this is a gap.
+- **P in the Done column, every modal row done:** asserted at `:176` (a, r, r1, r1a), with the same missing rows.
+- **P in the Done column, every section row done, and the overflow row still drawing none:** not asserted.
+
+**The fix:** `client/src/test/overflowTreeFixture.ts` is the case's tree. Using it with R set to `done` would cover every clause in one setup:
+- the section at the configured `sectionLevels`, plus the modal;
+- P Active and P Done;
+- asserting `data-done` present or absent on each row.
+
+**Category:** needs Nathan's approval. It's a rendering rule with a surface.
+
+**Precision note across Part B (not a gap).** Several assertions read the placeholder look (`line-through`) rather than the documented hook (`data-done`). They are:
+- `HierarchyModal.test.tsx:176` throughout;
+- `KanbanCard.test.tsx:400` and `:407`;
+- S1a and K2 in `:378`.
+
+The Thens leave the done look open, so a test may pin it. But the "not drawn as done" assertions go vacuous once the placeholder look changes. Asserting `data-done` would keep them meaningful.
+
+**Corrections after a red run**
+None in the brief.
+
+**Held-off cases**
+None in the brief.
+
+**Proposed mappings**
+- **`placement.test.ts:169`:** replace the DRAG-3.26 ID with **DRAG-6.33**, partial. Approved category 2, so no approval needed. The fallback is no ID.
+- **`itemListOps.test.ts:205`:** drop the DRAG-3.27 ID, no mapping. BCU-8.4 is covered whole through the surface.
+- **`itemListOps.test.ts:595`:** drop the DRAG-6.32 ID, no mapping. DRAG-6.34 is covered whole through the surface.
+- **Part B, each needing Nathan's approval:**
+  - ATT-1.24 to `itemListOps.test.ts:637` and `KanbanCard.test.tsx:378`;
+  - ATT-1.26 to `itemWriteReconciliation.test.ts:188` (partly category 2, not claimed);
+  - ATT-1.25 to `itemWriteReconciliation.test.ts:167`, ATT-1.27 to `itemListOps.test.ts:675`, DRAG-3.44 to `itemListOps.test.ts:703` and `KanbanCard.test.tsx:407`, and DRAG-7.36 to `HierarchyModal.test.tsx:176` and `KanbanCard.test.tsx:400`, each once its gaps above are closed.
+- **Untagged tests:**
+  - `itemListOps.test.ts`, "reads the carried item at a Card’s Descendants layer by the parent its projection resolves to, not its placement’s": propose **DRAG-3.44**, partial, needing approval. If the drag reads the reader through the projection, as the directory's contract says, this is the only test that exercises DRAG-3.44's route. Its nested ghost (under the done Stub R) is a variant the Then doesn't name.
+  - `itemListOps.test.ts`, "reads no row’s own `effectiveStatus`, and a Free item by the status it is drawn with": no mapping. Its reader-level point is ATT-1.26's, which the tagged ATT-1.26 test already proves through the fold.
+  - `KanbanCard.test.tsx`, "draws it as done in the static rows under the hierarchy modal’s backdrop too": no mapping. The rows under the backdrop are a variant neither ATT-1.24 nor DRAG-7.36 names.
+  - `client/src/lib/effectiveStatus.test.ts` (all): no mapping. STAT-7.1–7.3 are about API answers and already have surface tests (`server/tests/routes/items.status.test.ts`, `tests/api/itemStatusEffective.spec.ts`). These tests support the cases above without matching a case of their own.
+
+**Cost verdicts**
+None. Every test judged is a Vitest test, and none shows a signal from "When a surface test costs more than it proves".
+
+**Deferred**
+None.
+
+Not judged, as the brief asked: the deleted Playwright test `tests/ui/drag-column-bands.spec.ts`, "DRAG-3.26: the Done column produces no anchor — every band is a status-only move", which goes in the living-docs handoff.
+
+**Disposition (QA Engineer):** Part A taken as proposed: `itemListOps.test.ts` drops DRAG-3.27 and DRAG-6.32, and `placement.test.ts`'s test carries DRAG-6.33. Part B goes to Nathan in the Results: the surface tests for ATT-1.25–1.27 beside 7d's, the internal mappings, and the `line-through` assertions.
+
 ## Amendments
 
 - **2026-11-29:** stub written. The wiki rulings above were left out of Story 1's Phase 1 (Nathan: write Story 1's slice only).
@@ -965,14 +1211,14 @@ Nothing open.
 ## Triage
 
 - **Phase 3, the groundwork (Coder).**
-  - **A failed workphase create no longer reloads the board, and keeps its draft** (Nathan, 2026-12-07, his option A). The add form's drafts moved from `useWorkphaseManagement.ts` into `WorkphaseManagerPanel.tsx`, and every board reload unmounts the panel. So `handleCreateWorkphase` answers whether it made a workphase, and `BoardView.tsx` reloads only after one that did. Before, a failed create reloaded anyway, and the reload kept the typed name only because the drafts lived above it. Three small differences remain: closing the workphase panel now drops an unsent name; a create whose answer never arrives (the server made it, the response was lost) isn't on the board until the next reload; and `handleCreateWorkphase` answers before the reload finishes (`void loadBoard()`), so the panel clears its draft first and the reload then unmounts it. No wiki or test-plan rule says any of them.
-  - **The workphase notice stays in `BoardView.tsx`.** It is set after a delete's reload, which unmounts the panel, so it can't move into it. The Inbound entry named the drafts alone.
-  - **The new Vitest tests carry no case IDs:** `dragPickup.test.ts`, `HierarchyModalContext.test.ts` and `WorkphaseManagerPanel.test.tsx`. The hook's pickup cases in `useBoardDnd.test.ts` (DRAG-1.36, 2.11, 2.12, 2.23, 8.x) stay where they are, still reaching the pickup through the hook. Only that file's header comment changed. Moving them down to the pure module would change an ID-bearing test's setup.
+  - **A failed workphase create no longer reloads the board, and keeps its draft** (Nathan, 2026-12-07, his option A). The add form's drafts moved from `useWorkphaseManagement.ts` into `WorkphaseManagerPanel.tsx`, and every board reload unmounts the panel. So `handleCreateWorkphase` answers whether it made a workphase, and `BoardView.tsx` reloads only after one that did. Before, a failed create reloaded anyway, and the reload kept the typed name only because the drafts lived above it. Three small differences remain: closing the workphase panel now drops an unsent name; a create whose answer never arrives (the server made it, the response was lost) isn't on the board until the next reload; and `handleCreateWorkphase` answers before the reload finishes (`void loadBoard()`), so the panel clears its draft first and the reload then unmounts it. No wiki or test-plan rule says any of them. **Nathan, 2026-12-09: drop** the three differences: implementation, with no rule.
+  - **The workphase notice stays in `BoardView.tsx`.** It is set after a delete's reload, which unmounts the panel, so it can't move into it. The Inbound entry named the drafts alone. **Nathan, 2026-12-09: drop**: implementation.
+  - **The new Vitest tests carry no case IDs:** `dragPickup.test.ts`, `HierarchyModalContext.test.ts` and `WorkphaseManagerPanel.test.tsx`. The hook's pickup cases in `useBoardDnd.test.ts` (DRAG-1.36, 2.11, 2.12, 2.23, 8.x) stay where they are, still reaching the pickup through the hook. Only that file's header comment changed. Moving them down to the pure module would change an ID-bearing test's setup. **Nathan, 2026-12-09: drop**: implementation.
   - **ID-bearing Vitest changes:** none.
 - **Phase 4, the Backlog list's drag (Coder).**
-  - **The side highlight and the zoom needed no code of their own.** The live line and the zoom clock already read the named neighbor in every card list (`dragCollision.ts::namedAnchorFor`, `popSession.ts::namedCardCandidate`). What changed is the Backlog list's shuffle: its rows now slide, so the named neighbor is the ghost's, as in a column. DRAG-4.41's Vitest pins it.
-  - **The Done list's outer-body bound waits for Phase 5,** as the plan orders it, though Phase 1 has written it. `boundedByOuterBody` names the Backlog list alone until then.
-  - **An empty Backlog list's reservation is now the empty-region shape (`'empty'`), not the empty Done list's (`'none'`).** They draw the same, one bordered "Move to Backlog" zone, and differ only in name.
+  - **The side highlight and the zoom needed no code of their own.** The live line and the zoom clock already read the named neighbor in every card list (`dragCollision.ts::namedAnchorFor`, `popSession.ts::namedCardCandidate`). What changed is the Backlog list's shuffle: its rows now slide, so the named neighbor is the ghost's, as in a column. DRAG-4.41's Vitest pins it. **Nathan, 2026-12-09: closed**: nothing to rule.
+  - **The Done list's outer-body bound waits for Phase 5,** as the plan orders it, though Phase 1 has written it. `boundedByOuterBody` names the Backlog list alone until then. **Nathan, 2026-12-09: closed**: Phase 5 built it.
+  - **An empty Backlog list's reservation is now the empty-region shape (`'empty'`), not the empty Done list's (`'none'`).** They draw the same, one bordered "Move to Backlog" zone, and differ only in name. **Nathan, 2026-12-09: drop**: implementation.
   - **ID-bearing Vitest changes** (for the Test Reviewer):
     - `placement.test.ts`: "DRAG-3.27, DRAG-3.28: the Backlog list never anchors either" is replaced by two tests, "DRAG-3.39: in the Backlog list a release takes the anchor and side it names" and "DRAG-3.40: a Backlog card set back down in its own slot saves the neighbor it names". DRAG-3.27 and DRAG-3.28 leave that title. DRAG-3.28's Done half keeps its own test.
     - `placement.test.ts`: "DRAG-6.32: Board layer — the Backlog list previews an incoming item at its kept position" becomes "DRAG-6.34: … previews by band". The top band now expects `first` and the bottom `last`; the middle and the no-position cases are unchanged.
@@ -984,11 +1230,11 @@ Nothing open.
     - `tests/ui/drag-backlog-list.spec.ts`: the `@smoke` loop "DRAG-3.27, DRAG-3.35, DRAG-6.32: a release at top / bottom / B1 / B2 of the Backlog list has no positional bands or anchor" (`:64`), "DRAG-3.28: popping into the Backlog column commits a status write with no anchor" (`:102`), "DRAG-3.29: an own Backlog-list ghost stays B1/X/B2 … and a set-down writes nothing" (`:122`), "DRAG-3.31: the Backlog list names its single zone" (`:153`) and "DRAG-3.30: the Backlog list reserves one bottom zone of h + gap" (`:304`). Its header (`:41-43`) describes the single band too.
     - `tests/ui/drag-band-contracts.spec.ts:328`, "DRAG-3.30, DRAG-3.32: exact Board reservations and dividers collapse …", in all three variants: it expects no dividers on the Backlog list. Its lines 252-255 and 373-378 also describe the Backlog list as a single band.
     - `tests/helpers/boardDragScenario.ts:184-186`: `singleBandPoint`'s comment says a status list (Backlog or Done) is one band and cites DRAG-3.27. A populated Backlog list has no single zone now.
-    - **Not caused by the change:** ten other failures in the 4-worker area run (DRAG-4.40/5.20 B13, DRAG-1.16, DRAG-6.5, DRAG-6.8, DRAG-6.9, DRAG-5.19/5.24 and DRAG-2.22). Run again by themselves at 2 workers, all 41 tests in those blocks passed.
+    - **Not caused by the change:** ten other failures in the 4-worker area run (DRAG-4.40/5.20 B13, DRAG-1.16, DRAG-6.5, DRAG-6.8, DRAG-6.9, DRAG-5.19/5.24 and DRAG-2.22). Run again by themselves at 2 workers, all 41 tests in those blocks passed. **Nathan, 2026-12-09: drop**: they didn't recur in Phase 5's or Phase 6's area runs.
 - **Phase 5, the Done list (Coder).**
-  - **The Done list draws no side highlight because its locked context collides with its container alone** (`dragCollision.ts::resolveBoardCollisions`, `rowsNamed`). dnd-kit's `over` there is never a row, so no row is named. One seam then covers the blue line, the pop machine's named relation and the release, which already ignored the anchor in this list. Leaning: implementation, with no rule of its own.
-  - **The zoom keys on the Card under the cursor wherever `offersNoPlacement` holds,** since wiki §6.1's Planned passage gives the reason that the list's cards don't make room for the carried card. The Card is found by containment against the Descendants regions the drag already measures. So the ghost (the carried item is Cycle-forming to itself), an invalid target and a Card scrolled out of view register none, and the cursor over them starts nothing.
-  - **Two items previewed into the Done list at once read newest created first, and the server's stamps can order them the other way** (from `/code-review`, pre-existing). Both have no `completedAt`, so the tie-break is by creation. The server stamps each write as it lands, so when the second answer arrives the pair can swap. The old order had the same gap the other way round (oldest created first). No wiki rule orders two pending previews. Leaning: leave it.
+  - **The Done list draws no side highlight because its locked context collides with its container alone** (`dragCollision.ts::resolveBoardCollisions`, `rowsNamed`). dnd-kit's `over` there is never a row, so no row is named. One seam then covers the blue line, the pop machine's named relation and the release, which already ignored the anchor in this list. Leaning: implementation, with no rule of its own. **Nathan, 2026-12-09: drop**: implementation.
+  - **The zoom keys on the Card under the cursor wherever `offersNoPlacement` holds,** since wiki §6.1's Planned passage gives the reason that the list's cards don't make room for the carried card. The Card is found by containment against the Descendants regions the drag already measures. So the ghost (the carried item is Cycle-forming to itself), an invalid target and a Card scrolled out of view register none, and the cursor over them starts nothing. **Nathan, 2026-12-09: drop**: implementation.
+  - **Two items previewed into the Done list at once read newest created first, and the server's stamps can order them the other way** (from `/code-review`, pre-existing). Both have no `completedAt`, so the tie-break is by creation. The server stamps each write as it lands, so when the second answer arrives the pair can swap. The old order had the same gap the other way round (oldest created first). No wiki rule orders two pending previews. Leaning: leave it. **Nathan, 2026-12-09: drop**: implementation, with no rule. It needs two drops before the first answer, and a refresh shows the right order.
   - **ID-bearing Vitest changes** (for the Test Reviewer):
     - `itemListOps.test.ts`:
       - "DRAG-6.11: draws an item with no completedAt at the end of the Done list…" becomes "DRAG-6.33: draws an item with no completedAt first in the Done list…".
@@ -1012,11 +1258,11 @@ Nothing open.
       - `:328`, DRAG-3.30/3.32, three variants: the Backlog list's change, already listed under Phase 4.
     - **Outside these areas, not yet run:** `item-positioning.spec.ts:24`, TC-6.4, oldest first.
 - **Phase 6, a Stub's done look (Coder).**
-  - **The carried Stub, at a Card's Descendants layer, reads by the parent its projection resolves to** (`DescendantsProjection.resolved`), not its placement's. Mid-drag a section's placement keeps the origin's parent, or the Card for an item from outside (`placement.ts::placementFor`), while the ghost is drawn at the projected depth. So a ghost set one level in, under a Stub completed under an Active Card, is drawn as done there, as wiki §5a's "the Attached ancestors it would have there" reads. Leaning: implementation, with no rule of its own.
-  - **Over the depth cap, the ghost still reads by the projected parent,** though a release there commits nothing (from `/code-review`). The ghost is drawn at that depth, with the invalid cue, so it can be drawn as done beside it. No wiki rule says which. Leaning: leave it.
-  - **The done look's test hook is `data-done`,** on `StubBody`'s title, set from the same condition as the look and absent otherwise (the QA Engineer asked, 2026-12-09), so a test needn't read the placeholder's classes. `workflow/AGENTS.md`'s test-surface list names it.
+  - **The carried Stub, at a Card's Descendants layer, reads by the parent its projection resolves to** (`DescendantsProjection.resolved`), not its placement's. Mid-drag a section's placement keeps the origin's parent, or the Card for an item from outside (`placement.ts::placementFor`), while the ghost is drawn at the projected depth. So a ghost set one level in, under a Stub completed under an Active Card, is drawn as done there, as wiki §5a's "the Attached ancestors it would have there" reads. Leaning: implementation, with no rule of its own. **Nathan, 2026-12-09: drop**: implementation.
+  - **Over the depth cap, the ghost still reads by the projected parent,** though a release there commits nothing (from `/code-review`). The ghost is drawn at that depth, with the invalid cue, so it can be drawn as done beside it. No wiki rule says which. Leaning: leave it. **Nathan, 2026-12-09: drop**: implementation, with no rule. It shows only mid-drag, beside the invalid cue, and saves nothing.
+  - **The done look's test hook is `data-done`,** on `StubBody`'s title, set from the same condition as the look and absent otherwise (the QA Engineer asked, 2026-12-09), so a test needn't read the placeholder's classes. `workflow/AGENTS.md`'s test-surface list names it. **Nathan, 2026-12-09: closed**: done.
   - **Checks, on tree `c3d115d8`:** the gate green (server 1600 passed, 1 skipped; client 1213 passed; `check:e2e-areas` 483 tests, 0 findings). `DRAG ATT`, after smoke: 403 passed, 20 skipped, 0 failed, 0 flaky, 380 s (`tests/output/coder-s2p6-areas.json`). No Playwright test broke.
-  - **The written row still carries the wire's `effectiveStatus`,** and `itemWriteReconciliation.ts::withPlacedFields` still holds it with the row's status. Nothing draws it. It stays on the item type, which the contract test holds to the wire.
+  - **The written row still carries the wire's `effectiveStatus`,** and `itemWriteReconciliation.ts::withPlacedFields` still holds it with the row's status. Nothing draws it. It stays on the item type, which the contract test holds to the wire. **Nathan, 2026-12-09: closed**: as planned.
   - **ID-bearing Vitest changes:** none changed. **New tests carrying IDs** (for the Test Reviewer):
     - ATT-1.24: `itemListOps.test.ts` (the reader over the case's board) and `KanbanCard.test.tsx` (a Card's section, and a Backlog Stub drawn as an Active one);
     - ATT-1.25 and ATT-1.26 (`it.each`, both givens, both answer orders): `itemWriteReconciliation.test.ts`, folding the answers and reading the reader;
@@ -1025,11 +1271,36 @@ Nothing open.
     - DRAG-7.36: `HierarchyModal.test.tsx` (`it.each`, P Active and P Done) and `KanbanCard.test.tsx` (the overflow row draws none).
     - **Untagged:** `lib/effectiveStatus.test.ts`; in `itemListOps.test.ts`, "reads no row's own `effectiveStatus`…" and the carried item read by its projected parent; in `KanbanCard.test.tsx`, the static rows under the hierarchy modal's backdrop.
 - **Phase 4, the Backlog list's spec (QA Engineer).**
-  - **A readability rule the catalog tooling can't follow** (from the Code Reviewer's finding 5, Review log). `.claude/guides/code-readability.md` asks for a computed `${…}` argument that spreads a call to be named above it. For a test title or tag, that hides the test from `scripts/check-docs/extract.mts`, which reads a test's title and tags from the `test(` call's own arguments. `report:catalog` and `check:e2e-areas` are built on it, so a named title drops that test's case IDs and tags from the coverage report and the area check, with no warning: `check:e2e-areas` counted 5 fewer tests and still reported 0 findings. I left the titles inline. **Options:** say in the guide that a test's title and tags stay in its call; teach the extractor to follow a local `const`; make the extractor report a test whose title it can't read; defer it; or leave it as it is, with no rule. **Lean:** say it in the guide, and have the extractor report a title it can't read, so the next test like this fails loudly.
+  - **A readability rule the catalog tooling can't follow** (from the Code Reviewer's finding 5, Review log). `.claude/guides/code-readability.md` asks for a computed `${…}` argument that spreads a call to be named above it. For a test title or tag, that hides the test from `scripts/check-docs/extract.mts`, which reads a test's title and tags from the `test(` call's own arguments. `report:catalog` and `check:e2e-areas` are built on it, so a named title drops that test's case IDs and tags from the coverage report and the area check, with no warning: `check:e2e-areas` counted 5 fewer tests and still reported 0 findings. I left the titles inline. **Options:** say in the guide that a test's title and tags stay in its call; teach the extractor to follow a local `const`; make the extractor report a test whose title it can't read; defer it; or leave it as it is, with no rule. **Lean:** say it in the guide, and have the extractor report a title it can't read, so the next test like this fails loudly. **Nathan, 2026-12-09: take**, both halves:
+    - `.claude/guides/code-readability.md` says a test's title and tags stay in its call, an exception to naming a computed argument (Architect; Nathan approves the line);
+    - `scripts/check-docs/extract.mts` reports a test call whose title it can't read as a finding, so `npm run check` fails. A step and a hook stay exempt (Coder, with a Vitest test in `scripts/`). No test today has a title the extractor can't read, so none changes.
+- **Phase 7a, the unreadable-title finding (Coder).**
+  - **Built:** `check:docs` has a new rule, `test-title`. `extract.mts::unreadableTitles` finds a test or `describe` call whose title `testDeclarations` can't read, such as a name or a call, and `check.mts` reports each one, in test files only (`files.mts::isTestFile`, which `report-catalog/sources.mts` now shares). A test call is told from other calls on `it`, `test` and `describe` by the body it passes after its first argument: a function, or a name or a call given last. `test.skip`, `fixme`, `fail` and `slow` given a condition and a reason, `test.use` and an `.each` table's own call aren't flagged. A step and a hook are exempt. The finding sits on the call's first line, so an ignore marker goes above the call. The tests are in `extract.test.mts`, `check.test.mts` and `files.test.mts`, on `node:test`, which `scripts/` runs (not Vitest).
+  - **From `/code-review` (medium):** taken: a named body counts, test files only, the finding on the call's line, the header's wrap, and a test title that overclaimed.
+    - **Declined: flag a title that opens with a substitution** (`` `${example.name}` ``). The catalog reads such a test, its tags included, just not a case ID at its start. Three tests open that way today, all descriptive titles (`${name}: every argument lands…`), so the rule would flag the right way of writing them. **Nathan, 2026-12-09: drop**: the catalog reads them.
+    - **Checks:** the gate green, run after tree `591c5fa6` (server 1600 passed, 1 skipped; client 1213 passed; `scripts/` 403 passed; `check:docs` 0 hits; `check:e2e-areas` 482 tests, 0 findings). Other sessions' 7b and 7c edits were in the working tree. The one test fewer than Phase 6's 483 is 7b's cut in `drag-column-bands.spec.ts`. No E2E run, since no app code changed.
+    - **Code Reviewer, on tree `f66c0f48`:** no Fix findings. Its four Consider findings were all taken: two comments and a test title made true, a marker's reason that said "corpus" for a scenario list, and a JSDoc line saying a variable named `it` isn't told from the test function. Its confirming pass, on tree `591c5fa6`, was clean.
+    - **Pre-existing:** `testTitles` turns only a string or template title into a segment, so `case-id` and `bare-case-id` never read a conditional or summed title, which `testDeclarations` does read. Not this item's. Leaning: leave it. **Nathan, 2026-12-09: take**, in 7f's round with the tag finding below: a title may hold conditions, sums and substitutions, so the case-ID rules read every opening `testDeclarations` reads.
+  - **Fourteen tests already had a title the extractor can't read,** where the plan expected none: the server's contract corpora name each test from a data table (`for (const example of …Cases) it(example.name, …)`), in the 13 `server/tests/contracts/api*.test.ts` files and `mcpStdio.test.ts`. Each now carries an ignore marker, reason given, so the gate passes and the exception stays visible. No test changed.
+    - **Thirteen of them name no case.** `apiCompatibility.test.ts`'s corpus does: 31 entries in `compatibilityCases.ts` name ATT, TC and TREE cases. The catalog report has never seen those case IDs, and `check:docs`' `case-id` rule doesn't check them, since they're strings in the corpus, not titles or comments. That's how F2's retired IDs went unnoticed. 7e's rename touches the same names. **Options:** leave the marker, so the corpus stays outside the catalog; take the IDs out of the corpus names, which re-keys their snapshots; or teach the catalog tooling to read the corpus. **Lean:** leave the marker for now, and put the choice to the QA Engineer with 7e, since it's about whether the corpus carries cases at all. **Nathan, 2026-12-09: take the IDs out of the corpus names**, in 7e, in place of F2's rename; the marker stays. The catalog's mapping is there to show that every wiki-derived behavior case is automated, or manual, or tracked as still to be automated. A supplementary test that closes no gap the main tests leave doesn't need tracking. It still tells us something if it fails, so when only its mapped case has gone stale, the mapping is removed and the test kept. Other supplementary mappings that close no gap get the same treatment, but outside this story (Testing Process Revisit, "Supplementary case IDs that close no gap").
+  - **A tag given by name still drops with no warning** (`{ tag: SMOKE }`, or `{ tag }`). The finding you took covers titles only. **Lean:** take it in 7f: the same finding for a `tag` that isn't written as strings in the call. **Nathan, 2026-12-09: take**, in 7f's round.
+  - **A title or tags passed by name, or read from a table row** (`test(c.title, …)`), raised with Nathan while ruling the two above. **Nathan, 2026-12-09: defer** to [Testing Process Revisit](../tech-debt-stories/testing-process-revisit.md), "A test title read from a table". The current behavior is acceptable: `test-title` fails such a test, and `code-readability.md`'s exception stays as written.
+  - **For the Architect, in `.claude/guides/`:**
+    - `code-comments.md`'s "What the checker enforces" says `wiki-code-name` is "the checker's one other rule". There are now two.
+    - `documentation-standards.md`'s "What the checker checks" lists what `check:docs` flags, and doesn't list the new rule.
+    - `code-readability.md`'s new exception could name the check that holds it (`test-title`).
+    - **Nathan, 2026-12-09: approved; done.** All three now name `test-title`.
+- **Phase 7b, the deleted cases' IDs (QA Engineer).** From the Test Reviewer's first pass over the Coder's Phase 6 tests and the Code Reviewer's pass over 7b (Review log).
+  - **ATT-1.25, ATT-1.26 and ATT-1.27 at the surface** (touches the plan, Phase 7d's list, and the tests). Phase 7d tests ATT-1.24, DRAG-3.44 and DRAG-7.36 at the surface, and counts ATT-1.25–1.27 as covered by Vitest tests in approved categories. The Test Reviewer finds none of the three in an approved category: the done look is visible on the board. ATT-1.26 is proved at the internal layer; ATT-1.25 and 1.27 are partial. ATT-1.25's "neither write changes C, C1 or S on the server" can't be reached from a client unit test at all, and ATT-1.27's three "when the answer lands" clauses aren't asserted. **Options:** add ATT-1.25–1.27 to 7d's surface tests; approve ATT-1.26's internal mapping and have the Vitest gaps in ATT-1.25 and 1.27 closed; defer them; or leave them as shipped, with no rule. **Lean:** add all three to 7d, reading `data-done`. The Coder's Vitest tests keep their IDs as partial carriers, with no approval asked for now. After 7d, the Test Reviewer can propose any of them again where a surface test misses a clause. **Nathan, 2026-12-09: take**, as leaned: added to 7d.
+  - **The internal mappings for ATT-1.24, DRAG-3.44 and DRAG-7.36** (touches the test plan: each case's status and Automation line). ATT-1.24 is proved at the internal layer; DRAG-3.44 and DRAG-7.36 are partial (DRAG-3.44's ghost row and "the ghost and the carried copy are drawn alike"; DRAG-7.36's rows the tests' tree lacks, and the section with P in the Done column). The Test Reviewer also proposes the untagged "reads the carried item at a Card’s Descendants layer by the parent its projection resolves to…" (`itemListOps.test.ts`) as a partial DRAG-3.44 carrier. None falls in an approved category, so each counts only with your approval. Across all six Phase 6 cases, no test observes the board feeding the effective-status reader its items, pending placements and drag projection. **Options:** approve the mappings now; approve none and let 7d's surface tests prove the cases; defer them; or leave them as shipped, with no rule. **Lean:** approve none yet. 7d's surface tests come first, as you ruled for DRAG-1.38. **Nathan, 2026-12-09: none approved;** 7d's surface tests first.
+  - **The `line-through` assertions in the Coder's Phase 6 tests** (touches the code's tests). Several "not drawn as done" checks read the placeholder's `line-through` class rather than `data-done`: `HierarchyModal.test.tsx`'s DRAG-7.36, and `KanbanCard.test.tsx`'s DRAG-7.36, DRAG-3.44 and ATT-1.24's S1a and K2. Once Board Rework changes the look, they pass whatever the Stub reads, so they can't fail. **Options:** switch them to `data-done` now, by the Coder or the QA Engineer; switch them when Board Rework changes the look; defer them; or leave them. **Lean:** switch them now. It's small, and a check that can't fail proves nothing. It changes ID-bearing assertions, so it takes a Test Reviewer pass. **Nathan, 2026-12-09: take**: in 7d, with a Test Reviewer pass.
+  - **`placement.test.ts`'s DRAG-6.33 stamp** (touches the code's tests). The test "DRAG-6.33: Board layer — the Done list previews no positioned insert in any band, whatever the item's own position" carried DRAG-3.26, which is deleted at close. The Test Reviewer judged it a partial DRAG-6.33 carrier, in approved category 2: any release in the Done list previews with the status-only placement, which the sort then draws first. The Code Reviewer noted that DRAG-6.33's Then is where the item is drawn, while the test asserts the placement. **Options:** keep the stamp, as shipped; drop the ID, as `itemListOps.test.ts`'s two tests now do; or defer it. **Lean:** keep it, on the Test Reviewer's verdict. Dropping it is a title-only change. **Nathan, 2026-12-09: keep**, as shipped.
 
 ## Living-docs handoff
 
 - **Planned passages now built:**
+  - *(Coder, Phase 4)* D1, the Backlog list's drag: wiki board-drag-interaction §2's bound (the Backlog half) and rule 6 (the Backlog list ordered as any column), §5 (the Backlog list a positional region, with its "Move Top" and "Move Bottom" bands) and §6.1 (in the Backlog list, the Card the side highlight names); item-positioning §7.4 and §7.5 (the Backlog list takes a placement, and its middle band); boards-columns-unsorted §3b's Backlog paragraph.
+  - *(Coder, Phase 5)* D2 and D3, the Done list: wiki board-drag-interaction §2's bound (the Done half) and rule 6 (no slot to choose), §3 (the outer body, and the Card under the cursor), §3.1 (both stages key on that Card), §5 (the Done list's one zone, at the top), §6.1's Done half and §10 (a missing `completedAt` reads first); item-positioning §6 (newest completion first) and §7.1; boards-columns-unsorted §3b's Done paragraph.
   - *(Coder, Phase 6)* wiki item-attachment §12's two Planned passages (a Stub drawn as done; the board works its effective status out), board-drag-interaction §5a's (both Stub-row copies drawn as done) and §9's (the modal's rows). The placeholder look stays under item-attachment's Open questions.
 - **Passages superseded:**
 - **Implementation passages to place:**
@@ -1043,6 +1314,17 @@ Nothing open.
     - `tests/ui/drag-band-contracts.spec.ts`'s DRAG-3.30/3.32 loop also carries DRAG-3.42 now. Its Backlog-column and Done-zone assertions are the planned rule, which Scope's trims of DRAG-3.30 and 3.32 match.
     - All four replaced cases are deleted at close (Scope).
     - **For the Test Planner:** DRAG-3.28's Then links DRAG-6.11 ("previews and lands as the newest completion"), and Scope's repoint list doesn't name DRAG-3.28.
+  - *(QA Engineer, Phase 7b)* The last tests carrying the deleted cases' IDs (the Results' table):
+    - `tests/ui/drag-column-bands.spec.ts`'s "DRAG-3.26: the Done column produces no anchor — every band is a status-only move" is deleted, as a duplicate of the DRAG-3.41 loop in `tests/ui/drag-band-contracts.spec.ts`. DRAG-3.26's Automation line still names the file. No test carries DRAG-3.26 now.
+    - `client/src/components/workflow/placement.test.ts`'s "DRAG-3.26: Board layer — the Done list previews no positioned insert…" now carries DRAG-6.33, a partial carrier in the README's approved category 2 (the Test Reviewer, Review log). DRAG-3.26's Automation line still names the file.
+    - `client/src/components/workflow/itemListOps.test.ts` drops DRAG-3.27 from "lists the Backlog in the workflow’s order, by position" and DRAG-6.32 from "a Backlog item previewed in the Backlog list is drawn where its kept position falls…". Both stay, untagged. The Automation lines of DRAG-3.27 and DRAG-6.32 still name the file, and DRAG-6.32's also names `placement.test.ts`, whose DRAG-6.32 test became DRAG-6.34 in Phase 4.
+    - All three cases are deleted at close (Scope), so `check:docs` finds no test title naming them once they go.
 - **Vitest tests whose assertions or setup changed:**
   - *(Coder, Phase 6)* None changed. New ID-bearing carriers for ATT-1.24–1.27, DRAG-3.44 and DRAG-7.36 are listed in Triage, "Phase 6, a Stub's done look".
 - **Wiki sections added, changed, moved or removed** (PO, at close):
+  - *(PO, Phase 7c)* Every Planned passage in Scope is built, so every marker came off. Phases 4 and 5's passages are as 7a lists them, and Phase 6's are as above. Each passage a marker replaced is deleted:
+    - **board-drag-interaction:** §2 (the bound for both lists; rule 6 rewritten), §3 and §3.1 (the Done list's zoom keys on the Card under the cursor), §5 (the zone shapes; the paragraph on the two columns rewritten), §5a (the Stub-row copies' done look), §6.1 (both lists' zoom), §9 (the modal's rows) and §10 (a missing `completedAt` first).
+    - **item-positioning:** §6 (newest completion first; the example now reads `C, B, A`), §7.1 (the paragraph on the two columns), §7.4 (now headed "The Done column accepts drops, but never positioned inserts"; the Backlog column takes positioned inserts) and §7.5 (the Backlog column's middle band).
+    - **boards-columns-unsorted §3b:** the Done order, and the Backlog column's placement by drag.
+    - **item-attachment §12:** a Stub drawn as done, and the board working its effective status out. The done look's placeholder stays under that page's Open questions until Board Rework.
+    - Nothing moved, and no section was added or removed.

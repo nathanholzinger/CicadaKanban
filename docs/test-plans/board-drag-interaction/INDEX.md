@@ -2,7 +2,7 @@
 
 **Wiki page:** board-drag-interaction
 
-**Suite IDs:** `DRAG-1` … `DRAG-8`. A case is written by its full ID, `<suite>.<n>` (e.g. `DRAG-3.26`), in its own suite file as everywhere else.
+**Suite IDs:** `DRAG-1` … `DRAG-8`. A case is written by its full ID, `<suite>.<n>` (e.g. `DRAG-3.41`), in its own suite file as everywhere else.
 
 | Suite | What it covers |
 |---|---|

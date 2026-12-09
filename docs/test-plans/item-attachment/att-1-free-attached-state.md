@@ -16,10 +16,10 @@
 | ATT-1.21 | A Stub under a Done parent reads as Done by derivation, with nothing stored | P1 | Automated |
 | ATT-1.22 | A detached child is not affected by its parent moving or changing status | P0 | Automated |
 | ATT-1.23 | The state consequences always move together | P0 | Automated |
-| ATT-1.24 | A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain | P1 | Planned |
-| ATT-1.25 | A parent's status write shows on its Stubs when its answer lands, with no reload | P1 | Planned |
-| ATT-1.26 | An older answer for a Stub can't undo the look a later parent status write gives it | P0 | Planned |
-| ATT-1.27 | Before an answer, a previewed item counts with the status its preview shows | P1 | Planned |
+| ATT-1.24 | A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain | P1 | Open |
+| ATT-1.25 | A parent's status write shows on its Stubs when its answer lands, with no reload | P1 | Open |
+| ATT-1.26 | An older answer for a Stub can't undo the look a later parent status write gives it | P0 | Open |
+| ATT-1.27 | Before an answer, a previewed item counts with the status its preview shows | P1 | Open |
 
 ---
 
@@ -134,7 +134,7 @@ No read shows one consequence flipped and another not.
 
 ## ATT-1.24 — A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §12, wiki item-status §5
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki item-status §5
 
 *Given* these Cards on one board, each with its list of Stubs expanded:
 
@@ -148,7 +148,7 @@ No read shows one consequence flipped and another not.
 
 ## ATT-1.25 — A parent's status write shows on its Stubs when its answer lands, with no reload
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §12, wiki item-status §5
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki item-status §5
 
 *Given* Card `P`, Active in a workphase column, with attached Stubs `C`, whose own status is `active`, `C1`, `backlog`, attached to `C`, and `S`, `done`, *when* `P` is set to `done` by a write that isn't a drag, such as its Sheet's, *then* once `P`'s answer lands, `P` is in the Done column and `C` and `C1` are drawn as done, as `S` already was, with no board reload between the write and that moment. *When* `P` is then set to `active` the same way, *then* once its answer lands `C` and `C1` are drawn plain again, and `S` is still drawn as done. Neither write changes `C`, `C1` or `S` on the server ([ATT-1.21](att-1-free-attached-state.md)).
 
@@ -156,7 +156,7 @@ No read shows one consequence flipped and another not.
 
 ## ATT-1.26 — An older answer for a Stub can't undo the look a later parent status write gives it
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-attachment §12, wiki item-status §5, wiki board-drag-interaction §10
+**Priority:** P0 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki item-status §5, wiki board-drag-interaction §10
 
 *Given* Card `P`, Active in a workphase column, with attached Stubs `C` and `S` in that sibling order, and `G` attached to `C`, each with own status `active`, *when* these writes are sent and saved in this order, with their successful answers held:
 
@@ -171,7 +171,7 @@ No read shows one consequence flipped and another not.
 
 ## ATT-1.27 — Before an answer, a previewed item counts with the status its preview shows
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §12, wiki board-drag-interaction §10, wiki item-status §5
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki board-drag-interaction §10, wiki item-status §5
 
 *Given* Card `P`, Active in a workphase column, with attached Stubs `S1`, whose own status is `active`, and `S2`, `backlog`, *when* `P` is released on the Done column, *then* from the release, while `P` is still pending, `S1` and `S2` are drawn as done, and they stay drawn as done when the answer lands. *Given* Card `D` in the Done column, and Card `A`, Active in a workphase column, with attached Stub `V`, whose own status is `active`, *when* `V` is released under `D`, in `D`'s list of Stubs, *then* from the release `V` is drawn as done, and it stays drawn as done when the answer lands. *Given* Card `E` in the Done column, with attached Stub `W`, whose own status is `active`, *when* `E` is released in a workphase column's middle band, *then* from the release `W` is drawn plain, and it stays plain when the answer lands.
 

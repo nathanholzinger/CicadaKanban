@@ -312,19 +312,12 @@ and count grow together — never disproportionate, needs nothing).
   (§2.1).
 - `completedAt` follows the item's own status
   ([`../item-status/`](../item-status/) §6).
-- **A done list reads oldest completion first, and items that completed
-  at the same moment read in creation order.** Example: `A` completed at
-  10:00, and `B` and `C` both at 10:05, with `B` created before `C`: the
-  list reads `A, B, C`. An item previewed into a done list has no
-  `completedAt` yet, and reads last
+- **A done list reads newest completion first, and items that completed
+  at the same moment read newest created first.** Example: `A` completed
+  at 10:00, and `B` and `C` both at 10:05, with `B` created before `C`:
+  the list reads `C, B, A`. An item previewed into a done list has no
+  `completedAt` yet, and reads first, as the newest completion
   ([`../board-drag-interaction/`](../board-drag-interaction/) §10).
-- **Planned:** **A done list reads newest completion first, and items
-  that completed at the same moment read newest created first:** the
-  whole order reverses. In the example above, the list reads `C, B, A`.
-  An item previewed into a done list has no `completedAt` yet, and reads
-  first, as the newest completion
-  ([`../board-drag-interaction/`](../board-drag-interaction/) §10).
-  Replaces "A done list reads oldest completion first".
 - **An Attached child keeps its position** whatever its status — its
   comparison scope is `(parentId, isAttached)`, not workphaseId, so
   position stays meaningful regardless of the parent's status. Only Free
@@ -389,19 +382,13 @@ same slot and both degrade to the existing anchor-free paths, unchanged:
 - Into a **parent's empty Stub list**: an attach/reparent with no anchor,
   which is a scope change and takes the append fallback (§2.1).
 
-**The Done and Backlog columns:** the Done column's visible first/last
-items have no position and so cannot be anchors, and the Backlog column
-offers no placement by drag (§7.4). Neither's band produces an anchor
-request; a drop on either is a status write.
-
-**Planned:** **The Done column:** its visible first and last items have
-no position and so can't be anchors (§7.4). Its band produces no anchor
-request, and a drop on it is a status write. **The Backlog column's**
-first and last in list are as in any column, with the Backlog list as
-the target context, and an empty Backlog column takes a status write
-with no anchor, which keeps the item's position or takes the append
-fallback with none to keep (§7.5). Replaces the paragraph "The Done and
-Backlog columns".
+**The Done column:** its visible first and last items have no position
+and so can't be anchors (§7.4). Its band produces no anchor request, and
+a drop on it is a status write. **The Backlog column's** first and last
+in list are as in any column, with the Backlog list as the target
+context, and an empty Backlog column takes a status write with no
+anchor, which keeps the item's position or takes the append fallback
+with none to keep (§7.5).
 
 **The anchor is checked against the item's *resulting* scope**
 ([`../positioning/`](../positioning/) §2). When the same request also
@@ -475,30 +462,22 @@ the workflow's order too, whether the moved item ends Free or Attached
 **Planned:** An item that holds no place has none to compare, so no
 position is left comparing against nothing.
 
-### 7.4 The Done and Backlog columns accept drops, but never positioned inserts
+### 7.4 The Done column accepts drops, but never positioned inserts
 
-The Done column and the Backlog column accept drops of a status and never
-positioned inserts. A Free Done item has no stored position, so it can be
-neither an anchor nor a "first" or "last" boundary, and a drop on the Done
-column is a status write, ordered by `completedAt`. The Backlog column
-lists the Free Backlog items in the workflow's order and offers no
-placement by drag: a drop on it is a status write that keeps the item's
-position (§2.1), and its band produces no anchor request
+The Done column accepts drops of a status and never positioned inserts.
+A Free Done item has no stored position, so it can be neither an anchor
+nor a "first" or "last" boundary, and a drop on the Done column is a
+status write, ordered by `completedAt`. A done Card's Stubs stay
+anchorable, as the last paragraph says.
+
+The Backlog column lists the Free Backlog items in the workflow's order
+and takes positioned inserts, as any column does
 ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3b). A
-Backlog item is still placed by an anchor, as any item in the workflow's
-order is (§2). A done Card's Stubs stay anchorable, as the next paragraph
-says.
-
-**Planned:** The Backlog column lists the Free Backlog items in the
-workflow's order and takes positioned inserts, as any column does. A
 drop on its top or bottom band, or a release beside a neighbor once the
 drag is in the column, is a status write with an anchor, and a drop on
 its middle band is a status write that keeps the item's position (§7.5)
 ([`../board-drag-interaction/`](../board-drag-interaction/) §2, §5). Only
-the Done column accepts no positioned insert. Replaces this section's
-first sentence, for the Backlog column, and its sentence "The Backlog
-column lists the Free Backlog items in the workflow's order and offers
-no placement by drag".
+the Done column accepts no positioned insert.
 
 **A done Card's Stubs are anchorable, and unaffected.** An Attached child
 holds no workphase ([`../item-attachment/`](../item-attachment/) §2a) and
@@ -521,14 +500,11 @@ change. The same §2 exception still applies — an item with **no** position
 to keep (a reopened done item, a first-time workphase assignment) still
 gets a fresh one via the append fallback.
 
-The Backlog column's drop is §7.5's counterpart for a
-status: take this status, and keep your position (§2). The Done column's
-is: take this status, and hold none (§6). An item with no position to
-keep still takes the append fallback, as §2 says.
-
-**Planned:** It's the Backlog column's **middle band** that's §7.5's
-counterpart for a status, since its top and bottom bands place an item
-first and last (§7.1). Replaces "The Backlog column's drop".
+The Backlog column's **middle band** is §7.5's counterpart for a status,
+since its top and bottom bands place an item first and last (§7.1): take
+this status, and keep your position (§2). The Done column's drop is: take
+this status, and hold none (§6). An item with no position to keep still
+takes the append fallback, as §2 says.
 
 ---
 

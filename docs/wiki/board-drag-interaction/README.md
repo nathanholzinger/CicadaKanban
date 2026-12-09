@@ -197,8 +197,8 @@ While the item is in-context:
   match, the content-sized box §5's bands carve out of. Sub-rows have no such gap (a sub-row's
   box already is its full bound) and are unaffected either way.
 
-  **Planned:** The Backlog column and the Done column are bounded as a
-  merged column is. Each draws its cards as a content-sized list in a
+  The Backlog column and the Done column are bounded as a merged column
+  is. Each draws its cards as a content-sized list in a
   full-height body, so the context holds over its outer body, and the
   carried card follows the cursor up and down anywhere in it, held back
   only sideways.
@@ -230,21 +230,8 @@ While the item is in-context:
      release saves the named anchor, and the item may move relative to
      those unseen items. Only a card alone in its list, set back down, has
      nothing to name and writes nothing (§10).
-  6. **The Done column and the Backlog column have no slot to choose.**
-     The Done column's Free items carry no position and are ordered by
-     completion ([`../item-positioning/`](../item-positioning/) §7.4), so
-     an item from another column rests as the newest completion (§10).
-     The Backlog column's items hold positions, but the column offers no
-     placement by drag, so the ghost doesn't follow rule 1's shuffle there
-     either: an item dragged in from another column rests where its kept
-     position places it among the Backlog items, and one with no position
-     to keep rests last (§10). A card already in either list, set back
-     down, writes nothing, and a release in either names no card, so
-     rule 3's side highlight has no slot to show. Which Card it names
-     here, and how it's drawn, isn't a rule yet (Open questions).
-
-     **Planned:** **The Done column has no slot to choose, and the
-     Backlog column is ordered as any column is.** The Backlog column's
+  6. **The Done column has no slot to choose, and the Backlog column is
+     ordered as any column is.** The Backlog column's
      items hold places in the workflow's order, and rules 1–5 hold there
      as in any column. The Done column's Free items carry no position and
      read newest completion first
@@ -254,7 +241,6 @@ While the item is in-context:
      rests in its own slot. A card set back down in the Done list writes
      nothing. A release there names no card, so the Done column draws no
      side highlight, and the Card a drag zooms into there is §6.1's.
-     Replaces rule 6.
 
   **Why not the half of the hovered card:** the gap is drawn from list
   order, so choosing the side by which half of a card the carried card's
@@ -304,8 +290,8 @@ each way moves exactly one layer of §1.1's stack:
   at once. The item is now positioned within the new context under its
   rules **and bounded by it**, exactly as it was bounded by the one before.
 
-**Planned:** For the Backlog column and the Done column, as for a merged
-column, "the context" is the outer body (§2). In the Done column, the
+For the Backlog column and the Done column, as for a merged column, "the
+context" is the outer body (§2). In the Done column, the
 Card a hold zooms into is the one under the cursor, not one the side
 highlight names (§6.1).
 
@@ -360,8 +346,8 @@ committed. Each edge of §1.1's stack has its own clock:
   sum. It's kept apart from `popInDelayMs` because this is the edge that
   can mean a reparent, so it can be tuned to a more deliberate hold than
   an ordinary column pop-in.
-  - **Planned:** In the Done column the two stages key on the Card under
-    the cursor (§6.1).
+  - In the Done column the two stages key on the Card under the cursor
+    (§6.1).
 
 **Whatever the values, zero included, a pointer sample settles.** With
 the clocks at 0 and `popDistancePx` small, a transition fires the
@@ -531,8 +517,8 @@ about that component, never a value found by feel: its height (`h`) and
 the card lists' own shared gap (`gap`). Three shapes, read off the region's live
 content rect and live card count on every sample:
 
-- **A positional region (one or more real cards, in a column that is
-  neither the Done column nor the Backlog column):** two zones
+- **A positional region (one or more real cards, in any column but the
+  Done column):** two zones
   of `(h + gap) / 2` each, outside the list, labeled **"Move Top"** /
   **"Move Bottom"** — not the live hover target. (No "Move Auto": a middle
   release needs no label of its own, since in-context hovering already
@@ -546,17 +532,9 @@ content rect and live card count on every sample:
 - **A genuinely empty region:** one zone of `h` alone, labeled **"Move to
   {name}"** — there's no "first" or "last" to carve two dead zones around,
   and the hovered list holds the ghost with no sibling to gap against.
-- **The Done column or the Backlog column, with cards:** one
-  **bottom-only** zone of `h + gap`, labeled **"Move to Done"** or
-  **"Move to Backlog"**. One with *no* cards collapses to the empty case
-  above.
-
-**Planned:** The Backlog column with cards is a positional region, and
-only the Done column with cards takes the third shape, with its zone at
-the **top**, where an item from elsewhere previews (§10): one top-only
-zone of `h + gap`, labeled **"Move to Done"**. With no cards, either
-collapses to the empty case, as now. Replaces the first shape's "neither
-the Done column nor the Backlog column" and the third shape.
+- **The Done column, with cards:** one **top-only** zone of `h + gap`,
+  labeled **"Move to Done"**, at the top, where an item from elsewhere
+  previews (§10). With *no* cards it collapses to the empty case above.
 
 The carve is measured against the region's real content, **never the
 visible-scrolled slice** — sharper than §1's "clipped to visible," which
@@ -629,25 +607,7 @@ that sub-row*. Because each sub-row is its own context (§1), landing in a
 different sub-row of the same column is a genuine workphase change reached
 by popping, not an in-context reposition that happens to cross a line.
 
-**The Done column and the Backlog column** each collapse to a single
-band on the board itself, labeled "Move to Done" and "Move to Backlog",
-whatever their card count, with a bottom-only zone of `h + gap` when they
-hold cards. A drop on the Done column writes `status: done`, and one on
-the Backlog column writes `status: backlog`, with no anchor
-([`../item-status/`](../item-status/) §4.2). A drop on the Done column
-holds no position, and one on the Backlog column keeps the item's
-([`../item-positioning/`](../item-positioning/) §2.1), so an item from
-elsewhere previews last in the Done list and at its kept position among
-the Backlog items (§10). A Card, a Stub or an item from Unsorted may be
-dropped on either, and it becomes a Free item with that status. Neither
-column offers a positioned insert: Free done items carry no position, so
-they cannot serve as anchors, and the Backlog column offers no placement
-by drag. That changes the *geometry* a carried card sees while hovering,
-not only what a release *resolves to*. (A done *Card's* Stubs do keep
-positions, and **are** anchorable — §7 applies inside a done card
-normally.)
-
-**Planned:** **The Backlog column takes a positional region's bands**,
+**The Backlog column takes a positional region's bands**,
 labeled "Move Top" and "Move Bottom": the top places an item first, the
 bottom last, and the middle keeps its position, or places it last with
 none to keep
@@ -665,8 +625,7 @@ on either column, and it becomes a Free item with that status. The Done
 column offers no positioned insert: Free done items carry no position,
 so they can't serve as anchors. That changes the geometry a carried card
 sees while hovering, not only what a release resolves to. A done Card's
-Stubs keep positions, and are anchorable (§7). Replaces the paragraph
-"The Done column and the Backlog column each collapse to a single band".
+Stubs keep positions, and are anchorable (§7).
 
 ## 5a. The dragged card's own visual collapse
 
@@ -688,7 +647,7 @@ Card's box covers most of the descendants section, hiding exactly the rows
 the user is placing among — and at Descendants layer (§7) the rows are
 where a depth is chosen.
 
-**Planned:** **Both Stub-row copies are drawn as done whenever the item
+**Both Stub-row copies are drawn as done whenever the item
 would read Done where the ghost is**: its own status and the statuses of
 the Attached ancestors it would have there, up to and including the
 first Free one ([`../item-status/`](../item-status/) §5;
@@ -844,7 +803,7 @@ The Card's own box keeps its other jobs: bounding the carried copy once
 inside, and deciding when the drag pops back out. A ghost alone in its
 list names no card, so there is nothing to zoom into from there.
 
-**Planned:** **In the Backlog column, the Card zoomed into is the one
+**In the Backlog column, the Card zoomed into is the one
 the side highlight names**, as in any column (§2, rule 6). **In the
 Done column, it's the Card under the cursor**, and no side highlight is
 drawn. The Done list's cards don't make room for the carried card as it
@@ -1157,7 +1116,7 @@ modal, or a reload that lands mid-drag and stops the drag (§10).
 a click is. The drag that placed it under the cursor has ended (§10),
 so nothing places it there again.
 
-**Planned:** The modal's rows draw a Stub as done as a Card's section
+The modal's rows draw a Stub as done as a Card's section
 does ([`../item-attachment/`](../item-attachment/) §12). The overflow row
 is a control, not an item, so it draws no done look.
 
@@ -1308,14 +1267,10 @@ The placement is the ghost during the drag and the pending marker after
 release; nothing in the item is touched until the response.
 
 **A done list orders a previewed item as the newest completion, not the
-oldest.** A card dragged into a done column has no `completedAt` yet; the
-done list orders a missing one last, not first, matching the server's
-stamp on the write.
-
-**Planned:** A done list reads newest completion first
+oldest.** A card dragged into a done column has no `completedAt` yet. A
+done list reads newest completion first
 ([`../item-positioning/`](../item-positioning/) §6), so it orders a
 missing `completedAt` first, matching the server's stamp on the write.
-Replaces this section's "orders a missing one last, not first".
 
 ---
 
