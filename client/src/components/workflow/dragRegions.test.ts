@@ -3,6 +3,7 @@ import {
   CARD_LIST_REGION_SELECTOR,
   DRAG_PARENT_CARD_ATTR,
   DRAG_REGION_ATTR,
+  boundedByOuterBody,
   cardListAt,
   columnRegionKey,
   containsPoint,
@@ -11,6 +12,7 @@ import {
   dragRegionProps,
   isCardList,
   isModalList,
+  offersNoPlacement,
   parseRegionKey,
   statusContainerId,
   statusRegionKey,
@@ -136,6 +138,22 @@ describe('isCardList', () => {
     expect(isCardList(region(statusRegionKey('backlog'), rect(0, 0, 100, 100)))).toBe(true);
     expect(isCardList(region(statusRegionKey('done'), rect(0, 0, 100, 100)))).toBe(true);
     expect(isCardList(descendantsRegion('item-1', rect(0, 0, 100, 40), columnRegionKey('col-1')))).toBe(false);
+  });
+});
+
+describe('the card lists by kind', () => {
+  const box = rect(0, 0, 100, 100);
+  const merged = region(columnRegionKey('col-1'), box);
+  const subrow = region(subrowRegionKey('col-1', 'w1'), box);
+  const backlog = region(statusRegionKey('backlog'), box);
+  const done = region(statusRegionKey('done'), box);
+
+  it('offersNoPlacement: the Done list alone', () => {
+    expect([merged, subrow, backlog, done].map(offersNoPlacement)).toEqual([false, false, false, true]);
+  });
+
+  it('boundedByOuterBody: a merged column and the Backlog list, not a sub-row', () => {
+    expect([merged, subrow, backlog].map(boundedByOuterBody)).toEqual([true, false, true]);
   });
 });
 

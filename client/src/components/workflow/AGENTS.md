@@ -27,9 +27,11 @@ its own header.
   it: "after" the row above, "before" the row below
   (`dragCollision.ts::dropAnchorFor`, which every reader — the blue line, the pop
   machine, the release — asks the same way, through `namedAnchorFor`; a bare, non-row
-  `over` names no anchor at all). The Backlog and Done lists are the exception: they offer no
-  placement by drag, so there is no slot to choose and their rows never slide (`CardList.tsx`'s no-shuffle strategy), and the
-  ghost stays where a release will land it (wiki board-drag-interaction §2, rule 6).
+  `over` names no anchor at all). The Backlog list is ordered as any column is. The Done list is the
+  exception: it offers no placement by drag (`dragRegions.ts::offersNoPlacement`), so there is no slot to
+  choose and its rows never slide (`CardList.tsx`'s no-shuffle strategy), and the
+  ghost stays where a release will land it (wiki board-drag-interaction §2, rule 6). A merged column and
+  the Backlog list hold their context over their outer body (`dragRegions.ts::boundedByOuterBody`).
   Descendants: the gap +
   depth rule (wiki hierarchy-placement §1, as wiki board-drag-interaction §7.1 applies it) —
   the named neighbor picks the **gap**, horizontal offset from a seeded depth picks the
@@ -151,7 +153,8 @@ The drag gesture's pure, unit-tested modules:
 - `placement.ts` — the ghost's placement at every layer, and which form the carried
   copy draws as.
 - `dragRegions.ts` — the regions' vocabulary (Column/sub-row, the Backlog and Done lists, and
-  a Card's Descendants layer): their kinds, keys and DOM attributes, and hit-testing by containment.
+  a Card's Descendants layer): their kinds, keys and DOM attributes, what each kind of card list offers
+  a drag (`offersNoPlacement`, `boundedByOuterBody`), and hit-testing by containment.
 - `dragStructure.ts` — the regions read off the live DOM: their structure (resolved at
   pickup, and again after a layer change or when a remount outdates it) and their live
   rects (measured per sample).
@@ -245,8 +248,14 @@ the carried copy's second line and its wording).
 - **What kind a region is:** `dragRegions.ts::isCardList` — a column, sub-row or the Backlog or
   Done list (a flat list of Free items with bands) against anything else. A workphase list names a
   workphase and makes the item Active in it; a status list (`CardListRegion.statusList`, the keys
-  `dragRegions.ts::statusRegionKey`) names a status, holds no workphase, and offers no placement by drag. Never
+  `dragRegions.ts::statusRegionKey`) names a status and holds no workphase. Never
   write `kind !== 'descendants'` to mean it.
+- **Whether a card list offers a placement:** `dragRegions.ts::offersNoPlacement`, true for the Done list
+  alone: no shuffle, one collapsed band, no anchor. The shuffle, the bands and the placement all ask it,
+  never `statusList`, which names the status a drop writes.
+- **Whether a card list holds its context over its outer body:** `dragRegions.ts::boundedByOuterBody`, a
+  merged column and the Backlog list. `dragStructure.ts::measureRegions` gives them their `boundsRect`, and
+  `dragOverlayGeometry.ts::clampToCurrentContext` leaves their y free. Never write `kind === 'column'` to mean it.
 - **Whether a list holds an item:** `itemListOps.ts::listHolds`, over the status and workphase the
   item is drawn with. The selectors, `placement.ts::drawsInList` and `regionListFor`'s member test
   ask it, and Unsorted's "needs attention" badge reads the Unknown-workphase list itself

@@ -1,11 +1,11 @@
 // The reservation/band math for a card-list region
 // (wiki board-drag-interaction §5) — reservationFor/bandBoundaries/bandFor
-// turn a region's own statusList/cardCount into pixel boundaries;
+// turn a region's card count, and whether it offers a placement, into pixel boundaries;
 // distanceOutside is the pop threshold's optional distance term. The
 // board's own band policy, not a fact about what a region *is*
 // structurally (that's dragRegions.ts).
 
-import type { CardListRegion, Point, Rect } from './dragRegions';
+import { offersNoPlacement, type CardListRegion, type Point, type Rect } from './dragRegions';
 
 export type Band = 'top' | 'middle' | 'bottom';
 
@@ -31,12 +31,13 @@ export type BandRegion = Pick<CardListRegion, 'contentRect' | 'statusList' | 'ca
 // release resolves to can't disagree.
 export interface Reservation {
   /**
-   * 'positional': real cards, positions apply — two zones, a real divider.
-   * 'status': the Backlog or Done list with cards — one bottom-only zone, sized for
+   * 'positional': real cards, positions apply — two zones, a real divider. The Backlog list's
+   * shape whenever it holds cards.
+   * 'status': the Done list with cards — one bottom-only zone, sized for
    * the height the ghost adds there. 'empty' / 'none': nothing
-   * else here — one zone spanning the whole region, only the label
-   * distinguishing a still-positional empty region from a status list with
-   * nothing in it yet (both render identically today).
+   * else here — one zone spanning the whole region, only the shape
+   * distinguishing a still-positional empty region from an empty Done list
+   * (both render identically today).
    */
   shape: 'positional' | 'empty' | 'status' | 'none';
   /** The label box's own height. */
@@ -49,16 +50,17 @@ export interface Reservation {
 // nothing to shift out of the way; a region with exactly one card brings both
 // edges in to `(heightPx + gapPx) / 2` instead of the normal `heightPx`, so
 // the card stays a real, unlabeled middle band rather than being bisected
-// into top/bottom with nothing left between; a status list with cards reserves one bottom-only
-// zone of `heightPx + gapPx`, the height its ghost adds on joining. The ghost lands last in the Done
-// list, and at the item's kept position in the Backlog list, or last when it holds none.
+// into top/bottom with nothing left between; the Done list with cards reserves one bottom-only
+// zone of `heightPx + gapPx`, the height its ghost adds on joining, where the ghost lands. The
+// Backlog list is carved as any workphase list is.
 export function reservationFor(
   region: Pick<CardListRegion, 'statusList' | 'cardCount'>,
   metrics: ShortCardMetrics,
 ): Reservation {
   const { heightPx, gapPx } = metrics;
-  if (region.cardCount === 0) return { shape: region.statusList ? 'none' : 'empty', zoneHeight: heightPx, edge: 0 };
-  if (region.statusList) return { shape: 'status', zoneHeight: heightPx + gapPx, edge: 0 };
+  const noPlacement = offersNoPlacement(region);
+  if (region.cardCount === 0) return { shape: noPlacement ? 'none' : 'empty', zoneHeight: heightPx, edge: 0 };
+  if (noPlacement) return { shape: 'status', zoneHeight: heightPx + gapPx, edge: 0 };
   const edge = region.cardCount === 1 ? (heightPx + gapPx) / 2 : heightPx;
   return { shape: 'positional', zoneHeight: (heightPx + gapPx) / 2, edge };
 }
@@ -67,7 +69,7 @@ export function reservationFor(
 // `contentRect` (never the visible-clipped `rect`: a boundary scrolled out
 // of view stays exactly where its content put it, reachable only by
 // scrolling to it). Null collapses to a single band spanning the whole
-// region: a status list (it offers no placement by drag) or a genuinely empty one
+// region: the Done list (it offers no placement by drag) or a genuinely empty one
 // (nothing to be before/after) — `reservationFor`'s non-'positional'
 // shapes.
 export function bandBoundaries(region: BandRegion, metrics: ShortCardMetrics): { top: number; bottom: number } | null {

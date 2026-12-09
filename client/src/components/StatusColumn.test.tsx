@@ -55,15 +55,22 @@ describe('the Backlog and Done lists', () => {
     },
   );
 
-  it.each([
-    ['backlog', 'Backlog'],
-    ['done', 'Done'],
-  ] as const)('at Board layer a populated list reads "Move to %s" in one zone', (status, name) => {
-    const { getByText, queryByText } = render(frame(status, [makeItem('a', { status })], sessionAt(null)));
+  it('at Board layer a populated Done list reads "Move to Done" in one zone', () => {
+    const { getByText, queryByText } = render(frame('done', [makeItem('a', { status: 'done' })], sessionAt(null)));
 
-    expect(getByText(`Move to ${name}`, { exact: true })).toBeInTheDocument();
+    expect(getByText('Move to Done', { exact: true })).toBeInTheDocument();
     expect(queryByText('Move Top', { exact: true })).not.toBeInTheDocument();
     expect(queryByText('Move Bottom', { exact: true })).not.toBeInTheDocument();
+  });
+
+  it('DRAG-3.43: at Board layer a populated Backlog list reads "Move Top" and "Move Bottom", and no "Move to Backlog"', () => {
+    const { getByText, queryByText } = render(
+      frame('backlog', [makeItem('a', { status: 'backlog' })], sessionAt(null)),
+    );
+
+    expect(getByText('Move Top', { exact: true })).toBeInTheDocument();
+    expect(getByText('Move Bottom', { exact: true })).toBeInTheDocument();
+    expect(queryByText('Move to Backlog', { exact: true })).not.toBeInTheDocument();
   });
 
   it.each([

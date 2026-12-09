@@ -16,7 +16,7 @@
 
 import type { Modifier } from '@dnd-kit/core';
 import { CARD_CONTENT_INSET_PX, STUB_ROW_HEIGHT_PX } from '../cardMetrics';
-import { isModalList, type DragRegion, type Point } from './dragRegions';
+import { boundedByOuterBody, isCardList, isModalList, type DragRegion, type Point } from './dragRegions';
 import type { PopSession } from './popSession';
 import { overlayFormFor, placementRegion, type OverlayForm } from './placement';
 
@@ -141,15 +141,16 @@ export function reanchorOverlayTransform(
 }
 
 // The overlay's translation clamped to the context's rect — sideways for a
-// merged column, both axes for any other context; untouched with no context
+// list bounded by its outer body (`dragRegions.ts::boundedByOuterBody`: a merged column, the
+// Backlog list), both axes for any other context; untouched with no context
 // (wiki board-drag-interaction §2).
 //
 // Not the inverse of `popSession.ts::containmentRect`, which reads the
-// region's `boundsRect` where it has one (a merged column's outer body, the
+// region's `boundsRect` where it has one (that outer body, the
 // hierarchy modal's dialog) and its `rect` otherwise: that decides whether the
 // context still holds, this decides how far the carried copy follows the
 // cursor, and clamps to the region's `rect` alone, with y left free for a
-// merged column. The two answer against different boxes.
+// list bounded by its outer body. The two answer against different boxes.
 export function clampToCurrentContext(
   transform: OverlayTransform,
   rect: OverlayRect,
@@ -160,12 +161,11 @@ export function clampToCurrentContext(
   const context = regions.find(r => r.key === pop.contextKey);
   if (!context) return transform;
   const x = clampAxis(transform.x, rect.left, rect.width, context.rect.left, context.rect.right);
-  // A sub-row bounds both axes; so do the Backlog and Done lists and a Card's
-  // Descendants layer — a merged column bounds x only.
+  // A sub-row bounds both axes; so do the Done list and a Card's Descendants layer.
   const y =
-    context.kind !== 'column'
-      ? clampAxis(transform.y, rect.top, rect.height, context.rect.top, context.rect.bottom)
-      : transform.y;
+    isCardList(context) && boundedByOuterBody(context)
+      ? transform.y
+      : clampAxis(transform.y, rect.top, rect.height, context.rect.top, context.rect.bottom);
   return { ...transform, x, y };
 }
 

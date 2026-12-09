@@ -206,14 +206,337 @@ The Coder fills it in as the phases land.
 | `workflow/HierarchyModalContext.ts::useHierarchyModalStore` | Phase 3.3: the hierarchy modal's open state, `openAt` for the drag's hold, `shown`, and the close when its Card has no Stubs left. `BoardView.tsx` holds it. |
 | `BoardDragRoot.tsx` | Phase 3.3: the board root element, its `data-drag-*` test surface and the tier and outline custom properties. |
 | `WorkphaseManagerPanel.tsx` (add form), `useWorkphaseManagement.ts::handleCreateWorkphase` | Phase 3.3: the add form's drafts are the panel's, and the create answers whether it made a workphase. |
+| `workflow/dragRegions.ts::offersNoPlacement` | Phase 4, D1: the one test for "this list offers no placement", true for the Done list alone. `CardList.tsx`'s no-shuffle strategy, `dragBands.ts::reservationFor` and `placement.ts`'s no-anchor paths ask it. `statusList` still names the status a drop writes. |
+| `workflow/dragRegions.ts::boundedByOuterBody` | Phase 4, finding #3's Backlog half: a merged column and the Backlog list hold their context over their outer body. `dragStructure.ts::measureRegions` gives them `boundsRect`, and `dragOverlayGeometry.ts::clampToCurrentContext` leaves their y free. Phase 5 adds the Done list. |
 
 ## Results
 
-*(QA Engineer)* Nothing yet.
+**Phase 4, the Backlog list's spec (QA Engineer, 2026-12-08).** Nathan: fix `tests/ui/drag-backlog-list.spec.ts` within Phase 4. The other Playwright breaks in Triage (`drag-band-contracts.spec.ts:328` and its comments, `boardDragScenario.ts:184-186`) wait for Phases 5 and 6, whose changes may reshape them. Tree id of the working tree `3ec2c7d3c54668f04862e71d46112366f6a593c2`, untracked files included. Since the Coder's last tree (`fb31371b`), the spec is the only file this stop changed; `.claude/settings.local.json` and `server/.env` also differ, and they aren't mine. The plan edits below came after it. Nothing is committed.
+
+- **State: green.**
+  - **The spec, alone and in full runs:** the final tree's run (`tests/output/qa-s2p4-file4.json`) has 31 passed, 0 failed, 95 s, median test 2.2 s and the slowest 4.2 s. Two runs of `--repeat-each=3`, one before the review fixes and one after (`qa-s2p4-repeat3.json`, `qa-s2p4-repeat3b.json`), had 93 passed each, 0 failed, 0 flaky.
+  - **The area run (smoke, then DRAG and BCU, `tests/output/qa-s2p4-areas.json`, on the reviewers' first tree):** 419 passed, 20 skipped, 3 failed, 0 flaky, 385 s. The three failures are the three variants of `drag-band-contracts.spec.ts`'s "DRAG-3.30, DRAG-3.32: exact Board reservations…", which Triage lists and which wait for Phases 5 and 6. The ten load failures of the Coder's area run didn't recur.
+  - **`npm run check`:** exit 0 on tree `f4e8d490`. `check:docs` 638 files, 0 hits; server Vitest 1600 passed, 1 skipped; client 1177 passed; scripts 394 passed. After it, the titles went back inline (below); `tsc`, ESLint, Prettier, `check:docs` (0 hits) and `check:e2e-areas` (483 tests, 0 findings) are clean on the final tree.
+  - **Times:** the tests whose gesture didn't change, DRAG-3.33/3.35's empty list and the DRAG-3.34 loop, ran at 0.86 to 1.07 times their last green run (`qa-b8-areas.json`).
+- **What changed.** Each test that asserted the one-band Backlog list was rewritten to the case that replaces it, its expected values from that case's Then:
+
+  | Old test | Now |
+  |---|---|
+  | "DRAG-3.27, DRAG-3.35, DRAG-6.32: a release at top / bottom / B1 / B2…" (4) | "DRAG-3.36, DRAG-6.34: …top / bottom band…", an Active and a Done Card (4). The Active Card's bottom band keeps `@smoke`. |
+  | "DRAG-6.32: a Done Card released on the Backlog list previews last…" | Folded into "DRAG-3.37, DRAG-6.34: …middle band…", an Active and a Done Card (2), plus "DRAG-3.37: B1, popped out… writes nothing" |
+  | "DRAG-3.28: popping into the Backlog column commits a status write with no anchor…" | "DRAG-3.39: …popped into the Backlog list…", four aims, each for an Active and a Done Card (8) |
+  | "DRAG-3.29: an own Backlog-list ghost stays B1/X/B2… a set-down writes nothing" | "DRAG-3.40": a reorder, a set-down that saves B1/after, and a card alone (3) |
+  | "DRAG-3.31: the Backlog list names its single zone…" | "DRAG-3.43": with cards and empty (2) |
+  | "DRAG-3.30: the Backlog list reserves one bottom zone of h + gap…" | "DRAG-3.42": two cards and one (2) |
+
+  The DRAG-3.33/3.35 empty-list loop and the DRAG-3.34 loop are unchanged apart from the gap helper they reach Board layer through. The file's header now describes the positional list.
+- **Each test change's check (the workflow's table):**
+  - the rewritten and new tests: the Test Reviewer, a dissection and then a confirming pass (Review log);
+  - the gap-helper swap in DRAG-3.33/3.35 and DRAG-3.34: a run, with the times above;
+  - the IDs the file no longer carries: the living-docs handoff;
+  - the Code Reviewer on the spec (Review log). There was no `/code-review`, since no shared helper changed.
+- **Corrections after a red run,** both before any review and both accepted by the Test Reviewer:
+  - DRAG-3.39's "below B3" aim rested on B3's bottom quarter, which left the ghost before B3. It now rests half a row below B3, in the list's body.
+  - DRAG-3.42 measured the dividers from the first and last card. They are now measured from the region's own edges, its zones included, as DRAG-3.35's "the top divider cuts through the first card" requires.
+- **Case state:**
+  - DRAG-3.36, 3.37, 3.39, 3.40 and 3.43: authored, and the Test Reviewer finds each proved.
+  - DRAG-6.34: authored. The first pass found the pending marker unasserted, and the confirming pass finds it closed.
+  - DRAG-3.42: authored for the Backlog list. The Done half is unauthored until Phase 5 builds it.
+  - DRAG-3.38, DRAG-1.38 and DRAG-4.41: unauthored at the surface, Phase 7's (DRAG-1.38's Done half after Phase 5). The unchanged empty-list test asserts DRAG-3.38's Active-Card half without carrying its ID. The Test Reviewer finds a surface test for DRAG-1.38 feasible.
+- **Open for Nathan:**
+  - **Internal mappings the Test Reviewer proposed.** `dragStructure.test.ts` and `dragOverlayGeometry.test.ts`'s DRAG-1.38 tests need your approval. Neither covers the Done half or the release in the body, so DRAG-1.38 stays `Open` on them. It reads `popSession.test.ts`'s DRAG-1.38 test, and its DRAG-4.41 test (which Card the zoom clock runs on), as clock logic, approved outright; confirm if you read DRAG-4.41's otherwise. My recommendation: approve none yet, and take DRAG-1.38 and DRAG-4.41 at the surface in Phase 7, where the Done halves land too.
+  - **Smoke.** The `@smoke` tag stays on the Active Card's bottom-band release, the same gesture as before. It now proves a status write that names an anchor, where it proved one with none. Approve it, or name another Backlog test for the seam.
+- **Case gaps, already in Scope:** the Test Reviewer found DRAG-3.35 and DRAG-3.29 (and with them DRAG-3.31 and 3.32) still describing the one-band Backlog list. Scope's "Live cases trimmed at close" covers each, so no new item.
+- **Files in scope:** `tests/ui/drag-backlog-list.spec.ts`, and this plan.
+- **Next command:** Nathan's review and commit of Phase 4; then Phase 5 (the Coder's), after which `drag-band-contracts.spec.ts` and `boardDragScenario.ts`'s comment come to the QA Engineer.
+- **JSON reports:** `tests/output/qa-s2p4-file1.json` (the first run, 27 passed, 4 failed: the two corrections), `qa-s2p4-fix1.json`, `qa-s2p4-file2.json`, `qa-s2p4-file3.json`, `qa-s2p4-file4.json`, `qa-s2p4-repeat3.json`, `qa-s2p4-repeat3b.json`, `qa-s2p4-areas.json`. The last green full run is `qa-p7-full1.json` (Story 1).
+- **Tree id at the reviewers' last pass:** `f4e8d4906c68c4342c2db411a51787393bba1895` (the Test Reviewer's confirming pass); the Code Reviewer judged `5f8415641863f039c927134745190e95e0f49a65`. After them, the five computed test titles went back inside their `test(` calls (Review log, the Code Reviewer's finding 5). No wording or assertion changed.
 
 ## Review log
 
-*(QA Engineer)* Nothing yet.
+### Code Reviewer, Phase 4, `tests/ui/drag-backlog-list.spec.ts`, on tree `5f8415641863f039c927134745190e95e0f49a65` against HEAD `e2910ead`
+
+Review of the diff to `tests/ui/drag-backlog-list.spec.ts` (HEAD e2910ead against working tree 5f8415641863f039c927134745190e95e0f49a65). The brief gave scope only, no reasons. Line numbers are the working-tree file's (`C:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts`).
+
+I read the spec whole, and these:
+- the helpers the spec calls: `boardDragSurface.ts`, `boardDragScenario.ts`, `dragGesture.ts`, `overflowTree.ts::dropLineOn` and the `seed.ts` seeders;
+- the `tests/AGENTS.md` bullets;
+- `code-readability.md`, `code-comments.md` and `comment-truth.md`;
+- the test-plan cases DRAG-3.36 to 3.43 and DRAG-6.34, and the wiki headings the header cites.
+
+**Fix**
+
+1. **Header, lines 45-50 (comment-truth: a summary of the usual path that omits the exception).**
+   - It says the middle band "writes `status: backlog` alone, which keeps the item's position".
+   - The spec's own middle-band test for D (lines 130-163) asserts the other path. A Done item holds no position, previews last and lands by the append fallback.
+   - The old header said "or last when it holds none"; the rewrite dropped that clause.
+   - Fix: restore it, for example "which keeps the item's position, or lands it last when it holds none".
+
+2. **`gapBeside` comment, lines 87-88 (comment-truth: a statement the code doesn't bear out).**
+   - It says the gap is "beside the list a card is picked up from", with "a Backlog card from its own list" for `'Backlog'`.
+   - DRAG-3.39 (line 250) also calls `gapBeside(page, 'Backlog')` with an X or D that was picked up from Todo or Done. There it is a waypoint on the way into the Backlog list.
+   - Fix: reword so it covers both uses, for example "the gap beside a list's column, where a drag is at Board layer: where X pops out of Todo, D out of Done, a Backlog card out of Backlog, and the way into the Backlog list".
+
+3. **DRAG-3.42 title, line 545 (comment-truth: a test title that promises what its test doesn't check).**
+   - It reads "reserves two zones outside its list, which hovering never changes and a lock collapses".
+   - The test asserts the opposite for the zones. On hover `[data-carve-zone]` goes to count 0 (line 594), and only the region's height is unchanged.
+   - The nearest plural antecedent for "which" is "zones".
+   - Fix: say the height is what hovering never changes, for example "reserves two zones outside its list; hovering never changes its height, and a lock collapses the reservation".
+
+4. **Smoke comment, line 95 (comment-truth: a claim a path breaks).**
+   - It says "The release in the bottom band is the smoke test".
+   - Only the Active Card's bottom-band release is tagged `@smoke` (line 101: `origin === 'Todo' && band === 'bottom'`). The Done Card's bottom-band release is not.
+   - Fix: "An Active Card's release in the bottom band is the smoke test…".
+
+5. **Readability, lines 99-126, 131-134, 228, 399 and 545 (code-readability, "name the inline object or computed `${…}` that spreads a call", Review line).**
+   - Each of these `test(` calls carries a computed title, and the first also an inline `{ tag: … }` object. Prettier therefore spreads the call one argument or destructured parameter per line.
+   - Naming the pieces above the call (`const title = …`, `const tag = …`) brings each back to one line, for example `test(title, { tag }, async ({ page, request, projectSidebar }) => {`.
+   - Line 131 is a ternary of two string literals rather than a template. The same naming applies.
+   - The file at HEAD already has this shape at old lines 479 and 504. Those lines are untouched by the diff, so the rule binds the diff's additions only.
+
+**Consider**
+
+6. **`expectOneAnchoredMove`, lines 304-319 (tests/AGENTS.md "Never hand-roll … a read that a helper already does"; code-readability, named type).**
+   - `boardDragSurface.ts::expectOneMove(writes, id, body)` already asserts one PATCH to `/items/:id/move` with a body. The new helper repeats its URL regex and differs only in `expect.objectContaining`.
+   - Calling `expectOneMove(writes, id, expect.objectContaining({ anchorId, side }))` should replace it, if the matcher type-checks against `Record<string, unknown>`. Otherwise, widen `expectOneMove`'s body type once, in the shared helper.
+   - If the helper stays, type `writes` as `readonly RecordedWrite[]` (`requestHarness.ts`, as `expectOneMove` does) instead of `Awaited<ReturnType<typeof settledWrites>>`. The signature then fits one line.
+
+7. **`gapBeside` repeats inside the same file.**
+   - Lines 455 and 512-513 hand-roll the same two gap expressions (Todo to In Progress, Backlog to Todo, Shipped to Done) that `gapBeside` now names (lines 89-93).
+   - Switching them to `gapBeside` would keep one definition per gap.
+
+8. **Wording that reads ambiguous or garbled (no false claim).**
+   - **Line 420:** "the two zones' are the list's only ones" drops its noun. For example, "the two zones' labels are the only ones the list shows".
+   - **Line 228, the `aim` strings:** "its ghost between B1 and B2, above its middle" reads as the ghost being above its own middle. What leans is the carried Card, relative to the ghost's middle (`leanAtGhost`). For example, "the carried Card above the ghost's middle".
+   - **Lines 192-195, `NEIGHBOR_AIMS` comment:** "the row at the far end from the aim" is literally true only for the two end aims. For the two "between B1 and B2" aims, `via` is B1, which is adjacent to the aim. "The row the ghost should arrive from" would be true for all four.
+
+**Checked, no finding**
+- **Case IDs:** DRAG-3.33, 3.34, 3.35, 3.36, 3.37, 3.39, 3.40, 3.42, 3.43 and 6.34 are all in the test-plan catalog and open the titles that cover them. There is no provenance, history, or forward reference in any comment.
+- **Wiki pointers:**
+  - Header: board-drag-interaction §2 and §5, item-positioning §7.4 and §7.5, and boards-columns-unsorted §3b all resolve to existing headings.
+  - NEIGHBOR_AIMS comment: `dragGesture.ts::topQuarter` resolves, and the file name is unique in the repo.
+- **Comments against the code:** each of these matches its code:
+  - the `seedBacklogBoard`, `expectBacklogBoardGiven`, `seedOwnListBoard` and `expectOwnListGiven` comments;
+  - the 3.42 comments at lines 542-543, 567-569, 584, 591, 597 and 608;
+  - the Given comments in the 3.37, 3.39, 3.40 and 3.43 tests.
+- **Titles against assertions:** the 3.36, 3.37 (all three), 3.39, the three 3.40 and 3.43 titles match what their tests assert. The 3.42 title is the exception, finding 3.
+- **Imports and shapes:** every new import is used, and nothing nests conditionals three deep. No repeated inline object type was added.
+- **Outside this diff, already tracked in the story plan:** these still describe the Backlog list as a single band or zone, which the new tests contradict.
+  - `tests/helpers/boardDragScenario.ts` lines 100-103 and 184-186.
+  - `tests/ui/drag-band-contracts.spec.ts` lines 252-255 and 373-378.
+  - The test-plan "Automation test" lists for DRAG-3.27 to 3.31 still name this spec.
+
+  I did not raise these against this diff.
+
+Tree ids reviewed: working tree 5f8415641863f039c927134745190e95e0f49a65 against HEAD e2910ead (commit).
+
+*QA Engineer's disposition:*
+- **1 to 4:** taken. The header says the middle band "keeps the item's position, or lands it last when it holds none"; `gapBeside`'s comment names both uses; the DRAG-3.42 title now reads "…reserves two zones outside its list; hovering never changes its height, and a lock collapses the reservation"; the smoke comment names the Active Card.
+- **5:** taken, then reverted. With a title or tag in a variable, `test(title, { tag }, …)`, the catalog tooling stopped seeing those tests. `scripts/check-docs/extract.mts`, which `report:catalog` and `check:e2e-areas` read, takes a test's title and tags from the `test(` call's own arguments. `check:e2e-areas` counted 478 tests instead of 483, and the five loops' case IDs and the `@smoke` tag dropped out of what it reads. The titles are back inside their calls, with the wording fixes kept. The rule and the tooling disagree: Triage.
+- **6:** taken. The DRAG-3.40 tests call `expectOneMove(writes, id, expect.objectContaining({ anchorId, side }))`, which type-checks, and the local helper is gone.
+- **7:** taken. DRAG-3.33/3.35 and DRAG-3.34 reach Board layer through `gapBeside`.
+- **8:** all three taken: the DRAG-3.43 comment, the DRAG-3.39 aims ("the carried Card above the ghost's middle"), and the `NEIGHBOR_AIMS` comment ("the row the ghost should arrive from").
+
+### Test Reviewer, Phase 4, first pass (dissect), on tree `5f8415641863f039c927134745190e95e0f49a65`
+
+Test Reviewer, first pass (dissect). Tree id: 5f8415641863f039c927134745190e95e0f49a65.
+
+Four cases fall short. DRAG-6.34 has a test gap: no test observes the pending marker. DRAG-3.42 and DRAG-1.38 have their Done halves untested, which the plan's Triage leaves to Phase 5. DRAG-4.41 rests only on one internal test, which leaves two clauses unproved. DRAG-3.36, 3.37, 3.39, 3.40 and 3.43 are proved. Both corrections are accepted. There are two case gaps: DRAG-3.35 and DRAG-3.29 still describe the old one-band Backlog list.
+
+The brief is in form: it gives no reasons and argues no verdicts.
+
+**Verdicts**
+
+**DRAG-3.36: proves the case.** File: `tests/ui/drag-backlog-list.spec.ts`, the loop "DRAG-3.36, DRAG-6.34: {an Active | a Done} Card released in the Backlog list's {top | bottom} band previews and lands {first | last}, anchored on the {first | last} item".
+- Given (B1, B2 in order; X Active in Todo; D Done): asserted before the pickup, by `expectBacklogBoardGiven`.
+- Release at Board layer: `awaitPoppedOut`, and `settleOnBand` stops on the app's own band reading.
+- Top band sends `status: backlog` with `{anchorId: B1, side: before}` and no workphase. Bottom band sends `{anchorId: B2, side: after}`. `expectOneMove` compares the whole body exactly, so "no workphase" is asserted too.
+- After the response the item is Backlog with `workphaseId: null`. The column reads X, B1, B2 or B1, B2, X.
+- D gets the same request, lands at that end, and has `completedAt` null (the Done variants).
+
+**DRAG-3.37: proves the case.**
+- Test: "DRAG-3.37, DRAG-6.34: an Active Card released in the Backlog list's middle band keeps its position, between B1 and B2".
+  - The band is `middle` and the state `popped-out` at release, so it's released without popping in.
+  - The request body is exactly `{status: 'backlog'}`: no anchor, no workphase.
+  - After the response X is Backlog, `workphaseId` null, `position` exactly 2, and the column reads B1, X, B2.
+- Test: "DRAG-3.37, DRAG-6.34: a Done Card released in the Backlog list's middle band previews and lands last, after B2".
+  - Same request. D is Backlog, its position is above B2's (the append fallback), and the column reads B1, B2, D.
+- Test: "DRAG-3.37: B1, popped out of the Backlog list and released in its middle band, is set back down and writes nothing".
+  - It asserts the Backlog context at pickup, the pop-out, the middle band at Board layer, no writes, the item unchanged (deep-equal to its state before) and the column unchanged.
+
+**DRAG-3.39: proves the case.** File: the loop "DRAG-3.39: {an Active | a Done} Card popped into the Backlog list, its ghost {…}, is placed {…}" (8 tests).
+- Given: B1, B2, B3 and the Card's status are asserted. Popping in is asserted with `awaitDragContext(status:backlog)`.
+- The shuffle and the ghost's slot: `paintedCardOrder`, which includes the transforms.
+- The side highlight: `dropLineOn`.
+- Each aim is asserted on the highlight, the write (exact body: no workphase) and the column order after the response:
+  - between B1 and B2, above the ghost's middle: B1/after;
+  - between B1 and B2, below its middle: B2/before;
+  - above B1: B1/before;
+  - below B3: B3/after.
+- The item is Backlog with `workphaseId` null. In the Done variants, `completedAt` is null.
+
+**DRAG-3.40: proves the case.** File: `tests/ui/drag-backlog-list.spec.ts`.
+- "DRAG-3.40: within its own Backlog list, X moved to between B2 and B3 with the side highlight on B2 is placed after B2".
+  - Given: B1, X, B2, B3, and U Active in Todo, between B1 and X by the API.
+  - The ghost order is B1, B2, X, B3 and the highlight is B2/after.
+  - The write names `{anchorId: B2, side: after}`; the case leaves the rest of the body open.
+  - Afterwards the column reads B1, B2, X, B3, and X is Backlog with no workphase.
+- "DRAG-3.40: X set back down in its own Backlog slot with the side highlight on B1 saves B1/after, so it now sorts before U".
+  - Ghost in its own slot, highlight B1/after, write names B1/after.
+  - B1.position < X.position < U.position. That is "directly after B1's" here, since U is the next item in the workflow's order.
+  - The column still reads B1, X, B2, B3.
+- "DRAG-3.40: a card alone in the Backlog list, picked up and set back down in its own slot, writes nothing".
+  - Given: X alone. Context asserted, no writes, item unchanged.
+
+**DRAG-3.42: Backlog paragraph proved; Done paragraph is a test gap.** File: the loop "DRAG-3.42: a Backlog list of {2 cards | 1 card} reserves two zones outside its list, which hovering never changes and a lock collapses".
+- Proved, two cards, not the hover target:
+  - the zones sit above the first card and below the last, each `(h + gap) / 2` tall;
+  - the dividers sit `h` in from each region edge;
+  - `h` is read from the carried copy and `gap` from Todo's cards.
+- Proved, one card: each divider sits `(h + gap) / 2` in.
+- Proved, hover target: the zones are gone, the ghost row is present and the height equals the unhovered height.
+- Proved, lock: the Backlog list's height returns to its height before the drag.
+- Test gap, the Done half: no test in scope asserts any of it:
+  - the Done column's one zone of `h + gap` above its first card, with no dividers;
+  - the zone giving way to the ghost, first in the list, with the height unchanged;
+  - the Done column's reservation collapsing on a lock.
+  The plan's Triage puts the Done list's change in Phase 5, so this is expected to stay open until then.
+- The Vitest "DRAG-3.42" test in `dragBands.test.ts` doesn't touch the Done half either.
+
+**DRAG-3.43: proves the case.** File: the loop "DRAG-3.43: {a Backlog list with cards reads "Move Top" and "Move Bottom" | an empty Backlog list reads "Move to Backlog"}, the Done list "Move to Done", and each gives way to the ghost".
+- Given: titles asserted, both lists filled or both empty.
+- Filled: the top zone reads "Move Top" and the bottom zone "Move Bottom". Only two `^Move ` labels exist, so the middle band has none.
+- Empty: one "Move to Backlog".
+- The Done list reads "Move to Done" in both variants.
+- Hovering each column draws the ghost and leaves zero labels.
+
+**DRAG-6.34: test gap, the pending marker.** Tests: the DRAG-3.36/DRAG-6.34 loop and the two DRAG-3.37/DRAG-6.34 tests.
+- Proved, the preview:
+  - top band: X first;
+  - bottom band: X last;
+  - middle band: X between B1 and B2;
+  - D in the middle band: after B2.
+  This is the ghost order before release, from `paintedCardOrder`.
+- Proved, "the response leaves the item where it was previewed": `titlesIn` after the settled response equals the previewed order.
+- Test gap: no test observes the order between release and the response. The Then states that "the preview **and the pending marker**" place the item. The wiki (§10) says "the placement is the ghost during the drag and the pending marker after release", so the pending marker is a separate observation.
+  - How to close it: hold the move's answer (`requestHarness.ts::holdNextWrite`, the way `boardDragScenario.ts::ANSWER` is used elsewhere).
+  - While it's held, assert the item's row has `data-pending="true"` and the painted order is the previewed one, then let the answer through.
+- The Vitest "DRAG-6.34: Board layer — the Backlog list previews … by band" in `placement.test.ts` proves which slot each band's placement names. It doesn't prove the pending marker draws there after release, so it doesn't close this gap.
+
+**DRAG-1.38: test gap. Only internal coverage, of the Backlog half.**
+- `popSession.test.ts` "DRAG-1.38: the Backlog list holds over its outer body the same way…":
+  - below the last card, inside the outer body: still locked, no exit clock running;
+  - past the outer body: the pop-out clock starts.
+- `dragOverlayGeometry.test.ts` "DRAG-1.38: the Backlog list bounds x only…": the carried card is held back sideways only, so it follows down the body.
+- `dragStructure.test.ts` "DRAG-1.38: the Backlog list's boundsRect is its own outer body…": the context's bound is the column's outer body, not the content-sized list box.
+- Not asserted by any test:
+  - the whole Done half (Phase 5, per the plan);
+  - "a release in the empty body before that commits the list's own within-action" (Backlog: the named neighbor's placement; Done: `status: done`, or nothing for a card already in it).
+- No surface test carries the case. Reaching it through the UI looks feasible: lock in the Backlog list, rest in its empty body past `popDelayMs`, then assert the context still holds and the copy follows (`boardDragSurface.ts::withinExcess`).
+
+**DRAG-4.41: test gap. Internal coverage only, partial.** Test: `popSession.test.ts`, "DRAG-4.41: in the Backlog list the zoom keys on the named relation as in any column: the named Card, wherever the cursor is".
+- Proved:
+  - with B1/after named and the cursor below both cards, the hold is on B1 and X enters B1's Descendants after the dwell plus the cue;
+  - the same holds for B2/before.
+- Not asserted:
+  - that the cue runs on B1 (the test checks the hold's region, not the cue phase or a drawn cue on that Card);
+  - "a release before the cue completes commits the reposition by the named neighbor".
+- No surface test carries the case.
+
+**DRAG-3.35: case gap, for the Test Planner.** Test: `client/src/components/workflow/dragBands.test.ts`, "DRAG-3.35: the Done list has no dividers, whatever its card count".
+- The test still asserts the Done clause: no boundaries, and a middle band at both ends for 0, 1, 2 and 5 cards.
+- It no longer asserts the Backlog clause, and that's right: the Then's last sentence ("The Done column and the Backlog column have no dividers, whatever their card count") contradicts wiki board-drag-interaction §5's Planned paragraph and DRAG-3.42.
+- The Then needs its Backlog half dropped. The same root runs through these older cases' Backlog halves:
+  - DRAG-3.31 says "Move to Backlog" with cards or none, which the DRAG-3.43 tests now contradict;
+  - DRAG-3.32 says the Backlog column keeps single-band geometry.
+
+**DRAG-3.29: case gap, for the Test Planner. No change to the test needed.** Test: `client/src/components/workflow/dragRequest.test.ts`, "DRAG-3.29, DRAG-3.34: a card set back down in its own Backlog or Done list, naming no anchor, is identity, and any other list is not".
+- Only the title's wording outside the IDs changed, which by the workflow's table needs only the gate.
+- The assertions are consistent with the planned rules:
+  - the Backlog `existing` slot is identity, which is DRAG-3.37's set-down;
+  - `append` with no others is identity, which is DRAG-3.40's lone card;
+  - the Done half stands;
+  - DRAG-3.34's non-identity cases stand.
+- Case gap: DRAG-3.29's Then still says that in the Backlog column "the ghost stays in X's slot, no card shuffles, and a release anywhere in the column sends no request". That contradicts DRAG-3.40 and wiki §2's Planned replacement for rule 6.
+- Separately, `tests/ui/drag-backlog-list.spec.ts` no longer carries these IDs, though their Automation lines name that file: DRAG-3.27, DRAG-3.28, DRAG-3.29, DRAG-3.30, DRAG-3.31 and DRAG-6.32. Per the workflow's table, that's a living-docs handoff item.
+
+**Corrections after a red run**
+
+1. **DRAG-3.39, the "below B3" aim: accepted.** It changes only where the gesture aims. Every clause is still asserted: slot 3 in the painted order, the drop line on B3/after, the exact write, and the column order. One note: the cursor now rests in the list's body below B3. A release from the Board-layer bottom band there would send the same `{B3, after}` request. So the in-context Given at release rests on the `dropLineOn` assertion, which holds only if no drop line is drawn at Board layer. An explicit `awaitDragContext(page, statusRegionKey('backlog'))` just before release would make that independent of it. This is a recommendation, not a gap.
+2. **DRAG-3.42, the dividers: accepted.** The new measurement point, the region's edge with its reserved zones included, is the one the wiki uses. §5 says a divider a full `h` in from the edge "falls at the vertical midpoint of the real card", and that the one-card edge `(h + gap) / 2` keeps the card a whole middle band. Both hold only with the dead zone inside the edge, not from the first card's top. The tolerance (`toBeCloseTo(edge, 0)`) and the expected values are unchanged.
+
+**Held-off cases**
+
+None in the brief.
+
+**Proposed mappings**
+
+- **DRAG-1.38 (Backlog half):**
+  - `popSession.test.ts` "DRAG-1.38: the Backlog list holds over its outer body…". This is a drag clock's logic (when the pop-out clock starts), so it's approved outright.
+  - `dragStructure.test.ts` "DRAG-1.38: the Backlog list's boundsRect…" and `dragOverlayGeometry.test.ts` "DRAG-1.38: the Backlog list bounds x only…" need Nathan's approval.
+  - Together they cover the Backlog half's bound and clamp. They don't cover the Done half or the release-in-the-body clause, so the case stays `Open` on these alone. A surface test is the better route, since one looks feasible.
+- **DRAG-4.41:** `popSession.test.ts` "DRAG-4.41: …". I read which Card the zoom clock runs on as clock logic ("what counts toward it"), so approved outright. Nathan confirms if he reads it otherwise. It's partial (see the verdict), so the case stays `Open` on it alone.
+- **Not proposed, because surface tests cover the whole case:**
+  - `placement.test.ts` "DRAG-3.39: …" and "DRAG-3.40: …";
+  - `dragRequest.test.ts` "DRAG-3.36: …" and "DRAG-3.37: …";
+  - `StatusColumn.test.tsx` "DRAG-3.43: …".
+- **Not proposed, because it covers nothing the surface tests miss:**
+  - `dragBands.test.ts` "DRAG-3.42: …": like the surface test, it leaves the Done half untested;
+  - `placement.test.ts` "DRAG-6.34: …": it doesn't reach the pending marker.
+
+**Cost verdicts**
+
+None. No test in scope shows a signal I can see. The DRAG-3.39 and DRAG-3.42 tests each wait out two clocks in a row, which is the limit, not over it. Their precise steps (the lean at the ghost's middle, the exact height equality) are precision the Then states. The brief gave no run times, so I couldn't judge the 4-second signal.
+
+**Deferred**
+
+None.
+
+*QA Engineer's disposition:*
+- **DRAG-6.34's pending marker:** a test gap, fixed. The three tests release through `releaseWhilePending`, which holds the answer and asserts the row's `data-pending` and the previewed order meanwhile. The confirming pass below finds it closed.
+- **The recommendation on correction 1:** taken. DRAG-3.39 asserts the Backlog context just before its release.
+- **DRAG-3.42's and DRAG-1.38's Done halves:** Phase 5 builds them; their tests follow it.
+- **DRAG-1.38 and DRAG-4.41 at the surface:** Phase 7, with Scope's other Open cases.
+- **The case gaps on DRAG-3.35 and DRAG-3.29** (and DRAG-3.31, 3.32): Scope's "Live cases trimmed at close" holds each.
+- **The proposed internal mappings:** for Nathan, in the Results.
+- **The IDs this file no longer carries:** the living-docs handoff.
+
+### Test Reviewer, Phase 4, confirming pass, on tree `f4e8d4906c68c4342c2db411a51787393bba1895`
+
+Test Reviewer, confirming pass. Tree id: f4e8d4906c68c4342c2db411a51787393bba1895. Previous pass: 5f8415641863f039c927134745190e95e0f49a65. Changed file: `tests/ui/drag-backlog-list.spec.ts`.
+
+The DRAG-6.34 pending-marker gap is closed, and none of the other changes regresses anything.
+
+**Gaps**
+
+**DRAG-6.34, the pending marker: closed.** Tests:
+- the loop "DRAG-3.36, DRAG-6.34: {an Active | a Done} Card released in the Backlog list's {top | bottom} band previews and lands {first | last}, anchored on the {first | last} item";
+- "DRAG-3.37, DRAG-6.34: an Active Card released in the Backlog list's middle band keeps its position, between B1 and B2";
+- "DRAG-3.37, DRAG-6.34: a Done Card released in the Backlog list's middle band previews and lands last, after B2".
+
+These tests now release through `releaseWhilePending`. It holds the move's answer (`requestHarness.ts::holdNextWrite`, whose header says the write reaches the server and only the page's answer waits). It releases, waits for the held request, and then asserts two things while the answer is still held:
+- the item's row in the Backlog region has `data-pending="true"`;
+- `paintedCardOrder(region)` equals the order previewed before release.
+
+That covers "the preview and the pending marker place X" for each band:
+- first, before B1 (top band);
+- last, after B2 (bottom band);
+- between B1 and B2 (middle band);
+- D after B2 (middle band).
+
+After the answer lands, the test checks the column against the same order, which still covers "the response leaves the item where it was previewed". With the earlier preview and response clauses, the surface tests now assert DRAG-6.34's whole Then. The Vitest DRAG-6.34 test in `placement.test.ts` should therefore not be mapped beside them.
+
+**Regressions**
+
+None. Each change, before and after:
+1. **DRAG-3.39 loop.** `awaitDragContext(page, statusRegionKey('backlog'))` now sits between the `dropLineOn` assertion and `releaseMove`. Every earlier assertion is unchanged. The added check pins the popped-in Given at release, so the "below B3" release can no longer pass as a Board-layer bottom-band release.
+2. **DRAG-3.40's two anchored tests.** `expectOneMove(writes, id, expect.objectContaining({ anchorId, side }))` asserts what the local `expectOneAnchoredMove` did:
+   - exactly one write;
+   - a `PATCH` to `/api/items/<id>/move`;
+   - a body containing the anchor and side, with the rest left open as the Then leaves it.
+3. **Titles.** The DRAG-3.39 aim wording and the DRAG-3.42 wording changed outside the case IDs only, and the IDs are intact. The workflow's table sends that to the gate alone.
+4. **DRAG-3.33/3.35 and the DRAG-3.34 loop.** `gapBeside('Todo')`, `gapBeside('Backlog')` and `gapBeside('Done')` return `gapBetween` over the same column pairs the inline calls used: Todo and In Progress, Backlog and Todo, Shipped and Done. The state and every assertion are unchanged.
+5. **Comments only:** the file header, the `gapBeside`, `NEIGHBOR_AIMS` and smoke comments, and the DRAG-3.43 comment. No assertions changed.
 
 ## Amendments
 
@@ -267,6 +590,24 @@ Nothing open.
   - **The workphase notice stays in `BoardView.tsx`.** It is set after a delete's reload, which unmounts the panel, so it can't move into it. The Inbound entry named the drafts alone.
   - **The new Vitest tests carry no case IDs:** `dragPickup.test.ts`, `HierarchyModalContext.test.ts` and `WorkphaseManagerPanel.test.tsx`. The hook's pickup cases in `useBoardDnd.test.ts` (DRAG-1.36, 2.11, 2.12, 2.23, 8.x) stay where they are, still reaching the pickup through the hook. Only that file's header comment changed. Moving them down to the pure module would change an ID-bearing test's setup.
   - **ID-bearing Vitest changes:** none.
+- **Phase 4, the Backlog list's drag (Coder).**
+  - **The side highlight and the zoom needed no code of their own.** The live line and the zoom clock already read the named neighbor in every card list (`dragCollision.ts::namedAnchorFor`, `popSession.ts::namedCardCandidate`). What changed is the Backlog list's shuffle: its rows now slide, so the named neighbor is the ghost's, as in a column. DRAG-4.41's Vitest pins it.
+  - **The Done list's outer-body bound waits for Phase 5,** as the plan orders it, though Phase 1 has written it. `boundedByOuterBody` names the Backlog list alone until then.
+  - **An empty Backlog list's reservation is now the empty-region shape (`'empty'`), not the empty Done list's (`'none'`).** They draw the same, one bordered "Move to Backlog" zone, and differ only in name.
+  - **ID-bearing Vitest changes** (for the Test Reviewer):
+    - `placement.test.ts`: "DRAG-3.27, DRAG-3.28: the Backlog list never anchors either" is replaced by two tests, "DRAG-3.39: in the Backlog list a release takes the anchor and side it names" and "DRAG-3.40: a Backlog card set back down in its own slot saves the neighbor it names". DRAG-3.27 and DRAG-3.28 leave that title. DRAG-3.28's Done half keeps its own test.
+    - `placement.test.ts`: "DRAG-6.32: Board layer — the Backlog list previews an incoming item at its kept position" becomes "DRAG-6.34: … previews by band". The top band now expects `first` and the bottom `last`; the middle and the no-position cases are unchanged.
+    - `dragRequest.test.ts`: "DRAG-3.27: a drop on the Backlog list writes the status alone" is replaced by "DRAG-3.36" (the top and bottom bands' anchors) and "DRAG-3.37" (the middle band, which keeps the old test's assertion, and a set-down that writes nothing).
+    - `dragBands.test.ts`: "DRAG-3.35: the Backlog and Done lists have no dividers" becomes "DRAG-3.35: the Done list has no dividers". Its Given loses the Backlog list, which the new "DRAG-3.42" test carves as a workphase list.
+    - **New tests carrying IDs:** DRAG-3.43 (`StatusColumn.test.tsx`, the Backlog list's "Move Top" and "Move Bottom"), DRAG-1.38 (`dragStructure.test.ts`, `dragOverlayGeometry.test.ts` and `popSession.test.ts`: the Backlog half only) and DRAG-4.41 (`popSession.test.ts`). `StatusColumn.test.tsx`'s untagged "a populated list reads 'Move to …' in one zone" is now the Done list's alone.
+    - **Its title narrowed, its assertions unchanged:** `dragRequest.test.ts`'s "DRAG-3.29, DRAG-3.34: a card set back down in its own Backlog or Done list, naming no anchor, is identity". "naming no anchor" is new, since a set-down beside a neighbor in the Backlog list now writes. What it asserts for the Backlog list is DRAG-3.37's middle-band set-down.
+  - **Playwright tests the change breaks, for the QA Engineer.** Each asserts the one-band Backlog list the story replaces, so none is a regression:
+    - `tests/ui/drag-backlog-list.spec.ts`: the `@smoke` loop "DRAG-3.27, DRAG-3.35, DRAG-6.32: a release at top / bottom / B1 / B2 of the Backlog list has no positional bands or anchor" (`:64`), "DRAG-3.28: popping into the Backlog column commits a status write with no anchor" (`:102`), "DRAG-3.29: an own Backlog-list ghost stays B1/X/B2 … and a set-down writes nothing" (`:122`), "DRAG-3.31: the Backlog list names its single zone" (`:153`) and "DRAG-3.30: the Backlog list reserves one bottom zone of h + gap" (`:304`). Its header (`:41-43`) describes the single band too.
+    - `tests/ui/drag-band-contracts.spec.ts:328`, "DRAG-3.30, DRAG-3.32: exact Board reservations and dividers collapse …", in all three variants: it expects no dividers on the Backlog list. Its lines 252-255 and 373-378 also describe the Backlog list as a single band.
+    - `tests/helpers/boardDragScenario.ts:184-186`: `singleBandPoint`'s comment says a status list (Backlog or Done) is one band and cites DRAG-3.27. A populated Backlog list has no single zone now.
+    - **Not caused by the change:** ten other failures in the 4-worker area run (DRAG-4.40/5.20 B13, DRAG-1.16, DRAG-6.5, DRAG-6.8, DRAG-6.9, DRAG-5.19/5.24 and DRAG-2.22). Run again by themselves at 2 workers, all 41 tests in those blocks passed.
+- **Phase 4, the Backlog list's spec (QA Engineer).**
+  - **A readability rule the catalog tooling can't follow** (from the Code Reviewer's finding 5, Review log). `.claude/guides/code-readability.md` asks for a computed `${…}` argument that spreads a call to be named above it. For a test title or tag, that hides the test from `scripts/check-docs/extract.mts`, which reads a test's title and tags from the `test(` call's own arguments. `report:catalog` and `check:e2e-areas` are built on it, so a named title drops that test's case IDs and tags from the coverage report and the area check, with no warning: `check:e2e-areas` counted 5 fewer tests and still reported 0 findings. I left the titles inline. **Options:** say in the guide that a test's title and tags stay in its call; teach the extractor to follow a local `const`; make the extractor report a test whose title it can't read; defer it; or leave it as it is, with no rule. **Lean:** say it in the guide, and have the extractor report a title it can't read, so the next test like this fails loudly.
 
 ## Living-docs handoff
 
@@ -274,5 +615,6 @@ Nothing open.
 - **Passages superseded:**
 - **Implementation passages to place:**
 - **Test-plan cases affected:**
+  - *(QA Engineer, Phase 4)* `tests/ui/drag-backlog-list.spec.ts` no longer carries DRAG-3.27, DRAG-3.28, DRAG-3.29, DRAG-3.30, DRAG-3.31 or DRAG-6.32. The Automation lines of all six still name it. Each test that carried them asserted the one-band Backlog list, and was rewritten to the case that replaces it (DRAG-3.36, 3.37, 3.39, 3.40, 3.42, 3.43 and 6.34; the Results' table). The DRAG-6.32 test of a Done Card in the middle band became part of DRAG-3.37's middle-band test. DRAG-3.35 left the band loop and stays on the empty-list test. DRAG-3.27 and DRAG-6.32 are deleted at close, and DRAG-3.28 to 3.31 lose their Backlog halves (Scope). This file was DRAG-3.27's only carrier, so the coverage report will find its coverage lost.
 - **Vitest tests whose assertions or setup changed:**
 - **Wiki sections added, changed, moved or removed** (PO, at close):

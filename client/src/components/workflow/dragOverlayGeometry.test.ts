@@ -66,6 +66,15 @@ describe('clampToCurrentContext', () => {
     });
   });
 
+  it('DRAG-1.38: the Backlog list bounds x only, so the carried card follows the cursor down its empty body', () => {
+    const context = region('status:backlog', bounds);
+    expect(clampToCurrentContext(far, overlay, startPopSession(context.key), [context])).toEqual({
+      ...far,
+      x: 50,
+      y: 500,
+    });
+  });
+
   it('leaves a transform already inside the context untouched', () => {
     const inside = transform(10, 10);
     const context = region('subrow:c1:w1', bounds);

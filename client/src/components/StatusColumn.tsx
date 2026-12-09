@@ -1,8 +1,9 @@
 // The Backlog or Done list: a board's column read from item status, not one of the board's columns
 // (wiki boards-columns-unsorted §3b). No column write makes, edits, reorders or deletes it, so it has none of a
 // column's header controls, and a board with no columns draws these two and Unsorted. It is a drag region of its own
-// (`dragRegions.ts::statusRegionKey`) that offers no placement by drag: a drop on it writes its status
-// (wiki board-drag-interaction §5).
+// (`dragRegions.ts::statusRegionKey`): a drop on it writes its status. The Backlog list is placed by drag as a
+// column is, and the Done list offers no placement (wiki board-drag-interaction §5;
+// `dragRegions.ts::offersNoPlacement`).
 
 import { useDroppable } from '@dnd-kit/core';
 import type { Item, ItemType } from '../types';

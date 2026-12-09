@@ -34,16 +34,14 @@ function anchorFor(
   return {};
 }
 
-// A placement that resolves to the list and ordinal the item already
-// occupies writes nothing — one rule for every "nothing to write": a
-// covered-set member released in the middle band, an empty region, an item set back down in its own
-// Backlog or Done list, a Stub put back at its own slot, a bare-container fallback, and a null
-// placement. At a column/sub-row layer, though, a real, non-trivial anchor
-// is never identity, even in the item's own slot: the release there always
-// sends the anchor `dropAnchorFor` named, since "after the card above" and
-// "before the card below" can genuinely differ once other workphases' items
-// sit between them in the workflow-wide order
-// (wiki board-drag-interaction §2, rule 5). A Descendants release in the
+// A placement that resolves to the list and ordinal the item already occupies writes nothing — one
+// rule for every "nothing to write": a covered-set member released in the middle band, the same for
+// the Backlog list's middle band, an empty region, an item set back down in its own Done list or alone
+// in its own Backlog list, a Stub put back at its own slot, a bare-container fallback, and a null
+// placement. At a column, sub-row or Backlog-list layer, though, a real, non-trivial anchor is never
+// identity, even in the item's own slot: the release there always sends the anchor `dropAnchorFor`
+// named, since "after the card above" and "before the card below" can genuinely differ once other
+// workphases' items sit between them in the workflow-wide order (wiki board-drag-interaction §2, rule 5). A Descendants release in the
 // item's own gap and depth does write nothing, but that's decided before
 // this runs (`descendantsProjection.ts::descendantsReleasePlacement`).
 //

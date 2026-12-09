@@ -26,7 +26,7 @@ describe('isIdentity', () => {
     expect(isIdentity(origin, { slot: 'existing' }, others)).toBe(true);
   });
 
-  it('DRAG-3.29, DRAG-3.34: a card set back down in its own Backlog or Done list is identity, and any other list is not', () => {
+  it('DRAG-3.29, DRAG-3.34: a card set back down in its own Backlog or Done list, naming no anchor, is identity, and any other list is not', () => {
     for (const status of ['backlog', 'done'] as const) {
       expect(isIdentity(statusOrigin(status), { status, slot: 'existing' }, others)).toBe(true);
       expect(isIdentity(statusOrigin(status), { status, slot: 'append' }, [])).toBe(true);
@@ -212,11 +212,32 @@ describe('TC-2.11: toRequest', () => {
     ).toEqual({ status: 'done' });
   });
 
-  it('DRAG-3.27: a drop on the Backlog list writes the status alone, with no workphase and no anchor', () => {
-    expect(
-      toRequest(carriedItem('w1'), freeOrigin('w1'), { status: 'backlog', slot: 'existing' }, [{ id: 'B1' }]),
-    ).toEqual({
-      status: 'backlog',
+  describe('the Backlog list', () => {
+    const backlogList = [{ id: 'B1' }, { id: 'B2' }];
+
+    it('DRAG-3.36: its top and bottom bands write the status anchored before its first item and after its last, with no workphase', () => {
+      const top: Placement = { status: 'backlog', slot: 'first' };
+      const bottom: Placement = { status: 'backlog', slot: 'last' };
+      const first = { status: 'backlog', anchorId: 'B1', side: 'before' };
+      expect(toRequest(carriedItem('w1'), freeOrigin('w1'), top, backlogList)).toEqual(first);
+      expect(toRequest(carriedItem('w1'), freeOrigin('w1'), bottom, backlogList)).toEqual({
+        status: 'backlog',
+        anchorId: 'B2',
+        side: 'after',
+      });
+      // A Done Card, holding no workphase and no position, is anchored the same way.
+      expect(toRequest(carriedItem(null, 'done'), statusOrigin('done'), top, backlogList)).toEqual(first);
+    });
+
+    it('DRAG-3.37: its middle band writes the status alone, with no workphase and no anchor, and nothing for an item already in the list', () => {
+      const keep: Placement = { status: 'backlog', slot: 'existing' };
+      const append: Placement = { status: 'backlog', slot: 'append' };
+      expect(toRequest(carriedItem('w1'), freeOrigin('w1'), keep, backlogList)).toEqual({ status: 'backlog' });
+      // A Done Card has no position to keep: the 'append' slot, which names no anchor either.
+      expect(toRequest(carriedItem(null, 'done'), statusOrigin('done'), append, backlogList)).toEqual({
+        status: 'backlog',
+      });
+      expect(toRequest(carriedItem(null, 'backlog'), statusOrigin('backlog'), keep, backlogList)).toBeNull();
     });
   });
 

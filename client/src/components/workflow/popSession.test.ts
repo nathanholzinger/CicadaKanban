@@ -152,6 +152,15 @@ describe('locked', () => {
     });
   });
 
+  it('DRAG-1.38: the Backlog list holds over its outer body the same way: below its last card, still locked, and past it the pop-out clock starts', () => {
+    const L = region('status:backlog', rect(0, 0, 100, 120), { boundsRect: rect(0, 0, 100, 400) });
+    expect(step(startPopSession(L.key), { x: 50, y: 200 }, 0, [L])).toEqual(startPopSession(L.key));
+    expect(step(startPopSession(L.key), { x: 50, y: 450 }, 0, [L])).toEqual({
+      ...startPopSession(L.key),
+      outsideSince: 0,
+    });
+  });
+
   it('DRAG-7.10: a Descendants region with a boundsRect is still inside over that box, the hierarchy modal’s header above its list', () => {
     const list = descendantsRegion('card-m', rect(0, 100, 200, 300), A.key, { boundsRect: rect(0, 0, 200, 400) });
     const inHeader = { x: 100, y: 40 };
@@ -288,6 +297,22 @@ describe('locked column/sub-row: the named-card zoom-in candidate', () => {
 
     expect(s.contextKey).toBe(A.key);
     expect(s.hover).toEqual({ regionKey: P.key, since: back + IN, poppable: true, side: 'after', phase: 'dwell' });
+  });
+
+  it('DRAG-4.41: in the Backlog list the zoom keys on the named relation as in any column: the named Card, wherever the cursor is', () => {
+    const backlog = region('status:backlog', rect(0, 0, 100, 400));
+    const B1 = descendantsRegion('b1', rect(10, 10, 80, 100), backlog.key);
+    const B2 = descendantsRegion('b2', rect(10, 120, 80, 100), backlog.key);
+    const belowBoth = { x: 50, y: 300 };
+    const inBacklog = [backlog, B1, B2];
+    for (const [named, entered] of [
+      [{ anchorId: 'b1', side: 'after' as const }, B1.key],
+      [{ anchorId: 'b2', side: 'before' as const }, B2.key],
+    ] as const) {
+      const s = step(startPopSession(backlog.key), belowBoth, 0, inBacklog, named);
+      expect(s.hover?.regionKey).toBe(entered);
+      expect(step(s, belowBoth, DWELL + CUE, inBacklog, named).contextKey).toBe(entered);
+    }
   });
 
   it('DRAG-4.23: nothing named (alone in the list, or hovering nothing): no candidate at all', () => {

@@ -323,22 +323,24 @@ function hoverFor(
 }
 
 // The rect the locked-context "is the cursor still inside" test (above)
-// and `popOutDue`'s distance term measure against. A merged column must
-// never pop out while the cursor is still somewhere inside it
+// and `popOutDue`'s distance term measure against. A merged column or the Backlog
+// list must never pop out while the cursor is still somewhere inside it
 // (wiki board-drag-interaction §2). `rect`/`contentRect` are content-sized,
-// so a short merged column's own empty space below its last card is
-// nowhere in that box; `boundsRect` (a merged column, or the hierarchy
-// modal's list) is the column's own outer, un-clipped body, or the modal's
-// whole box with its header, instead. `rect` itself stays content-sized:
+// so a short list's own empty space below its last card is
+// nowhere in that box; `boundsRect` (a list bounded by its outer body,
+// `dragRegions.ts::boundedByOuterBody`, or the hierarchy modal's list) is that
+// outer, un-clipped body, or the modal's whole box with its header, instead.
+// `rect` itself stays content-sized:
 // enlarging it would move the Board-layer bottom-band boundary down with
 // it, turning that same empty space into the *middle* band (no-op) instead
 // of *bottom* (append). A sub-row's own `rect` already is its full bound,
-// and a Card's has no such ambiguity, so both fall through unchanged.
+// and a Card's has no such ambiguity, so both fall through unchanged, and so
+// does the Done list's.
 //
 // Not the inverse of `dragOverlayGeometry.ts::clampToCurrentContext`'s
-// `!== 'column'`: that decides how far the carried copy follows the cursor,
-// this decides whether the context still holds, and a merged column
-// answers the two against different boxes.
+// free y: that decides how far the carried copy follows the cursor,
+// this decides whether the context still holds, and a list bounded by its
+// outer body answers the two against different boxes.
 function containmentRect(region: DragRegion): Rect {
   return region.boundsRect ?? region.rect;
 }

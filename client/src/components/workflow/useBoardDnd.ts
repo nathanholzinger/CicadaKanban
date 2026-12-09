@@ -785,7 +785,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
     // own contextKey/hover by the last sample. `over` only means anything
     // while locked in a column/sub-row/status list or a Descendants layer (the Board-layer
     // band is `placementFor`'s own branch); a bare container hover or
-    // a status list's own card both fall back to the same no-anchor slot
+    // the Done list's own card both fall back to the same no-anchor slot
     // `placementFor`'s in-context branch already uses mid-drag, so `over`
     // only ever narrows toward a specific anchor, never introduces a new
     // kind of answer. A Stub's drag ends the same way: `origin` is what

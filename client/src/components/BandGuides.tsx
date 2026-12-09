@@ -30,20 +30,19 @@ import { SHORT_CARD_METRICS } from './cardMetrics';
 //     `itemListOps.ts::Placement`) fills the reservation instead — same net height.
 //     The divider lines stay, at the same fixed offsets, since the ghost's
 //     own insertion is exactly what they have to stay stable against.
-// The Backlog and Done lists and truly-empty regions collapse to one single band spanning
-// their own height (no top/bottom to speak of — dragBands.ts::bandFor).
+// The Done list and truly-empty regions collapse to one single band spanning
+// their own height (no top/bottom to speak of — dragBands.ts::bandFor). The Backlog list with
+// cards is carved as a workphase list is.
 //
 // The reservation math, so the height is identical hovered or not (a
 // non-hovered list has one fewer gap than the hovered one, since the ghost
 // row brings both its own height *and* one more gap when it joins):
-//   - 1+ cards, in a workphase list: two zones of `(h + gap) / 2` each.
+//   - 1+ cards, in a workphase list or the Backlog list: two zones of `(h + gap) / 2` each.
 //   - genuinely empty: one zone of `h` alone — the hovered list holds the
 //     ghost with no sibling to gap against.
-//   - a status list with cards: one *bottom-only* zone of `h + gap`, the height
-//     the ghost adds when it joins. The Done list's ghost always previews last (as the
-//     newest completion); the Backlog list's falls at the item's kept position, or last when it
-//     holds none. Either way the height is what holds. Reserving nothing here would
-//     let the ghost's entry grow the region.
+//   - the Done list with cards: one *bottom-only* zone of `h + gap`, the height
+//     the ghost adds when it joins, where its ghost previews (as the newest completion).
+//     Reserving nothing here would let the ghost's entry grow the region.
 //
 // Two special cases: an empty region carves the *full* card height, not
 // two halves (nothing to shift out of the way); a region with exactly one
@@ -68,7 +67,7 @@ interface DragCarveFrameProps {
   regionKey: string;
   /** The rows `children` actually renders — the same array, so the counts below can't drift from the list (derived here once, not by each caller). */
   items: readonly { id: string }[];
-  /** The Backlog or Done list, whose every band collapses to one (dragBands.ts::bandFor); null for a workphase list. */
+  /** The Backlog or Done list; null for a workphase list. The Done list's every band collapses to one (dragBands.ts::reservationFor). */
   statusList: StatusList | null;
   /** The name a single collapsed band names itself after — "Move to {targetLabel}". */
   targetLabel: string;

@@ -9,13 +9,13 @@ import KanbanCard from './KanbanCard';
 import { DragCarveFrame } from './BandGuides';
 import { CARD_LIST_GAP_CLASS } from './cardMetrics';
 import { DROP_HIGHLIGHT_CLASS } from './boardBadges';
-import type { StatusList } from './workflow/dragRegions';
+import { offersNoPlacement, type StatusList } from './workflow/dragRegions';
 
 /** What makes this list a drag region (wiki board-drag-interaction §1) — a card list is one iff it's an unbroken merged column's list, an unbroken expanded column's sub-row (a broken column supplies no region in either form) or the Backlog or Done list; Unsorted's lists are drag-source only. */
 export interface CardListRegionProps {
   /** `columnRegionKey` / `subrowRegionKey` / `statusRegionKey` from dragRegions.ts. */
   key: string;
-  /** The Backlog or Done list: every band collapses to one (dragBands.ts::bandFor). Null for a workphase list. */
+  /** The Backlog or Done list, the status a drop writes. Null for a workphase list. */
   statusList: StatusList | null;
   /** The name a single collapsed band names itself after — "Move to {targetLabel}". */
   targetLabel: string;
@@ -40,12 +40,11 @@ interface CardListProps {
   region?: CardListRegionProps;
 }
 
-// The Backlog and Done lists' rows never slide during a drag: they offer no placement by drag (the Done
-// list's Free items carry no position and are ordered by completion), so there is no slot for the drag to
-// choose and no gap for dnd-kit's shuffle to open. With no transform on any row,
+// The Done list's rows never slide during a drag: it offers no placement by drag (its Free items carry
+// no position and are ordered by completion, `dragRegions.ts::offersNoPlacement`), so there is no slot for
+// the drag to choose and no gap for dnd-kit's shuffle to open. With no transform on any row,
 // the carried item's ghost stays where a release will land it, as the placement
-// already says (wiki board-drag-interaction §2, rule 6; `placement.ts::placementFor`
-// reads no `over` in a status list).
+// already says (wiki board-drag-interaction §2, rule 6). The Backlog list shuffles as a column's does.
 const NO_SHUFFLE: SortingStrategy = () => null;
 
 // Every card list's wiring, spelled once — BoardColumn's merged list,
@@ -91,7 +90,7 @@ export default function CardList({
     <div ref={chromeOnFrame ? undefined : droppable ? containerRef : undefined} className={containerClass}>
       <SortableContext
         items={items.map(i => i.id)}
-        strategy={region?.statusList ? NO_SHUFFLE : verticalListSortingStrategy}
+        strategy={region && offersNoPlacement(region) ? NO_SHUFFLE : verticalListSortingStrategy}
       >
         {items.map(item => (
           <KanbanCard

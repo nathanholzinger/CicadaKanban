@@ -2,6 +2,7 @@
 // one sub-row of an expanded column, the Backlog or Done list, or a Card's Descendants layer — their
 // kinds and parent chain, the one spelling of each region's DOM key and attributes
 // (the key builders, `parseRegionKey`, `dragRegionProps`, `CARD_LIST_REGION_SELECTOR`),
+// what each kind of card list is (`isCardList`, `offersNoPlacement`, `boundedByOuterBody`),
 // and hit-testing by containment (`containsPoint`, `cardListAt`). Pure: it reads no
 // DOM. `dragStructure.ts` resolves these regions from the live board. The drop-band
 // math is `dragBands.ts`'s.
@@ -47,11 +48,12 @@ interface RegionCommon {
   /**
    * The box the locked-context "is the cursor still inside" test and the pop-out distance
    * measure against, when that is more than `rect` (`popSession.ts::containmentRect`). A merged
-   * column's is its own outer body, never clipped to visible scroll, so a short column's empty
-   * space below its last card reads as still inside instead of nowhere. The hierarchy modal's
+   * column's and the Backlog list's is its own outer body (`boundedByOuterBody`), never clipped to
+   * visible scroll, so a short list's empty space below its last card reads as still inside instead
+   * of nowhere. The hierarchy modal's
    * Descendants region is its list, and its bounds the whole dialog: the header above the list
    * is not a region of its own, but a cursor over it is still in the modal. Undefined for a
-   * sub-row (its own `rect` already is its full bound), the Backlog and Done lists, and a Card's own box.
+   * sub-row (its own `rect` already is its full bound), the Done list, and a Card's own box.
    */
   boundsRect?: Rect;
 }
@@ -64,8 +66,8 @@ export type StatusList = 'backlog' | 'done';
 // Named for the property every consumer actually tests rather than for the
 // column it happens to resemble: every card list holds Free items, which are Cards. A
 // workphase list, holding the Free and Active ones, has bands, a target workphase, and an
-// anchor+side within-action (the Backlog and Done lists have bands too, collapsed to one, and
-// name a status instead of a workphase).
+// anchor+side within-action. The Backlog list has the bands and the within-action too, and names a
+// status, not a workphase. The Done list names a status too, and offers no placement (`offersNoPlacement`).
 // A Descendants region holds Stubs (attached — none of that applies): a Stub
 // *list*, not a card list. Board is a card list's parent layer unconditionally:
 // `parentRegionKey` is always null, never a branch elsewhere has to ask.
@@ -84,9 +86,9 @@ export interface CardListRegion extends RegionCommon {
    */
   targetWorkphaseId: string | null;
   /**
-   * The status a drop here gives the item, for the Backlog and Done lists, which offer no
-   * placement by drag: every band is one status-only move (wiki board-drag-interaction §5). Null for
-   * a workphase list, whose drop makes the item Active in its workphase.
+   * The status a drop here gives the item, for the Backlog and Done lists (wiki item-status §4.2).
+   * Null for a workphase list, whose drop makes the item Active in its workphase. Whether the list
+   * offers a placement is `offersNoPlacement`'s, never a test of this field.
    */
   statusList: StatusList | null;
   /**
@@ -140,6 +142,23 @@ export function isCardList<T extends Pick<DragRegion, 'kind'>>(
   region: T,
 ): region is Extract<T, { kind: CardListRegion['kind'] }> {
   return region.kind === 'column' || region.kind === 'subrow' || region.kind === 'status';
+}
+
+// Whether a card list offers no placement by drag: the Done list alone. Its Free items carry no
+// position and read by completion, so it has no slot to choose: its rows don't slide, its bands
+// collapse to one, and a release in it names no anchor (wiki board-drag-interaction §2 rule 6 and
+// wiki board-drag-interaction §5).
+// The Backlog list is ordered as any column is. Every site that asks reads this, never `statusList`.
+export function offersNoPlacement(region: Pick<CardListRegion, 'statusList'>): boolean {
+  return region.statusList === 'done';
+}
+
+// Whether a card list's context holds over its outer body: a merged column and the Backlog list,
+// each drawn as a content-sized list in a full-height body. The cursor in the empty space below the
+// last card is still inside, and the carried card follows it up and down anywhere in the body, held
+// back only sideways (wiki board-drag-interaction §2, §3). A sub-row's box already is its full bound.
+export function boundedByOuterBody(region: Pick<CardListRegion, 'kind' | 'statusList'>): boolean {
+  return region.kind === 'column' || region.statusList === 'backlog';
 }
 
 export const DRAG_REGION_ATTR = 'data-drag-region';

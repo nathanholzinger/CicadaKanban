@@ -1,3 +1,4 @@
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import {
   columnForWorkphase,
@@ -22,30 +23,37 @@ import {
   pickUp,
   release,
   seedDragTuning,
+  topQuarter,
   POP_OUT_ONLY,
   NO_POP,
 } from '../helpers/dragGesture';
-import { carveZone, stableBoxOf } from '../helpers/boardDragScenario';
+import { carveDivider, carveZone, settleOnBand } from '../helpers/boardDragScenario';
 import {
   dragBoxOf,
   expectOneMove,
+  leanAtGhost,
   mergeRange,
   paintedCardOrder,
   releaseMove,
   seedBoardFixture,
 } from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { dropLineOn } from '../helpers/overflowTree';
+import { holdNextWrite, settledWrites, successfulWrite, watchWrites } from '../helpers/requestHarness';
 import { columnRegionKey, statusRegionKey, subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-// The Backlog list's drops (wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki boards-columns-unsorted §3b), beside
-// the Done list's in drag-band-contracts.spec.ts. The list is a single band: a release anywhere in it writes
-// `status: backlog`, names no anchor, and leaves the item at the position it holds, or last when it holds none.
+// The Backlog list's drops (wiki board-drag-interaction §2 and §5, wiki item-positioning §7.4 and §7.5,
+// wiki boards-columns-unsorted §3b), beside the Done list's in drag-band-contracts.spec.ts. With cards, the list is a
+// positional region. At Board layer its top band places an item first and its bottom band last, each a
+// `status: backlog` write naming an anchor, and its middle band writes `status: backlog` alone, which keeps the
+// item's position, or lands it last when it holds none. Popped in, a release is placed by the ghost's named neighbor,
+// as in any column. Empty, the list is one zone.
 test.use({ viewport: BOARD_VIEWPORT });
 
-// A board with Backlog items `B1` (1) and `B2` (3), and a Free Active Card `X` in Todo at position 2, so X's place in the
-// workflow's order is between them. Every item is created before any is pinned.
-async function seedBacklogBoard(request: Parameters<typeof seedBoardFixture>[0], name: string) {
+// A board with Backlog items `B1` (1) and `B2` (3), a Free Active Card `X` in Todo at position 2, so X's place in the
+// workflow's order is between them, and a Free Done Card `D`, which holds no position. Every positioned item is
+// created before any is pinned.
+async function seedBacklogBoard(request: APIRequestContext, name: string) {
   const s = await seedBoardFixture(request, name);
   const {
     X: x,
@@ -56,115 +64,384 @@ async function seedBacklogBoard(request: Parameters<typeof seedBoardFixture>[0],
     { key: 'B1', projectId: s.project.id, position: 1, title: 'B1' },
     { key: 'B2', projectId: s.project.id, position: 3, title: 'B2' },
   ]);
-  return { s, x, b1, b2 };
+  const d = await seedDoneItem(request, { title: 'D', projectId: s.project.id });
+  return { s, x, b1, b2, d };
 }
 
-// The release at the bottom is the smoke test for the Backlog and Done lists' seam: a status write with no anchor.
-for (const aim of ['top', 'bottom', 'B1', 'B2'] as const) {
+// Given, on `seedBacklogBoard`'s open board: X is Active in Todo at position 2, D is Done with no position, and the
+// Backlog list reads B1, B2. Reads the API and the Backlog column's titles.
+async function expectBacklogBoardGiven(
+  page: Page,
+  request: APIRequestContext,
+  { s, x, d }: Awaited<ReturnType<typeof seedBacklogBoard>>,
+) {
+  expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id, position: 2 });
+  expect(await fetchItem(request, d.id)).toMatchObject({
+    status: 'done',
+    position: null,
+    completedAt: expect.any(Number),
+  });
+  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2']);
+}
+
+// The gap beside a list's column, over no region, where a drag is at Board layer: where X pops out of Todo, D out of
+// the Done list and a Backlog card out of its own list, and the way into the Backlog list from either side.
+function gapBeside(page: Page, list: 'Todo' | 'Done' | 'Backlog') {
+  if (list === 'Todo') return gapBetween(column(page, 'Todo'), column(page, 'In Progress'));
+  if (list === 'Done') return gapBetween(column(page, 'Shipped'), column(page, 'Done'));
+  return gapBetween(column(page, 'Backlog'), column(page, 'Todo'));
+}
+
+// Releases the drag with the answer to item `id`'s move held, and checks that until the answer lands, the item's row
+// in `region` is marked pending and the Cards are painted in `order`. Then lets the answer through. Reads the row's
+// `data-pending` attribute and the Cards' painted boxes.
+async function releaseWhilePending(page: Page, region: Locator, id: string, order: string[]) {
+  const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${id}/move`, outcome: 'succeed' });
+  await release(page);
+  await held.arrived();
+  await expect(itemRow(region, id)).toHaveAttribute('data-pending', 'true');
+  await expect.poll(() => paintedCardOrder(region)).toEqual(order);
+  const answered = successfulWrite(page, 'PATCH', `/api/items/${id}/move`);
+  held.release();
+  await answered;
+  await held.dispose();
+}
+
+// An Active Card's release in the bottom band is the smoke test for the Backlog list's seam: a status write that
+// names an anchor.
+for (const origin of ['Todo', 'Done'] as const) {
+  for (const band of ['top', 'bottom'] as const) {
+    const end = band === 'top' ? 'first' : 'last';
+    test(
+      `DRAG-3.36, DRAG-6.34: ${origin === 'Todo' ? 'an Active' : 'a Done'} Card released in the Backlog list's ${band} band previews and lands ${end}, anchored on the ${end} item`,
+      { tag: origin === 'Todo' && band === 'bottom' ? ['@smoke'] : [] },
+      async ({ page, request, projectSidebar }) => {
+        const board = await seedBacklogBoard(request, 'Backlog End Bands');
+        const { b1, b2 } = board;
+        const item = origin === 'Todo' ? board.x : board.d;
+        const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+        await projectSidebar.openBoard('Backlog End Bands');
+        await expectBacklogBoardGiven(page, request, board);
+        const writes = watchWrites(page);
+        await pickUp(page, itemRow(page, item.id));
+        await hoverTo(page, await gapBeside(page, origin));
+        await awaitPoppedOut(page, tuning);
+        const region = dragRegion(column(page, 'Backlog'));
+        await settleOnBand(page, region, band);
+        const order = band === 'top' ? [item.title, 'B1', 'B2'] : ['B1', 'B2', item.title];
+        await expect.poll(() => paintedCardOrder(region)).toEqual(order);
+        await releaseWhilePending(page, region, item.id, order);
+
+        const anchor = band === 'top' ? { anchorId: b1.id, side: 'before' } : { anchorId: b2.id, side: 'after' };
+        expectOneMove(await settledWrites(page, writes), item.id, { status: 'backlog', ...anchor });
+        const saved = await fetchItem(request, item.id);
+        expect(saved).toMatchObject({ status: 'backlog', workphaseId: null });
+        if (origin === 'Done') expect(saved.completedAt).toBeNull();
+        await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(order);
+      },
+    );
+  }
+}
+
+for (const origin of ['Todo', 'Done'] as const) {
   test(
-    `DRAG-3.27, DRAG-3.35, DRAG-6.32: a release at ${aim} of the Backlog list has no positional bands or anchor and keeps the item's position`,
-    { tag: aim === 'bottom' ? ['@smoke'] : [] },
+    origin === 'Todo'
+      ? "DRAG-3.37, DRAG-6.34: an Active Card released in the Backlog list's middle band keeps its position, between B1 and B2"
+      : "DRAG-3.37, DRAG-6.34: a Done Card released in the Backlog list's middle band previews and lands last, after B2",
     async ({ page, request, projectSidebar }) => {
-      const { s, x, b1, b2 } = await seedBacklogBoard(request, 'Backlog Band Contract');
-      const ids = { B1: b1.id, B2: b2.id };
-      // Given: X is Active in Todo at position 2, and the Backlog list holds B1 and B2.
-      expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id, position: 2 });
+      const board = await seedBacklogBoard(request, 'Backlog Middle Band');
+      const { b2 } = board;
+      const item = origin === 'Todo' ? board.x : board.d;
       const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
-      await projectSidebar.openBoard('Backlog Band Contract');
-      await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2']);
+      await projectSidebar.openBoard('Backlog Middle Band');
+      await expectBacklogBoardGiven(page, request, board);
       const writes = watchWrites(page);
-      await pickUp(page, itemRow(page, x.id));
-      await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+      await pickUp(page, itemRow(page, item.id));
+      await hoverTo(page, await gapBeside(page, origin));
       await awaitPoppedOut(page, tuning);
       const region = dragRegion(column(page, 'Backlog'));
-      await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
-      await expect(region.locator('[data-carve-zone]')).toHaveCount(1);
-      // The one zone is at the bottom, below the last card.
-      const zone = await boxOf(carveZone(region, 'single'));
-      const last = await boxOf(itemRow(page, b2.id));
-      expect(zone.y).toBeGreaterThanOrEqual(last.y + last.height);
-      const b = await stableBoxOf(region);
-      await hoverTo(
-        page,
-        aim === 'B1' || aim === 'B2'
-          ? await center(itemRow(page, ids[aim]))
-          : { x: b.x + b.width / 2, y: aim === 'top' ? b.y + 2 : b.y + b.height - 2 },
-      );
+      await hoverTo(page, await center(region));
+      await expect(dragMachine(page)).toHaveAttribute('data-drag-band', 'middle');
       await awaitDragState(page, 'popped-out');
-      await releaseMove(page, x.id);
-      expectOneMove(await settledWrites(page, writes), x.id, { status: 'backlog' });
-      expect(await fetchItem(request, x.id)).toMatchObject({ status: 'backlog', workphaseId: null, position: 2 });
-      await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'X', 'B2']);
+      // X previews where its kept position falls, and D, which holds none, where the append fallback will land it.
+      const order = origin === 'Todo' ? ['B1', 'X', 'B2'] : ['B1', 'B2', 'D'];
+      await expect.poll(() => paintedCardOrder(region)).toEqual(order);
+      await releaseWhilePending(page, region, item.id, order);
+
+      expectOneMove(await settledWrites(page, writes), item.id, { status: 'backlog' });
+      const saved = await fetchItem(request, item.id);
+      expect(saved).toMatchObject({ status: 'backlog', workphaseId: null });
+      if (origin === 'Todo') expect(saved.position).toBe(2);
+      else expect(saved.position).toBeGreaterThan((await fetchItem(request, b2.id)).position);
+      await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(order);
     },
   );
 }
 
-test('DRAG-3.28: popping into the Backlog column commits a status write with no anchor, keeping the position', async ({
+test('DRAG-3.37: B1, popped out of the Backlog list and released in its middle band, is set back down and writes nothing', async ({
   page,
   request,
   projectSidebar,
 }) => {
-  const { s, x } = await seedBacklogBoard(request, 'Locked Backlog Commit');
-  expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id, position: 2 });
-  const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 200, popInDelayMs: 250, popSnapMs: 0 });
-  await projectSidebar.openBoard('Locked Backlog Commit');
+  const board = await seedBacklogBoard(request, 'Backlog Middle Setdown');
+  const { b1 } = board;
+  const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+  await projectSidebar.openBoard('Backlog Middle Setdown');
+  await expectBacklogBoardGiven(page, request, board);
+  const before = await fetchItem(request, b1.id);
   const writes = watchWrites(page);
-  await pickUp(page, itemRow(page, x.id));
-  await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+  await pickUp(page, itemRow(page, b1.id));
+  await awaitDragContext(page, statusRegionKey('backlog'));
+  await hoverTo(page, await gapBeside(page, 'Backlog'));
   await awaitPoppedOut(page, tuning);
-  await hoverTo(page, await center(dragRegion(column(page, 'Backlog'))));
-  await awaitDragContext(page, statusRegionKey('backlog'), clocksMargin(tuning.popInDelayMs));
-  await releaseMove(page, x.id);
-  expectOneMove(await settledWrites(page, writes), x.id, { status: 'backlog' });
-  expect(await fetchItem(request, x.id)).toMatchObject({ status: 'backlog', workphaseId: null, position: 2 });
+  const region = dragRegion(column(page, 'Backlog'));
+  await hoverTo(page, await center(region));
+  await expect(dragMachine(page)).toHaveAttribute('data-drag-band', 'middle');
+  await awaitDragState(page, 'popped-out');
+  await release(page);
+
+  expect(await settledWrites(page, writes)).toEqual([]);
+  expect(await fetchItem(request, b1.id)).toEqual(before);
+  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2']);
 });
 
-test('DRAG-3.29: an own Backlog-list ghost stays B1/X/B2 through up/down moves and a set-down writes nothing', async ({
+// Where the ghost goes once the Card is popped into the Backlog list. The cursor first rests on the row the ghost
+// should arrive from, then on the aimed row, whose slot the ghost takes (dragGesture.ts::topQuarter), so the ghost
+// reaches it from a known side whichever slot it entered in. Below the last row, the cursor rests past the row
+// instead, in the list's body. A lean of the carried Card then names a neighbor where the ghost has two.
+const NEIGHBOR_AIMS = [
+  {
+    aim: "between B1 and B2, the carried Card above the ghost's middle",
+    via: 'B1',
+    row: 'B2',
+    lean: 'up',
+    anchor: 'B1',
+    side: 'after',
+    slot: 1,
+  },
+  {
+    aim: "between B1 and B2, the carried Card below the ghost's middle",
+    via: 'B1',
+    row: 'B2',
+    lean: 'down',
+    anchor: 'B2',
+    side: 'before',
+    slot: 1,
+  },
+  { aim: 'above B1', via: 'B3', row: 'B1', lean: null, anchor: 'B1', side: 'before', slot: 0 },
+  { aim: 'below B3', via: 'B1', row: 'B3', lean: null, anchor: 'B3', side: 'after', slot: 3 },
+] as const;
+
+// The aimed row's top quarter, or, `past` it, a point half the row's height below its bottom edge.
+async function aimAt(row: Locator, past: boolean) {
+  if (!past) return topQuarter(row);
+  const box = await boxOf(row);
+  return { x: box.x + box.width / 2, y: box.y + box.height * 1.5 };
+}
+
+for (const origin of ['Todo', 'Done'] as const) {
+  for (const { aim, via, row, lean, anchor, side, slot } of NEIGHBOR_AIMS) {
+    test(`DRAG-3.39: ${origin === 'Todo' ? 'an Active' : 'a Done'} Card popped into the Backlog list, its ghost ${aim}, is placed ${side} ${anchor}`, async ({
+      page,
+      request,
+      projectSidebar,
+    }) => {
+      const s = await seedBoardFixture(request, 'Backlog Pop In');
+      const rows = await seedPositionedItems(request, [
+        { key: 'B1', projectId: s.project.id, position: 1, title: 'B1' },
+        { key: 'B2', projectId: s.project.id, position: 2, title: 'B2' },
+        { key: 'B3', projectId: s.project.id, position: 3, title: 'B3' },
+        { key: 'X', projectId: s.project.id, workphaseId: s.todo.id, position: 4, title: 'X' },
+      ]);
+      const item = origin === 'Todo' ? rows.X : await seedDoneItem(request, { title: 'D', projectId: s.project.id });
+      const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 200, popInDelayMs: 250, popSnapMs: 0 });
+      await projectSidebar.openBoard('Backlog Pop In');
+      // Given: the Backlog list reads B1, B2, B3, and the Card is Active in Todo or Done.
+      await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2', 'B3']);
+      expect((await fetchItem(request, item.id)).status).toBe(origin === 'Todo' ? 'active' : 'done');
+      const writes = watchWrites(page);
+      await pickUp(page, itemRow(page, item.id));
+      await hoverTo(page, await gapBeside(page, origin));
+      await awaitPoppedOut(page, tuning);
+      await hoverTo(page, await gapBeside(page, 'Backlog'));
+      const region = dragRegion(column(page, 'Backlog'));
+      await hoverTo(page, await center(region));
+      await awaitDragContext(page, statusRegionKey('backlog'), clocksMargin(tuning.popInDelayMs));
+
+      const order = ['B1', 'B2', 'B3'];
+      order.splice(slot, 0, item.title);
+      await hoverTo(page, await center(itemRow(page, rows[via].id)));
+      let point = await aimAt(itemRow(page, rows[row].id), row === 'B3');
+      await hoverTo(page, point);
+      point = await aimAt(itemRow(page, rows[row].id), row === 'B3');
+      await hoverTo(page, point);
+      await expect.poll(() => paintedCardOrder(region)).toEqual(order);
+      if (lean) await leanAtGhost(page, itemRow(page, item.id), point, lean);
+      await expect.poll(() => dropLineOn(page)).toEqual({ row: rows[anchor].id, side });
+      await awaitDragContext(page, statusRegionKey('backlog'));
+      await releaseMove(page, item.id);
+
+      expectOneMove(await settledWrites(page, writes), item.id, { status: 'backlog', anchorId: rows[anchor].id, side });
+      const saved = await fetchItem(request, item.id);
+      expect(saved).toMatchObject({ status: 'backlog', workphaseId: null });
+      if (origin === 'Done') expect(saved.completedAt).toBeNull();
+      await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(order);
+    });
+  }
+}
+
+// A Backlog list reading B1, X, B2, B3, and a Free Active item U in Todo, whose position falls between B1's and X's in
+// the workflow's order. Every item is created before any is pinned.
+async function seedOwnListBoard(request: APIRequestContext, name: string) {
+  const s = await seedBoardFixture(request, name);
+  const rows = await seedPositionedItems(request, [
+    { key: 'B1', projectId: s.project.id, position: 1, title: 'B1' },
+    { key: 'U', projectId: s.project.id, workphaseId: s.todo.id, position: 1.5, title: 'U' },
+    { key: 'X', projectId: s.project.id, position: 2, title: 'X' },
+    { key: 'B2', projectId: s.project.id, position: 3, title: 'B2' },
+    { key: 'B3', projectId: s.project.id, position: 4, title: 'B3' },
+  ]);
+  return { s, rows };
+}
+
+// Given, on `seedOwnListBoard`'s open board: the Backlog list reads B1, X, B2, B3, and U is Active in Todo, between B1
+// and X in the workflow's order. Reads the API and the Backlog column's titles.
+async function expectOwnListGiven(
+  page: Page,
+  request: APIRequestContext,
+  { s, rows }: Awaited<ReturnType<typeof seedOwnListBoard>>,
+) {
+  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'X', 'B2', 'B3']);
+  const [b1, u, x] = await Promise.all([rows.B1, rows.U, rows.X].map(row => fetchItem(request, row.id)));
+  expect(u).toMatchObject({ status: 'active', workphaseId: s.todo.id });
+  expect(u.position).toBeGreaterThan(b1.position);
+  expect(u.position).toBeLessThan(x.position);
+}
+
+test('DRAG-3.40: within its own Backlog list, X moved to between B2 and B3 with the side highlight on B2 is placed after B2', async ({
   page,
   request,
   projectSidebar,
 }) => {
-  const s = await seedBoardFixture(request, 'Backlog Own Slot');
-  const rows = await seedPositionedItems(
-    request,
-    ['B1', 'X', 'B2'].map((title, i) => ({ key: title, projectId: s.project.id, position: i + 1, title })),
-  );
+  const board = await seedOwnListBoard(request, 'Backlog Reorder');
+  const { rows } = board;
   await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
-  await projectSidebar.openBoard('Backlog Own Slot');
-  // Given: the list reads B1, X, B2 in the workflow's order, and X is a Free Backlog item.
-  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'X', 'B2']);
-  const before = await Promise.all(Object.values(rows).map(item => fetchItem(request, item.id)));
-  expect((await fetchItem(request, rows.X.id)).status).toBe('backlog');
+  await projectSidebar.openBoard('Backlog Reorder');
+  await expectOwnListGiven(page, request, board);
   const writes = watchWrites(page);
   const region = dragRegion(column(page, 'Backlog'));
   await pickUp(page, itemRow(page, rows.X.id));
-  const neighbors = await Promise.all([rows.B1, rows.B2].map(item => dragBoxOf(itemRow(page, item.id))));
-  for (const target of [rows.B2, rows.B1, rows.B2]) {
-    await hoverTo(page, await center(itemRow(page, target.id)));
-    await expect.poll(() => paintedCardOrder(region)).toEqual(['B1', 'X', 'B2']);
-    expect(await Promise.all([rows.B1, rows.B2].map(item => dragBoxOf(itemRow(page, item.id))))).toEqual(neighbors);
-  }
-  await release(page);
-  expect(await settledWrites(page, writes)).toEqual([]);
-  expect(await Promise.all(Object.values(rows).map(item => fetchItem(request, item.id)))).toEqual(before);
-  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'X', 'B2']);
+  let point = await topQuarter(itemRow(page, rows.B2.id));
+  await hoverTo(page, point);
+  point = await topQuarter(itemRow(page, rows.B2.id));
+  await hoverTo(page, point);
+  await expect.poll(() => paintedCardOrder(region)).toEqual(['B1', 'B2', 'X', 'B3']);
+  await leanAtGhost(page, itemRow(page, rows.X.id), point, 'up');
+  await expect.poll(() => dropLineOn(page)).toEqual({ row: rows.B2.id, side: 'after' });
+  await releaseMove(page, rows.X.id);
+
+  expectOneMove(
+    await settledWrites(page, writes),
+    rows.X.id,
+    expect.objectContaining({ anchorId: rows.B2.id, side: 'after' }),
+  );
+  expect(await fetchItem(request, rows.X.id)).toMatchObject({ status: 'backlog', workphaseId: null });
+  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2', 'X', 'B3']);
 });
 
-test('DRAG-3.31: the Backlog list names its single zone "Move to Backlog"', async ({
+test('DRAG-3.40: X set back down in its own Backlog slot with the side highlight on B1 saves B1/after, so it now sorts before U', async ({
   page,
   request,
   projectSidebar,
 }) => {
-  const { x } = await seedBacklogBoard(request, 'Backlog Band Label');
-  const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
-  await projectSidebar.openBoard('Backlog Band Label');
-  await pickUp(page, itemRow(page, x.id));
-  await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
-  await awaitPoppedOut(page, tuning);
-  const region = dragRegion(column(page, 'Backlog'));
-  await expect(carveZone(region, 'single')).toHaveText('Move to Backlog');
-  await expect(region.getByText(/^Move /)).toHaveCount(1);
+  const board = await seedOwnListBoard(request, 'Backlog Own Slot');
+  const { rows } = board;
+  await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+  await projectSidebar.openBoard('Backlog Own Slot');
+  await expectOwnListGiven(page, request, board);
+  const writes = watchWrites(page);
+  const from = await pickUp(page, itemRow(page, rows.X.id));
+  await hoverTo(page, from);
+  await expect.poll(() => paintedCardOrder(dragRegion(column(page, 'Backlog')))).toEqual(['B1', 'X', 'B2', 'B3']);
+  await leanAtGhost(page, itemRow(page, rows.X.id), from, 'up');
+  await expect.poll(() => dropLineOn(page)).toEqual({ row: rows.B1.id, side: 'after' });
+  await releaseMove(page, rows.X.id);
+
+  expectOneMove(
+    await settledWrites(page, writes),
+    rows.X.id,
+    expect.objectContaining({ anchorId: rows.B1.id, side: 'after' }),
+  );
+  const saved = await fetchItem(request, rows.X.id);
+  expect(saved.position).toBeGreaterThan((await fetchItem(request, rows.B1.id)).position);
+  expect(saved.position).toBeLessThan((await fetchItem(request, rows.U.id)).position);
+  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'X', 'B2', 'B3']);
 });
+
+test('DRAG-3.40: a card alone in the Backlog list, picked up and set back down in its own slot, writes nothing', async ({
+  page,
+  request,
+  projectSidebar,
+}) => {
+  const s = await seedBoardFixture(request, 'Backlog Alone');
+  const x = await seedItem(request, { title: 'X', projectId: s.project.id });
+  await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+  await projectSidebar.openBoard('Backlog Alone');
+  // Given: X is the Backlog list's one card.
+  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['X']);
+  const before = await fetchItem(request, x.id);
+  expect(before.status).toBe('backlog');
+  const writes = watchWrites(page);
+  const from = await pickUp(page, itemRow(page, x.id));
+  await hoverTo(page, from);
+  await awaitDragContext(page, statusRegionKey('backlog'));
+  await release(page);
+
+  expect(await settledWrites(page, writes)).toEqual([]);
+  expect(await fetchItem(request, x.id)).toEqual(before);
+  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['X']);
+});
+
+// With cards, both lists hold some; empty, neither does. The carried Card comes from Unsorted, so neither list holds it.
+for (const filled of [true, false]) {
+  test(`DRAG-3.43: ${filled ? 'a Backlog list with cards reads "Move Top" and "Move Bottom"' : 'an empty Backlog list reads "Move to Backlog"'}, the Done list "Move to Done", and each gives way to the ghost`, async ({
+    page,
+    request,
+    projectSidebar,
+  }) => {
+    const s = await seedBoardFixture(request, 'Backlog Band Labels');
+    const x = await seedUnknownWorkphaseItem(request, { title: 'X', projectId: s.project.id });
+    if (filled) {
+      for (const title of ['B1', 'B2']) await seedItem(request, { title, projectId: s.project.id });
+      await seedDoneItem(request, { title: 'D', projectId: s.project.id });
+    }
+    await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+    await projectSidebar.openBoard('Backlog Band Labels');
+    // Given: the Backlog list reads B1, B2 and the Done list D, or both are empty.
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(filled ? ['B1', 'B2'] : []);
+    expect(await titlesIn(column(page, 'Done'))).toEqual(filled ? ['D'] : []);
+    await pickUp(page, itemRow(page, x.id));
+    const backlog = dragRegion(column(page, 'Backlog'));
+    if (filled) {
+      await expect(carveZone(backlog, 'top')).toHaveText('Move Top');
+      await expect(carveZone(backlog, 'bottom')).toHaveText('Move Bottom');
+      // The middle band has no label: the two zones' labels are the only ones the list shows.
+      await expect(backlog.getByText(/^Move /)).toHaveCount(2);
+    } else {
+      await expect(carveZone(backlog, 'single')).toHaveText('Move to Backlog');
+      await expect(backlog.getByText(/^Move /)).toHaveCount(1);
+    }
+    const done = dragRegion(column(page, 'Done'));
+    await expect(carveZone(done, 'single')).toHaveText('Move to Done');
+    for (const region of [backlog, done]) {
+      await hoverTo(page, await center(region));
+      await expect(itemRow(region, x.id)).toBeVisible();
+      await expect(region.getByText(/^Move /)).toHaveCount(0);
+      await hoverTo(page, { x: 100, y: 80 });
+    }
+    await cancel(page);
+  });
+}
 
 for (const fraction of [0.03, 0.5, 0.97]) {
   test(`DRAG-3.33, DRAG-3.35: an empty Backlog list's one-zone height equals the carried Card and a release at ${fraction} writes only its status`, async ({
@@ -183,7 +460,7 @@ for (const fraction of [0.03, 0.5, 0.97]) {
     const writes = watchWrites(page);
     await pickUp(page, itemRow(page, x.id));
     const h = (await dragBoxOf(dragOverlay(page))).height;
-    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
     await awaitPoppedOut(page, tuning);
     const region = dragRegion(column(page, 'Backlog'));
     await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
@@ -237,12 +514,7 @@ for (const origin of ['Backlog', 'Done'] as const) {
       await projectSidebar.openBoard(name);
       await expect.poll(() => titlesIn(column(page, origin))).toEqual(['Card']);
       await pickUp(page, itemRow(page, card.id));
-      await hoverTo(
-        page,
-        origin === 'Backlog'
-          ? await gapBetween(column(page, 'Backlog'), column(page, 'Todo'))
-          : await gapBetween(column(page, 'Shipped'), column(page, 'Done')),
-      );
+      await hoverTo(page, await gapBeside(page, origin));
       await awaitPoppedOut(page, tuning);
       const region =
         merged === null
@@ -270,84 +542,77 @@ for (const origin of ['Backlog', 'Done'] as const) {
   }
 }
 
-test('DRAG-6.32: a Done Card released on the Backlog list previews last, after B2, and the answer leaves it there', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const { s, b1, b2 } = await seedBacklogBoard(request, 'Backlog Done Card');
-  const d = await seedDoneItem(request, { title: 'D', projectId: s.project.id });
-  // Given: D is Done with no position, and the Backlog list holds B1 (1) and B2 (3).
-  expect(await fetchItem(request, d.id)).toMatchObject({ status: 'done', position: null });
-  const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
-  await projectSidebar.openBoard('Backlog Done Card');
-  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2']);
-  const writes = watchWrites(page);
-  await pickUp(page, itemRow(page, d.id));
-  await hoverTo(page, await gapBetween(column(page, 'Shipped'), column(page, 'Done')));
-  await awaitPoppedOut(page, tuning);
-  const region = dragRegion(column(page, 'Backlog'));
-  await hoverTo(page, await center(region));
-  await expect(dragMachine(page)).toHaveAttribute('data-drag-band', 'middle');
-  // The preview is where the append fallback will land D: after B2.
-  await expect.poll(() => paintedCardOrder(region)).toEqual(['B1', 'B2', 'D']);
-  await releaseMove(page, d.id);
-
-  expectOneMove(await settledWrites(page, writes), d.id, { status: 'backlog' });
-  const saved = await fetchItem(request, d.id);
-  expect(saved).toMatchObject({ status: 'backlog', workphaseId: null });
-  expect(saved.position).toBeGreaterThan((await fetchItem(request, b2.id)).position);
-  expect((await fetchItem(request, b1.id)).position).toBe(1);
-  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2', 'D']);
-});
-
-test('DRAG-3.30: the Backlog list reserves one bottom zone of h + gap, which hovering never changes and a lock collapses', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const s = await seedBoardFixture(request, 'Backlog Reservation');
-  const x = await seedUnknownWorkphaseItem(request, { title: 'X', projectId: s.project.id });
-  const b1 = await seedItem(request, { title: 'B1', projectId: s.project.id });
-  const b2 = await seedItem(request, { title: 'B2', projectId: s.project.id });
-  await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
-  const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 450, popInDelayMs: 450, popSnapMs: 0 });
-  await projectSidebar.openBoard('Backlog Reservation');
-  await expect(itemRow(page, b2.id)).toBeVisible();
-  const region = dragRegion(column(page, 'Backlog'));
-  const baseline = await boxOf(region);
-  const first = await boxOf(itemRow(page, b1.id));
-  const second = await boxOf(itemRow(page, b2.id));
-  const gap = second.y - first.y - first.height;
-
-  // Not hovered: no dividers, and one zone below the cards, h + gap tall.
-  await pickUp(page, itemRow(page, x.id));
-  const h = (await dragBoxOf(dragOverlay(page))).height;
-  await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
-  expect((await boxOf(carveZone(region, 'single'))).height).toBe(h + gap);
-  const reserved = (await boxOf(region)).height;
-
-  // Hovered: the ghost takes the zone's place, and the list's height is as it was.
-  await hoverTo(page, await center(region));
-  await expect(itemRow(region, x.id)).toBeVisible();
-  expect((await boxOf(region)).height).toBe(reserved);
-  await expect(region.getByText(/^Move /)).toHaveCount(0);
-
-  // Locked in a column: the reservation is gone, and the list is as tall as it was before the drag.
-  await hoverTo(page, { x: 100, y: 90 });
-  const todo = dragRegion(column(page, 'Todo'));
-  await hoverTo(page, await center(todo));
-  await awaitDragContext(
+// Two cards, and one, in the Backlog list. The carried Card comes from Unsorted, so no list holds it, and the card
+// list's gap is read off Todo's two cards. h is the carried Card's height.
+for (const count of [2, 1]) {
+  test(`DRAG-3.42: a Backlog list of ${count} card${count === 1 ? '' : 's'} reserves two zones outside its list; hovering never changes its height, and a lock collapses the reservation`, async ({
     page,
-    columnRegionKey(columnForWorkphase(s.board, s.todo.id).id),
-    clocksMargin(tuning.popInDelayMs),
-  );
-  expect((await boxOf(region)).height).toBe(baseline.height);
+    request,
+    projectSidebar,
+  }) => {
+    const s = await seedBoardFixture(request, 'Backlog Reservation');
+    const x = await seedUnknownWorkphaseItem(request, { title: 'X', projectId: s.project.id });
+    const cards = [];
+    for (const title of ['B1', 'B2'].slice(0, count))
+      cards.push(await seedItem(request, { title, projectId: s.project.id }));
+    const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
+    const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
+    const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 450, popInDelayMs: 450, popSnapMs: 0 });
+    await projectSidebar.openBoard('Backlog Reservation');
+    // Given: the Backlog list holds its cards, and Todo P and Q.
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(cards.map(card => card.title));
+    await expect.poll(() => titlesIn(column(page, 'Todo'))).toEqual(['P', 'Q']);
+    const region = dragRegion(column(page, 'Backlog'));
+    const baseline = await boxOf(region);
+    const pBox = await boxOf(itemRow(page, p.id));
+    const gap = (await boxOf(itemRow(page, q.id))).y - pBox.y - pBox.height;
 
-  // Popping back out to Board restores it.
-  await hoverTo(page, { x: 100, y: 90 });
-  await awaitPoppedOut(page, tuning);
-  expect((await boxOf(carveZone(region, 'single'))).height).toBe(h + gap);
-  expect((await boxOf(region)).height).toBe(reserved);
-  await cancel(page);
-});
+    // Not hovered: a zone above the first card and one below the last, and two dividers, each `edge` in from the
+    // region's own edge, its zones included: h with two cards, so the top one cuts through the first card, and
+    // (h + gap) / 2 with one.
+    await pickUp(page, itemRow(page, x.id));
+    const h = (await dragBoxOf(dragOverlay(page))).height;
+    const edge = count === 1 ? (h + gap) / 2 : h;
+    await expect(region.locator('[data-carve-divider]')).toHaveCount(2);
+    const first = await boxOf(itemRow(page, cards[0].id));
+    const last = await boxOf(itemRow(page, cards[count - 1].id));
+    const top = await boxOf(carveZone(region, 'top'));
+    const bottom = await boxOf(carveZone(region, 'bottom'));
+    expect(top.y + top.height).toBeLessThanOrEqual(first.y + 0.5);
+    expect(bottom.y).toBeGreaterThanOrEqual(last.y + last.height - 0.5);
+    if (count === 2) {
+      expect(top.height).toBe((h + gap) / 2);
+      expect(bottom.height).toBe((h + gap) / 2);
+    }
+    // A divider is a line: the top one's top edge, and the bottom one's bottom edge, is where its band ends.
+    const carved = await boxOf(region);
+    expect((await boxOf(carveDivider(region, 'top'))).y - carved.y).toBeCloseTo(edge, 0);
+    const bottomLine = await boxOf(carveDivider(region, 'bottom'));
+    expect(carved.y + carved.height - (bottomLine.y + bottomLine.height)).toBeCloseTo(edge, 0);
+    const reserved = carved.height;
+
+    // Hovered: the zones collapse and the ghost row takes their place, and the list's height is as it was.
+    await hoverTo(page, await center(region));
+    await expect(itemRow(region, x.id)).toBeVisible();
+    await expect(region.locator('[data-carve-zone]')).toHaveCount(0);
+    expect((await boxOf(region)).height).toBe(reserved);
+
+    // Locked in a column: the reservation is gone, and the list is as tall as it was before the drag.
+    await hoverTo(page, { x: 100, y: 90 });
+    const todo = dragRegion(column(page, 'Todo'));
+    await hoverTo(page, await center(todo));
+    await awaitDragContext(
+      page,
+      columnRegionKey(columnForWorkphase(s.board, s.todo.id).id),
+      clocksMargin(tuning.popDelayMs, tuning.popInDelayMs),
+    );
+    expect((await boxOf(region)).height).toBe(baseline.height);
+
+    // Popping back out to Board restores it.
+    await hoverTo(page, { x: 100, y: 90 });
+    await awaitPoppedOut(page, tuning);
+    await expect(region.locator('[data-carve-zone]')).toHaveCount(2);
+    expect((await boxOf(region)).height).toBe(reserved);
+    await cancel(page);
+  });
+}

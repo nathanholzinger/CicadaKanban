@@ -33,15 +33,25 @@ describe('bandFor', () => {
     expect(bandFor(999, twoCards, metrics)).toBe('bottom');
   });
 
-  it('DRAG-3.35: the Backlog and Done lists have no dividers, whatever their card count', () => {
-    for (const statusList of ['backlog', 'done'] as const) {
-      for (const cardCount of [0, 1, 2, 5]) {
-        const region = { contentRect, statusList, cardCount };
-        expect(bandBoundaries(region, metrics), `${statusList} ${cardCount}`).toBeNull();
-        expect(bandFor(105, region, metrics), `${statusList} ${cardCount}`).toBe('middle');
-        expect(bandFor(295, region, metrics), `${statusList} ${cardCount}`).toBe('middle');
-      }
+  it('DRAG-3.35: the Done list has no dividers, whatever its card count', () => {
+    for (const cardCount of [0, 1, 2, 5]) {
+      const region = { contentRect, statusList: 'done' as const, cardCount };
+      expect(bandBoundaries(region, metrics), `${cardCount}`).toBeNull();
+      expect(bandFor(105, region, metrics), `${cardCount}`).toBe('middle');
+      expect(bandFor(295, region, metrics), `${cardCount}`).toBe('middle');
     }
+  });
+
+  it('DRAG-3.42: the Backlog list with cards is carved as a workphase list is, and an empty one is a single band', () => {
+    const backlog = (cardCount: number) => ({ contentRect, statusList: 'backlog' as const, cardCount });
+    expect(bandBoundaries(backlog(2), metrics)).toEqual(bandBoundaries(twoCards, metrics));
+    expect(bandBoundaries(backlog(1), metrics)).toEqual({ top: 124, bottom: 276 }); // (40 + 8) / 2 = 24
+    expect(reservationFor(backlog(2), metrics)).toEqual({ shape: 'positional', zoneHeight: 24, edge: 40 });
+    expect(bandFor(139, backlog(2), metrics)).toBe('top');
+    expect(bandFor(200, backlog(2), metrics)).toBe('middle');
+    expect(bandFor(261, backlog(2), metrics)).toBe('bottom');
+    expect(reservationFor(backlog(0), metrics)).toEqual({ shape: 'empty', zoneHeight: 40, edge: 0 });
+    expect(bandFor(105, backlog(0), metrics)).toBe('middle');
   });
 
   it('an empty region is a single band', () => {

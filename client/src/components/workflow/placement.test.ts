@@ -87,17 +87,41 @@ describe('placementFor', () => {
       ).toEqual({ status: 'done', slot: 'existing' });
     });
 
-    it('DRAG-3.27, DRAG-3.28: the Backlog list never anchors either: it keeps the item’s position, or appends one with none', () => {
+    it('DRAG-3.39: in the Backlog list a release takes the anchor and side it names, as in any column, and the bare container keeps the item’s position, or appends one with none', () => {
       const backlog = region('status:backlog', rect(0, 0, 100, 400));
-      const onto = { anchorId: 'backlog-card', side: 'before' as const };
-      expect(placementFor(subject(startPopSession(backlog.key)), [backlog], onto)).toEqual({
+      for (const onto of [
+        { anchorId: 'B1', side: 'after' as const },
+        { anchorId: 'B2', side: 'before' as const },
+      ]) {
+        expect(placementFor(subject(startPopSession(backlog.key)), [backlog], onto)).toEqual({
+          status: 'backlog',
+          slot: onto,
+        });
+      }
+      expect(placementFor(subject(startPopSession(backlog.key)), [backlog], 'container')).toEqual({
         status: 'backlog',
         slot: 'existing',
       });
-      expect(placementFor(subject(startPopSession(backlog.key), { position: null }), [backlog], onto)).toEqual({
+      expect(placementFor(subject(startPopSession(backlog.key), { position: null }), [backlog], 'container')).toEqual({
         status: 'backlog',
         slot: 'append',
       });
+    });
+
+    it('DRAG-3.40: a Backlog card set back down in its own slot saves the neighbor it names, and one alone in the list writes nothing', () => {
+      const backlog = region('status:backlog', rect(0, 0, 100, 400));
+      const own = subject(startPopSession(backlog.key), { workphaseId: null, origin: statusOrigin('backlog') });
+      const backlogItem = carriedItem(null, 'backlog');
+      const onto = { anchorId: 'B1', side: 'after' as const };
+
+      const setDown = placementFor(own, [backlog], onto);
+      expect(toRequest(backlogItem, statusOrigin('backlog'), setDown, [{ id: 'B1' }, { id: 'B2' }])).toEqual({
+        anchorId: 'B1',
+        side: 'after',
+      });
+
+      const alone = placementFor(own, [backlog], 'container');
+      expect(toRequest(backlogItem, statusOrigin('backlog'), alone, [])).toBeNull();
     });
 
     it('a real drop always wins over priorPlacement — only the null (mid-drag) case defers to it', () => {
@@ -152,19 +176,28 @@ describe('placementFor', () => {
     }
   });
 
-  it('DRAG-6.32: Board layer — the Backlog list previews an incoming item at its kept position, and one with none last', () => {
+  it('DRAG-6.34: Board layer — the Backlog list previews by band: first at the top, last at the bottom, at the kept position in the middle, or last with none to keep', () => {
     const backlog = region('status:backlog', rect(120, 0, 100, 400));
-    for (const p of [bTop, bMiddle, bBottom]) {
-      const s = hoverAt(p, [A, backlog]);
-      expect(placementFor(subject(s, { position: 3 }), [A, backlog])).toEqual({ status: 'backlog', slot: 'existing' });
-      // D is a Done Card taken from the Done list: no workphase, no position.
-      const fromDone = subject(s, {
-        workphaseId: null,
-        position: null,
-        origin: { status: 'done', slot: 'existing' },
-      });
-      expect(placementFor(fromDone, [A, backlog])).toEqual({ status: 'backlog', slot: 'append' });
-    }
+    const at = (p: typeof bTop) => hoverAt(p, [A, backlog]);
+    expect(placementFor(subject(at(bTop), { position: 3 }), [A, backlog])).toEqual({
+      status: 'backlog',
+      slot: 'first',
+    });
+    expect(placementFor(subject(at(bBottom), { position: 3 }), [A, backlog])).toEqual({
+      status: 'backlog',
+      slot: 'last',
+    });
+    expect(placementFor(subject(at(bMiddle), { position: 3 }), [A, backlog])).toEqual({
+      status: 'backlog',
+      slot: 'existing',
+    });
+    // D is a Done Card taken from the Done list: no workphase, no position.
+    const fromDone = subject(at(bMiddle), {
+      workphaseId: null,
+      position: null,
+      origin: { status: 'done', slot: 'existing' },
+    });
+    expect(placementFor(fromDone, [A, backlog])).toEqual({ status: 'backlog', slot: 'append' });
   });
 
   // A row migrated to Done keeps its old workphase. The drag reads the item as drawn (`drawnItem`), whatever

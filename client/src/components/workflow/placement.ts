@@ -10,7 +10,7 @@
 import type { Item } from '../../types';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { hasParentOpinion, listHolds, workphaseOnlySlot, type ListMembers, type Placement } from './itemListOps';
-import type { CardListRegion, DragRegion } from './dragRegions';
+import { offersNoPlacement, type CardListRegion, type DragRegion } from './dragRegions';
 import type { DescendantsProjection } from './DragSessionContext';
 import type { PopSession } from './popSession';
 
@@ -41,8 +41,8 @@ export function overlayFormFor(region: DragRegion | undefined): OverlayForm {
 }
 
 // The no-anchor fallback within a card-list region (no specific card
-// hovered — a bare container, a status list, or mid-drag before `over`
-// resolves). The Done list's own rule always wins (nothing is
+// hovered — a bare container, the Done list, or mid-drag before `over`
+// resolves). The Done list's own rule always wins (`dragRegions.ts::offersNoPlacement`: nothing is
 // anchorable there, and its items sort by completion). Otherwise, a position that isn't
 // comparable in *this* list's order — `nonComparable`, true for a Stub's
 // own kept slot once it's previewing into a workflow-wide list (its
@@ -58,7 +58,7 @@ function noAnchorSlot(
   nonComparable: boolean,
   activeItemPosition: number | null,
 ): 'existing' | 'append' {
-  if (region.statusList === 'done') return 'existing';
+  if (offersNoPlacement(region)) return 'existing';
   return nonComparable ? 'append' : workphaseOnlySlot(activeItemPosition);
 }
 
@@ -84,10 +84,11 @@ export interface PlacementSubject {
 // The ghost: always the *locked* context's own within-action when there is
 // one — Column/sub-row: the slot a real drop resolved to (`over`), or, while that's still
 // unknown (mid-drag), the no-anchor fallback (`noAnchorSlot`): 'existing', or 'append' for a
-// Stub previewing Free and for an item with no position. The Backlog or Done list offers no
+// Stub previewing Free and for an item with no position. The Done list offers no
 // placement by drag, so it draws that fallback, unless a pending prior placement already
 // draws the item there; Board layer: the
-// hovered band's slot; a Card's Descendants layer: the Card's last child for
+// hovered band's slot, or the Done list's one fallback whatever the band; a Card's Descendants
+// layer: the Card's last child for
 // an item arriving from outside, or the drag's own slot for the drag's own
 // containing Card. Never previews a foreign region a mere hover hasn't
 // actually reached: the ghost only ever shows what a drop right now would
@@ -168,7 +169,7 @@ export function placementFor(
     if (over === null) {
       return priorPlacement && drawsInList(priorPlacement, region) ? priorPlacement : cardListPlacement(fallback);
     }
-    if (over === 'container' || region.statusList) return cardListPlacement(fallback);
+    if (over === 'container' || offersNoPlacement(region)) return cardListPlacement(fallback);
     return cardListPlacement({ anchorId: over.anchorId, side: over.side });
   }
 
@@ -177,7 +178,7 @@ export function placementFor(
   const band = session.hover?.band;
   if (!band && priorPlacement) return priorPlacement;
 
-  if (region.statusList || !band || band === 'middle') {
+  if (offersNoPlacement(region) || !band || band === 'middle') {
     return cardListPlacement(noAnchorSlot(region, nonComparable, activeItemPosition));
   }
   return cardListPlacement(band === 'top' ? 'first' : 'last');

@@ -24,6 +24,7 @@ import {
   DRAG_CARD_COUNT_ATTR,
   DRAG_PARENT_CARD_ATTR,
   DRAG_REGION_ATTR,
+  boundedByOuterBody,
   isCardList,
   parseRegionKey,
   statusContainerId,
@@ -139,9 +140,9 @@ export function measureRegions(structure: DragStructure, scope: string | null): 
     if (s.key !== scope && s.parentRegionKey !== scope) continue;
     const { dom, ...facts } = s;
     const contentRect = paintedRect(dom.element);
-    // Also the merged-column `boundsRect` source below: this expects a
-    // merged column's scroll ancestor, already resolved for clipping, to be
-    // the column's own outer body.
+    // Also the `boundsRect` source below: this expects the scroll ancestor of a
+    // list bounded by its outer body, already resolved for clipping, to be that
+    // outer body.
     const scrollAncestorRect = dom.scrollAncestor ? paintedRect(dom.scrollAncestor) : null;
     const rect = scrollAncestorRect ? clipToVisible(contentRect, scrollAncestorRect) : contentRect;
     if (!rect) continue;
@@ -151,8 +152,8 @@ export function measureRegions(structure: DragStructure, scope: string | null): 
       continue;
     }
     // A card list's two live facts beyond geometry: its rendered card count
-    // and (merged columns only) its outer bound.
-    const boundsRect = facts.kind === 'column' ? (scrollAncestorRect ?? contentRect) : undefined;
+    // and, for a list bounded by its outer body (`dragRegions.ts::boundedByOuterBody`), that bound.
+    const boundsRect = boundedByOuterBody(facts) ? (scrollAncestorRect ?? contentRect) : undefined;
     regions.push({ ...facts, rect, contentRect, cardCount: cardCountOf(dom.element), boundsRect });
   }
   return regions;
