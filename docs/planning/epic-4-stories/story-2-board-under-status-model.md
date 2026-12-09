@@ -279,56 +279,22 @@ The Coder fills it in as the phases land.
 
 ## Results
 
-**Phase 7d, the surface tests (QA Engineer, 2026-12-09).** Nathan: 7c is committed, go ahead with 7d. Before the tests are written, this packet names what proves each clause, and flags the clauses that show one of the cost signals in `.claude/guides/testing-strategy.md` ("When a surface test costs more than it proves"). The weighing was made on tree `d808ad9e6466dd3c15a1c688f0df0ca5f3913b96` (HEAD `fc36f7d7`, clean). The first batch is written, on tree `7dc4aa0c8fb81d82b2c40d40e63f37e8a1355dbe`. Nathan ruled the weighing (Triage), and the second batch is written. Nothing is committed.
+**Phase 7e, the corpus's case IDs (QA Engineer, 2026-12-09).** Nathan: 7d is committed (`7141d1d3`), go ahead with 7e. Phase 7d's rulings are in Triage and its reviewers' verdicts in the Review log. Nothing is committed.
 
-- **State:**
-  - **Authored, each passing alone (2 workers):** ATT-1.24; DRAG-7.36, both Givens; DRAG-3.38, with the existing empty-list loop stamped; DRAG-4.42's second Given; DRAG-4.43's cancel and pop-out. Reports: `tests/output/qa-s2p7d-new1.json`, `qa-s2p7d-new2.json` (DRAG-4.42 red at my own Given read, corrected below) and `qa-s2p7d-new3.json`. No file has had its full run yet.
-  - **Second batch, each passing alone (2 workers), from Nathan's rulings:**
-    - DRAG-1.39: B's and D's pickups, a new test in `tests/ui/drag-locked-contexts.spec.ts`; S's pop-out by a stamp on `drag-5-stub-detach.spec.ts`'s DRAG-5.22 B24 test, which asserts S starting in D's Descendants, then the Done list's context and the shortCard form.
-    - DRAG-1.38: the two releases that write, new in `drag-locked-contexts.spec.ts` (`restInEmptyBody`: follows down, rests three pop-out delays locked in the list, held inside the column sideways). The pop-out clause by stamps: `drag-backlog-list.spec.ts`'s DRAG-3.37 test (B1 popped out of the Backlog list through the gap) and the DRAG-4.43 pop-out test (X out of the Done list).
-    - DRAG-4.43: the release at the dwell for X popped in from Todo, new in `drag-attach-placement.spec.ts`. The pop-out test drops the in-frame check and the zoom-phase check after it (Nathan: drop it).
-    - TC-7.25: both bands over the Then's interleaved order, new in `drag-backlog-list.spec.ts`.
-    - DRAG-5.19: the populated Backlog list's three bands, new in `tests/ui/drag-stub-column-drops.spec.ts`.
-    - ATT-1.27: the P and E Givens, new in `tests/ui/stub-done-look.spec.ts` (`releaseHeld`).
-    - Reports: `tests/output/qa-s2p7d-new5.json` (13 passed; both ATT-1.27 tests timed out at the pickup, my locator: a Card's title isn't a button, corrected to its title text) and `qa-s2p7d-new6.json` (both green).
-  - **Held off:** ATT-1.25, Story 4's to close (its Inbound deferrals).
-  - **Deferred (Nathan):** DRAG-4.41 whole, DRAG-1.39's X path, ATT-1.27's V, DRAG-4.43's other three releases, DRAG-1.38's two set-downs that write nothing, and DRAG-3.44 whole, to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md), "Epic 4 Story 2 — surface tests deferred for their cost"; ATT-1.26's surface runs to [Story 3](story-3-two-position-values.md)'s Inbound deferrals. ATT-1.26 is carried by `itemWriteReconciliation.test.ts` on Nathan's approval of that mapping.
-  - **Stay `Open` at close, with partial carriers:** DRAG-1.38, DRAG-1.39, DRAG-4.43, ATT-1.27; with no surface test: DRAG-4.41, DRAG-3.44, ATT-1.25.
-  - **The `line-through` switch** is made: `HierarchyModal.test.tsx`'s DRAG-7.36 and `KanbanCard.test.tsx`'s ATT-1.24, DRAG-7.36 and DRAG-3.44 read `data-done`. Their untagged neighbour, the static rows under the modal's backdrop, does too. Both files pass alone, 46 tests.
-- **Each change's check** (the workflow's table): every new test, the DRAG-3.38 stamp and the four switched Vitest tests go to the Test Reviewer; the untagged Vitest test and the new `doneLook` helper take the gate, and the helper, as shared test infrastructure, `/code-review` too.
-  - **A correction after a red run:** DRAG-4.42's Given read P2's rows as `[P2, S1, S2]`; `paintedItemIds` reads the rows inside a Card, never the Card itself, so it's now `[S1, S2]`, and the end state `[S1, S2, X]`.
-  - **Times over the guide's ~4 s signal:** DRAG-4.42's new test 4.9 s, as B04 runs; DRAG-4.43's cancel 5.4 s and pop-out 6.6 s. In DRAG-4.43, a wait of one whole hold after the cue goes buys "nothing is left counting"; it was cut from a clock margin (4.25 s) to the hold plus 0.5 s. They go to the Test Reviewer for a cost verdict.
-- **How each clause is proved.** By a Playwright test unless a row says otherwise. Each one reads what the app exposes: `data-done` for the done look, `data-drag-context` for the layer, the zoom attributes for the hold, the drag overlay's form for a copy's form, and the request and the saved row for a write.
-
-  | Case | Clauses, and what proves them | Signal |
-  |---|---|---|
-  | DRAG-1.39 | B picked up in the Backlog list and D in the Done list: each starts in its own list's context. S, D's Stub: starts in D's Descendants, then pops out by the clock into the Done list as a Free Card. X zoomed into B's Descendants from the Backlog list, then popped out into the Backlog list. | X's path waits out three clocks in a row: the zoom's dwell and cue, then the pop-out. |
-  | TC-7.25 | X released on the Backlog list's top band, and in a second test its bottom band, over the Then's seeded positions: the request's anchor and side, and the saved position, 1.5 or 3.5. | An exact position, in the Then; a band aim. |
-  | DRAG-1.38 | Four Givens, each resting in the empty body for well past `popDelayMs`, then released there. Resting: X doesn't pop out, and the carried card follows the cursor down, held back only sideways. The four: the Backlog list with cards, and the release places X by the ghost's named neighbor; the Backlog list holding only X, where it follows up and down and a set-down writes nothing; the Done list with X already in it, writing nothing; the Done list with X popped in, writing `status: done`. Two more tests, one per list: the cursor leaves into the gap, and X pops out. | Six tests of one gesture, each waiting out one clock to show that nothing happens. |
-  | DRAG-4.41 | X locked in the Backlog list. The side highlight held on B1 (after), with the cursor over B2, then in a second test on B2 (before): X enters the named Card's Descendants, with the cue on it. A release mid-cue commits the reposition by the named neighbor. | An aim that names a side; two clocks. The stages, cue and resets "as in any column": Triage. |
-  | DRAG-4.42, second Given | X a Card already in the Done list, picked up there: no card shuffles, no side highlight, the dwell shows nothing, the cue runs on P2, X zooms into P2, and the release attaches X last among P2's Stubs. A new test beside B04, whose loop stays as it is. | None: two clocks, as in B04. |
-  | DRAG-4.43, cancel and release | With the cue on P1, Escape: the cue goes, nothing is left counting, and nothing is written. With the cue on P1, the cursor moves into the gap: the cue goes at once, X then pops out, and no zoom follows. A release before a zoom, at the dwell and at the cue, for X popped in (`status: done`) and for X already in the list (nothing written): four tests. | A release at the dwell races the dwell's clock. The dwell is tuned long, so the release always comes first. |
-  | DRAG-3.38 | X's clauses are already asserted by `drag-backlog-list.spec.ts`'s loop "DRAG-3.33, DRAG-3.35: an empty Backlog list's one-zone height…": the status-only request, no anchor or workphase, the position kept exactly, and one zone of `h`. I'll stamp it DRAG-3.38 too, a title-only change. New: D, Done with no position, released the same way: the same request, the append fallback (TC-7.24), and the zone's "Move to Backlog" label. | None. |
-  | DRAG-5.19 | Its Backlog test releases on an empty Backlog list, so it never reaches the bands the Test Planner added to the Then in 7c. New: a loop over a populated Backlog list's top, middle and bottom bands: a detach with `status: backlog`, no workphase, and B1/before, no anchor, or B2/after. | A band aim, as in the DRAG-3.36 tests. |
-  | ATT-1.24 | The board with A's, K's and D's Stubs: `data-done` on S1, S1a, D1 and D2, and on none of S2, K1 and K2. "Drawn alike": none of the three carries `data-done`, the hook the look is drawn from. | None. |
-  | ATT-1.25 | **Held off: no test can reach it.** The Then sets P's status "by a write that isn't a drag, such as its Sheet's", and the board has none: the Sheet writes the title, the description, the parent and the attachment, never the status, and a drag is the board's only status write. Story 4's checkbox will set a Stub's own status, not a Card's. The case stays `Open`. **Nathan:** closing it is Story 4's job (its Inbound deferrals). | — |
-  | ATT-1.26 | The reorder by a drag in P's section, then P released on the Done column (the Then doesn't say how P's status is set, and a drag is the board's only status write). Each is saved with its answer held, then the answers are let through in the order the test gives: both Givens, both orders. P's column, the list's order, and `data-done` on C, G and S. | Four runs of the same gestures, differing only in the order of the answers. One clock: P's pop-out. |
-  | ATT-1.27 | Each Given's release, with its answer held: `data-done` (or none, for W) from the release while the item is pending, and again once the answer lands. P released on the Done column; V carried from A's section into D's; E released in a workphase column's middle band. | V's path waits out five clocks in a row: two pop-outs, a pop-in, the zoom's dwell and cue. |
-  | DRAG-3.44 | One test per carried Stub. S: picked up, both copies Stub rows with `data-done`; popped out to the Done list, both shortCard with none; then out to Board, into A's column and zoomed into A, Stub rows with none. T: carried into A's section the same way, both with `data-done`. V: carried from A's section into P's, none in A's, both with `data-done` from the zoom into P. At each point the ghost's and the carried copy's form and `data-done` are read together. | S's and V's paths wait out five clocks in a row. |
-  | DRAG-7.36 | The tree in DRAG-7's preamble, with P Active and then with P in the Done column: the section's rows, and the modal's after a click on the overflow row, by `data-done`; the overflow row carries none. | None. |
-- **The table above is the weighing as proposed.** Nathan's rulings split it (Triage, "Phase 7d, the weighing"); the State says what was written and what was deferred.
-- **Open for Nathan:** none. The Code Reviewer's two Consider items (shared helpers for the band settling and the held release) stay in Triage under "Phase 7d, the stop", by your ruling, likely to be taken up alongside the audit fixes.
-- **Files in scope:** `tests/ui/stub-done-look.spec.ts` (new), `tests/ui/drag-7-hierarchy-modal.spec.ts`, `tests/ui/drag-attach-placement.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`, `tests/ui/drag-locked-contexts.spec.ts`, `tests/ui/drag-stub-column-drops.spec.ts`, `tests/ui/drag-5-stub-detach.spec.ts` (a title stamp) and `tests/helpers/boardDragSurface.ts`; the `line-through` switch in `client/src/components/HierarchyModal.test.tsx` and `client/src/components/KanbanCard.test.tsx`; this plan (Results, Review log, Triage); and the routed entries in Story 3's and Story 4's plans and in Drag Automation Hardening.
-- **The Test Reviewer's first pass** (Review log, on tree `7dc4aa0c`): ATT-1.24, DRAG-7.36, DRAG-3.38 and DRAG-4.42 proved whole. DRAG-4.43's cancel and pop-out bullet proved, and its release clause still a gap. The four switched Vitest tests confirmed, with no regression. The DRAG-4.42 correction accepted. Cost: Keep for DRAG-4.42 and DRAG-4.43's cancel; Simplify for the pop-out (Triage). ATT-1.24's one "can't tell", whether the rows are visible, is taken in `doneLook`.
-- **The Test Reviewer's second pass** (Review log, on tree `fade045a`): every new test and stamp proves the clauses it was brought for, with no gap; the ATT-1.27 correction accepted; the pop-out test's change confirmed, no regression; every cost verdict Keep. Its one option, not taken: a shorter seeded `cardPopInDelayMs` would trim the DRAG-4.43 pop-out test's absence window (6.5 s), and the Then doesn't need it.
-- **Full-file runs** of the seven changed specs (3 workers, `tests/output/qa-s2p7d-files1.json`): 136 passed, 6 skipped, the skips the pre-existing ones in Drag Automation Hardening (B18's two locked-after-A variants, B21's two, and DRAG-7.10's two).
-- **The Code Reviewer** (Review log, on tree `fade045a`): three fixes, all taken (a named matcher, named parameter types, two comments reworded); two Consider items, to Triage.
-- **`/code-review` on `boardDragSurface.ts`** (Review log): one important finding, that `doneLook` read once with no retry, and three nits. All taken: it's now `expectDoneLook`, a waiting assertion that also checks each row is flat and takes one expected look per title. The Test Reviewer confirmed the five tests that use it, with no regression (Review log, on tree `8d4cefdc`).
-- **`npm run check`:** green from PowerShell (`tests/output/qa-s2p7d-check2.log`): server 1600 passed and 1 skipped, client 1213 passed, scripts 0 failed. A first run from Git Bash failed every server file at load with "Vitest failed to find the runner", the known shell-path problem, so it never ran a test (`qa-s2p7d-check1.log`).
-- **Area run, DRAG, ATT and TC,** on tree `8d4cefdc` (after every fix; `tests/output/qa-s2p7d-area2.json`): smoke passed, then 43 spec files on 4 workers, 442 passed, 0 failed, 0 flaky, 21 skipped. The skips are all declared ones from before this story: the Drag Automation Hardening carriers and `tests/api/itemReparenting.spec.ts`'s TC-7.21. It runs every file this phase changed, so it is also their full-file run after the fixes. A first area run, on tree `fade045a`, was stopped part-way to make the fixes.
-- **Next command:** your review and commit. Then 7e.
-- **JSON reports:** `tests/output/qa-s2p7d-new1.json`, `qa-s2p7d-new2.json`, `qa-s2p7d-new3.json`, `qa-s2p7d-new4.json` (ATT-1.24 and DRAG-7.36 green again after `doneLook`'s visibility check), `qa-s2p7d-new5.json` and `qa-s2p7d-new6.json` (the second batch), `qa-s2p7d-new7.json` (after the fixes), `qa-s2p7d-files1.json` and `qa-s2p7d-area2.json`.
-- **Tree id at the reviewer's last pass:** `8d4cefdc1693b63c03763933e676939d14bc961f` (the confirming pass on `expectDoneLook`).
+- **State:** done, as the phase lists it.
+  - **The names:** the case IDs are out of all 31 entry names in `server/tests/contracts/compatibilityCases.ts` that carried them, the retired ones and TC-2.15 included. Each description is kept as it was, and the corpus's 91 names stay unique. Prettier re-wrapped the calls that now fit on one line, with no argument changed.
+  - **The snapshot:** `apiCompatibility.test.ts.snap`, regenerated with `vitest -u`. A script compared the old file with the new: the same 91 entries, the 31 old keys mapped one for one onto the new, and every stored response byte-identical. No stale key is left. The file is re-sorted by the new keys, so its diff is large.
+  - **The marker:** its reason in `apiCompatibility.test.ts` now stops at "the title is the corpus entry's name, which keys its snapshot", as its 13 siblings do.
+  - **No Test Reviewer pass,** as the phase says: no ID is added, and the corpus doesn't count for catalog coverage.
+- **Beyond the phase's list:** `tools/api-contracts/fieldDrills.ts` picked its corpus example by `-t 'ATT-9.11'`, so the rename broke `npm run contracts:drill`, which `npm run check` doesn't run (the Code Reviewer's Fix). It now picks the example by the entry's name. It isn't a QA Engineer file; the change only follows the rename, and nobody else was editing it.
+- **Open for Nathan:** none new. The Code Reviewer's two 7d helper items stay in Triage under "Phase 7d, the stop", by your ruling.
+- **Files in scope:** `server/tests/contracts/compatibilityCases.ts`, `server/tests/contracts/__snapshots__/apiCompatibility.test.ts.snap`, `server/tests/contracts/apiCompatibility.test.ts`, `tools/api-contracts/fieldDrills.ts`, and this plan (Results, Review log).
+- **The Code Reviewer** (Review log, on tree `57b1594c`): one Fix, the drill, taken; two Consider items, the marker's extra clause taken and the rewording of two names not. Its confirming pass, on tree `5fd4ad1f`, was clean.
+- **`npm run contracts:drill`:** passed (`tests/output/qa-s2p7e-drill1.log`). Its baseline matched the renamed entry and passed, the nullability edit was caught, and the files it edits were restored.
+- **`npm run check`:** green from PowerShell on the final tree (`tests/output/qa-s2p7e-check2.log`): server 1600 passed and 1 skipped, client 1213 passed, scripts 403 passed. The run before the review fixes was green too (`qa-s2p7e-check1.log`).
+- **No E2E run:** 7e changes no Playwright test and no app code. 7f's stop runs the full suite.
+- **Next command:** your review and commit. Then 7f: your triage of what Phase 7 raised (7e adds nothing), and its stop, the full `npm run test:e2e`.
+- **Tree id at the reviewer's last pass:** `5fd4ad1f52d9b04047ce843dcb17283afdf47b59`.
 
 ## Review log
 
@@ -1574,6 +1540,69 @@ The new flat-row check passes in the modal, so each modal row's done look is its
 **Regressions:** none.
 
 The brief described the change without arguing for any verdict, so it was in form.
+
+**Disposition (QA Engineer):** nothing to act on.
+
+### Code Reviewer, Phase 7e, the corpus names, on tree `57b1594c965c6ce72b3edfccd9ce263d1c210c20` against HEAD `7141d1d3`
+
+One Fix and two Consider items, all described below. I had no shell and the brief gave no diff path. I reviewed the three files as they stand (`compatibilityCases.ts`, `apiCompatibility.test.ts` and the `.snap` keys), not the diff text.
+
+**Fix**
+
+1. `c:\Users\natha\Dev\KanbanApp\tools\api-contracts\fieldDrills.ts:141-150 and 154` still depends on one of the old names.
+   - The drill selects its corpus example with `test('tests/contracts/apiCompatibility.test.ts', ['-t', 'ATT-9.11'])`, once at line 145 for the baseline and once at line 154 after the schema edit.
+   - No title or snapshot key carries `ATT-9.11` any more. A search of `server/tests/contracts` for case IDs finds nothing.
+   - So `npm run contracts:drill` now matches no test. The baseline check at 146 (status 0 and "N passed") fails loudly and the drill aborts with "Nullability drill baseline is not clean: ATT-9.11 must pass…".
+   - `npm run check` doesn't run the drill, which is why it still passes.
+   - The renamed entry is `item explicit null workphase clears it` (`compatibilityCases.ts:115`, `.snap:1021`), and that string appears in no other test under `server/tests`.
+   - Fix: change both `-t` arguments to that name. `run` uses `spawnSync` with no shell, so the spaces are safe.
+   - Also reword the comment at lines 141-142, "The example is chosen by its case ID in the title", and the failure message at line 147, which names ATT-9.11. Both now describe the old name. Say that the example is chosen by its corpus entry name instead.
+   - Rule: `.claude/guides/comment-truth.md`, "Review: a comment … the diff … left stale". It is also a plain behavior break, which was the brief's "depends on the old names" question.
+
+**Consider**
+
+2. `c:\Users\natha\Dev\KanbanApp\server\tests\contracts\apiCompatibility.test.ts:11`: the reworded marker reason is true and the marker itself is unchanged.
+   - The marker follows `.claude/guides/code-comments.md` under Directive comments. The `check-docs-ignore-next-line test-title` directive is intact and sits directly above the `it(` line. The reason is on the same line after ` -- `, and the first clause is the reason it is needed.
+   - The added clause "; the corpus carries no case IDs" is true today: no entry in `compatibilityCases.ts` has an ID.
+   - It says what is absent, not why the marker is needed. It goes false the moment someone adds an ID. The 13 sibling markers in the other `api*.test.ts` files and in `mcpStdio.test.ts` stop at "…which keys its snapshot".
+   - I'd drop the clause, so this marker matches its siblings. Keep it only if you want it.
+
+3. `c:\Users\natha\Dev\KanbanApp\server\tests\contracts\compatibilityCases.ts:203 and 288`: two names read oddly now.
+   - `item a missing body is a 400` and `project a missing body is a 400` read clumsily without their prefix. They are fine as descriptions, and they are unique.
+   - If you touch them, `item missing body is refused` and `project missing body is refused` would match the neighbors.
+   - This is optional, and renaming changes snapshot keys again.
+
+**Checked, no findings**
+- **Uniqueness:** the `.snap` has 91 distinct keys. Within `compatibilityCases.ts` I found no duplicate names, and every remaining name still describes its case.
+- **Other uses of the corpus:** `apiContracts.test.ts:37` and `contractCorpora.ts:5,39` import `compatibilityCases` but don't depend on any entry name. `brunoRequests.test.ts`, `mcpStdio.test.ts` and the other `*Cases.ts` files only import types or mention the file in a header. No file under `bruno/` or `docs/test-plans` names a corpus entry.
+- **Headers:** `projectWriteCases.ts` and `workflowCases.ts` say "These cases carry no test-plan IDs". That is consistent with the change.
+- **`.claude/guides/testing-strategy.md`, the server-contracts row:** it still says "a case ID in a corpus is a supplementary claim". That rule is already parked in `testing-process-revisit.md`, so I raised nothing.
+- **Other files in the diff:** nothing else in the three files breaks a Review: line.
+
+Tree reviewed: 57b1594c965c6ce72b3edfccd9ce263d1c210c20.
+
+**Disposition (QA Engineer):**
+- **1:** taken. `tools/api-contracts/fieldDrills.ts` isn't a QA Engineer file, but the break is 7e's own and the fix only follows the rename: a `nullWorkphaseExample` constant holds the entry's name, both `-t` arguments use it, and the comment and failure message say the example is chosen by its corpus entry's name. `npm run contracts:drill` passes (`tests/output/qa-s2p7e-drill1.log`): the baseline matched and passed, and the nullability edit was caught.
+- **2:** taken. The clause is dropped; the marker matches its 13 siblings.
+- **3:** not taken. 7e takes the IDs out and keeps each description; another rename would re-key two snapshots for wording alone.
+
+### Code Reviewer, Phase 7e, confirming pass, on tree `5fd4ad1f52d9b04047ce843dcb17283afdf47b59`
+
+Clean: no Fix or Consider items. Reviewed working tree 5fd4ad1f52d9b04047ce843dcb17283afdf47b59. I read the files and searched them. I did not run any commands.
+
+1. Resolved. `c:\Users\natha\Dev\KanbanApp\tools\api-contracts\fieldDrills.ts`, lines 141-155.
+   - The `nullWorkphaseExample` constant is 'item explicit null workphase clears it'. Both `-t` arguments (lines 146 and 155) use it, and the failure message at line 148 names it.
+   - The comment at lines 141-142 says the example is chosen by its corpus entry's name. That is true of the code. It also states why the baseline pass is required, which the code enforces (`status !== 0`, plus the `[1-9]\d* passed` check).
+   - It has no case ID, no provenance and no stale reference. I found no remaining `ATT-9.11` in the drill file.
+2. The `-t` pattern is safe.
+   - It contains no regex metacharacters, so Vitest's regex reading is the same as a literal substring match.
+   - A repo-wide search for that string found it only in `server\tests\contracts\compatibilityCases.ts:115` (the one `itemMove(...)` entry) and in the snapshot key at `apiCompatibility.test.ts.snap:1021`. Both are the one corpus entry. The other hits are frozen archive docs, which are out of scope.
+   - So the pattern selects exactly one test in `apiCompatibility.test.ts`.
+3. Resolved. The marker at `c:\Users\natha\Dev\KanbanApp\server\tests\contracts\apiCompatibility.test.ts:11` now matches its siblings word for word in the other `api*.test.ts` files. `mcpStdio.test.ts` differs only in saying "scenario's".
+
+The fixes introduced nothing new.
+
+Tree reviewed: 5fd4ad1f52d9b04047ce843dcb17283afdf47b59
 
 **Disposition (QA Engineer):** nothing to act on.
 

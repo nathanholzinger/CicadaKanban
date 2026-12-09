@@ -8,7 +8,7 @@ import { captureCompatibilityCase, createCompatibilityFixture } from './compatib
 
 describe('HTTP compatibility corpus', () => {
   for (const example of compatibilityCases) {
-    // check-docs-ignore-next-line test-title -- the title is the corpus entry's name, which keys its snapshot, so the catalog report doesn't see the case IDs it names
+    // check-docs-ignore-next-line test-title -- the title is the corpus entry's name, which keys its snapshot
     it(example.name, async () => {
       const fixture = await createCompatibilityFixture(example.fixture);
       const result = await captureCompatibilityCase(app, example, fixture);
