@@ -143,6 +143,61 @@ for (const origin of ['Todo', 'Done'] as const) {
   }
 }
 
+// The workflow's order interleaves Backlog and Active items: Z (1, Active), B1 (2, Backlog), A (2.5, Active),
+// B2 (3, Backlog) and Y (4, Active), with X Active at 5. The Backlog list renders B1, B2, so placing X first or last
+// in it lands X just before B1 or just after B2 in the workflow's order, not at either end of it.
+for (const band of ['top', 'bottom'] as const) {
+  test(`TC-7.25: X released on the Backlog list's ${band} band is anchored ${band === 'top' ? 'before B1 and saved at 1.5' : 'after B2 and saved at 3.5'}`, async ({
+    page,
+    request,
+    projectSidebar,
+  }) => {
+    const name = `Backlog Ends Interleaved ${band}`;
+    const s = await seedBoardFixture(request, name);
+    const projectId = s.project.id;
+    const rows = await seedPositionedItems(request, [
+      { key: 'Z', projectId, workphaseId: s.todo.id, position: 1, title: 'Z' },
+      { key: 'B1', projectId, position: 2, title: 'B1' },
+      { key: 'A', projectId, workphaseId: s.todo.id, position: 2.5, title: 'A' },
+      { key: 'B2', projectId, position: 3, title: 'B2' },
+      { key: 'Y', projectId, workphaseId: s.todo.id, position: 4, title: 'Y' },
+      { key: 'X', projectId, workphaseId: s.todo.id, position: 5, title: 'X' },
+    ]);
+    const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+    await projectSidebar.openBoard(name);
+    // Given: the seeded order and statuses, and the Backlog list reading B1, B2.
+    for (const [key, status, position] of [
+      ['Z', 'active', 1],
+      ['B1', 'backlog', 2],
+      ['A', 'active', 2.5],
+      ['B2', 'backlog', 3],
+      ['Y', 'active', 4],
+      ['X', 'active', 5],
+    ] as const) {
+      expect(await fetchItem(request, rows[key].id)).toMatchObject({ status, position });
+    }
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2']);
+    const writes = watchWrites(page);
+    await pickUp(page, itemRow(page, rows.X.id));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
+    await awaitPoppedOut(page, tuning);
+    const region = dragRegion(column(page, 'Backlog'));
+    await settleOnBand(page, region, band);
+    const order = band === 'top' ? ['X', 'B1', 'B2'] : ['B1', 'B2', 'X'];
+    await expect.poll(() => paintedCardOrder(region)).toEqual(order);
+    await releaseMove(page, rows.X.id);
+
+    const anchor = band === 'top' ? { anchorId: rows.B1.id, side: 'before' } : { anchorId: rows.B2.id, side: 'after' };
+    expectOneMove(await settledWrites(page, writes), rows.X.id, { status: 'backlog', ...anchor });
+    expect(await fetchItem(request, rows.X.id)).toMatchObject({
+      status: 'backlog',
+      workphaseId: null,
+      position: band === 'top' ? 1.5 : 3.5,
+    });
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(order);
+  });
+}
+
 for (const origin of ['Todo', 'Done'] as const) {
   test(
     origin === 'Todo'
@@ -178,7 +233,7 @@ for (const origin of ['Todo', 'Done'] as const) {
   );
 }
 
-test('DRAG-3.37: B1, popped out of the Backlog list and released in its middle band, is set back down and writes nothing', async ({
+test('DRAG-1.38, DRAG-3.37: B1, popped out of the Backlog list and released in its middle band, is set back down and writes nothing', async ({
   page,
   request,
   projectSidebar,
@@ -444,7 +499,7 @@ for (const filled of [true, false]) {
 }
 
 for (const fraction of [0.03, 0.5, 0.97]) {
-  test(`DRAG-3.33, DRAG-3.35: an empty Backlog list's one-zone height equals the carried Card and a release at ${fraction} writes only its status`, async ({
+  test(`DRAG-3.33, DRAG-3.35, DRAG-3.38: an empty Backlog list's one-zone height equals the carried Card and a release at ${fraction} writes only its status`, async ({
     page,
     request,
     projectSidebar,
@@ -478,6 +533,43 @@ for (const fraction of [0.03, 0.5, 0.97]) {
     });
   });
 }
+
+// D is Done and holds no position, so the same status-only release gives it the append fallback: one past the
+// workflow's true last Free Backlog or Active item, X at 6 (TC-7.24).
+test('DRAG-3.38: a Done Card with no position, released in the empty Backlog list, sends the same status-only request and lands by the append fallback', async ({
+  page,
+  request,
+  projectSidebar,
+}) => {
+  const name = 'Empty Backlog Done Card';
+  const s = await seedBoardFixture(request, name);
+  const { X: x } = await seedPositionedItems(request, [
+    { key: 'X', projectId: s.project.id, workphaseId: s.todo.id, position: 6, title: 'X' },
+  ]);
+  const d = await seedDoneItem(request, { title: 'D', projectId: s.project.id });
+  const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+  await projectSidebar.openBoard(name);
+  // Given: D is Done with no position, X Active at 6, and the Backlog list holds no card.
+  expect(await fetchItem(request, d.id)).toMatchObject({ status: 'done', position: null });
+  expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id, position: 6 });
+  await expect(article(column(page, 'Done'), 'D')).toBeVisible();
+  expect(await titlesIn(column(page, 'Backlog'))).toEqual([]);
+  const writes = watchWrites(page);
+  await pickUp(page, itemRow(page, d.id));
+  const h = (await dragBoxOf(dragOverlay(page))).height;
+  await hoverTo(page, await gapBeside(page, 'Done'));
+  await awaitPoppedOut(page, tuning);
+  const region = dragRegion(column(page, 'Backlog'));
+  await expect(region.locator('[data-carve-zone]')).toHaveCount(1);
+  await expect(carveZone(region, 'single')).toHaveText('Move to Backlog');
+  const zone = await boxOf(carveZone(region, 'single'));
+  expect(zone.height).toBe(h);
+  await hoverTo(page, { x: zone.x + zone.width / 2, y: zone.y + zone.height / 2 });
+  await expect(itemRow(region, d.id)).toBeVisible();
+  await releaseMove(page, d.id);
+  expectOneMove(await settledWrites(page, writes), d.id, { status: 'backlog' });
+  expect(await fetchItem(request, d.id)).toMatchObject({ status: 'backlog', workphaseId: null, position: 7 });
+});
 
 // A column of one workphase, and a column of two, merged and expanded: in a merged column such an item takes the
 // column's entry workphase, since it holds no workphase to be a member of its covered set, and in an expanded one the

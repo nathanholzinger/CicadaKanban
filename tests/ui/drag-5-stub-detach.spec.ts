@@ -785,7 +785,7 @@ for (const ending of ['cancel', 'nowhere'] as const) {
 }
 
 test(
-  'DRAG-5.22: B24 detaching in the Done column previews and saves the newest Free completion without an anchor',
+  'DRAG-1.39, DRAG-5.22: B24 detaching in the Done column previews and saves the newest Free completion without an anchor',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'B24 Done Detach';

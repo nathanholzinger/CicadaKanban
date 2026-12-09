@@ -279,37 +279,56 @@ The Coder fills it in as the phases land.
 
 ## Results
 
-**Phase 7b, the deleted cases' IDs (QA Engineer, 2026-12-09).** Nathan: go ahead with 7b while the Coder finishes 7a. This stop changed three test files and this plan's QA sections. The tree id at the reviewers' last pass is `f7145ed5509157c58de5f22d6daecb3372f7f077`. Nothing is committed.
+**Phase 7d, the surface tests (QA Engineer, 2026-12-09).** Nathan: 7c is committed, go ahead with 7d. Before the tests are written, this packet names what proves each clause, and flags the clauses that show one of the cost signals in `.claude/guides/testing-strategy.md` ("When a surface test costs more than it proves"). The weighing was made on tree `d808ad9e6466dd3c15a1c688f0df0ca5f3913b96` (HEAD `fc36f7d7`, clean). The first batch is written, on tree `7dc4aa0c8fb81d82b2c40d40e63f37e8a1355dbe`. Nathan ruled the weighing (Triage), and the second batch is written. Nothing is committed.
 
-- **State:** green.
-  - **`npm run check`** passed on tree `158fbf4fc12f48984ec23f56ad082cde6f35a5da`: server 1600 passed, 1 skipped; client 1213 passed; scripts 403 passed; `check:docs` 641 files, 0 hits; `check:e2e-areas` 482 tests, 0 findings, one fewer for the cut. That tree also holds the Coder's 7a work and the PO's wiki edits, then in progress.
-  - The two changed Vitest files pass alone: `itemListOps.test.ts` and `placement.test.ts`, 126 passed. `check:docs`: 641 files, 0 hits.
-  - No E2E run. The Playwright change is one deleted test and a comment, which the workflow's table sends to the handoff and the gate.
-- **What changed:**
+- **State:**
+  - **Authored, each passing alone (2 workers):** ATT-1.24; DRAG-7.36, both Givens; DRAG-3.38, with the existing empty-list loop stamped; DRAG-4.42's second Given; DRAG-4.43's cancel and pop-out. Reports: `tests/output/qa-s2p7d-new1.json`, `qa-s2p7d-new2.json` (DRAG-4.42 red at my own Given read, corrected below) and `qa-s2p7d-new3.json`. No file has had its full run yet.
+  - **Second batch, each passing alone (2 workers), from Nathan's rulings:**
+    - DRAG-1.39: B's and D's pickups, a new test in `tests/ui/drag-locked-contexts.spec.ts`; S's pop-out by a stamp on `drag-5-stub-detach.spec.ts`'s DRAG-5.22 B24 test, which asserts S starting in D's Descendants, then the Done list's context and the shortCard form.
+    - DRAG-1.38: the two releases that write, new in `drag-locked-contexts.spec.ts` (`restInEmptyBody`: follows down, rests three pop-out delays locked in the list, held inside the column sideways). The pop-out clause by stamps: `drag-backlog-list.spec.ts`'s DRAG-3.37 test (B1 popped out of the Backlog list through the gap) and the DRAG-4.43 pop-out test (X out of the Done list).
+    - DRAG-4.43: the release at the dwell for X popped in from Todo, new in `drag-attach-placement.spec.ts`. The pop-out test drops the in-frame check and the zoom-phase check after it (Nathan: drop it).
+    - TC-7.25: both bands over the Then's interleaved order, new in `drag-backlog-list.spec.ts`.
+    - DRAG-5.19: the populated Backlog list's three bands, new in `tests/ui/drag-stub-column-drops.spec.ts`.
+    - ATT-1.27: the P and E Givens, new in `tests/ui/stub-done-look.spec.ts` (`releaseHeld`).
+    - Reports: `tests/output/qa-s2p7d-new5.json` (13 passed; both ATT-1.27 tests timed out at the pickup, my locator: a Card's title isn't a button, corrected to its title text) and `qa-s2p7d-new6.json` (both green).
+  - **Held off:** ATT-1.25, Story 4's to close (its Inbound deferrals).
+  - **Deferred (Nathan):** DRAG-4.41 whole, DRAG-1.39's X path, ATT-1.27's V, DRAG-4.43's other three releases, DRAG-1.38's two set-downs that write nothing, and DRAG-3.44 whole, to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md), "Epic 4 Story 2 — surface tests deferred for their cost"; ATT-1.26's surface runs to [Story 3](story-3-two-position-values.md)'s Inbound deferrals. ATT-1.26 is carried by `itemWriteReconciliation.test.ts` on Nathan's approval of that mapping.
+  - **Stay `Open` at close, with partial carriers:** DRAG-1.38, DRAG-1.39, DRAG-4.43, ATT-1.27; with no surface test: DRAG-4.41, DRAG-3.44, ATT-1.25.
+  - **The `line-through` switch** is made: `HierarchyModal.test.tsx`'s DRAG-7.36 and `KanbanCard.test.tsx`'s ATT-1.24, DRAG-7.36 and DRAG-3.44 read `data-done`. Their untagged neighbour, the static rows under the modal's backdrop, does too. Both files pass alone, 46 tests.
+- **Each change's check** (the workflow's table): every new test, the DRAG-3.38 stamp and the four switched Vitest tests go to the Test Reviewer; the untagged Vitest test and the new `doneLook` helper take the gate, and the helper, as shared test infrastructure, `/code-review` too.
+  - **A correction after a red run:** DRAG-4.42's Given read P2's rows as `[P2, S1, S2]`; `paintedItemIds` reads the rows inside a Card, never the Card itself, so it's now `[S1, S2]`, and the end state `[S1, S2, X]`.
+  - **Times over the guide's ~4 s signal:** DRAG-4.42's new test 4.9 s, as B04 runs; DRAG-4.43's cancel 5.4 s and pop-out 6.6 s. In DRAG-4.43, a wait of one whole hold after the cue goes buys "nothing is left counting"; it was cut from a clock margin (4.25 s) to the hold plus 0.5 s. They go to the Test Reviewer for a cost verdict.
+- **How each clause is proved.** By a Playwright test unless a row says otherwise. Each one reads what the app exposes: `data-done` for the done look, `data-drag-context` for the layer, the zoom attributes for the hold, the drag overlay's form for a copy's form, and the request and the saved row for a write.
 
-  | Test | Now | Check (the workflow's table) |
+  | Case | Clauses, and what proves them | Signal |
   |---|---|---|
-  | `tests/ui/drag-column-bands.spec.ts` "DRAG-3.26: the Done column produces no anchor — every band is a status-only move" | Deleted, as a duplicate (Nathan). The comment in the DRAG-3.33 test after it, which said "Same reasoning", now stands alone | Deleted: the handoff. The comment: the gate |
-  | `client/src/components/workflow/itemListOps.test.ts` "DRAG-3.27: lists the Backlog in the workflow’s order, by position" | The ID dropped; the test stays, untagged | ID dropped: the handoff |
-  | `itemListOps.test.ts` "DRAG-6.32: a Backlog item previewed in the Backlog list is drawn where its kept position falls…" | The ID dropped; the test stays, untagged | ID dropped: the handoff |
-  | `client/src/components/workflow/placement.test.ts` "DRAG-3.26: Board layer — the Done list previews no positioned insert in any band…" | "DRAG-6.33: …", the rest of the title unchanged | ID dropped: the handoff. ID added: the Test Reviewer |
-
-  - **Why each title went the way it did** (the Test Reviewer, Review log): none of the three proves the case that replaces its ID beside the surface tests, which cover each replacing case whole. `placement.test.ts`'s test proves part of DRAG-6.33 instead: any release in the Done list previews with the status-only placement, which the sort then draws first. That mapping falls in the README's approved category 2, so it needs no approval.
-  - **A deleted test isn't skipped here.** `.claude/guides/deferral.md` skips a test Nathan cuts so it can be restored for a case that stays Open. This one's case, DRAG-3.26, is deleted at close, and a skipped title naming it would still trip `check:docs` once the case is gone.
-- **The Coder's ID-bearing Vitest changes from Phases 4–6:** Phases 4 and 5's were dissected at those stops (Review log). Phase 6's new tests had their first pass now:
-  - **ATT-1.24 and ATT-1.26:** proved at the internal layer. Each counts only with your approval of its mapping, since neither falls in an approved category: the done look is visible on the board.
-  - **ATT-1.25, ATT-1.27, DRAG-3.44 and DRAG-7.36:** partial, with test gaps. Among them: ATT-1.25's "P is in the Done column" and "neither write changes C, C1 or S on the server"; ATT-1.27's three "when the answer lands" clauses; DRAG-3.44's ghost row and "the ghost and the carried copy are drawn alike"; DRAG-7.36's rows the case names that the tests' tree lacks, and the section with P in the Done column.
-  - **Across all six,** no test observes the board feeding the effective-status reader its items, pending placements and drag projection. The Test Reviewer recommends one Playwright test per case, reading `data-done`.
-  - **A precision note (not a gap):** several "not drawn as done" assertions read the placeholder's `line-through` rather than `data-done`. They go vacuous once Board Rework changes the look.
-- **Case state:**
-  - DRAG-3.41, DRAG-3.36, DRAG-3.37, DRAG-6.34 and BCU-8.4: unchanged, proved by their surface tests (Phases 4 and 5).
-  - DRAG-6.33: proved by `itemListOps.test.ts`'s two tests (Phase 5); `placement.test.ts`'s is a third, partial carrier.
-  - ATT-1.24 to 1.27, DRAG-3.44 and DRAG-7.36: Vitest only, as above. No Playwright test carries them.
-- **Open for Nathan:** four items, in Triage under "Phase 7b, the deleted cases' IDs": ATT-1.25–1.27 at the surface; the internal mappings for ATT-1.24, DRAG-3.44 and DRAG-7.36; the `line-through` assertions; and `placement.test.ts`’s DRAG-6.33 stamp.
-- **Files in scope:** `tests/ui/drag-column-bands.spec.ts`, `client/src/components/workflow/itemListOps.test.ts`, `client/src/components/workflow/placement.test.ts`, and this plan (Results, Review log, the handoff).
-- **Next command:** Nathan's review and commit of 7b; then 7c, the PO's handoff and the Test Planner's deletions.
-- **JSON reports:** none this stop. The last green area runs are `tests/output/qa-s2p5-areas2.json` (DRAG BCU, Phase 5) and `tests/output/coder-s2p6-areas.json` (DRAG ATT, Phase 6).
-- **Tree ids:** the Test Reviewer's dissection judged `839a9a27784bf6ec4a1d899ba3b179de1b911df5`, before the title changes; the Code Reviewer, `f7145ed5509157c58de5f22d6daecb3372f7f077`, the three title changes made.
+  | DRAG-1.39 | B picked up in the Backlog list and D in the Done list: each starts in its own list's context. S, D's Stub: starts in D's Descendants, then pops out by the clock into the Done list as a Free Card. X zoomed into B's Descendants from the Backlog list, then popped out into the Backlog list. | X's path waits out three clocks in a row: the zoom's dwell and cue, then the pop-out. |
+  | TC-7.25 | X released on the Backlog list's top band, and in a second test its bottom band, over the Then's seeded positions: the request's anchor and side, and the saved position, 1.5 or 3.5. | An exact position, in the Then; a band aim. |
+  | DRAG-1.38 | Four Givens, each resting in the empty body for well past `popDelayMs`, then released there. Resting: X doesn't pop out, and the carried card follows the cursor down, held back only sideways. The four: the Backlog list with cards, and the release places X by the ghost's named neighbor; the Backlog list holding only X, where it follows up and down and a set-down writes nothing; the Done list with X already in it, writing nothing; the Done list with X popped in, writing `status: done`. Two more tests, one per list: the cursor leaves into the gap, and X pops out. | Six tests of one gesture, each waiting out one clock to show that nothing happens. |
+  | DRAG-4.41 | X locked in the Backlog list. The side highlight held on B1 (after), with the cursor over B2, then in a second test on B2 (before): X enters the named Card's Descendants, with the cue on it. A release mid-cue commits the reposition by the named neighbor. | An aim that names a side; two clocks. The stages, cue and resets "as in any column": Triage. |
+  | DRAG-4.42, second Given | X a Card already in the Done list, picked up there: no card shuffles, no side highlight, the dwell shows nothing, the cue runs on P2, X zooms into P2, and the release attaches X last among P2's Stubs. A new test beside B04, whose loop stays as it is. | None: two clocks, as in B04. |
+  | DRAG-4.43, cancel and release | With the cue on P1, Escape: the cue goes, nothing is left counting, and nothing is written. With the cue on P1, the cursor moves into the gap: the cue goes at once, X then pops out, and no zoom follows. A release before a zoom, at the dwell and at the cue, for X popped in (`status: done`) and for X already in the list (nothing written): four tests. | A release at the dwell races the dwell's clock. The dwell is tuned long, so the release always comes first. |
+  | DRAG-3.38 | X's clauses are already asserted by `drag-backlog-list.spec.ts`'s loop "DRAG-3.33, DRAG-3.35: an empty Backlog list's one-zone height…": the status-only request, no anchor or workphase, the position kept exactly, and one zone of `h`. I'll stamp it DRAG-3.38 too, a title-only change. New: D, Done with no position, released the same way: the same request, the append fallback (TC-7.24), and the zone's "Move to Backlog" label. | None. |
+  | DRAG-5.19 | Its Backlog test releases on an empty Backlog list, so it never reaches the bands the Test Planner added to the Then in 7c. New: a loop over a populated Backlog list's top, middle and bottom bands: a detach with `status: backlog`, no workphase, and B1/before, no anchor, or B2/after. | A band aim, as in the DRAG-3.36 tests. |
+  | ATT-1.24 | The board with A's, K's and D's Stubs: `data-done` on S1, S1a, D1 and D2, and on none of S2, K1 and K2. "Drawn alike": none of the three carries `data-done`, the hook the look is drawn from. | None. |
+  | ATT-1.25 | **Held off: no test can reach it.** The Then sets P's status "by a write that isn't a drag, such as its Sheet's", and the board has none: the Sheet writes the title, the description, the parent and the attachment, never the status, and a drag is the board's only status write. Story 4's checkbox will set a Stub's own status, not a Card's. The case stays `Open`. **Nathan:** closing it is Story 4's job (its Inbound deferrals). | — |
+  | ATT-1.26 | The reorder by a drag in P's section, then P released on the Done column (the Then doesn't say how P's status is set, and a drag is the board's only status write). Each is saved with its answer held, then the answers are let through in the order the test gives: both Givens, both orders. P's column, the list's order, and `data-done` on C, G and S. | Four runs of the same gestures, differing only in the order of the answers. One clock: P's pop-out. |
+  | ATT-1.27 | Each Given's release, with its answer held: `data-done` (or none, for W) from the release while the item is pending, and again once the answer lands. P released on the Done column; V carried from A's section into D's; E released in a workphase column's middle band. | V's path waits out five clocks in a row: two pop-outs, a pop-in, the zoom's dwell and cue. |
+  | DRAG-3.44 | One test per carried Stub. S: picked up, both copies Stub rows with `data-done`; popped out to the Done list, both shortCard with none; then out to Board, into A's column and zoomed into A, Stub rows with none. T: carried into A's section the same way, both with `data-done`. V: carried from A's section into P's, none in A's, both with `data-done` from the zoom into P. At each point the ghost's and the carried copy's form and `data-done` are read together. | S's and V's paths wait out five clocks in a row. |
+  | DRAG-7.36 | The tree in DRAG-7's preamble, with P Active and then with P in the Done column: the section's rows, and the modal's after a click on the overflow row, by `data-done`; the overflow row carries none. | None. |
+- **The table above is the weighing as proposed.** Nathan's rulings split it (Triage, "Phase 7d, the weighing"); the State says what was written and what was deferred.
+- **Open for Nathan:** none. The Code Reviewer's two Consider items (shared helpers for the band settling and the held release) stay in Triage under "Phase 7d, the stop", by your ruling, likely to be taken up alongside the audit fixes.
+- **Files in scope:** `tests/ui/stub-done-look.spec.ts` (new), `tests/ui/drag-7-hierarchy-modal.spec.ts`, `tests/ui/drag-attach-placement.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`, `tests/ui/drag-locked-contexts.spec.ts`, `tests/ui/drag-stub-column-drops.spec.ts`, `tests/ui/drag-5-stub-detach.spec.ts` (a title stamp) and `tests/helpers/boardDragSurface.ts`; the `line-through` switch in `client/src/components/HierarchyModal.test.tsx` and `client/src/components/KanbanCard.test.tsx`; this plan (Results, Review log, Triage); and the routed entries in Story 3's and Story 4's plans and in Drag Automation Hardening.
+- **The Test Reviewer's first pass** (Review log, on tree `7dc4aa0c`): ATT-1.24, DRAG-7.36, DRAG-3.38 and DRAG-4.42 proved whole. DRAG-4.43's cancel and pop-out bullet proved, and its release clause still a gap. The four switched Vitest tests confirmed, with no regression. The DRAG-4.42 correction accepted. Cost: Keep for DRAG-4.42 and DRAG-4.43's cancel; Simplify for the pop-out (Triage). ATT-1.24's one "can't tell", whether the rows are visible, is taken in `doneLook`.
+- **The Test Reviewer's second pass** (Review log, on tree `fade045a`): every new test and stamp proves the clauses it was brought for, with no gap; the ATT-1.27 correction accepted; the pop-out test's change confirmed, no regression; every cost verdict Keep. Its one option, not taken: a shorter seeded `cardPopInDelayMs` would trim the DRAG-4.43 pop-out test's absence window (6.5 s), and the Then doesn't need it.
+- **Full-file runs** of the seven changed specs (3 workers, `tests/output/qa-s2p7d-files1.json`): 136 passed, 6 skipped, the skips the pre-existing ones in Drag Automation Hardening (B18's two locked-after-A variants, B21's two, and DRAG-7.10's two).
+- **The Code Reviewer** (Review log, on tree `fade045a`): three fixes, all taken (a named matcher, named parameter types, two comments reworded); two Consider items, to Triage.
+- **`/code-review` on `boardDragSurface.ts`** (Review log): one important finding, that `doneLook` read once with no retry, and three nits. All taken: it's now `expectDoneLook`, a waiting assertion that also checks each row is flat and takes one expected look per title. The Test Reviewer confirmed the five tests that use it, with no regression (Review log, on tree `8d4cefdc`).
+- **`npm run check`:** green from PowerShell (`tests/output/qa-s2p7d-check2.log`): server 1600 passed and 1 skipped, client 1213 passed, scripts 0 failed. A first run from Git Bash failed every server file at load with "Vitest failed to find the runner", the known shell-path problem, so it never ran a test (`qa-s2p7d-check1.log`).
+- **Area run, DRAG, ATT and TC,** on tree `8d4cefdc` (after every fix; `tests/output/qa-s2p7d-area2.json`): smoke passed, then 43 spec files on 4 workers, 442 passed, 0 failed, 0 flaky, 21 skipped. The skips are all declared ones from before this story: the Drag Automation Hardening carriers and `tests/api/itemReparenting.spec.ts`'s TC-7.21. It runs every file this phase changed, so it is also their full-file run after the fixes. A first area run, on tree `fade045a`, was stopped part-way to make the fixes.
+- **Next command:** your review and commit. Then 7e.
+- **JSON reports:** `tests/output/qa-s2p7d-new1.json`, `qa-s2p7d-new2.json`, `qa-s2p7d-new3.json`, `qa-s2p7d-new4.json` (ATT-1.24 and DRAG-7.36 green again after `doneLook`'s visibility check), `qa-s2p7d-new5.json` and `qa-s2p7d-new6.json` (the second batch), `qa-s2p7d-new7.json` (after the fixes), `qa-s2p7d-files1.json` and `qa-s2p7d-area2.json`.
+- **Tree id at the reviewer's last pass:** `8d4cefdc1693b63c03763933e676939d14bc961f` (the confirming pass on `expectDoneLook`).
 
 ## Review log
 
@@ -1163,6 +1182,401 @@ Not judged, as the brief asked: the deleted Playwright test `tests/ui/drag-colum
 
 **Disposition (QA Engineer):** Part A taken as proposed: `itemListOps.test.ts` drops DRAG-3.27 and DRAG-6.32, and `placement.test.ts`'s test carries DRAG-6.33. Part B goes to Nathan in the Results: the surface tests for ATT-1.25–1.27 beside 7d's, the internal mappings, and the `line-through` assertions.
 
+### Test Reviewer, Phase 7d, first batch, on tree `7dc4aa0c8fb81d82b2c40d40e63f37e8a1355dbe`
+
+Test Reviewer pass, Epic 4 Story 2, Phase 7d. A review while tests are written. Tree 7dc4aa0c8fb81d82b2c40d40e63f37e8a1355dbe.
+
+**Out of form:** the brief said why the confirmed Vitest tests changed: Nathan ruled that the checks read the `data-done` hook. I judged each change from its before-and-after and its Then only. The hook's contract comes from `client/src/components/workflow/AGENTS.md`: "A Stub-row title drawn as done, the carried copy's included, carries `data-done` (`StubRows.tsx::StubBody`), absent otherwise". The header of `tests/helpers/boardDragSurface.ts::doneLook` says the same.
+
+#### Dissections
+
+##### ATT-1.24: Proves the case
+`tests/ui/stub-done-look.spec.ts`, "ATT-1.24: Stubs whose effective status is Done are drawn as done, and Backlog and Active ones are drawn alike, plain".
+- **The Given:** each row's own status is read from the API: A active, S1 done, S2 active, S1a active, K backlog, K1 active, K2 backlog, D done, D1 backlog, D2 active. Card A is asserted in Todo, K in Backlog and D in Done. All of this comes before the When.
+- **S1, S1a, D1 and D2 are drawn as done:** asserted by `doneLook(cardA, [s1, s1a, s2])` giving S1 true and S1a true, and by `doneLook(cardD, [d1, d2])` giving both true.
+- **S2, K1 and K2 aren't, and the three are drawn alike:** asserted by S2 false, K1 false and K2 false. The Then limits "alike" to the done look ("can't be told apart by it"), and no hook on any of the three meets that.
+- Each value expected is the Then's. Each row is read inside its own Card, through the app's `data-item-id` and `data-done`.
+- **Can't tell, one Given clause only:** "each with its list of Stubs expanded" is read only as each row being in its Card exactly once (`toHaveCount(1)`). It isn't asserted that the rows are visible. Whether a collapsed list's rows leave the DOM is past what I may read. A `toBeVisible()` on each row, or `setSectionExpanded(card, true)` before the reads, would settle it.
+
+##### DRAG-7.36: Proves the case
+`tests/ui/drag-7-hierarchy-modal.spec.ts`, the loop "DRAG-7.36: with P Active, R's branch is drawn as done, and the overflow row draws no done look" and "DRAG-7.36: with P in the Done column, every row of the section and the modal is drawn as done, and the overflow row draws no done look".
+- **The Given:** P's status is read from the API (active or done). Each row's own status is read: all active but R, which is done. The tree is `seedGivenTree`. P is asserted in Todo, or in the Done column. All of this comes before the When.
+- **The section, P Active: R drawn as done, A … Q, T and B not:** asserted by `doneLook(card, [a, q, r, t, b])`, with R true and the rest equal to `pDone` (false).
+- **R's overflow row draws no done look:** asserted by `overflowRow(...)` being visible, carrying no `data-done`, and holding no `[data-done]` element. Both variants assert it, which also covers "the overflow row still draws none" for P in the Done column.
+- **The modal, P Active: R, R1, R1a and R2 drawn as done, A … Q, T and B not:** asserted by `doneLook(modal, [...])` after a click opens the modal.
+- **P in the Done column: every row of the section and of the modal drawn as done:** the same reads, with `pDone` true.
+- A note, not a gap: the hook sits on `StubBody`'s title, so the overflow row's check catches the row drawn through the Stub's done path. It can't catch the row given a done look of its own. The look is open, so the hook is the only thing a test can read.
+
+##### DRAG-3.38: Proves the case, through the two tests together
+**First test:** `tests/ui/drag-backlog-list.spec.ts`, "DRAG-3.33, DRAG-3.35, DRAG-3.38: an empty Backlog list's one-zone height equals the carried Card and a release at ${fraction} writes only its status". Judged for DRAG-3.38 only.
+- **The Given:** X is visible in the Todo column, and the Backlog list has no titles. Asserted before the drag. X's position `p` is `before.position`, read from the API.
+- **X released anywhere in the Backlog column:** three release points, at 0.03, 0.5 and 0.97 of the zone.
+- **The request is `status: backlog`, with no `anchorId` and no workphase:** asserted by `expectOneMove(..., { status: 'backlog' })`, which matches the body exactly.
+- **After the answer, X is Backlog with `X.position` exactly `p`:** asserted by `toMatchObject({ status: 'backlog', workphaseId: null, position: before.position })`.
+- **One zone, `h` tall:** asserted by one `data-carve-zone`, no divider, and a zone height equal to the carried copy's.
+
+**Second test:** "DRAG-3.38: a Done Card with no position, released in the empty Backlog list, sends the same status-only request and lands by the append fallback".
+- **The Given:** D is Done with no position, and X is Active in Todo at 6, both read from the API. D is visible in the Done column, and the Backlog list is empty. All before the When.
+- **The request is the same:** asserted by `expectOneMove(..., { status: 'backlog' })`.
+- **D takes the append fallback:** asserted by position 7, one past the workflow's true last Free Backlog or Active item, X at 6. That is TC-7.24's value. Backlog status and no workphase are asserted too.
+- **One zone, `h` tall, labeled "Move to Backlog":** asserted by one zone, the zone's text "Move to Backlog", and its height equal to the carried copy's.
+
+Between them the two tests assert the whole Then.
+
+##### DRAG-4.42, second Given: Proves the case
+Together with the first Given's carrier, the two assert the whole Then.
+
+**Second Given:** `tests/ui/drag-attach-placement.spec.ts`, "DRAG-4.42: a Card already in the Done list, picked up there, zooms into the Card under the cursor with no shuffle or side highlight, and attaches last among its Stubs".
+- **The Given:** the Done list paints X, P1, P2 (newest completion first), and P2's Stubs paint S1, S2. Asserted before the pickup. X is picked up in the list, and the drag is asserted locked to `status:done`.
+- **No card shuffles, and no side highlight, as the cursor moves over the list:** `paintedCardOrder` stays X, P1, P2, and `dropLineOn` is null. Read over P1, and again during the dwell over P2.
+- **Resting over P2, which isn't the ghost's neighbor: nothing new during the dwell:** asserted by zoom candidate `descendants:P2` with phase `dwell`, no shuffle, no line and no cue.
+- **Then a visible cue on P2:** asserted by phase `cue` and `zoomCue(itemRow(page, p2.id))` visible.
+- **X enters P2's Descendants layer:** asserted by `awaitDragContext(descendants:P2)`.
+- **A release at once, with no cursor move, commits the attach, last among P2's Stubs:** asserted by the body `{ parentId: P2, isAttached: true, anchorId: S2, side: 'after' }`. The saved row has `parentId` P2, attached, scope `attached-siblings`, and a position past S2's. P2's rows then paint S1, S2, X.
+- The durations aren't asserted, as `.claude/guides/testing-strategy.md` ("What stays manual") requires of a drag test. The order is: a dwell with nothing new, then the cue, then the zoom.
+
+**First Given's carrier, read and not re-dissected:** "DRAG-4.42, DRAG-4.38: B04 …", its immediate last-child variant. It asserts the same clauses for X popped in from Todo: no shuffle and no line over Newer and during the dwell, the cue on P, the zoom, and the attach after S2.
+
+##### DRAG-4.43, third bullet: Proves that clause. The rest of the case is a test gap at the surface
+`tests/ui/drag-attach-placement.spec.ts`, "DRAG-4.43: a cancel while the cue runs on P1 clears it, and nothing is left counting" and "DRAG-4.43: a pop-out of the Done column while the cue runs on P1 clears it, and nothing is left counting".
+- **The Given:** X is locked in the Done list, which paints X, P1, P2, and the cue runs on P1 (phase `cue`, cue visible on P1). Asserted before the When in both.
+- **A cancel: the cue disappears, and nothing is left counting:** for a whole hold (dwell + cue + 500 ms), sampled throughout, there is no cue and no drag machine. No write is sent, and X is unchanged.
+  - Once the drag has ended, a timer left running with no visible effect can't be seen at the surface. That part is the pop machine's clock logic.
+- **A pop-out: the cue disappears, and nothing is left counting:**
+  - The cue is gone while X is still in the Done column.
+  - After the pop-out, for a whole hold, there is no cue and no zoom phase, and the state stays `popped-out`.
+  - No write is sent, and X is unchanged.
+
+**Not yet asserted at the surface (test gap, for the QA Engineer):**
+- First bullet: the cursor moves onto P2, the cue on P1 disappears at once, and a fresh dwell starts on P2.
+- Second bullet: the cursor moves onto the gap between two cards, onto X's ghost, or into the list's empty body; the cue disappears, and nothing counts while it stays there.
+- A cycle-forming Card under the cursor, held well past the full hold: no dwell, no cue, no zoom.
+- A release before a zoom: `status: done` for X from another column, and nothing written for a card already in the list.
+
+The pop-out test's in-frame read happens when the cursor leaves the column, which isn't one of the second bullet's named places, so it doesn't assert that bullet. The `popSession.test.ts` carriers are under Proposed mappings.
+
+#### Corrections after a red run
+
+**DRAG-4.42, second Given (accepted):** the Given's read of P2's rows went from `[p2.id, s1.id, s2.id]` to `[s1.id, s2.id]`, and the final poll from `[p2.id, s1.id, s2.id, x.id]` to `[s1.id, s2.id, x.id]`.
+- The scope is P2's Card. `paintedItemIds` reads the `[data-item-id]` elements inside it, never the scope itself. The file's DRAG-4.36 and B04 reads use the same form.
+- The after form still asserts the Given (P2's Stubs are S1 then S2) and "last among P2's Stubs". No clause is weakened.
+
+#### Confirmations (before and after; no regression)
+
+- **`client/src/components/HierarchyModal.test.tsx`, DRAG-7.36's `it.each`:** each done row now has `data-done` 'true', and each plain row no `data-done`. The same rows as before, read from the hook. No regression.
+- **`client/src/components/KanbanCard.test.tsx`, "ATT-1.24: draws a Stub whose effective status is Done as done…":** S1 and S1a have `data-done` 'true'; S2 and K2 have no `data-done`; K2's className still equals S2's. No regression.
+- **"DRAG-7.36: an overflow row draws no done look…":** S1 has `data-done` 'true'; the overflow row has no `data-done` and holds no `[data-done]` element. No regression.
+- **"DRAG-3.44: draws the carried copy in its Stub form…":** `data-done` is 'true' for S1 as a stub, and null for S2 as a stub and for S1 as a short-card. No regression.
+
+#### Held-off case: ATT-1.25
+
+**Case gap, for the Test Planner** (with a rule question noted). The When, "a write that isn't a drag, such as its Sheet's", names a status write the board doesn't have. Wiki item-sheet's Open questions leave whether the Sheet shows or sets an item's status unsettled. A drag's status write is previewed from the release (wiki item-attachment §12, ATT-1.27), so it can't show "once its answer lands". No surface test can pin the case as written.
+
+**Internal coverage: part of the Then.** `client/src/components/workflow/itemWriteReconciliation.test.ts`, "ATT-1.25: a parent's status write shows on its Stubs when its answer lands, with no reload".
+- **It asserts:**
+  - After P's done answer is folded in, the board's reader gives C, C1 and S as done.
+  - After P's active answer, C and C1 read active and S reads done.
+  - No reload, since a pure fold calls no load.
+- **It doesn't assert:**
+  - That P is in the Done column once its answer lands. An internal test could read the list selectors after the fold.
+  - The Given before the write: C and C1 plain, S done. An internal test could read these on `start`.
+  - The rows as drawn. It reads `effectiveStatusReader`, not the rendered rows. The link from reader to row is the ATT-1.24 KanbanCard test, which has no approved mapping.
+- The clause that neither write changes C, C1 or S on the server is ATT-1.21's, and a client test can't reach it.
+
+#### Cost verdicts
+
+- **DRAG-4.43, pop-out variant (6.6 s; signals: over 4 s, and a race against the pop-out clock): Simplify.**
+  - The in-frame poll (`expect.poll(frame, { intervals: [16] })` for `{ context: doneKey, cues: 0 }`, and the zoom-phase check after it) races `popDelayMs` (650 ms). On a slow run, the pop-out can fire first and the poll never matches.
+  - It buys "the cue is gone while X is still in the column", which isn't the third bullet's clause. The checks after the pop-out (no cue, no zoom phase, still `popped-out` over a whole hold) prove that bullet whole.
+  - Simpler form: drop the frame poll and the check after it, or raise `popDelayMs` well past a slow sample. No clause would be left unproved.
+- **DRAG-4.43, cancel variant (5.4 s; signal: over 4 s): Keep.**
+  - The dwell buys the Given (the cue running), and the whole-hold window buys "nothing left counting".
+  - A failure means the board's cancel path left a hold running, which is wiring the pop machine's tests don't reach.
+  - A shorter cue would shorten the window, but the cue could then finish before the cancel.
+- **DRAG-4.42, second Given (4.9 s; signal: over 4 s): Keep.**
+  - Two clocks in a row, the dwell (650 ms) and the cue (1600 ms), and each buys a clause: nothing new during the dwell, the cue visible on P2, the zoom.
+  - The path differs from the first Given's (picked up locked in the Done list, not popped in), so a failure says something the B04 loop's wouldn't.
+  - A shorter cue would race the visibility check.
+- ATT-1.24 (1.5 s), DRAG-7.36 (1.5 s, 0.7 s) and DRAG-3.38 (2.2 s): no signal.
+
+#### Proposed mappings
+
+- **None for ATT-1.24, DRAG-7.36 or DRAG-4.42.** Their surface tests cover the whole case, so their Vitest carriers aren't proposed (`docs/test-plans/README.md`, "Which tests count").
+- **DRAG-4.43's `popSession.test.ts` carriers, for the QA Engineer:** these are "moving onto another Card mid-cue starts a fresh dwell on it", "over %s the cursor is over no Card: the cue goes, and nothing counts toward a zoom in", "a Card with no registered region, an invalid target, never starts the dwell" and "leaving the list mid-cue clears the cue, and only the pop-out clock runs".
+  - The brief says they have no approved mapping. But the catalog README approves one category outright: a drag clock's logic, tested in the pop state machine with the threshold passed as a parameter.
+  - If they're in that category, they may already count for the first bullet, the second bullet and the invalid-target clause. A dissection would settle it, and this pass wasn't briefed for one.
+  - The release before a zoom isn't clock logic. It needs the planned surface tests, or Nathan's approval of an internal test.
+
+#### Deferred
+
+None.
+
+**Disposition (QA Engineer):**
+- **ATT-1.24's "can't tell":** taken. `doneLook` now also asserts that each row is visible, so a collapsed list fails the read.
+- **DRAG-4.43's first and second bullets and its invalid-target clause:** already settled. Phase 5's pass (Review log, `popSession.test.ts`, DRAG-4.43) found those tests prove them and called them "approved outright", the clock-logic category. My brief was wrong to say they had no approved mapping. The release clause stays a gap, waiting on Nathan's ruling on the weighing.
+- **The pop-out test's cost verdict, Simplify:** to Nathan, in Results and Triage. The test stays as written until he rules.
+- **ATT-1.25's case gap:** added to its Triage item, for Nathan to route.
+
+### Test Reviewer, Phase 7d, second batch, on tree `fade045a2d36725449703dd0270d2b77c0ff2a06`
+
+Test Reviewer pass: Epic 4 Story 2, Phase 7d, second batch. Tree fade045a2d36725449703dd0270d2b77c0ff2a06.
+
+All nine items prove the clauses they were brought for. I found no test gap, case gap or rule gap, and no regression. The only clauses left unasserted are the ones the user deferred, listed under Deferred.
+
+The brief gave reasons for two changes: item 9's change was tied to my first-pass Simplify verdict, and the correction explained that a Card's title isn't a button. I judged both changes from the before-and-after and the Then alone.
+
+#### Dissections
+
+**DRAG-1.39**
+
+- **Proves the case.** Clause: "B and D each start at Column layer, and the context is the list's own box." Test: `tests/ui/drag-locked-contexts.spec.ts`, "DRAG-1.39: B picked up in the Backlog list and D in the Done list each start at Column layer, in their own list".
+  - The Given is asserted before the pickup: B Free and `backlog`, D Free and `done`, and each list reads its own card.
+  - For each card, the test asserts `data-drag-context` = `statusRegionKey('backlog')` or `statusRegionKey('done')`, with `data-drag-state` `locked`. That is Column layer in the card's own list, not Descendants and not Board.
+  - "As a merged column's is" (the list's bound) is not measured here. That is DRAG-1.38's to show, and DRAG-1.38's tests show it.
+- **Proves the case.** Clause: "a Stub S of a Done Card starts at the Card's Descendants layer, and popping out lands at Column layer in the Done list, as a Free Card, not at Board." Test: `tests/ui/drag-5-stub-detach.spec.ts`, "DRAG-1.39, DRAG-5.22: B24 detaching in the Done column…".
+  - The Given is asserted: X is an Attached Stub of Done Card P.
+  - The test asserts the pickup context `descendantsRegionKey(p.id)`, then context `statusRegionKey('done')` after the pop.
+  - It asserts the overlay form `short-card` and painted order X, Q, P in the Done region, which shows X as a Free Card.
+  - "Not at Board" holds: `popInDelayMs` is `NO_POP` (never), so a pass through Board could never get back to the Done context.
+- DRAG-1.39 is proved in full apart from the deferred clause (X zoomed into B's Descendants, then popped out).
+
+**DRAG-1.38**
+
+- **Proves the case.** Clause: "a short Backlog list, X locked, cursor resting in the empty body well past `popDelayMs`: X doesn't pop out, the carried card follows down and is held back only sideways, and the bound is the outer body, not the list box." Test: `tests/ui/drag-locked-contexts.spec.ts`, "DRAG-1.38: X locked in a short Backlog list rests in its empty body…".
+  - The Given (list reads X, B1, B2) is asserted before the drag.
+  - `emptyBodyPoint` asserts the rest point lies more than 120 px below the content-sized list box (`dragRegion`), inside the column's box.
+  - `expectFollowing` measures the overlay's painted box against the cursor's change on both axes.
+  - `observeTargetAbsence` checks `locked` and the backlog context over 3 × `popDelayMs`, which is read from the tuning, not pinned.
+  - At the column's right edge, `expectWithin(..., 'x')` shows the sideways hold.
+- **Proves the case.** Clause: "a release in the Backlog list's empty body commits the ghost's named neighbor's placement." Same test.
+  - It asserts painted order B1, B2, X and the drop line on B2 `after`.
+  - It asserts one move with `anchorId: B2, side: after`, the saved `status: backlog` with no workphase, and the rendered order.
+- **Proves the case.** Clause: "the Done column, with X popped in from a workphase column: the same holds (no pop, follows down, sideways hold, outer-body bound)." Test: `tests/ui/drag-locked-contexts.spec.ts`, "DRAG-1.38: X popped into a short Done list from Todo rests in its empty body…".
+  - The Given is asserted: X Active in Todo, and the Done list reads D1.
+  - X pops out to the gap, then pops in at the Done region, with the context awaited and order X, D1.
+  - The same `restInEmptyBody` checks follow.
+- **Proves the case.** Clause: "a release in the Done list's empty body commits `status: done` for an item from another column." Same test.
+  - It asserts exactly one move `{ status: 'done' }`.
+  - It asserts the saved `status: done` with no workphase and no position, `completedAt` at or after D1's, and order X, D1.
+- **Proves the case.** Clause: "the cursor leaves the outer body into the gap between columns for `popDelayMs`, so X pops out", Backlog list. Test: `tests/ui/drag-backlog-list.spec.ts`, "DRAG-1.38, DRAG-3.37: B1, popped out of the Backlog list…".
+  - B1 is locked in `statusRegionKey('backlog')` in a short list (B1, B2, asserted by `expectBacklogBoardGiven`).
+  - The cursor goes to the Backlog|Todo gap, and `awaitPoppedOut` follows.
+- **Proves the case.** The same pop-out clause, Done list. Test: `tests/ui/drag-attach-placement.spec.ts`, "DRAG-1.38, DRAG-4.43: a pop-out of the Done column while the cue runs on P1…".
+  - X, a card already in the Done list (X, P1, P2), is locked in `statusRegionKey('done')`.
+  - The cursor goes to the Shipped|Done gap, and `awaitPoppedOut` follows.
+  - This clause doesn't depend on the in-frame poll the change removed.
+- DRAG-1.38 is proved in full apart from the deferred clauses (a Backlog column holding only X; a Done card already in the list resting in, and released in, the empty body).
+
+**DRAG-4.43**
+
+- **Proves the case.** Clause: "a release at any point before a zoom commits the Done list's own within-action: `status: done` for X from another column", at the dwell. Test: `tests/ui/drag-attach-placement.spec.ts`, "DRAG-4.43: X popped into the Done list from Todo, released at the dwell on P1 before a zoom, writes status done and attaches nothing".
+  - The Given is asserted: X Active in Todo, and the Done list painted P1, P2.
+  - X is locked in the Done context after popping in.
+  - Before the release, `data-drag-zoom-candidate` is P1's Descendants and `data-drag-zoom-phase` is `dwell`. `cardZoomDwellMs` is 4000, so the release can't race the dwell's end.
+  - It asserts exactly one move `{ status: 'done' }`.
+  - It asserts the saved `parentId: null`, `status: done`, no workphase and no position.
+  - It asserts painted order X, P1, P2, and that P1 has no Stub rows.
+- What DRAG-4.43 leaves unasserted at the surface is all deferred or held by `popSession.test.ts` (below).
+
+**TC-7.25**
+
+- **Proves the case.** Clauses: "X placed first: `status: backlog` with `{anchorId: B1, side: before}`, Backlog with no workphase, at 1.5" and "placed last: `{anchorId: B2, side: after}`, at 3.5." Test: `tests/ui/drag-backlog-list.spec.ts`, "TC-7.25: X released on the Backlog list's top|bottom band…" (two tests).
+  - The Given is asserted before the drag: each of Z, B1, A, B2, Y and X with its status and position, and the Backlog list reading B1, B2.
+  - X pops out to Board and settles on the band, confirmed by `data-drag-band`.
+  - It asserts exactly one move `{ status: 'backlog', anchorId, side }`.
+  - It asserts the saved `status: backlog`, `workphaseId: null` and `position` 1.5 or 3.5. These are the Then's own values, and they show "between Z and B1, not ahead of Z" and "between B2 and Y".
+  - It also asserts the rendered order.
+- The empty-list sentence is TC-7.24's, by reference.
+
+**DRAG-5.19 (the Backlog-band sentence only)**
+
+- **Proves the case.** Clause: "released in one of the Backlog column's bands, the commit is a detach naming `status: backlog` and no workphase, with the band's anchor and side, or no anchor for the middle band." Test: `tests/ui/drag-stub-column-drops.spec.ts`, "DRAG-5.19: a Stub released in a Backlog list's top|middle|bottom band…" (three tests).
+  - The Given is asserted: X Attached to P with its own status `backlog`, and the Backlog list reading B1, B2.
+  - The route is shown: the Descendants context, then the origin column (`popOutToColumn`), then `awaitPoppedOut` with a null context.
+  - Before the release, `data-drag-band` is asserted for the band, and no write has been made.
+  - `expectOneMove` matches the body exactly: `{ isAttached: false, status: 'backlog' }` plus B1/`before` for top or B2/`after` for bottom, and no anchor for middle. "No workphase" holds because the exact match leaves no `workphaseId` key, and the saved `workphaseId` is null.
+  - It asserts the saved `parentId: p.id`, `isAttached: 0`, `status: backlog`.
+
+**ATT-1.27**
+
+- **Proves the case.** Clause: "P released on the Done column: from the release, while P is pending, S1 and S2 are drawn as done, and they stay done when the answer lands." Test: `tests/ui/stub-done-look.spec.ts`, "ATT-1.27: P released on the Done column draws its Stubs S1 and S2 as done…".
+  - The Given is asserted before the drag: P Active in Todo, S1 `active`, S2 `backlog`, both drawn plain.
+  - P is released at Board layer on the Done region, with its answer held (`releaseHeld`). While P's row is `data-pending`, `doneLook` reads S1 and S2 as done and P is in the Done column.
+  - After the answer and the pending mark clear, it reads both as done again, and the saved `status: done` is asserted.
+  - `holdNextWrite` lets the write reach the server and holds only the answer. So the pending read can only come from the client's preview, which is the clause.
+- **Proves the case.** Clause: "E, in the Done column, released in a workphase column's middle band: from the release W is drawn plain, and stays plain when the answer lands." Test: `tests/ui/stub-done-look.spec.ts`, "ATT-1.27: E released from the Done column in a workphase column's middle band draws its Stub W plain…".
+  - The Given is asserted: E done, W `active` and drawn as done. W starting done makes the plain read a real change.
+  - E pops out to Board, and `data-drag-band` is `middle` over In Progress, which holds A and C.
+  - While pending: E is in In Progress, and W is plain.
+  - After the answer: W is plain, and the saved `status: active` in In Progress is asserted.
+- `doneLook` reads the app's `data-done` attribute, and its header says so. The look itself is open in the wiki, so reading the attribute is right.
+- ATT-1.27 is proved apart from the deferred V Given.
+
+#### Corrections after a red run
+
+- **Accepted.** ATT-1.27, both tests in `tests/ui/stub-done-look.spec.ts`. The pickup now presses `itemRow(page, id).getByText('P' | 'E', { exact: true })` instead of `itemRowButton(...)`.
+  - It changes only where the press lands. The Then doesn't say how the Card is picked up.
+  - No assertion, tolerance or expected value changed, and every clause above still holds.
+  - The exact text can't match a Stub row (S1, S2 or W).
+
+#### Confirmations
+
+- **No regression.** DRAG-4.43, third bullet ("when X pops out of the column, or the drag is cancelled, the cue disappears, and nothing is left counting"), pop-out half. Test: `tests/ui/drag-attach-placement.spec.ts`, "DRAG-1.38, DRAG-4.43: a pop-out of the Done column while the cue runs on P1…".
+  - Before the pop, `data-drag-zoom-phase` `cue` and a visible cue on P1 are still asserted.
+  - After `awaitPoppedOut`, `observeTargetAbsence` checks, over one whole hold plus 500 ms (dwell + cue length + 500, read from the tuning): no cue anywhere, no `data-drag-zoom-phase`, and `popped-out`. That asserts both "the cue disappears" and "nothing is left counting" after the pop.
+  - The removed in-frame poll (Done context with cues 0) showed the cue gone while X was still in the column, before the pop. That is the second bullet's "cursor leaves every Card" clause, not the third's. The brief says the second bullet is carried by `client/src/components/workflow/popSession.test.ts`. The removed `not.toHaveAttribute('data-drag-zoom-phase')` duplicated the absence loop's own check.
+  - The cancel half is unchanged.
+
+#### Cost verdicts
+
+- **Keep.** `tests/ui/drag-locked-contexts.spec.ts`, DRAG-1.39 (1.8 s). It shows no signal.
+- **Keep.** `tests/ui/drag-locked-contexts.spec.ts`, DRAG-1.38 Backlog (3.5 s). The 3 × `popDelayMs` window buys "rests well past `popDelayMs`".
+- **Keep.** `tests/ui/drag-locked-contexts.spec.ts`, DRAG-1.38 Done (4.3 s). This is at the signal, with a pop-out, a pop-in and the rest window in a row. Each buys a clause:
+  - the pop-out and pop-in buy "popped into it from a workphase column";
+  - the 900 ms window buys "well past `popDelayMs`".
+  - The clocks are already short (300 and 250 ms). No cheaper layer shows a painted follow and clamp.
+- **Keep.** `tests/ui/drag-attach-placement.spec.ts`, DRAG-4.43 dwell release (2.6 s). It shows no signal. The long dwell makes the release race-free.
+- **Keep.** `tests/ui/drag-attach-placement.spec.ts`, DRAG-1.38 + DRAG-4.43 pop-out (6.5 s). It is over the signal.
+  - The cost is the dwell and cue needed to reach "the cue runs on P1" (650 ms), the pop-out (650 ms), and the absence window of one whole hold (about 2.75 s). That window is what "nothing is left counting" needs: a leftover clock shows only when it would have fired.
+  - It is the cancel twin's structure (Keep) plus one pop.
+  - The first Simplify form is applied. A shorter seeded `cardPopInDelayMs` would shorten the window by the same amount, if Nathan wants the time back, but nothing in the Then needs that change.
+- **Keep.** `tests/ui/drag-backlog-list.spec.ts`, TC-7.25 top and bottom (2.3 s each). They show no signal.
+- **Keep.** `tests/ui/drag-stub-column-drops.spec.ts`, DRAG-5.19 Backlog top, middle and bottom (4.0, 4.5 and 4.0 s). They are at the signal, with two pop-outs in a row.
+  - Both pops are the Then's own route (pop out to C1, then to Board).
+  - Each variant buys a distinct band meaning (B1/`before`, no anchor, B2/`after`).
+  - The gesture differs per band, so "one gesture, matrix inside" doesn't fit.
+- **Keep.** `tests/ui/stub-done-look.spec.ts`, ATT-1.27 P and E (2.3 s and 1.9 s). They show no signal.
+- **Keep.** `tests/ui/drag-5-stub-detach.spec.ts`, DRAG-1.39 + DRAG-5.22 (3.4 s). It shows no signal.
+- **Keep.** `tests/ui/drag-backlog-list.spec.ts`, DRAG-1.38 + DRAG-3.37 (2.1 s). It shows no signal.
+
+#### Proposed mappings
+
+None. Every test in scope already carries the ID it covers.
+
+#### Deferred
+
+These clauses are deferred by the user to a hardening story. They are listed as left unasserted, not as gaps to act on now:
+
+- **DRAG-1.39:** X zoomed into B's Descendants from the Backlog list, then popped out, landing in the Backlog list. No test asserts it.
+- **DRAG-1.38:**
+  - the Backlog column holding only X (the carried card follows up and down; set-down writes nothing);
+  - the Done column with X a card already in it, resting in the empty body and released there (writes nothing).
+- **DRAG-4.43:**
+  - the release before a zoom at the dwell, for a card already in the Done list;
+  - the release at the cue, for both an item from another column and a card already in the list.
+  - The first and second bullets and the invalid-target clause rest on `client/src/components/workflow/popSession.test.ts`, in the clock-logic category approved in Phase 5's pass.
+- **ATT-1.27:** the V Given (a Stub released under Done Card D, drawn as done from the release and after the answer).
+
+**Disposition (QA Engineer):** nothing to act on. Every item proved, the correction accepted, the pop-out change confirmed with no regression, and every cost verdict Keep. The pop-out test's note, that a shorter seeded `cardPopInDelayMs` would trim its absence window, goes to Results as an option, with no change made.
+
+### Code Reviewer, Phase 7d, the test changes, on tree `fade045a2d36725449703dd0270d2b77c0ff2a06` against HEAD `fc36f7d7`
+
+Review of working tree fade045a2d36725449703dd0270d2b77c0ff2a06 against HEAD fc36f7d7, test code only. The brief carried no reasons.
+
+I had no git access, so I judged each new or changed test from its full text. I read all of them, plus `doneLook` and the other helpers you listed, `StubRows.tsx::StubBody`, the matching test-plan cases, and wiki item-attachment §12. Case IDs all exist in the catalog. The titles of the new and changed tests match their assertions. The `data-done` and `data-pending` attributes the tests read exist in the app. Nothing left in the repo's code or tests names `line-through` as the look.
+
+**Fix**
+
+1. `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-locked-contexts.spec.ts:459-463` (DRAG-1.38 Backlog test). Rule: code-readability.md, "An inline object argument that makes Prettier spread a call one argument per line".
+   - What the diff does: `expectOneMove(` is spread one argument per line because of the inline `expect.objectContaining({ anchorId: rows.B2.id, side: 'after' })`.
+   - Fix: name the object or the matcher in a `const` above the call, which brings the call onto one line. The title is not the part being spread, so the exception doesn't apply.
+
+2. `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-locked-contexts.spec.ts:413-418` (`restInEmptyBody`). Rule: code-readability.md, "An inline object type that repeats gets a name".
+   - What the diff does: the `from` parameter is typed inline as `{ x: number; y: number }`.
+   - Fix: import and use `type Point` from `../helpers/dragGesture`. The name `'Backlog' | 'Done'` is also written out in both `emptyBodyPoint` and `restInEmptyBody`. Naming it once would fix that too.
+
+3. `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-attach-placement.spec.ts:292-293 and 318` (the DRAG-4.43 cancel and pop-out tests). Rule: comment-truth.md (a comment says nothing the code doesn't bear out).
+   - Line 318: "Past a whole hold from the moment the cue went" reads as the moment the cue ended. The code measures from when the cue appeared (after the `zoomCue ... toBeVisible()` assertion). Write "from the moment the cue appeared".
+   - Lines 292-293: "no hold is left to zoom X in, however long the cursor then rests" is wrong for the cancel branch, because the drag has ended and no cursor rests. Reword it to "however long the window is observed".
+
+**Consider**
+
+4. `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-stub-column-drops.spec.ts:140-147`. Rule: tests/AGENTS.md ("Never hand-roll ... a gesture that a helper already does") and the code-readability duplication audit.
+   - The new loop copies the top/middle/bottom band-settling block from lines 50-57 of the same file. The middle-band branch (`stableCenter`, then `bandDivider` top and bottom, then the midpoint) has no shared helper, and `drag-5-stub-detach.spec.ts:541-545` has a third copy. A `settleOnMiddleBand`, or a `settleOnBandOf(page, region, band)` that covers all three bands, in `helpers/boardDragScenario.ts` beside `settleOnBand` would replace the copies.
+
+5. `c:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts:73-87` (`releaseHeld`).
+   - It repeats the hold, release, `held.arrived()`, `data-pending` check and let-through sequence in `drag-backlog-list.spec.ts::releaseWhilePending` (lines 95-108). `drag-8-carried-branch.spec.ts` and `drag-layer-transitions.spec.ts` have more copies. One shared helper taking a "while pending" callback would cover all of them.
+   - Smaller: the `own` status reader is written the same way in `stub-done-look.spec.ts:48` and `drag-7-hierarchy-modal.spec.ts:180`.
+
+No other findings. The client tests' `data-done` assertions, the `doneLook` header and the `seedDoneList` and `DONE_LIST_ZOOM` comments are true to their code. The TC-7.25 and DRAG-3.38 comments and numbers check out against the seeds.
+
+Tree reviewed: fade045a2d36725449703dd0270d2b77c0ff2a06
+
+**Disposition (QA Engineer):**
+- **1 and 2:** taken. The matcher is `const afterB2`, and `restInEmptyBody` takes `from: Point` and `name: StatusListName`, a type named once for both helpers.
+- **3:** taken, reworded. The loop's comment now says no hold shows "over a whole hold afterward". On line 318 the window starts after the cancel or the pop-out, when the cue goes, not when it appeared: `observeTargetAbsence` runs after `cancel` or `awaitPoppedOut`. So the comment now reads "A whole hold, observed from when the cue goes", which removes the ambiguity the reviewer read.
+- **4 and 5:** not taken in this phase. Each shared helper would change the setup of tests outside 7d's scope (`drag-5-stub-detach.spec.ts`'s B18, `drag-backlog-list.spec.ts`, `drag-8-carried-branch.spec.ts`, `drag-layer-transitions.spec.ts`), and those would need their own confirming pass. For Nathan, in Results: route them to Drag Automation Hardening as a cleanup, or leave them as they are.
+
+### `/code-review` (medium), `tests/helpers/boardDragSurface.ts`, on tree `fade045a2d36725449703dd0270d2b77c0ff2a06`
+
+Its findings, word for word:
+
+1. **important**, line 210. "doneLook reads each row's done look once and doesn't retry, so a look that is still updating can be read in its old state and the test fails at random. The read is `.count()` on `[data-done]`; the caller then runs a plain `toEqual` on the record it gets back, so neither step waits. The two-step pattern was already used for the overflow row (`expect(...).toHaveCount(0)` at drag-7:198); this helper drops the waiting half. Fix: wait on each row's state with `expect(itemRow(scope,id).locator('[data-done]')).toHaveCount(expected ? 1 : 0)`, or wrap the whole read in `expect.poll(() => doneLook(...)).toEqual(...)` / `toPass` at the call sites." Failure scenario: "stub-done-look.spec.ts ATT-1.27 calls doneLook inside releaseHeld's whilePending, right after `data-pending='true'` appears, and again right after `answered` resolves and data-pending clears. If React hasn't yet re-rendered S1/S2 (or W) with the previewed or committed effective status when `.count()` runs, the record reads {S1:false,S2:false} and the strict `toEqual({S1:true,S2:true})` fails, though the app is correct a few ms later. The same race applies after `openBoard` in drag-7, where the look depends on the item query landing."
+2. **nit**, line 210. "doneLook calls a row done if any element under it carries `data-done`, not just the row's own title. The selector is `itemRow(scope, id).locator('[data-done]')`, which searches all of the row's descendants. That is only correct while the rows stay flat, which the comment assumes but nothing checks. Fix: scope the read to the row's own title (e.g. `itemRow(scope,id).getByText(title, { exact: true })` then check `data-done`), or check that the row contains no other `[data-item-id]`." Failure scenario: "Pass a Card (for example `{id: p.id, title: 'P'}`) or any row that holds nested item rows, such as a future indented modal tree or a Card used as a row. A done Stub inside it makes the parent read `true`, so a test claiming the parent is drawn done passes even though the parent's own title has no `data-done`."
+3. **nit**, line 206. "doneLook keys its result by title, so two rows with the same title merge and only the last read survives. Nothing warns when that happens. `look[title] = ...` overwrites without checking. Fix: key by id, or assert that titles are unique before the loop." Failure scenario: "doneLook(card, [{id:a,title:'X'},{id:b,title:'X'}]) where a is done and b isn't returns {X:false}. `toEqual({X:false})` passes even though row a's done look was never checked."
+4. **nit**, line 205. "This file describes itself as 'Shared fixtures and screen observations for board drags', but doneLook is a static look check that a drag-free spec also uses. stub-done-look.spec.ts's first test only opens a board and reads looks, yet imports from the drag helper. This makes the next writer less likely to find the helper when searching `helpers/` (tests/AGENTS.md: 'Search helpers/ and pages/ first'). Fix: consider moving it next to `itemRow` in boardLocators.ts, or widen this file's header comment to cover it." Failure scenario: "Not a runtime failure. A later spec that needs the done look outside drag tests won't look in boardDragSurface.ts, may hand-roll its own `[data-done]` read, and that copy can drift from this one, which tests/AGENTS.md's 'Never hand-roll ... a read that a helper already does' forbids."
+
+**Disposition (QA Engineer):** all four taken, in one change. `doneLook` became `expectDoneLook(scope, rows, expected)`, a waiting assertion:
+- each row's `[data-done]` count is awaited at 1 or 0 (1);
+- each row is checked to hold no other `[data-item-id]` (2);
+- `expected` holds one entry per row by title, and the titles must match it one for one, so a duplicate title fails (3).
+
+The file's header now covers the board reads its helpers share (4). Each call site changed from `expect(await doneLook(S, R)).toEqual(E)` to `await expectDoneLook(S, R, E)`, with the same values. ATT-1.24, both ATT-1.27 tests and both DRAG-7.36 tests pass (`tests/output/qa-s2p7d-new7.json`), and the Test Reviewer confirms them below.
+
+### Test Reviewer, Phase 7d, confirming the `expectDoneLook` change, on tree `8d4cefdc1693b63c03763933e676939d14bc961f`
+
+Test Reviewer, confirming pass. Epic 4 Story 2, Phase 7d. Tree 8d4cefdc1693b63c03763933e676939d14bc961f (uncommitted working tree).
+
+Read in this order: the Thens of ATT-1.24, ATT-1.27 and DRAG-7.36; the new `expectDoneLook` in `c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragSurface.ts` (lines 202-225) beside the old `doneLook` text in the brief; then the call sites. I had no diff tool. So I judged the call sites by their current S, R and E against each Then, not line by line against the old text. For `drag-attach-placement.spec.ts` and `drag-locked-contexts.spec.ts` I read only the current text (see the last section).
+
+**The helper, before and after.** The new helper is at least as strong as the old read at every point, and stronger at three:
+- **Same as before:** it checks the row is in the scope exactly once and visible, and it reads the `data-done` attribute, not classes.
+- **Stronger, exact count:** a done row must hold exactly one `[data-done]`, and a plain row none. Before, a done row passed with any count above zero.
+- **Stronger, flat rows:** it now asserts each row holds no other item's row (`[data-item-id]` count 0). The old helper only assumed rows were flat, in its comment. A nested descendant's `data-done` could have made the old read report a row as done. Now it can't.
+- **Equivalent, the title check:** the up-front check that `expected` has one entry per row title does what the old `toEqual` on the whole record did. It also catches a duplicate title, which the old record would have merged.
+- **Waiting:** each look is now a retrying `toHaveCount`, not a one-shot read. That doesn't weaken any check. Every read still follows the row's visibility check, as before. Inside `releaseHeld`'s while-pending callback, the answer is held until the callback returns, so a retry that settles still settles while the item is pending. That is the window the ATT-1.27 Then names ("from the release, while P is still pending").
+
+**ATT-1.24, proves the case.** `tests/ui/stub-done-look.spec.ts`, "ATT-1.24: Stubs whose effective status is Done are drawn as done, and Backlog and Active ones are drawn alike, plain":
+- Line 68 asserts S1 and S1a done and S2 plain.
+- Line 69 asserts K1 and K2 both plain. That is the "drawn alike" clause.
+- Line 70 asserts D1 and D2 done.
+
+These are the same scopes and expectations as the old pass. No regression.
+
+**ATT-1.27 (P Given), proves the case.** `tests/ui/stub-done-look.spec.ts`, "ATT-1.27: P released on the Done column draws its Stubs S1 and S2 as done from the release, while P is pending, and after its answer lands":
+- Line 106: the Given, S1 and S2 plain.
+- Line 115, inside `releaseHeld`'s while-pending callback, after the `data-pending` mark is checked and with the answer held: S1 and S2 done from the release, while pending.
+- Line 117: still done after the answer lands and the mark clears.
+
+No regression.
+
+**ATT-1.27 (E Given), proves the case.** `tests/ui/stub-done-look.spec.ts`, "ATT-1.27: E released from the Done column in a workphase column's middle band draws its Stub W plain from the release, while E is pending, and after its answer lands":
+- Line 140: the Given, W done.
+- Line 149, inside the while-pending callback: W plain from the release, while pending.
+- Line 151: W stays plain after the answer.
+
+This test's pending read is the one where waiting matters most: W starts done and must turn plain. The answer is held for the whole wait, so the assertion can only pass on a look drawn while E is pending. No regression.
+
+The V/D Given of this case was not in this brief's scope.
+
+**DRAG-7.36, proves the case, both loop variants.** `tests/ui/drag-7-hierarchy-modal.spec.ts`, "DRAG-7.36: with P Active, R's branch is drawn as done, and the overflow row draws no done look" and "DRAG-7.36: with P in the Done column, every row of the section and the modal is drawn as done, and the overflow row draws no done look":
+- **Section, line 202:** R done, and A, Q, T and B done only when P is Done.
+- **Modal, lines 210-219:** R, R1, R1a and R2 done, and A, Q, T and B done only when P is Done.
+- **Overflow row, lines 203-205:** checked by its own assertions as before (no `data-done` on it, and none inside it).
+
+The new flat-row check passes in the modal, so each modal row's done look is its own title's, not a nested descendant's. No regression.
+
+**The other two files, no assertion change seen.** I couldn't compare these against their before.
+- **DRAG-4.43 cancel/pop-out loop** (`tests/ui/drag-attach-placement.spec.ts`, lines 292-340): the current assertions are those the earlier pass dissected. The cue is seen. Through a whole hold: no zoom cue, and either no drag machine (cancel) or no zoom phase while still popped-out (pop-out). After: no settled writes, and X unchanged on the server. Nothing in the current text conflicts with "comment-only".
+- **DRAG-1.38 Backlog test** (`tests/ui/drag-locked-contexts.spec.ts`, lines 432-462): `const afterB2 = expect.objectContaining({ anchorId: rows.B2.id, side: 'after' })` feeds `expectOneMove`. That is the matcher the brief describes, and it matches the ghost's named neighbor, which line 454's drop-line read pins as B2/after.
+- **`restInEmptyBody`** (lines 413-430): only its parameter types changed. Its body still asserts the drag stays locked in the list's context past three pop-out delays, the carried card follows the cursor, and the card is held inside the column sideways.
+
+**Regressions:** none.
+
+The brief described the change without arguing for any verdict, so it was in form.
+
+**Disposition (QA Engineer):** nothing to act on.
+
 ## Amendments
 
 - **2026-11-29:** stub written. The wiki rulings above were left out of Story 1's Phase 1 (Nathan: write Story 1's slice only).
@@ -1295,6 +1709,22 @@ Nothing open.
   - **The internal mappings for ATT-1.24, DRAG-3.44 and DRAG-7.36** (touches the test plan: each case's status and Automation line). ATT-1.24 is proved at the internal layer; DRAG-3.44 and DRAG-7.36 are partial (DRAG-3.44's ghost row and "the ghost and the carried copy are drawn alike"; DRAG-7.36's rows the tests' tree lacks, and the section with P in the Done column). The Test Reviewer also proposes the untagged "reads the carried item at a Card’s Descendants layer by the parent its projection resolves to…" (`itemListOps.test.ts`) as a partial DRAG-3.44 carrier. None falls in an approved category, so each counts only with your approval. Across all six Phase 6 cases, no test observes the board feeding the effective-status reader its items, pending placements and drag projection. **Options:** approve the mappings now; approve none and let 7d's surface tests prove the cases; defer them; or leave them as shipped, with no rule. **Lean:** approve none yet. 7d's surface tests come first, as you ruled for DRAG-1.38. **Nathan, 2026-12-09: none approved;** 7d's surface tests first.
   - **The `line-through` assertions in the Coder's Phase 6 tests** (touches the code's tests). Several "not drawn as done" checks read the placeholder's `line-through` class rather than `data-done`: `HierarchyModal.test.tsx`'s DRAG-7.36, and `KanbanCard.test.tsx`'s DRAG-7.36, DRAG-3.44 and ATT-1.24's S1a and K2. Once Board Rework changes the look, they pass whatever the Stub reads, so they can't fail. **Options:** switch them to `data-done` now, by the Coder or the QA Engineer; switch them when Board Rework changes the look; defer them; or leave them. **Lean:** switch them now. It's small, and a check that can't fail proves nothing. It changes ID-bearing assertions, so it takes a Test Reviewer pass. **Nathan, 2026-12-09: take**: in 7d, with a Test Reviewer pass.
   - **`placement.test.ts`'s DRAG-6.33 stamp** (touches the code's tests). The test "DRAG-6.33: Board layer — the Done list previews no positioned insert in any band, whatever the item's own position" carried DRAG-3.26, which is deleted at close. The Test Reviewer judged it a partial DRAG-6.33 carrier, in approved category 2: any release in the Done list previews with the status-only placement, which the sort then draws first. The Code Reviewer noted that DRAG-6.33's Then is where the item is drawn, while the test asserts the placement. **Options:** keep the stamp, as shipped; drop the ID, as `itemListOps.test.ts`'s two tests now do; or defer it. **Lean:** keep it, on the Test Reviewer's verdict. Dropping it is a title-only change. **Nathan, 2026-12-09: keep**, as shipped.
+- **Phase 7d, the weighing (QA Engineer).** The clauses in Results' 7d table that show a cost signal from `.claude/guides/testing-strategy.md` ("When a surface test costs more than it proves"), for a ruling before their tests are written. Each touches the code's tests. The guide's three questions are answered in each item: which clause each wait or precise step buys, whether its failure would tell us something a cheaper test can't, and whether the precision is in the Then or only in the test.
+  - **The long clock paths: DRAG-1.39's X (three clocks in a row), DRAG-3.44's S and V, and ATT-1.27's V (five each).** Every clock is a step the Then names: a pop-out, a pop-in or a zoom. A failure would show something no cheaper test can: the Coder's Vitest tests can't see the board feed the effective-status reader during a drag, the Test Reviewer's gap across all six Phase 6 cases. The precision is only in the timing, which the test tunes short, as DRAG-5.20's and DRAG-7's tests do. **Options:** keep them; simplify them; one gesture with the matrix inside; defer them; or leave the cases as shipped, with no surface test. **Lean:** keep them.
+    - **Nathan, 2026-12-09: split by value now** (the ranking below). DRAG-1.39's B and D pickups and S's pop-out are written now; X's path is deferred with DRAG-4.41's zoom. ATT-1.27's P, E and W Givens are written now; V is deferred. DRAG-3.44 is deferred whole. Deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md), "Epic 4 Story 2 — surface tests deferred for their cost".
+  - **Repeated gestures: DRAG-1.38's six tests and DRAG-4.43's four releases.** Each variant changes the Given and the write, not just the result of one setup, and each test is short: one clock, or none. **Options:** keep them; one gesture, with the variants in `popSession.test.ts`, which needs your approval of those mappings; defer them; or leave them as shipped. **Lean:** keep them.
+    - **Nathan, 2026-12-09: split by value now.** DRAG-1.38's two releases that write are written now: X popped into the Done list (`status: done`) and X in the Backlog list with cards (by the named neighbour). Its two set-downs that write nothing are deferred, and its two gap pop-outs are stamped on existing tests if those meet the Then, deferred if not. DRAG-4.43's release at the dwell with X popped in is written now; the dwell release for a Card already in the list and both cue releases are deferred. Same hardening section.
+  - **ATT-1.26's four runs.** The order of the two answers is the variant, and the Then names both orders for both Givens. The runs have no clocks, so each is cheap. The order that can fail is P's answer first and C's older one second; the saved order is the ordinary path. **Options:** keep all four, as one loop; test the failing order at the surface and leave the saved order to `itemWriteReconciliation.test.ts`'s ATT-1.26 tests, which needs your approval of that mapping; defer it; or leave it as shipped. **Lean:** keep all four.
+    - **Nathan, 2026-12-09: approve the Vitest mapping, and defer the surface runs to [Story 3](story-3-two-position-values.md).** `itemWriteReconciliation.test.ts`'s ATT-1.26 tests carry the case (the Test Reviewer's Phase 6 verdict: proved at the internal layer on that approval). The surface runs hang on a section's row order, which Story 3 (Q26) may change; they're in its Inbound deferrals.
+  - **DRAG-4.41's "the stages, the cue and the resets are as in any column".** A full copy of DRAG-4.20–4.22's column tests in the Backlog list would add about six tests of a column's gesture. **Options:** copy them; prove at the surface the zoom by the named Card on both sides and the mid-cue release, and rest the stages and resets on `popSession.test.ts`'s clock logic, the README's approved category for it, with the Test Reviewer checking it covers them; defer them; or leave them as shipped. **Lean:** the second.
+    - **Nathan, 2026-12-09: defer both.** The surface zoom on both sides and the mid-cue release go to the hardening section with DRAG-1.39's X path, since they share a setup. The full copy of a column's stages and resets goes there too, as the least worth doing; it adds no clause. DRAG-4.41 stays `Open`.
+  - **Aims and exact positions: TC-7.25's and DRAG-5.19's bands, TC-7.25's seeded positions, and DRAG-4.41's named side.** The anchors, sides and positions are the Then's, so the precision is in the case. Each aim waits for the app to name the band or the neighbor before the test moves on, as the DRAG-3.36 and DRAG-4.20 tests do, so a slow run waits rather than misses. A failure would show the client naming the wrong neighbor, which only the surface shows end to end. **Options:** keep them; one gesture with the band matrix in `placement.test.ts`, which needs your approval of those mappings; defer them; or leave them as shipped. **Lean:** keep them.
+    - **Nathan, 2026-12-09: keep TC-7.25's and DRAG-5.19's bands,** written now. DRAG-4.41's named side is deferred with DRAG-4.41. The assumption under it, not corrected: Story 3 keeps the neighbour-and-side contract for the Backlog list's order, though the saved numbers TC-7.25 pins may change.
+  - **DRAG-4.43's pop-out test: the Test Reviewer's cost verdict, Simplify** (touches the code's tests). It runs 6.6 s. Its check that the cue is gone while X is still in the Done column races the pop-out clock, and buys no clause: the checks after the pop-out prove the bullet whole. **Options:** drop that check (and the zoom-phase check after it); raise the pop-out delay so the check can't lose; keep it as written; defer it; or leave it as shipped. **Lean:** drop it. No clause is left unproved.
+    - **Nathan, 2026-12-09: drop it.**
+- **Phase 7d, the stop (QA Engineer).**
+  - **The Code Reviewer's two Consider items** (Review log, 7d test changes), both duplication in test code. First, the new DRAG-5.19 Backlog-band loop in `tests/ui/drag-stub-column-drops.spec.ts` copies that file's top, middle and bottom band settling; the middle band has no shared helper, and `drag-5-stub-detach.spec.ts`'s B18 has a third copy. A `settleOnBandOf(page, region, band)` beside `boardDragScenario.ts::settleOnBand` would replace them. Second, `stub-done-look.spec.ts::releaseHeld` repeats `drag-backlog-list.spec.ts::releaseWhilePending` and copies in `drag-8-carried-branch.spec.ts` and `drag-layer-transitions.spec.ts`; one shared helper taking a while-pending callback would cover them. Either change would alter the setup of tests outside 7d's scope, which would then need a confirming pass. **Options:** do both now, with a Test Reviewer confirmation of every test they touch; defer them to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md) as a cleanup; or leave them as shipped, with no rule. **Lean:** defer them. They don't affect what any test proves. **Nathan, 2026-12-09: leave them here in Triage;** likely taken up alongside the audit fixes.
+  - **ATT-1.25 can't be reached at the surface** (touches the test plan, and possibly the wiki). Its Then sets P's status "by a write that isn't a drag, such as its Sheet's", and the board has no such write: the Sheet's writes are the title, the description, the parent and the attachment, and a drag is the only status write. Story 4's checkbox sets a Stub's own status, so it doesn't give a Card one either. The Coder's Vitest test folds a parent's status answer and has the gaps the Test Reviewer named. I've held it off, so it stays `Open`. **Options:** keep it `Open` until the board has a non-drag status write for a Card, with a line in [Story 4](story-4-stub-checkboxes.md)'s Inbound in case its checkbox grows one; the Test Planner rewords the case to a write the board has today, where a drag of P is already ATT-1.27's; approve `itemWriteReconciliation.test.ts`'s ATT-1.25 mapping with its client gaps closed, and its "neither write changes C, C1 or S on the server" left to ATT-1.21's tests; defer it; or leave it as shipped, with no rule. **Lean:** keep it `Open`, with the Story 4 line. The case says what the board must do once such a write exists, and rewording it to a drag would only repeat ATT-1.27. **The Test Reviewer** (Review log, 7d first batch) calls it a case gap for the Test Planner, with a rule question: wiki item-sheet's Open questions leave unsettled whether the Sheet shows or sets an item's status. The internal test covers part of the Then: it doesn't assert P in the Done column, the Given before the write, or the rows as drawn. **Nathan, 2026-12-09: keep it `Open`;** closing it is [Story 4](story-4-stub-checkboxes.md)'s job, and it stays `Open` until then. Routed to Story 4's Inbound deferrals. The Vitest test keeps its ID as a partial carrier.
 
 ## Living-docs handoff
 
@@ -1321,6 +1751,8 @@ Nothing open.
     - All three cases are deleted at close (Scope), so `check:docs` finds no test title naming them once they go.
 - **Vitest tests whose assertions or setup changed:**
   - *(Coder, Phase 6)* None changed. New ID-bearing carriers for ATT-1.24–1.27, DRAG-3.44 and DRAG-7.36 are listed in Triage, "Phase 6, a Stub's done look".
+  - *(QA Engineer, Phase 7d)* Four ID-bearing tests read the `data-done` hook where they read a `line-through` class: `client/src/components/HierarchyModal.test.tsx`'s DRAG-7.36 `it.each`, and `client/src/components/KanbanCard.test.tsx`'s ATT-1.24, DRAG-7.36 and DRAG-3.44 tests. The Test Reviewer confirmed each, with no regression (Review log, 7d first batch).
+  - *(QA Engineer, Phase 7d)* **For the Test Reconciler:** ATT-1.26 is carried by `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 tests, on Nathan's approval of that mapping (Triage). New stamps on existing tests: DRAG-1.38 on `tests/ui/drag-backlog-list.spec.ts`'s DRAG-3.37 test and on `tests/ui/drag-attach-placement.spec.ts`'s DRAG-4.43 pop-out test; DRAG-1.39 on `tests/ui/drag-5-stub-detach.spec.ts`'s DRAG-5.22 B24 test.
 - **Wiki sections added, changed, moved or removed** (PO, at close):
   - *(PO, Phase 7c)* Every Planned passage in Scope is built, so every marker came off. Phases 4 and 5's passages are as 7a lists them, and Phase 6's are as above. Each passage a marker replaced is deleted:
     - **board-drag-interaction:** §2 (the bound for both lists; rule 6 rewritten), §3 and §3.1 (the Done list's zoom keys on the Card under the cursor), §5 (the zone shapes; the paragraph on the two columns rewritten), §5a (the Stub-row copies' done look), §6.1 (both lists' zoom), §9 (the modal's rows) and §10 (a missing `completedAt` first).

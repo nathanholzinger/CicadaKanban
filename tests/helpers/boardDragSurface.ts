@@ -26,8 +26,8 @@ import { successfulWrite, type RecordedWrite } from './requestHarness';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 import type { DragTuning } from '../../client/src/components/workflow/dragTuning';
 
-// Shared fixtures and screen observations for board drags. Screen geometry is
-// measured from the DOM, independently of the app's placement and clamp results.
+// Shared fixtures and screen observations for board drags, and the board reads they share, such as a Stub row's done
+// look. Screen geometry is measured from the DOM, independently of the app's placement and clamp results.
 export async function seedBoardFixture(request: APIRequestContext, name: string) {
   await resetAndSeedDb();
   const { project, workflow: templated } = await seedTemplatedWorkflow(request, name);
@@ -197,6 +197,31 @@ export async function paintedItemIds(scope: Locator): Promise<string[]> {
     })),
   );
   return observed.sort((a, b) => a.y - b.y).map(row => row.id ?? '');
+}
+
+// Asserts which of `rows` are drawn as done in `scope`: `expected` holds one entry per row, by title, true for a row
+// drawn as done and false for one drawn plain. Reads the `data-done` attribute the app sets on a Stub row's title
+// (`StubRows.tsx::StubBody`), not the look's classes, and waits for each row to show it. Each row must be in `scope`
+// exactly once, visible, so a collapsed list fails, and flat, holding no other item's row, so the attribute it holds
+// is its own title's.
+export async function expectDoneLook(
+  scope: Locator,
+  rows: readonly { id: string; title: string }[],
+  expected: Readonly<Record<string, boolean>>,
+) {
+  expect(rows.map(row => row.title).sort(), 'one expected look for each row, by title').toEqual(
+    Object.keys(expected).sort(),
+  );
+  for (const { id, title } of rows) {
+    const row = itemRow(scope, id);
+    await expect(row, `${title} is drawn in the scope once`).toHaveCount(1);
+    await expect(row, `${title} is visible`).toBeVisible();
+    await expect(row.locator('[data-item-id]'), `${title}'s row holds no other item's row`).toHaveCount(0);
+    const done = expected[title];
+    await expect(row.locator('[data-done]'), `${title} is drawn ${done ? 'as done' : 'plain'}`).toHaveCount(
+      done ? 1 : 0,
+    );
+  }
 }
 
 // Exactly one move request, for item `id`, with `body`. Reads the requests `watchWrites` recorded.

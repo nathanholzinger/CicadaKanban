@@ -1,31 +1,38 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import {
   columnForWorkphase,
   fetchItem,
+  seedDoneItem,
   seedItem,
   seedPositionedItems,
   seedUnknownWorkphaseItem,
 } from '../helpers/seed';
-import { column, dragOverlay, dragRegion, itemRow } from '../helpers/boardLocators';
+import { column, dragOverlay, dragRegion, itemRow, titlesIn } from '../helpers/boardLocators';
+import { observeTargetAbsence } from '../helpers/dragTargetScenario';
 import {
   awaitDragContext,
   awaitDragState,
   awaitPoppedOut,
   center,
   boxOf,
+  cancel,
   clocksMargin,
   dragMachine,
+  gapBetween,
   hoverTo,
   pickUp,
   release,
   seedDragTuning,
   topQuarter,
   NO_POP,
+  type Point,
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
   releaseMove,
   expectOneMove,
+  expectFollowing,
   expectWithin,
   leanAtGhost,
   mergeRange,
@@ -38,6 +45,7 @@ import { dropLineOn } from '../helpers/overflowTree';
 import {
   columnRegionKey,
   descendantsRegionKey,
+  statusRegionKey,
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
@@ -359,3 +367,129 @@ for (const expanded of [false, true]) {
     },
   );
 }
+
+test(
+  'DRAG-1.39: B picked up in the Backlog list and D in the Done list each start at Column layer, in their own list',
+  { tag: ['@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Status List Pickup';
+    const s = await seedBoardFixture(request, name);
+    const b = await seedItem(request, { title: 'B', projectId: s.project.id });
+    const d = await seedDoneItem(request, { title: 'D', projectId: s.project.id });
+    await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+    await projectSidebar.openBoard(name);
+    // Given: B is a Free Backlog Card in the Backlog list, and D a Free Done Card in the Done list.
+    expect(await fetchItem(request, b.id)).toMatchObject({ parentId: null, status: 'backlog' });
+    expect(await fetchItem(request, d.id)).toMatchObject({ parentId: null, status: 'done' });
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B']);
+    await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D']);
+    const writes = watchWrites(page);
+    for (const [card, list] of [
+      [b, 'backlog'],
+      [d, 'done'],
+    ] as const) {
+      await pickUp(page, itemRow(page, card.id));
+      await awaitDragContext(page, statusRegionKey(list));
+      await awaitDragState(page, 'locked');
+      await cancel(page);
+    }
+    expect(await settledWrites(page, writes)).toEqual([]);
+  },
+);
+
+type StatusListName = 'Backlog' | 'Done';
+
+// A point in a status list's empty body: below the list's last card, inside the column's outer body, at the list's
+// horizontal middle. Checks that the point lies below the content-sized list box the bands use.
+async function emptyBodyPoint(page: Page, name: StatusListName) {
+  const outer = await boxOf(column(page, name));
+  const list = await boxOf(dragRegion(column(page, name)));
+  const listBottom = list.y + list.height;
+  const outerBottom = outer.y + outer.height;
+  expect(outerBottom - listBottom, `the ${name} column has an empty body below its list`).toBeGreaterThan(120);
+  return { x: list.x + list.width / 2, y: listBottom + (outerBottom - listBottom) / 2 };
+}
+
+// X, locked in the list, is carried into its empty body and rests there past the pop-out delay: the drag stays
+// locked in the list, the carried card follows the cursor down, and moved to the body's side edge it's held inside
+// the column sideways. Ends with the cursor back at the empty-body point, which it returns.
+async function restInEmptyBody(page: Page, name: StatusListName, from: Point, popDelayMs: number) {
+  const key = statusRegionKey(name === 'Backlog' ? 'backlog' : 'done');
+  const body = await emptyBodyPoint(page, name);
+  await expectFollowing(page, from, body);
+  await observeTargetAbsence(page, 3 * popDelayMs, async () => {
+    await expect(dragMachine(page)).toHaveAttribute('data-drag-state', 'locked');
+    await expect(dragMachine(page)).toHaveAttribute('data-drag-context', key);
+  });
+  const outer = await boxOf(column(page, name));
+  await hoverTo(page, { x: outer.x + outer.width - 2, y: body.y });
+  await expectWithin(dragOverlay(page), column(page, name), 'x');
+  await awaitDragContext(page, key);
+  await hoverTo(page, body);
+  return body;
+}
+
+test(
+  'DRAG-1.38: X locked in a short Backlog list rests in its empty body without popping out, followed by the carried card, and a release there places X by the ghost’s named neighbor',
+  { tag: ['@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Backlog Empty Body';
+    const s = await seedBoardFixture(request, name);
+    const rows = await seedPositionedItems(request, [
+      { key: 'X', projectId: s.project.id, position: 1, title: 'X' },
+      { key: 'B1', projectId: s.project.id, position: 2, title: 'B1' },
+      { key: 'B2', projectId: s.project.id, position: 3, title: 'B2' },
+    ]);
+    const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 300, popSnapMs: 0 });
+    await projectSidebar.openBoard(name);
+    // Given: the Backlog list reads X, B1, B2, filling only the top of the column's body.
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['X', 'B1', 'B2']);
+    const writes = watchWrites(page);
+    const region = dragRegion(column(page, 'Backlog'));
+    const start = await pickUp(page, itemRow(page, rows.X.id));
+    await awaitDragContext(page, statusRegionKey('backlog'));
+    await hoverTo(page, start);
+    await restInEmptyBody(page, 'Backlog', start, tuning.popDelayMs);
+    await expect.poll(() => paintedCardOrder(region)).toEqual(['B1', 'B2', 'X']);
+    await expect.poll(() => dropLineOn(page)).toEqual({ row: rows.B2.id, side: 'after' });
+    await releaseMove(page, rows.X.id);
+
+    const afterB2 = expect.objectContaining({ anchorId: rows.B2.id, side: 'after' });
+    expectOneMove(await settledWrites(page, writes), rows.X.id, afterB2);
+    expect(await fetchItem(request, rows.X.id)).toMatchObject({ status: 'backlog', workphaseId: null });
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2', 'X']);
+  },
+);
+
+test(
+  'DRAG-1.38: X popped into a short Done list from Todo rests in its empty body without popping out, followed by the carried card, and a release there writes status done',
+  { tag: ['@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Done Empty Body';
+    const s = await seedBoardFixture(request, name);
+    const d1 = await seedDoneItem(request, { title: 'D1', projectId: s.project.id });
+    const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
+    const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 300, popInDelayMs: 250, popSnapMs: 0 });
+    await projectSidebar.openBoard(name);
+    // Given: X is Active in Todo, and the Done list reads D1, filling only the top of the column's body.
+    expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id });
+    await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D1']);
+    const writes = watchWrites(page);
+    const doneKey = statusRegionKey('done');
+    const region = dragRegion(column(page, 'Done'));
+    await pickUp(page, itemRow(page, x.id));
+    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await awaitPoppedOut(page, tuning);
+    const inList = await center(region);
+    await hoverTo(page, inList);
+    await awaitDragContext(page, doneKey, clocksMargin(tuning.popInDelayMs));
+    await expect.poll(() => paintedCardOrder(region)).toEqual(['X', 'D1']);
+    await restInEmptyBody(page, 'Done', inList, tuning.popDelayMs);
+    await releaseMove(page, x.id);
+
+    expectOneMove(await settledWrites(page, writes), x.id, { status: 'done' });
+    expect(await fetchItem(request, x.id)).toMatchObject({ status: 'done', workphaseId: null, position: null });
+    expect((await fetchItem(request, x.id)).completedAt).toBeGreaterThanOrEqual(d1.completedAt);
+    await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['X', 'D1']);
+  },
+);

@@ -205,8 +205,8 @@ describe('DRAG-7.36: the modal draws a Stub as done as a Card’s section does',
     );
 
     const title = (id: string) => within(screen.getByRole('dialog')).getByText(`Item ${id}`);
-    for (const id of done) expect(title(id)).toHaveClass('line-through');
-    for (const id of plain) expect(title(id)).not.toHaveClass('line-through');
+    for (const id of done) expect(title(id)).toHaveAttribute('data-done', 'true');
+    for (const id of plain) expect(title(id)).not.toHaveAttribute('data-done');
   });
 });
 

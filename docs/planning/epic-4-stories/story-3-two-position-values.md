@@ -21,6 +21,10 @@ From the API contract migration's post-migration triage (Nathan, 2026-11-20). Ea
 
 - **OQ8: a reindex bumps `updatedAt` on every row in its scope,** including rows it leaves at the same number (`server/src/lib/positionResolver.ts`, the reindex). The TC-5.2 and TREE-4.5 corpus snapshots pin it. The PO decides whether `updatedAt` means "the row's content changed" or "the row was written". If items gain a second order, the answer applies when either order reindexes. The UI doesn't show `updatedAt`.
 
+From Epic 4 Story 2's plan, Triage, "Phase 7d, the weighing" (Nathan, 2026-12-09).
+
+- **ATT-1.26's surface runs wait for this story's section order.** The case is `docs/test-plans/item-attachment/att-1-free-attached-state.md`, ATT-1.26: a reorder of Stub C within P's section, then P's status write, each saved with its answer held, and the answers let through in both orders, for both Givens. P's column, the list's order, and the done look on C, G and S stay right whichever answer lands first. Nathan approved `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 tests as its carrier, so the case doesn't wait on this entry. What waits is the surface proof: four runs, a drag reorder in P's section and P dragged to the Done column, each held with `tests/helpers/requestHarness.ts::holdNextWrite`, reading each row's done look through `tests/helpers/boardDragSurface.ts::doneLook`. They hang on the order a Card's list of Stubs reads (Q26), so they're written once this story settles it. **Level:** the code's tests. **Owner:** the QA Engineer.
+
 ## Approach and phases
 
 Start grooming with Q23. For example, should two Free siblings be able to appear as A, B in the parent's Sheet and B, A on the board? The answer determines whether the writes and reads need to distinguish two orders.
@@ -31,6 +35,7 @@ Start grooming with Q23. For example, should two Free siblings be able to appear
 
 - **2026-11-21:** Q5 left this story. Nathan retired the legacy scope array, `scopeWorkphaseIds`, in the API contract migration's post-migration story (its Batch 4): nothing sends it, and wiki api-standards' type rule reaches it. OQ8 stays.
 - **2026-11-28 — Nathan reopened the storage choice.** Keeping the single position and adding an independent sibling position are both options for this story. Stories 1 and 2 can proceed with the current value.
+- **2026-12-09:** ATT-1.26's surface runs routed here from Story 2 (Nathan). They're in Inbound deferrals.
 
 ## Open questions
 

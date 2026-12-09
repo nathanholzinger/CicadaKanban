@@ -35,8 +35,23 @@ import {
   NO_POP,
   POP_OUT_ONLY,
 } from '../helpers/dragGesture';
-import { dragBoxOf, leanAtGhost, mergeRange, releaseMove, withinExcess } from '../helpers/boardDragSurface';
-import { article, dragOverlay, hierarchyModal, itemRow, overflowRow, dragRegion } from '../helpers/boardLocators';
+import {
+  expectDoneLook,
+  dragBoxOf,
+  leanAtGhost,
+  mergeRange,
+  releaseMove,
+  withinExcess,
+} from '../helpers/boardDragSurface';
+import {
+  article,
+  column,
+  dragOverlay,
+  hierarchyModal,
+  itemRow,
+  overflowRow,
+  dragRegion,
+} from '../helpers/boardLocators';
 import {
   dropLineOn,
   expectCentered,
@@ -153,6 +168,58 @@ test('DRAG-7.7: clicking an overflow row opens the hierarchy modal, centered, wi
 
   expect(writes).toEqual([]);
 });
+
+// Every row's own status is Active but R's, so R's branch reads Done through R, and with P completed every row reads
+// Done through P. The overflow row stands for R's hidden children and is no item, so it draws no done look either way.
+for (const pDone of [false, true]) {
+  test(
+    `DRAG-7.36: with P ${pDone ? 'in the Done column, every row of the section and the modal is' : 'Active, R’s branch is'} drawn as done, and the overflow row draws no done look`,
+    { tag: ['@area-item-attachment'] },
+    async ({ page, request, projectSidebar }) => {
+      const name = `Hierarchy Done Look ${pDone ? 'Done' : 'Active'}`;
+      const { p, a, q, r, t, r1, r2, r1a, b } = await seedGivenTree(request, name);
+      for (const row of [a, q, t, r1, r2, r1a, b]) await moveItem(request, row.id, { status: 'active' });
+      await moveItem(request, r.id, { status: 'done' });
+      if (pDone) await moveItem(request, p.id, { status: 'done' });
+      await seedDragTuning(page, NO_POP);
+      // Given: P's status, and each row's own.
+      expect((await fetchItem(request, p.id)).status).toBe(pDone ? 'done' : 'active');
+      const own = async (row: { id: string }) => (await fetchItem(request, row.id)).status;
+      expect(await Promise.all([a, q, r, t, r1, r2, r1a, b].map(own))).toEqual([
+        'active',
+        'active',
+        'done',
+        'active',
+        'active',
+        'active',
+        'active',
+        'active',
+      ]);
+      await projectSidebar.openBoard(name);
+      const card = article(column(page, pDone ? 'Done' : 'Todo'), 'P');
+      await expect(card).toBeVisible();
+
+      await expectDoneLook(card, [a, q, r, t, b], { A: pDone, Q: pDone, R: true, T: pDone, B: pDone });
+      await expect(overflowRow(page, r.id)).toBeVisible();
+      await expect(overflowRow(page, r.id)).not.toHaveAttribute('data-done');
+      await expect(overflowRow(page, r.id).locator('[data-done]')).toHaveCount(0);
+
+      await overflowRow(page, r.id).click();
+      const modal = hierarchyModal(page, 'P');
+      await expect(modal).toBeVisible();
+      await expectDoneLook(modal, [a, q, r, r1, r1a, r2, t, b], {
+        A: pDone,
+        Q: pDone,
+        R: true,
+        R1: true,
+        R1a: true,
+        R2: true,
+        T: pDone,
+        B: pDone,
+      });
+    },
+  );
+}
 
 test('DRAG-7.7: any of the section’s overflow rows opens the same modal, the Card’s whole hierarchy', async ({
   page,

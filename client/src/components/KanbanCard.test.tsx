@@ -377,44 +377,46 @@ describe('a Stub drawn as done', () => {
 
   it('ATT-1.24: draws a Stub whose effective status is Done as done in its Card’s section, and a Backlog Stub as an Active one', () => {
     const active = renderDrawn(sectionOf(A));
-    expect(active.getByText('Item S1')).toHaveClass('line-through');
-    expect(active.getByText('Item S1a')).toHaveClass('line-through');
     expect(active.getByText('Item S1')).toHaveAttribute('data-done', 'true');
+    expect(active.getByText('Item S1a')).toHaveAttribute('data-done', 'true');
     const activeTitle = active.getByText('Item S2');
-    expect(activeTitle).not.toHaveClass('line-through');
     expect(activeTitle).not.toHaveAttribute('data-done');
     const activeLook = activeTitle.className;
     active.unmount();
 
     const backlog = renderDrawn(sectionOf(K));
-    expect(backlog.getByText('Item K2').className).toBe(activeLook);
+    const backlogTitle = backlog.getByText('Item K2');
+    expect(backlogTitle).not.toHaveAttribute('data-done');
+    expect(backlogTitle.className).toBe(activeLook);
   });
 
   it('draws it as done in the static rows under the hierarchy modal’s backdrop too', () => {
     const { getByText } = renderDrawn(sectionOf(A), { modalCardId: 'A' });
 
-    expect(getByText('Item S1')).toHaveClass('line-through');
-    expect(getByText('Item S2')).not.toHaveClass('line-through');
+    expect(getByText('Item S1')).toHaveAttribute('data-done', 'true');
+    expect(getByText('Item S2')).not.toHaveAttribute('data-done');
   });
 
   it('DRAG-7.36: an overflow row draws no done look, though the children it stands for are done', () => {
     const { getByText, getByTitle } = renderDrawn(sectionOf(A), {}, 1);
 
-    expect(getByText('Item S1')).toHaveClass('line-through');
-    expect(getByTitle('Show the whole hierarchy')).not.toHaveClass('line-through');
+    expect(getByText('Item S1')).toHaveAttribute('data-done', 'true');
+    const overflow = getByTitle('Show the whole hierarchy');
+    expect(overflow).not.toHaveAttribute('data-done');
+    expect(overflow.querySelector('[data-done]')).toBeNull();
   });
 
   it('DRAG-3.44: draws the carried copy in its Stub form by the item’s effective status, and no done look as a shortCard', () => {
     const copy = (item: typeof A, form: 'stub' | 'short-card') => {
       const rendered = renderDrawn({ item, isOverlay: true, overlayForm: form });
-      const look = rendered.getByText(item.title).className;
+      const done = rendered.getByText(item.title).getAttribute('data-done');
       rendered.unmount();
-      return look;
+      return done;
     };
 
-    expect(copy(S1, 'stub')).toContain('line-through');
-    expect(copy(S2, 'stub')).not.toContain('line-through');
-    expect(copy(S1, 'short-card')).not.toContain('line-through');
+    expect(copy(S1, 'stub')).toBe('true');
+    expect(copy(S2, 'stub')).toBeNull();
+    expect(copy(S1, 'short-card')).toBeNull();
   });
 });
 

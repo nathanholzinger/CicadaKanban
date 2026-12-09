@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
-import { columnForWorkphase, fetchItem } from '../helpers/seed';
-import { column, dragRegion } from '../helpers/boardLocators';
+import { columnForWorkphase, fetchItem, seedItem } from '../helpers/seed';
+import { column, dragRegion, titlesIn } from '../helpers/boardLocators';
 import {
   awaitDragContext,
   awaitPoppedOut,
@@ -108,6 +108,57 @@ for (const list of ['Backlog', 'Done'] as const) {
       parentId: p.id,
       isAttached: 0,
       status: list.toLowerCase(),
+      workphaseId: null,
+    });
+  });
+}
+
+// The Backlog list with cards is a positional region: its top and bottom bands name the first and last card, and its
+// middle band names none.
+for (const band of ['top', 'middle', 'bottom'] as const) {
+  test(`DRAG-5.19: a Stub released in a Backlog list's ${band} band detaches it with status backlog, no workphase and ${band === 'middle' ? 'no anchor' : band === 'top' ? 'B1/before' : 'B2/after'}`, async ({
+    page,
+    request,
+    projectSidebar,
+  }) => {
+    const name = `Stub Drop Backlog ${band}`;
+    const { s, p, x, q } = await seedDetachBoard(request, name);
+    const b1 = await seedItem(request, { title: 'B1', projectId: s.project.id });
+    const b2 = await seedItem(request, { title: 'B2', projectId: s.project.id });
+    const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 650, popSnapMs: 0 });
+    await projectSidebar.openBoard(name);
+    // Given: X is an Attached Stub of P, with its own status Backlog, and the Backlog list reads B1, B2.
+    expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, status: 'backlog' });
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'B2']);
+    const writes = watchWrites(page);
+    await popOutToColumn(page, tuning, { p: p.id, x: x.id, q: q.id }, originKey);
+    const target = dragRegion(column(page, 'Backlog'));
+    await hoverTo(page, await gapBetween(column(page, 'Backlog'), column(page, 'Todo')));
+    await awaitPoppedOut(page, tuning);
+    await awaitDragContext(page, null);
+    if (band === 'top') await settleOnTopBand(page, target);
+    else if (band === 'bottom') await settleOnBottomBand(page, target);
+    else {
+      await hoverTo(page, await stableCenter(target));
+      const top = await bandDivider(target, 'top');
+      const bottom = await bandDivider(target, 'bottom');
+      await hoverTo(page, { x: top.x, y: (top.y + bottom.y) / 2 });
+    }
+    await expect(dragMachine(page)).toHaveAttribute('data-drag-band', band);
+    expect(writes).toEqual([]);
+    await releaseMove(page, x.id);
+
+    const anchor = band === 'top' ? { anchorId: b1.id, side: 'before' } : { anchorId: b2.id, side: 'after' };
+    expectOneMove(await settledWrites(page, writes), x.id, {
+      isAttached: false,
+      status: 'backlog',
+      ...(band === 'middle' ? {} : anchor),
+    });
+    expect(await fetchItem(request, x.id)).toMatchObject({
+      parentId: p.id,
+      isAttached: 0,
+      status: 'backlog',
       workphaseId: null,
     });
   });
