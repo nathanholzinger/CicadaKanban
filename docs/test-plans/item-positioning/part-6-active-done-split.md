@@ -11,7 +11,7 @@
 | TC-6.18 | A write that moves a Free item between Backlog and Active keeps its position       | P0       | Automated |
 | TC-6.19 | A Free item that enters Done drops its position, and no other position changes     | P1       | Automated |
 | TC-6.20 | An Attached child keeps its position whatever its own status                        | P1       | Automated |
-| TC-6.21 | Done items are ordered by completion, the newest first | P0 | Open |
+| TC-6.21 | Done items are ordered by completion, the newest first | P0 | Automated |
 | TC-6.22 | Done items completed at the same moment read newest created first | P2 | Open |
 
 ---
@@ -74,11 +74,11 @@
 
 ## TC-6.21 — Done items are ordered by completion, the newest first
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki item-positioning §6
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki item-positioning §6
 
 *Given* Free Done items `D1`, `D2` and `D3`, created in that order but completed at distinct times in the order `D2`, `D3`, `D1`, *when* their done list is sorted, *then* it reads `D1, D3, D2`: by `completedAt`, newest first, regardless of their creation order. They have no stored positions. When completion times tie, the newest created reads first ([TC-6.22](part-6-active-done-split.md)).
 
-**Automation test:** —
+**Automation test:** `tests/ui/item-positioning.spec.ts`
 
 ## TC-6.22 — Done items completed at the same moment read newest created first
 

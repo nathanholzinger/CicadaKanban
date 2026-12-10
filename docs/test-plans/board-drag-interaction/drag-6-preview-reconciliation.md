@@ -33,8 +33,8 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 | DRAG-6.29 | Answers for different items preserve positions set by the later write | P0 | Automated |
 | DRAG-6.30 | The forced-stop banner fades and its active item flash has two amber pulses | P1 | Manual |
 | DRAG-6.31 | A pending row pulses from its own configured strength without pulsing nested rows or the line | P1 | Manual |
-| DRAG-6.33 | A done list previews an incoming item first, as the newest completion | P1 | Open |
-| DRAG-6.34 | The Backlog column previews an incoming item by its band: first, last, at its kept position, or last with none | P1 | Open |
+| DRAG-6.33 | A done list previews an incoming item first, as the newest completion | P1 | Automated |
+| DRAG-6.34 | The Backlog column previews an incoming item by its band: first, last, at its kept position, or last with none | P1 | Automated |
 
 ---
 
@@ -292,16 +292,16 @@ A pending Card pulses only its own content. A Stub without pending state keeps i
 
 ## DRAG-6.33 — A done list previews an incoming item first, as the newest completion
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §10, wiki item-positioning §6
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10, wiki item-positioning §6
 
 *Given* a Done column rendering `D2, D1`, newest completion first, and Card `X` with no `completedAt` yet, *when* `X` is released into the Done column ([DRAG-3.41](drag-3-card-column-bands.md)), *then* the preview and the pending marker place `X` **first**, before `D2`, since a missing `completedAt` sorts first, matching the server's stamp on the write. *When* the response lands with `completedAt` set, *then* `X` stays where it was previewed.
 
-**Automation test:** —
+**Automation test:** `client/src/components/workflow/itemListOps.test.ts`, `client/src/components/workflow/placement.test.ts`
 
 ## DRAG-6.34 — The Backlog column previews an incoming item by its band: first, last, at its kept position, or last with none
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §10, wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki item-positioning §7.5
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10, wiki board-drag-interaction §5, wiki item-positioning §7.4, wiki item-positioning §7.5
 
 *Given* a Backlog column rendering `B1` (`1.0`) and `B2` (`3.0`), Free Active Card `X` at position `2.0` in a workphase column, and Free Done Card `D` with no position, *when* `X` is released in the Backlog column's top band, *then* the preview and the pending marker place `X` first, before `B1`. *When* it is released in the bottom band, *then* they place it last, after `B2`. *When* it is released in the middle band, *then* they place it between `B1` and `B2`, where its kept position falls. *When* `D` is released in the middle band, *then* they place `D` after `B2`, last, matching the append fallback the write resolves to ([DRAG-6.10](drag-6-preview-reconciliation.md)). In each, the response leaves the item where it was previewed. Popped into the column, the item previews in the ghost's slot ([DRAG-3.39](drag-3-card-column-bands.md)).
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-backlog-list.spec.ts`

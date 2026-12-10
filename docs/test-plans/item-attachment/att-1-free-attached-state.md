@@ -16,9 +16,9 @@
 | ATT-1.21 | A Stub under a Done parent reads as Done by derivation, with nothing stored | P1 | Automated |
 | ATT-1.22 | A detached child is not affected by its parent moving or changing status | P0 | Automated |
 | ATT-1.23 | The state consequences always move together | P0 | Automated |
-| ATT-1.24 | A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain | P1 | Open |
+| ATT-1.24 | A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain | P1 | Automated |
 | ATT-1.25 | A parent's status write shows on its Stubs when its answer lands, with no reload | P1 | Open |
-| ATT-1.26 | An older answer for a Stub can't undo the look a later parent status write gives it | P0 | Open |
+| ATT-1.26 | An older answer for a Stub can't undo the look a later parent status write gives it | P0 | Automated |
 | ATT-1.27 | Before an answer, a previewed item counts with the status its preview shows | P1 | Open |
 
 ---
@@ -134,7 +134,7 @@ No read shows one consequence flipped and another not.
 
 ## ATT-1.24 — A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki item-status §5
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-attachment §12, wiki item-status §5
 
 *Given* these Cards on one board, each with its list of Stubs expanded:
 
@@ -144,7 +144,7 @@ No read shows one consequence flipped and another not.
 
 *when* the board renders, *then* `S1`, `S1a`, `D1` and `D2` are drawn as done: their effective status is Done, `S1a`'s through `S1` and `D1`'s and `D2`'s through `D`, whatever their own. `S2`, `K1` and `K2` aren't: `S2` and `K1` read Active and `K2` Backlog, and the three are drawn alike. The done look itself is open; the case asserts which Stubs carry it, and that a Backlog Stub and an Active Stub can't be told apart by it. The hierarchy modal's rows are [DRAG-7.36](../board-drag-interaction/drag-7-overflow-and-hierarchy-modal.md)'s, and a drag's copies are [DRAG-3.44](../board-drag-interaction/drag-3-card-column-bands.md)'s.
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-done-look.spec.ts`
 
 ## ATT-1.25 — A parent's status write shows on its Stubs when its answer lands, with no reload
 
@@ -156,7 +156,7 @@ No read shows one consequence flipped and another not.
 
 ## ATT-1.26 — An older answer for a Stub can't undo the look a later parent status write gives it
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki item-status §5, wiki board-drag-interaction §10
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki item-attachment §12, wiki item-status §5, wiki board-drag-interaction §10
 
 *Given* Card `P`, Active in a workphase column, with attached Stubs `C` and `S` in that sibling order, and `G` attached to `C`, each with own status `active`, *when* these writes are sent and saved in this order, with their successful answers held:
 
@@ -167,7 +167,7 @@ No read shows one consequence flipped and another not.
 
 *Given* instead `P` starts Done and the second write sets it to `active`, with the reorder's answer carrying `C` with `effectiveStatus` `done`, *when* the answers are applied in either order, *then* `P` ends Active, in a workphase column, and `C`, `G` and `S` are drawn plain.
 
-**Automation test:** —
+**Automation test:** `client/src/components/workflow/itemWriteReconciliation.test.ts`
 
 ## ATT-1.27 — Before an answer, a previewed item counts with the status its preview shows
 

@@ -9,7 +9,7 @@ Rework how a board looks, behaves and is configured. The wiki holds the board's 
 **Out of scope:**
 - the drag's final cues and the zoom-in morph, which are [Descendants Highlight Cue](descendants-highlight-cue.md)'s;
 - the project page and the sidebar, and the system-wide UI consistency pass, which stay in `epic-8-decisions.md`'s Deferred sections;
-- Epic 4 Story 2's board work: the Backlog list's manual order, the Done list's newest-first order and its drag, and a Stub's done look.
+- Epic 4 Story 2's board work: the Backlog list's manual order, the Done list's newest-first order and its drag, and which Stubs are drawn as done. How the done look looks is this story's (Inbound deferrals, "From Epic 4 Story 2").
 
 ## Inbound deferrals
 
@@ -119,6 +119,25 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
 
 **A5c's calls 1, 3 and 5 stayed on the page:** the last board's 409, a column that can always be deleted, and the overlap 400. Nathan ruled each stays only if the code already does it, and A5c's batch 3 tests show it does.
 
+### From Epic 4 Story 2
+
+*Routed at Story 2's close (Nathan, 2026-12-10): the done look from its plan's D4, and two findings from its code quality audit.*
+
+- **A Stub's done look, and whether a Card has one.** Story 2 draws a Stub whose effective status is Done with a working placeholder: the title struck through, in a muted text color (`client/src/components/StubRows.tsx::StubBody`). Every Stub-row render draws it: a Card's section, the hierarchy modal's rows, the static rows under the modal's backdrop, the ghost and the carried copy. The overflow row and a shortCard don't. Wiki item-attachment holds the look as a placeholder under its Open questions ("How a Stub drawn as done looks (§12)"), with whether a Card has a done look of its own.
+  - **Story 4's ruling bears on it:** a checked Stub keeps the strike and the muted look beside its check, and an unchecked one is plain whether it's effectively Backlog or Active ([Story 4](../epic-4-stories/story-4-stub-checkboxes.md), "What the checkbox shows").
+  - **Tests read the look's hook, not the look:** `data-done` on `StubBody`'s title, set from the same condition (`workflow/AGENTS.md`'s test-surface list; `tests/helpers/boardDragSurface.ts::doneLook`). A new look shouldn't touch them.
+  - **Highest level touched:** the wiki (its Open question), then the code. **Owner:** the PO first.
+- **The add-workphase row has no in-flight guard, and hand-writes its button pair** (Story 2's audit #26).
+  - **Where:** `client/src/components/WorkphaseManagerPanel.tsx:34-36, 47-67`.
+  - **Scenario:** Enter twice, or Enter then a click, before the POST answers, creates two workphases of that name, and two reloads. A slow answer is rare on localhost.
+  - **The buttons:** the row writes the `BTN_PRIMARY`/`BTN_CANCEL` pair that `item-detail/DetailSection.tsx:68-79::FormActions` provides, and already lacks its `type="submit"` and disabled styling. `BoardToolbar.tsx:162-213` hand-writes the pair twice more.
+  - **Fix:** a `<form onSubmit={create}>` using `FormActions`, with a `creating` flag that disables it, and a test for the double submit.
+  - **Highest level touched:** the code and its tests. **Owner:** the Coder.
+- **The column width is spelled in three components, and the column frame sits in `boardBadges.tsx`** (Story 2's audit #37).
+  - **Where:** `flex w-72 shrink-0 flex-col` at `client/src/components/StatusColumn.tsx:41`, `BoardColumn.tsx:85` and `UnsortedBucket.tsx:43`. `boardBadges.tsx` owns `ColumnHeader`, `ColumnBody` and `DROP_HIGHLIGHT_CLASS`, more than its badges.
+  - **Fix:** a `COLUMN_FRAME` constant, and the frame in its own `columnFrame.tsx`, when this story reworks the columns. A fourth column-like component would otherwise spell the width a fourth time.
+  - **Highest level touched:** the code. **Owner:** the Coder.
+
 ## Open questions
 
 - **For the PO, at grooming: the Backlog and Done columns** (Nathan, 2026-12-06, from Epic 4 Story 2's planning). For now every board shows both, Backlog first and Done last, and neither merges with a column that covers workphases (wiki boards-columns-unsorted §3b; the Epic 4 roadmap's G8). They aren't among the board's columns: no table holds them, and no column write makes, edits, reorders or deletes them. G8 first left a board the choice to show Backlog, and Nathan moved that choice here.
@@ -133,3 +152,4 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
 ## Amendments
 
 - **2026-12-06:** stub written (Nathan: a story for the board's rework, holding the Backlog and Done columns' questions and the board items from `epic-8-decisions.md`).
+- **2026-12-10:** Epic 4 Story 2's done look, and its audit's #26 and #37, added to Inbound deferrals (Nathan). Out of scope now leaves the done look's look to this story.

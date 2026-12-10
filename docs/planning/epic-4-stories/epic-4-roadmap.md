@@ -468,7 +468,8 @@ fixed in the story.
 
 ### Story 2 — The board under the status model
 **Plan:** [`story-2-board-under-status-model.md`](story-2-board-under-status-model.md)
-(built; the handoff and the tests, Phase 7, are next).
+(built and tested, and closing: the coverage review and the audit are
+done, and their fix batches are next).
 
 **Goal:** a Backlog list takes a manual order, a Done list reads newest
 first, and a Stub whose effective status is Done is drawn as done. Story 1 gave the board
@@ -675,11 +676,12 @@ which this story's G13 and G21 decide.
 - **The rule "where a Free item that holds no place in an order is placed"
   is written three times, and the copies disagree.** A create answers
   `position: null` for a Free item that is Done or in a project with no
-  workflow (`server/src/lib/itemHierarchy.ts::resolveCreatePlacement`,
-  `:330-333`). A write nulls the position only for Done, and leaves a
-  no-workflow item's alone (`applyHierarchyRequest`'s Free branch,
-  `:532-555`, with the `wasInOrder` test at `:539-543`). Both follow
-  `itemPositionScope.ts::classifyPositionScope` (`:23-33`) for the scope.
+  workflow (`server/src/lib/itemCreate.ts::resolveCreatePlacement`,
+  `:93-94`). A write nulls the position only for Done, and leaves a
+  no-workflow item's alone (`itemHierarchy.ts::applyHierarchyRequest`'s
+  Free branch, `:425-450`, with the `wasInOrder` test at `:432-436`). Both
+  follow `itemPositionScope.ts::classifyPositionScope` (`:24-34`) for the
+  scope.
   The disagreement is the clear in the first item above, which Story 1
   deferred, so sharing the decision before it is built would build the
   clear. **Scenario:** child C, created Attached under Q in a project with
@@ -700,6 +702,43 @@ which this story's G13 and G21 decide.
   missed is a field that one write accepts and another drops. **Fix:** one
   field list in `schemas/items.ts` that the others read. **Level:** code.
   **Owner:** the Coder.
+
+**Also inbound,** from Story 2's code quality audit (Nathan, 2026-12-10).
+Each is in the create and move derivation this story rewrites for
+`trackingMode`, so doing it first would mean doing it twice.
+- **A create picks its default workphase before its transaction opens**
+  (#28). `server/src/lib/itemCreate.ts:59-63` resolves the first workphase
+  for a create that names none, and `routes/items.ts:132-151` opens the
+  transaction after it. **Scenario:** a workphase deleted between the two
+  gives a foreign-key failure and a 500. A move re-derives inside `tx`.
+  **Fix:** re-derive the default inside the transaction when the request
+  named none. **Level:** code. **Owner:** the Coder.
+- **A create restates the move's status and workphase derivation** (#31).
+  `itemCreate.ts:55-64` (`resolveCreate`) repeats three of the move's
+  rules: an Attached item holds no workphase (`itemHierarchy.ts:245`),
+  naming a workphase makes the item Active (`:202-203`), and entering
+  Active with none named takes the first (`:254, 267`). They agree today,
+  and `server/tests/routes/items.workphase.test.ts:552-627` checks that the
+  refusals match, not what is stored. `itemHierarchy.ts` also hosts the
+  rules both share (`:43-64, 74-83, 182-268`), so `itemCreate.ts` imports
+  the move primitive to reach them. **Fix:** an `itemWriteRules.ts` with
+  the shared rules and one `workphaseFor({ endsAttached, status, named,
+  workflowId })` that both call. Story 2 narrowed `itemCreate.ts`'s header
+  to say the checks, not the rules, are `itemHierarchy.ts`'s; once the
+  rules are shared it can say so again. **Level:** code. **Owner:** the
+  Coder.
+- **The workphase a Free Active item holds is computed three times in
+  `itemHierarchy.ts`** (#33): at `:251-252`, `:386-390` and `:361, 369`.
+  The Free-descendants filter is written as the attachment flag alone at
+  `:145` and `:355`. **Fix:** a `heldWorkphaseId(item)` beside
+  `isAttachedChild`, and `not(attachedChildSql)` at both filters.
+  **Level:** code. **Owner:** the Coder.
+- **"A Free Done item holds no position" is tested inline twice in the
+  client** (#41): `client/src/components/workflow/itemListOps.ts:120` and
+  `itemWriteReconciliation.ts:35`, both citing item-positioning §6. It's
+  the client's half of the first "Also inbound" entry above, so it goes
+  with it. **Fix:** a `drawnHoldsNoPosition(item, placements)` in
+  `itemListOps.ts`, used at both. **Level:** code. **Owner:** the Coder.
 
 **Depends on:** Stories 1–3.
 

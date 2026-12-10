@@ -28,7 +28,7 @@ The server changes the entire subtree's `projectId`, including detached descenda
 
 Nathan routed Quick Items G9 and the second half of ATT-5.11 here on 2026-11-28. Quick Items Story 1 refuses an explicit workphase for an item whose project uses no workflow, and on 2026-11-29 took the second half back and ruled it. [Quick Items G9](../../epic-4-stories/epic-4-roadmap.md#settled-ground-rules) · [ATT-5 cases](../../../test-plans/item-attachment/att-5-cross-project-reparenting.md)
 
-**What an item write does today.** Reparenting takes the new parent's project. Every descendant changes project, including detached children and their branches. A workphase change propagates only down attached links. Across two distinct effective workflows the server refuses a subtree that would contain a Free item after the write, even if the caller supplies a destination workphase for the moving item. An entirely attached result can cross. The guard skips the workflow comparison when either project has no effective workflow. Quick Items Story 1 rules that behavior (Nathan, 2026-11-29): a project with no workflow isn't a workflow to cross. See `server/src/lib/itemHierarchy.ts:123` and `:434`, wiki item-attachment §2a and §9, and wiki item-positioning §7.3.
+**What an item write does today.** Reparenting takes the new parent's project. Every descendant changes project, including detached children and their branches. A workphase change propagates only down attached links. Across two distinct effective workflows the server refuses a subtree that would contain a Free item after the write, even if the caller supplies a destination workphase for the moving item. An entirely attached result can cross. The guard skips the workflow comparison when either project has no effective workflow. Quick Items Story 1 rules that behavior (Nathan, 2026-11-29): a project with no workflow isn't a workflow to cross. See `server/src/lib/itemHierarchy.ts:113-124` (`namedWorkphaseRefusal`) and `:131-152` (`crossWorkflowError`), wiki item-attachment §2a and §9, and wiki item-positioning §7.3.
 
 **Questions for the PO and Nathan.** These answers determine which rules, endpoints and tests change.
 
@@ -49,7 +49,7 @@ For each allowed transition, follow the moving item, an attached descendant and 
 
 **Source:** Epic 4 Story 1's code quality audit (2026-12-03), finding #4, which Nathan deferred here. The code predates that story.
 
-**Locations:** `server/src/lib/itemHierarchy.ts:187` (`parent?.projectId ?? item.projectId`) and the cascade guard at `:560` (`projectChanged && resulting.projectId`), as of 2026-12-03. The line dates from 2026-09-11.
+**Locations:** `server/src/lib/itemHierarchy.ts:197` (`parent?.projectId ?? item.projectId`) and the cascade guard at `:455` (`projectChanged && resulting.projectId`), as of 2026-12-10. The line dates from 2026-09-11.
 
 **Problem:** a parent whose `projectId` is null is read by `??` as "no parent row", so the child keeps its own project, `projectChanged` is false and nothing cascades. `parentRefusal` has no same-project check, and the comment above the derivation says the project "is derived from the parent below". A create refuses the same state (`server/src/routes/items.ts`, "parentId belongs to a different project").
 

@@ -19,11 +19,15 @@ The roadmap's Story 3 entry holds the story's scope, what's out of it, and the I
 
 From the API contract migration's post-migration triage (Nathan, 2026-11-20). Each is current behavior the migration preserved and captured. The full entries are in [the migration's open questions](../api-contract-migration/open-questions.md).
 
-- **OQ8: a reindex bumps `updatedAt` on every row in its scope,** including rows it leaves at the same number (`server/src/lib/positionResolver.ts`, the reindex). The TC-5.2 and TREE-4.5 corpus snapshots pin it. The PO decides whether `updatedAt` means "the row's content changed" or "the row was written". If items gain a second order, the answer applies when either order reindexes. The UI doesn't show `updatedAt`.
+- **OQ8: a reindex bumps `updatedAt` on every row in its scope,** including rows it leaves at the same number (`server/src/lib/positionResolver.ts:298-303`, `reindexPositionsInScope`). The compatibility corpus's snapshot pins it (`server/tests/contracts/__snapshots__/apiCompatibility.test.ts.snap:305-313` and `:2249-2266`), and no site comment says it's intended. The PO decides whether `updatedAt` means "the row's content changed" or "the row was written". If items gain a second order, the answer applies when either order reindexes. The Sheet shows it under the title (`client/src/components/ItemDetailPanel.tsx:317`, "Updated …"), so after a reindex every item in the scope reads "Updated just now". Epic 4 Story 2's code quality audit found it again (#30, Nathan, 2026-12-10). **Fix,** once the PO rules: write only a row whose position changed, or leave `updatedAt` alone in a reindex. **Level:** the wiki first. **Owner:** the PO, then the Coder.
 
 From Epic 4 Story 2's plan, Triage, "Phase 7d, the weighing" (Nathan, 2026-12-09).
 
 - **ATT-1.26's surface runs wait for this story's section order.** The case is `docs/test-plans/item-attachment/att-1-free-attached-state.md`, ATT-1.26: a reorder of Stub C within P's section, then P's status write, each saved with its answer held, and the answers let through in both orders, for both Givens. P's column, the list's order, and the done look on C, G and S stay right whichever answer lands first. Nathan approved `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 tests as its carrier, so the case doesn't wait on this entry. What waits is the surface proof: four runs, a drag reorder in P's section and P dragged to the Done column, each held with `tests/helpers/requestHarness.ts::holdNextWrite`, reading each row's done look through `tests/helpers/boardDragSurface.ts::doneLook`. They hang on the order a Card's list of Stubs reads (Q26), so they're written once this story settles it. **Level:** the code's tests. **Owner:** the QA Engineer.
+
+From Epic 4 Story 2's code quality audit (Nathan, 2026-12-10).
+
+- **"Append to this project's workflow order" is built three times** (#32): `server/src/lib/itemCreate.ts:89-96` (once per branch), `server/src/lib/itemHierarchy.ts:366-367` and `server/src/db/deepSeed.ts:229-234`. They agree today. This story defines creating beside a neighbor, which changes where a create lands, so sharing them first would mean doing it twice. **Fix:** an `appendToWorkflowOrder(projectId, tx, reindexed, excludeId?)` in `itemPositionScope.ts` that the three call. **Level:** code. **Owner:** the Coder.
 
 ## Approach and phases
 
@@ -36,6 +40,7 @@ Start grooming with Q23. For example, should two Free siblings be able to appear
 - **2026-11-21:** Q5 left this story. Nathan retired the legacy scope array, `scopeWorkphaseIds`, in the API contract migration's post-migration story (its Batch 4): nothing sends it, and wiki api-standards' type rule reaches it. OQ8 stays.
 - **2026-11-28 — Nathan reopened the storage choice.** Keeping the single position and adding an independent sibling position are both options for this story. Stories 1 and 2 can proceed with the current value.
 - **2026-12-09:** ATT-1.26's surface runs routed here from Story 2 (Nathan). They're in Inbound deferrals.
+- **2026-12-10:** Story 2's audit #32 routed here (Nathan), in Inbound deferrals. Its #30 is OQ8, which now carries its evidence; OQ8's line saying the UI doesn't show `updatedAt` was wrong, since the Sheet shows it.
 
 ## Open questions
 

@@ -39,7 +39,7 @@ The consequences of an attach (the status and workphase it leaves, the project c
 | DRAG-4.39 | An attach to a Card in another column takes three pops; the destination column's bands play no part | P0 | Automated |
 | DRAG-4.40 | After zooming in from outside, cursor movement chooses the ghost's gap and depth | P0 | Automated |
 | DRAG-4.41 | In the Backlog column, the Card zoomed into is the one the side highlight names | P1 | Open |
-| DRAG-4.42 | In the Done column, the Card zoomed into is the one under the cursor, and no side highlight is drawn | P0 | Open |
+| DRAG-4.42 | In the Done column, the Card zoomed into is the one under the cursor, and no side highlight is drawn | P0 | Automated |
 | DRAG-4.43 | In the Done column, both stages reset when the Card under the cursor changes, and nothing starts over the ghost or the empty body | P1 | Open |
 
 ---
@@ -286,11 +286,11 @@ Each release lands exactly where the ghost showed. The ghost neither stays in th
 
 ## DRAG-4.42 — In the Done column, the Card zoomed into is the one under the cursor, and no side highlight is drawn
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki board-drag-interaction §6.1, wiki board-drag-interaction §3, wiki board-drag-interaction §3.1, wiki board-drag-interaction §2
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §6.1, wiki board-drag-interaction §3, wiki board-drag-interaction §3.1, wiki board-drag-interaction §2
 
 *Given* a Done column rendering `P1, P2`, newest completion first, and Card `X` popped into it from a workphase column, its ghost resting first, above `P1`, *when* the cursor moves over the list, *then* no card shuffles, and no side highlight is drawn on any card. *When* the cursor rests over `P2`, which isn't a neighbor of the ghost, *then* for the first `cardZoomDwellMs` nothing new is shown, then a visible cue runs on `P2` for `cardPopInDelayMs`, and when it completes `X` enters `P2`'s Descendants layer. A release immediately after the zoom, without moving the cursor, commits the same attach as [DRAG-4.36](drag-4-attach-and-stub-placement.md): `X.parentId = P2`, `X` attached, and last among `P2`'s Stubs. What an attach to a Done parent does to `X`'s status and `completedAt` is [ATT-6.4](../item-attachment/att-6-attaching-to-done-parent.md)'s. *Given* `X` is instead a Card already in the Done list, picked up there, *then* the same holds for the Card under the cursor. The Done column's single band ([DRAG-3.41](drag-3-card-column-bands.md)) governs only a release at Board layer. The cue's look is open.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-attach-placement.spec.ts`
 
 ## DRAG-4.43 — In the Done column, both stages reset when the Card under the cursor changes, and nothing starts over the ghost or the empty body
 

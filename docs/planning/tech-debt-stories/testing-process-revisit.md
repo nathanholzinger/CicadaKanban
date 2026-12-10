@@ -221,6 +221,15 @@ Deferred out of [Epic 4 Story 2](../epic-4-stories/story-2-board-under-status-mo
   - A supplementary test that closes no gap the main tests leave doesn't need tracking.
   - It still tells us something if it fails. So where only its mapped case has gone stale, the mapping is removed and the test kept.
 - **What's left to do:** find the other tracked supplementary mappings that close no gap, and remove them the same way.
+- **Found so far** (Epic 4 Story 2's coverage review, deferred here by Nathan, 2026-12-10). Each is a Vitest test whose title carries a case ID that a surface test already proves in full. None is on its case's Automation line, so only the title claims it:
+  - DRAG-3.36 and DRAG-3.37: `client/src/components/workflow/dragRequest.test.ts`;
+  - DRAG-3.39, DRAG-3.40 and DRAG-6.34: `client/src/components/workflow/placement.test.ts`;
+  - DRAG-3.42: `client/src/components/workflow/dragBands.test.ts` and `client/src/components/StatusColumn.test.tsx`;
+  - DRAG-3.43: `client/src/components/StatusColumn.test.tsx`;
+  - DRAG-4.42: `client/src/components/workflow/dragCollision.test.ts` and `client/src/components/workflow/popSession.test.ts`;
+  - DRAG-7.36: `client/src/components/HierarchyModal.test.tsx` and `client/src/components/KanbanCard.test.tsx`;
+  - ATT-1.24: `client/src/components/KanbanCard.test.tsx` and `client/src/components/workflow/itemListOps.test.ts`;
+  - TC-6.21: `client/src/components/workflow/itemListOps.test.ts`.
 - **The rule to revisit:** `.claude/guides/testing-strategy.md`'s server-contracts row says "a case ID in a corpus is a supplementary claim." That allows the kind of mapping the direction removes.
 - **Related:** "Catalog tests and code-coverage tests" above, on which tests carry the catalog's cases at all.
 
@@ -306,3 +315,5 @@ To be groomed when it's scheduled. A likely order:
 - **For the Test Planner:** `docs/test-plans/README.md`, "Which tests count, and what's manual", once D2 is ruled.
 
 ## Amendments
+
+- **2026-12-10:** Epic 4 Story 2's coverage review's list of supplementary case IDs added to "Supplementary case IDs that close no gap" (Nathan).
