@@ -76,9 +76,9 @@ export interface DragSession {
   priorPlacement: Placement | null;
   /**
    * Where the item genuinely started — `{workphaseId, status, slot: 'existing'}`
-   * for a Free Card (the workphase its row holds, which a Backlog or Done row may still hold
-   * from before and a status list's placement ignores), `{parentId, slot: 'existing'}` for a Stub — its own
-   * real, direct `parentId`, not necessarily `containingCardId` below (a
+   * for a Free Card (the workphase as drawn: none for an item drawn Backlog or
+   * Done, though its row may still hold one, `dragPickup.ts::dragStartFor`),
+   * `{parentId, slot: 'existing'}` for a Stub — its own real, direct `parentId`, not necessarily `containingCardId` below (a
    * grandchild's direct parent is another Stub). Unlike `priorPlacement` (a
    * *pending* marker from an earlier, still-in-flight write), this is
    * always set, and is what `isIdentity` compares a resolved release

@@ -26,11 +26,9 @@ describe('isIdentity', () => {
     expect(isIdentity(origin, { slot: 'existing' }, others)).toBe(true);
   });
 
-  it('DRAG-3.29, DRAG-3.34: a card set back down in its own Backlog or Done list, naming no anchor, is identity, and any other list is not', () => {
-    for (const status of ['backlog', 'done'] as const) {
-      expect(isIdentity(statusOrigin(status), { status, slot: 'existing' }, others)).toBe(true);
-      expect(isIdentity(statusOrigin(status), { status, slot: 'append' }, [])).toBe(true);
-    }
+  it('DRAG-3.29, DRAG-3.34: a card set back down in its own Done list, naming no anchor, is identity, and any other list is not', () => {
+    expect(isIdentity(statusOrigin('done'), { status: 'done', slot: 'existing' }, others)).toBe(true);
+    expect(isIdentity(statusOrigin('done'), { status: 'done', slot: 'append' }, [])).toBe(true);
     expect(isIdentity(statusOrigin('done'), { status: 'backlog', slot: 'existing' }, others)).toBe(false);
     expect(isIdentity(statusOrigin('backlog'), { workphaseId: 'w1', status: 'active', slot: 'existing' }, others)).toBe(
       false,
@@ -43,6 +41,11 @@ describe('isIdentity', () => {
         others,
       ),
     ).toBe(false);
+  });
+
+  it('a card set back down in its own Backlog list, naming no anchor, is identity', () => {
+    expect(isIdentity(statusOrigin('backlog'), { status: 'backlog', slot: 'existing' }, others)).toBe(true);
+    expect(isIdentity(statusOrigin('backlog'), { status: 'backlog', slot: 'append' }, [])).toBe(true);
   });
 
   it('DRAG-1.24: same workphase, empty others: any slot is identity — nothing to order against', () => {

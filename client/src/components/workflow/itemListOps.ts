@@ -139,7 +139,8 @@ export function renderedStatus(item: Item, placements: Placements): ItemStatus {
 // presence rather than truthiness — the same distinction
 // `renderedWorkphaseId` doesn't need, since a workphase placement is never
 // intentionally cleared to null. Also read, with `renderedIsStub` below, by
-// `useBoardDnd.ts`'s drag start: a drag starts from the item as it's drawn.
+// the drag's pickup (`dragPickup.ts::dragStartFor`): a drag starts from the
+// item as it's drawn.
 export function renderedParentId(item: Item, placements: Placements): string | null {
   const placement = placements.get(item.id);
   return placement && hasParentOpinion(placement) ? (placement.parentId ?? null) : item.parentId;
@@ -151,9 +152,9 @@ export function renderedParentId(item: Item, placements: Placements): string | n
 // but a detach keeps its parent (wiki item-attachment §11), so the item still
 // sits under it when the write lands: the depth rule counts it there
 // (wiki item-attachment §8), and the server refuses a cycle through it.
-// The drag's pickup builds this once; `classifyDragTargets` counts over it, and
-// the walk to a Stub's containing Card (`useBoardDnd.ts`) reads the ancestry
-// from it. That walk stops at the first ancestor drawn Free, and a detach's
+// The drag's pickup (`dragPickup.ts::dragStartFor`) builds this once;
+// `classifyDragTargets` counts over it, and the walk to a Stub's containing
+// Card reads the ancestry from it. That walk stops at the first ancestor drawn Free, and a detach's
 // kept parent sits only on such an item, so the walk never follows it.
 export function withPendingParents(items: readonly Item[], placements: Placements): Item[] {
   return items.map(item => {

@@ -252,7 +252,7 @@ describe('useBoardDnd: the row a Stub’s drag names as the ghost’s neighbor',
     makeItem('x', { parentId: 'p', position: 2 }),
     makeItem('b', { parentId: 'p', position: 3 }),
   ];
-  const sectionRows = (parentId: string) => items.filter(i => i.parentId === parentId);
+  const sectionRows = (parentId: string) => getAttachedChildrenFrom(items, parentId);
 
   // dnd-kit's `over` for the row `id`, and the carried copy over the bottom of its rect.
   const eventOver = (id: string) => ({

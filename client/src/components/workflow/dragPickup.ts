@@ -31,8 +31,10 @@ export type DragStart = Omit<DragSession, 'pop' | 'projection' | 'entryPlacement
 // (`withPendingParents`), and Stub status is read as drawn (`renderedIsStub`):
 // an ancestor whose attachment is still in flight is already a Stub under its
 // new parent, and the Free ancestor it stopped being has no region to start
-// in. `null` only if every ancestor up to a dangling/missing parentId is
-// itself a Stub, which the depth cap makes unreachable in practice.
+// in. `null` only if every ancestor the walk reaches is itself a Stub, before
+// it stops at a dangling or missing parentId or at a parentId cycle. No drag
+// on the board reaches it: a Stub is drawn only inside its Free ancestor's
+// Card, which the board holds.
 function containingCardIdOf(itemId: string, tree: readonly Item[], placements: Placements): string | null {
   const start = tree.find(i => i.id === itemId);
   if (!start) return null;

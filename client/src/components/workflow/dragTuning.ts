@@ -18,7 +18,7 @@ export interface DragTuning {
   /** Optional distance term: pop out as soon as the cursor is this far outside the current context. 0 disables it. */
   popDistancePx: number;
   /**
-   * How long a popped-out card's cursor must rest in a column/sub-row before
+   * How long a popped-out card's cursor must rest in a card list before
    * the card pops in and locks there. Time anywhere in the region counts;
    * the pop fires only from the middle band.
    */

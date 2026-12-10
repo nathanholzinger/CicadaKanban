@@ -65,7 +65,7 @@ function noAnchorSlot(
 // What a real drop in-context resolved to, distinct from "nothing computed
 // yet" (mid-drag: the sortable strategy draws the slot, and the ghost just
 // sits at 'existing'). `null` is the mid-drag case, or release over
-// genuinely nothing. `'container'` is release onto the bare column/sub-row
+// genuinely nothing. `'container'` is release onto the bare card list
 // container — no specific card to anchor beside. `{anchorId, side}` is
 // release onto a specific card: `dropAnchorFor`'s own anchor and side.
 export type PlacementOver = AnchorRelation | 'container' | null;
@@ -174,7 +174,8 @@ export function placementFor(
   }
 
   // Board layer (popped out): the hovered band decides
-  // (wiki board-drag-interaction §5).
+  // (wiki board-drag-interaction §5; for the Backlog and Done lists and the
+  // middle band, wiki item-positioning §7.4 and §7.5, through `noAnchorSlot`).
   const band = session.hover?.band;
   if (!band && priorPlacement) return priorPlacement;
 

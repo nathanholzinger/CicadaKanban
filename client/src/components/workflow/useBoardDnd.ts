@@ -18,7 +18,7 @@
 //   - the ghost is an ordinal placement over the list selectors — nothing
 //     in `items` is mutated during a drag, so cancel is just clearing it;
 //   - a release resolves in-context through `dropAnchorFor`'s own anchor +
-//     lean (a column/sub-row), through the gap + depth rule against the
+//     lean (a card list), through the gap + depth rule against the
 //     session's own live projection (a Descendants section,
 //     `releaseDescendants`), or, popped out, through that region's band —
 //     and the write goes out with its pending placement attached.
@@ -585,7 +585,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
 
   // Where a drag starts, and its session (wiki board-drag-interaction §1). A
   // Stub's drag starts at its containing Card's Descendants layer —
-  // deterministic, not hit-tested; a Free Card's in the column or sub-row
+  // deterministic, not hit-tested; a Free Card's in the card list
   // under the cursor (a hit test), or in none from Unsorted. The rest is the
   // same for both: resolve the structure, start
   // the pop machine there, seed the projection (a Stub's drag enters its own

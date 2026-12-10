@@ -6,14 +6,14 @@
 // regions. It holds no placement rules: `placement.ts::placementFor` reads the
 // session to name the ghost and the release, and never writes it.
 //
-// States: locked into a context (a column/sub-row, or a Card's Descendants
+// States: locked into a context (a card list, or a Card's Descendants
 // layer), or popped out to Board (`contextKey === null`). What moves between
 // them:
 //   - Pop out, from any layer: the cursor stays outside the context past
 //     `popDelayMs`, or gets `popDistancePx` beyond it. The drag lands on the
-//     context's parent, read off `DragRegion.parentRegionKey`: the column/sub-row
-//     for a Card's Descendants layer, Board for a column/sub-row.
-//   - Pop in, Board → a column/sub-row: the cursor rests in its region past
+//     context's parent, read off `DragRegion.parentRegionKey`: the card list
+//     for a Card's Descendants layer, Board for a card list.
+//   - Pop in, Board → a card list: the cursor rests in its region past
 //     `popInDelayMs`, and is in the middle band when that runs out.
 //   - Zoom in, a card list → a Card's Descendants layer: the named relation,
 //     or in the Done list the Card under the cursor, holds through the dwell and
@@ -116,7 +116,7 @@ export interface PopSession {
    */
   contextKey: string | null;
   /**
-   * Board layer: the cursor is hovering a column/sub-row, tracked for its
+   * Board layer: the cursor is hovering a card list, tracked for its
    * band and its own zoom-in clock. Locked in a card list: the *named*
    * card (`dropAnchorFor`'s own answer, not the cursor's physical position), or in the Done list
    * the Card under the cursor, is tracked toward zooming into its Descendants layer (no band). Null
@@ -160,7 +160,7 @@ export function popState(session: PopSession): PopState {
 // How long a zoom-in into a Card's Descendants layer takes: the dwell *plus*
 // the cue — the whole hold. The one place that total is computed, read by
 // both the pop check below and `popDueAt`. (A Board-layer hover on a
-// column/sub-row waits `popInDelayMs` instead.)
+// card list waits `popInDelayMs` instead.)
 function zoomInDelay(tuning: DragTuning): number {
   return tuning.cardZoomDwellMs + tuning.cardPopInDelayMs;
 }
@@ -204,8 +204,9 @@ function advance(session: PopSession, sample: Sample, entered: ReadonlySet<strin
   const { pointer, regions, tuning, metrics, now, parentKeyOf } = sample;
   if (session.contextKey === null) {
     // Board layer: a Card is never a target here (one layer at a time) —
-    // only a column/sub-row is hoverable, both for its own band and for the
-    // zoom-in clock into it. `cardListAt(regions, pointer)` finds exactly those.
+    // only a card list (a column, a sub-row, or the Backlog or Done list) is
+    // hoverable, both for its own band and for the zoom-in clock into it.
+    // `cardListAt(regions, pointer)` finds exactly those.
     const region = cardListAt(regions, pointer);
     if (!region) return session.hover ? { ...session, hover: null } : session;
     const hover = hoverFor(session.hover, region, pointer, metrics, now);
@@ -218,7 +219,7 @@ function advance(session: PopSession, sample: Sample, entered: ReadonlySet<strin
   // Locked (any layer): a release commits this context's own within-action
   // no matter where the bare cursor is. What's left to track: has the
   // cursor left long/far enough to pop back out (to the parent layer, read
-  // straight off `parentRegionKey` — null for every column/sub-row, so a
+  // straight off `parentRegionKey` — null for every card list, so a
   // locked one always pops to Board with no branch); and, in a card list,
   // is a Card's Descendants layer held long enough to zoom into it
   // (`zoomCandidate`); a Descendants layer has no further child to zoom into.
@@ -303,7 +304,8 @@ function namedCardCandidate(
   return region ? heldCandidate(current, region.key, namedAnchor.side, tuning, now) : null;
 }
 
-// The Done list's: the Card whose box holds the cursor. Over the ghost, a gap between two cards or
+// The Done list's: the Card whose box holds the cursor, which both stages, the dwell and the cue, key
+// on (wiki board-drag-interaction §3.1). Over the ghost, a gap between two cards or
 // the list's empty body, the cursor is over no Card, so nothing starts, and a hold resets as it
 // leaves one. The carried item is Cycle-forming to itself, so its own Card, the ghost, registers no
 // region, and neither does an invalid target, by the same rule as `namedCardCandidate`'s.
@@ -339,7 +341,7 @@ function heldCandidate(
   return staying && staying.phase === phase ? staying : { regionKey, since, poppable: true, side, phase };
 }
 
-// A Board-layer hover on a column/sub-row. A locked card list's Card
+// A Board-layer hover on a card list. A locked card list's Card
 // candidate comes from `zoomCandidate` instead. Keeps the entry time while
 // the cursor stays in the same region, returning the same object when nothing
 // tracked has changed. The band is read off the region's *live* rect and card
@@ -414,7 +416,7 @@ function popOutDue(
 // with a `phase` is a locked card list's zoom-in candidate
 // (`heldCandidate`, the only hover that sets one) and runs the dwell
 // and then the cue (`zoomInDelay`); any other is a Board-layer hover on a
-// column/sub-row (`popInDelayMs`). The modal hold has a clock of its own,
+// card list (`popInDelayMs`). The modal hold has a clock of its own,
 // `modalHoldDueAt`, ahead of them.
 export function popDueAt(session: PopSession, tuning: DragTuning): number | null {
   if (session.contextKey !== null && session.outsideSince !== null) return session.outsideSince + tuning.popDelayMs;

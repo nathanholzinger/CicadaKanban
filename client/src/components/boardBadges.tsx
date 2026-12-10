@@ -8,8 +8,8 @@ import type { ReactNode } from 'react';
 
 export const COUNT_BADGE = 'text-xs text-zinc-500 bg-zinc-800 px-1.5 py-0.5 rounded-full shrink-0';
 
-// The droppable surface's "a card is over me" highlight — a sub-row's own list applies it to itself
-// (`CardList.tsx`); a merged column applies it to its body (`ColumnBody`), one level up, since its list
+// The droppable surface's "a card is over me" highlight — a sub-row's, or the Backlog or Done list's,
+// own list applies it to itself (`CardList.tsx`); a merged column applies it to its body (`ColumnBody`), one level up, since its list
 // isn't the droppable.
 export const DROP_HIGHLIGHT_CLASS = 'bg-zinc-700/40 ring-2 ring-blue-500/30';
 

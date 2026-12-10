@@ -52,6 +52,10 @@ describe('useHierarchyModalStore', () => {
 
     act(() => result.current.state.open('c'));
     expect(result.current.shown).toBeNull();
+
+    rerender({ list: withStub });
+    act(() => result.current.state.open('c'));
+    expect(result.current.state.openCardId).toBe('c');
     rerender({ list: [] });
     expect(result.current.state.openCardId).toBeNull();
   });

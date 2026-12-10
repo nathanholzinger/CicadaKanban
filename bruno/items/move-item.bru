@@ -23,7 +23,9 @@ docs {
 
   Primary shape: `anchorId` + `side` ("before" | "after") — the server
   resolves the actual position against the anchor's true current neighbor.
-  Omit `anchorId`/`side` to append to the end of the target scope.
+  Omit `anchorId`/`side` and an item entering a position scope is appended
+  to its end. One already in it keeps its position, except where the next
+  paragraph says.
 
   `workphaseId` alone (no anchor) is a distinct case: it keeps the item's
   existing `position` unchanged rather than appending — position is

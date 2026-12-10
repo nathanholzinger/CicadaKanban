@@ -2,8 +2,8 @@
 // order a move follows (POST /items); resolveCreatePlacement — where that create puts the new item;
 // CreateRequest — what the route hands them.
 //
-// The rules themselves are `itemHierarchy.ts`'s, which this file imports and which never imports it, so
-// a create and a move can't disagree.
+// The checks are `itemHierarchy.ts`'s, which this file imports and which never imports it, so a create
+// and a move can't refuse differently.
 
 import { items, workphases } from '../db/schema.js';
 import type { Tx } from '../db/index.js';

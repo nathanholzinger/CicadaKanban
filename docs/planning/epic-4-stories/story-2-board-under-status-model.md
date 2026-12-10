@@ -1,6 +1,6 @@
 # Epic 4 Story 2 — The Board Under the Status Model
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1–7 done (2026-12-09). Phase 8's coverage review and audit are done, and Nathan has ruled every finding (2026-12-10). Next: Nathan tags the audit's end, then Phase 8's fix batches · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1–7 done (2026-12-09). Phase 8's coverage review and audit are done, and Nathan has ruled every finding (2026-12-10). The audit's end is tagged. Next: Phase 8's fix batches; batch 1 is built and waits for Nathan's review (2026-12-10) · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -344,6 +344,26 @@ The Coder fills it in as the phases land.
 - **Files in scope:** `docs/audits/coverage-review-story-2-board-under-status-model.md` (new); eight catalog files the Reconciler wrote (`drag-3`, `drag-4`, `drag-6` and `drag-7` in `board-drag-interaction/`, `bcu-8`, `att-1`, and `part-6` and `part-7` in `item-positioning/`); this plan (Results, Review log, Triage).
 - **Next command:** your rulings on the two Triage items. Then the Reconciler's follow-up (TC-6.22, if approved, and the saved report's follow-up section), then the story's audit.
 - **Tree id the review judged:** `31572a9cac0282f2608ad320c9c7522fd5fa4290` (HEAD `b8a015f9`).
+
+**Phase 8, batch 1 (Coder, 2026-12-10).** Nathan: proceed with batch 1. The audit's tag `epic-4-story-2-audited` was already in place. Nothing is committed.
+- **Built,** as the batch lists each item:
+  - #2, #3, #5, #6, #7, #9 and #15: the comments and pointers. Each app file is comment-only.
+  - #4: "card list" for "column/sub-row" at the sites the audit names, and at four more beside them that the Code Reviewer found (`KanbanCard.tsx` twice, `dragCollision.ts::CollisionSession.hoverContainerId`, `placement.ts::PlacementOver`). The reviewer found no other use of the shorthand that's wrong.
+  - #10: the gone-Card half reopens the store on `withStub`, asserts it open, then rerenders with `[]`. It keeps the step before, an open on a Card with no Stubs shows nothing.
+  - #27: the `stub` helper's `workphaseId: activeWorkphase`, `carriedItem(activeWorkphase)` at the first site, and `carriedItem(activeWorkphase, 'backlog')` at the second, whose Stub is Backlog. A comment above the block says the carried Stub holds its Card's workphase, as the pickup gives it.
+  - #18: the five callbacks call `getAttachedChildrenFrom`. `dragChrome.test.tsx:319`'s filter, which keeps only D's rows on purpose, isn't one of them.
+  - Concern 1's third ID: "a card set back down in its own Backlog list, naming no anchor, is identity", with no case ID, beside the test it left, now "DRAG-3.29, DRAG-3.34: a card set back down in its own Done list…".
+- **`/code-review` (medium):** no bugs, five nits. Four taken: `placement.ts`'s middle band appends an item with no position to keep (the comment was then trimmed, below); `move-item.bru` says where an item already in a scope doesn't keep its position; #10's test keeps its no-Stubs step; `dragPickup.ts`'s note names a parentId cycle beside a dangling parent. **Declined:** starting the new Backlog test's title with DRAG-3.40, since your ruling gives it no case ID.
+- **The Code Reviewer** (fresh, `43b9fc9f` to `8a4881e6`): four Fix, the leftover "column/sub-row" above, all fixed. Two Consider: `placement.ts`'s Board-layer comment restated §7.4 and §7.5, now a pointer (applied); and the same DRAG-3.40 suggestion (declined, as above). Its confirming pass on `4e27444b` was clean.
+- **Checks,** on `4e27444b`:
+  - the six changed client test files, 172 passed;
+  - the gate: server 1600 passed, 1 skipped; client 1214; scripts 403; check-docs 0 hits (again after this entry); check:e2e-areas 495 tests, 0 findings;
+  - `npm run test:e2e:area -- DRAG ATT`: smoke, then 39 spec files, 418 passed, 20 skipped, 0 failed, 0 flaky (6.4 min).
+- **For the Test Reviewer, through the QA Engineer:** ID-bearing Vitest tests whose Given or assertions changed. No expected value changed.
+  - `placement.test.ts`'s "a Stub drag" block (#27, the carried Stub's workphase): DRAG-5.20, DRAG-5.21, DRAG-7.6, DRAG-6.12, "DRAG-5.17, DRAG-6.12", "DRAG-5.19, DRAG-6.12", DRAG-5.19 (two tests), "DRAG-5.17, DRAG-5.18", "DRAG-3.2, DRAG-5.19" and DRAG-5.22.
+  - `dragRequest.test.ts`'s "DRAG-3.29, DRAG-3.34" test loses its Backlog set-downs to the new test.
+  - The rows callbacks (#18), the same rows today: `HierarchyModal.test.tsx`'s DRAG-7.25, DRAG-7.28, DRAG-7.32, DRAG-7.36 and "DRAG-7.15, DRAG-8.1"; `KanbanCard.test.tsx`'s three "DRAG-8.1, DRAG-8.5, DRAG-8.6" tests, ATT-1.24, DRAG-7.36 and DRAG-3.44.
+- **Tree ids:** start `43b9fc9f`; reviewed `8a4881e6`; confirmed `4e27444b`.
 
 ## Review log
 
@@ -1877,6 +1897,7 @@ Nothing open.
   - *(Coder, Phase 6)* None changed. New ID-bearing carriers for ATT-1.24–1.27, DRAG-3.44 and DRAG-7.36 are listed in Triage, "Phase 6, a Stub's done look".
   - *(QA Engineer, Phase 7d)* Four ID-bearing tests read the `data-done` hook where they read a `line-through` class: `client/src/components/HierarchyModal.test.tsx`'s DRAG-7.36 `it.each`, and `client/src/components/KanbanCard.test.tsx`'s ATT-1.24, DRAG-7.36 and DRAG-3.44 tests. The Test Reviewer confirmed each, with no regression (Review log, 7d first batch).
   - *(QA Engineer, Phase 7d)* **For the Test Reconciler:** ATT-1.26 is carried by `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 tests, on Nathan's approval of that mapping (Triage). New stamps on existing tests: DRAG-1.38 on `tests/ui/drag-backlog-list.spec.ts`'s DRAG-3.37 test and on `tests/ui/drag-attach-placement.spec.ts`'s DRAG-4.43 pop-out test; DRAG-1.39 on `tests/ui/drag-5-stub-detach.spec.ts`'s DRAG-5.22 B24 test.
+  - *(Coder, Phase 8 batch 1)* Setup changed in `placement.test.ts`'s "a Stub drag" block and in the rows callbacks of `HierarchyModal.test.tsx` and `KanbanCard.test.tsx`. `dragRequest.test.ts`'s "DRAG-3.29, DRAG-3.34" test lost its Backlog set-downs to a new test with no case ID; no Automation line names the file. The tests are listed in the Results, "Phase 8, batch 1".
 - **Wiki sections added, changed, moved or removed** (PO, at close):
   - *(PO, Phase 7c)* Every Planned passage in Scope is built, so every marker came off. The passages are as "Planned passages now built" lists them. Each passage a marker replaced is deleted:
     - **board-drag-interaction:** §2 (the bound for both lists; rule 6 rewritten), §3 and §3.1 (the Done list's zoom keys on the Card under the cursor), §5 (the zone shapes; the paragraph on the two columns rewritten), §5a (the Stub-row copies' done look), §6.1 (both lists' zoom), §9 (the modal's rows) and §10 (a missing `completedAt` first).

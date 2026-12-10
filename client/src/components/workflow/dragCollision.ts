@@ -75,7 +75,7 @@ export function isSectionRow(data: Record<string, unknown> | undefined): boolean
 // read-only view its caller builds from the session on each call
 // (`useBoardDnd.ts::collisionDetection`).
 export interface CollisionSession {
-  /** Board layer, hovering a column/sub-row: that region's droppable container. Never set for a Card hover: a mere hover never drives `over`. */
+  /** Board layer, hovering a card list: that region's droppable container. Never set for a Card hover: a mere hover never drives `over`. */
   hoverContainerId: string | null;
   /**
    * The context region — in-context candidates are its container and the cards inside it, or its

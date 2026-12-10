@@ -133,10 +133,11 @@ const DROP_INDICATOR_AFTER = `${DROP_INDICATOR_LINE} -bottom-1`;
 // choice would exceed the cap. A placeholder look.
 export const INVALID_PLACEMENT_CLASS = 'outline-2 outline-dashed outline-red-500/70';
 
-// Whichever region — column, sub-row, or Card — is the pop machine's current
+// Whichever region — a card list (column, sub-row, or the Backlog or Done list)
+// or a Card — is the pop machine's current
 // `contextKey` gets this ring, so the locked layer is legible without reading
 // the dev panel (wiki board-drag-interaction §1.1). A Card applies it to its own
-// element (`KanbanCard.tsx`); a column or sub-row draws it on an overlay div
+// element (`KanbanCard.tsx`); a card list draws it on an overlay div
 // (`BandGuides.tsx::DragCarveFrame`).
 export const ACTIVE_CONTEXT_OUTLINE = 'ring-2 ring-(--active-context-outline)';
 

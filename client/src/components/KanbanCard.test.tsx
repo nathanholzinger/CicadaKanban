@@ -11,7 +11,7 @@ import { DRAG_CARD_ATTR, DRAG_REGION_ATTR, descendantsRegionKey } from './workfl
 import { DragTuningContext } from './workflow/DragTuningContext';
 import { DEFAULT_DRAG_TUNING } from './workflow/dragTuning';
 import { EffectiveStatusContext } from './workflow/EffectiveStatusContext';
-import { NO_PLACEMENTS, effectiveStatusReader } from './workflow/itemListOps';
+import { NO_PLACEMENTS, effectiveStatusReader, getAttachedChildrenFrom } from './workflow/itemListOps';
 import { startPopSession } from './workflow/popSession';
 import { freeOrigin, makeDragSession, stubOrigin } from '../test/dragFixtures';
 import { makeItem } from '../test/itemFixture';
@@ -300,7 +300,7 @@ describe('a Card whose section holds the branch of a carried item', () => {
     makeItem('c', { parentId: 'p', position: 3 }),
   ];
   const BRANCH = { ids: new Set(['d1', 'd1a']), children: 1, descendants: 2 };
-  const childrenOf = (parentId: string) => ROWS.filter(i => i.parentId === parentId);
+  const childrenOf = (parentId: string) => getAttachedChildrenFrom(ROWS, parentId);
   const carrying = (kind: 'stub' | 'free') =>
     makeDragSession({
       activeItem: D,
@@ -356,7 +356,7 @@ describe('a Stub drawn as done', () => {
     makeItem('K2', { parentId: 'K', status: 'backlog' }),
   ];
   const [A, S1, , S2, K] = ITEMS;
-  const childrenOf = (parentId: string) => ITEMS.filter(i => i.parentId === parentId);
+  const childrenOf = (parentId: string) => getAttachedChildrenFrom(ITEMS, parentId);
   const sectionOf = (item: typeof A) => ({
     item,
     childCount: childrenOf(item.id).length,

@@ -5,7 +5,7 @@ import HierarchyModal from './HierarchyModal';
 import { DragSessionContext, type DescendantsProjection, type DragSession } from './workflow/DragSessionContext';
 import { classifyDragTargets } from './workflow/dragClassification';
 import { EffectiveStatusContext } from './workflow/EffectiveStatusContext';
-import { NO_PLACEMENTS, effectiveStatusReader } from './workflow/itemListOps';
+import { NO_PLACEMENTS, effectiveStatusReader, getAttachedChildrenFrom } from './workflow/itemListOps';
 import { DRAG_REGION_ATTR, descendantsRegionKey, type Point } from './workflow/dragRegions';
 import { cursorXInList } from './workflow/modalPlacement';
 import { startPopSession } from './workflow/popSession';
@@ -20,7 +20,7 @@ const D = makeItem('d', { parentId: 'p' });
 const D1 = makeItem('d1', { parentId: 'd' });
 const C = makeItem('c', { parentId: 'p' });
 const ALL = [CARD, B, D, D1, C];
-const attachedChildren = (parentId: string) => ALL.filter(i => i.parentId === parentId);
+const attachedChildren = (parentId: string) => getAttachedChildrenFrom(ALL, parentId);
 
 // The ghost sits in the last gap, after C: two rows of P's are before it.
 const PROJECTION: DescendantsProjection = {
@@ -193,7 +193,7 @@ describe('DRAG-7.36: the modal draws a Stub as done as a Card’s section does',
           <HierarchyModal
             card={items[0]}
             itemTypes={[]}
-            getAttachedChildren={parentId => items.filter(i => i.parentId === parentId)}
+            getAttachedChildren={parentId => getAttachedChildrenFrom(items, parentId)}
             anchor={null}
             onPlaced={vi.fn()}
             onCardClick={vi.fn()}

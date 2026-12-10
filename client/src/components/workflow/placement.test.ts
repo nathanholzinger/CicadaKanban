@@ -381,12 +381,13 @@ describe('placementFor', () => {
   });
 
   // A Stub's own origin (`{parentId, slot: 'existing'}`) through the Descendants
-  // branch, and out into a card list.
+  // branch, and out into a card list. The carried Stub holds its Card's
+  // workphase, as `dragPickup.ts::dragStartFor` gives a Stub's drag.
   describe('a Stub drag (origin carries parentId)', () => {
     const P = cardP.cardId;
     const origin = stubOrigin(P);
     const stub = (pop: PopSession, position: number | null) =>
-      subject(pop, { workphaseId: null, position, origin, containingCardId: P });
+      subject(pop, { workphaseId: activeWorkphase, position, origin, containingCardId: P });
 
     it('DRAG-5.20: at a *different* Card, the within-action is attach as its last child', () => {
       expect(placementFor(stub(startPopSession(otherCard.key), null), [otherCard])).toEqual({
@@ -444,7 +445,7 @@ describe('placementFor', () => {
     // list's last row is the bottom band's claim.
     describe('what the append slot asks the server for', () => {
       const rendered = [{ id: 'a' }, { id: 'b' }];
-      const stubItem = carriedItem(null);
+      const stubItem = carriedItem(activeWorkphase);
 
       it('DRAG-5.19: the Board-layer middle band sends the detach, the region’s workphase and Active, with no anchor', () => {
         const placement = placementFor(stub(hoverAt(bMiddle), 3), regions);
@@ -484,7 +485,7 @@ describe('placementFor', () => {
       const named = { anchorId: 'c-card', side: 'after' as const };
       // Given: C is a different column, whose covered set doesn't hold the workphase P is shown in.
       expect(C.coveredWorkphaseIds).not.toContain(activeWorkphase);
-      const stubItem = carriedItem(null, 'backlog');
+      const stubItem = carriedItem(activeWorkphase, 'backlog');
 
       // X pops out of P's Descendants layer to P's column (the pop-out clock runs from the first sample outside)...
       let session = step(startPopSession(cardP.key), aboveP, 0, withCardP);

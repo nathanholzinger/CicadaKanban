@@ -269,7 +269,7 @@ export default function KanbanCard({
       aria-label={item.title}
       {...dataAttrs}
       // A Card is its Descendants layer's drag region too — a zoom-in target
-      // only from the column/sub-row that contains it, never on the
+      // only from the card list that contains it, never on the
       // DragOverlay's own floating copy. While the hierarchy modal holds its
       // rows the modal's list is the region, so the key leaves this element and
       // the Card keeps only its id (`DRAG_CARD_ATTR`), which the list finds its
@@ -280,7 +280,7 @@ export default function KanbanCard({
       onClick={() => !isDragging && onCardClick?.(item.id)}
       // lockedHere doubles as "this Card is the pop machine's current
       // context" — the Card half of the active-context outline
-      // BandGuides.tsx draws for a column/sub-row.
+      // BandGuides.tsx draws for a card list.
       data-active-context={lockedHere ? true : undefined}
       className={
         overlayIsStub
