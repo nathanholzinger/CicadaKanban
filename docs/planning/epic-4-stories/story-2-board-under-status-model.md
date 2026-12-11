@@ -1,6 +1,6 @@
 # Epic 4 Story 2 — The Board Under the Status Model
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1–7 done (2026-12-09). Phase 8's coverage review and audit are done, and Nathan has ruled every finding (2026-12-10). The audit's end is tagged. Next: Phase 8's fix batches; batch 1 is committed, and batch 2 is built and waits for Nathan's review (2026-12-10) · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1–7 done (2026-12-09). Phase 8's coverage review and audit are done, and Nathan has ruled every finding (2026-12-10). The audit's end is tagged. Next: Phase 8's fix batches; batches 1 and 2 are committed, and batch 3 is built and waits for Nathan's review (2026-12-10) · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -325,6 +325,52 @@ The Coder fills it in as the phases land.
 
 ## Results
 
+**Phase 8, batch 4 (QA Engineer, 2026-12-10).** Nathan: do batch 4 while the Coder does batch 3. Nothing from this batch is committed.
+
+- **Built,** in `tests/`:
+  - **#23:** `drag-locked-contexts.spec.ts`'s DRAG-1.17/1.18 loop seeds the Board variant's X with `seedUnknownWorkphaseItem`, so it starts at Board, from Unsorted. Both variants assert where X starts after the pickup: locked in Todo, or popped out with no context.
+  - **The audit's two assertions,** in `drag-attach-placement.spec.ts`, both cut. Each case's Then names the commit, which the write check beside it asserts exactly. DRAG-4.5's quick release sends `{anchorId: B, side: before}`, with the parent unchanged. DRAG-4.43's release at the dwell sends `{status: 'done'}` alone, with X saved Free. Making the read-backs able to fail would mean a different starting layout, for no clause the write check misses.
+  - **Concern 1 (C1, C2):** DRAG-3.35 comes off `drag-backlog-list.spec.ts`'s empty-Backlog loop, and DRAG-3.31 off `drag-band-contracts.spec.ts`'s empty Done list loop. The Done loop's "Move to Done" check stays; its comment now cites DRAG-3.43.
+  - **C10:** `boardDragScenario.ts::expectOneZone(region, carriedHeight)` asserts no divider and one zone exactly as tall as the carried copy, and returns the zone's box. Both loops use it. The Backlog loop gains the check that the region's height holds while X hovers in the zone.
+- **Each change's row:**
+  - DRAG-1.17/1.18, DRAG-4.43, DRAG-4.5, and the Backlog loop's new check: the last row. The Test Reviewer confirmed each, no regression (Review log, "Phase 8 batch 4").
+  - The two dropped IDs: the living-docs handoff, then the coverage report. DRAG-3.35's Automation line loses `drag-backlog-list.spec.ts` (batch 8, the Reconciler). DRAG-3.31's stands, since "DRAG-3.31: labels distinguish…" in the same file carries it.
+  - `expectOneZone` in the two loops: an equivalent helper swap, row 2, which the Test Reviewer also confirmed. Times are below.
+- **Batch 3's ID-bearing route tests** (the Coder's list, "Phase 8, batch 3"): row 2, an equivalent helper swap. Read line by line, each of the 39 creates sends the same body through `postItem`, and `server/tests/http.ts` says `connect` answers what `request(app)` does. The gate's server run settles them. They're Vitest, so there are no Playwright times to compare.
+- **`/code-review`:** not run on this batch. **The Code Reviewer** (fresh, on `0850b45f`): 2 Fix, 3 Consider. Both Fixes are made (comment wording). Consider 3 is taken in part (the comment); 4 and 5 are declined (Review log). Its confirming pass on `253e4567` was clean.
+- **Runs,** on the same test files as `253e4567`:
+  - The 16 changed tests alone, on 1 worker: all passed (`tests/output/qa-s2b4-alone.json`).
+  - The four spec files, on 2 workers: 90 passed, 2 skipped, 0 failed, 0 flaky (`tests/output/qa-s2b4-files.json`). Against your last green full run (`tests/output/qa-s2-close-full-nathan.json`), each changed test is as fast or faster: 1.6 to 2.8 s now, against 1.8 to 3.1 s.
+  - The gate (`tests/output/qa-s2b4-check.log`): server 1600 passed, 1 skipped; client 1214; scripts 409; check-docs 0 hits; check:e2e-areas 495 tests, 0 findings.
+  - `npm run test:e2e:area -- DRAG ATT TC`: smoke, then 43 spec files on 4 workers, 442 passed, 21 skipped, 0 failed, 0 flaky, 6.6 min (`tests/output/qa-s2b4-area.json`).
+- **Case states:** no status changes. For batch 8: DRAG-3.35's Automation line.
+- **Open for Nathan:** none.
+- **Files in scope:** the five `tests/` files above; this plan (Results, Review log, Living-docs handoff). Batch 3's `server/tests/` files are the Coder's, uncommitted beside these.
+- **Next command:** your review and commit of batches 3 and 4. Then batch 5 *(QA Engineer)*, the shared E2E helpers, whose stop is the drag area.
+- **Tree ids:** the Code Reviewer `0850b45f`; the fixes and both confirming passes `253e45672a3a601b7dfc9ec93fc399ae526b0261`; before this entry's last edit `68356471`; the test files are unchanged since `253e4567`.
+
+**Phase 8, batch 3 (Coder, 2026-12-10).** Nathan: batch 2 is committed (`4870019a`); continue to batch 3. Nothing is committed.
+- **Built,** in `server/tests/`:
+  - **#35:** `fixtures.ts::postItem(body)`, beside `move` and `put`, sends a create through `connect` and leaves the response to the test. The 39 raw creates in seven route test files call it: `items.test.ts` (18), `items.workphase.test.ts` (10), `items.hierarchy.test.ts` (4), `items.positioning.test.ts` (3), `items.attached.test.ts` (2), `items.crossProject.test.ts` (1), and `items.status.test.ts`'s local `post` (9 uses), which is gone. `createItem` sends through it too.
+  - **#13:** `setItemWorkphase`'s comment no longer lists an item in no workphase as a state no write produces. It still says the helper takes none, for `boards.test.ts`'s three loops that try each kind of value (`:445`, `:570`, `:617`).
+  - **#16:** `attachedChild.test.ts` builds its flag-only row with `setItemParent(id, null, true)`, without the `eq` import. `setItemParent`'s comment names that row among its uses.
+  - **#14:** the corpus entry is "item Done anchor refused for missing position". `apiCompatibility.test.ts -u` wrote one snapshot and removed one. The stored response is unchanged, line for line, and the key only moved (`tests/output/coder-s2b3-snap.log`).
+  - **`readItem` didn't ride along.** API Test Hardening's entry pairs it with `activityOf` and `bothWrites`, its owner is the QA Engineer, and the twelve readers differ in what they return. Taking it alone would split the entry, so the entry stands as it is.
+- **`/code-review` (medium, on `0850b45f`):** no bugs, one nit, taken. `setItemWorkphase`'s comment had dropped "or in none", but `boards.test.ts` still passes null in loops, so it says so again.
+- **The Code Reviewer** (fresh, `47714057` to `5fb894b5`): one Fix, that no caller passes null to `setItemWorkphase`. It had read the call lines and not the loops. Shown `boards.test.ts`' three loops, it withdrew the Fix in its confirming pass, and offered one Consider, "each kind of value" for "every value". Taken.
+- **Checks,** on `84997097`: the nine changed test files, 328 passed and 1 skipped (`tests/output/coder-s2b3-files.log`). The gate passed with EXIT 0: server 1600 passed, 1 skipped; client 1214; scripts 409; check-docs 0 hits (again after this entry); check:e2e-areas 495 tests, 0 findings (`tests/output/coder-s2b3-check.log`). **No E2E run:** the batch changes only server Vitest tests and their fixtures, which no E2E area runs.
+- **For the QA Engineer:** no ID-bearing test's Given, assertions or expected values changed. In each, the create under test now goes through `postItem`: the same request with the same body, through `connect` rather than a bare `request(app)` (`server/tests/http.ts`: nothing a test asserts differs). These are the tests:
+  - `items.test.ts`: ATT-10.10, ATT-10.4, ATT-10.5, ATT-4.10, ATT-4.14, ATT-5.6, ATT-5.7 and STAT-4.1.
+  - `items.status.test.ts`: STAT-3.1, 3.2, 3.3, 4.1/4.2/4.4/4.6, 4.5, 4.7, 4.9 and 8.1/8.2/8.3.
+  - `items.workphase.test.ts`: ATT-9.9, 9.15, 9.19 and 9.22.
+  - `items.hierarchy.test.ts`: TC-5.2/5.10/5.13/5.14, TC-5.12 and ATT-4.10.
+  - `items.positioning.test.ts`: TC-5.17, TC-5.16/5.13/5.14 and TC-2.18/STAT-8.1/TC-6.14.
+  - `items.attached.test.ts`: ATT-1.14.
+  - `items.crossProject.test.ts`: TC-7.20/TC-7.23.
+
+  The runs above are green. `attachedChild.test.ts` and the corpus entry carry no ID.
+- **Tree ids:** start `47714057` (HEAD `4870019a`); `/code-review` `0850b45f`; Code Reviewer `5fb894b5`, confirmed on the same tree; code final `84997097`. The tree also holds the QA Engineer's batch 4 edits to `tests/ui/`. This batch's diff is `-- server/tests`.
+
 **Phase 8, batch 2 (Coder, 2026-12-10).** Nathan: batch 1 is committed (`64a76a50`); continue to batch 2. Nothing is committed.
 - **Built,** in `scripts/check-docs/` (`extract.mts`, `check.mts`, `rules.mts`'s rule comment, and their tests):
   - **The case-ID rules read every title `testDeclarations` reads.** `titlePieces` gives the strings and templates a title is written with: through parentheses, casts and `satisfies`, both branches of a conditional and both sides of a `+`. `isTitle` asks it, and `testTitles` makes a segment of each piece where it sits. Every rule on titles reads them, and none reads the code between them. Four titles in the repo are newly read (`drag-backlog-list.spec.ts:202`, `drag-card-forms.spec.ts:129`, `drag-8-carried-branch.spec.ts:446, 509`). Their IDs are in the catalog, so `check:docs` still has 0 hits. `audit-scope`'s line kinds read the same segments, so those lines are title lines there now.
@@ -340,20 +386,6 @@ The Coder fills it in as the phases land.
 - **Checks,** on `408e56a8`: the gate, EXIT 0: server 1600 passed, 1 skipped; client 1214; scripts 409 (6 new); check-docs 0 hits (again after this entry); check:e2e-areas 495 tests, 0 findings (`tests/output/coder-s2b2-check.log`). **No E2E run:** the batch changes only repo tooling and its `node:test` tests, which reach no area, as in 7a.
 - **For the Test Reviewer:** nothing. No ID-bearing test changed.
 - **Tree ids:** start `abbcfd8a` (HEAD `64a76a50`); `/code-review` `b546c1a3`; Code Reviewer `4c2b84d1`; confirmed `427817d0`; code final `408e56a8`.
-
-**Phase 8, batch 1's test changes (QA Engineer, 2026-12-10).** Nathan: pass the Coder's batch 1 test changes to the Test Reviewer. Batch 1 is committed (`64a76a50`). Nothing from this step is committed.
-
-- **Each change's row** (`.claude/guides/test-coverage-workflow.md`, "Which check a test change needs"):
-  - **`placement.test.ts`'s "a Stub drag" block,** 11 ID-bearing tests (the Coder's list): the carried Stub's workphase, a Given. Last row: the Test Reviewer confirmed each, no regression (Review log, "Phase 8 batch 1"). The file is on DRAG-5.19's and DRAG-6.12's Automation lines, which stand.
-  - **`dragRequest.test.ts`'s "DRAG-3.29, DRAG-3.34" test:** its Backlog set-downs moved to a new test with no case ID. Last row: confirmed, no regression. The new test carries no case, so it gets no verdict. No Automation line names the file.
-  - **The rows callbacks** (`HierarchyModal.test.tsx:23, 196`, `KanbanCard.test.tsx:303, 359`, `useBoardDnd.test.ts:255`): an equivalent helper swap, row 2. On all five fixtures, `getAttachedChildrenFrom` gives the old filter's rows in the same order: every child is attached, and the positions are in order or tied at the default, which its stable sort keeps. The check is a run of each file: green (below). They're Vitest, so there are no Playwright times to compare. The Test Reviewer reads no app source, so it can't judge this helper.
-  - **`HierarchyModalContext.test.ts`** (#10): added assertions, in a test with no case ID. The gate.
-- **The runs:** the six changed client test files, 172 passed (`tests/output/qa-s2b1-client-files.log`). The Coder's gate and `DRAG ATT` area run are in its packet below.
-- **Case states:** no status changes, and nothing for the Reconciler from this step.
-- **Open for Nathan:** none. If you want the rows callbacks in a Test Reviewer pass anyway, as your batch rule's "setup" could be read, say so.
-- **Files in scope:** this plan (Results, Review log, Living-docs handoff).
-- **Next command:** batches 2 and 3 *(Coder)*; then batch 4 *(QA Engineer)*, after batch 2, whose checker reads the titles batch 4 writes.
-- **Tree id at the reviewer's last pass:** `abbcfd8a3dde5d5ffd73122f8a558e0ef578719a` (HEAD `64a76a50`).
 
 **Phase 8, batch 1 (Coder, 2026-12-10).** Nathan: proceed with batch 1. The audit's tag `epic-4-story-2-audited` was already in place. Nothing is committed.
 - **Built,** as the batch lists each item:
@@ -1741,6 +1773,127 @@ Tree judged: `abbcfd8a3dde5d5ffd73122f8a558e0ef578719a`.
 
 **Disposition (QA Engineer):** nothing to act on. No status changes, and nothing for the Reconciler.
 
+### Code Reviewer, Phase 8 batch 4, the test changes, on tree `0850b45f717b07952dd5c69be38467299fbd92fe` against HEAD `4870019a`
+
+Review of `s2b4-diff.patch` (HEAD `4870019a`, tree `0850b45f717b07952dd5c69be38467299fbd92fe`): 2 Fix, 3 Consider. The brief carried no reasons for the change.
+
+**Fix**
+
+1. `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-locked-contexts.spec.ts:279`
+   - Rule: comment-truth, a comment that says what the code doesn't bear out; code-comments, test comments.
+   - The new comment reads `// Given: X locked in K, or at Board, picked up from Unsorted.` Nothing in this test defines `K`. The `K` convention is defined in `drag-7-hierarchy-modal.spec.ts` for the Todo sub-row.
+   - Fix: write what it is, for example "X locked in its Todo column, or at Board, picked up from Unsorted". The Column variant is the locked one and the Board variant the one from Unsorted. The sentence should say so.
+
+2. `c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragScenario.ts:194`
+   - Rule: comment-truth, a hierarchy term used for something other than what the code handles.
+   - The comment says "An empty list's one zone". The helper is also called for an empty workphase column (`drag-band-contracts.spec.ts:133`, the non-Done variant). The neighbouring `singleBandPoint` comment says "the Done list, an empty Backlog list or a truly-empty region".
+   - Fix: say "An empty region's one zone".
+
+**Consider**
+
+3. `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-band-contracts.spec.ts:134`
+   - The comment is `// The empty Done list names itself, as an empty workphase column does (DRAG-3.43).` The clause "as an empty workphase column does" is DRAG-3.31's rule, and DRAG-3.31 is what the old title carried for this assertion. DRAG-3.43 only covers the Backlog and Done labels.
+   - The Done variant's title now carries only DRAG-3.33, yet it still asserts "Move to Done". The catalog lists only `drag-backlog-list.spec.ts` under DRAG-3.43.
+   - Options: keep DRAG-3.43 in the Done variant's title, or drop the label assertion since `drag-backlog-list.spec.ts:490` already asserts it. At minimum, cut the "as an empty workphase column does" clause. The non-Done variant doesn't assert that label.
+
+4. `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts:562-565`
+   - Another test (the `DRAG-3.38` Done-Card test) hand-rolls nearly the same triple that `expectOneZone` now holds: zone count 1, `single` zone box, `height` is `h`. It also checks the "Move to Backlog" label. It skips the `[data-carve-divider]` count check.
+   - Consider calling `expectOneZone(region, h)` there and keeping the label line. That leaves one copy of the geometry check.
+
+5. `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-attach-placement.spec.ts:389`
+   - The `DRAG-4.5` title says the quick release "only repositions". The diff removes the `else` assertions that the saved position sits between A and B. What remains for the quick release is the one-move write `{anchorId: b, side: 'before'}` and the unchanged parent, attached flag and workphase.
+   - The title still holds for the write. Nothing now checks that the saved position moved, so consider "sends only a reposition request" if the position check is meant to stay gone.
+
+**Checked, no issue**
+- The new `DRAG-3.33` titles, and `DRAG-3.35` dropped from the empty-Backlog title, match their tests: the empty-list cases don't cover the two-card dividers.
+- No unused imports or variables after the removals. `paintedItemIds`, `carveZone`, `boxOf` and `seedUnknownWorkphaseItem` are all still used.
+- The `DRAG-4.43` and `DRAG-4.5` removals leave no stale comment or title.
+- `seedUnknownWorkphaseItem` for the Board variant matches its helper comment ("Unsorted"). A create with no workphase would have made the item Backlog.
+
+Tree reviewed: `0850b45f717b07952dd5c69be38467299fbd92fe`
+
+**Disposition (QA Engineer):** Fix 1 and Fix 2 fixed as suggested. Consider 3: the comment corrected; the title and the assertion unchanged. Consider 4: declined, since Nathan's C10 ruling names the two tests, and the Done-Card test would gain an assertion. Consider 5: declined; the title still holds for the request it checks.
+
+### Code Reviewer, Phase 8 batch 4, confirming pass, on tree `253e45672a3a601b7dfc9ec93fc399ae526b0261`
+
+Confirming pass on tree `253e45672a3a601b7dfc9ec93fc399ae526b0261`: both Fixes are resolved, and the changed comments hold. I found nothing new.
+
+- **Fix 1, resolved.** `tests/ui/drag-locked-contexts.spec.ts:279` now reads "Given: X locked in its Todo column, or at Board, picked up from Unsorted." The undefined `K` is gone. The comment matches the test: the Column variant is seeded in Todo and locked, and the Board variant is seeded with `seedUnknownWorkphaseItem` and reads `popped-out`.
+- **Fix 2, resolved.** `tests/helpers/boardDragScenario.ts:194` now reads "An empty region's one zone at Board layer: …". That covers both callers, the empty workphase column and the empty Done list.
+- **Consider 3, addressed.** `tests/ui/drag-band-contracts.spec.ts:134` now reads `The empty Done list's one zone reads "Move to Done" (DRAG-3.43).` The comment is true of the assertion beside it, and the stale "as an empty workphase column does" clause is gone. The title still carries only DRAG-3.33, as you said it would. DRAG-3.43 is a qualified case ID in a comment, which the rules allow.
+- **Considers 4 and 5:** unchanged, as you said.
+
+Tree reviewed: `253e45672a3a601b7dfc9ec93fc399ae526b0261`
+
+**Disposition (QA Engineer):** nothing to act on.
+
+### Test Reviewer, Phase 8 batch 4, confirming pass, on tree `253e45672a3a601b7dfc9ec93fc399ae526b0261` (HEAD `4870019a`)
+
+All five tests or loops are confirmed with no regression. The brief described the changes without arguing for a verdict.
+
+**1. `tests/ui/drag-locked-contexts.spec.ts`, the loop "${'DRAG-1.17, DRAG-1.18' | 'DRAG-1.18'}: positive distance ${distance} never replaces the ${origin} zoom-in hold" (Column and Board, distance 1 and 24)**
+- **Confirmed, no regression.** Every assertion from before is still there, unchanged:
+  - the cursor is more than `popDistancePx` inside P's box;
+  - after the hover the context and state still hold (Column locked in Todo, with the zoom candidate P's Descendants and the drop line on P; Board popped out, no context);
+  - there is exactly one `PATCH /move`, with no `parentId` and no `isAttached: true`;
+  - the body is `{anchorId: P, side}` in Column and `{workphaseId: todo}` at Board;
+  - the saved `parentId` and `isAttached` are unchanged, with the workphase Todo.
+- So DRAG-1.17's first bullet (a release at Board on P commits K's band meaning, never an attach) and DRAG-1.18 (the Column reposition, and distance never replacing the Board hold) are asserted as before.
+- The new assertion after the pickup (context and state) is added only. It checks each case's Given: X locked in K, or X at Board. The Column seed is the same call as before, just restructured. The Board seed is now an Active item with no workphase. That changes only where X starts, and the new check after the pickup asserts it.
+- Read: DRAG-1.17 and DRAG-1.18 in `docs/test-plans/board-drag-interaction/drag-1-contexts-and-popping.md`, wiki board-drag-interaction §1.1, and `tests/helpers/seed.ts::seedUnknownWorkphaseItem`.
+
+**2. `tests/ui/drag-attach-placement.spec.ts`, "DRAG-4.43: X popped into the Done list from Todo, released at the dwell on P1 before a zoom, writes status done and attaches nothing"**
+- **Confirmed, no regression.** The earlier verdict (Phase 7d, second batch, tree `fade045a…`) had this test proving one clause: "a release at any point before a zoom commits the Done list's own within-action: `status: done` for X from another column", at the dwell.
+- That clause rests on assertions that are all still present:
+  - exactly one move, with the exact body `{status: 'done'}`;
+  - X saved with `parentId: null`, `status: done`, no workphase and no position;
+  - the painted order X, P1, P2.
+- The removed check (P1's section paints no rows) isn't a clause of the Then. "Attaches nothing" is still asserted by the exact body and the saved `parentId: null`.
+- The Given (X Active in Todo, Done list P1, P2) and the pre-release checks (P1's zoom candidate, dwell phase) are untouched.
+- Read: DRAG-4.43 in `docs/test-plans/board-drag-interaction/drag-4-attach-and-stub-placement.md`, wiki board-drag-interaction §6, and the Review log entry.
+
+**3. `tests/ui/drag-attach-placement.spec.ts`, the loop "DRAG-4.5: B05 the same B/before aim ${'held through zoom attaches last' | 'released quickly only repositions'}"**
+- **Confirmed, no regression.** The quick-release clause ("the commit is a reposition, `{anchorId: B, side: before}`, with `X.parentId` unchanged") is still asserted:
+  - `expectOneMove(..., { anchorId: b.id, side: 'before' })`;
+  - the saved `parentId: oldParent.id`, `isAttached: 0` and `workphaseId: todo`.
+- The removed `A < X < B` position checks assert no clause the Then states. The Then specifies the commit, not where the server places X.
+- The held arm (an attach to B as its last child, after S2, painted S1, S2, X) and the aim check (drop line `{row: B, side: before}`) are unchanged. Dropping A's binding changes only its name, not the seed.
+- Read: DRAG-4.5 in `drag-4-attach-and-stub-placement.md` and wiki board-drag-interaction §6.
+
+**4. `tests/ui/drag-backlog-list.spec.ts`, the loop "DRAG-3.33, DRAG-3.38: an empty Backlog list's one-zone height equals the carried Card and a release at ${fraction} writes only its status"**
+- **Confirmed, no regression.** These are the first-test bullets of the earlier verdict (Phase 7d, first batch, tree `7dc4aa0c…`), and every one is still asserted:
+  - **The Given:** X visible in Todo, no titles in the Backlog list, `before.position` read.
+  - **Three release points:** 0.03, 0.5 and 0.97.
+  - **The request:** `expectOneMove(..., { status: 'backlog' })`.
+  - **The saved state:** `status: backlog`, `workphaseId: null`, `position: before.position`.
+  - **One zone, `h` tall:** now through `expectOneZone(region, h)`. It asserts the same three things as the removed lines: no divider, exactly one zone, and a single zone whose height equals `h`. It returns the same `boxOf(carveZone(region, 'single'))` box, from the same `dragGesture.ts::boxOf`.
+- The new check that the region's height holds while X hovers in the zone is added only.
+- As briefed, DRAG-3.35's dropped ID isn't judged.
+- Read: DRAG-3.33 and DRAG-3.38 in `docs/test-plans/board-drag-interaction/drag-3-card-column-bands.md`, wiki board-drag-interaction §5, and `tests/helpers/boardDragScenario.ts::expectOneZone`.
+
+**5. `tests/ui/drag-band-contracts.spec.ts`, the loop "DRAG-3.33: empty ${'Done list' | 'active'} one-zone height equals the carried Card and release at ${fraction} changes only ${'status' | 'workphase'}"**
+- **Confirmed, no regression.** The coverage review (`docs/audits/coverage-review-story-2-board-under-status-model.md`, tree `31572a9c…`) counts this loop among those asserting the empty Done region's single-band geometry for DRAG-3.33. That assertion holds:
+  - `expectOneZone(region, h)` covers the same divider, zone-count and zone-height checks as the removed lines, and returns the same box for the aim.
+- Everything else is untouched:
+  - the "Move to Done" text check;
+  - the steady height while hovering;
+  - the exact bodies `{status: 'done'}` and `{workphaseId: target.id}`;
+  - the saved workphase, status, position and `completedAt`.
+- The comment change (DRAG-3.31 to DRAG-3.43 for "Move to Done") changes no assertion. As briefed, DRAG-3.31's dropped ID isn't judged.
+- Read: DRAG-3.33 in `drag-3-card-column-bands.md`, wiki board-drag-interaction §5, `boardDragScenario.ts::expectOneZone`, and the coverage review's DRAG-3.33 entries.
+
+**Files:**
+- `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-locked-contexts.spec.ts`
+- `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-attach-placement.spec.ts`
+- `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts`
+- `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-band-contracts.spec.ts`
+- `c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragScenario.ts`
+- `c:\Users\natha\Dev\KanbanApp\tests\helpers\seed.ts`
+
+Tree judged: `253e45672a3a601b7dfc9ec93fc399ae526b0261` (HEAD `4870019a`), plus the working-tree diff at `C:\Users\natha\AppData\Local\Temp\claude\743ba354fb238307\53bf71d6-3192-4b48-b40b-8229f2a40519\scratchpad\s2b4-diff2.patch`.
+
+**Disposition (QA Engineer):** nothing to act on.
+
 ## Amendments
 
 - **2026-11-29:** stub written. The wiki rulings above were left out of Story 1's Phase 1 (Nathan: write Story 1's slice only).
@@ -1955,12 +2108,16 @@ Nothing open.
     - `client/src/components/workflow/placement.test.ts`'s "DRAG-3.26: Board layer — the Done list previews no positioned insert…" now carries DRAG-6.33, a partial carrier in the README's approved category 2 (the Test Reviewer, Review log). DRAG-3.26's Automation line still names the file.
     - `client/src/components/workflow/itemListOps.test.ts` drops DRAG-3.27 from "lists the Backlog in the workflow’s order, by position" and DRAG-6.32 from "a Backlog item previewed in the Backlog list is drawn where its kept position falls…". Both stay, untagged. The Automation lines of DRAG-3.27 and DRAG-6.32 still name the file, and DRAG-6.32's also names `placement.test.ts`, whose DRAG-6.32 test became DRAG-6.34 in Phase 4.
     - All three cases are deleted at close (Scope), so `check:docs` finds no test title naming them once they go.
+  - *(QA Engineer, Phase 8 batch 4)* Two case IDs dropped from titles (Concern 1):
+    - DRAG-3.35 from `tests/ui/drag-backlog-list.spec.ts`'s "DRAG-3.33, DRAG-3.38: an empty Backlog list's one-zone height…". No other test in the file carries it, so its Automation line loses the file (batch 8, the Reconciler) and stays on `dragBands.test.ts`.
+    - DRAG-3.31 from `tests/ui/drag-band-contracts.spec.ts`'s "DRAG-3.33: empty Done list…" loop. "DRAG-3.31: labels distinguish…" in the same file still carries it, so its Automation line stands.
 - **Vitest tests whose assertions or setup changed:**
   - *(Coder, Phase 6)* None changed. New ID-bearing carriers for ATT-1.24–1.27, DRAG-3.44 and DRAG-7.36 are listed in Triage, "Phase 6, a Stub's done look".
   - *(QA Engineer, Phase 7d)* Four ID-bearing tests read the `data-done` hook where they read a `line-through` class: `client/src/components/HierarchyModal.test.tsx`'s DRAG-7.36 `it.each`, and `client/src/components/KanbanCard.test.tsx`'s ATT-1.24, DRAG-7.36 and DRAG-3.44 tests. The Test Reviewer confirmed each, with no regression (Review log, 7d first batch).
   - *(QA Engineer, Phase 7d)* **For the Test Reconciler:** ATT-1.26 is carried by `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 tests, on Nathan's approval of that mapping (Triage). New stamps on existing tests: DRAG-1.38 on `tests/ui/drag-backlog-list.spec.ts`'s DRAG-3.37 test and on `tests/ui/drag-attach-placement.spec.ts`'s DRAG-4.43 pop-out test; DRAG-1.39 on `tests/ui/drag-5-stub-detach.spec.ts`'s DRAG-5.22 B24 test.
   - *(Coder, Phase 8 batch 1)* Setup changed in `placement.test.ts`'s "a Stub drag" block and in the rows callbacks of `HierarchyModal.test.tsx` and `KanbanCard.test.tsx`. `dragRequest.test.ts`'s "DRAG-3.29, DRAG-3.34" test lost its Backlog set-downs to a new test with no case ID; no Automation line names the file. The tests are listed in the Results, "Phase 8, batch 1".
   - *(QA Engineer, Phase 8 batch 1)* The Test Reviewer confirmed the `placement.test.ts` and `dragRequest.test.ts` changes, with no regression (Review log, "Phase 8 batch 1"). The rows callbacks are an equivalent helper swap, which a green run of each file settles (Results). No status changes.
+  - *(QA Engineer, Phase 8 batch 3)* The Coder's listed route tests: every create sends the same body through `fixtures.ts::postItem`, an equivalent helper swap, which the gate's green server run settles (Results). No status changes.
 - **Wiki sections added, changed, moved or removed** (PO, at close):
   - *(PO, Phase 7c)* Every Planned passage in Scope is built, so every marker came off. The passages are as "Planned passages now built" lists them. Each passage a marker replaced is deleted:
     - **board-drag-interaction:** §2 (the bound for both lists; rule 6 rewritten), §3 and §3.1 (the Done list's zoom keys on the Card under the cursor), §5 (the zone shapes; the paragraph on the two columns rewritten), §5a (the Stub-row copies' done look), §6.1 (both lists' zoom), §9 (the modal's rows) and §10 (a missing `completedAt` first).

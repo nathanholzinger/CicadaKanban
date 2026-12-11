@@ -153,7 +153,7 @@ export const compatibilityCases: CompatibilityCase[] = [
   itemMove('item array anchor is refused as mistyped', f => ({ anchorId: [f.prevItem], side: 'after' })),
   itemMove('item self anchor refused', f => ({ anchorId: f.movingItem, side: 'before' })),
   itemMove('item foreign anchor refused by scope', f => ({ anchorId: f.foreignItem, side: 'after' })),
-  itemMove('item done anchor in scope refused for missing position', f => ({ anchorId: f.doneItem, side: 'after' })),
+  itemMove('item Done anchor refused for missing position', f => ({ anchorId: f.doneItem, side: 'after' })),
   itemMove('item before anchor resolves position', f => ({ anchorId: f.prevItem, side: 'before' }), 200),
   itemMove(
     'item append after large anchor discloses reindex',

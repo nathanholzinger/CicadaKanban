@@ -15,6 +15,7 @@ import {
   move,
   put,
   setupWorkflow,
+  postItem,
 } from '../fixtures.js';
 import { hierarchyEntries, cardWithTwoStubs } from '../itemHierarchyFixtures.js';
 
@@ -1078,9 +1079,7 @@ describe('reindex disclosure', () => {
 
   it('TC-5.2, TC-5.10, TC-5.13, TC-5.14: PUT and POST disclose the same way', async () => {
     const { project, todo, a, b } = await setupNearThreshold();
-    const created = await request(app)
-      .post('/api/items')
-      .send({ projectId: project.id, workphaseId: todo.id, title: 'C' });
+    const created = await postItem({ projectId: project.id, workphaseId: todo.id, title: 'C' });
     expect(created.status).toBe(201);
     expect(created.body.reindexed).toEqual([
       { id: a.id, position: 1 },
@@ -1107,9 +1106,7 @@ describe('reindex disclosure', () => {
     expect(res.status).toBe(200);
     expect(res.body).not.toHaveProperty('reindexed');
 
-    const appended = await request(app)
-      .post('/api/items')
-      .send({ projectId: project.id, workphaseId: todo.id, title: 'Y' });
+    const appended = await postItem({ projectId: project.id, workphaseId: todo.id, title: 'Y' });
     expect(appended.status).toBe(201);
     expect(appended.body).not.toHaveProperty('reindexed');
   });
@@ -1128,9 +1125,7 @@ describe('PUT /items/:id and POST /items share the guards — every write', () =
   it('ATT-4.10: POST enforces the depth cap: a child at depth CAP is fine, CAP + 1 is refused', async () => {
     const { project, todo } = await setupWorkflow();
     const deepest = await createChain(project.id, todo.id, ITEM_DEPTH_CAP);
-    const res = await request(app)
-      .post('/api/items')
-      .send({ projectId: project.id, parentId: deepest.id, title: 'too deep' });
+    const res = await postItem({ projectId: project.id, parentId: deepest.id, title: 'too deep' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/exceeds the cap/);
   });
@@ -1148,8 +1143,7 @@ describe('PUT /items/:id and POST /items share the guards — every write', () =
       expect(getRow(x.id), parentId).toEqual(before);
     }
 
-    const create = (title: string, parentId: string) =>
-      request(app).post('/api/items').send({ projectId: project.id, parentId, title });
+    const create = (title: string, parentId: string) => postItem({ projectId: project.id, parentId, title });
     for (const [title, parentId] of [
       ['under nothing', 'nope'],
       ['too deep', deepest.id],

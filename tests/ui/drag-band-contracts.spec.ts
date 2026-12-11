@@ -30,6 +30,7 @@ import {
 import {
   carveDivider,
   carveZone,
+  expectOneZone,
   settleOnBottomBand,
   settleOnTopBand,
   stableBoxOf,
@@ -114,7 +115,7 @@ for (const aim of ['top', 'bottom', 'D1', 'D2'] as const) {
 for (const isDoneList of [false, true]) {
   for (const fraction of [0.03, 0.5, 0.97]) {
     test(
-      `${isDoneList ? 'DRAG-3.31, DRAG-3.33' : 'DRAG-3.33'}: empty ${isDoneList ? 'Done list' : 'active'} one-zone height equals the carried Card and release at ${fraction} changes only ${isDoneList ? 'status' : 'workphase'}`,
+      `DRAG-3.33: empty ${isDoneList ? 'Done list' : 'active'} one-zone height equals the carried Card and release at ${fraction} changes only ${isDoneList ? 'status' : 'workphase'}`,
       { tag: ['@area-item-positioning'] },
       async ({ page, request, projectSidebar }) => {
         const s = await seedBoardFixture(request, 'Empty Band Contract');
@@ -129,11 +130,8 @@ for (const isDoneList of [false, true]) {
         await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
         await awaitPoppedOut(page, tuning);
         const region = dragRegion(column(page, target.name));
-        await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
-        await expect(region.locator('[data-carve-zone]')).toHaveCount(1);
-        const b = await boxOf(carveZone(region, 'single'));
-        expect(b.height).toBe(h);
-        // The empty Done list names itself, as an empty workphase column does (DRAG-3.31).
+        const b = await expectOneZone(region, h);
+        // The empty Done list's one zone reads "Move to Done" (DRAG-3.43).
         if (isDoneList) await expect(carveZone(region, 'single')).toHaveText('Move to Done');
         const old = await boxOf(region);
         await hoverTo(page, { x: b.x + b.width / 2, y: b.y + b.height * fraction });

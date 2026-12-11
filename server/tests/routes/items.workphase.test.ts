@@ -12,6 +12,7 @@ import {
   put,
   countItems,
   setupWorkflow,
+  postItem,
 } from '../fixtures.js';
 
 // The workphase a write gives an item (ATT-9): an Attached item holds none, a detach files an Active
@@ -54,9 +55,7 @@ async function expectEveryWriteRefusesWorkphase(workphaseId: string) {
     ['a create of a detached child of A', { parentId: a.id, isAttached: false }],
   ] as const;
   for (const [label, body] of creates) {
-    const res = await request(app)
-      .post('/api/items')
-      .send({ title: 'Y', workphaseId, ...body });
+    const res = await postItem({ title: 'Y', workphaseId, ...body });
     expect(res.status, label).toBe(400);
     expect(res.body.error, label).toMatch(refused);
   }
@@ -159,9 +158,7 @@ describe('the workphase a write gives an item', () => {
 
     for (const extra of [{}, { isAttached: true }]) {
       for (const workphaseId of [w3.id, w2.id]) {
-        const res = await request(app)
-          .post('/api/items')
-          .send({ title: 'Y', parentId: a.id, workphaseId, ...extra });
+        const res = await postItem({ title: 'Y', parentId: a.id, workphaseId, ...extra });
         expect(res.status).toBe(400);
         expect(res.body.error).toMatch(/an attached item holds no workphase; omit workphaseId or send null/);
       }
@@ -332,9 +329,7 @@ describe('the workphase a write gives an item', () => {
 
       if (dState !== 'Active with no workphase') continue;
       // A create under A, with the flag clear, isn't one of these writes.
-      const created = await request(app)
-        .post('/api/items')
-        .send({ title: 'Y', parentId: a.id, isAttached: false, status: 'active' });
+      const created = await postItem({ title: 'Y', parentId: a.id, isAttached: false, status: 'active' });
       expect(created.status).toBe(201);
       expect(created.body.workphaseId).toBe(w1.id);
 
@@ -438,9 +433,7 @@ describe('the workphase a write gives an item', () => {
       ['top-level', { title: 'T', projectId: a.project.id }],
       ['detached child of B', { title: 'C', parentId: b.id, isAttached: false }],
     ] as const) {
-      const res = await request(app)
-        .post('/api/items')
-        .send({ ...body, workphaseId: v });
+      const res = await postItem({ ...body, workphaseId: v });
       expect(res.status, label).toBe(400);
       expect(res.body.error, label).toMatch(/workflow this item's project does not use/);
     }
@@ -480,9 +473,13 @@ describe('the workphase a write gives an item', () => {
       [bare.id, inBare.id],
       [undefined, projectless.id],
     ]) {
-      const res = await request(app)
-        .post('/api/items')
-        .send({ title: 'C', projectId, parentId, isAttached: parentId ? false : undefined, workphaseId: w1.id });
+      const res = await postItem({
+        title: 'C',
+        projectId,
+        parentId,
+        isAttached: parentId ? false : undefined,
+        workphaseId: w1.id,
+      });
       expect(res.status, `${projectId} ${parentId}`).toBe(400);
       expect(res.body.error).toMatch(refused);
     }
@@ -528,20 +525,20 @@ describe('the workphase a write gives an item', () => {
         expect((await write(item.id, { parentId: null })).status, entryPoint).toBe(200);
       }
     }
-    const detachedNull = await request(app)
-      .post('/api/items')
-      .send({ title: 'D', projectId: bare.id, parentId: inBare.id, isAttached: false, workphaseId: null });
+    const detachedNull = await postItem({
+      title: 'D',
+      projectId: bare.id,
+      parentId: inBare.id,
+      isAttached: false,
+      workphaseId: null,
+    });
     expect(detachedNull.status).toBe(201);
-    const detachedBare = await request(app)
-      .post('/api/items')
-      .send({ title: 'D2', projectId: bare.id, parentId: inBare.id, isAttached: false });
+    const detachedBare = await postItem({ title: 'D2', projectId: bare.id, parentId: inBare.id, isAttached: false });
     expect(detachedBare.status).toBe(201);
-    const nullCreate = await request(app)
-      .post('/api/items')
-      .send({ title: 'C', projectId: bare.id, workphaseId: null });
+    const nullCreate = await postItem({ title: 'C', projectId: bare.id, workphaseId: null });
     expect(nullCreate.status).toBe(201);
     // A create with no project naming null is accepted too.
-    const projectlessNull = await request(app).post('/api/items').send({ title: 'N0', workphaseId: null });
+    const projectlessNull = await postItem({ title: 'N0', workphaseId: null });
     expect(projectlessNull.status).toBe(201);
     expect(projectlessNull.body).toMatchObject({ projectId: null, workphaseId: null });
   });
@@ -614,9 +611,7 @@ describe('a named workphase on a create and on a move', () => {
     ];
 
     for (const { label, create, mover, move: moveBody, message } of cases) {
-      const created = await request(app)
-        .post('/api/items')
-        .send({ title: 'New', ...create });
+      const created = await postItem({ title: 'New', ...create });
       const moved = await move(mover.id, moveBody);
       expect(created.status, label).toBe(400);
       expect(moved.status, label).toBe(400);

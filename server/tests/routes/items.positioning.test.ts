@@ -15,6 +15,7 @@ import {
   getRow,
   move,
   put,
+  postItem,
 } from '../fixtures.js';
 
 // Where an item's position comes from through the item routes: the create and move rules, which
@@ -192,7 +193,7 @@ describe('position resolution', () => {
     expect(getRow(done.id)).toMatchObject({ position: null, status: 'done' });
 
     // n = 4, so the next append (1401) crosses max(1000, 104).
-    const res = await request(app).post('/api/items').send({ title: 'N', projectId: project.id, workphaseId: todo.id });
+    const res = await postItem({ title: 'N', projectId: project.id, workphaseId: todo.id });
     expect(res.status).toBe(201);
     expect(res.body.position).toBe(5);
     expect(res.body.reindexed).toEqual([
@@ -249,7 +250,7 @@ describe('position resolution', () => {
 
     // n is 5, so the append's 1041 crosses max(1000, 5 + 100). Counting the Done items (n = 955) it would not
     // cross max(1000, 1055), and the item would take 1041.
-    const res = await request(app).post('/api/items').send({ title: 'N', projectId: project.id, workphaseId: todo.id });
+    const res = await postItem({ title: 'N', projectId: project.id, workphaseId: todo.id });
     expect(res.status).toBe(201);
     expect(res.body.position).toBe(6);
     expect(res.body.reindexed).toEqual([
@@ -367,7 +368,7 @@ describe('position resolution', () => {
   it('TC-2.18, STAT-8.1, TC-6.14: POST a Done item gets no position, but a completedAt timestamp', async () => {
     const { project } = await setupWorkflow();
     const before = Date.now();
-    const res = await request(app).post('/api/items').send({ title: 'Shipped', projectId: project.id, status: 'done' });
+    const res = await postItem({ title: 'Shipped', projectId: project.id, status: 'done' });
     const after = Date.now();
     expect(res.status).toBe(201);
     expect(res.body.position).toBeNull(); // TC-2.18: the other half of position's number|null shape

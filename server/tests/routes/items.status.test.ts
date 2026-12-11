@@ -17,6 +17,7 @@ import {
   setItemWorkphase,
   setupWorkflow,
   workflowWithPhases,
+  postItem,
 } from '../fixtures.js';
 
 // What an item's status is and what a write does with it (wiki item-status): the field, a create's table, an
@@ -31,13 +32,12 @@ const activityOf = (itemId: string) =>
     .all()
     .map(entry => ({ type: entry.type, content: entry.content }));
 const typesOf = (itemId: string) => activityOf(itemId).map(entry => entry.type);
-const post = (body: Record<string, unknown>) => request(app).post('/api/items').send(body);
 
 describe('the status field', () => {
   it('STAT-3.1: a create, an edit and a move each accept backlog, active and done', async () => {
     const { project, todo } = await setupWorkflow();
     for (const status of ['backlog', 'active', 'done'] as const) {
-      const created = await post({ title: status, projectId: project.id, status });
+      const created = await postItem({ title: status, projectId: project.id, status });
       expect(created.status, `create ${status}`).toBe(201);
       expect(created.body.status).toBe(status);
       const item = await createItem({ projectId: project.id, workphaseId: todo.id });
@@ -53,7 +53,7 @@ describe('the status field', () => {
     const count = countItems();
     for (const status of ['Done', '', ' done', 'finished']) {
       for (const [label, res] of [
-        ['create', await post({ title: 'T', projectId: project.id, status })],
+        ['create', await postItem({ title: 'T', projectId: project.id, status })],
         ['edit', await put(item.id, { status })],
         ['move', await move(item.id, { status })],
       ] as const) {
@@ -71,7 +71,7 @@ describe('the status field', () => {
     const before = getRow(item.id);
     for (const status of [7, true, {}, ['done'], null]) {
       for (const res of [
-        await post({ title: 'T', projectId: project.id, status }),
+        await postItem({ title: 'T', projectId: project.id, status }),
         await put(item.id, { status }),
         await move(item.id, { status }),
       ]) {
@@ -146,7 +146,7 @@ describe('a create', () => {
       ['done', { status: 'done' }, { status: 'done', workphaseId: null, position: null, positionScope: 'none' }],
     ];
     for (const [label, body, expected] of cases) {
-      const res = await post({ title: label, projectId: project.id, ...body });
+      const res = await postItem({ title: label, projectId: project.id, ...body });
       expect(res.status, label).toBe(201);
       expect(res.body, label).toMatchObject(expected);
     }
@@ -157,7 +157,7 @@ describe('a create', () => {
     await createWorkflow(empty.id);
     const bare = await createProject({ name: 'No workflow' });
     for (const projectId of [empty.id, bare.id, undefined]) {
-      const res = await post({ title: 'Q', projectId, status: 'active' });
+      const res = await postItem({ title: 'Q', projectId, status: 'active' });
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({ status: 'active', workphaseId: null });
     }
@@ -167,7 +167,7 @@ describe('a create', () => {
     const { project, todo } = await setupWorkflow();
     const count = countItems();
     for (const status of ['backlog', 'done']) {
-      const res = await post({ title: 'T', projectId: project.id, workphaseId: todo.id, status });
+      const res = await postItem({ title: 'T', projectId: project.id, workphaseId: todo.id, status });
       expect(res.status).toBe(400);
       expect(res.body.error).toMatch(/a workphase applies only to an Active item/);
     }
@@ -177,11 +177,11 @@ describe('a create', () => {
   it('STAT-4.9: a create with no project is accepted and follows the table, and cannot name a workphase', async () => {
     const { todo } = await setupWorkflow();
     for (const status of ['backlog', 'active', 'done'] as const) {
-      const res = await post({ title: status, status });
+      const res = await postItem({ title: status, status });
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({ projectId: null, status, workphaseId: null, positionScope: 'none' });
     }
-    expect((await post({ title: 'W', workphaseId: todo.id })).status).toBe(400);
+    expect((await postItem({ title: 'W', workphaseId: todo.id })).status).toBe(400);
   });
 
   it('a Backlog or Active create is appended to its workflow order, and a Done create has no place in it', async () => {
@@ -417,7 +417,7 @@ describe('completion', () => {
     expect((await move(item.id, { status: 'done' })).body.completedAt).toBe(stamp);
     expect((await move(item.id, { status: 'active' })).body.completedAt).toBeNull();
     expect(
-      (await post({ title: 'Born done', projectId: project.id, status: 'done' })).body.completedAt,
+      (await postItem({ title: 'Born done', projectId: project.id, status: 'done' })).body.completedAt,
     ).toBeGreaterThan(0);
   });
 

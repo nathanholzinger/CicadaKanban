@@ -55,10 +55,7 @@ export async function createColumn(
 }
 
 export async function createItem(overrides: Record<string, unknown> = {}) {
-  const res = await connect(app)
-    .post('/api/items')
-    .send({ title: 'Test Item', ...overrides });
-  return created(res, 'POST /items');
+  return created(await postItem({ title: 'Test Item', ...overrides }), 'POST /items');
 }
 
 export async function createAgent(overrides: Record<string, unknown> = {}) {
@@ -186,7 +183,9 @@ export function reorderWorkphases(order: { id: string }[]) {
     .send({ workphaseOrders: order.map((p, i) => ({ id: p.id, position: i + 1 })) });
 }
 
-// An item's move and its edit, sent through the routes.
+// An item's create, its move and its edit, sent through the routes, for a test that asserts the
+// response itself. `createItem` is the create for a setup step.
+export const postItem = (body: Record<string, unknown>) => connect(app).post('/api/items').send(body);
 export const move = (id: string, body: Record<string, unknown>) =>
   connect(app).patch(`/api/items/${id}/move`).send(body);
 export const put = (id: string, body: Record<string, unknown>) => connect(app).put(`/api/items/${id}`).send(body);
@@ -207,9 +206,9 @@ export function setItemPosition(id: string, position: number | null) {
   db.update(items).set({ position }).where(eq(items.id, id)).run();
 }
 
-// Files an item in a workphase by writing the row, for the tests of a state no write produces: an
-// item in another workflow's workphase, or in none, or an attached child stored in a workphase
-// other than its parent's.
+// Files an item in a workphase, or in none, by writing the row: for the tests of a state no write
+// produces, such as an item in another workflow's workphase or an attached child stored in a
+// workphase other than its parent's, and for a test that tries each kind of value the field can hold.
 export function setItemWorkphase(id: string, workphaseId: string | null) {
   db.update(items).set({ workphaseId }).where(eq(items.id, id)).run();
 }
@@ -221,7 +220,8 @@ export function setProjectPosition(id: string, position: number | null) {
 }
 
 // Sets an item's parent by writing the row, for the tests of data no write produces: a
-// tree past the depth cap, or a parentId cycle. `isAttached`, when given, is written with it.
+// tree past the depth cap, a parentId cycle, or a parentless row that holds the attachment flag.
+// `isAttached`, when given, is written with it.
 export function setItemParent(id: string, parentId: string | null, isAttached?: boolean) {
   const attachment = isAttached === undefined ? {} : { isAttached: isAttached ? 1 : 0 };
   db.update(items)

@@ -381,7 +381,6 @@ test(
       position: null,
     });
     await expect.poll(() => paintedCardOrder(dragRegion(page, doneKey))).toEqual(['X', 'P1', 'P2']);
-    expect(await paintedItemIds(itemRow(page, p1.id))).toEqual([]);
   },
 );
 
@@ -397,7 +396,7 @@ for (const held of [false, true]) {
         projectId: s.project.id,
         workphaseId: s.todo.id,
       });
-      const a = await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: s.todo.id });
+      await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: s.todo.id });
       const x = await seedItem(request, {
         title: 'X',
         parentId: oldParent.id,
@@ -441,9 +440,6 @@ for (const held of [false, true]) {
       if (held) {
         expect(saved.position).toBeGreaterThan((await fetchItem(request, s2.id)).position);
         expect(await paintedItemIds(itemRow(page, b.id))).toEqual([s1.id, s2.id, x.id]);
-      } else {
-        expect(saved.position).toBeGreaterThan((await fetchItem(request, a.id)).position);
-        expect(saved.position).toBeLessThan((await fetchItem(request, b.id)).position);
       }
     },
   );

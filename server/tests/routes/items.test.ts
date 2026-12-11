@@ -27,6 +27,7 @@ import {
   createItemType,
   getRow,
   countItems,
+  postItem,
 } from '../fixtures.js';
 
 // Item CRUD through the item routes: read, create, update, move, comments and delete.
@@ -143,13 +144,13 @@ describe('GET /api/items/:id', () => {
 describe('POST /api/items', () => {
   it('returns 400 when title is missing', async () => {
     const project = await createProject();
-    const res = await request(app).post('/api/items').send({ projectId: project.id });
+    const res = await postItem({ projectId: project.id });
     expect(res.status).toBe(400);
   });
 
   it('creates a root item given an explicit projectId', async () => {
     const project = await createProject();
-    const res = await request(app).post('/api/items').send({ title: 'Task', projectId: project.id });
+    const res = await postItem({ title: 'Task', projectId: project.id });
     expect(res.status).toBe(201);
     expect(res.body.projectId).toBe(project.id);
   });
@@ -157,22 +158,20 @@ describe('POST /api/items', () => {
   it('ATT-5.6: inherits projectId from parentId when projectId is omitted', async () => {
     const project = await createProject();
     const parent = await createItem({ projectId: project.id, title: 'Parent' });
-    const res = await request(app).post('/api/items').send({ title: 'Child', parentId: parent.id });
+    const res = await postItem({ title: 'Child', parentId: parent.id });
     expect(res.status).toBe(201);
     expect(res.body.projectId).toBe(project.id);
   });
 
   it('creates an item with no project when neither projectId nor a parentId is given', async () => {
-    const res = await request(app).post('/api/items').send({ title: 'Orphan' });
+    const res = await postItem({ title: 'Orphan' });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ projectId: null, status: 'backlog', workphaseId: null, positionScope: 'none' });
   });
 
   it('returns 400 for a non-existent workphaseId rather than an opaque FK 500', async () => {
     const project = await createProject();
-    const res = await request(app)
-      .post('/api/items')
-      .send({ title: 'Task', projectId: project.id, workphaseId: 'no-such-workphase' });
+    const res = await postItem({ title: 'Task', projectId: project.id, workphaseId: 'no-such-workphase' });
     expect(res.status).toBe(400);
   });
 
@@ -194,18 +193,14 @@ describe('POST /api/items', () => {
       ['agentId', { projectId: project.id, agentId: 'no-such-agent' }, /agentId does not reference an existing agent/],
     ] as const;
     for (const [field, body, message] of refusals) {
-      const res = await request(app)
-        .post('/api/items')
-        .send({ title: 'T', ...body });
+      const res = await postItem({ title: 'T', ...body });
       expect(res.status, field).toBe(400);
       expect(res.body.error, field).toMatch(message);
     }
     expect(countItems()).toBe(before);
 
     // A type and an agent that exist are stored.
-    const created = await request(app)
-      .post('/api/items')
-      .send({ title: 'T', projectId: project.id, type: type.id, agentId: agent.id });
+    const created = await postItem({ title: 'T', projectId: project.id, type: type.id, agentId: agent.id });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ type: type.id, agentId: agent.id });
   });
@@ -229,9 +224,7 @@ describe('POST /api/items', () => {
       const before = countItems();
       // The array holds an id the field would name, which is the value that would pass the lookup.
       for (const value of [true, false, 7, 0, {}, [], [named[field as keyof typeof named]]]) {
-        const res = await request(app)
-          .post('/api/items')
-          .send({ title: 'T', projectId: project.id, [field]: value });
+        const res = await postItem({ title: 'T', projectId: project.id, [field]: value });
         expect(res.status, JSON.stringify(value)).toBe(400);
         expect(res.body.error, JSON.stringify(value)).toContain(field);
       }
@@ -248,18 +241,14 @@ describe('POST /api/items', () => {
       ['no parent', {}],
       ['a parent', { parentId: parent.id }],
     ] as const) {
-      const res = await request(app)
-        .post('/api/items')
-        .send({ title: 'T', projectId: '', ...body });
+      const res = await postItem({ title: 'T', projectId: '', ...body });
       expect(res.status, label).toBe(400);
     }
     expect(countItems()).toBe(before);
 
     // A create naming only its parent takes the parent's project, and null says the same.
     for (const body of [{}, { projectId: null }]) {
-      const res = await request(app)
-        .post('/api/items')
-        .send({ title: 'T', parentId: parent.id, ...body });
+      const res = await postItem({ title: 'T', parentId: parent.id, ...body });
       expect(res.status, JSON.stringify(body)).toBe(201);
       expect(res.body.projectId).toBe(project.id);
     }
@@ -275,27 +264,21 @@ describe('POST /api/items', () => {
       ['agentId', { projectId: project.id, agentId: '' }, /agentId does not reference an existing agent/],
     ] as const;
     for (const [field, body, message] of refusals) {
-      const res = await request(app)
-        .post('/api/items')
-        .send({ title: 'T', ...body });
+      const res = await postItem({ title: 'T', ...body });
       expect(res.status, field).toBe(400);
       expect(res.body.error, field).toMatch(message);
     }
     expect(countItems()).toBe(before);
 
     // null is how a create says "none".
-    const created = await request(app)
-      .post('/api/items')
-      .send({ title: 'T', projectId: project.id, parentId: null, agentId: null });
+    const created = await postItem({ title: 'T', projectId: project.id, parentId: null, agentId: null });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ parentId: null, agentId: null });
   });
 
   it('ATT-4.10: returns 400 for a non-existent parentId instead of storing an invisible orphan', async () => {
     const project = await createProject();
-    const res = await request(app)
-      .post('/api/items')
-      .send({ title: 'Child', projectId: project.id, parentId: 'no-such-parent' });
+    const res = await postItem({ title: 'Child', projectId: project.id, parentId: 'no-such-parent' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/parentId/i);
   });
@@ -308,9 +291,7 @@ describe('POST /api/items', () => {
     const parent = await createItem({ projectId: projectA.id, title: 'Parent A' });
     const before = countItems();
 
-    const res = await request(app)
-      .post('/api/items')
-      .send({ title: 'Child', projectId: projectB.id, parentId: parent.id });
+    const res = await postItem({ title: 'Child', projectId: projectB.id, parentId: parent.id });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/different project/i);
     expect(countItems()).toBe(before);
@@ -321,17 +302,15 @@ describe('POST /api/items', () => {
     const parent = await createItem({ projectId: project.id, title: 'P' });
     const before = countItems();
 
-    const alone = await request(app).post('/api/items').send({ title: 'Top', projectId: project.id });
+    const alone = await postItem({ title: 'Top', projectId: project.id });
     expect(alone.status).toBe(201);
     expect(alone.body).toMatchObject({ parentId: null, projectId: project.id });
 
-    const both = await request(app)
-      .post('/api/items')
-      .send({ title: 'Child', projectId: project.id, parentId: parent.id });
+    const both = await postItem({ title: 'Child', projectId: project.id, parentId: parent.id });
     expect(both.status).toBe(201);
     expect(both.body).toMatchObject({ parentId: parent.id, projectId: project.id });
 
-    const neither = await request(app).post('/api/items').send({ title: 'Orphan' });
+    const neither = await postItem({ title: 'Orphan' });
     expect(neither.status).toBe(201);
     expect(neither.body).toMatchObject({ parentId: null, projectId: null });
     expect(countItems()).toBe(before + 3);
@@ -409,9 +388,7 @@ describe('POST /api/items', () => {
     // An attached child holds no workphase, named or not.
     const child = await createItem({ projectId: project.id, parentId: parent.id, title: 'Child' });
     expect(child.workphaseId).toBeNull();
-    const named = await request(app)
-      .post('/api/items')
-      .send({ title: 'Child', projectId: project.id, parentId: parent.id, workphaseId: todo.id });
+    const named = await postItem({ title: 'Child', projectId: project.id, parentId: parent.id, workphaseId: todo.id });
     expect(named.status).toBe(400);
   });
 

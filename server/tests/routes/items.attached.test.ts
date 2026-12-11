@@ -11,6 +11,7 @@ import {
   countItems,
   move,
   put,
+  postItem,
 } from '../fixtures.js';
 
 // Attached and detached children through the item routes: what a parent's status and workphase do to its
@@ -245,16 +246,17 @@ describe('attached children', () => {
       phases: [todo],
     } = await workflowWithPhases(['Todo', 'In Progress']);
     const before = countItems();
-    const refused = await request(app)
-      .post('/api/items')
-      .send({ title: 'Solo Root', projectId: project.id, workphaseId: todo.id, isAttached: true });
+    const refused = await postItem({
+      title: 'Solo Root',
+      projectId: project.id,
+      workphaseId: todo.id,
+      isAttached: true,
+    });
     expect(refused.status).toBe(400);
     expect(refused.body.error).toMatch(/requires a parentId/);
     expect(countItems()).toBe(before);
 
-    const unflagged = await request(app)
-      .post('/api/items')
-      .send({ title: 'Solo Root', projectId: project.id, workphaseId: todo.id });
+    const unflagged = await postItem({ title: 'Solo Root', projectId: project.id, workphaseId: todo.id });
     expect(unflagged.status).toBe(201);
     expect(unflagged.body.parentId).toBeNull();
     expect(unflagged.body.isAttached).toBe(0);

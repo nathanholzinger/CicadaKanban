@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { eq } from 'drizzle-orm';
 import { db } from '../../src/db/index.js';
 import { items } from '../../src/db/schema.js';
 import { attachedChildSql, isAttachedChild } from '../../src/lib/attachedChild.js';
-import { createItem, createProject, getRow } from '../fixtures.js';
+import { createItem, createProject, getRow, setItemParent } from '../fixtures.js';
 
 describe('isAttachedChild', () => {
   it('is true only with the flag and a parent', () => {
@@ -28,7 +27,7 @@ describe('isAttachedChild', () => {
     const topLevel = await createItem({ projectId: project.id, title: 'Top level' });
     // The API never stores the flag without a parent, so the one row that does is written directly.
     const flagOnly = await createItem({ projectId: project.id, title: 'Flag only' });
-    db.update(items).set({ isAttached: 1 }).where(eq(items.id, flagOnly.id)).run();
+    setItemParent(flagOnly.id, null, true);
 
     const ids = [parent.id, attached.id, detached.id, topLevel.id, flagOnly.id];
     const matched = new Set(

@@ -15,6 +15,7 @@ import {
   move,
   put,
   setupWorkflow,
+  postItem,
 } from '../fixtures.js';
 import { hierarchyEntries, cardWithTwoStubs } from '../itemHierarchyFixtures.js';
 
@@ -431,9 +432,7 @@ describe('cross-project reparenting', () => {
       // the magnitude threshold.
       setItemPosition(x.id, 1100);
       setItemPosition(other.id, 1200);
-      const created = await request(app)
-        .post('/api/items')
-        .send({ title: 'N', projectId: q2.project.id, workphaseId: q2.todo.id });
+      const created = await postItem({ title: 'N', projectId: q2.project.id, workphaseId: q2.todo.id });
       expect(created.status).toBe(201);
       expect(created.body.reindexed).toEqual([
         { id: x.id, position: 1 },

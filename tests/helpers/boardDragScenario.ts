@@ -191,6 +191,15 @@ export async function dropXAtEndOfInProgress(page: Page, tuning: DragTuning) {
 export async function singleBandPoint(region: Locator): Promise<Point> {
   return stableCenter(carveZone(region, 'single'));
 }
+// An empty region's one zone at Board layer: no divider, and one zone exactly as tall as the carried copy,
+// `carriedHeight` (DRAG-3.33). Returns the zone's box, for the caller's aim.
+export async function expectOneZone(region: Locator, carriedHeight: number) {
+  await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
+  await expect(region.locator('[data-carve-zone]')).toHaveCount(1);
+  const zone = await boxOf(carveZone(region, 'single'));
+  expect(zone.height).toBe(carriedHeight);
+  return zone;
+}
 // The exact pixel the top/bottom band boundary sits at — for a case that
 // (unlike settleOnBand above) is already resting inside the region when
 // it calls this, so hovering there has already forced the collapse this

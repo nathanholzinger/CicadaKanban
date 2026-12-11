@@ -27,7 +27,7 @@ import {
   POP_OUT_ONLY,
   NO_POP,
 } from '../helpers/dragGesture';
-import { carveDivider, carveZone, settleOnBand } from '../helpers/boardDragScenario';
+import { carveDivider, carveZone, expectOneZone, settleOnBand } from '../helpers/boardDragScenario';
 import {
   dragBoxOf,
   expectOneMove,
@@ -499,7 +499,7 @@ for (const filled of [true, false]) {
 }
 
 for (const fraction of [0.03, 0.5, 0.97]) {
-  test(`DRAG-3.33, DRAG-3.35, DRAG-3.38: an empty Backlog list's one-zone height equals the carried Card and a release at ${fraction} writes only its status`, async ({
+  test(`DRAG-3.33, DRAG-3.38: an empty Backlog list's one-zone height equals the carried Card and a release at ${fraction} writes only its status`, async ({
     page,
     request,
     projectSidebar,
@@ -518,12 +518,11 @@ for (const fraction of [0.03, 0.5, 0.97]) {
     await hoverTo(page, await gapBeside(page, 'Todo'));
     await awaitPoppedOut(page, tuning);
     const region = dragRegion(column(page, 'Backlog'));
-    await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
-    await expect(region.locator('[data-carve-zone]')).toHaveCount(1);
-    const b = await boxOf(carveZone(region, 'single'));
-    expect(b.height).toBe(h);
+    const b = await expectOneZone(region, h);
+    const old = await boxOf(region);
     await hoverTo(page, { x: b.x + b.width / 2, y: b.y + b.height * fraction });
     await expect(itemRow(region, x.id)).toBeVisible();
+    expect((await boxOf(region)).height).toBe(old.height);
     await releaseMove(page, x.id);
     expectOneMove(await settledWrites(page, writes), x.id, { status: 'backlog' });
     expect(await fetchItem(request, x.id)).toMatchObject({

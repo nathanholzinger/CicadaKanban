@@ -266,16 +266,19 @@ for (const origin of ['Column', 'Board'] as const) {
         const s = await seedBoardFixture(request, 'Duration Only Entry');
         const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
         await seedItem(request, { title: 'S', parentId: p.id });
-        const x = await seedItem(request, {
-          title: 'X',
-          projectId: s.project.id,
-          ...(origin === 'Column' ? { workphaseId: s.todo.id } : {}),
-        });
+        const x =
+          origin === 'Column'
+            ? await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id })
+            : await seedUnknownWorkphaseItem(request, { title: 'X', projectId: s.project.id });
         const before = await fetchItem(request, x.id);
         const tuning = await seedDragTuning(page, { ...NO_POP, popDistancePx: distance, popSnapMs: 0 });
         await projectSidebar.openBoard('Duration Only Entry');
         const writes = watchWrites(page);
         await pickUp(page, itemRow(page, x.id));
+        const key = origin === 'Column' ? columnRegionKey(columnForWorkphase(s.board, s.todo.id).id) : null;
+        // Given: X locked in its Todo column, or at Board, picked up from Unsorted.
+        await awaitDragContext(page, key);
+        await awaitDragState(page, origin === 'Column' ? 'locked' : 'popped-out');
         const target = await center(itemRow(page, p.id));
         const bounds = await dragBoxOf(itemRow(page, p.id));
         expect(
@@ -287,7 +290,6 @@ for (const origin of ['Column', 'Board'] as const) {
           ),
         ).toBeGreaterThan(tuning.popDistancePx);
         await hoverTo(page, target);
-        const key = origin === 'Column' ? columnRegionKey(columnForWorkphase(s.board, s.todo.id).id) : null;
         await awaitDragContext(page, key);
         await awaitDragState(page, origin === 'Column' ? 'locked' : 'popped-out');
         if (origin === 'Column')

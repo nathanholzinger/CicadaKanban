@@ -229,6 +229,25 @@ exports[`HTTP compatibility corpus > done item detail has completion and no scop
 }
 `;
 
+exports[`HTTP compatibility corpus > item Done anchor refused for missing position 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<doneItem>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "anchorId has no position to anchor against: it is a Done item",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > item JSON null rejected by body parser 1`] = `
 {
   "changes": {},
@@ -842,25 +861,6 @@ exports[`HTTP compatibility corpus > item detail includes children activity work
     "workphaseId": "<todo>",
   },
   "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > item done anchor in scope refused for missing position 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "anchorId": "<doneItem>",
-      "side": "after",
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "error": "anchorId has no position to anchor against: it is a Done item",
-  },
-  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
