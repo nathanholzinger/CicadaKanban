@@ -1,6 +1,6 @@
 # Epic 4 Story 2 — The Board Under the Status Model
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1–7 done (2026-12-09). Phase 8's coverage review and audit are done, and Nathan has ruled every finding (2026-12-10). The audit's end is tagged. Next: Phase 8's fix batches; batch 1 is built and waits for Nathan's review (2026-12-10) · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1–7 done (2026-12-09). Phase 8's coverage review and audit are done, and Nathan has ruled every finding (2026-12-10). The audit's end is tagged. Next: Phase 8's fix batches; batch 1 is committed, and batch 2 is built and waits for Nathan's review (2026-12-10) · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -320,30 +320,40 @@ The Coder fills it in as the phases land.
 | `workflow/EffectiveStatusContext.ts` (`useEffectiveStatusStore`, `useDrawnDone`) | Phase 6, D4 and D5: `BoardView.tsx` holds the reader and provides it around the board and the DragOverlay, so the carried copy reads as its ghost does. |
 | `StubRows.tsx::StubBody` | Phase 6, D4: the done look's placeholder (the title struck through, muted) on every Stub-row render, the section's rows, the hierarchy modal's, the static rows under its backdrop, the ghost and the carried copy. The overflow row and a shortCard don't draw it. |
 | `workflow/dragCollision.ts::CollisionSession` (`context.rowsNamed`) | Phase 5, D3: locked in the Done list, `over` is the list's container alone, so no row is named. No side highlight is drawn and a release names no anchor. `useBoardDnd.ts::collisionDetection` sets it from `offersNoPlacement`. |
-| `scripts/check-docs/extract.mts::unreadableTitles`, `files.mts::isTestFile` | Phase 7a: the `test-title` rule `check.mts` reports, a test or `describe` in a test file whose title the catalog tooling can't read. `report-catalog/sources.mts` reads test files by `isTestFile` too. |
+| `scripts/check-docs/extract.mts::unreadableParts`, `files.mts::isTestFile` | Phase 7a: the `test-title` rule `check.mts` reports, a test or `describe` in a test file whose title the catalog tooling can't read; from Phase 8's batch 2, or whose tags it can't (`tagsOf`'s `complete`). `report-catalog/sources.mts` reads test files by `isTestFile` too. |
+| `scripts/check-docs/extract.mts::titlePieces` | Phase 8, batch 2: the strings and templates a title is written with. `isTitle` asks it, and `testTitles` makes a segment of each, so the rules read every title `testDeclarations` reads. |
 
 ## Results
 
-**Phase 8, the coverage review (QA Engineer, 2026-12-09).** Nathan: 7e is committed (`b8a015f9`), and 7f is skipped (its items go to Phase 8's fix batches); start the close's coverage review. Nathan ran the full E2E himself, green. Nothing from this step is committed.
+**Phase 8, batch 2 (Coder, 2026-12-10).** Nathan: batch 1 is committed (`64a76a50`); continue to batch 2. Nothing is committed.
+- **Built,** in `scripts/check-docs/` (`extract.mts`, `check.mts`, `rules.mts`'s rule comment, and their tests):
+  - **The case-ID rules read every title `testDeclarations` reads.** `titlePieces` gives the strings and templates a title is written with: through parentheses, casts and `satisfies`, both branches of a conditional and both sides of a `+`. `isTitle` asks it, and `testTitles` makes a segment of each piece where it sits. Every rule on titles reads them, and none reads the code between them. Four titles in the repo are newly read (`drag-backlog-list.spec.ts:202`, `drag-card-forms.spec.ts:129`, `drag-8-carried-branch.spec.ts:446, 509`). Their IDs are in the catalog, so `check:docs` still has 0 hits. `audit-scope`'s line kinds read the same segments, so those lines are title lines there now.
+  - **A tag not written out as strings is a `test-title` finding,** with its own message, at the call's start as a title's is. `tagsOf` reads a call's tags and says whether it read them all. It isn't complete for a `tag` with a part that isn't a string (a name, a call or a substitution), the shorthand `{ tag }`, a computed key, a spread, or details given by name before a body. `unreadableParts` (was `unreadableTitles`) reports a call whose title it reads and whose tags aren't complete. No test in the repo has one: all 278 calls with details pass an object holding only `tag`.
+  - **One change to what the tooling reads:** a tag's condition no longer gives strings. `{ tag: band === 'top' ? ['@smoke'] : [] }` gave `'top'` as a tag too. Only `check:e2e-areas` reads tags, and only `@area-` ones, so no finding changes.
+  - **#44:** `declaringParts(callee)`, the declaring-call test `testDeclarations` and `unreadableParts` share; and `positionAt`, for the three 1-based conversions, with `Segment` and `IgnoreMarker` extending `SourcePosition`.
+  - **`check.mts:50`:** the site says every test file is meant, not only `TEST_ROOTS`, since the checker's own rules read a title only where it's written in the call. The messages no longer say the catalog misses the test. Each says the catalog tooling reads titles and tags in the call, which holds for a `scripts/` test too.
+- **`/code-review` (medium, on `b546c1a3`):** four taken. A quoted `'tag'` key is read, and a computed one isn't complete. Parentheses, casts, `satisfies` and `!` are seen through by one `unwrapped`, which `titlePieces`, `readTags` and `openingsOf` share. A tag keeps the strings beside a part it can't read, as the old reader did. Details by name before a body given as a name or a call count too. **Declined:**
+  - `test.info().attach('x', …)` read as a declaration: pre-existing; no test calls `test.info()`, and the tag check can't fire on attach's options, which hold no `tag`.
+  - Title segments on consecutive lines chained as one wrapped line for a `§` pointer: pre-existing between tests. Within one title it needs a branch that opens with `§` after one ending in "wiki <page>", and the one title holding a `§` is a one-line `describe` that names its page.
+  - Checking tags only in Playwright files, since a Vitest `it(name, OPTIONS, fn)` would be flagged: no test passes details or options by name today, and the finding fails loudly, so inlining or a marker answers it. The tag check stays beside the title check, in every test file.
+- **The Code Reviewer** (fresh, `abbcfd8a` to `4c2b84d1`): three Fix and one Consider. Taken: the header said `testDeclarations` drops a test whose tags it can't read; `TestDeclaration.tags` said "every string"; a test title left out two of its shapes. The third Fix is two lines in `.claude/guides/`, to Triage for the Architect. Its confirming pass, on `427817d0`, held all three, and found the header's new sentence ambiguous; reworded as it suggested.
+- **Checks,** on `408e56a8`: the gate, EXIT 0: server 1600 passed, 1 skipped; client 1214; scripts 409 (6 new); check-docs 0 hits (again after this entry); check:e2e-areas 495 tests, 0 findings (`tests/output/coder-s2b2-check.log`). **No E2E run:** the batch changes only repo tooling and its `node:test` tests, which reach no area, as in 7a.
+- **For the Test Reviewer:** nothing. No ID-bearing test changed.
+- **Tree ids:** start `abbcfd8a` (HEAD `64a76a50`); `/code-review` `b546c1a3`; Code Reviewer `4c2b84d1`; confirmed `427817d0`; code final `408e56a8`.
 
-- **The green run** (on HEAD `b8a015f9`, tree `31572a9c`; only planning docs uncommitted): the full `npm run test:e2e`, 4 workers, 71 spec files, 654 passed, 21 skipped, 0 failed, 0 flaky. Its JSON report is kept as `tests/output/qa-s2-close-full-nathan.json`. The gate is `tests/output/qa-s2p7e-check2.log`, on a tree with the same test and app files. A run I'd started at the same time was stopped, and its stacks ended.
-- **The coverage report,** on that tree: four stale Automation lines (DRAG-3.28 to 3.31, still naming `drag-backlog-list.spec.ts`), and nothing else.
-- **The coverage review:** a fresh Test Reviewer, from the fixed inputs (the range `e5bc21d6`..`b8a015f9`). Saved word for word by the Reconciler as `docs/audits/coverage-review-story-2-board-under-status-model.md`.
-  - **Proves the case, 18:** DRAG-3.36 to 3.43, DRAG-4.42, DRAG-6.33, DRAG-6.34, DRAG-7.36, TC-6.21, TC-6.22, TC-7.25, BCU-8.4, ATT-1.24 and ATT-1.26.
-  - **Stays `Open`, 7, each on clauses you deferred or routed:** DRAG-1.38, DRAG-1.39, DRAG-3.44, DRAG-4.41, DRAG-4.43, ATT-1.25 and ATT-1.27.
-  - **Outside Scope,** each status the range touched stands. No lost coverage, no stamps to add, no proposed mappings, Manual calls or reopenings, no new gap and no candidate new case.
-  - **Test Quality Concerns, 3,** to Triage ("Phase 8, the coverage review").
-- **The Reconciler:**
-  - **Written:** 17 cases `Open` → `Automated`, both statuses and the Automation lines, and the four stale lines.
-  - **Not written: TC-6.22.** No ruling of yours approves its Vitest mapping, which the plan had read as approved outright. To Triage ("Phase 8, TC-6.22's mapping").
-  - **After the writes:** a rerun of the coverage report finds nothing. Totals: 539 `Automated`, 41 `Open`, 10 `Manual`, 5 `Planned`, of 595. `check:docs` 0 hits.
-  - **The saved report** still says 18 and "Nathan approved the mapping" for TC-6.22. The follow-up section corrects it once you rule.
-- **Open for Nathan,** in Triage:
-  - "Phase 8, TC-6.22's mapping": approve it, a surface test after a Coder hook, defer, or leave it `Open`. Lean: approve.
-  - "Phase 8, the coverage review": three Test Quality Concerns. Leans: drop the two stale IDs in the fix batches; defer ATT-1.26's reads to Story 3; defer the small Given reads.
-- **Files in scope:** `docs/audits/coverage-review-story-2-board-under-status-model.md` (new); eight catalog files the Reconciler wrote (`drag-3`, `drag-4`, `drag-6` and `drag-7` in `board-drag-interaction/`, `bcu-8`, `att-1`, and `part-6` and `part-7` in `item-positioning/`); this plan (Results, Review log, Triage).
-- **Next command:** your rulings on the two Triage items. Then the Reconciler's follow-up (TC-6.22, if approved, and the saved report's follow-up section), then the story's audit.
-- **Tree id the review judged:** `31572a9cac0282f2608ad320c9c7522fd5fa4290` (HEAD `b8a015f9`).
+**Phase 8, batch 1's test changes (QA Engineer, 2026-12-10).** Nathan: pass the Coder's batch 1 test changes to the Test Reviewer. Batch 1 is committed (`64a76a50`). Nothing from this step is committed.
+
+- **Each change's row** (`.claude/guides/test-coverage-workflow.md`, "Which check a test change needs"):
+  - **`placement.test.ts`'s "a Stub drag" block,** 11 ID-bearing tests (the Coder's list): the carried Stub's workphase, a Given. Last row: the Test Reviewer confirmed each, no regression (Review log, "Phase 8 batch 1"). The file is on DRAG-5.19's and DRAG-6.12's Automation lines, which stand.
+  - **`dragRequest.test.ts`'s "DRAG-3.29, DRAG-3.34" test:** its Backlog set-downs moved to a new test with no case ID. Last row: confirmed, no regression. The new test carries no case, so it gets no verdict. No Automation line names the file.
+  - **The rows callbacks** (`HierarchyModal.test.tsx:23, 196`, `KanbanCard.test.tsx:303, 359`, `useBoardDnd.test.ts:255`): an equivalent helper swap, row 2. On all five fixtures, `getAttachedChildrenFrom` gives the old filter's rows in the same order: every child is attached, and the positions are in order or tied at the default, which its stable sort keeps. The check is a run of each file: green (below). They're Vitest, so there are no Playwright times to compare. The Test Reviewer reads no app source, so it can't judge this helper.
+  - **`HierarchyModalContext.test.ts`** (#10): added assertions, in a test with no case ID. The gate.
+- **The runs:** the six changed client test files, 172 passed (`tests/output/qa-s2b1-client-files.log`). The Coder's gate and `DRAG ATT` area run are in its packet below.
+- **Case states:** no status changes, and nothing for the Reconciler from this step.
+- **Open for Nathan:** none. If you want the rows callbacks in a Test Reviewer pass anyway, as your batch rule's "setup" could be read, say so.
+- **Files in scope:** this plan (Results, Review log, Living-docs handoff).
+- **Next command:** batches 2 and 3 *(Coder)*; then batch 4 *(QA Engineer)*, after batch 2, whose checker reads the titles batch 4 writes.
+- **Tree id at the reviewer's last pass:** `abbcfd8a3dde5d5ffd73122f8a558e0ef578719a` (HEAD `64a76a50`).
 
 **Phase 8, batch 1 (Coder, 2026-12-10).** Nathan: proceed with batch 1. The audit's tag `epic-4-story-2-audited` was already in place. Nothing is committed.
 - **Built,** as the batch lists each item:
@@ -1681,6 +1691,56 @@ Saved word for word by the Reconciler as `docs/audits/coverage-review-story-2-bo
 
 **Disposition (QA Engineer):** its writes went to the Reconciler, which made all but TC-6.22's (no recorded approval of that mapping; Triage, "Phase 8, TC-6.22's mapping"). Its Test Quality Concerns are in Triage, "Phase 8, the coverage review". Its Review Log Answers leave open only clauses Nathan deferred or routed, and the 7d helper items already in the fix batches.
 
+### Test Reviewer, Phase 8 batch 1, confirming pass, on tree `abbcfd8a3dde5d5ffd73122f8a558e0ef578719a` (HEAD `64a76a50`)
+
+No regressions. All twelve tests named in the brief still assert every clause they asserted before. No expected value changed in either file.
+
+**What changed in `placement.test.ts`, for every test in section 1:**
+- The only change in its inputs is the carried Stub's own workphase, from `null` to `activeWorkphase`. That applies to `subject`'s `activeItem.workphaseId` in every test, and to `carriedItem` in the three tests at :448 and :488.
+- `subject` (`placement.test.ts:44`) uses the `origin` it's given, so every Stub test still starts from `stubOrigin(P)` = `{parentId: P, slot: 'existing'}`.
+- P is column A's Card (`client/src/test/popFixtures.ts:26`), so `activeWorkphase` is the workphase P is shown in. Wiki board-drag-interaction §8 says a Stub counts as being in that workphase for a drop's resolution.
+
+**1. `client/src/components/workflow/placement.test.ts`, describe "a Stub drag (origin carries parentId)"**
+
+- **DRAG-5.20**, "DRAG-5.20: at a *different* Card, the within-action is attach as its last child" (:392). **Confirmed, no regression.** It still asserts that the within-action at a different Card is a reparent as that Card's last child, holding no workphase: `{parentId: Q, slot: 'last'}`, and the `toEqual` admits no `workphaseId`, now against a carried item that holds one.
+  Read: DRAG-5.20's Then; wiki §8; `dragFixtures.ts::stubOrigin`.
+- **DRAG-5.21**, "DRAG-5.21: at its own Descendants layer, mid-drag, it sits at origin — …" (:399). **Confirmed, no regression.** It still asserts that the placement is the Stub's own origin (`toBe(origin)`): attached, never Free, no workphase.
+  Read: DRAG-5.21's Then; wiki §8; `stubOrigin`.
+- **DRAG-7.6**, "DRAG-7.6: at its own Descendants layer with its own slot hidden, it previews as the last child" (:404). **Confirmed, no regression.** It still asserts that a Stub whose own slot is hidden previews as P's last child (`{parentId: P, slot: 'last'}`), and that one whose slot is drawn stays at its origin.
+  Read: DRAG-7.6's Then; wiki §7.3 and §8.
+- **DRAG-6.12**, "DRAG-6.12: reaching a card-list region previews Free (parentId: null) and rests at the append slot, never the position-sort's stale slot" (:411). **Confirmed, no regression.** It still asserts that the Stub, carrying a real position (3), previews Free and last: `slot: 'append'`, `parentId: null`.
+  Read: DRAG-6.12's Then; wiki §10 ("An item whose kept position isn't *comparable*…").
+- **DRAG-5.17, DRAG-6.12**, "DRAG-5.17, DRAG-6.12: a real anchor at the column layer resolves exactly like any Card's anchor+side" (:423). **Confirmed, no regression.** It still asserts DRAG-5.17's preview: Free, `status: active`, the workphase P is shown in, `{anchorId: 'q', side: 'after'}`. It also still asserts DRAG-6.12's second clause, that hovering places the Stub as for any Card.
+  Read: DRAG-5.17's and DRAG-6.12's Thens; wiki §8 and §10.
+- **DRAG-5.19, DRAG-6.12**, "DRAG-5.19, DRAG-6.12: at Board layer (genuinely popped out), it also previews Free at the append slot" (:432). **Confirmed, no regression.** It still asserts Free, `status: active`, B's entry workphase and `slot: 'append'`. B's workphase is now different from the one the carried Stub holds, so the expected value can come only from the region.
+  Read: DRAG-5.19's Then; wiki §8, §5 and §10.
+- **DRAG-5.19**, "DRAG-5.19: the Board-layer middle band sends the detach, the region's workphase and Active, with no anchor" (:450). **Confirmed, no regression.** It still asserts `{workphaseId: B's, status: 'active', isAttached: false}` with no anchor, and no `parentId`, so `X.parentId` stays P.
+  Read: DRAG-5.19's Then; wiki §8; `dragFixtures.ts::carriedItem`.
+- **DRAG-5.17, DRAG-5.18**, "DRAG-5.17, DRAG-5.18: a release on the bare container of the Card's own column names that workphase and Active too, with no anchor" (:459). **Confirmed, no regression.** The request's item argument at :461 was already `carriedItem(activeWorkphase)`; only the placement's subject changed. The request still names `isAttached: false`, `status: active` and the workphase P is shown in, with no anchor. It names that workphase even though the carried Stub already holds it.
+  Read: DRAG-5.17's and DRAG-5.18's Thens; wiki §8 ("Detaching in place…").
+- **DRAG-3.2, DRAG-5.19**, "DRAG-3.2, DRAG-5.19: the bottom band still sends the anchor after the last row" (:468). **Confirmed, no regression.** It still asserts `{anchorId: 'b', side: 'after'}` against the last rendered row, plus B's workphase, Active, and the detach. The workphase change now applies, since the carried Stub holds A's workphase.
+  Read: DRAG-3.2's Then; DRAG-5.19's Then; wiki §5.
+- **DRAG-5.19**, "DRAG-5.19: a Stub that pops out to its Card's column, then to Board, and rests in another column's middle band for popInDelayMs is locked there, and its release is that column's reposition" (:483). **Confirmed, no regression.**
+  - The Given's assertion is unchanged: C's covered set doesn't hold `activeWorkphase`, which is now also the workphase the carried Stub holds.
+  - It still asserts the Board-layer release as a detach into C, Active, with no anchor, then the lock in C at `popInDelayMs`.
+  - It still asserts the locked release as C's reposition: C's workphase, Active, `{anchorId: 'c-card', side: 'after'}`, and no `parentId`. The Stub's own `backlog` status is still overridden to `active`.
+  Read: DRAG-5.19's Then; wiki §8 and §5; `popFixtures.ts` (`threeColumnBoard`, `step`).
+- **DRAG-5.22**, "DRAG-5.22: the Done list still previews existing (nothing anchorable there) even for a detaching Stub" (:529). **Confirmed, no regression.** It still asserts `{parentId: null, status: 'done', slot: 'existing'}`: Free, Done, no anchor, and no workphase. The `toEqual` admits no `workphaseId`, now against a carried item that holds one.
+  Read: DRAG-5.22's Then; wiki §8.
+
+**2. `client/src/components/workflow/dragRequest.test.ts`, describe `isIdentity`**
+
+- **DRAG-3.29, DRAG-3.34**, "DRAG-3.29, DRAG-3.34: a card set back down in its own Done list, naming no anchor, is identity, and any other list is not". **Confirmed, no regression.**
+  - DRAG-3.29: the Done set-downs the loop asserted are still asserted, with the same values: `existing` against others and `append` against none are both identity. A Done card into Backlog is not identity.
+  - DRAG-3.34: its non-identity cases are unchanged. A Backlog card into a workphase column, and a Done card holding an old workphase dropped on that workphase's column, are both not identity.
+  - The Backlog set-downs that left this test were never DRAG-3.29's or DRAG-3.34's proved clauses. The Phase 4 dissection read them as DRAG-3.37's and DRAG-3.40's rules, and the coverage review placed them the same way. DRAG-3.29's Then is now Done-only, which matches wiki §2 rule 6.
+  - The new test, "a card set back down in its own Backlog list, naming no anchor, is identity", holds the same two Backlog expectations the loop held, with unchanged values. Per the brief, it gets no verdict here.
+  Read: DRAG-3.29's and DRAG-3.34's Thens; wiki board-drag-interaction §2 rule 6; `dragFixtures.ts::statusOrigin` and `freeOrigin`.
+
+Tree judged: `abbcfd8a3dde5d5ffd73122f8a558e0ef578719a`.
+
+**Disposition (QA Engineer):** nothing to act on. No status changes, and nothing for the Reconciler.
+
 ## Amendments
 
 - **2026-11-29:** stub written. The wiki rulings above were left out of Story 1's Phase 1 (Nathan: write Story 1's slice only).
@@ -1867,6 +1927,8 @@ Nothing open.
     - **Taken:** #27 (batch 1); #44's `extract.mts` duplicates and `check.mts:50` (batch 2); #35 (batch 3); #23 (batch 4); #24, #25, and most of #43 (batch 5, with `expectOneZone` in batch 4).
     - **Deferred:** #22, #36 and #40 to Story 4. #32 to Story 3, and #30 to Story 3's OQ8, which already held it. #28, #31, #33 and #41 to the [roadmap](epic-4-roadmap.md)'s Story 5 entry ("Also inbound, from Story 2's code quality audit"). #26 and #37 to [Board Rework](../tech-debt-stories/board-rework.md). #43's last three repeats (the `own` status reader, the column-group readers and a carve selector) to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md).
     - **Dropped** (ranked 1; Nathan, 2026-12-10): #29, #34, #38, #39 and #42; #44's `FLOOR` constant and `fieldDrills.ts`; and #45, which is advice for when each file is next reworked.
+- **Phase 8, batch 2 (Coder).**
+  - **For the Architect, in `.claude/guides/`:** the `test-title` rule also fails a tag not written out as strings in the call now (Results, "Phase 8, batch 2"). Three lines describe it as a title rule: `documentation-standards.md`'s "What the checker checks" ("a test's or a `describe`'s title that the catalog tooling can't read…"); `code-comments.md`'s "the catalog tooling must be able to read a test's or a `describe`'s title"; and `code-readability.md`'s "fails a title it can't read", in the line that already keeps tags in the call.
 
 ## Living-docs handoff
 
@@ -1898,6 +1960,7 @@ Nothing open.
   - *(QA Engineer, Phase 7d)* Four ID-bearing tests read the `data-done` hook where they read a `line-through` class: `client/src/components/HierarchyModal.test.tsx`'s DRAG-7.36 `it.each`, and `client/src/components/KanbanCard.test.tsx`'s ATT-1.24, DRAG-7.36 and DRAG-3.44 tests. The Test Reviewer confirmed each, with no regression (Review log, 7d first batch).
   - *(QA Engineer, Phase 7d)* **For the Test Reconciler:** ATT-1.26 is carried by `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 tests, on Nathan's approval of that mapping (Triage). New stamps on existing tests: DRAG-1.38 on `tests/ui/drag-backlog-list.spec.ts`'s DRAG-3.37 test and on `tests/ui/drag-attach-placement.spec.ts`'s DRAG-4.43 pop-out test; DRAG-1.39 on `tests/ui/drag-5-stub-detach.spec.ts`'s DRAG-5.22 B24 test.
   - *(Coder, Phase 8 batch 1)* Setup changed in `placement.test.ts`'s "a Stub drag" block and in the rows callbacks of `HierarchyModal.test.tsx` and `KanbanCard.test.tsx`. `dragRequest.test.ts`'s "DRAG-3.29, DRAG-3.34" test lost its Backlog set-downs to a new test with no case ID; no Automation line names the file. The tests are listed in the Results, "Phase 8, batch 1".
+  - *(QA Engineer, Phase 8 batch 1)* The Test Reviewer confirmed the `placement.test.ts` and `dragRequest.test.ts` changes, with no regression (Review log, "Phase 8 batch 1"). The rows callbacks are an equivalent helper swap, which a green run of each file settles (Results). No status changes.
 - **Wiki sections added, changed, moved or removed** (PO, at close):
   - *(PO, Phase 7c)* Every Planned passage in Scope is built, so every marker came off. The passages are as "Planned passages now built" lists them. Each passage a marker replaced is deleted:
     - **board-drag-interaction:** §2 (the bound for both lists; rule 6 rewritten), §3 and §3.1 (the Done list's zoom keys on the Card under the cursor), §5 (the zone shapes; the paragraph on the two columns rewritten), §5a (the Stub-row copies' done look), §6.1 (both lists' zoom), §9 (the modal's rows) and §10 (a missing `completedAt` first).

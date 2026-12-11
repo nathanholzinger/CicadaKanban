@@ -8,7 +8,7 @@ import {
   parseScript,
   testDeclarations,
   unfencedLines,
-  unreadableTitles,
+  unreadableParts,
 } from './extract.mts';
 
 const lines = (...parts: string[]): string => parts.join('\n');
@@ -70,6 +70,30 @@ describe('extractCode: test titles', () => {
   it('points a title at its first character, inside the quotes', () => {
     const title = extractCode('a.test.ts', "it('abc', () => {});").segments.find(s => s.source === 'title');
     assert.equal(title?.col, 5);
+  });
+
+  it('reads each string of a title chosen by a conditional or built with +, where it sits, and none of the code', () => {
+    const text = lines(
+      "test(wide ? 'X-1.1: wide' : 'X-1.2: narrow', () => {});",
+      "test(('X-1.3: part ' + part) as string, () => {});",
+      'test(',
+      '  gap',
+      "    ? 'X-1.4: a'",
+      "    : 'X-1.5: b',",
+      '  () => {},',
+      ');',
+      'test(title, () => {});',
+    );
+    const titles = extractCode('a.test.ts', text)
+      .segments.filter(segment => segment.source === 'title')
+      .map(segment => [segment.line, segment.col, segment.text]);
+    assert.deepEqual(titles, [
+      [1, 14, 'X-1.1: wide'],
+      [1, 30, 'X-1.2: narrow'],
+      [2, 8, 'X-1.3: part '],
+      [5, 8, 'X-1.4: a'],
+      [6, 8, 'X-1.5: b'],
+    ]);
   });
 });
 
@@ -297,6 +321,18 @@ describe('testDeclarations', () => {
     );
   });
 
+  it('reads no string of a tag’s condition, keeps the strings beside a part it can’t read, and reads a quoted key', () => {
+    const text = lines(
+      "test('a', { tag: band === 'top' ? ['@smoke'] : [] }, () => {});",
+      "test('b', { tag: [SMOKE, '@area'] }, () => {});",
+      "test('c', { 'tag': ['@x'] satisfies string[] }, () => {});",
+    );
+    assert.deepEqual(
+      declarationsOf(text).map(d => d.tags),
+      [['@smoke'], ['@area'], ['@x']],
+    );
+  });
+
   it('marks a declared skip: .skip, .fixme and .todo, on a test or on a describe', () => {
     const text = lines(
       "test.skip('s', () => {});",
@@ -345,15 +381,13 @@ describe('testDeclarations', () => {
     assert.deepEqual(openingsOf(text), [['X-1.2: real']]);
   });
 
-  it('reads a title chosen by a conditional, in parentheses or after a cast', () => {
+  it('reads a title chosen by a conditional, in parentheses, after a cast or with satisfies', () => {
     const text = lines(
       "test(wide ? 'X-1.1: wide' : 'X-1.2: narrow', async () => {});",
       "test((wide ? 'X-1.3: a' : 'X-1.4: b') as string, async () => {});",
+      "test('X-1.5: c' satisfies string, async () => {});",
     );
-    assert.deepEqual(openingsOf(text), [
-      ['X-1.1: wide', 'X-1.2: narrow'],
-      ['X-1.3: a', 'X-1.4: b'],
-    ]);
+    assert.deepEqual(openingsOf(text), [['X-1.1: wide', 'X-1.2: narrow'], ['X-1.3: a', 'X-1.4: b'], ['X-1.5: c']]);
   });
 
   it('gives a title that opens with a conditional one opening for each branch', () => {
@@ -373,10 +407,10 @@ describe('testDeclarations', () => {
   });
 });
 
-const unreadableIn = (text: string): [number, number][] =>
-  unreadableTitles(parseScript('a.test.ts', text)).map(at => [at.line, at.col]);
+const unreadableIn = (text: string): [number, number, string][] =>
+  unreadableParts(parseScript('a.test.ts', text)).map(at => [at.line, at.col, at.part]);
 
-describe('unreadableTitles', () => {
+describe('unreadableParts', () => {
   it('finds a test, a describe or an each title given as a name or a call, at the start of its call', () => {
     const text = lines(
       'test(title, async () => {});',
@@ -389,19 +423,59 @@ describe('unreadableTitles', () => {
       ');',
     );
     assert.deepEqual(unreadableIn(text), [
-      [1, 1],
-      [2, 1],
-      [3, 3],
-      [5, 1],
+      [1, 1, 'title'],
+      [2, 1, 'title'],
+      [3, 3, 'title'],
+      [5, 1, 'title'],
     ]);
   });
 
   it('finds one whose body is a name or a call given last', () => {
     const text = lines('it(row.name, runRow);', "test(title, withFixture('a'));");
     assert.deepEqual(unreadableIn(text), [
-      [1, 1],
-      [2, 1],
+      [1, 1, 'title'],
+      [2, 1, 'title'],
     ]);
+  });
+
+  it('finds a tag with any part not a string (a name, a call, a substitution), the shorthand, a computed key, a spread, and details given by name', () => {
+    const text = lines(
+      "test('a', { tag: SMOKE }, async () => {});",
+      "test('b', { tag }, async () => {});",
+      "test('c', { tag: [SMOKE, '@area'] }, async () => {});",
+      "test('d', { tag: cond ? tagsFor('x') : [] }, async () => {});",
+      "test('e', { tag: `@area-${area}` }, async () => {});",
+      "test('f', { 'tag': SMOKE }, async () => {});",
+      "test('g', { [TAG]: '@x' }, async () => {});",
+      "test('h', { ...details }, async () => {});",
+      "  test.describe('i', details, () => {});",
+      "test('j', details, runRow);",
+    );
+    assert.deepEqual(unreadableIn(text), [
+      [1, 1, 'tags'],
+      [2, 1, 'tags'],
+      [3, 1, 'tags'],
+      [4, 1, 'tags'],
+      [5, 1, 'tags'],
+      [6, 1, 'tags'],
+      [7, 1, 'tags'],
+      [8, 1, 'tags'],
+      [9, 3, 'tags'],
+      [10, 1, 'tags'],
+    ]);
+  });
+
+  it('finds none in tags written as strings, through arrays, spreads, conditionals and satisfies, nor in a call with no details', () => {
+    const text = lines(
+      "test('a', { tag: '@smoke' }, async () => {});",
+      "test('b', { tag: [...(wide ? ['@smoke'] : []), '@area'] as const }, async () => {});",
+      "test('c', { 'tag': ['@x'] satisfies string[] }, async () => {});",
+      "test('d', { annotation: { type: 'issue', description: note } }, async () => {});",
+      "it('e', runRow);",
+      "it('f', () => {}, TIMEOUT);",
+      "it('g', runRow, 5000);",
+    );
+    assert.deepEqual(unreadableIn(text), []);
   });
 
   it('finds none where testDeclarations reads the title, a conditional or a sum included', () => {

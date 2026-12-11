@@ -1,17 +1,17 @@
 // One file, end to end: extract its checkable text, run every rule over it, find any test
-// whose title the catalog tooling can't read, then apply its ignore markers. A marker that's
-// malformed, or that covers nothing, is itself a finding, so exceptions stay visible and
-// can't go stale.
+// whose title or tags the catalog tooling can't read, then apply its ignore markers. A marker
+// that's malformed, or that covers nothing, is itself a finding, so exceptions stay visible
+// and can't go stale.
 
 import {
   extractBruno,
   extractFromSource,
   extractMarkdown,
   parseScript,
-  unreadableTitles,
+  unreadableParts,
   type Extracted,
   type IgnoreMarker,
-  type SourcePosition,
+  type UnreadablePart,
 } from './extract.mts';
 import { isBruno, isCode, isInTestPlans, isInWiki, isTestFile, wikiPageOfReadme } from './files.mts';
 import type { RepoIndex } from './repoIndex.mts';
@@ -29,25 +29,35 @@ export function checkFile(
   only: ReadonlySet<string> | null = null,
 ): Finding[] {
   const context = contextOf(rel);
-  const { segments, markers, untitled } = extract(rel, text);
+  const { segments, markers, unreadable } = extract(rel, text);
   const findings = segments.flatMap((segment, i) => {
     const previous = segments[i - 1];
     const continues = previous?.source === segment.source && previous.line === segment.line - 1;
     return checkSegment(segment, context, index, continues ? previous.text : null);
   });
-  findings.push(...untitled.map(at => ({ rule: 'test-title' as const, ...at, message: UNREADABLE_TITLE })));
+  findings.push(
+    ...unreadable.map(({ part, ...at }) => ({ rule: 'test-title' as const, ...at, message: UNREADABLE[part] })),
+  );
   return applyMarkers(findings, markers, only).sort((a, b) => a.line - b.line || a.col - b.col);
 }
 
-const UNREADABLE_TITLE =
-  "the catalog tooling can't read this test's title, so it misses the case IDs and tags; write the title in the call";
+const UNREADABLE: Record<UnreadablePart['part'], string> = {
+  title:
+    "this test's title isn't written out in the call, where the catalog tooling reads case IDs and tags; write it there",
+  tags: "this test's tags aren't written out as strings in the call, where the catalog tooling reads them; write them there",
+};
 
-/** `untitled`: where a test's title can't be read, which only a test file has. */
-function extract(rel: string, text: string): Extracted & { untitled: SourcePosition[] } {
-  if (isBruno(rel)) return { ...extractBruno(text), untitled: [] };
-  if (!isCode(rel)) return { ...extractMarkdown(text), untitled: [] };
+/**
+ * `unreadable`: where a test's title or tags can't be read, which only a test file has. That's
+ * every test file, not only those in the folders the catalog reads
+ * (`report-catalog/sources.mts::TEST_ROOTS`): this checker's own rules read a test's title
+ * only where it's written in the call.
+ */
+function extract(rel: string, text: string): Extracted & { unreadable: UnreadablePart[] } {
+  if (isBruno(rel)) return { ...extractBruno(text), unreadable: [] };
+  if (!isCode(rel)) return { ...extractMarkdown(text), unreadable: [] };
   const sourceFile = parseScript(rel, text);
-  return { ...extractFromSource(sourceFile), untitled: isTestFile(rel) ? unreadableTitles(sourceFile) : [] };
+  return { ...extractFromSource(sourceFile), unreadable: isTestFile(rel) ? unreadableParts(sourceFile) : [] };
 }
 
 export function contextOf(rel: string): FileContext {
