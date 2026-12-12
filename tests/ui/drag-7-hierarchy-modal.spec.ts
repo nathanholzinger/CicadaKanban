@@ -34,6 +34,7 @@ import {
   topQuarter,
   NO_POP,
   POP_OUT_ONLY,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import {
   expectDoneLook,
@@ -63,6 +64,7 @@ import {
   sectionRows,
   seedGivenTree,
   seedOverflowTree,
+  distanceOutside,
 } from '../helpers/overflowTree';
 import {
   columnRegionKey,
@@ -72,6 +74,7 @@ import {
 import { DESCENDANTS_INDENT_PX, descendantsIndentPx } from '../../client/src/components/cardMetrics';
 import { DEFAULT_DRAG_TUNING, type DragTuning } from '../../client/src/components/workflow/dragTuning';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf } from '../helpers/boardDragScenario';
 
 // The hierarchy modal: a Card's whole hierarchy, opened by a click on an overflow row. While it's
 // open it is the Card's Descendants layer, drawn whole. The cases assert what it draws and what a
@@ -141,10 +144,7 @@ test('DRAG-7.7: clicking an overflow row opens the hierarchy modal, centered, wi
   await expect(modal).toBeVisible();
 
   // Centered in the window.
-  const viewport = page.viewportSize()!;
-  const box = await boxOf(modal);
-  expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2);
-  expect(Math.abs(box.y + box.height / 2 - viewport.height / 2)).toBeLessThan(2);
+  await expectCentered(page, modal);
 
   // P's attached descendants at every level, in the order the section draws them, each at its
   // level, with no overflow row. F and G are Free, so they show on the board as Cards of their own.
@@ -495,7 +495,7 @@ async function seedLeaving(request: APIRequestContext, name: string, expanded: b
   if (z) await moveItem(request, z.id, { anchorId: tree.p.id, side: 'before' });
   const board = await fetchDefaultBoard(request, workflow.id);
   if (!expanded) {
-    const key = columnRegionKey(columnForWorkphase(board, todo.id).id);
+    const key = columnKeyOf(board, todo.id);
     return { ...tree, cardQ, z, regionKey: key, siblingKey: null, doing: null };
   }
   const [doing] = pickWorkphases(workflow, 'In Progress');
@@ -532,6 +532,28 @@ async function carryIntoModal(page: Page, arrival: Arrival, t: Leaving, tuning: 
   return { modal, item: z };
 }
 
+// Opens the leaving fixture's board and carries the item `arrival` names into P's modal. The window is BOARD_VIEWPORT's,
+// tall enough that P, F, G and CardQ are all in view in K, as the other board drag specs use.
+async function openLeaving(
+  page: Page,
+  request: APIRequestContext,
+  projectSidebar: ProjectSidebarPage,
+  name: string,
+  {
+    expanded,
+    withZ,
+    values,
+    arrival = 'click',
+  }: { expanded: boolean; withZ: boolean; values: Partial<DragTuning>; arrival?: Arrival },
+) {
+  await page.setViewportSize(BOARD_VIEWPORT);
+  const t = await seedLeaving(request, name, expanded, withZ);
+  const tuning = await seedDragTuning(page, values);
+  await projectSidebar.openBoard(name);
+  await expect(article(page, 'P')).toBeVisible();
+  return { t, tuning, ...(await carryIntoModal(page, arrival, t, tuning)) };
+}
+
 // Where the cursor rests to pop: in P's box when part of it lies outside the modal, else (or when asked)
 // on CardQ, which lies in `K` beside it.
 async function restPoint(page: Page, modal: Locator, t: Leaving, where: 'P' | 'CardQ', clearPx: number) {
@@ -556,13 +578,12 @@ async function expectLeavesOnce(
   }: { arrival: Arrival; expanded: boolean; threshold: Threshold; where: 'P' | 'CardQ' },
 ) {
   const name = `Leaving ${arrival} ${expanded ? 'sub-row' : 'column'} ${threshold} ${where}`;
-  // A window tall enough that P, F, G and CardQ are all in view in K, as the other board drag specs use.
-  await page.setViewportSize(BOARD_VIEWPORT);
-  const t = await seedLeaving(request, name, expanded, arrival === 'hold-free');
-  const tuning = await seedDragTuning(page, leavingTuning(arrival, threshold));
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const { modal, item } = await carryIntoModal(page, arrival, t, tuning);
+  const { t, modal, item } = await openLeaving(page, request, projectSidebar, name, {
+    expanded,
+    withZ: arrival === 'hold-free',
+    values: leavingTuning(arrival, threshold),
+    arrival,
+  });
   const region = dragRegion(page, t.regionKey);
 
   // The Given: the item is a Stub of P's (attached) or a Free Card, with its parent as it was, and the drag
@@ -814,7 +835,7 @@ test(
 // attached child, a click opens the modal, an item is picked up in it and pulled out past the pop-out
 // threshold, which pops once to P's column and closes the modal (DRAG-7.10), and the cursor then rests on
 // P's section until the side highlight has named P for the full zoom-in hold.
-const BACK_IN = { ...NO_POP, popSnapMs: 0, popDelayMs: POP_DELAY_MS, cardZoomDwellMs: 650, cardPopInDelayMs: 350 };
+const BACK_IN = { ...NO_POP, ...CARD_ZOOM, popDelayMs: POP_DELAY_MS };
 
 test(
   'DRAG-7.6, DRAG-7.2: a Stub whose own slot is behind an overflow row starts back in the section as P’s last child, and R’s overflow row leaves it out of its count',
@@ -980,12 +1001,11 @@ test('DRAG-7.10: in an expanded sub-row, reaching Board takes another pop out of
   projectSidebar,
 }) => {
   const name = 'Leaving Sub-row To Board Project';
-  await page.setViewportSize(BOARD_VIEWPORT);
-  const t = await seedLeaving(request, name, true, false);
-  const tuning = await seedDragTuning(page, leavingTuning('click', 'clock'));
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const { modal } = await carryIntoModal(page, 'click', t, tuning);
+  const { t, modal } = await openLeaving(page, request, projectSidebar, name, {
+    expanded: true,
+    withZ: false,
+    values: leavingTuning('click', 'clock'),
+  });
   const rest = await restPoint(page, modal, t, 'P', 1);
   // No further exit from P's box is needed: the cursor rests inside it, outside the modal.
   expect(rest.owner, 'part of P’s box lies outside a centered modal').toBe('P');
@@ -1007,13 +1027,15 @@ test.skip(
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Leaving Sub-row Sibling Project';
-    await page.setViewportSize(BOARD_VIEWPORT);
-    const t = await seedLeaving(request, name, true, false);
     // A distance wide enough that the sibling sub-row's first rows are nearer K than it.
-    const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'distance'), popDistancePx: 60 });
-    await projectSidebar.openBoard(name);
-    await expect(article(page, 'P')).toBeVisible();
-    const { modal, item } = await carryIntoModal(page, 'click', t, tuning);
+    const { t, tuning, modal, item } = await openLeaving(page, request, projectSidebar, name, {
+      expanded: true,
+      withZ: false,
+      values: {
+        ...leavingTuning('click', 'distance'),
+        popDistancePx: 60,
+      },
+    });
     const region = dragRegion(page, t.regionKey);
     const sibling = dragRegion(page, t.siblingKey!);
     const writes = watchWrites(page);
@@ -1057,12 +1079,14 @@ test('DRAG-7.10, DRAG-1.14: with the distance off, an excursion out of the modal
   projectSidebar,
 }) => {
   const name = 'Hierarchy Modal Clock Excursion Project';
-  await page.setViewportSize(BOARD_VIEWPORT);
-  const t = await seedLeaving(request, name, false, false);
-  const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'clock'), popDelayMs: 3000 });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const { modal } = await carryIntoModal(page, 'click', t, tuning);
+  const { t, tuning, modal } = await openLeaving(page, request, projectSidebar, name, {
+    expanded: false,
+    withZ: false,
+    values: {
+      ...leavingTuning('click', 'clock'),
+      popDelayMs: 3000,
+    },
+  });
   expect(tuning.popDistancePx, 'the distance is off').toBe(0);
 
   const rest = await restPoint(page, modal, t, 'P', 1);
@@ -1080,20 +1104,20 @@ test('DRAG-7.10: an excursion out of the modal shorter than the pop-out distance
   projectSidebar,
 }) => {
   const name = 'Hierarchy Modal Distance Excursion Project';
-  await page.setViewportSize(BOARD_VIEWPORT);
-  const t = await seedLeaving(request, name, false, false);
-  const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'distance'), popDistancePx: 600 });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const { modal } = await carryIntoModal(page, 'click', t, tuning);
+  const { t, tuning, modal } = await openLeaving(page, request, projectSidebar, name, {
+    expanded: false,
+    withZ: false,
+    values: {
+      ...leavingTuning('click', 'distance'),
+      popDistancePx: 600,
+    },
+  });
 
   // The Given: the point is outside the modal's box and nearer to it than the distance.
   const rest = await restPoint(page, modal, t, 'P', 1);
-  const m = await boxOf(modal);
-  const gapX = Math.max(m.x - rest.point.x, 0, rest.point.x - (m.x + m.width));
-  const gapY = Math.max(m.y - rest.point.y, 0, rest.point.y - (m.y + m.height));
-  expect(Math.hypot(gapX, gapY)).toBeGreaterThan(0);
-  expect(Math.hypot(gapX, gapY)).toBeLessThan(tuning.popDistancePx);
+  const gap = distanceOutside(await boxOf(modal), rest.point);
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThan(tuning.popDistancePx);
 
   await moveOnce(page, rest.point);
   await moveOnce(page, await center(modal.getByRole('heading', { name: 'P', exact: true })));

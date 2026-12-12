@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { fetchItem, moveItem, seedItem } from '../helpers/seed';
 import { article, column, dragRegion, itemRow } from '../helpers/boardLocators';
@@ -7,16 +6,13 @@ import {
   awaitPoppedOut,
   center,
   dragMachine,
-  gapBetween,
   hoverTo,
-  pickUp,
-  release,
   seedDragTuning,
-  POP_OUT_ONLY,
+  POP_OUT_ONLY_NO_SNAP,
 } from '../helpers/dragGesture';
-import { expectDoneLook, seedBoardFixture } from '../helpers/boardDragSurface';
-import { holdNextWrite, successfulWrite } from '../helpers/requestHarness';
+import { expectDoneLook, seedBoardFixture, releaseHeld, pickUpTargetCard } from '../helpers/boardDragSurface';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { gapBeside } from '../helpers/boardDragScenario';
 
 // A Stub drawn as done by its effective status (wiki item-attachment §12). The done look itself is open, so these
 // read which rows carry it, through `boardDragSurface.ts::expectDoneLook`, never how it's drawn.
@@ -70,22 +66,6 @@ test('ATT-1.24: Stubs whose effective status is Done are drawn as done, and Back
   await expectDoneLook(cardD, [d1, d2], { D1: true, D2: true });
 });
 
-// Releases the drag with the answer to item `id`'s move held. Until the answer lands, the item's row is marked pending
-// and `whilePending` runs; then the answer is let through, and the row's mark clears. Reads the row's `data-pending`
-// attribute.
-async function releaseHeld(page: Page, id: string, whilePending: () => Promise<void>) {
-  const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${id}/move`, outcome: 'succeed' });
-  await release(page);
-  await held.arrived();
-  await expect(itemRow(page, id)).toHaveAttribute('data-pending', 'true');
-  await whilePending();
-  const answered = successfulWrite(page, 'PATCH', `/api/items/${id}/move`);
-  held.release();
-  await answered;
-  await held.dispose();
-  await expect(itemRow(page, id)).not.toHaveAttribute('data-pending');
-}
-
 test('ATT-1.27: P released on the Done column draws its Stubs S1 and S2 as done from the release, while P is pending, and after its answer lands', async ({
   page,
   request,
@@ -96,7 +76,7 @@ test('ATT-1.27: P released on the Done column draws its Stubs S1 and S2 as done 
   const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
   const s1 = await seedItem(request, { title: 'S1', parentId: p.id, status: 'active' });
   const s2 = await seedItem(request, { title: 'S2', parentId: p.id, status: 'backlog' });
-  const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+  const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
   await projectSidebar.openBoard(name);
   // Given: P is Active in Todo, S1's own status is active and S2's backlog, and both are drawn plain.
   expect(await fetchItem(request, p.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id });
@@ -104,8 +84,8 @@ test('ATT-1.27: P released on the Done column draws its Stubs S1 and S2 as done 
   expect((await fetchItem(request, s2.id)).status).toBe('backlog');
   await expect(article(column(page, 'Todo'), 'P')).toBeVisible();
   await expectDoneLook(itemRow(page, p.id), [s1, s2], { S1: false, S2: false });
-  await pickUp(page, itemRow(page, p.id).getByText('P', { exact: true }));
-  await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+  await pickUpTargetCard(page, p);
+  await hoverTo(page, await gapBeside(page, 'Todo'));
   await awaitPoppedOut(page, tuning);
   await hoverTo(page, await center(dragRegion(column(page, 'Done'))));
   await awaitDragState(page, 'popped-out');
@@ -131,15 +111,15 @@ test('ATT-1.27: E released from the Done column in a workphase column’s middle
   const e = await seedItem(request, { title: 'E', projectId: s.project.id });
   const w = await seedItem(request, { title: 'W', parentId: e.id, status: 'active' });
   await moveItem(request, e.id, { status: 'done' });
-  const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+  const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
   await projectSidebar.openBoard(name);
   // Given: E is in the Done column, W's own status is active, and W is drawn as done.
   expect((await fetchItem(request, e.id)).status).toBe('done');
   expect((await fetchItem(request, w.id)).status).toBe('active');
   await expect(article(column(page, 'Done'), 'E')).toBeVisible();
   await expectDoneLook(itemRow(page, e.id), [w], { W: true });
-  await pickUp(page, itemRow(page, e.id).getByText('E', { exact: true }));
-  await hoverTo(page, await gapBetween(column(page, 'Shipped'), column(page, 'Done')));
+  await pickUpTargetCard(page, e);
+  await hoverTo(page, await gapBeside(page, 'Done'));
   await awaitPoppedOut(page, tuning);
   await hoverTo(page, await center(dragRegion(column(page, 'In Progress'))));
   await expect(dragMachine(page)).toHaveAttribute('data-drag-band', 'middle');

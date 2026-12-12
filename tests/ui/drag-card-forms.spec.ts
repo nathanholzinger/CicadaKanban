@@ -1,5 +1,6 @@
 ﻿import type { Locator } from '@playwright/test';
 import { test, expect } from '../fixtures';
+import { gapBeside } from '../helpers/boardDragScenario';
 import { fetchItemTypes, seedItem } from '../helpers/seed';
 import { column, dragOverlay, dragRegion, itemRow } from '../helpers/boardLocators';
 import {
@@ -7,13 +8,12 @@ import {
   awaitDragContext,
   boxOf,
   cancel,
-  gapBetween,
   hoverTo,
   pickUp,
   release,
   seedDragTuning,
-  POP_OUT_ONLY,
-  NO_POP,
+  NO_POP_NO_SNAP,
+  POP_OUT_ONLY_NO_SNAP,
 } from '../helpers/dragGesture';
 import { dragBoxOf, expectWithin, mergeRange, seedBoardFixture, setSectionExpanded } from '../helpers/boardDragSurface';
 import { columnForWorkphase } from '../helpers/seed';
@@ -63,7 +63,7 @@ for (const expanded of [false, true]) {
       ? await mergeRange(request, s.board, s.todo.id, s.doing.id, 'expanded')
       : columnForWorkphase(s.board, s.todo.id).id;
     const key = expanded ? subrowRegionKey(id, s.todo.id) : columnRegionKey(id);
-    await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+    await seedDragTuning(page, NO_POP_NO_SNAP);
     await projectSidebar.openBoard('Rendered Context Bounds');
     const start = await pickUp(page, itemRow(page, x.id));
     const region = dragRegion(page, key);
@@ -99,7 +99,7 @@ for (const typed of [false, true]) {
     const a = await seedItem(request, { title: 'A', parentId: p.id });
     const x = await seedItem(request, { title: 'X', parentId: p.id, ...(typed ? { type: type.id } : {}) });
     const child = await seedItem(request, { title: 'XC', parentId: x.id });
-    await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+    await seedDragTuning(page, NO_POP_NO_SNAP);
     await projectSidebar.openBoard('Stub Origin Forms');
     const reference = await dragBoxOf(itemRow(page, a.id));
     const from = await pickUp(page, itemRow(page, x.id).getByRole('button', { name: /X$/ }));
@@ -146,7 +146,7 @@ for (const expanded of [false, true]) {
         });
         const s1 = await seedItem(request, { title: 'S1', parentId: x.id });
         const s2 = await seedItem(request, { title: 'S2', parentId: x.id });
-        const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+        const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
         await projectSidebar.openBoard(name);
         const full = itemRow(page, x.id);
         await setSectionExpanded(full, expanded);
@@ -157,7 +157,7 @@ for (const expanded of [false, true]) {
         await pickUp(page, full);
         for (const layer of ['column', 'board']) {
           if (layer === 'board') {
-            await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+            await hoverTo(page, await gapBeside(page, 'Todo'));
             await awaitPoppedOut(page, tuning);
           }
           const ghost = itemRow(page, x.id);
@@ -239,7 +239,7 @@ for (const boardLayer of [false, true]) {
     const s = await seedBoardFixture(request, 'Collapsed Branch Restoration');
     const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
     const child = await seedItem(request, { title: 'S', parentId: x.id });
-    const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+    const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
     await projectSidebar.openBoard('Collapsed Branch Restoration');
     const card = itemRow(page, x.id);
     await setSectionExpanded(card, false);
@@ -247,7 +247,7 @@ for (const boardLayer of [false, true]) {
     await expect(itemRow(page, child.id)).toHaveCount(0);
     await pickUp(page, card);
     if (boardLayer) {
-      await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+      await hoverTo(page, await gapBeside(page, 'Todo'));
       await awaitPoppedOut(page, tuning);
     }
     await expect(itemRow(page, child.id)).toHaveCount(0);

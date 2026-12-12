@@ -12,6 +12,7 @@ import {
   pickUp,
   seedDragTuning,
   NO_POP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
@@ -25,6 +26,7 @@ import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf } from '../helpers/boardDragScenario';
 
 test.use({ viewport: BOARD_VIEWPORT });
 
@@ -62,18 +64,16 @@ for (const foreign of [false, true]) {
       const beforeS2 = await fetchItem(request, s2.id);
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
+        ...CARD_ZOOM,
         popDelayMs: 650,
         popInDelayMs: 350,
-        cardZoomDwellMs: 650,
-        cardPopInDelayMs: 350,
-        popSnapMs: 0,
       });
       await projectSidebar.openBoard(name);
       const writes = watchWrites(page);
       await pickUp(page, itemRow(page, x.id));
       await awaitDragContext(page, originKey);
       const targetRegion = dragRegion(page, targetKey);
-      const outsideRegion = dragRegion(page, columnRegionKey(columnForWorkphase(s.board, s.shipped.id).id));
+      const outsideRegion = dragRegion(page, columnKeyOf(s.board, s.shipped.id));
       await hoverTo(page, await gapBetween(targetRegion, outsideRegion));
       await awaitPoppedOut(page, tuning);
       await awaitDragContext(page, null);
@@ -131,7 +131,7 @@ test(
     await seedItem(request, { title: 'S1', parentId: p.id });
     await seedItem(request, { title: 'S2', parentId: p.id });
     const target = await mergeRange(request, s.board, s.doing.id, s.review.id, 'merged');
-    const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    const originKey = columnKeyOf(s.board, s.todo.id);
     const targetKey = columnRegionKey(target);
     const before = await fetchItem(request, x.id);
     const tuning = await seedDragTuning(page, {

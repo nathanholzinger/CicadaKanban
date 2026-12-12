@@ -1,7 +1,7 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import type { ProjectSidebarPage } from '../pages/ProjectSidebarPage';
 import { test, expect } from '../fixtures';
-import { seed, openBoard } from '../helpers/boardDragScenario';
+import { seed, openBoard, gapBeside } from '../helpers/boardDragScenario';
 import {
   article,
   column,
@@ -24,7 +24,6 @@ import {
   bottomQuarter,
   cancel,
   center,
-  gapBetween,
   hoverTo,
   NO_POP,
   paintedBoxOf,
@@ -903,7 +902,7 @@ test(
     await openBoard(page, projectSidebar);
     const writes = watchWrites(page);
     await pickUp(page, article(column(page, 'Todo'), 'Item X'));
-    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
     await awaitPoppedOut(page, tuning);
     await release(page);
     await expectNoCue(page, cue);

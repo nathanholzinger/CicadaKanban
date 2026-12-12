@@ -18,6 +18,7 @@ import {
   seedUnknownWorkphaseItem,
   seedWorkflowWithColumns,
   updateColumn,
+  awaitClockPast,
 } from '../helpers/seed';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
@@ -166,9 +167,9 @@ test("BCU-8.4: the Backlog column lists the workflow's Free Backlog items in its
   ]);
   // Completion order: d1, then d3, then d2.
   const d1 = await seedDoneItem(request, { title: 'd1', projectId: p.id });
-  await expect.poll(() => Date.now()).toBeGreaterThan(d1.completedAt);
+  await awaitClockPast(d1.completedAt);
   const d3 = await seedDoneItem(request, { title: 'd3', projectId: p.id });
-  await expect.poll(() => Date.now()).toBeGreaterThan(d3.completedAt);
+  await awaitClockPast(d3.completedAt);
   const d2 = await seedDoneItem(request, { title: 'd2', projectId: p.id });
   const card = await seedItem(request, { title: 'Card', projectId: p.id, workphaseId: todo.id, status: 'active' });
   const stub = await seedItem(request, { title: 's', parentId: card.id });

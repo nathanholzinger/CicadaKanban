@@ -1,7 +1,7 @@
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { columnForWorkphase, fetchItem, seedDoneItem, seedItem } from '../helpers/seed';
-import { column, dragOverlay, dragRegion, itemRow, zoomCue } from '../helpers/boardLocators';
+import { fetchItem, seedDoneItem, seedItem, awaitClockPast } from '../helpers/seed';
+import { dragOverlay, dragRegion, itemRow, zoomCue } from '../helpers/boardLocators';
 import { observeTargetAbsence } from '../helpers/dragTargetScenario';
 import {
   awaitDragContext,
@@ -16,6 +16,7 @@ import {
   seedDragTuning,
   topQuarter,
   NO_POP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
@@ -29,14 +30,44 @@ import {
 } from '../helpers/boardDragSurface';
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn, placementShown } from '../helpers/overflowTree';
-import {
-  columnRegionKey,
-  descendantsRegionKey,
-  statusRegionKey,
-} from '../../client/src/components/workflow/dragRegions';
+import { descendantsRegionKey, statusRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf, gapBeside } from '../helpers/boardDragScenario';
+import type { DragTuning } from '../../client/src/components/workflow/dragTuning';
 
 test.use({ viewport: BOARD_VIEWPORT });
+
+// Item `before.id`'s own fields are as `before` holds them, and its children are now exactly `childIds`, in any order.
+// Reads the API.
+async function expectOnlyChildrenChanged(
+  request: APIRequestContext,
+  before: { id: string; children: { id: string }[] },
+  childIds: string[],
+) {
+  const current = await fetchItem(request, before.id);
+  expect({ ...current, children: undefined }).toEqual({ ...before, children: undefined });
+  expect(current.children.map((child: { id: string }) => child.id).sort()).toEqual([...childIds].sort());
+}
+
+// Resting on Card `cardId` in the Done list: the dwell shows nothing new (the list still paints `order`, with no side
+// highlight and no cue), then the cue runs on `cardId`, and the zoom lands in its Descendants. Reads the drag machine's
+// attributes, the Cards' painted boxes and the cue.
+async function expectDwellThenZoom(page: Page, cardId: string, order: string[], tuning: DragTuning) {
+  await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-candidate', descendantsRegionKey(cardId));
+  await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'dwell');
+  expect(await paintedCardOrder(dragRegion(page, statusRegionKey('done')))).toEqual(order);
+  expect(await dropLineOn(page)).toBeNull();
+  await expect(zoomCue(page)).toHaveCount(0);
+  await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'cue', {
+    timeout: clocksMargin(tuning.cardZoomDwellMs),
+  });
+  await expect(zoomCue(itemRow(page, cardId))).toBeVisible();
+  await awaitDragContext(
+    page,
+    descendantsRegionKey(cardId),
+    clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
+  );
+}
 
 test(
   'DRAG-4.36: B02 a detached child already parented to P reattaches last, holding no workphase',
@@ -59,7 +90,7 @@ test(
     const beforeS1 = await fetchItem(request, s1.id);
     const beforeS2 = await fetchItem(request, s2.id);
     await mergeRange(request, s.board, s.todo.id, s.doing.id, 'merged');
-    const tuning = await seedDragTuning(page, { ...NO_POP, cardZoomDwellMs: 650, cardPopInDelayMs: 350, popSnapMs: 0 });
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...CARD_ZOOM });
     await projectSidebar.openBoard(name);
     const writes = watchWrites(page);
     await pickUp(page, itemRow(page, x.id));
@@ -79,11 +110,8 @@ test(
     const saved = await fetchItem(request, x.id);
     expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, status: 'active', workphaseId: null });
     expect(saved.position).toBeGreaterThan(beforeS2.position);
-    const { children: previousChildren, ...previousFields } = beforeP;
-    const { children: currentChildren, ...currentFields } = await fetchItem(request, p.id);
-    expect(currentFields).toEqual(previousFields);
-    expect(previousChildren.map((child: { id: string }) => child.id).sort()).toEqual([s1.id, s2.id, x.id].sort());
-    expect(currentChildren.map((child: { id: string }) => child.id).sort()).toEqual([s1.id, s2.id, x.id].sort());
+    expect(beforeP.children.map((child: { id: string }) => child.id).sort()).toEqual([s1.id, s2.id, x.id].sort());
+    await expectOnlyChildrenChanged(request, beforeP, [s1.id, s2.id, x.id]);
     expect(await fetchItem(request, s1.id)).toEqual(beforeS1);
     expect(await fetchItem(request, s2.id)).toEqual(beforeS2);
     expect(await paintedItemIds(itemRow(page, p.id))).toEqual([s1.id, s2.id, x.id]);
@@ -101,7 +129,7 @@ for (const moved of [false, true]) {
       const p = await seedDoneItem(request, { title: 'P', projectId: s.project.id });
       const s1 = await seedItem(request, { title: 'S1', parentId: p.id });
       const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
-      await expect.poll(() => Date.now()).toBeGreaterThan(p.completedAt);
+      await awaitClockPast(p.completedAt);
       const newer = await seedDoneItem(request, { title: 'Newer', projectId: s.project.id });
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
       const beforeP = await fetchItem(request, p.id);
@@ -123,8 +151,8 @@ for (const moved of [false, true]) {
       await hoverTo(
         page,
         await gapBetween(
-          dragRegion(page, columnRegionKey(columnForWorkphase(s.board, s.todo.id).id)),
-          dragRegion(page, columnRegionKey(columnForWorkphase(s.board, s.doing.id).id)),
+          dragRegion(page, columnKeyOf(s.board, s.todo.id)),
+          dragRegion(page, columnKeyOf(s.board, s.doing.id)),
         ),
       );
       await awaitPoppedOut(page, tuning);
@@ -155,20 +183,7 @@ for (const moved of [false, true]) {
       expect(point.y).toBeGreaterThanOrEqual(held.y);
       expect(point.y).toBeLessThanOrEqual(held.y + held.height);
       // The dwell on P shows nothing new: no card shuffles, no side highlight and no cue.
-      await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-candidate', descendantsRegionKey(p.id));
-      await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'dwell');
-      expect(await paintedCardOrder(dragRegion(page, doneKey))).toEqual(['X', 'Newer', 'P']);
-      expect(await dropLineOn(page)).toBeNull();
-      await expect(zoomCue(page)).toHaveCount(0);
-      await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'cue', {
-        timeout: clocksMargin(tuning.cardZoomDwellMs),
-      });
-      await expect(zoomCue(itemRow(page, p.id))).toBeVisible();
-      await awaitDragContext(
-        page,
-        descendantsRegionKey(p.id),
-        clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
-      );
+      await expectDwellThenZoom(page, p.id, ['X', 'Newer', 'P'], tuning);
       if (moved) {
         await hoverTo(page, await topQuarter(itemRow(page, s1.id)));
         await hoverTo(page, await topQuarter(itemRow(page, s1.id)));
@@ -197,11 +212,8 @@ for (const moved of [false, true]) {
       else expect(saved.position).toBeGreaterThan(beforeS2.position);
       expect(await fetchItem(request, s1.id)).toEqual(beforeS1);
       expect(await fetchItem(request, s2.id)).toEqual(beforeS2);
-      const { children: previousChildren, ...previousFields } = beforeP;
-      const { children: currentChildren, ...currentFields } = await fetchItem(request, p.id);
-      expect(currentFields).toEqual(previousFields);
-      expect(previousChildren.map((child: { id: string }) => child.id)).toEqual([s1.id, s2.id]);
-      expect(currentChildren.map((child: { id: string }) => child.id).sort()).toEqual([s1.id, s2.id, x.id].sort());
+      expect(beforeP.children.map((child: { id: string }) => child.id)).toEqual([s1.id, s2.id]);
+      await expectOnlyChildrenChanged(request, beforeP, [s1.id, s2.id, x.id]);
       const savedSiblings = await Promise.all([x, s1, s2].map(row => fetchItem(request, row.id)));
       for (const row of savedSiblings)
         expect(row).toMatchObject({
@@ -228,9 +240,9 @@ async function seedDoneList(request: APIRequestContext, name: string) {
   const p2 = await seedDoneItem(request, { title: 'P2', projectId: s.project.id });
   const s1 = await seedItem(request, { title: 'S1', parentId: p2.id });
   const s2 = await seedItem(request, { title: 'S2', parentId: p2.id });
-  await expect.poll(() => Date.now()).toBeGreaterThan(p2.completedAt);
+  await awaitClockPast(p2.completedAt);
   const p1 = await seedDoneItem(request, { title: 'P1', projectId: s.project.id });
-  await expect.poll(() => Date.now()).toBeGreaterThan(p1.completedAt);
+  await awaitClockPast(p1.completedAt);
   const x = await seedDoneItem(request, { title: 'X', projectId: s.project.id });
   return { s, x, p1, p2, s1, s2 };
 }
@@ -260,20 +272,7 @@ test(
     expect(await dropLineOn(page)).toBeNull();
     // Resting over P2, which isn't the ghost's neighbor: the dwell shows nothing new, then the cue runs on P2.
     await hoverTo(page, await center(itemRow(page, p2.id)));
-    await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-candidate', descendantsRegionKey(p2.id));
-    await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'dwell');
-    expect(await paintedCardOrder(dragRegion(page, doneKey))).toEqual(['X', 'P1', 'P2']);
-    expect(await dropLineOn(page)).toBeNull();
-    await expect(zoomCue(page)).toHaveCount(0);
-    await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'cue', {
-      timeout: clocksMargin(tuning.cardZoomDwellMs),
-    });
-    await expect(zoomCue(itemRow(page, p2.id))).toBeVisible();
-    await awaitDragContext(
-      page,
-      descendantsRegionKey(p2.id),
-      clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
-    );
+    await expectDwellThenZoom(page, p2.id, ['X', 'P1', 'P2'], tuning);
     // Released at once: the attach, last among P2's Stubs.
     await releaseMove(page, x.id);
     expectOneMove(await settledWrites(page, writes), x.id, {
@@ -324,7 +323,7 @@ for (const end of ['cancel', 'pop-out'] as const) {
           await expect(dragMachine(page)).toHaveCount(0);
         });
       } else {
-        await hoverTo(page, await gapBetween(column(page, 'Shipped'), column(page, 'Done')));
+        await hoverTo(page, await gapBeside(page, 'Done'));
         await awaitPoppedOut(page, tuning);
         await observeTargetAbsence(page, hold, async () => {
           await expect(zoomCue(page)).toHaveCount(0);
@@ -346,7 +345,7 @@ test(
     const name = 'Done List Dwell Release';
     const s = await seedBoardFixture(request, name);
     const p2 = await seedDoneItem(request, { title: 'P2', projectId: s.project.id });
-    await expect.poll(() => Date.now()).toBeGreaterThan(p2.completedAt);
+    await awaitClockPast(p2.completedAt);
     const p1 = await seedDoneItem(request, { title: 'P1', projectId: s.project.id });
     const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
     const doneKey = statusRegionKey('done');
@@ -364,7 +363,7 @@ test(
     await expect.poll(() => paintedCardOrder(dragRegion(page, doneKey))).toEqual(['P1', 'P2']);
     const writes = watchWrites(page);
     await pickUp(page, itemRow(page, x.id));
-    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
     await awaitPoppedOut(page, tuning);
     await hoverTo(page, await center(dragRegion(page, doneKey)));
     await awaitDragContext(page, doneKey, clocksMargin(tuning.popInDelayMs));
@@ -408,9 +407,7 @@ for (const held of [false, true]) {
       const s2 = await seedItem(request, { title: 'S2', parentId: b.id });
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
-        cardZoomDwellMs: 650,
-        cardPopInDelayMs: 350,
-        popSnapMs: 0,
+        ...CARD_ZOOM,
       });
       await projectSidebar.openBoard(name);
       const writes = watchWrites(page);
@@ -461,7 +458,7 @@ test(
       workphaseId: s.todo.id,
     });
     const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
-    const key = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    const key = columnKeyOf(s.board, s.todo.id);
     const tuning = await seedDragTuning(page, {
       ...NO_POP,
       popDelayMs: 650,

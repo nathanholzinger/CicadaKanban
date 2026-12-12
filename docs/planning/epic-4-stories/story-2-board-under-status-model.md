@@ -325,29 +325,35 @@ The Coder fills it in as the phases land.
 
 ## Results
 
-**Phase 8, batch 4 (QA Engineer, 2026-12-10).** Nathan: do batch 4 while the Coder does batch 3. Nothing from this batch is committed.
+**Phase 8, batch 5 (QA Engineer, 2026-12-11).** Nathan: batches 3 and 4 are committed (`ff7a0df6`); continue to batch 5. Nothing from this batch is committed.
 
 - **Built,** in `tests/`:
-  - **#23:** `drag-locked-contexts.spec.ts`'s DRAG-1.17/1.18 loop seeds the Board variant's X with `seedUnknownWorkphaseItem`, so it starts at Board, from Unsorted. Both variants assert where X starts after the pickup: locked in Todo, or popped out with no context.
-  - **The audit's two assertions,** in `drag-attach-placement.spec.ts`, both cut. Each case's Then names the commit, which the write check beside it asserts exactly. DRAG-4.5's quick release sends `{anchorId: B, side: before}`, with the parent unchanged. DRAG-4.43's release at the dwell sends `{status: 'done'}` alone, with X saved Free. Making the read-backs able to fail would mean a different starting layout, for no clause the write check misses.
-  - **Concern 1 (C1, C2):** DRAG-3.35 comes off `drag-backlog-list.spec.ts`'s empty-Backlog loop, and DRAG-3.31 off `drag-band-contracts.spec.ts`'s empty Done list loop. The Done loop's "Move to Done" check stays; its comment now cites DRAG-3.43.
-  - **C10:** `boardDragScenario.ts::expectOneZone(region, carriedHeight)` asserts no divider and one zone exactly as tall as the carried copy, and returns the zone's box. Both loops use it. The Backlog loop gains the check that the region's height holds while X hovers in the zone.
+  - **#19:** `boardDragScenario.ts::columnKeyOf(board, workphaseId)` is `columnRegionKey(columnForWorkphase(board, workphaseId).id)`, taking `Pick<SeededBoard, 'columns'>`. The 39 inline calls in 13 specs use it.
+  - **#25:** `stableBoxOf` throws after 2 s of movement, naming the locator and its last two boxes.
+  - **`settleOnBandOf(page, region, band)`** beside `settleOnBand`, for the top, middle or bottom band, returning the point it rests at (`settleOnBand` now returns its point too). `drag-stub-column-drops.spec.ts`'s two loops and `drag-5-stub-detach.spec.ts`'s B18 use it.
+  - **The shared `releaseHeld(page, id, whilePending, scope)`,** in `boardDragSurface.ts`, with the pending mark and its clearing checked. `stub-done-look.spec.ts`'s copy is gone, and `drag-backlog-list.spec.ts`'s `releaseWhilePending` calls become `releaseHeld`, which adds the check that the mark clears. `drag-8-carried-branch.spec.ts` and `drag-layer-transitions.spec.ts` hold their answer across a test's steps, so a callback would restructure three DRAG-8 tests; they share its closing half instead, `answerHeldMove(page, held, id)`. `requestHarness.ts` exports the hold's type, `WriteHold`.
+  - **#21:** `pickUpTargetCard` moves to `boardDragSurface.ts`, and its four copies call it (`stub-done-look.spec.ts` twice, `drag-8-carried-branch.spec.ts` twice).
+  - **#43's presets,** in `dragGesture.ts`: `NO_POP_NO_SNAP` (14 sites), `POP_OUT_ONLY_NO_SNAP` (16) and `CARD_ZOOM` (dwell 650, cue 350, no snap), which replaces `TARGET_ZOOM` and `ZOOM_IN` and is spread into the 10 tuning objects holding all three of its values. The three with a 1600 ms cue keep their own.
+  - **#43's completion-order wait:** `seed.ts::awaitClockPast(stamp)`, at the 12 sites left (the audit counted 13). The waits sit between other seeds, so no seed-in-order helper fits them.
+  - **#43's `gapBeside`,** exported from `boardDragScenario.ts`: the three gaps it names were spelled out 23 times in 10 specs, all now calls.
+  - **#43's `drag-attach-placement.spec.ts` blocks:** two local helpers. `expectOnlyChildrenChanged(request, before, childIds)` (DRAG-4.36, B04) checks the item is unchanged apart from its children, and that its children are `childIds`; each test keeps its own check of the children before. `expectDwellThenZoom(page, cardId, order, tuning)` (B04, DRAG-4.42) runs the dwell up to the cue and the zoom.
+  - **#43's `drag-7-hierarchy-modal.spec.ts` openers and gap:** a local `openLeaving(page, request, projectSidebar, name, { expanded, withZ, values, arrival })` seeds the leaving fixture in the board window, opens its board and carries the item into P's modal; the five openers call it. `overflowTree.ts::distanceOutside(box, point)` is the gap, which `pointOutsideModal` uses too.
+  - **#20:** that spec's inline centering check calls `expectCentered`, which polls.
+  - **#24:** `drag-5-stub-detach.spec.ts` sets `test.use({ viewport: BOARD_VIEWPORT })` at file level, as the other board drag specs do, and B18's own call is gone. Every test in the file now runs in the board window, not the default one.
 - **Each change's row:**
-  - DRAG-1.17/1.18, DRAG-4.43, DRAG-4.5, and the Backlog loop's new check: the last row. The Test Reviewer confirmed each, no regression (Review log, "Phase 8 batch 4").
-  - The two dropped IDs: the living-docs handoff, then the coverage report. DRAG-3.35's Automation line loses `drag-backlog-list.spec.ts` (batch 8, the Reconciler). DRAG-3.31's stands, since "DRAG-3.31: labels distinguish…" in the same file carries it.
-  - `expectOneZone` in the two loops: an equivalent helper swap, row 2, which the Test Reviewer also confirmed. Times are below.
-- **Batch 3's ID-bearing route tests** (the Coder's list, "Phase 8, batch 3"): row 2, an equivalent helper swap. Read line by line, each of the 39 creates sends the same body through `postItem`, and `server/tests/http.ts` says `connect` answers what `request(app)` does. The gate's server run settles them. They're Vitest, so there are no Playwright times to compare.
-- **`/code-review`:** not run on this batch. **The Code Reviewer** (fresh, on `0850b45f`): 2 Fix, 3 Consider. Both Fixes are made (comment wording). Consider 3 is taken in part (the comment); 4 and 5 are declined (Review log). Its confirming pass on `253e4567` was clean.
-- **Runs,** on the same test files as `253e4567`:
-  - The 16 changed tests alone, on 1 worker: all passed (`tests/output/qa-s2b4-alone.json`).
-  - The four spec files, on 2 workers: 90 passed, 2 skipped, 0 failed, 0 flaky (`tests/output/qa-s2b4-files.json`). Against your last green full run (`tests/output/qa-s2-close-full-nathan.json`), each changed test is as fast or faster: 1.6 to 2.8 s now, against 1.8 to 3.1 s.
-  - The gate (`tests/output/qa-s2b4-check.log`): server 1600 passed, 1 skipped; client 1214; scripts 409; check-docs 0 hits; check:e2e-areas 495 tests, 0 findings.
-  - `npm run test:e2e:area -- DRAG ATT TC`: smoke, then 43 spec files on 4 workers, 442 passed, 21 skipped, 0 failed, 0 flaky, 6.6 min (`tests/output/qa-s2b4-area.json`).
-- **Case states:** no status changes. For batch 8: DRAG-3.35's Automation line.
-- **Open for Nathan:** none.
-- **Files in scope:** the five `tests/` files above; this plan (Results, Review log, Living-docs handoff). Batch 3's `server/tests/` files are the Coder's, uncommitted beside these.
-- **Next command:** your review and commit of batches 3 and 4. Then batch 5 *(QA Engineer)*, the shared E2E helpers, whose stop is the drag area.
-- **Tree ids:** the Code Reviewer `0850b45f`; the fixes and both confirming passes `253e45672a3a601b7dfc9ec93fc399ae526b0261`; before this entry's last edit `68356471`; the test files are unchanged since `253e4567`.
+  - The last row, for the ID-bearing tests whose assertions or window changed: DRAG-3.36, DRAG-3.37 and DRAG-6.34 (the mark-clears check), DRAG-4.36, DRAG-4.38 and DRAG-4.42 (the two local helpers), every test in `drag-5-stub-detach.spec.ts` (the window), ATT-1.27 (the shared `releaseHeld`), and DRAG-7.7 and DRAG-7.10 (`openLeaving`, `expectCentered`, `distanceOutside`). The Test Reviewer confirmed each, no regression (Review log, "Phase 8 batch 5").
+  - Everything else: row 2, an equivalent helper swap. Times are below.
+  - No case ID is added or dropped, so nothing goes to the living-docs handoff.
+- **`/code-review`:** not run on this batch. **The Code Reviewer** (fresh, on `7b30f689`): 2 Fix, 7 Consider. Both Fixes are made (comment wording), and all seven Considers taken (Review log). Its confirming pass on `ab447a5d` was clean.
+- **Runs,** on the test files of `ab447a5d`:
+  - The gate: server 1600 passed, 1 skipped; client 1214; scripts 409; check-docs 0 hits; check:e2e-areas 495 tests, 0 findings.
+  - `npm run test:e2e:area -- DRAG ATT TC BCU STAT` (the areas the changed specs carry): smoke, then 61 spec files on 4 workers, 541 passed, 21 skipped, 0 failed, 0 flaky, 6.6 min (`tests/output/qa-s2b5-area.json`).
+  - Times, each passed test against its last green run (slower meaning by more than a quarter and more than 1 s): the 442 in batch 4's area run (`tests/output/qa-s2b4-area.json`), none slower, 1361 s then and 1336 s now in all; the 144 BCU and STAT tests in your last full run (`tests/output/qa-s2-close-full-nathan.json`), none slower.
+- **Case states:** no status changes.
+- **Open for Nathan:** none. One reading to check: your batch text has the held-release helper shared by the four specs. Two of them share only its closing half, `answerHeldMove`, for the reason above.
+- **Files in scope:** the 28 `tests/` files the diff names (7 helpers, 21 specs); this plan (Results, Review log).
+- **Tree ids:** start `a28b8fb8` (HEAD `ff7a0df6`); Code Reviewer and Test Reviewer `7b30f689`; Code Reviewer confirming pass and the runs `ab447a5d`. This batch's diff is `-- tests`.
+- **Next command:** your review and commit of batch 5. Then batch 6 *(QA Engineer)*, the new surface tests with one clock or two.
 
 **Phase 8, batch 3 (Coder, 2026-12-10).** Nathan: batch 2 is committed (`4870019a`); continue to batch 3. Nothing is committed.
 - **Built,** in `server/tests/`:
@@ -1893,6 +1899,131 @@ All five tests or loops are confirmed with no regression. The brief described th
 Tree judged: `253e45672a3a601b7dfc9ec93fc399ae526b0261` (HEAD `4870019a`), plus the working-tree diff at `C:\Users\natha\AppData\Local\Temp\claude\743ba354fb238307\53bf71d6-3192-4b48-b40b-8229f2a40519\scratchpad\s2b4-diff2.patch`.
 
 **Disposition (QA Engineer):** nothing to act on.
+
+### Code Reviewer, Phase 8 batch 5, the test changes, on tree `7b30f689635dd521dc19d1d037d566d695e76355` against HEAD `ff7a0df6`
+
+Review of the uncommitted tests/ diff (tree 7b30f689). I found no AGENTS.md or code-comments rule breaks beyond the two Fix items below. I checked the diff against tests/AGENTS.md, the root AGENTS.md, code-comments.md, comment-truth.md and code-readability.md. The brief carried no reasons.
+
+**What checked out**
+- Each preset spread keeps its old values and key order: `NO_POP_NO_SNAP`, `POP_OUT_ONLY_NO_SNAP` and `CARD_ZOOM`, at `BACK_IN`, `caseTuning`, the drag-attach, drag-card-zoom-in, drag-descendants, drag-zoom-cues and drag-modal-hold sites. Later per-site keys (`popDelayMs`, `popInDelayMs`, `modalHoldDwellMs: NO_POP.cardZoomDwellMs`) still come after the spread, so they still win.
+- `columnKeyOf` delegates to `columnForWorkphase`, and the `Scenario` callers in the unchanged drag-column-bands spec still fit `Pick<SeededBoard,'columns'>`.
+- `gapBeside` returns the same three column pairs as before.
+- `settleOnBandOf(…,'middle')` is the old inline sequence unchanged.
+- `releaseHeld` and `answerHeldMove` keep the old sequence. `releaseHeld` also keeps stub-done-look's check that the pending mark clears, which the backlog copy lacked.
+- `distanceOutside` is the same formula.
+- No comment or doc still names `TARGET_ZOOM`, `ZOOM_IN` or `releaseWhilePending`, outside the story plan, audits and archive.
+- The `awaitClockPast` comment is true: the Done list sorts by `completedAt`, then by `createdAt`.
+- The `gapBeside`, `openLeaving`, `expectOnlyChildrenChanged` and `stableBoxOf` comments match their code.
+
+**Fix**
+1. `tests/ui/drag-7-modal-hold.spec.ts:178-180`: removing `ZOOM_IN` left its comment orphaned above `seedFreeCard`. The comment says "A Free Card zoomed into P from outside (DRAG-7.13): the Terms' `X`, held where the hold runs. The zoom seeds its ghost at the first level…". It described the zoom tuning, and now reads as describing `seedFreeCard`, which only seeds Z and checks it's Free (comment-truth: a statement the code doesn't bear out). Delete the comment, or rewrite it to say what `seedFreeCard` does.
+2. `tests/helpers/boardDragScenario.ts:24-31`: the existing comment says "every preset (tests/helpers/dragGesture.ts) keeps [`cardPopInDelayMs`] absurdly high". The diff adds `CARD_ZOOM` to `dragGesture.ts` with `cardPopInDelayMs: 350`, so "every preset" is now false (comment-truth: an "every" claim that one path breaks). Reword it to say the presets that don't zoom keep it high.
+
+**Consider**
+1. `tests/helpers/dragGesture.ts:463-465`: "…so the carried card jumps to the cursor, as most specs seed them." "As most specs seed them" is a count about other files that goes stale as specs change (code-comments (e)). The `popSnapMs` meaning is true, so cutting the clause costs nothing.
+2. `tests/ui/drag-stub-column-drops.spec.ts` (the Backlog/Done list test, ~line 87): `list === 'Backlog' ? await gapBeside(page, 'Backlog') : await gapBeside(page, 'Done')` is `gapBeside(page, list)`, since `list` is already `'Backlog' | 'Done'`.
+3. `tests/ui/drag-8-carried-branch.spec.ts:44`: `WriteHold` is imported as a value in a mixed import, while `boardDragSurface.ts` uses `type WriteHold` and the same file uses `type Point` inline. Use `type WriteHold` for consistency.
+4. `tests/ui/drag-attach-placement.spec.ts`, `expectDwellThenZoom(page, card: string, …)`: `card` is the Card's id, and the comment says "Card `card`". Rename it `cardId`.
+5. `tests/ui/drag-7-hierarchy-modal.spec.ts`, `openLeaving`: eight positional parameters, with adjacent booleans `expanded, withZ` (call sites read `…, true, false, …`). An options object would be clearer.
+6. `tests/helpers/boardDragScenario.ts`, `stableBoxOf`: the `last` array plus `[previous, current] = [last[last.length-1], …]` is harder to read than keeping `previous` and `current` across the loop and reporting those two in the error. Behavior is correct. Related: the comment above `settleOnBand` doesn't mention that it now returns the resting point (only `settleOnBandOf` says so).
+7. `tests/ui/drag-card-forms.spec.ts:2`: the new `gapBeside` import sits above the `../fixtures` import, out of the file's usual order. Cosmetic.
+
+Tree ids reviewed: 7b30f689
+
+**Disposition (QA Engineer):** both Fixes fixed: the `seedFreeCard` comment now says what it seeds, and the `cardPopInDelayMs` comment excepts the presets that zoom into a Card. All seven Considers taken as suggested.
+
+### Code Reviewer, Phase 8 batch 5, confirming pass, on tree `ab447a5d5f9ba3e496a940179f4d1b2e0f8cd5f9`
+
+Confirming pass on tree 7b30f689 -> ab447a5d: no findings. Every earlier finding is resolved, and the fixes introduce nothing new.
+
+- **Fix 1, drag-7-modal-hold.spec.ts:178-180:** Resolved. The comment says what `seedFreeCard` seeds: a Free Card Z, zoomed into P with `CARD_ZOOM`. The code and the callers match it. `CARD_ZOOM` still exists in dragGesture.ts and is used at line 203, so no reference is left dangling.
+- **Fix 2, boardDragScenario.ts:28-29:** Resolved, and the claim is true. `NO_POP`, `POP_OUT_ONLY` and `SUSTAINED` all set `cardPopInDelayMs: NEVER_MS`. `CARD_ZOOM` is the only preset that doesn't (350 ms).
+- **Consider 1, dragGesture.ts:463:** Resolved. The comment now says only that the carried card jumps to the cursor.
+- **Consider 2, drag-stub-column-drops.spec.ts:87:** Resolved. `gapBeside(page, list)` takes the same `'Backlog' | 'Done'` values as before.
+- **Consider 3, drag-8-carried-branch.spec.ts:46:** Resolved. `WriteHold` is now a `type` import.
+- **Consider 4, drag-attach-placement.spec.ts:52-64:** Resolved. The `cardId` rename is complete in the comment, the parameter and the body, and no stray `card` identifier is left in the file.
+- **Consider 5, drag-7-hierarchy-modal.spec.ts:537-548:** Resolved. All six call sites (lines 581, 1004, 1031, 1082, 1107 and the definition) use the options object. The `arrival = 'click'` default is kept, and the header comment ("carries the item `arrival` names") is still true.
+- **Consider 6, boardDragScenario.ts:116-124 and 148-152:** Resolved. The `stableBoxOf` loop is correct. The destructuring assignment follows a semicolon-terminated statement, so there is no ASI hazard. The error reports `[previous, current]`, which matches "its last two boxes". The `settleOnBand` comment ends with "Returns the point it rests at", which matches its `Promise<Point>` return.
+- **Consider 7, drag-card-forms.spec.ts:2-3:** Resolved. The imports are reordered, with no other change.
+
+**Disposition (QA Engineer):** nothing to act on.
+
+### Test Reviewer, Phase 8 batch 5, confirming pass, on tree `7b30f689635dd521dc19d1d037d566d695e76355` (HEAD `ff7a0df6`)
+
+Confirming pass, tree 7b30f689. I judged each changed test from its before-and-after (s2b5-diff.patch) against the case's Then. I read the cases in docs/test-plans/board-drag-interaction/drag-3, drag-4, drag-6 and item-attachment/att-1. All five items are confirmed. There are no findings and no regressions.
+
+**1. tests/ui/drag-backlog-list.spec.ts: confirmed**
+- **DRAG-3.36, DRAG-6.34** (top/bottom band loop, call at :111): confirmed.
+- **DRAG-3.37, DRAG-6.34** (middle band, call at :202): confirmed.
+- The shared `releaseHeld` (tests/helpers/boardDragSurface.ts:127) runs the old `releaseWhilePending` steps in the same order: hold the move, release, wait for it to arrive, check `data-pending="true"` on the row in the Backlog region, run the painted-order poll, then let the answer through.
+- Each test still asserts the same clauses after the release:
+  - the one move, with `status: backlog` and the right anchor, or no anchor for the middle band
+  - saved `status: backlog` with no workphase
+  - `completedAt` null for D
+  - X at exactly 2 in the middle band, or D after B2
+  - the list reading the previewed order
+- **The added check fits.** It waits for the mark to clear on `itemRow(region, id)`, scoped to the Backlog region. A negated `toHaveAttribute` on a row that isn't there doesn't pass, so the check also needs the row to still be in the Backlog list after the answer. That agrees with DRAG-6.34's "the response leaves the item where it was previewed". The mark clearing isn't stated in DRAG-6.34's Then, but it contradicts nothing and serves as the wait for the answer. It isn't a case gap.
+- The `gapBeside` helper moved to boardDragScenario.ts with an identical body, and `POP_OUT_ONLY_NO_SNAP` equals the old `{...POP_OUT_ONLY, popSnapMs: 0}`.
+
+**2. tests/ui/drag-attach-placement.spec.ts: confirmed**
+- **DRAG-4.36 B02** (:73): confirmed.
+- **DRAG-4.42, DRAG-4.38 B04** (loop at :123, checks near :186 and :216): confirmed.
+- **DRAG-4.42** (:253): confirmed.
+- `expectOnlyChildrenChanged`:
+  - It compares `{...current, children: undefined}` to `{...before, children: undefined}` with `toEqual`, which treats an undefined property as absent. That is the same comparison as the old destructure: P's own fields unchanged, for DRAG-4.36's "P itself is unchanged" and DRAG-4.38's "P … unchanged".
+  - It then checks that the sorted current child ids are the expected set.
+  - Each test keeps its own check of the children before: sorted [S1, S2, X] in B02, and the ordered [S1, S2] in B04.
+- `expectDwellThenZoom` makes the same steps, in the same order and with the same timeouts:
+  - the zoom candidate is the Card's Descendants
+  - the phase is `dwell`
+  - the painted Done-list order is unchanged
+  - there is no drop line and no cue
+  - the phase becomes `cue` within `clocksMargin(cardZoomDwellMs)`
+  - the cue is visible on that Card
+  - the context becomes the Card's Descendants within `clocksMargin(dwell, popIn)`
+- It reads `statusRegionKey('done')`, and both callers' `doneKey` is that same key (:138, :260). The orders passed in are the old literals: ['X','Newer','P'] in B04 and ['X','P1','P2'] in DRAG-4.42.
+- `CARD_ZOOM` equals the old inline 650/350/0 values. `awaitClockPast` is the old `expect.poll(Date.now) > stamp`.
+
+**3. tests/ui/drag-5-stub-detach.spec.ts: confirmed. No case depends on the default window.**
+- I read every test in the file, and grepped the drag catalog for window, viewport, scroll and fold.
+- None of the file's cases puts a window size or scroll in its Then. DRAG-1.10 (clipping) and DRAG-3.x content-move are the cases that do, and they aren't in this file.
+- Every gesture aims at live boxes (`center`, `atFraction`, `topQuarter`, `gapBetween`, `boxOf`), never at a fixed window coordinate.
+- The one window-sensitive spot is DRAG-1.14's sub-row distance test (:334). It moves to `box.x + box.width + 96`, which only gains room in a 2500-wide window.
+- DRAG-1.39/DRAG-5.22 B24 (:801) keeps `scrollIntoViewIfNeeded`. In the wider window it is redundant and harmless.
+- The file-level `test.use` (:65) also covers the top-level loops outside the describe, B18 included. So B18 dropping its inline `setViewportSize` leaves its Given unchanged.
+- B18 (DRAG-5.19) is `test.skip`. Its middle-band aim, now `settleOnBandOf(…, 'middle')`, makes the same moves as the old inline steps (stableCenter, the two dividers, then halfway between them).
+- `columnKeyOf` and `NO_POP_NO_SNAP` are equivalent swaps.
+- Covered IDs: DRAG-1.1, 1.14, 1.39, 4.12, 5.10 (B17, and B21 skipped), 5.13, 5.16, 5.17, 5.18, 5.19 (skipped), 5.20, 5.21, 5.22, 5.23, 5.24. All are confirmed.
+
+**4. tests/ui/stub-done-look.spec.ts: confirmed**
+- **ATT-1.27, P released on Done** (call at :93): confirmed.
+- **ATT-1.27, E released in a workphase column's middle band** (call at :127): confirmed.
+- The shared `releaseHeld` has the same body as the removed local one, including the check that the mark clears after the answer. The default `scope = page` matches the old `itemRow(page, id)`.
+- The `whilePending` callbacks didn't change, so each test still asserts the done look from the release, while the item is pending, and after the answer lands.
+- `pickUpTargetCard(page, p | e)` builds the old locator from the seeded titles 'P' and 'E'. The `gapBeside` and tuning swaps are equivalent.
+
+**5. tests/ui/drag-7-hierarchy-modal.spec.ts: confirmed**
+- `openLeaving` (:485) keeps the old order: set the window to BOARD_VIEWPORT, `seedLeaving`, `seedDragTuning`, `openBoard`, P visible, `carryIntoModal`.
+- Each caller passes its old arguments:
+  - `expectLeavesOnce`: `expanded`, `withZ = arrival === 'hold-free'`, `leavingTuning(arrival, threshold)` and `arrival`
+  - DRAG-7.10 sub-row to Board: `true, false`, clock tuning, click
+  - the skipped sibling test: `true, false`, `popDistancePx: 60`
+  - DRAG-7.10/DRAG-1.14 clock excursion: `false, false`, `popDelayMs: 3000`
+  - DRAG-7.10 distance excursion: `false, false`, `popDistancePx: 600`
+- **DRAG-7.7** (:147): `expectCentered` (tests/helpers/overflowTree.ts:183) checks the same values: the modal's middle within 2 px of the window's on both axes, as the max of the two offsets. The one difference is that a one-shot read became a poll, which waits for the modal to settle. Since the Then is "centered", that is acceptable and asserts the same clause.
+- **DRAG-7.10 distance excursion** (:618): `distanceOutside` is the old gapX/gapY/hypot math word for word. It still asserts a gap above 0 and below `popDistancePx`.
+- `BACK_IN = {...NO_POP, ...CARD_ZOOM, popDelayMs}` gives the same values as before.
+
+Files:
+- c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragSurface.ts
+- c:\Users\natha\Dev\KanbanApp\tests\helpers\overflowTree.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-attach-placement.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-5-stub-detach.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-7-hierarchy-modal.spec.ts
+
+**Disposition (QA Engineer):** nothing to act on. The Code Reviewer's fixes, which followed on tree `ab447a5d5f9ba3e496a940179f4d1b2e0f8cd5f9`, changed `openLeaving`'s booleans to named options with the same values, and renamed `expectDwellThenZoom`'s `card` to `cardId`; no Given or assertion changed.
 
 ## Amendments
 

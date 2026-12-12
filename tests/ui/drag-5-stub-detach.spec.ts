@@ -15,7 +15,7 @@ import {
 } from '../helpers/boardDragSurface';
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn, placementShown } from '../helpers/overflowTree';
-import { stableCenter, bandDivider } from '../helpers/boardDragScenario';
+import { stableCenter, columnKeyOf, settleOnBandOf } from '../helpers/boardDragScenario';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 import { subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { test, expect } from '../fixtures';
@@ -27,6 +27,7 @@ import {
   seedDoneItem,
   fetchItem,
   columnForWorkphase,
+  awaitClockPast,
 } from '../helpers/seed';
 import {
   pickUp,
@@ -48,6 +49,7 @@ import {
   seedDragTuning,
   clocksMargin,
   NO_POP,
+  NO_POP_NO_SNAP,
 } from '../helpers/dragGesture';
 import { article, itemRow, itemRowButton } from '../helpers/boardLocators';
 import {
@@ -58,6 +60,9 @@ import {
 
 // A Stub's drag through the Descendants and Column layers. The cases
 // assert reachability (`data-drag-context`) and write correctness.
+
+// The board window the other board drag specs use, so no column or list these drags cross scrolls out of view.
+test.use({ viewport: BOARD_VIEWPORT });
 
 test.describe('Stub detach — a Stub drags through the Descendants and Column layers', () => {
   test.beforeAll(async () => {
@@ -76,7 +81,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
         const s1a = await seedItem(request, { title: 'S1a', parentId: s1.id });
         const x = await seedItem(request, { title: 'X', parentId: p.id });
         const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
-        await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+        await seedDragTuning(page, NO_POP_NO_SNAP);
         await projectSidebar.openBoard(name);
         const writes = watchWrites(page);
         const from = await pickUp(page, itemRowButton(page, x.id, 'X'));
@@ -98,9 +103,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
         await awaitDragContext(page, descendantsRegionKey(p.id));
         await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'stub');
         await expect(itemRow(page, x.id).getByRole('button', { name: 'X', exact: true })).toBeVisible();
-        await expect(
-          article(dragRegion(page, columnRegionKey(columnForWorkphase(s.board, s.todo.id).id)), 'X'),
-        ).toHaveCount(0);
+        await expect(article(dragRegion(page, columnKeyOf(s.board, s.todo.id)), 'X')).toHaveCount(0);
         expect(await placementShown(itemRow(page, p.id), x.id)).toEqual(
           placement === 'first'
             ? { parentId: null, prevId: null, nextId: s1.id }
@@ -143,7 +146,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
     const s1a = await seedItem(request, { title: 'S1a', parentId: s1.id });
     const s1b = await seedItem(request, { title: 'S1b', parentId: s1a.id });
     const before = await fetchItem(request, s1a.id);
-    await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+    await seedDragTuning(page, NO_POP_NO_SNAP);
     await projectSidebar.openBoard(name);
     const writes = watchWrites(page);
     await pickUp(page, itemRowButton(page, s1a.id, 'S1a'));
@@ -427,7 +430,7 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
       const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
       const x = await seedItem(request, { title: 'X', parentId: p.id });
       const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
-      const key = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+      const key = columnKeyOf(s.board, s.todo.id);
       const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 650, popSnapMs: 0 });
       await projectSidebar.openBoard(name);
       const writes = watchWrites(page);
@@ -520,7 +523,7 @@ for (const expanded of [false, true]) {
       const name = 'B18 Cross Column Detach';
       const { s, p, x, q, a, b } = await seedDetachBoard(request, name);
       const col = await mergeRange(request, s.board, s.doing.id, s.review.id, expanded ? 'expanded' : 'merged');
-      const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+      const originKey = columnKeyOf(s.board, s.todo.id);
       const targetKey = expanded ? subrowRegionKey(col, s.review.id) : columnRegionKey(col);
       const targetWorkphase = expanded ? s.review.id : s.doing.id;
       const tuning = await seedDragTuning(page, {
@@ -529,7 +532,6 @@ for (const expanded of [false, true]) {
         popInDelayMs: 650,
         popSnapMs: 0,
       });
-      await page.setViewportSize(BOARD_VIEWPORT);
       await projectSidebar.openBoard(name);
       const writes = watchWrites(page);
       await popOutToColumn(page, tuning, { p: p.id, x: x.id, q: q.id }, originKey);
@@ -538,11 +540,7 @@ for (const expanded of [false, true]) {
       await hoverTo(page, await gapBetween(dragRegion(page, originKey), target));
       await awaitPoppedOut(page, tuning);
       await awaitDragContext(page, null);
-      await hoverTo(page, await stableCenter(target));
-      const top = await bandDivider(target, 'top');
-      const bottom = await bandDivider(target, 'bottom');
-      const bandAim = { x: top.x, y: (top.y + bottom.y) / 2 };
-      await hoverTo(page, bandAim);
+      const bandAim = await settleOnBandOf(page, target, 'middle');
       await awaitDragContext(page, targetKey, clocksMargin(tuning.popInDelayMs));
       if (expanded) {
         let point = bandAim;
@@ -715,7 +713,7 @@ for (const ending of ['cancel', 'nowhere'] as const) {
     const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
     await seedItem(request, { title: 'Q1', parentId: q.id });
     const r = await seedItem(request, { title: 'R', projectId: s.project.id, workphaseId: s.todo.id });
-    const key = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    const key = columnKeyOf(s.board, s.todo.id);
     const before = await fetchItem(request, x.id);
     const tuning = await seedDragTuning(page, {
       ...NO_POP,
@@ -771,7 +769,7 @@ for (const ending of ['cancel', 'nowhere'] as const) {
     expect(writes).toEqual([]);
     if (ending === 'cancel') await cancel(page);
     else {
-      const otherKey = columnRegionKey(columnForWorkphase(s.board, s.doing.id).id);
+      const otherKey = columnKeyOf(s.board, s.doing.id);
       await hoverTo(page, await gapBetween(dragRegion(page, key), dragRegion(page, otherKey)));
       await awaitPoppedOut(page, tuning);
       await release(page);
@@ -794,7 +792,7 @@ test(
     const x = await seedItem(request, { title: 'X', parentId: p.id, status: 'active' });
     const q = await seedDoneItem(request, { title: 'Q', projectId: s.project.id });
     const qStamp = q.completedAt;
-    await expect.poll(() => Date.now()).toBeGreaterThan(qStamp);
+    await awaitClockPast(qStamp);
     // Given: X is an Attached Stub of the Done Card P, with its own status Active.
     expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, status: 'active' });
     const key = statusRegionKey('done');

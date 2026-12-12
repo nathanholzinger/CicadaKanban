@@ -149,6 +149,13 @@ export async function placementShown(modal: Locator, ghostId: string) {
   };
 }
 
+// How far `point` lies outside `box`, the straight line to its nearest edge; 0 inside it.
+export function distanceOutside(box: { x: number; y: number; width: number; height: number }, point: Point): number {
+  const gapX = Math.max(box.x - point.x, 0, point.x - (box.x + box.width));
+  const gapY = Math.max(box.y - point.y, 0, point.y - (box.y + box.height));
+  return Math.hypot(gapX, gapY);
+}
+
 // A point inside `owner`'s box and outside `other`'s, at least `clearPx` from it, found on a grid inside
 // `owner`'s box; null when none lies there. Reads the screen, in layout space (`boxOf`).
 export async function pointOutsideModal(owner: Locator, other: Locator, clearPx: number): Promise<Point | null> {
@@ -157,9 +164,7 @@ export async function pointOutsideModal(owner: Locator, other: Locator, clearPx:
   for (const fy of [0.08, 0.5, 0.92]) {
     for (const fx of [0.04, 0.5, 0.96]) {
       const point = { x: box.x + box.width * fx, y: box.y + box.height * fy };
-      const gapX = Math.max(m.x - point.x, 0, point.x - (m.x + m.width));
-      const gapY = Math.max(m.y - point.y, 0, point.y - (m.y + m.height));
-      if (Math.hypot(gapX, gapY) >= clearPx) return point;
+      if (distanceOutside(m, point) >= clearPx) return point;
     }
   }
   return null;

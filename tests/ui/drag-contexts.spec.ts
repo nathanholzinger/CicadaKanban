@@ -6,7 +6,6 @@ import {
   seedProject,
   fetchItem,
   reorderWorkphases,
-  columnForWorkphase,
 } from '../helpers/seed';
 import { article, column, dragOverlay, dragRegion, itemRow, itemRowButton } from '../helpers/boardLocators';
 import {
@@ -42,19 +41,16 @@ import {
 } from '../helpers/boardDragSurface';
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
-import {
-  columnRegionKey,
-  descendantsRegionKey,
-  subrowRegionKey,
-} from '../../client/src/components/workflow/dragRegions';
+import { descendantsRegionKey, subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf, gapBeside } from '../helpers/boardDragScenario';
 
 test.use({ viewport: BOARD_VIEWPORT });
 
 for (const kind of ['merged', 'expanded', 'unsorted', 'nested Stub'] as const) {
   test(`DRAG-1.1: pickup chooses exactly the ${kind} starting context`, async ({ page, request, projectSidebar }) => {
     const s = await seedBoardFixture(request, 'Pickup Context');
-    let key: string | null = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    let key: string | null = columnKeyOf(s.board, s.todo.id);
     let sourceId: string;
     if (kind === 'expanded') {
       const id = await mergeRange(request, s.board, s.todo.id, s.doing.id, 'expanded');
@@ -219,9 +215,9 @@ for (const reenter of [false, true]) {
       });
       await projectSidebar.openBoard('Return to Origin');
       const writes = watchWrites(page);
-      const key = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+      const key = columnKeyOf(s.board, s.todo.id);
       await pickUp(page, itemRow(page, rows.X.id));
-      const neutral = await gapBetween(column(page, 'Todo'), column(page, 'In Progress'));
+      const neutral = await gapBeside(page, 'Todo');
       await hoverTo(page, neutral);
       await awaitPoppedOut(page, tuning);
       await awaitDragContext(page, null);

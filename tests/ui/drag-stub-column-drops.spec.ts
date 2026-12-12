@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { columnForWorkphase, fetchItem, seedItem } from '../helpers/seed';
+import { fetchItem, seedItem } from '../helpers/seed';
 import { column, dragRegion, titlesIn } from '../helpers/boardLocators';
 import {
   awaitDragContext,
@@ -11,7 +11,7 @@ import {
   seedDragTuning,
   NO_POP,
 } from '../helpers/dragGesture';
-import { bandDivider, settleOnBottomBand, settleOnTopBand, stableCenter } from '../helpers/boardDragScenario';
+import { columnKeyOf, settleOnBandOf, gapBeside } from '../helpers/boardDragScenario';
 import { expectOneMove, mergeRange, popOutToColumn, releaseMove, seedDetachBoard } from '../helpers/boardDragSurface';
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { columnRegionKey, subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
@@ -33,7 +33,7 @@ for (const expanded of [false, true]) {
       const name = `Stub Drop ${expanded ? 'Expanded' : 'Merged'} ${band}`;
       const { s, p, x, q, a, b } = await seedDetachBoard(request, name);
       const col = await mergeRange(request, s.board, s.doing.id, s.review.id, expanded ? 'expanded' : 'merged');
-      const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+      const originKey = columnKeyOf(s.board, s.todo.id);
       const targetKey = expanded ? subrowRegionKey(col, s.review.id) : columnRegionKey(col);
       // The column's entry workphase, or the sub-row's own.
       const targetWorkphase = expanded ? s.review.id : s.doing.id;
@@ -47,14 +47,7 @@ for (const expanded of [false, true]) {
       await hoverTo(page, await gapBetween(dragRegion(page, originKey), target));
       await awaitPoppedOut(page, tuning);
       await awaitDragContext(page, null);
-      if (band === 'top') await settleOnTopBand(page, target);
-      else if (band === 'bottom') await settleOnBottomBand(page, target);
-      else {
-        await hoverTo(page, await stableCenter(target));
-        const top = await bandDivider(target, 'top');
-        const bottom = await bandDivider(target, 'bottom');
-        await hoverTo(page, { x: top.x, y: (top.y + bottom.y) / 2 });
-      }
+      await settleOnBandOf(page, target, band);
       await expect(dragMachine(page)).toHaveAttribute('data-drag-band', band);
       expect(writes).toEqual([]);
       await releaseMove(page, x.id);
@@ -84,19 +77,14 @@ for (const list of ['Backlog', 'Done'] as const) {
   }) => {
     const name = `Stub Drop ${list} List`;
     const { s, p, x, q } = await seedDetachBoard(request, name);
-    const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    const originKey = columnKeyOf(s.board, s.todo.id);
     // Given: X is an Attached Stub of P, with its own status Backlog.
     expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, status: 'backlog' });
     const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 650, popSnapMs: 0 });
     await projectSidebar.openBoard(name);
     const writes = watchWrites(page);
     await popOutToColumn(page, tuning, { p: p.id, x: x.id, q: q.id }, originKey);
-    await hoverTo(
-      page,
-      list === 'Backlog'
-        ? await gapBetween(column(page, 'Backlog'), column(page, 'Todo'))
-        : await gapBetween(column(page, 'Shipped'), column(page, 'Done')),
-    );
+    await hoverTo(page, await gapBeside(page, list));
     await awaitPoppedOut(page, tuning);
     await awaitDragContext(page, null);
     await hoverTo(page, await center(dragRegion(column(page, list))));
@@ -125,7 +113,7 @@ for (const band of ['top', 'middle', 'bottom'] as const) {
     const { s, p, x, q } = await seedDetachBoard(request, name);
     const b1 = await seedItem(request, { title: 'B1', projectId: s.project.id });
     const b2 = await seedItem(request, { title: 'B2', projectId: s.project.id });
-    const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    const originKey = columnKeyOf(s.board, s.todo.id);
     const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 650, popSnapMs: 0 });
     await projectSidebar.openBoard(name);
     // Given: X is an Attached Stub of P, with its own status Backlog, and the Backlog list reads B1, B2.
@@ -134,17 +122,10 @@ for (const band of ['top', 'middle', 'bottom'] as const) {
     const writes = watchWrites(page);
     await popOutToColumn(page, tuning, { p: p.id, x: x.id, q: q.id }, originKey);
     const target = dragRegion(column(page, 'Backlog'));
-    await hoverTo(page, await gapBetween(column(page, 'Backlog'), column(page, 'Todo')));
+    await hoverTo(page, await gapBeside(page, 'Backlog'));
     await awaitPoppedOut(page, tuning);
     await awaitDragContext(page, null);
-    if (band === 'top') await settleOnTopBand(page, target);
-    else if (band === 'bottom') await settleOnBottomBand(page, target);
-    else {
-      await hoverTo(page, await stableCenter(target));
-      const top = await bandDivider(target, 'top');
-      const bottom = await bandDivider(target, 'bottom');
-      await hoverTo(page, { x: top.x, y: (top.y + bottom.y) / 2 });
-    }
+    await settleOnBandOf(page, target, band);
     await expect(dragMachine(page)).toHaveAttribute('data-drag-band', band);
     expect(writes).toEqual([]);
     await releaseMove(page, x.id);

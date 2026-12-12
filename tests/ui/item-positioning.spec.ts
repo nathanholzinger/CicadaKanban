@@ -8,6 +8,7 @@ import {
   moveItem,
   pinItemPosition,
   fetchItem,
+  awaitClockPast,
 } from '../helpers/seed';
 import { article, column, itemPanel, titlesIn } from '../helpers/boardLocators';
 import { watchBoardLoads } from '../helpers/requestHarness';
@@ -36,7 +37,7 @@ test.describe('item positioning on the board', () => {
     let lastCompletedAt = 0;
     const stamps: number[] = [];
     for (const item of [d2, d3, d1]) {
-      await expect.poll(() => Date.now()).toBeGreaterThan(lastCompletedAt);
+      await awaitClockPast(lastCompletedAt);
       lastCompletedAt = (await moveItem(request, item.id, { status: 'done' })).completedAt;
       stamps.push(lastCompletedAt);
     }

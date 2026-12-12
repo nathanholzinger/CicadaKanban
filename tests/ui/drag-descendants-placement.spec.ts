@@ -16,6 +16,8 @@ import {
   tabBy,
   topQuarter,
   NO_POP,
+  NO_POP_NO_SNAP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
@@ -38,6 +40,7 @@ import {
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf } from '../helpers/boardDragScenario';
 
 test.use({ viewport: BOARD_VIEWPORT });
 
@@ -61,9 +64,7 @@ for (const expanded of [false, true]) {
       const key = expanded ? subrowRegionKey(col, s.todo.id) : columnRegionKey(col);
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
-        cardZoomDwellMs: 650,
-        cardPopInDelayMs: 350,
-        popSnapMs: 0,
+        ...CARD_ZOOM,
       });
       await projectSidebar.openBoard(name);
       await setSectionExpanded(itemRow(page, p.id), true);
@@ -137,10 +138,8 @@ test(
     const before = await fetchItem(request, s1.id);
     const tuning = await seedDragTuning(page, {
       ...NO_POP,
+      ...CARD_ZOOM,
       popDelayMs: 650,
-      cardZoomDwellMs: 650,
-      cardPopInDelayMs: 350,
-      popSnapMs: 0,
     });
     await projectSidebar.openBoard(name);
     await setSectionExpanded(itemRow(page, p.id), true);
@@ -148,11 +147,7 @@ test(
     await pickUp(page, itemRowButton(page, s1.id, 'S1'));
     await awaitDragContext(page, descendantsRegionKey(p.id));
     await hoverTo(page, await center(itemRow(page, q.id)));
-    await awaitDragContext(
-      page,
-      columnRegionKey(columnForWorkphase(s.board, s.todo.id).id),
-      clocksMargin(tuning.popDelayMs),
-    );
+    await awaitDragContext(page, columnKeyOf(s.board, s.todo.id), clocksMargin(tuning.popDelayMs));
     await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'short-card');
     await hoverTo(page, await center(itemRow(page, p.id)));
     await awaitDragContext(
@@ -185,10 +180,8 @@ for (const depth of [0, 1, 2]) {
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
-        cardZoomDwellMs: 650,
-        cardPopInDelayMs: 350,
+        ...CARD_ZOOM,
         modalHoldDwellMs: NO_POP.cardZoomDwellMs,
-        popSnapMs: 0,
       });
       await projectSidebar.openBoard(name);
       const writes = watchWrites(page);
@@ -358,7 +351,7 @@ for (const invalidRelease of [false, true]) {
       const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
       const x = await seedItem(request, { title: 'X', parentId: p.id });
       const beforeX = await fetchItem(request, x.id);
-      await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+      await seedDragTuning(page, NO_POP_NO_SNAP);
       await projectSidebar.openBoard(name);
       await setSectionExpanded(itemRow(page, p.id), true);
       const writes = watchWrites(page);

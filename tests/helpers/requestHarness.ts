@@ -128,6 +128,9 @@ export async function holdNextWrite(
   };
 }
 
+// What holdNextWrite returns: the held answer, and the controls that let it through.
+export type WriteHold = Awaited<ReturnType<typeof holdNextWrite>>;
+
 // Holds the first GET that matches `url`, a board, an item or the project list. By default
 // (`succeed`) the request reaches the server and its real answer is held after the server has
 // produced its snapshot. With `refuse` the request never reaches the server: no snapshot is taken,

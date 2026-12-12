@@ -1,13 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import {
-  columnForWorkphase,
-  fetchItem,
-  seedDoneItem,
-  seedItem,
-  seedPositionedItems,
-  seedUnknownWorkphaseItem,
-} from '../helpers/seed';
+import { fetchItem, seedDoneItem, seedItem, seedPositionedItems, seedUnknownWorkphaseItem } from '../helpers/seed';
 import { column, dragOverlay, dragRegion, itemRow, titlesIn } from '../helpers/boardLocators';
 import { observeTargetAbsence } from '../helpers/dragTargetScenario';
 import {
@@ -19,7 +12,6 @@ import {
   cancel,
   clocksMargin,
   dragMachine,
-  gapBetween,
   hoverTo,
   pickUp,
   release,
@@ -27,6 +19,7 @@ import {
   topQuarter,
   NO_POP,
   type Point,
+  NO_POP_NO_SNAP,
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
@@ -43,12 +36,12 @@ import {
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import {
-  columnRegionKey,
   descendantsRegionKey,
   statusRegionKey,
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf, gapBeside } from '../helpers/boardDragScenario';
 
 test.use({ viewport: BOARD_VIEWPORT });
 
@@ -147,14 +140,12 @@ for (const expanded of [false, true]) {
         ]);
         await seedUnknownWorkphaseItem(request, { title: 'U', projectId: s.project.id });
         const merged = expanded ? await mergeRange(request, s.board, s.todo.id, s.doing.id, 'expanded') : null;
-        const own = merged
-          ? subrowRegionKey(merged, s.todo.id)
-          : columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+        const own = merged ? subrowRegionKey(merged, s.todo.id) : columnKeyOf(s.board, s.todo.id);
         const other =
           merged && place === 'sibling sub-row'
             ? subrowRegionKey(merged, s.doing.id)
-            : columnRegionKey(columnForWorkphase(s.board, expanded ? s.review.id : s.doing.id).id);
-        await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+            : columnKeyOf(s.board, expanded ? s.review.id : s.doing.id);
+        await seedDragTuning(page, NO_POP_NO_SNAP);
         await projectSidebar.openBoard('Locked Release');
         const before = await fetchItem(request, rows.X.id);
         const writes = watchWrites(page);
@@ -222,7 +213,7 @@ test(
     const s1 = await seedItem(request, { title: 'S1', parentId: p.id });
     const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
     const x = await seedItem(request, { title: 'X', parentId: p.id });
-    await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+    await seedDragTuning(page, NO_POP_NO_SNAP);
     await projectSidebar.openBoard('Locked Hierarchy Release');
     const writes = watchWrites(page);
     const start = await pickUp(page, itemRow(page, x.id).getByRole('button', { name: 'X', exact: true }));
@@ -275,7 +266,7 @@ for (const origin of ['Column', 'Board'] as const) {
         await projectSidebar.openBoard('Duration Only Entry');
         const writes = watchWrites(page);
         await pickUp(page, itemRow(page, x.id));
-        const key = origin === 'Column' ? columnRegionKey(columnForWorkphase(s.board, s.todo.id).id) : null;
+        const key = origin === 'Column' ? columnKeyOf(s.board, s.todo.id) : null;
         // Given: X locked in its Todo column, or at Board, picked up from Unsorted.
         await awaitDragContext(page, key);
         await awaitDragState(page, origin === 'Column' ? 'locked' : 'popped-out');
@@ -324,10 +315,8 @@ for (const expanded of [false, true]) {
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
       const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.doing.id });
       const id = expanded ? await mergeRange(request, s.board, s.todo.id, s.doing.id, 'expanded') : undefined;
-      const ownKey = id ? subrowRegionKey(id, s.todo.id) : columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
-      const otherKey = id
-        ? subrowRegionKey(id, s.doing.id)
-        : columnRegionKey(columnForWorkphase(s.board, s.doing.id).id);
+      const ownKey = id ? subrowRegionKey(id, s.todo.id) : columnKeyOf(s.board, s.todo.id);
+      const otherKey = id ? subrowRegionKey(id, s.doing.id) : columnKeyOf(s.board, s.doing.id);
       const tuning = await seedDragTuning(page, {
         popDelayMs: 2500,
         popInDelayMs: 300,
@@ -378,7 +367,7 @@ test(
     const s = await seedBoardFixture(request, name);
     const b = await seedItem(request, { title: 'B', projectId: s.project.id });
     const d = await seedDoneItem(request, { title: 'D', projectId: s.project.id });
-    await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+    await seedDragTuning(page, NO_POP_NO_SNAP);
     await projectSidebar.openBoard(name);
     // Given: B is a Free Backlog Card in the Backlog list, and D a Free Done Card in the Done list.
     expect(await fetchItem(request, b.id)).toMatchObject({ parentId: null, status: 'backlog' });
@@ -480,7 +469,7 @@ test(
     const doneKey = statusRegionKey('done');
     const region = dragRegion(column(page, 'Done'));
     await pickUp(page, itemRow(page, x.id));
-    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
     await awaitPoppedOut(page, tuning);
     const inList = await center(region);
     await hoverTo(page, inList);

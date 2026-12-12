@@ -36,13 +36,6 @@ export type TargetBoard = Awaited<ReturnType<typeof targetBoard>>;
 export type TargetState = 'valid' | 'cycle-forming' | 'depth-capped';
 export type TargetTier = 'parent' | 'anchor' | 'neither';
 
-export const TARGET_ZOOM = { cardZoomDwellMs: 650, cardPopInDelayMs: 350, popSnapMs: 0 };
-
-// Picks the Card's own title, excluding the independently draggable Stubs in its expanded section.
-export function pickUpTargetCard(page: Page, card: SeededItem) {
-  return pickUp(page, itemRow(page, card.id).getByText(card.title, { exact: true }));
-}
-
 export async function targetBoard(request: APIRequestContext, name: string) {
   const board = await seedBoardFixture(request, name);
   expect(board.board.itemDepthCap).toBeGreaterThanOrEqual(6);

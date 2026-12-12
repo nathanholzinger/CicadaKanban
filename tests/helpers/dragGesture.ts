@@ -460,6 +460,11 @@ export const POP_OUT_ONLY: Partial<DragTuning> = {
 // Short enough for both clocks to run out while the cursor rests: pop out
 // of the origin context, then in to whichever one it's resting over.
 export const SUSTAINED: Partial<DragTuning> = { popDelayMs: 150, popInDelayMs: 150, cardPopInDelayMs: NEVER_MS };
+// NO_POP and POP_OUT_ONLY with the pop's travel off, so the carried card jumps to the cursor.
+export const NO_POP_NO_SNAP: Partial<DragTuning> = { ...NO_POP, popSnapMs: 0 };
+export const POP_OUT_ONLY_NO_SNAP: Partial<DragTuning> = { ...POP_OUT_ONLY, popSnapMs: 0 };
+// A Card zoom short enough to wait out, its dwell and then its cue, with the pop's travel off.
+export const CARD_ZOOM: Partial<DragTuning> = { cardZoomDwellMs: 650, cardPopInDelayMs: 350, popSnapMs: 0 };
 
 // Waits for a Card drag to actually reach Board layer — a band only ever
 // resolves a release from there. The cursor doesn't

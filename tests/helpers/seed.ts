@@ -208,6 +208,12 @@ export async function seedItem(request: APIRequestContext, data: Record<string, 
   return checkedJson(await request.post(`${API}/items`, { data }), `POST /items ${JSON.stringify(data)}`);
 }
 
+// Waits until the clock has passed `stamp`, so the next completion is stamped later: the Done list orders by
+// completion time, and a tie falls back to creation order.
+export async function awaitClockPast(stamp: number) {
+  await expect.poll(() => Date.now()).toBeGreaterThan(stamp);
+}
+
 // A Free item that is Done: created, then given the status by a move, as a user completes one. Returns the
 // answer to the move, which carries its `completedAt`.
 export async function seedDoneItem(

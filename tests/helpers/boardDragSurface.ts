@@ -10,6 +10,7 @@ import {
   seedTemplatedWorkflow,
   updateColumn,
   type SeededBoard,
+  type SeededItem,
 } from './seed';
 import { dragOverlay, itemRow, itemRowButton } from './boardLocators';
 import {
@@ -22,7 +23,7 @@ import {
   release,
   type Point,
 } from './dragGesture';
-import { successfulWrite, type RecordedWrite } from './requestHarness';
+import { holdNextWrite, successfulWrite, type WriteHold, type RecordedWrite } from './requestHarness';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 import type { DragTuning } from '../../client/src/components/workflow/dragTuning';
 
@@ -100,11 +101,42 @@ export async function zoomIntoCard(
   return rest;
 }
 
+// Picks up a Card by its own title, excluding the independently draggable Stubs in its expanded section.
+export function pickUpTargetCard(page: Page, card: SeededItem) {
+  return pickUp(page, itemRow(page, card.id).getByText(card.title, { exact: true }));
+}
+
 // Releases the drag and waits for the server's answer to the item's move. Reads the network answer.
 export async function releaseMove(page: Page, id: string) {
   const answered = successfulWrite(page, 'PATCH', `/api/items/${id}/move`);
   await release(page);
   return answered;
+}
+
+// Lets the held answer to item `id`'s move through, waits for the page to receive it, and removes the hold.
+export async function answerHeldMove(page: Page, held: WriteHold, id: string) {
+  const answered = successfulWrite(page, 'PATCH', `/api/items/${id}/move`);
+  held.release();
+  await answered;
+  await held.dispose();
+}
+
+// Releases the drag with the answer to item `id`'s move held. Until the answer lands, the item's row in `scope` is
+// marked pending and `whilePending` runs; then the answer is let through, and the row's mark clears. Reads the row's
+// `data-pending` attribute.
+export async function releaseHeld(
+  page: Page,
+  id: string,
+  whilePending: () => Promise<void>,
+  scope: Page | Locator = page,
+) {
+  const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${id}/move`, outcome: 'succeed' });
+  await release(page);
+  await held.arrived();
+  await expect(itemRow(scope, id)).toHaveAttribute('data-pending', 'true');
+  await whilePending();
+  await answerHeldMove(page, held, id);
+  await expect(itemRow(scope, id)).not.toHaveAttribute('data-pending');
 }
 
 export async function mergeRange(

@@ -23,6 +23,7 @@ import {
   tabBy,
   topQuarter,
   NO_POP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import { article, hierarchyModal, itemRow, overflowRow, dragRegion } from '../helpers/boardLocators';
 import { releaseMove } from '../helpers/boardDragSurface';
@@ -174,10 +175,9 @@ test(
   },
 );
 
-// A Free Card zoomed into P from outside (DRAG-7.13): the Terms' `X`, held where the hold runs. The zoom
-// seeds its ghost at the first level, and the aim moves it beside R's overflow row from there.
-const ZOOM_IN = { cardZoomDwellMs: 650, cardPopInDelayMs: 350, popSnapMs: 0 };
-
+// Seeds the Terms' `X` for DRAG-7.13's Free Card tests: a Free Card Z, which the tests zoom into P from outside with
+// `CARD_ZOOM` and hold where the hold runs. The zoom seeds its ghost at the first level, and the aim moves it beside
+// R's overflow row from there.
 async function seedFreeCard(
   request: Parameters<typeof seedItem>[0],
   tree: Awaited<ReturnType<typeof seedOverflowTree>>,
@@ -200,7 +200,7 @@ test('DRAG-7.13: a Free Card zoomed into P and held above R’s overflow row: a 
   const tree = await seedOverflowTree(request, name);
   const { p, r } = tree;
   const z = await seedFreeCard(request, tree);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...HOLD });
+  const tuning = await seedDragTuning(page, { ...NO_POP, ...CARD_ZOOM, ...HOLD });
   await projectSidebar.openBoard(name);
   await expect(article(page, 'P')).toBeVisible();
   const modal = hierarchyModal(page, 'P');
@@ -230,7 +230,7 @@ test(
     const tree = await seedOverflowTree(request, name);
     const { p, r, r2, t } = tree;
     const z = await seedFreeCard(request, tree);
-    const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...QUICK });
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...CARD_ZOOM, ...QUICK });
     await projectSidebar.openBoard(name);
     await expect(article(page, 'P')).toBeVisible();
 
@@ -254,7 +254,7 @@ for (const gap of ['above', 'below'] as const) {
       const tree = await seedOverflowTree(request, name);
       const { p, r, r1, r2, t } = tree;
       const z = await seedFreeCard(request, tree);
-      const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...LONG_CUE });
+      const tuning = await seedDragTuning(page, { ...NO_POP, ...CARD_ZOOM, ...LONG_CUE });
       await projectSidebar.openBoard(name);
       await expect(article(page, 'P')).toBeVisible();
 

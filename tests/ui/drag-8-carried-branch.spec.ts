@@ -7,6 +7,8 @@ import {
   mergeRange,
   paintedItemIds,
   dragBoxOf,
+  answerHeldMove,
+  pickUpTargetCard,
 } from '../helpers/boardDragSurface';
 import { carveZone } from '../helpers/boardDragScenario';
 import { openTargetModal } from '../helpers/dragTargetScenario';
@@ -38,9 +40,10 @@ import {
   tabBy,
   topQuarter,
   type Point,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import { dropLineOn, placementShown, pointOutsideModal, rowIds } from '../helpers/overflowTree';
-import { holdNextWrite, settledWrites, successfulWrite, watchWrites } from '../helpers/requestHarness';
+import { holdNextWrite, settledWrites, successfulWrite, watchWrites, type WriteHold } from '../helpers/requestHarness';
 import { holdForcedStopCause } from '../helpers/forcedStopCause';
 import {
   DESCENDANTS_INDENT_PX,
@@ -201,7 +204,7 @@ test(
         await expectGiven(request, page, s);
         const cause = await holdForcedStopCause(page, 'failed-item-drop');
         try {
-          await pickUp(page, itemRow(page, y.id).getByText('Y', { exact: true }));
+          await pickUpTargetCard(page, y);
           await hoverTo(page, await topQuarter(itemRow(page, s.p.id)));
           await release(page);
           await cause.ready();
@@ -265,12 +268,8 @@ async function preparePendingX(page: Page, s: Scenario, tuning: Tuning) {
   return held;
 }
 
-async function finishPendingX(page: Page, s: Scenario, held: Awaited<ReturnType<typeof holdNextWrite>> | null) {
-  if (!held) return;
-  const answered = successfulWrite(page, 'PATCH', `/api/items/${s.x.id}/move`);
-  held.release();
-  await answered;
-  await held.dispose();
+async function finishPendingX(page: Page, s: Scenario, held: WriteHold | null) {
+  if (held) await answerHeldMove(page, held, s.x.id);
 }
 
 async function aimBefore(page: Page, start: Point, target: Locator, levels = 0) {
@@ -333,7 +332,7 @@ test(
     const attach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${c.id}/move`, outcome: 'succeed' });
     const detach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${b.id}/move`, outcome: 'succeed' });
     try {
-      await pickUp(page, itemRow(page, c.id).getByText('C', { exact: true }));
+      await pickUpTargetCard(page, c);
       await zoomHolding(page, s, tuning, s.x);
       await release(page);
       expect((await attach.arrived()).status).toBe(200);
@@ -793,13 +792,11 @@ async function seedCountTable(
 function caseTuning(levels: number, override: Partial<Tuning> = {}) {
   return {
     ...NO_POP,
+    ...CARD_ZOOM,
     popDelayMs: 650,
     popDistancePx: 60,
-    cardZoomDwellMs: 650,
-    cardPopInDelayMs: 350,
     modalHoldDwellMs: 200,
     modalHoldCueMs: 300,
-    popSnapMs: 0,
     sectionLevels: levels,
     ...override,
   };

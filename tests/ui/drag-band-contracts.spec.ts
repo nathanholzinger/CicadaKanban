@@ -8,6 +8,7 @@ import {
   seedPositionedItems,
   seedUnknownWorkphaseItem,
   updateColumn,
+  awaitClockPast,
 } from '../helpers/seed';
 import { column, dragOverlay, dragRegion, itemRow, titlesIn } from '../helpers/boardLocators';
 import {
@@ -19,13 +20,13 @@ import {
   center,
   clocksMargin,
   dragMachine,
-  gapBetween,
   hoverTo,
   pickUp,
   release,
   seedDragTuning,
-  POP_OUT_ONLY,
   NO_POP,
+  NO_POP_NO_SNAP,
+  POP_OUT_ONLY_NO_SNAP,
 } from '../helpers/dragGesture';
 import {
   carveDivider,
@@ -34,6 +35,8 @@ import {
   settleOnBottomBand,
   settleOnTopBand,
   stableBoxOf,
+  columnKeyOf,
+  gapBeside,
 } from '../helpers/boardDragScenario';
 import {
   dragBoxOf,
@@ -72,17 +75,17 @@ for (const aim of ['top', 'bottom', 'D1', 'D2'] as const) {
       );
       let stamp = 0;
       for (const id of [rows.D1.id, rows.D2.id]) {
-        await expect.poll(() => Date.now()).toBeGreaterThan(stamp);
+        await awaitClockPast(stamp);
         stamp = (await moveItem(request, id, { status: 'done' })).completedAt;
       }
-      const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+      const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
       await projectSidebar.openBoard('Done Band Contract');
       // Given: the Done list reads D2, D1, newest completion first.
       await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D2', 'D1']);
       const writes = watchWrites(page);
       await pickUp(page, itemRow(page, rows.X.id));
       const h = (await dragBoxOf(dragOverlay(page))).height;
-      await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+      await hoverTo(page, await gapBeside(page, 'Todo'));
       await awaitPoppedOut(page, tuning);
       const region = dragRegion(column(page, 'Done'));
       await expect(region.locator('[data-carve-divider]')).toHaveCount(0);
@@ -122,12 +125,12 @@ for (const isDoneList of [false, true]) {
         const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
         const before = await fetchItem(request, x.id);
         const target = isDoneList ? { id: null, name: 'Done' } : s.review;
-        const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+        const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
         await projectSidebar.openBoard('Empty Band Contract');
         const writes = watchWrites(page);
         await pickUp(page, itemRow(page, x.id));
         const h = (await dragBoxOf(dragOverlay(page))).height;
-        await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+        await hoverTo(page, await gapBeside(page, 'Todo'));
         await awaitPoppedOut(page, tuning);
         const region = dragRegion(column(page, target.name));
         const b = await expectOneZone(region, h);
@@ -164,17 +167,17 @@ test(
       { key: 'B', title: 'B', projectId: s.project.id, workphaseId: s.doing.id, position: 2 },
       { key: 'C', title: 'C', projectId: s.project.id, workphaseId: s.doing.id, position: 3 },
     ]);
-    const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+    const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
     await projectSidebar.openBoard('Band Ghost Contract');
     const writes = watchWrites(page);
     const region = dragRegion(column(page, 'In Progress'));
     await pickUp(page, itemRow(page, rows.X.id));
-    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
     await awaitPoppedOut(page, tuning);
     await hoverTo(page, await center(region));
     await expect(dragMachine(page)).toHaveAttribute('data-drag-band', 'middle');
     await expect.poll(() => paintedCardOrder(region)).toEqual(['A', 'X', 'B', 'C']);
-    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
     await settleOnBottomBand(page, region);
     await expect.poll(() => paintedCardOrder(region)).toEqual(['A', 'B', 'C', 'X']);
     await releaseMove(page, rows.X.id);
@@ -203,7 +206,7 @@ for (const expanded of [false, true]) {
       });
       for (const name of ['A', 'B', 'C'])
         await seedItem(request, { title: name, projectId: s.project.id, workphaseId: s.review.id });
-      const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+      const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
       await projectSidebar.openBoard('Covered Set Setdown');
       const before = await fetchItem(request, x.id);
       const writes = watchWrites(page);
@@ -238,7 +241,7 @@ test("DRAG-3.31: labels distinguish the empty region name from the Done and Back
   for (const title of ['A', 'B']) await seedItem(request, { title, projectId: s.project.id, workphaseId: s.todo.id });
   await seedDoneItem(request, { title: 'D', projectId: s.project.id });
   await updateColumn(request, columnForWorkphase(s.board, s.review.id).id, { name: 'Empty display' });
-  await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+  await seedDragTuning(page, NO_POP_NO_SNAP);
   await projectSidebar.openBoard('Band Label Contract');
   await pickUp(page, itemRow(page, x.id));
   const positional = dragRegion(column(page, 'Todo'));
@@ -271,13 +274,13 @@ test(
     const s = await seedBoardFixture(request, 'Locked Done Commit');
     const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
     const d1 = await seedDoneItem(request, { title: 'D1', projectId: s.project.id });
-    await expect.poll(() => Date.now()).toBeGreaterThan(d1.completedAt);
+    await awaitClockPast(d1.completedAt);
     const d2 = await seedDoneItem(request, { title: 'D2', projectId: s.project.id });
     const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 200, popInDelayMs: 250, popSnapMs: 0 });
     await projectSidebar.openBoard('Locked Done Commit');
     const writes = watchWrites(page);
     await pickUp(page, itemRow(page, x.id));
-    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
     await awaitPoppedOut(page, tuning);
     const region = dragRegion(column(page, 'Done'));
     await hoverTo(page, await center(region));
@@ -301,12 +304,12 @@ test(
     // Completed D2, then X, then D1, so the list reads D1, X, D2, newest completion first.
     let stamp = 0;
     for (const title of ['D2', 'X', 'D1']) {
-      await expect.poll(() => Date.now()).toBeGreaterThan(stamp);
+      await awaitClockPast(stamp);
       const item = await seedDoneItem(request, { title, projectId: s.project.id });
       stamp = item.completedAt;
       rows[title] = item;
     }
-    await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+    await seedDragTuning(page, NO_POP_NO_SNAP);
     await projectSidebar.openBoard('Done Own Slot');
     await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D1', 'X', 'D2']);
     const before = await Promise.all(Object.values(rows).map(item => fetchItem(request, item.id)));
@@ -341,7 +344,7 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
     const r1 = await seedItem(request, { title: 'R1', projectId: s.project.id, workphaseId: s.review.id });
     await seedItem(request, { title: 'R2', projectId: s.project.id, workphaseId: s.review.id });
     const d1 = await seedDoneItem(request, { title: 'D1', projectId: s.project.id });
-    await expect.poll(() => Date.now()).toBeGreaterThan(d1.completedAt);
+    await awaitClockPast(d1.completedAt);
     const d2 = await seedDoneItem(request, { title: 'D2', projectId: s.project.id });
     await seedItem(request, { title: 'K1', projectId: s.project.id });
     await seedItem(request, { title: 'K2', projectId: s.project.id });
@@ -394,10 +397,7 @@ for (const lock of ['column', 'sub-row', 'Descendants'] as const) {
       await hoverTo(page, { x: 100, y: 90 });
     }
     const target = lock === 'sub-row' ? sub : positional;
-    const key =
-      lock === 'sub-row'
-        ? subrowRegionKey(expanded, s.review.id)
-        : columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    const key = lock === 'sub-row' ? subrowRegionKey(expanded, s.review.id) : columnKeyOf(s.board, s.todo.id);
     await hoverTo(page, await center(target));
     await awaitDragContext(page, key, clocksMargin(tuning.popInDelayMs));
     if (lock === 'Descendants') {
@@ -458,12 +458,12 @@ for (const topVisible of [false, true]) {
         })),
         { key: 'X', title: 'X', projectId: s.project.id, workphaseId: s.todo.id, position: 8.5 },
       ]);
-      const tuning = await seedDragTuning(page, { ...POP_OUT_ONLY, popSnapMs: 0 });
+      const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
       await projectSidebar.openBoard('Scrolled Band Contract');
       const writes = watchWrites(page);
       const region = dragRegion(column(page, 'In Progress'));
       await pickUp(page, itemRow(page, rows.X.id));
-      await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+      await hoverTo(page, await gapBeside(page, 'Todo'));
       await awaitPoppedOut(page, tuning);
       const scroll = region.locator('xpath=ancestor::*[contains(@class,"overflow-y-auto")][1]');
       await scroll.evaluate(el => {

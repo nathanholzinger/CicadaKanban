@@ -11,7 +11,6 @@ import {
   center,
   clocksMargin,
   dragMachine,
-  gapBetween,
   hoverTo,
   pickUp,
   release,
@@ -32,8 +31,9 @@ import {
   releaseMove,
   seedBoardFixture,
   setSectionExpanded,
+  answerHeldMove,
 } from '../helpers/boardDragSurface';
-import { holdNextWrite, settledWrites, successfulWrite, watchWrites } from '../helpers/requestHarness';
+import { holdNextWrite, settledWrites, watchWrites } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import {
   columnRegionKey,
@@ -41,6 +41,7 @@ import {
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf, gapBeside } from '../helpers/boardDragScenario';
 
 test.use({ viewport: BOARD_VIEWPORT });
 
@@ -77,7 +78,7 @@ for (const action of ['nowhere', 'band', 'zoom'] as const) {
         expect(await settledWrites(page, writes)).toEqual([]);
         expect(await fetchItem(request, x.id)).toEqual(before);
       } else if (action === 'band') {
-        const region = dragRegion(page, columnRegionKey(columnForWorkphase(s.board, s.todo.id).id));
+        const region = dragRegion(page, columnKeyOf(s.board, s.todo.id));
         const b = await boxOf(region);
         await hoverTo(page, { x: b.x + b.width / 2, y: b.y + 2 });
         await expect(dragMachine(page)).toHaveAttribute('data-drag-band', 'top');
@@ -90,7 +91,7 @@ for (const action of ['nowhere', 'band', 'zoom'] as const) {
         expect(await fetchItem(request, x.id)).toMatchObject({ workphaseId: s.todo.id, parentId: null, isAttached: 0 });
         expect((await fetchItem(request, x.id)).position).toBeLessThan((await fetchItem(request, p.id)).position);
       } else {
-        const key = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+        const key = columnKeyOf(s.board, s.todo.id);
         await hoverTo(page, await center(itemRow(page, p.id)));
         await awaitDragContext(page, null);
         await expect(dragMachine(page)).not.toHaveAttribute('data-drag-zoom-candidate');
@@ -313,11 +314,7 @@ for (const detach of [false, true]) {
         await pickUp(page, itemRowButton(page, p.id, 'P'));
         const qb = await boxOf(itemRow(page, q.id));
         await hoverTo(page, { x: qb.x + qb.width / 2, y: qb.y + qb.height + 30 });
-        await awaitDragContext(
-          page,
-          columnRegionKey(columnForWorkphase(s.board, s.todo.id).id),
-          clocksMargin(tuning.popDelayMs),
-        );
+        await awaitDragContext(page, columnKeyOf(s.board, s.todo.id), clocksMargin(tuning.popDelayMs));
         await release(page);
       } else {
         await pickUp(page, itemRow(page, p.id));
@@ -346,10 +343,7 @@ for (const detach of [false, true]) {
         await awaitDragContext(page, descendantsRegionKey(owner.id));
       }
       await cancel(page);
-      const answered = successfulWrite(page, 'PATCH', `/api/items/${p.id}/move`);
-      held.release();
-      await answered;
-      await held.dispose();
+      await answerHeldMove(page, held, p.id);
     },
   );
 }
@@ -373,7 +367,7 @@ for (const finish of ['reorder', 'board', 'sibling'] as const) {
         popSnapMs: 0,
       });
       await projectSidebar.openBoard('One Layer At A Time');
-      const key = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+      const key = columnKeyOf(s.board, s.todo.id);
       const writes = watchWrites(page);
       await pickUp(page, itemRow(page, x.id));
       await hoverTo(page, await center(itemRow(page, p.id)));
@@ -382,10 +376,7 @@ for (const finish of ['reorder', 'board', 'sibling'] as const) {
         descendantsRegionKey(p.id),
         clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
       );
-      const point =
-        finish === 'sibling'
-          ? await center(itemRow(page, q.id))
-          : await gapBetween(column(page, 'Todo'), column(page, 'In Progress'));
+      const point = finish === 'sibling' ? await center(itemRow(page, q.id)) : await gapBeside(page, 'Todo');
       await hoverTo(page, point);
       await awaitDragContext(page, descendantsRegionKey(p.id));
       await awaitDragContext(page, key, clocksMargin(tuning.popDelayMs));
@@ -480,14 +471,14 @@ for (const attach of [false, true]) {
         await expect(itemRow(page, ec.id)).toBeVisible();
       };
       await pickUp(page, itemRow(page, x.id));
-      await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+      await hoverTo(page, await gapBeside(page, 'Todo'));
       await awaitPoppedOut(page, tuning);
       await preferences();
-      const key = columnRegionKey(columnForWorkphase(s.board, s.doing.id).id);
+      const key = columnKeyOf(s.board, s.doing.id);
       await hoverTo(page, await center(dragRegion(page, key)));
       await awaitDragContext(page, key, clocksMargin(tuning.popInDelayMs));
       await preferences();
-      await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+      await hoverTo(page, await gapBeside(page, 'Todo'));
       await awaitPoppedOut(page, tuning);
       await preferences();
       await release(page);

@@ -25,6 +25,7 @@ import {
   clocksMargin,
   topQuarter,
   NO_POP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import { article, dragOverlay, hierarchyModal, itemPanel, itemRow, overflowRow } from '../helpers/boardLocators';
 import { dropLineOn, holdAt, sectionRows, seedGivenTree, seedOverflowTree } from '../helpers/overflowTree';
@@ -507,7 +508,7 @@ test('DRAG-7.27: P carried and zoomed into another Card’s section draws no ove
   // Another Card with an attached child, for P to zoom into.
   const other = await seedItem(request, { title: 'Other', projectId: project.id, workphaseId: todo.id });
   await seedItem(request, { title: 'OtherChild', parentId: other.id });
-  const tuning = await seedDragTuning(page, { ...NO_POP, cardZoomDwellMs: 650, cardPopInDelayMs: 350, popSnapMs: 0 });
+  const tuning = await seedDragTuning(page, { ...NO_POP, ...CARD_ZOOM });
   await projectSidebar.openBoard(name);
   await expect(article(page, 'P')).toBeVisible();
 
