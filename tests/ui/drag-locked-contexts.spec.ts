@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { fetchItem, seedDoneItem, seedItem, seedPositionedItems, seedUnknownWorkphaseItem } from '../helpers/seed';
+import {
+  fetchItem,
+  seedDoneItem,
+  seedItem,
+  seedPositionedItems,
+  seedUnknownWorkphaseItem,
+  awaitClockPast,
+} from '../helpers/seed';
 import { column, dragOverlay, dragRegion, itemRow, titlesIn } from '../helpers/boardLocators';
 import { observeTargetAbsence } from '../helpers/dragTargetScenario';
 import {
@@ -481,6 +488,63 @@ test(
     expectOneMove(await settledWrites(page, writes), x.id, { status: 'done' });
     expect(await fetchItem(request, x.id)).toMatchObject({ status: 'done', workphaseId: null, position: null });
     expect((await fetchItem(request, x.id)).completedAt).toBeGreaterThanOrEqual(d1.completedAt);
+    await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['X', 'D1']);
+  },
+);
+
+test(
+  'DRAG-1.38: X alone in the Backlog list rests in its empty body without popping out, followed by the carried card down, back up and down again, and a set-down there writes nothing',
+  { tag: ['@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Backlog Alone Empty Body';
+    const s = await seedBoardFixture(request, name);
+    const x = await seedItem(request, { title: 'X', projectId: s.project.id });
+    const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 300, popSnapMs: 0 });
+    await projectSidebar.openBoard(name);
+    // Given: X is the Backlog list's one card.
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['X']);
+    const before = await fetchItem(request, x.id);
+    expect(before.status).toBe('backlog');
+    const writes = watchWrites(page);
+    const start = await pickUp(page, itemRow(page, x.id));
+    await awaitDragContext(page, statusRegionKey('backlog'));
+    await hoverTo(page, start);
+    const body = await restInEmptyBody(page, 'Backlog', start, tuning.popDelayMs);
+    await expectFollowing(page, body, start);
+    await expectFollowing(page, start, body);
+    await awaitDragContext(page, statusRegionKey('backlog'));
+    await release(page);
+
+    expect(await settledWrites(page, writes)).toEqual([]);
+    expect(await fetchItem(request, x.id)).toEqual(before);
+    await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['X']);
+  },
+);
+
+test(
+  'DRAG-1.38: X already in a short Done list rests in its empty body without popping out, followed by the carried card, and a release there writes nothing',
+  { tag: ['@area-item-positioning'] },
+  async ({ page, request, projectSidebar }) => {
+    const name = 'Done Own Empty Body';
+    const s = await seedBoardFixture(request, name);
+    const d1 = await seedDoneItem(request, { title: 'D1', projectId: s.project.id });
+    await awaitClockPast(d1.completedAt);
+    const x = await seedDoneItem(request, { title: 'X', projectId: s.project.id });
+    const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 300, popSnapMs: 0 });
+    await projectSidebar.openBoard(name);
+    // Given: the Done list reads X, D1, filling only the top of the column's body.
+    await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['X', 'D1']);
+    const before = await fetchItem(request, x.id);
+    expect(before.status).toBe('done');
+    const writes = watchWrites(page);
+    const start = await pickUp(page, itemRow(page, x.id));
+    await awaitDragContext(page, statusRegionKey('done'));
+    await hoverTo(page, start);
+    await restInEmptyBody(page, 'Done', start, tuning.popDelayMs);
+    await release(page);
+
+    expect(await settledWrites(page, writes)).toEqual([]);
+    expect(await fetchItem(request, x.id)).toEqual(before);
     await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['X', 'D1']);
   },
 );

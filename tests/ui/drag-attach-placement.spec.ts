@@ -17,6 +17,7 @@ import {
   topQuarter,
   NO_POP,
   CARD_ZOOM,
+  release,
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
@@ -338,50 +339,86 @@ for (const end of ['cancel', 'pop-out'] as const) {
   );
 }
 
-test(
-  'DRAG-4.43: X popped into the Done list from Todo, released at the dwell on P1 before a zoom, writes status done and attaches nothing',
-  { tag: ['@area-item-attachment'] },
-  async ({ page, request, projectSidebar }) => {
-    const name = 'Done List Dwell Release';
-    const s = await seedBoardFixture(request, name);
-    const p2 = await seedDoneItem(request, { title: 'P2', projectId: s.project.id });
-    await awaitClockPast(p2.completedAt);
-    const p1 = await seedDoneItem(request, { title: 'P1', projectId: s.project.id });
-    const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
-    const doneKey = statusRegionKey('done');
-    // The dwell runs long, so the release always comes before it ends.
-    const tuning = await seedDragTuning(page, {
-      ...NO_POP,
-      popDelayMs: 200,
-      popInDelayMs: 250,
-      cardZoomDwellMs: 4000,
-      popSnapMs: 0,
-    });
-    await projectSidebar.openBoard(name);
-    // Given: X is Active in Todo, and the Done list reads P1, P2.
-    expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id });
-    await expect.poll(() => paintedCardOrder(dragRegion(page, doneKey))).toEqual(['P1', 'P2']);
-    const writes = watchWrites(page);
-    await pickUp(page, itemRow(page, x.id));
-    await hoverTo(page, await gapBeside(page, 'Todo'));
-    await awaitPoppedOut(page, tuning);
-    await hoverTo(page, await center(dragRegion(page, doneKey)));
-    await awaitDragContext(page, doneKey, clocksMargin(tuning.popInDelayMs));
-    await hoverTo(page, await center(itemRow(page, p1.id)));
-    await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-candidate', descendantsRegionKey(p1.id));
-    await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'dwell');
-    await releaseMove(page, x.id);
+// DRAG-4.43's releases before a zoom: X popped into the Done list from Todo, or already in it, released at the dwell or
+// the cue on P1. The list's own within-action commits either way: `status: done` for X from Todo, and nothing for X
+// already there. The stage the release comes in runs long, so the release always comes before it ends.
+for (const { origin, at } of [
+  { origin: 'Todo', at: 'dwell' },
+  { origin: 'Done', at: 'dwell' },
+  { origin: 'Todo', at: 'cue' },
+  { origin: 'Done', at: 'cue' },
+] as const) {
+  test(
+    `DRAG-4.43: X ${origin === 'Todo' ? 'popped into the Done list from Todo' : 'already in the Done list'}, released at the ${at} on P1 before a zoom, ${origin === 'Todo' ? 'writes status done and attaches nothing' : 'writes nothing'}`,
+    { tag: ['@area-item-attachment'] },
+    async ({ page, request, projectSidebar }) => {
+      const name = `Done List ${origin} ${at} Release`;
+      const s = await seedBoardFixture(request, name);
+      const p2 = await seedDoneItem(request, { title: 'P2', projectId: s.project.id });
+      await awaitClockPast(p2.completedAt);
+      const p1 = await seedDoneItem(request, { title: 'P1', projectId: s.project.id });
+      if (origin === 'Done') await awaitClockPast(p1.completedAt);
+      const x =
+        origin === 'Todo'
+          ? await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id })
+          : await seedDoneItem(request, { title: 'X', projectId: s.project.id });
+      const doneKey = statusRegionKey('done');
+      const region = dragRegion(page, doneKey);
+      const tuning = await seedDragTuning(page, {
+        ...NO_POP,
+        ...(origin === 'Todo' ? { popDelayMs: 200, popInDelayMs: 250 } : {}),
+        ...(at === 'dwell' ? { cardZoomDwellMs: 4000 } : { cardZoomDwellMs: 650, cardPopInDelayMs: 4000 }),
+        popSnapMs: 0,
+      });
+      await projectSidebar.openBoard(name);
+      // Given: X is Active in Todo and the Done list reads P1, P2, or the Done list reads X, P1, P2.
+      const before = await fetchItem(request, x.id);
+      if (origin === 'Todo') {
+        expect(before).toMatchObject({ status: 'active', workphaseId: s.todo.id });
+        await expect.poll(() => paintedCardOrder(region)).toEqual(['P1', 'P2']);
+      } else {
+        expect(before.status).toBe('done');
+        await expect.poll(() => paintedCardOrder(region)).toEqual(['X', 'P1', 'P2']);
+      }
+      const writes = watchWrites(page);
+      await pickUp(page, itemRow(page, x.id));
+      if (origin === 'Todo') {
+        await hoverTo(page, await gapBeside(page, 'Todo'));
+        await awaitPoppedOut(page, tuning);
+        await hoverTo(page, await center(region));
+        await awaitDragContext(page, doneKey, clocksMargin(tuning.popInDelayMs));
+      } else {
+        await awaitDragContext(page, doneKey);
+      }
+      await hoverTo(page, await center(itemRow(page, p1.id)));
+      await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-candidate', descendantsRegionKey(p1.id));
+      if (at === 'dwell') {
+        await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'dwell');
+      } else {
+        await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'cue', {
+          timeout: clocksMargin(tuning.cardZoomDwellMs),
+        });
+        await expect(zoomCue(itemRow(page, p1.id))).toBeVisible();
+      }
 
-    expectOneMove(await settledWrites(page, writes), x.id, { status: 'done' });
-    expect(await fetchItem(request, x.id)).toMatchObject({
-      parentId: null,
-      status: 'done',
-      workphaseId: null,
-      position: null,
-    });
-    await expect.poll(() => paintedCardOrder(dragRegion(page, doneKey))).toEqual(['X', 'P1', 'P2']);
-  },
-);
+      if (origin === 'Todo') {
+        await releaseMove(page, x.id);
+        expectOneMove(await settledWrites(page, writes), x.id, { status: 'done' });
+        expect(await fetchItem(request, x.id)).toMatchObject({
+          parentId: null,
+          status: 'done',
+          workphaseId: null,
+          position: null,
+        });
+      } else {
+        await release(page);
+        expect(await settledWrites(page, writes)).toEqual([]);
+        expect(await fetchItem(request, x.id)).toEqual(before);
+      }
+      await expect.poll(() => paintedCardOrder(region)).toEqual(['X', 'P1', 'P2']);
+    },
+  );
+}
 
 for (const held of [false, true]) {
   test(

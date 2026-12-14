@@ -1,7 +1,7 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { fetchItem, seedDoneItem, seedItem, seedPositionedItems, seedUnknownWorkphaseItem } from '../helpers/seed';
-import { article, column, dragOverlay, dragRegion, itemRow, titlesIn } from '../helpers/boardLocators';
+import { article, column, dragOverlay, dragRegion, itemRow, titlesIn, zoomCue } from '../helpers/boardLocators';
 import {
   awaitDragContext,
   awaitDragState,
@@ -37,10 +37,16 @@ import {
   releaseMove,
   seedBoardFixture,
   releaseHeld,
+  paintedItemIds,
 } from '../helpers/boardDragSurface';
 import { dropLineOn } from '../helpers/overflowTree';
 import { settledWrites, watchWrites } from '../helpers/requestHarness';
-import { columnRegionKey, statusRegionKey, subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
+import {
+  columnRegionKey,
+  statusRegionKey,
+  subrowRegionKey,
+  descendantsRegionKey,
+} from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // The Backlog list's drops (wiki board-drag-interaction §2 and §5, wiki item-positioning §7.4 and §7.5,
@@ -337,13 +343,11 @@ async function seedOwnListBoard(request: APIRequestContext, name: string) {
   return { s, rows };
 }
 
+type OwnListBoard = Awaited<ReturnType<typeof seedOwnListBoard>>;
+
 // Given, on `seedOwnListBoard`'s open board: the Backlog list reads B1, X, B2, B3, and U is Active in Todo, between B1
 // and X in the workflow's order. Reads the API and the Backlog column's titles.
-async function expectOwnListGiven(
-  page: Page,
-  request: APIRequestContext,
-  { s, rows }: Awaited<ReturnType<typeof seedOwnListBoard>>,
-) {
+async function expectOwnListGiven(page: Page, request: APIRequestContext, { s, rows }: OwnListBoard) {
   await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'X', 'B2', 'B3']);
   const [b1, u, x] = await Promise.all([rows.B1, rows.U, rows.X].map(row => fetchItem(request, row.id)));
   expect(u).toMatchObject({ status: 'active', workphaseId: s.todo.id });
@@ -433,6 +437,154 @@ test('DRAG-3.40: a card alone in the Backlog list, picked up and set back down i
   expect(await settledWrites(page, writes)).toEqual([]);
   expect(await fetchItem(request, x.id)).toEqual(before);
   await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['X']);
+});
+
+// X, picked up in its own Backlog list between B1 and B2, leans up to name B1 (after) or down to name B2 (before).
+// The cursor stays on X's own ghost, never on the Card named.
+const NAMED_LEANS = [
+  { named: 'B1', side: 'after', lean: 'up' },
+  { named: 'B2', side: 'before', lean: 'down' },
+] as const;
+
+// Picks X up in its own Backlog list and leans it until the side highlight names `named` on `side`. Checks the
+// cursor isn't over `named`, and returns where it rests. Reads the drop line and the painted boxes.
+async function leanToName(page: Page, rows: OwnListBoard['rows'], { named, side, lean }: (typeof NAMED_LEANS)[number]) {
+  const from = await pickUp(page, itemRow(page, rows.X.id));
+  await awaitDragContext(page, statusRegionKey('backlog'));
+  const point = await leanAtGhost(page, itemRow(page, rows.X.id), from, lean);
+  await expect.poll(() => dropLineOn(page)).toEqual({ row: rows[named].id, side });
+  const namedBox = await dragBoxOf(itemRow(page, rows[named].id));
+  expect(point.y < namedBox.y || point.y > namedBox.y + namedBox.height).toBe(true);
+  return point;
+}
+
+for (const aim of NAMED_LEANS) {
+  test(`DRAG-4.41: X in its own Backlog list, the side highlight held on ${aim.named} (${aim.side}) with the cursor off ${aim.named}, enters ${aim.named}'s Descendants after the cue runs on ${aim.named}`, async ({
+    page,
+    request,
+    projectSidebar,
+  }) => {
+    const name = `Backlog Zoom ${aim.named}`;
+    const board = await seedOwnListBoard(request, name);
+    const { rows } = board;
+    const named = rows[aim.named];
+    // The zoom clocks run long enough for each stage to be seen, the dwell outlasting the lean that names the Card;
+    // the pop clocks never run.
+    const tuning = await seedDragTuning(page, {
+      ...NO_POP,
+      cardZoomDwellMs: 2000,
+      cardPopInDelayMs: 1600,
+      popSnapMs: 0,
+    });
+    await projectSidebar.openBoard(name);
+    await expectOwnListGiven(page, request, board);
+    const writes = watchWrites(page);
+    await leanToName(page, rows, aim);
+    // The dwell shows nothing beyond the side highlight.
+    await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-candidate', descendantsRegionKey(named.id));
+    await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'dwell');
+    await expect(zoomCue(page)).toHaveCount(0);
+    await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'cue', {
+      timeout: clocksMargin(tuning.cardZoomDwellMs),
+    });
+    const cue = zoomCue(itemRow(page, named.id));
+    await expect(cue).toBeVisible();
+    await expect(zoomCue(page)).toHaveCount(1);
+    // Through the cue nothing moves or resizes, and the same Card stays named.
+    const observedBoxes = async () =>
+      Promise.all(
+        [rows.B1, rows.X, rows.B2, rows.B3]
+          .map(row => dragBoxOf(itemRow(page, row.id)))
+          .concat([dragBoxOf(dragOverlay(page)), dragBoxOf(page.locator('[data-drop-side]'))]),
+      );
+    const started = await observedBoxes();
+    await expect
+      .poll(() => cue.evaluate(el => el.getAnimations()[0]?.effect?.getComputedTiming().progress ?? -1), {
+        intervals: [16],
+        timeout: clocksMargin(tuning.cardPopInDelayMs),
+      })
+      .toBeGreaterThan(0.8);
+    await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'cue');
+    expect(await observedBoxes()).toEqual(started);
+    expect(await dropLineOn(page)).toEqual({ row: named.id, side: aim.side });
+    // The named Card takes the locked outline and opens with X in its section.
+    await awaitDragContext(page, descendantsRegionKey(named.id), clocksMargin(tuning.cardPopInDelayMs));
+    await expect(itemRow(page, named.id)).toHaveAttribute('data-active-context', 'true');
+    expect(await paintedItemIds(itemRow(page, named.id))).toEqual([rows.X.id]);
+    await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'stub');
+    await cancel(page);
+    expect(await settledWrites(page, writes)).toEqual([]);
+  });
+}
+
+test('DRAG-4.41: X in its own Backlog list, released while the cue runs on B2 (before), is placed before B2 and attaches nothing', async ({
+  page,
+  request,
+  projectSidebar,
+}) => {
+  const name = 'Backlog Zoom Cue Release';
+  const board = await seedOwnListBoard(request, name);
+  const { rows } = board;
+  // The cue runs long, so the release always comes before it completes.
+  const tuning = await seedDragTuning(page, { ...NO_POP, cardZoomDwellMs: 650, cardPopInDelayMs: 4000, popSnapMs: 0 });
+  await projectSidebar.openBoard(name);
+  await expectOwnListGiven(page, request, board);
+  const writes = watchWrites(page);
+  await leanToName(page, rows, NAMED_LEANS[1]);
+  await expect(dragMachine(page)).toHaveAttribute('data-drag-zoom-phase', 'cue', {
+    timeout: clocksMargin(tuning.cardZoomDwellMs),
+  });
+  await expect(zoomCue(itemRow(page, rows.B2.id))).toBeVisible();
+  await releaseMove(page, rows.X.id);
+
+  expectOneMove(
+    await settledWrites(page, writes),
+    rows.X.id,
+    expect.objectContaining({ anchorId: rows.B2.id, side: 'before' }),
+  );
+  const saved = await fetchItem(request, rows.X.id);
+  expect(saved).toMatchObject({ parentId: null, isAttached: 0, status: 'backlog', workphaseId: null });
+  expect(saved.position).toBeLessThan((await fetchItem(request, rows.B2.id)).position);
+  await expect.poll(() => titlesIn(column(page, 'Backlog'))).toEqual(['B1', 'X', 'B2', 'B3']);
+});
+
+test("DRAG-1.39: X zoomed into B1's Descendants from its own Backlog list, then popped out, lands in the Backlog list at Column layer", async ({
+  page,
+  request,
+  projectSidebar,
+}) => {
+  const name = 'Backlog Zoom Pop Out';
+  const board = await seedOwnListBoard(request, name);
+  const { rows } = board;
+  // The dwell runs long enough that, popped back into the list, X can't zoom in again before it's checked.
+  const tuning = await seedDragTuning(page, {
+    ...NO_POP,
+    cardZoomDwellMs: 1500,
+    cardPopInDelayMs: 350,
+    popDelayMs: 1200,
+    popSnapMs: 0,
+  });
+  await projectSidebar.openBoard(name);
+  await expectOwnListGiven(page, request, board);
+  const before = await fetchItem(request, rows.X.id);
+  const writes = watchWrites(page);
+  await leanToName(page, rows, NAMED_LEANS[0]);
+  await awaitDragContext(
+    page,
+    descendantsRegionKey(rows.B1.id),
+    clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
+  );
+  await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'stub');
+  // Out of B1's box, onto B3 in the same list: the pop-out lands in the list, not at Board layer.
+  await hoverTo(page, await center(itemRow(page, rows.B3.id)));
+  await awaitDragContext(page, statusRegionKey('backlog'), clocksMargin(tuning.popDelayMs));
+  await expect(dragMachine(page)).toHaveAttribute('data-drag-state', 'locked');
+  await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'short-card');
+  await expect(itemRow(dragRegion(column(page, 'Backlog')), rows.X.id)).toBeVisible();
+  await cancel(page);
+
+  expect(await settledWrites(page, writes)).toEqual([]);
+  expect(await fetchItem(request, rows.X.id)).toEqual(before);
 });
 
 // With cards, both lists hold some; empty, neither does. The carried Card comes from Unsorted, so neither list holds it.
