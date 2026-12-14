@@ -325,35 +325,39 @@ The Coder fills it in as the phases land.
 
 ## Results
 
-**Phase 8, batch 5 (QA Engineer, 2026-12-11).** Nathan: batches 3 and 4 are committed (`ff7a0df6`); continue to batch 5. Nothing from this batch is committed.
+**Phase 8, batch 7 (QA Engineer, 2026-12-13).** Nathan: batch 6 is committed (`a5c23460`); continue to batch 7. Nothing from this batch is committed.
 
-- **Built,** in `tests/`:
-  - **#19:** `boardDragScenario.ts::columnKeyOf(board, workphaseId)` is `columnRegionKey(columnForWorkphase(board, workphaseId).id)`, taking `Pick<SeededBoard, 'columns'>`. The 39 inline calls in 13 specs use it.
-  - **#25:** `stableBoxOf` throws after 2 s of movement, naming the locator and its last two boxes.
-  - **`settleOnBandOf(page, region, band)`** beside `settleOnBand`, for the top, middle or bottom band, returning the point it rests at (`settleOnBand` now returns its point too). `drag-stub-column-drops.spec.ts`'s two loops and `drag-5-stub-detach.spec.ts`'s B18 use it.
-  - **The shared `releaseHeld(page, id, whilePending, scope)`,** in `boardDragSurface.ts`, with the pending mark and its clearing checked. `stub-done-look.spec.ts`'s copy is gone, and `drag-backlog-list.spec.ts`'s `releaseWhilePending` calls become `releaseHeld`, which adds the check that the mark clears. `drag-8-carried-branch.spec.ts` and `drag-layer-transitions.spec.ts` hold their answer across a test's steps, so a callback would restructure three DRAG-8 tests; they share its closing half instead, `answerHeldMove(page, held, id)`. `requestHarness.ts` exports the hold's type, `WriteHold`.
-  - **#21:** `pickUpTargetCard` moves to `boardDragSurface.ts`, and its four copies call it (`stub-done-look.spec.ts` twice, `drag-8-carried-branch.spec.ts` twice).
-  - **#43's presets,** in `dragGesture.ts`: `NO_POP_NO_SNAP` (14 sites), `POP_OUT_ONLY_NO_SNAP` (16) and `CARD_ZOOM` (dwell 650, cue 350, no snap), which replaces `TARGET_ZOOM` and `ZOOM_IN` and is spread into the 10 tuning objects holding all three of its values. The three with a 1600 ms cue keep their own.
-  - **#43's completion-order wait:** `seed.ts::awaitClockPast(stamp)`, at the 12 sites left (the audit counted 13). The waits sit between other seeds, so no seed-in-order helper fits them.
-  - **#43's `gapBeside`,** exported from `boardDragScenario.ts`: the three gaps it names were spelled out 23 times in 10 specs, all now calls.
-  - **#43's `drag-attach-placement.spec.ts` blocks:** two local helpers. `expectOnlyChildrenChanged(request, before, childIds)` (DRAG-4.36, B04) checks the item is unchanged apart from its children, and that its children are `childIds`; each test keeps its own check of the children before. `expectDwellThenZoom(page, cardId, order, tuning)` (B04, DRAG-4.42) runs the dwell up to the cue and the zoom.
-  - **#43's `drag-7-hierarchy-modal.spec.ts` openers and gap:** a local `openLeaving(page, request, projectSidebar, name, { expanded, withZ, values, arrival })` seeds the leaving fixture in the board window, opens its board and carries the item into P's modal; the five openers call it. `overflowTree.ts::distanceOutside(box, point)` is the gap, which `pointOutsideModal` uses too.
-  - **#20:** that spec's inline centering check calls `expectCentered`, which polls.
-  - **#24:** `drag-5-stub-detach.spec.ts` sets `test.use({ viewport: BOARD_VIEWPORT })` at file level, as the other board drag specs do, and B18's own call is gone. Every test in the file now runs in the board window, not the default one.
+- **Written,** four new tests in `tests/ui/stub-done-look.spec.ts`. Each carries a Stub out of one Card's section into another's, over the five clocks `CARRY` keeps short (pop out 350 ms, pop in 350 ms, dwell 650 ms, cue 350 ms, no snap):
+  - **DRAG-3.44, one test per carried Stub,** on `seedCarriedStubs`'s board: P in the Done list with S (own status active) and T (done), and A Active in Todo with V (active).
+    - **S and T,** a loop: picked up in P's section, out to the Done list's empty body, where the drag holds over no Card, out to Board, into Todo and into A's section.
+    - **V:** picked up in A's section, out of it and out of Todo with the cursor beside Todo, into the Done list and into P's section by the Card under the cursor.
+    - **A local `expectCopies`** reads both copies at each stop: the carried copy's form, and the ghost's, drawn once on the board and inside the stop's Card or column, an article or not, at the Stub row's or the shortCard's height. Both copies are drawn as done, or neither is.
+  - **ATT-1.27's V:** V carried out of A's section the same way and released under Done Card D, in D's list of Stubs, with the shared `releaseHeld`. V is drawn as done while V is pending and after the answer, and is saved under D.
+- **Shared helpers:**
+  - `boardDragScenario.ts::emptyBodyPoint`, moved unchanged from `drag-locked-contexts.spec.ts`, which imports it.
+  - `boardDragSurface.ts::expectDrawnDone(row, done, name)`, the one read of `data-done`. `expectDoneLook` calls it with the same message, and so does `expectCopies`.
 - **Each change's row:**
-  - The last row, for the ID-bearing tests whose assertions or window changed: DRAG-3.36, DRAG-3.37 and DRAG-6.34 (the mark-clears check), DRAG-4.36, DRAG-4.38 and DRAG-4.42 (the two local helpers), every test in `drag-5-stub-detach.spec.ts` (the window), ATT-1.27 (the shared `releaseHeld`), and DRAG-7.7 and DRAG-7.10 (`openLeaving`, `expectCentered`, `distanceOutside`). The Test Reviewer confirmed each, no regression (Review log, "Phase 8 batch 5").
-  - Everything else: row 2, an equivalent helper swap. Times are below.
-  - No case ID is added or dropped, so nothing goes to the living-docs handoff.
-- **`/code-review`:** not run on this batch. **The Code Reviewer** (fresh, on `7b30f689`): 2 Fix, 7 Consider. Both Fixes are made (comment wording), and all seven Considers taken (Review log). Its confirming pass on `ab447a5d` was clean.
-- **Runs,** on the test files of `ab447a5d`:
-  - The gate: server 1600 passed, 1 skipped; client 1214; scripts 409; check-docs 0 hits; check:e2e-areas 495 tests, 0 findings.
-  - `npm run test:e2e:area -- DRAG ATT TC BCU STAT` (the areas the changed specs carry): smoke, then 61 spec files on 4 workers, 541 passed, 21 skipped, 0 failed, 0 flaky, 6.6 min (`tests/output/qa-s2b5-area.json`).
-  - Times, each passed test against its last green run (slower meaning by more than a quarter and more than 1 s): the 442 in batch 4's area run (`tests/output/qa-s2b4-area.json`), none slower, 1361 s then and 1336 s now in all; the 144 BCU and STAT tests in your last full run (`tests/output/qa-s2-close-full-nathan.json`), none slower.
-- **Case states:** no status changes.
-- **Open for Nathan:** none. One reading to check: your batch text has the held-release helper shared by the four specs. Two of them share only its closing half, `answerHeldMove`, for the reason above.
-- **Files in scope:** the 28 `tests/` files the diff names (7 helpers, 21 specs); this plan (Results, Review log).
-- **Tree ids:** start `a28b8fb8` (HEAD `ff7a0df6`); Code Reviewer and Test Reviewer `7b30f689`; Code Reviewer confirming pass and the runs `ab447a5d`. This batch's diff is `-- tests`.
-- **Next command:** your review and commit of batch 5. Then batch 6 *(QA Engineer)*, the new surface tests with one clock or two.
+  - **The new tests:** the Test Reviewer dissected them on `3724e743`. It found ATT-1.27 proved whole, and DRAG-3.44 short by two test gaps: the ghost's shortCard form, and where T's ghost is in A's section. Both are closed, and its confirming pass on `63d0123e` found DRAG-3.44 proved whole, with no regression (Review log, "Phase 8 batch 7").
+  - **`emptyBodyPoint`'s move and `expectDrawnDone`:** equivalent, so a run and its times. The confirming pass also found `expectDoneLook`'s users unchanged.
+- **Each check seen failing:** a copy of the spec with each new look or form flipped failed every new test, at the flipped check (`tests/output/qa-s2b7-mutant.json`, `qa-s2b7-mutant2.json`). The copies are deleted.
+- **`/code-review`:** not run on this batch.
+- **The Code Reviewer** (fresh, on `3724e743`): 1 Fix and 3 Consider. I took the Fix and Considers 2 and 3. I declined 4, an A-and-V seed shared with the ATT-1.27 test, since the two tests carry different cases' Givens (Review log). Its confirming pass on `63d0123e` was clean.
+- **Runs:**
+  - **Repeats:** the four new tests and the four DRAG-1.38 tests that use `emptyBodyPoint`, five times on 2 workers: 40 of 40 (`tests/output/qa-s2b7-repeat.json`). After the fixes, the new tests and every `expectDoneLook` user (ATT-1.24, ATT-1.27, DRAG-7.36), three times on 2 workers: 27 of 27 (`qa-s2b7-repeat2.json`).
+  - **The gate,** on `63d0123e`: it passed. Server 1600 passed and 1 skipped; client 1225; scripts 409; check-docs 0 hits; check:e2e-areas 503 tests, 0 findings.
+  - **`npm run test:e2e:area -- DRAG ATT TC`,** on `63d0123e`: smoke, then 43 spec files on 4 workers. 455 passed, 21 skipped, 0 failed, 0 flaky, in 6.6 min (`tests/output/qa-s2b7-area.json`).
+    - **Times,** against batch 6's run (`tests/output/qa-s2b6-area.json`), the 451 tests in both: none slower, and in all 1394 s then and 1352 s now. The new tests take 3.8 to 5.3 s; S's is the longest.
+- **Case states:** no status changes yet. For batch 8, from the Test Reviewer's verdicts, DRAG-3.44 and ATT-1.27 are proved whole, each on `tests/ui/stub-done-look.spec.ts`. With batch 6's, that's every case batch 8 lists: DRAG-1.38, DRAG-1.39, DRAG-3.44, DRAG-4.41, DRAG-4.43 and ATT-1.27.
+- **Open for Nathan:**
+  - **A reading to check,** from the Test Reviewer: DRAG-3.44's "at every point the ghost and the carried copy are drawn alike" is read as the points its bullets name. Nothing checks the copies at Board layer or in Todo between them. It raises no case gap; the Test Planner may want to confirm.
+  - **The plan's batch 6 record:** batch 6's commit holds the tests, not this plan, so batch 6's packet was uncommitted when this one replaced it. Batch 6's seven Review log entries are still in the plan, below.
+- **Files in scope:** `tests/ui/stub-done-look.spec.ts`, `tests/ui/drag-locked-contexts.spec.ts`, `tests/helpers/boardDragScenario.ts`, `tests/helpers/boardDragSurface.ts`; and this plan's Results and Review log.
+- **Tree ids:**
+  - the Code Reviewer and the Test Reviewer's dissection: `3724e743`;
+  - the confirming passes, the gate and the area run: `63d0123e`.
+
+  This batch's diff is `-- tests`.
+- **Next command:** your review and commit of batch 7. Then batch 8 *(QA Engineer, spawning the Test Reconciler)*, the Reconciler's writes.
 
 **Phase 8, batch 3 (Coder, 2026-12-10).** Nathan: batch 2 is committed (`4870019a`); continue to batch 3. Nothing is committed.
 - **Built,** in `server/tests/`:
@@ -2024,6 +2028,555 @@ Files:
 - c:\Users\natha\Dev\KanbanApp\tests\ui\drag-7-hierarchy-modal.spec.ts
 
 **Disposition (QA Engineer):** nothing to act on. The Code Reviewer's fixes, which followed on tree `ab447a5d5f9ba3e496a940179f4d1b2e0f8cd5f9`, changed `openLeaving`'s booleans to named options with the same values, and renamed `expectDwellThenZoom`'s `card` to `cardId`; no Given or assertion changed.
+
+### Code Reviewer, Phase 8 batch 6, the new tests, on tree `0db5923b244710bb93c22fffd7b13e56a380e3fc` against HEAD `e9505cf4`
+
+No Fix findings. I read the diff, the three specs around each hunk, `restInEmptyBody`, `expectFollowing`, `leanAtGhost`, and test-plan cases DRAG-1.38, 1.39, 4.41 and 4.43. I checked every title and comment claim by claim against its test's assertions. No comment, title or header says something the code doesn't bear out, and none carries provenance. Case IDs are qualified and exist in the catalog. No conditional nests three deep. No `boundingBox()` is read in a spec, and none of the helpers added or used re-implements one in `tests/helpers/`. The brief carried no reasons.
+
+**Consider** (Nathan decides):
+
+1. `tests/ui/drag-attach-placement.spec.ts:342-385` and the new loop at `:392-440`.
+   - The existing "DRAG-4.43 … from Todo, released at the dwell" test is one cell of the new loop's origin × stage matrix. Its body repeats the loop's `origin === 'Todo'` branch nearly line for line: seed, tuning, pick-up, pop, hover to P1, release, and the same assertions.
+   - The new comment at `:387` ("beside the dwell release from Todo above") works around this.
+   - Folding it in makes the loop a 2×2 and removes about 40 duplicated lines.
+   - Cost: the loop body already branches on `origin` five times, which is why I'm raising it as a judgment call rather than a Fix.
+
+2. `tests/ui/drag-backlog-list.spec.ts:461-462` (`leanToName`).
+   - `expect(point.y < namedBox.y || point.y > namedBox.y + namedBox.height).toBe(true)` is a third copy of the "cursor off the named Card" check. The existing copies are at `tests/ui/drag-zoom-cues.spec.ts:66-67` and `tests/ui/drag-attach-placement.spec.ts:185`, with a related one in `tests/ui/drag-descendants-placement.spec.ts:87`.
+   - A shared helper in `boardDragSurface.ts` next to `leanAtGhost` would serve all of them. The AGENTS.md rule against hand-rolling a read or gesture that a helper does isn't broken, since no such helper exists yet.
+
+3. `tests/ui/drag-backlog-list.spec.ts:454`.
+   - `Awaited<ReturnType<typeof seedOwnListBoard>>['rows']` now sits beside `Awaited<ReturnType<typeof seedOwnListBoard>>` in `expectOwnListGiven` at `:350`. The same type is written twice with a suffix.
+   - A named `type OwnListBoard = Awaited<ReturnType<typeof seedOwnListBoard>>` would let `leanToName` take `OwnListBoard['rows']` (code-readability.md, repeated shape).
+
+4. `tests/ui/drag-locked-contexts.spec.ts:287` (title wording).
+   - The title says "followed by the carried card down and back up, and a set-down there". The test does `restInEmptyBody` (down), then body to start (up), then start to body (down again), and releases in the empty body.
+   - Both directions are asserted and "there" resolves to the empty body, so the title is true.
+   - Optional: "down, back up and down again" would match the sequence exactly.
+
+Reviewed: working tree against HEAD e9505cf4 (tree 0db5923b), via `s2b6-diff.patch`. I don't have the working-tree id.
+
+**Disposition (QA Engineer):** Considers 1, 3 and 4 taken as suggested. Consider 2 declined: the helper would edit `drag-zoom-cues.spec.ts` and `drag-descendants-placement.spec.ts`, outside this batch, for a two-line check.
+
+### Test Reviewer, Phase 8 batch 6, dissection of the new tests, on tree `0db5923b244710bb93c22fffd7b13e56a380e3fc` (HEAD `e9505cf4`)
+
+Test Reviewer: dissection of the nine new E2E tests (first pass), tree 0db5923b (HEAD e9505cf4 plus the working-tree diff)
+
+The brief carried reasons: the note on test 1 explains why the test departs from the plan's "cursor over B2". I judged that test from DRAG-4.41's Then and the wiki alone. My reasoning is under DRAG-4.41 below.
+
+Summary: DRAG-1.38, DRAG-1.39 and DRAG-4.43 are now proved whole. DRAG-4.41 is not. Its render clauses, the ones it takes from DRAG-4.20 and DRAG-4.21, are test gaps, and its clock clauses rest on internal tests that don't carry its ID yet.
+
+#### DRAG-1.38: Proves the case (every clause, with the earlier carriers)
+
+- **"Given a Backlog column holding only X, the carried card still follows the cursor up and down anywhere in the body"**, with no pop-out and a release that writes nothing. Proved by `tests/ui/drag-locked-contexts.spec.ts:495-522`, "DRAG-1.38: X alone in the Backlog list rests in its empty body without popping out, followed by the carried card down and back up, and a set-down there writes nothing".
+  - Given asserted first: the Backlog list reads `['X']` and X's status is backlog (:505-507).
+  - `restInEmptyBody` (:414-428) checks the empty body is more than 120 px below the list box, follows down, stays locked in `status:backlog` for 3 × `popDelayMs`, and is held sideways at the column's edge.
+  - :513-514 follow back up to X's slot and down again.
+  - :518-520: no write, and X deep-equal to before. A ghost alone names nothing, so "writes nothing" is the list's own within-action (wiki §2, rule 5).
+- **"Given the Done column … with X a card already in it, the same holds", and "nothing for a card already in it" on release.** Proved by `tests/ui/drag-locked-contexts.spec.ts:524-550`, "DRAG-1.38: X already in a short Done list rests in its empty body without popping out, followed by the carried card, and a release there writes nothing".
+  - Given: the list reads X, D1, and X is done (:536-538).
+  - Then: the same `restInEmptyBody` checks, then no write and X unchanged (:546-548).
+- **Earlier carriers, per the saved coverage review, not re-dissected:**
+  - the Backlog half and the Done half popped in from Todo: the two earlier DRAG-1.38 tests at `drag-locked-contexts.spec.ts:430-493`;
+  - the pop-out at the gap: `drag-backlog-list.spec.ts`, "DRAG-1.38, DRAG-3.37: B1, popped out…", and `drag-attach-placement.spec.ts`, "DRAG-1.38, DRAG-4.43: a pop-out of the Done column…".
+- The surface tests cover the whole case, so I propose no internal mapping (README, "No internal test is mapped beside a surface test that covers the whole case").
+
+#### DRAG-1.39: Proves the case (every clause, with the earlier carriers)
+
+- **"Given Card X zoomed into B's Descendants from the Backlog list, when it pops out, then it lands in the Backlog list the same way"**: at Column layer, as a Free Card, not at Board layer. Proved by `tests/ui/drag-backlog-list.spec.ts:531-568`, "DRAG-1.39: X zoomed into B1's Descendants from its own Backlog list, then popped out, lands in the Backlog list at Column layer".
+  - Given: :548 for the list; X leaves `status:backlog` (`leanToName`, :458) and reaches `descendants:B1` in Stub form (:552-557).
+  - Then:
+    - `data-drag-context` is `status:backlog` within one `popDelayMs` margin (:560);
+    - `data-drag-state` is `locked` (:561);
+    - the carried copy is in `short-card` form (:562);
+    - X's row is in the Backlog region (:563).
+  - "Not at Board layer" holds: `NO_POP` leaves `popInDelayMs` at 60 s, so a path through Board couldn't reach `status:backlog` within the wait.
+- **Earlier carriers, per the coverage review:** B and D start at Column layer (`drag-locked-contexts.spec.ts`, "DRAG-1.39: B picked up in the Backlog list and D in the Done list…"). The Stub S pops out into the Done list (`drag-5-stub-detach.spec.ts`, "DRAG-1.39, DRAG-5.22: B24…").
+- An observation, not a gap: X's cursor is already outside B1's box when the zoom completes, so the pop-out clock starts at the zoom and the hover to B3 (:559) is incidental. The When still holds.
+
+#### DRAG-4.43: Proves the case (every clause, with the earlier carriers)
+
+The loop at `tests/ui/drag-attach-placement.spec.ts:391-466`, "DRAG-4.43: X {already in the Done list | popped into the Done list from Todo}, released at the {dwell | cue} on P1 before a zoom, {writes nothing | writes status done and attaches nothing}", proves the release clause, "A release at any point before a zoom commits the Done list's own within-action":
+- **Done at the dwell.**
+  - Given: X done, list X, P1, P2 (:425-426); locked in `status:done` (:436); the candidate is `descendants:P1` and the phase `dwell` (:439-441), with `cardZoomDwellMs` 4000.
+  - Then: no write, X deep-equal to before, list unchanged (:459-463).
+- **Todo at the cue.**
+  - Given: X Active in Todo, list P1, P2 (:422-423); popped in (:431-434); the cue phase reached and the cue visible on P1 (:443-446), with `cardPopInDelayMs` 4000.
+  - Then: exactly one move, body `{status: 'done'}` (:451). X reads `parentId` null, done, no workphase, no position (:452-457).
+- **Done at the cue:** as at the dwell, released mid-cue.
+
+The earlier dwell release from Todo (:342-385) completes the four origin × stage combinations.
+
+Earlier carriers, per the coverage review: bullets 1 and 2 and the invalid-target clause rest on `popSession.test.ts`'s approved clock-logic tests (:370, :378-388, :390). Bullet 3 rests on the cancel and pop-out loop in `drag-attach-placement.spec.ts`. I took those verdicts as given and didn't re-dissect them. The invalid-target one rests on "a Card with no registered region", as that review accepted.
+
+#### DRAG-4.41: not proved whole. Three test gaps, and the clock clauses wait on a mapping
+
+##### Your question: "whichever card the cursor is over at the time"
+
+**Proves the clause.** The test is the loop at `tests/ui/drag-backlog-list.spec.ts:466-498`, "DRAG-4.41: X in its own Backlog list, the side highlight held on {B1 (after) | B2 (before)} with the cursor off {B1 | B2}, enters {B1 | B2}'s Descendants after the cue runs on {B1 | B2}".
+- `leanToName` (:452-464) asserts the drop line names B1/after or B2/before (:460). It then asserts the cursor's y lies outside the named Card's painted box (:461-462).
+- :487 asserts `data-drag-zoom-candidate` is the named Card's Descendants while the cursor is off it.
+- The Then's point (wiki §6.1, and DRAG-4.19's "the card under the cursor plays no part") is that the zoom never keys on the card under the cursor. A cursor-keyed implementation would find X's own ghost under the cursor, have no candidate and fail here.
+- The plan's "cursor over B2 while B1/after is named" is a variant the Then doesn't name, so its absence is not a gap. It is the same form the coverage review accepted for DRAG-4.19's B06 (`drag-zoom-cues.spec.ts:66-67`).
+- `popSession.test.ts:305`, approved as clock logic, adds the cursor below both Cards in a `status:backlog` region.
+
+##### Clause by clause
+
+- **"X enters B1's Descendants layer … and the cue runs on B1", and the same for B2/before.** Proves the case: the loop at :488-494 (cue phase, the cue on the named row, one cue on the page, the `descendants:` context, the carried copy in Stub form), with `popSession.test.ts:305`.
+- **"A release before the cue completes commits the reposition by the named neighbor (DRAG-3.39)".** Proves the case: `drag-backlog-list.spec.ts:500-529`, "DRAG-4.41: X in its own Backlog list, released while the cue runs on B2 (before), is placed before B2 and attaches nothing".
+  - Given at :511; B2/before named before the cue (:460); the cue running on B2 (:514-517).
+  - Then: one move with anchor B2, side before (:520-524). X has `parentId` null, `isAttached` 0, status backlog, no workphase (:526), and sorts before B2 (:527-528).
+  - This also proves the release half of DRAG-4.21: what the cue's start named is what's committed.
+- **"The stages, the cue and the resets are as in any column (DRAG-4.20, 4.21, 4.22)".** Answer to the plan's question: `popSession.test.ts` covers only the clock-logic part.
+  - **Covered as clock logic:**
+    - DRAG-4.20's stage order: `popSession.test.ts:247`, `:255` and `:332`;
+    - DRAG-4.22's resets on a different card, on the other side, on leaving the column mid-cue and on a pop out: `:262`, `:270`, `:278` and `:290`;
+    - the cancel: `useBoardDnd.test.ts:357`, the existing DRAG-4.22 pointer, which doesn't depend on the list.
+  - Those tests run on column A, not on a `status:backlog` region. They count for the Backlog list only because `:305` shows the Backlog list keys on the named relation, as column A does. `client/src/components/workflow/AGENTS.md` backs that: `offersNoPlacement`, true for the Done list alone, is the one list kind the zoom candidate asks about. None of them carries DRAG-4.41 (see Proposed mappings).
+  - **Not covered by any internal test**, since these aren't clock logic, and not asserted by the new surface tests. Each is a test gap:
+    1. **Test gap (DRAG-4.20, first bullet, in the Backlog list): "during the first `cardZoomDwellMs` nothing new is shown beyond the side highlight".** The loop (:487-490) goes from the candidate straight to waiting for the cue. It never asserts phase `dwell` with `zoomCue(page)` at count 0, as `drag-zoom-cues.spec.ts:108-109` does. Adding it costs no clock time.
+    2. **Test gap (DRAG-4.20, third bullet, in the Backlog list): "A takes the locked outline, opens with the ghost in its starting gap".** The loop (:493-494) asserts the context and the Stub form only. The missing checks are `data-active-context` on the named row and the section's rows, `paintedItemIds(itemRow(named))` equal to `[X]`, as `drag-zoom-cues.spec.ts:137-139` does.
+    3. **Test gap (DRAG-4.21, in the Backlog list): "the positions and sizes of the cards, the ghost and the side highlight … none has changed … A is still the card named".** No Backlog test compares boxes from the cue's start to just before it completes, or re-reads the drop line then. The loop already waits out the whole cue (:488-493), so `drag-zoom-cues.spec.ts:117-132`'s comparison fits there with no added clock.
+  - DRAG-4.22's resets need no surface test in the Backlog list, once the mapping below is made.
+
+DRAG-4.41 stays `Open` until gaps 1-3 are closed and the mapping is made.
+
+#### Corrections after a red run
+
+None in the brief.
+
+#### Held-off cases
+
+None in the brief.
+
+#### Proposed mappings
+
+- **DRAG-4.41 onto `client/src/components/workflow/popSession.test.ts`** tests `:247`, `:255`, `:262`, `:270`, `:278`, `:290` and `:332`, and `client/src/components/workflow/useBoardDnd.test.ts:357`. These are internal tests of a drag clock's logic, a category approved outright. Two forms, for Nathan:
+  - (a) stamp DRAG-4.41 on them as they are. The cover is inferred: `:305` plus the documented contract puts the Backlog list on the same path.
+  - (b) the stronger form: run the stage and reset tests over both column A and a `status:backlog` region, stamped DRAG-4.41. That proves it directly, for little cost.
+- **No mapping proposed** for DRAG-1.38's `popSession.test.ts` test, or its unapproved `dragStructure.test.ts` and `dragOverlayGeometry.test.ts` tests. The surface tests now cover that case whole.
+
+#### Cost verdicts
+
+- **Keep:** `drag-backlog-list.spec.ts:531-568` (DRAG-1.39).
+  - Signals: it waits out three clocks in a row (dwell 1500, cue 350, pop-out 1200), and it races the 1500 ms dwell that restarts after the pop-out.
+  - Each wait buys the Given (the zoom is the only way into B1's Descendants) or the When (the pop-out).
+  - A lost race fails red: a zoom into B3 would turn the form to `stub` at :562. It can't pass falsely.
+- **Keep:** `drag-attach-placement.spec.ts:391-466`, the Todo/cue variant.
+  - Signal: three clocks in a row (pop-out 200, pop-in 250, dwell 650), about 1.1 s in all.
+  - The Done variants wait on at most one clock, and Done/dwell on none.
+- **Keep:** `drag-backlog-list.spec.ts:466-498` (DRAG-4.41 loop).
+  - Two clocks, about 2.25 s per variant. Close to the runtime signal, inside the plan's budget.
+  - Closing gap 3 here adds a progress poll on the cue, but no clock time.
+- **No signal:** the two DRAG-1.38 tests, which wait on one observed clock, and the DRAG-4.41 release test, which waits one dwell.
+
+#### Deferred
+
+None.
+
+Files:
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-attach-placement.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-locked-contexts.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-zoom-cues.spec.ts (the assertions gaps 1-3 can copy)
+- c:\Users\natha\Dev\KanbanApp\client\src\components\workflow\popSession.test.ts
+- c:\Users\natha\Dev\KanbanApp\client\src\components\workflow\useBoardDnd.test.ts
+- c:\Users\natha\Dev\KanbanApp\docs\test-plans\board-drag-interaction\drag-1-contexts-and-popping.md
+- c:\Users\natha\Dev\KanbanApp\docs\test-plans\board-drag-interaction\drag-4-attach-and-stub-placement.md
+
+**Disposition (QA Engineer):** gaps 1–3 closed in the DRAG-4.41 zoom loop, as the report suggests, with B07's checks. The loop's dwell is now 2000 ms: at 650 ms it ended before the lean that names the Card returned (the run read `cue` where it checked for `dwell`), so the variant costs about 3.6 s of clocks, not 2.25. The proposed mapping is Nathan's (Results, "Open for Nathan").
+
+### Code Reviewer, Phase 8 batch 6, confirming pass, on tree `1589ded9eece3011987ed4a38adc80def5e64688`
+
+Confirming pass on the s2b6-fixes.patch diff (tree 0db5923b to 1589ded9): no findings. I read the patch, the changed regions of the three specs, `tests/AGENTS.md` and the guides it names (`code-readability.md`, `code-comments.md`, `comment-truth.md`). Nothing was run.
+
+Verdicts on the earlier Considers:
+- **Consider 1** (DRAG-4.43 dwell-from-Todo folded into the loop): resolved.
+  - `drag-attach-placement.spec.ts:345-350` adds `{ origin: 'Todo', at: 'dwell' }`. The generated title at line 352 is character-for-character the removed standalone title.
+  - The Todo branch uses the same tuning as the removed test (popDelayMs 200, popInDelayMs 250, cardZoomDwellMs 4000, popSnapMs 0). It also makes the same assertions: one move writing `status: done`, the fetched item's fields, and the painted order X, P1, P2.
+  - The test names stay unique per `origin` and `at`.
+  - The rewritten comment at lines 342-344 matches the code: all four combinations, `status: done` for Todo and nothing for Done, and the stage the release comes in runs long.
+  - The title keeps its case ID and tag, so the `test-title` rule can still read it.
+- **Consider 2** (shared "cursor off the named Card" helper): declined, and I accept that. It would reach into two other specs for a two-line check.
+- **Consider 3** (`type OwnListBoard`): resolved, in `drag-backlog-list.spec.ts` (declared at line 346). It is used by `expectOwnListGiven` and `leanToName` (line 451), the signatures now sit on one line, and the shape is no longer repeated inline.
+- **Consider 4** (DRAG-1.38 title): resolved. "down, back up and down again" is a wording change only, and the case ID and tag are unchanged.
+
+The new DRAG-4.41 zoom-loop assertions (`drag-backlog-list.spec.ts:483-513`):
+- The imports resolve. `paintedItemIds` is added to the `boardDragSurface` import (line 40) and is exported there, taking a scope Locator as the call does. `dragBoxOf`, `dragOverlay`, `zoomCue` and `dropLineOn` were already imported and are exported.
+- The comments at 483, 493 and 510, and the tuning comment at 471-472, say what the code beside them does. The 2000 ms dwell supports the "outlasting the lean" claim.
+- The cue-progress poll mirrors the one in `drag-zoom-cues.spec.ts` (line 125). I didn't re-raise the shared-helper question, since Consider 2 is declined.
+- `tests/AGENTS.md`: the new assertions use helpers (`dragBoxOf`, `paintedItemIds`) and hand-roll no drag and no `boundingBox()`.
+- Root `AGENTS.md`: nothing in this diff touches it.
+- The comments carry no provenance, history or doc pointers. The new `type` line has no comment to go stale, and the existing `expectOwnListGiven` comment still describes it.
+- The title at line 462 is still true of the test: side highlight held, cursor off the named Card, enters Descendants after the cue.
+- Neither the title nor the new comments overclaim.
+
+No new issues came in with the fixes.
+
+Tree reviewed: 1589ded9.
+
+**Disposition (QA Engineer):** nothing to act on.
+
+### Test Reviewer, Phase 8 batch 6, confirming pass, on tree `1589ded9eece3011987ed4a38adc80def5e64688` (HEAD `e9505cf4`)
+
+Confirming pass, tree 0db5923b to tree 1589ded9 (`s2b6-fixes.patch`). The changes close all three DRAG-4.41 gaps, keep every DRAG-4.43 clause and reword one DRAG-1.38 title correctly. I found no regression.
+
+The brief carried reasons: it explained why the dwell went from 650 ms to 2000 ms. I judged the change from the before-and-after and the Then alone. The Then fixes no value for `cardZoomDwellMs`, and the test reads the value it seeds.
+
+**DRAG-4.41, gap 1 (DRAG-4.20's first bullet: during the dwell, nothing new is shown beyond the side highlight): closed, proves the clause.** The test is in `tests/ui/drag-backlog-list.spec.ts`, the loop "DRAG-4.41: X in its own Backlog list, the side highlight held on {B1 (after) | B2 (before)} with the cursor off {B1 | B2}, enters {B1 | B2}'s Descendants after the cue runs on {B1 | B2}". After `leanToName` names the Card, it checks that `data-drag-zoom-candidate` is the named Card's Descendants key, that `data-drag-zoom-phase` is `dwell`, and that `zoomCue(page)` has a count of 0. Only then does it wait for `cue`. These are B07's checks in `drag-zoom-cues.spec.ts` (the case's other test), read the same way. If a cue showed during the dwell, the count check would wait until the cue went at the zoom, and the next `cue` phase check would then fail. So a wrong order can't pass.
+
+**DRAG-4.41, gap 2 (DRAG-4.20's third bullet: the named Card takes the locked outline and opens with the ghost in its starting gap): closed, proves the clause.** In the same loop, once `data-drag-context` is the named Card's Descendants key:
+- `itemRow(named)` has `data-active-context="true"`, the suite's read for the locked outline, as in B07 and `drag-layer-transitions.spec.ts`.
+- `paintedItemIds(itemRow(named))` equals `[X]`. B1 and B2 have no Stubs in `seedOwnListBoard`, so the only gap is the starting gap and the ghost is alone in it.
+- The carried copy's Stub form (`data-drag-overlay-form="stub"`) was already asserted.
+
+**DRAG-4.41, gap 3 (DRAG-4.21: from the cue's start to just before it completes, no box of the cards, the ghost or the side highlight changes, and the same Card stays named): closed, proves the clause.** The same loop does three things:
+- Just after the cue shows on the named Card, it records the boxes of B1, X's ghost row, B2, B3, the carried copy and `[data-drop-side]`.
+- It polls the cue animation's progress at 16 ms until it passes 0.8, then confirms the phase is still `cue`.
+- It reads the boxes again, finds them equal, and asserts that `dropLineOn` is still `{named, side}`.
+
+This is B07's method, applied to the Backlog list's Cards. DRAG-4.21's release clause stays with "DRAG-4.41: X in its own Backlog list, released while the cue runs on B2 (before), is placed before B2 and attaches nothing", as before.
+
+**The Code Reviewer's Consider 1 (`tests/ui/drag-attach-placement.spec.ts`): accepted.** The `{ origin: 'Todo', at: 'dwell' }` variant of the DRAG-4.43 release loop builds exactly the removed test's title: "DRAG-4.43: X popped into the Done list from Todo, released at the dwell on P1 before a zoom, writes status done and attaches nothing". It has the same Given and asserts every clause the removed test did:
+- **Seeding:** P2 Done, then the clock passes it, then P1 Done (no wait for P1 when X comes from Todo, as before), then X in Todo.
+- **Tuning:** `NO_POP` with `popDelayMs: 200`, `popInDelayMs: 250`, `cardZoomDwellMs: 4000` and `popSnapMs: 0`.
+- **Given checks:** X is `active` in Todo, and the Done list paints P1, P2.
+- **Gesture:** the pop-out beside Todo, the pop into the Done list, a rest on P1, then the checks that the candidate is P1 and the phase is `dwell`.
+- **Release checks:** `releaseMove`, then one move with `status: 'done'`, then the saved `parentId: null, status: 'done', workphaseId: null, position: null`, then the painted order X, P1, P2.
+
+Only the board's name differs ("Done List Todo dwell Release"), which plays no part.
+
+**DRAG-1.38 title rewording (`tests/ui/drag-locked-contexts.spec.ts`): accepted.** The new title is "DRAG-1.38: X alone in the Backlog list rests in its empty body without popping out, followed by the carried card down, back up and down again, and a set-down there writes nothing". It now matches the body:
+- **Down:** `restInEmptyBody` follows the carried card from start to body.
+- **Back up:** `expectFollowing(body, start)`.
+- **Down again:** `expectFollowing(start, body)`.
+
+The body didn't change.
+
+**Regressions:** none. The rest of the patch only moves `seedOwnListBoard`'s return type into `OwnListBoard` and adds the `paintedItemIds` import.
+
+**Every case at 1589ded9:**
+- **DRAG-1.38:** every clause proved, unchanged from the dissection. Only one title is reworded.
+- **DRAG-1.39:** every clause proved, unchanged.
+- **DRAG-4.41:** every clause proved at the surface.
+  - The two-test loop above proves both sides (B1 after, B2 before), the cursor off the named Card, the cue on the named Card, the dwell, the cue, the boxes holding still and the zoom in.
+  - "DRAG-4.41: X in its own Backlog list, released while the cue runs on B2 (before), is placed before B2 and attaches nothing" proves the release before the cue completes (DRAG-3.39).
+  - It needs no more tests. The internal mapping I proposed is left for Nathan to decide.
+  - That covers what this pass judged, the three gaps and the brief's account of the dissection. The plan's Review log doesn't hold the 0db5923b dissection yet, so I couldn't check its other verdicts against it.
+- **DRAG-4.43:** every clause proved. The release before a zoom is the four-variant loop, and the Todo/dwell variant carries the removed test's assertions word for word. The cancel and pop-out tests and the rest are unchanged.
+
+Files:
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-attach-placement.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-locked-contexts.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-zoom-cues.spec.ts (B07, for comparison)
+- c:\Users\natha\Dev\KanbanApp\docs\test-plans\board-drag-interaction\drag-4-attach-and-stub-placement.md
+
+**Disposition (QA Engineer):** nothing to act on in the tests. A reading to flag: the dissection held DRAG-4.22's resets in the Backlog list to the internal mapping it proposed ("DRAG-4.22's resets need no surface test in the Backlog list, once the mapping below is made"), and this pass doesn't mention the resets. I read DRAG-4.41 as proved at the surface apart from the resets, which wait on Nathan's call on the mapping.
+
+### Code Reviewer, Phase 8 batch 6, DRAG-4.41's clock tables, on tree `db06f26d163ee2f7fa086617d7c151a402a36c36`
+
+Code review of tree db06f26d (popSession.test.ts, useBoardDnd.test.ts): no Fix items, two Consider items.
+
+The brief carried a description of what changed but no reasons, so it was in form.
+
+I read both diffs against `code-comments.md`, `comment-truth.md`, and the `client/src/AGENTS.md` and `components/workflow/AGENTS.md` testing rules. I also checked the claims in the new comments and titles against the fixtures and the test-plan catalog.
+
+**What holds**
+- **popSession.test.ts comment (around line 247).** "The Backlog list stands where A does and holds P and Q, at the same keys and boxes, so every point and key below reads the same in both" is true.
+  - `region(statusRegionKey('backlog'), A.rect)` reuses A's rect.
+  - `descendantsRegion(card.cardId, card.rect, …)` rebuilds P and Q with the same `descendantsRegionKey`, so `P.key` and `Q.key` are unchanged.
+  - `inA` and `gap` fall where they did.
+- **Case IDs.** The `${inBacklog ? 'DRAG-4.41' : …}` titles are fine.
+  - DRAG-4.41's Then says "The stages, the cue and the resets are as in any column (DRAG-4.20/.21/.22)", so putting only DRAG-4.41 on the Backlog dwell, cue, reset and `popDueAt` tests matches the case.
+  - The column rows keep their earlier IDs (DRAG-1.4, 4.19, 4.20, 4.22).
+  - The qualified IDs in the two comments are the sanctioned pointer, not provenance.
+- **Title reader.** `scripts/check-docs/extract.mts::titlePieces` and `openingsOf` read a template with a conditional substitution, so the IDs stay visible to the catalog tooling. `describe.each` titles with `$list` are fine.
+- **Titles against bodies.** Every retitled test matches its assertions.
+  - "still locked in the list" asserts `contextKey` is `L.key`.
+  - "leaving the list mid-cue" asserts the `gap` sample, a null hover, `contextKey` `L.key`, and the pop-out `popDueAt`.
+  - "the list entered again" asserts `contextKey` `L.key`.
+- **useBoardDnd.test.ts.**
+  - The header comment ("It runs in a merged column and in the Backlog list alike") matches the `describe.each` rows.
+  - The `dragOverP` comment ("the list of X, P and Q") is accurate for both rows.
+  - The cancel test's `contextKey: listKey` matches each row.
+- **Other rules.** `makeItem` is used for items, and there are no directives, wiki pointers or provenance.
+
+**Consider**
+1. **popSession.test.ts, standalone "DRAG-4.41: in the Backlog list the zoom keys on the named relation…" (about line 327).** The Backlog row of the nested test "holding it through the cue zooms straight into the named Card’s Descendants layer, wherever the bare cursor happens to be" now asserts nearly the same thing: the named Card, whatever the cursor is over. The standalone test adds two cards, the `before` side, and a cursor below both. Either keep it for that geometry, or fold the `before`/second-card case into the new `describe.each` and drop it. It also re-spells `'status:backlog'` as a literal, where the new code uses `statusRegionKey('backlog')` and `client/src/components/workflow/AGENTS.md` says to import region keys. The same file already imports `statusRegionKey`. Its local `inBacklog` array shares a name with the new row field, which is harmless but easy to misread.
+2. **Titles that say "list" for column A.** The column A rows now read "still locked in the list", "leaving the list mid-cue" and "the list entered again". That is accurate, since the fixtures call a column, sub-row or status list a card list. But the outer describe is still titled "locked column/sub-row: the named-card zoom-in candidate" and its lead comment (lines 237-242) describes only a column or sub-row. That outer title and comment were already out of step with the Backlog standalone test, so this is not new. If the describe is retitled for the Backlog list, make the title and comment cover it.
+
+Tree reviewed: db06f26d
+
+**Disposition (QA Engineer):**
+- **Consider 1:** taken in part. The standalone test stays: the Test Reviewer's dissection below counts on it for the `before` side and the second Card. Its `'status:backlog'` literal is now `statusRegionKey('backlog')`, and its local `backlog` and `inBacklog` are now `list` and `inList`.
+- **Consider 2:** taken. The outer describe is now "a locked card list: the named-card zoom-in candidate", and its lead comment names the Backlog list beside a column or sub-row.
+
+
+### Test Reviewer, Phase 8 batch 6, dissection of DRAG-4.41's clock tables, on tree `db06f26d163ee2f7fa086617d7c151a402a36c36` (HEAD `e9505cf4`)
+
+Test Reviewer: dissection of the changed client tests for DRAG-4.41, tree db06f26d. I read the patch `s2b6-clock-w.patch`, both files as they stand now, and the fixtures (`client/src/test/popFixtures.ts`, `client/src/test/dragFixtures.ts`). I read them against DRAG-4.41, 4.19, 4.20, 4.22 and 1.4, and wiki board-drag-interaction §2 and §6.1. Nothing was run. The brief gave background and carried no argument for a verdict.
+
+Summary: the Backlog rows prove DRAG-4.41's stages and resets directly, in a `status:backlog` region. With the surface tests already confirmed in `tests/ui/drag-backlog-list.spec.ts`, DRAG-4.41 is now proved whole. The column rows still prove every case they carried before. No regression.
+
+#### DRAG-4.41: proves the case, whole
+
+**What the Backlog rows set up.**
+- Backlog row of `popSession.test.ts` (`describe.each` at :252-260, "in the Backlog list"):
+  - The region is `status:backlog` at A's rect (:250).
+  - Column A is left out of `cards`, so A can't be what the session finds.
+  - P and Q are Descendants regions whose parent is the Backlog list (:251).
+  - The Given "X locked in the Backlog column": every test starts `startPopSession(L.key)`, with L the Backlog list.
+  - `inA` (50, 200) lies below both P (y 10-110) and Q (y 120-180). So every assertion that the hover is on P or Q is a named-relation result with the cursor off the Card. If the list keyed on the Card under the cursor, as the Done list does, the hover would be null and every row would fail. The rows can't pass falsely on the Done path.
+- Backlog row of `useBoardDnd.test.ts` (:290-299): the DOM region is `status:backlog`, and X, P and Q are `status: 'backlog'`, `workphaseId: null`. Its cancel test's re-pickup asserts `contextKey: listKey` (:389-390), which shows the drag runs locked in the Backlog list.
+
+**Clause by clause.** All `popSession.test.ts` titles below are in the describe "locked column/sub-row: the named-card zoom-in candidate > in the Backlog list".
+- **Stages, as DRAG-4.20 has them.**
+  - The dwell, then the cue on the named Card, still locked: `popSession.test.ts:261`, "DRAG-4.41: holding the named relation past the dwell shows the cue phase, still locked in the list — nothing pops on the dwell alone". It asserts phase `dwell` on P/after at 0, then `cue` at DWELL with `since` still 0, and the context still the Backlog list.
+  - The schedule: `:319`, "DRAG-4.41: popDueAt schedules the dwell-end milestone first … then the final pop once the cue has started" (DWELL, then DWELL + CUE).
+  - The zoom, wherever the cursor is: `:269`, "DRAG-4.41: holding it through the cue zooms straight into the named Card's Descendants layer, wherever the bare cursor happens to be". At DWELL + CUE the context is P's Descendants key and the hover is null.
+  - At the surface: the "nothing new shown" during the dwell, the cue's look and the locked-layer visuals, in the `drag-backlog-list.spec.ts` zoom loop as confirmed on 1589ded9.
+- **The cue, as DRAG-4.21 has it.** Surface only, in the same loop, as confirmed. Nothing in this change touches it.
+- **Resets, as DRAG-4.22 has them, each from a cue running on P/after:**
+  - A different card named: `:276`, "DRAG-4.41: a different named card resets the hold from the dwell, even mid-cue". The hover moves to Q in phase `dwell`, with `since` = DWELL + 20: the cue is gone and a fresh dwell has started.
+  - The same card on its other side: `:284`, "DRAG-4.41: the same card on its other side resets the hold too". The hover is P/before in phase `dwell`, with `since` = DWELL + 20.
+  - Leaving the list: `:292`, "DRAG-4.41: leaving the list mid-cue clears the cue at once, and nothing counts toward a zoom in but the pop-out". At `gap` (110, 200), outside the list, the hover is null at once and the context is still the Backlog list. `popDueAt` is the pop-out deadline alone.
+  - The pop out: `:304`, "DRAG-4.41: a pop out leaves nothing of the hold, so the list entered again starts a fresh dwell". After the pop out the session equals a fresh Board session. Re-entering pops back into the Backlog list, and a fresh dwell starts at `back + IN`, so nothing carried over.
+  - The cancel: `useBoardDnd.test.ts:372`, "useBoardDnd: the row a drag names in the Backlog list when only the carried copy changes > DRAG-4.41: a cancel leaves no clock counting toward a zoom in, and the next pickup holds nothing". Before the cancel a hover is running with timers pending. After it the session is null with no timer left. The next pickup, held through dwell + cue, has no hover in the Backlog list and sends no `moveItem`. That also covers "a cancel ends the drag with no request; the next pickup starts with fresh clocks".
+- **The named Card is zoomed into, on both sides:** the standalone `popSession.test.ts:327` (B1/after, B2/before, cursor below both), unchanged, with the surface loop.
+- **A release before the cue completes commits the reposition by the named neighbor:** surface, as confirmed. The test is "DRAG-4.41: X in its own Backlog list, released while the cue runs on B2 (before), is placed before B2 and attaches nothing".
+
+**A reading Nathan can check.** DRAG-4.22's trailing paragraph covers what a release commits after a reset: the relation named at that moment, or the Board-layer meaning after a pop out. I read those as the Backlog list's release rules, not as resets. A release reads the relation named when it happens, whatever the clocks hold (wiki §6.1, "A release before the pop commits the reposition"). The surface release test proves that for the Backlog list. The Board-layer release after a pop out belongs to the Backlog list's Board-layer cases, not to DRAG-4.41. This matches the 0db5923b dissection's scope for the resets. If Nathan reads "the resets are as in any column" as also taking in those release clauses, the release after a card or side change in the Backlog list has no test of its own.
+
+#### DRAG-4.19, DRAG-4.20, DRAG-4.22 and DRAG-1.4: the column rows still prove what they carried
+
+The column row passes `L = A` and `cards = withCards`, the same inputs as before. Every assertion is unchanged, with `L.key` resolving to `A.key`.
+- `popSession.test.ts:261`, "in column A > DRAG-1.4, DRAG-4.20: holding the named relation past the dwell shows the cue phase, still locked in the list — nothing pops on the dwell alone": proves DRAG-4.20's dwell-then-cue order, and DRAG-1.4's "a named card held less than the full hold never zooms".
+- `:269`, "in column A > DRAG-4.19, DRAG-4.20: holding it through the cue zooms straight into the named Card's Descendants layer, wherever the bare cursor happens to be": proves DRAG-4.19's "the named Card, wherever the cursor is" and DRAG-4.20's zoom when the cue completes.
+- `:276` and `:284`, "in column A > DRAG-1.4, DRAG-4.22: …": prove DRAG-4.22's resets on a different card and on the other side, and DRAG-1.4's "brief naming never accumulates".
+- `:292` and `:304`, "in column A > DRAG-4.22: …": prove the pop-out reset and the fresh dwell on re-entry.
+- `:319`, "in column A > DRAG-4.20: popDueAt schedules …": the same body, moved into the `describe.each`.
+- `useBoardDnd.test.ts:372`, "useBoardDnd: the row a drag names in a merged column when only the carried copy changes > DRAG-4.22: a cancel leaves no clock counting toward a zoom in, and the next pickup holds nothing": same setup and assertions as before (merged column `a`, the region `column:a`).
+
+The titles' "column" → "list" in three places changes no claim, since column A is a list. Each `it` title still starts with its IDs and no stamp is on a describe, so the README's rule holds row by row.
+
+#### Corrections after a red run
+
+None in the brief.
+
+#### Held-off cases
+
+None.
+
+#### Proposed mappings
+
+None new. Form (b), which Nathan chose, is now in the tests. For the Reconciler, once Nathan accepts this verdict:
+- DRAG-4.41 to `Automated`.
+- Its Automation line: `tests/ui/drag-backlog-list.spec.ts`, `client/src/components/workflow/popSession.test.ts`, `client/src/components/workflow/useBoardDnd.test.ts`.
+
+#### Cost verdicts
+
+None. The added rows are Vitest runs of the pop machine and the hook under fake timers, with no wall-clock cost to judge.
+
+#### Deferred
+
+None.
+
+Files:
+- c:\Users\natha\Dev\KanbanApp\client\src\components\workflow\popSession.test.ts
+- c:\Users\natha\Dev\KanbanApp\client\src\components\workflow\useBoardDnd.test.ts
+- c:\Users\natha\Dev\KanbanApp\client\src\test\popFixtures.ts
+- c:\Users\natha\Dev\KanbanApp\client\src\test\dragFixtures.ts
+- c:\Users\natha\Dev\KanbanApp\docs\test-plans\board-drag-interaction\drag-4-attach-and-stub-placement.md
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts
+
+**Disposition (QA Engineer):** nothing to act on in the tests. The Code Reviewer's fixes after this pass change no Given or assertion: a key spelled through `statusRegionKey`, two local renames and the outer describe's title, so this verdict stands for them (the coverage workflow's equivalent-change row). For Nathan: the reading on DRAG-4.22's release clauses above.
+
+### Code Reviewer, Phase 8 batch 6, DRAG-4.41's clock tables, confirming pass, on tree `cc4caea29e141adbf54e71ef6f6d4fce0ab0cea5`
+
+Confirming pass on tree cc4caea2: both Considers are resolved, and nothing new came in. I read the file at the current tree; I did not open the patch.
+
+1. **Standalone DRAG-4.41 test (about line 327): resolved.** It uses `statusRegionKey('backlog')` instead of the `'status:backlog'` literal, and `statusRegionKey` is imported from `./dragRegions` at line 3. The locals are now `list` and `inList`. No leftover `backlog` or `inBacklog` local remains in that test. The `inBacklog` that remains is the `describe.each` row flag, which is a different thing. The `list` local doesn't clash with the `list` field of the `describe.each` rows, since those sit in a separate scope.
+   - The test still earns its place. It covers the `before` side and a second Card, and the `describe.each` Backlog rows don't.
+   - Its title and assertions agree: both Cards are entered by the named Card with the cursor below both, and the zoom lands on the named Card.
+
+2. **Outer describe title and lead comment (lines 237-243): resolved.** The title is "a locked card list: the named-card zoom-in candidate". The lead comment names "A locked column, sub-row or Backlog list". It says the zoom lands in the named Card's Descendants layer with no stop at the Card, and it points to the Done list as the exception below. The Done describe at line 359 follows and says the same: Card under the cursor, the named relation plays no part. No claim is stale against the code.
+
+3. **New from the fixes: nothing.** The comment above the `describe.each` (lines 247-249) is accurate: the Backlog list is built at `A.rect`, so its points and keys read the same as in column A. The imports are all used. The `DRAG-4.41` prefix on the Backlog rows is unchanged.
+
+Tree reviewed: cc4caea2. No findings.
+
+**Disposition (QA Engineer):** nothing to act on.
+
+### Code Reviewer, Phase 8 batch 7, the new tests, on tree `3724e7431f9e14972a385b7f6da286ebcb6f7b1e` against HEAD `a5c23460`
+
+Review of tree 3724e743 against HEAD a5c23460. The brief carried no reasons, so I judged the diff alone. I found 1 Fix and 3 Consider items, and no problems in the `emptyBodyPoint` move. I read the patch, the three changed files, `tests/AGENTS.md`, `code-comments.md`, `comment-truth.md`, `code-readability.md`, the DRAG-3.44 and ATT-1.27 case text, and the `expectDoneLook`, `dropLineOn`, `releaseHeld` and `awaitDragContext` helpers.
+
+**Fix**
+
+1. `C:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts:26-27`. The rule is `comment-truth.md`: a comment that says what the code doesn't bear out.
+   - The file header says these tests "read which rows carry [the done look], through `boardDragSurface.ts::expectDoneLook`".
+   - The new `expectCopies` (lines 130-146) reads the done look itself, with its own `drawn.locator('[data-done]')` count. It does this for the ghost and for the carried copy, and `expectDoneLook` is not involved.
+   - The header is now only partly true.
+   - Fix: reword it so it names both reads. For example, "through `expectDoneLook`, or for the carried copy through the same `data-done` attribute".
+
+**Consider**
+
+2. `C:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts:130-146`. The rule is `tests/AGENTS.md`, "Never hand-roll … a read … that a helper already does".
+   - `expectCopies` repeats `expectDoneLook`'s `[data-done]` count and its message wording.
+   - `expectDoneLook(page, [item], {…})` could cover the ghost in the Stub form, because it has exactly one row in scope.
+   - It can't cover the carried copy. A shared lower-level read (a "done look of this locator" helper in `boardDragSurface.ts`) would keep a single place that knows the attribute.
+   - The `expectCopies` comment doesn't say that only Stub-form rows carry `data-done` (`StubRows.tsx::StubBody`), so "done = false" on a shortCard passes with nothing drawn at all. One clause saying so would keep the comment true. Whether the check proves its case is the Test Reviewer's call.
+
+3. `C:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts:153`. The rule is `code-readability.md`, on shapes that repeat.
+   - `projectSidebar: { openBoard(name: string): Promise<void> }` is written inline.
+   - The repo already has `ProjectSidebarPage` as a type import (`tests/helpers/dragTargetScenario.ts`, `projectTreeDrag.ts`).
+   - `boardDragScenario.ts::openBoard` writes a near-identical inline shape. Importing `type ProjectSidebarPage` would give one name.
+
+4. `C:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts:238-252`. This is a judgment call on duplication.
+   - The ATT-1.27 test repeats the seed for A and V, the `seedDragTuning(CARRY)` call, the Given checks for A and V, and the `openBoard` call, all of which `seedCarriedStubs` does.
+   - It differs only by seeding D (Done) in place of P.
+   - Extracting an A and V seed helper that both tests call would stop the two Givens drifting apart.
+
+**Confirmed clean**
+
+- Titles: the DRAG-3.44 loop and V tests, and the ATT-1.27 V test, each start with a qualified case ID and match their assertions. The pickup, Done-list, A-section and V-into-P steps line up with the five bullets of the case. The check-docs title rule is out of scope, and the brief says lint is clean.
+- Comments: the `CARRY`, `pickUpStub`, `zoomInto` and `seedCarriedStubs` comments and the inline step comments are true to the code. They carry no provenance. The only case ID is the qualified `DRAG-3.44` in the `seedCarriedStubs` comment, which is allowed.
+- The `zoomInto` claim about the Done list's zoom keying on the Card under the cursor matches `components/workflow/AGENTS.md` and `popSession.ts::zoomCandidate`.
+- The `emptyBodyPoint` move: the body is unchanged, and its comment still holds in its new home. No other file references the old local copy or `StatusListName`, apart from the story plan. The plan's transient lines 1451, 1590 and 1610 name them, and it's not mine to edit.
+- No comment-truth issue or stale `AGENTS.md` or guide listing for `boardDragScenario.ts` or `stub-done-look.spec.ts`.
+
+Not mine to act on: the DRAG-3.44 and ATT-1.27 test-plan entries still read "Open" with "Automation test: —". Updating them is the test-plan owner's job.
+
+Tree reviewed: 3724e743.
+
+**Disposition (QA Engineer):**
+- **Fix 1:** taken. The header now names `expectDoneLook`, and `expectDrawnDone` for a drag's ghost and carried copy.
+- **Consider 2:** taken. `boardDragSurface.ts::expectDrawnDone(row, done, name)` is the one read of `data-done`; `expectDoneLook` calls it with the same message, and so does `expectCopies`. Its comment says a shortCard never carries the attribute.
+- **Consider 3:** taken, `type ProjectSidebarPage`.
+- **Consider 4:** declined. The two tests carry different cases' Givens (DRAG-3.44's P with S and T, ATT-1.27's D with none), and the part they share is three seeds and three checks.
+- The plan lines it names are earlier Review log entries, quoted as they were.
+
+### Test Reviewer, Phase 8 batch 7, dissection of the new tests, on tree `3724e7431f9e14972a385b7f6da286ebcb6f7b1e` (HEAD `a5c23460`)
+
+Review of tree 3724e743 (HEAD a5c23460): the four new tests in tests/ui/stub-done-look.spec.ts
+
+ATT-1.27 is now proved whole. DRAG-3.44 is not yet: its tests prove every done-look clause, but they leave two test gaps, both in the spec's `expectCopies` checks.
+
+I read the cases, then wiki board-drag-interaction §5a and §10, item-attachment §12 and item-status §5, then the spec and the diff, then the helpers. The helpers were boardDragSurface.ts (`releaseHeld`, `expectDoneLook`), dragGesture.ts, boardDragScenario.ts (`emptyBodyPoint`, `gapBeside`, `columnKeyOf`), boardLocators.ts and overflowTree.ts (`dropLineOn`). I read no app source. The brief states what the tests are meant to cover and argues for no verdict, so it is in form.
+
+#### DRAG-3.44: Test gap (two clauses). The other clauses are proved.
+
+What is proved, in tests/ui/stub-done-look.spec.ts:
+- **Given.** `seedCarriedStubs` checks the saved rows: P is done with no workphase, A is active in Todo, S and V are attached with own status active, and T is attached with own status done. It also checks the board: P is in Done, A is in Todo, S and T are drawn as done and V plain.
+- **First bullet** (S picked up, both Stub rows in P's section drawn as done). Proved by the loop test "DRAG-3.44: S, own status active, carried out of Done Card P's section, … with no done look in A's section". `pickUpStub` waits for P's Descendants context. Then `expectCopies(…, 'stub', true)` checks three things: the copy's `data-drag-overlay-form` is `stub`, the ghost row is not an article, and both have one `[data-done]`.
+- **Second bullet, done-look half** (in the Done column, no done look). Proved by the same test. The drag holds in the Done list's empty body under `statusRegionKey('done')`, and both copies are checked to have zero `[data-done]`.
+- **Third bullet** (pops out to Board, into A's column, zooms into A; Stub rows again, neither drawn as done). Proved by the same test. It waits for the Board layer (context null), then `zoomInto` waits for Todo's key, the drop line on A and A's Descendants. Then `expectCopies(…, 'stub', false)`. A ghost left in P's section would read done there, so this check also confirms where the ghost is.
+- **Fifth bullet** (V from A's section into P's: no done look in A's, drawn as done from the zoom into P). Proved by "DRAG-3.44: V, own status active, carried out of Active Card A's section into Done Card P's, …". It checks `'stub', false` right after pickup in A's section, then `'stub', true` once P's Descendants context is reached. A ghost left in A's section would read plain, so this check also confirms where the ghost is.
+- **"At every point the ghost and the carried copy are drawn alike."** Every check above reads both copies together. I read "every point" as the points the bullets name. No ghost or copy check runs at the Board or Todo-column layers between them. I raise no case gap on this, but the Test Planner may want to confirm that reading.
+
+**Test gap 1: second bullet, "both copies are shortCard".** Applies to the loop tests "DRAG-3.44: S, …" and "DRAG-3.44: T, …", via `expectCopies(page, stub, 'short-card', false)`.
+- The copy's form is pinned by `data-drag-overlay-form`.
+- The ghost is only checked to be an article. A full-height Card ghost would pass. drag-7-hierarchy-modal.spec.ts line 611 notes exactly this: a full Card is also an article.
+- The suite already has the missing check in `expectForms` in tests/ui/drag-8-carried-branch.spec.ts (lines 872-877). It checks the ghost's `dragBoxOf` height against `SHORT_CARD_HEIGHT_PX` or `STUB_ROW_HEIGHT_PX` from client/src/components/cardMetrics.
+- `expectCopies` should add that height check for both forms. That would also make the Stub-row form of the ghost exact in every other bullet.
+
+**Test gap 2: fourth bullet, "both its copies are drawn as done there" (in A's section).** Applies to "DRAG-3.44: T, own status done, … and as done in A's section", via `expectCopies(page, stub, 'stub', doneInA)`.
+- The ghost is read as `itemRow(page, item.id)`, anywhere on the page.
+- For T the expected look is done whether the ghost is in A's section or still in P's. So unlike S and V, the done look doesn't show where the ghost is.
+- The Descendants context the test waits for is the drag machine's report, not where the ghost is drawn. "There" is not asserted.
+- Fix: give `expectCopies` a scope and read the ghost inside the target Card's row, e.g. `itemRow(itemRow(page, c.a.id), stub.id)`. P's row would be the scope at pickup and for V's zoom. Scoping the Done-list check to `column(page, 'Done')` would make the second bullet exact the same way.
+
+Optional, not a gap: for the plain checks, also assert that the ghost and the copy show the Stub's title. Then a ghost drawn with no body could not pass as plain. The done checks in the same tests already show the ghost draws its body, so I don't raise it.
+
+#### ATT-1.27: Proves the case (now whole)
+
+- **V Given.** Proved by "ATT-1.27: V, an Active Stub carried out of Active Card A's section and released under Done Card D, in D's list of Stubs, is drawn as done from the release, while V is pending, and after its answer lands".
+  - It checks the saved rows: D is done with no workphase, A is active in Todo, and V is attached to A with own status active. On the board, D is in Done, A is in Todo and V is plain in A's section.
+  - The When: V is carried out of A's section to the Board layer and zoomed into D's Descendants through the Done list. It is released with the shared `releaseHeld`, as the plan asks.
+  - "From the release V is drawn as done": `releaseHeld` holds the move's answer and confirms V's row has `data-pending="true"`. Inside `whilePending`, `expectDoneLook(itemRow(page, d.id), [v], { V: true })` checks that V is drawn once, visible, in D's list, and done.
+  - "Stays drawn as done when the answer lands": after `releaseHeld` sees the pending mark clear, the same `expectDoneLook` runs again. The test also confirms on the server that V is attached to D.
+- **P and E Givens.** Proved by the two earlier ATT-1.27 tests in the same file, as the brief says. I re-read both against the Then and they still match: P's S1 and S2 are drawn as done during the pending window and after the answer, and E's W is plain in both.
+
+#### Corrections after a red run
+None in this brief.
+
+#### Held-off cases
+None.
+
+#### Proposed mappings
+- ATT-1.27: `tests/ui/stub-done-look.spec.ts`, by all three ATT-1.27 tests, one per Given.
+- DRAG-3.44: `tests/ui/stub-done-look.spec.ts`, by the S and T loop tests and the V test, once both test gaps above are closed. Not before.
+
+#### Cost verdicts
+None proposed. Each DRAG-3.44 test runs one full carry with short clocks (`CARRY`), and there are no redundant tests.
+
+#### Deferred
+None.
+
+Files:
+- c:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-8-carried-branch.spec.ts (the existing `expectForms` height check, lines 872-877)
+- c:\Users\natha\Dev\KanbanApp\docs\test-plans\board-drag-interaction\drag-3-card-column-bands.md
+- c:\Users\natha\Dev\KanbanApp\docs\test-plans\item-attachment\att-1-free-attached-state.md
+
+**Disposition (QA Engineer):** both gaps closed in `expectCopies`. It now takes a scope (P's row, the Done column or A's row), checks the ghost is drawn once on the board and once in that scope, and checks the ghost's height against `cardMetrics.ts`'s Stub-row or shortCard height, as `expectForms` does. The optional title check is not taken. For Nathan or the Test Planner: the reading of "at every point" as the points the bullets name.
+
+### Code Reviewer, Phase 8 batch 7, confirming pass, on tree `63d0123e6f23248ac54c69a4bbb4d0f102a292b2`
+
+Confirming pass on 63d0123e (earlier review on 3724e743): all three findings are resolved and nothing new came in.
+
+- **Fix 1 (file header): resolved.** The header at `tests/ui/stub-done-look.spec.ts` lines 35-37 now says the specs read the look through `expectDoneLook`, and for a drag's ghost and carried copy through `expectDrawnDone`, "which reads the same attribute". Both claims match the code.
+- **Consider 2 (repeated `[data-done]` read): resolved.** `expectDrawnDone(row, done, name)` is exported from `tests/helpers/boardDragSurface.ts` (line 259). `expectDoneLook` (line 252) and `expectCopies` (lines 195-196) both call it. The message text keeps its form, "<name> is drawn as done/plain".
+  - Its comment's claims hold. `client/src/components/StubRows.tsx` line 41 sets `data-done` on the Stub row title, and `client/src/components/workflow/AGENTS.md` line 423 says it is "absent otherwise". A shortCard has no Stub-row title, so it reads plain.
+  - The module header at `boardDragSurface.ts` line 30 already covers it ("such as a Stub row's done look").
+- **Consider 3 (inline sidebar shape): resolved.** `seedCarriedStubs` now takes `ProjectSidebarPage`, imported as a type from `../pages/ProjectSidebarPage`.
+- **Consider 4: declined, accepted.** The two tests carry different cases' Givens, so I'm not raising it again.
+
+New code checked:
+- The `expectCopies` comment (lines 179-182) matches its body. Four claims were read against the code:
+  - The ghost is drawn once on the board (`itemRow(page, …)` count 1).
+  - The ghost is drawn inside `scope` (`itemRow(scope, …)` count 1).
+  - Its form is read from the article match, and its height from `STUB_ROW_HEIGHT_PX` or `SHORT_CARD_HEIGHT_PX`.
+  - The copy's form is read from `data-drag-overlay-form`.
+- `itemRow` takes `Page | Locator`, so passing a scope is supported, and `boardLocators.ts` documents that.
+- `dragBoxOf`, `STUB_ROW_HEIGHT_PX` (24) and `SHORT_CARD_HEIGHT_PX` (96) all exist and are exported where the spec imports them. The spec already imports from `client/src` (`dragRegions`), so the new import isn't a new kind of dependency.
+- The call sites pass a scope that fits each Given and DRAG-3.44 test title. That means P's row for S and T in P's section, the Done column for the shortCard, A's row for A's section, and P's row for V after the zoom into P.
+- `Locator` and `ProjectSidebarPage` are imported as types and used.
+- No stale comment or title found.
+
+Tree reviewed: 63d0123e. No findings.
+
+**Disposition (QA Engineer):** nothing to act on.
+
+### Test Reviewer, Phase 8 batch 7, confirming pass, on tree `63d0123e6f23248ac54c69a4bbb4d0f102a292b2` (HEAD `a5c23460`)
+
+Confirming pass on tree 63d0123e (HEAD a5c23460) for the gaps from my dissection on tree 3724e743. I read the patch at C:\Users\natha\AppData\Local\Temp\claude\743ba354fb238307\53bf71d6-3192-4b48-b40b-8229f2a40519\scratchpad\s2b7-fixes.patch, c:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts and c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragSurface.ts. I re-read the DRAG-3.44 Then in c:\Users\natha\Dev\KanbanApp\docs\test-plans\board-drag-interaction\drag-3-card-column-bands.md before reading the tests.
+
+**Gap 1: closed.** DRAG-3.44, second bullet, "both copies are shortCard". Tests: `tests/ui/stub-done-look.spec.ts`, "DRAG-3.44: S, own status active, carried out of Done Card P's section, through the Done list and Board into Active Card A's section, …" and the matching T test. At the Done-list point, `expectCopies(page, stub, column(page, 'Done'), 'short-card', false)` checks three things:
+- the carried copy's `data-drag-overlay-form` is `short-card`;
+- the ghost is a Card article;
+- the ghost's `dragBoxOf` height equals `SHORT_CARD_HEIGHT_PX`.
+
+So both copies are now pinned as shortCard, not just as an article. The same height check pins the Stub-row form at every other point (`STUB_ROW_HEIGHT_PX`, and not an article). That strengthens the first, third and fourth bullets' "Stub rows" too. The check reads the form the same way as `drag-8-carried-branch.spec.ts::expectForms`.
+
+**Gap 2: closed.** DRAG-3.44, fourth bullet, "both its copies are drawn as done there", for T in A's section. Test: `tests/ui/stub-done-look.spec.ts`, "DRAG-3.44: T, own status done, carried out of Done Card P's section, through the Done list and Board into Active Card A's section, … and as done in A's section". The ghost is now `itemRow(itemRow(page, c.a.id), stub.id)`. It must have count 1 in A's row, and T's row must have count 1 on the whole page, so the row read is the only T row and it sits in A's section. `expectDrawnDone(ghost, true, 'the ghost')` then reads `[data-done]` inside that row. The other points are scoped the same way: P's row at S's and T's pickup, the Done column at the Done list, A's row at V's pickup and P's row after V's zoom into P. So "in P's section", "in A's section" and "from the zoom into P" are also read where the Then puts them.
+
+**DRAG-3.44: proves the case whole.** Clause by clause, all in `tests/ui/stub-done-look.spec.ts`:
+- Bullet 1, S at pickup: both copies are Stub rows in P's section, drawn as done. Asserted by the S test's first `expectCopies` (scope: P's row; `stub`; `true`).
+- Bullet 2, S in the Done column: both copies are shortCard, with no done look. Asserted by the S test's second `expectCopies` (scope: the Done column; `short-card`; `false`).
+- Bullet 3, S zoomed into A: both copies are Stub rows, and neither is drawn as done. Asserted by the S test's third `expectCopies` (scope: A's row; `stub`; `false`).
+- Bullet 4, T carried the same way: both copies are drawn as done in A's section. Asserted by the T test's third `expectCopies` (scope: A's row; `stub`; `true`).
+- Bullet 5, V: no done look in A's section, then drawn as done from the zoom into P. Asserted by "DRAG-3.44: V, own status active, carried out of Active Card A's section into Done Card P's, …", in its two `expectCopies` calls (scope: A's row, `false`; then P's row after `zoomInto` has waited for P's Descendants context, `true`).
+- Closing sentence, the ghost and the carried copy drawn alike at every point: every `expectCopies` holds both copies to the same `form` and the same `done`.
+
+**Regressions: none.**
+- `expectDoneLook` now calls `expectDrawnDone(row, expected[title], title)`. It reads the same `row.locator('[data-done]')` with the same `toHaveCount(done ? 1 : 0)` and the same message text, `${title} is drawn as done|plain`. The count, visible and flat checks before it are unchanged, and so is its signature.
+- The ATT-1.24 test, the three ATT-1.27 tests in `tests/ui/stub-done-look.spec.ts`, and the DRAG-7.36 test that calls `expectDoneLook` therefore observe exactly what they did before.
+- `seedCarriedStubs` now types `projectSidebar` as `ProjectSidebarPage`. That is a type change only.
+- No test title changed.
+
+**Disposition (QA Engineer):** nothing to act on.
 
 ## Amendments
 

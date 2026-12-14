@@ -249,11 +249,15 @@ export async function expectDoneLook(
     await expect(row, `${title} is drawn in the scope once`).toHaveCount(1);
     await expect(row, `${title} is visible`).toBeVisible();
     await expect(row.locator('[data-item-id]'), `${title}'s row holds no other item's row`).toHaveCount(0);
-    const done = expected[title];
-    await expect(row.locator('[data-done]'), `${title} is drawn ${done ? 'as done' : 'plain'}`).toHaveCount(
-      done ? 1 : 0,
-    );
+    await expectDrawnDone(row, expected[title], title);
   }
+}
+
+// Waits for `row`, a row or a drag's carried copy, to be drawn as done if `done`, else plain, by the `data-done`
+// attribute the app sets on a Stub row's title (`StubRows.tsx::StubBody`). `name` says which row, in the message. A
+// shortCard draws no Stub-row title, so it never carries the attribute: it reads plain.
+export async function expectDrawnDone(row: Locator, done: boolean, name: string) {
+  await expect(row.locator('[data-done]'), `${name} is drawn ${done ? 'as done' : 'plain'}`).toHaveCount(done ? 1 : 0);
 }
 
 // Exactly one move request, for item `id`, with `body`. Reads the requests `watchWrites` recorded.

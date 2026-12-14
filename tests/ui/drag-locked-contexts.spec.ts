@@ -48,7 +48,7 @@ import {
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
-import { columnKeyOf, gapBeside } from '../helpers/boardDragScenario';
+import { columnKeyOf, emptyBodyPoint, gapBeside } from '../helpers/boardDragScenario';
 
 test.use({ viewport: BOARD_VIEWPORT });
 
@@ -395,23 +395,10 @@ test(
   },
 );
 
-type StatusListName = 'Backlog' | 'Done';
-
-// A point in a status list's empty body: below the list's last card, inside the column's outer body, at the list's
-// horizontal middle. Checks that the point lies below the content-sized list box the bands use.
-async function emptyBodyPoint(page: Page, name: StatusListName) {
-  const outer = await boxOf(column(page, name));
-  const list = await boxOf(dragRegion(column(page, name)));
-  const listBottom = list.y + list.height;
-  const outerBottom = outer.y + outer.height;
-  expect(outerBottom - listBottom, `the ${name} column has an empty body below its list`).toBeGreaterThan(120);
-  return { x: list.x + list.width / 2, y: listBottom + (outerBottom - listBottom) / 2 };
-}
-
 // X, locked in the list, is carried into its empty body and rests there past the pop-out delay: the drag stays
 // locked in the list, the carried card follows the cursor down, and moved to the body's side edge it's held inside
 // the column sideways. Ends with the cursor back at the empty-body point, which it returns.
-async function restInEmptyBody(page: Page, name: StatusListName, from: Point, popDelayMs: number) {
+async function restInEmptyBody(page: Page, name: 'Backlog' | 'Done', from: Point, popDelayMs: number) {
   const key = statusRegionKey(name === 'Backlog' ? 'backlog' : 'done');
   const body = await emptyBodyPoint(page, name);
   await expectFollowing(page, from, body);

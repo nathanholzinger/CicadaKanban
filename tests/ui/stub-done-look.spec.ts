@@ -1,21 +1,40 @@
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { fetchItem, moveItem, seedItem } from '../helpers/seed';
-import { article, column, dragRegion, itemRow } from '../helpers/boardLocators';
+import { fetchItem, moveItem, seedItem, type SeededItem } from '../helpers/seed';
+import { article, column, dragOverlay, dragRegion, itemRow, itemRowButton } from '../helpers/boardLocators';
 import {
+  awaitDragContext,
   awaitDragState,
   awaitPoppedOut,
+  cancel,
   center,
+  clocksMargin,
   dragMachine,
   hoverTo,
+  pickUp,
   seedDragTuning,
+  CARD_ZOOM,
   POP_OUT_ONLY_NO_SNAP,
 } from '../helpers/dragGesture';
-import { expectDoneLook, seedBoardFixture, releaseHeld, pickUpTargetCard } from '../helpers/boardDragSurface';
+import {
+  dragBoxOf,
+  expectDoneLook,
+  expectDrawnDone,
+  seedBoardFixture,
+  releaseHeld,
+  pickUpTargetCard,
+} from '../helpers/boardDragSurface';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
-import { gapBeside } from '../helpers/boardDragScenario';
+import { columnKeyOf, emptyBodyPoint, gapBeside } from '../helpers/boardDragScenario';
+import { dropLineOn } from '../helpers/overflowTree';
+import { descendantsRegionKey, statusRegionKey } from '../../client/src/components/workflow/dragRegions';
+import type { DragTuning } from '../../client/src/components/workflow/dragTuning';
+import { SHORT_CARD_HEIGHT_PX, STUB_ROW_HEIGHT_PX } from '../../client/src/components/cardMetrics';
+import type { ProjectSidebarPage } from '../pages/ProjectSidebarPage';
 
 // A Stub drawn as done by its effective status (wiki item-attachment §12). The done look itself is open, so these
-// read which rows carry it, through `boardDragSurface.ts::expectDoneLook`, never how it's drawn.
+// read which rows carry it, never how it's drawn: through `boardDragSurface.ts::expectDoneLook`, and for a drag's
+// ghost and carried copy through `expectDrawnDone`, which reads the same attribute.
 
 test.use({ viewport: BOARD_VIEWPORT });
 
@@ -130,4 +149,168 @@ test('ATT-1.27: E released from the Done column in a workphase column’s middle
   });
   await expectDoneLook(itemRow(page, e.id), [w], { W: false });
   expect(await fetchItem(request, e.id)).toMatchObject({ status: 'active', workphaseId: s.doing.id });
+});
+
+// Every clock a Stub's carry between two Cards' sections waits out, each short: the pop-outs, the pop-in, and the
+// zoom's dwell and cue. The pop's travel is off.
+const CARRY: Partial<DragTuning> = { ...CARD_ZOOM, popDelayMs: 350, popInDelayMs: 350 };
+
+// Picks up the Stub `stub` in the section of its Card `card`, and waits for the drag to start there.
+async function pickUpStub(page: Page, stub: SeededItem, card: SeededItem) {
+  await pickUp(page, itemRowButton(page, stub.id, stub.title));
+  await awaitDragContext(page, descendantsRegionKey(card.id));
+}
+
+// Holds the live drag over Card `card`'s title until it pops into `card`'s list and zooms into its section. In the
+// Done list the zoom keys on the Card under the cursor; in a workphase column on the Card the side highlight names.
+async function zoomInto(page: Page, card: SeededItem, listKey: string, tuning: DragTuning) {
+  const title = itemRow(page, card.id).getByText(card.title, { exact: true });
+  await hoverTo(page, await center(title));
+  await awaitDragContext(page, listKey, clocksMargin(tuning.popInDelayMs));
+  await hoverTo(page, await center(title));
+  if (listKey !== statusRegionKey('done')) await expect.poll(() => dropLineOn(page)).toMatchObject({ row: card.id });
+  await awaitDragContext(
+    page,
+    descendantsRegionKey(card.id),
+    clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
+  );
+}
+
+// The two copies of the carried item `item`: its ghost, the item's live row, drawn once on the board and inside
+// `scope`, and the carried copy. Both are drawn in `form`, a Stub row or a shortCard, and both are drawn as done if
+// `done`, else neither is. The ghost's form is whether its row is a Card's article and its height, the Stub row's or
+// the shortCard's; the copy's is its `data-drag-overlay-form`.
+async function expectCopies(page: Page, item: SeededItem, scope: Locator, form: 'stub' | 'short-card', done: boolean) {
+  const ghost = itemRow(scope, item.id);
+  const copy = dragOverlay(page);
+  await expect(copy).toHaveAttribute('data-drag-overlay-form', form);
+  await expect(itemRow(page, item.id), 'the ghost is drawn once').toHaveCount(1);
+  await expect(ghost, 'the ghost is drawn in its scope').toHaveCount(1);
+  expect(await ghost.evaluate(element => element.matches('article,[role="article"]')), 'the ghost is a Card').toBe(
+    form === 'short-card',
+  );
+  expect((await dragBoxOf(ghost)).height, "the ghost's height").toBe(
+    form === 'stub' ? STUB_ROW_HEIGHT_PX : SHORT_CARD_HEIGHT_PX,
+  );
+  await expectDrawnDone(ghost, done, 'the ghost');
+  await expectDrawnDone(copy, done, 'the carried copy');
+}
+
+// DRAG-3.44's board: Card P in the Done list with attached Stubs S, its own status active, and T, done; and Card A,
+// Active in Todo, with attached Stub V, active. P's Stubs are made before P is completed, so each keeps the own status
+// it's given. Checks the Given against the saved rows and the board.
+async function seedCarriedStubs(
+  request: APIRequestContext,
+  page: Page,
+  projectSidebar: ProjectSidebarPage,
+  name: string,
+) {
+  const s = await seedBoardFixture(request, name);
+  const p = await seedItem(request, { title: 'P', projectId: s.project.id });
+  const stubS = await seedItem(request, { title: 'S', parentId: p.id, status: 'active' });
+  const stubT = await seedItem(request, { title: 'T', parentId: p.id, status: 'active' });
+  await moveItem(request, stubT.id, { status: 'done' });
+  await moveItem(request, p.id, { status: 'done' });
+  const a = await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: s.todo.id });
+  const v = await seedItem(request, { title: 'V', parentId: a.id, status: 'active' });
+  const tuning = await seedDragTuning(page, CARRY);
+  await projectSidebar.openBoard(name);
+  // Given: P is Done and A Active in Todo; S's and V's own status is active and T's done.
+  expect(await fetchItem(request, p.id)).toMatchObject({ status: 'done', workphaseId: null });
+  expect(await fetchItem(request, a.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id });
+  for (const [row, own] of [
+    [stubS, 'active'],
+    [stubT, 'done'],
+    [v, 'active'],
+  ] as const) {
+    expect(await fetchItem(request, row.id)).toMatchObject({ parentId: row.parentId, isAttached: 1, status: own });
+  }
+  await expect(article(column(page, 'Done'), 'P')).toBeVisible();
+  await expect(article(column(page, 'Todo'), 'A')).toBeVisible();
+  await expectDoneLook(itemRow(page, p.id), [stubS, stubT], { S: true, T: true });
+  await expectDoneLook(itemRow(page, a.id), [v], { V: false });
+  return { s, p, stubS, stubT, a, v, tuning, todoKey: columnKeyOf(s.board, s.todo.id) };
+}
+
+for (const { carried, own, doneInA } of [
+  { carried: 'S', own: 'active', doneInA: false },
+  { carried: 'T', own: 'done', doneInA: true },
+] as const) {
+  test(`DRAG-3.44: ${carried}, own status ${own}, carried out of Done Card P's section, through the Done list and Board into Active Card A's section, has both copies drawn as done in P's section, as shortCards with no done look in the Done list, and ${doneInA ? 'as done' : 'with no done look'} in A's section`, async ({
+    page,
+    request,
+    projectSidebar,
+  }) => {
+    const c = await seedCarriedStubs(request, page, projectSidebar, `Carried ${carried}`);
+    const stub = carried === 'S' ? c.stubS : c.stubT;
+
+    await pickUpStub(page, stub, c.p);
+    await expectCopies(page, stub, itemRow(page, c.p.id), 'stub', true);
+
+    // Out of P's section to the Done list's empty body, where the drag holds, over no Card.
+    await hoverTo(page, await emptyBodyPoint(page, 'Done'));
+    await awaitDragContext(page, statusRegionKey('done'), clocksMargin(c.tuning.popDelayMs));
+    await hoverTo(page, await emptyBodyPoint(page, 'Done'));
+    await awaitDragContext(page, statusRegionKey('done'));
+    await expectCopies(page, stub, column(page, 'Done'), 'short-card', false);
+
+    await hoverTo(page, await gapBeside(page, 'Done'));
+    await awaitDragContext(page, null, clocksMargin(c.tuning.popDelayMs));
+    await zoomInto(page, c.a, c.todoKey, c.tuning);
+    await expectCopies(page, stub, itemRow(page, c.a.id), 'stub', doneInA);
+    await cancel(page);
+  });
+}
+
+test("DRAG-3.44: V, own status active, carried out of Active Card A's section into Done Card P's, has both copies with no done look in A's section, and drawn as done from the zoom into P", async ({
+  page,
+  request,
+  projectSidebar,
+}) => {
+  const c = await seedCarriedStubs(request, page, projectSidebar, 'Carried V');
+
+  await pickUpStub(page, c.v, c.a);
+  await expectCopies(page, c.v, itemRow(page, c.a.id), 'stub', false);
+
+  // Out of A's section and then out of Todo, with the cursor resting beside Todo.
+  await hoverTo(page, await gapBeside(page, 'Todo'));
+  await awaitDragContext(page, c.todoKey, clocksMargin(c.tuning.popDelayMs));
+  await awaitDragContext(page, null, clocksMargin(c.tuning.popDelayMs));
+  await zoomInto(page, c.p, statusRegionKey('done'), c.tuning);
+  await expectCopies(page, c.v, itemRow(page, c.p.id), 'stub', true);
+  await cancel(page);
+});
+
+test('ATT-1.27: V, an Active Stub carried out of Active Card A’s section and released under Done Card D, in D’s list of Stubs, is drawn as done from the release, while V is pending, and after its answer lands', async ({
+  page,
+  request,
+  projectSidebar,
+}) => {
+  const name = 'Previewed Done Parent of V';
+  const s = await seedBoardFixture(request, name);
+  const d = await seedItem(request, { title: 'D', projectId: s.project.id });
+  await moveItem(request, d.id, { status: 'done' });
+  const a = await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: s.todo.id });
+  const v = await seedItem(request, { title: 'V', parentId: a.id, status: 'active' });
+  const tuning = await seedDragTuning(page, CARRY);
+  await projectSidebar.openBoard(name);
+  // Given: D is in the Done list, A is Active in Todo, and V, A's Stub, has own status active and is drawn plain.
+  expect(await fetchItem(request, d.id)).toMatchObject({ status: 'done', workphaseId: null });
+  expect(await fetchItem(request, a.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id });
+  expect(await fetchItem(request, v.id)).toMatchObject({ parentId: a.id, isAttached: 1, status: 'active' });
+  await expect(article(column(page, 'Done'), 'D')).toBeVisible();
+  await expect(article(column(page, 'Todo'), 'A')).toBeVisible();
+  await expectDoneLook(itemRow(page, a.id), [v], { V: false });
+
+  await pickUpStub(page, v, a);
+  await hoverTo(page, await gapBeside(page, 'Todo'));
+  await awaitDragContext(page, columnKeyOf(s.board, s.todo.id), clocksMargin(tuning.popDelayMs));
+  await awaitDragContext(page, null, clocksMargin(tuning.popDelayMs));
+  await zoomInto(page, d, statusRegionKey('done'), tuning);
+
+  await releaseHeld(page, v.id, async () => {
+    await expectDoneLook(itemRow(page, d.id), [v], { V: true });
+  });
+  await expectDoneLook(itemRow(page, d.id), [v], { V: true });
+  expect(await fetchItem(request, v.id)).toMatchObject({ parentId: d.id, isAttached: 1 });
 });

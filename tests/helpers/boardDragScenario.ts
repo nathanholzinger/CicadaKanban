@@ -230,6 +230,17 @@ export function gapBeside(page: Page, list: 'Todo' | 'Done' | 'Backlog') {
   return gapBetween(column(page, 'Backlog'), column(page, 'Todo'));
 }
 
+// A point in a status list's empty body: below the list's last card, inside the column's outer body, at the list's
+// horizontal middle. Checks that the point lies below the content-sized list box the bands use.
+export async function emptyBodyPoint(page: Page, name: 'Backlog' | 'Done') {
+  const outer = await boxOf(column(page, name));
+  const list = await boxOf(dragRegion(column(page, name)));
+  const listBottom = list.y + list.height;
+  const outerBottom = outer.y + outer.height;
+  expect(outerBottom - listBottom, `the ${name} column has an empty body below its list`).toBeGreaterThan(120);
+  return { x: list.x + list.width / 2, y: listBottom + (outerBottom - listBottom) / 2 };
+}
+
 // A point in In Progress's own middle band — used as the *first* move from
 // a different locked origin (DRAG-3.4, and DRAG-1.5's "locked to each context in turn"),
 // before the drag has necessarily reached Board layer at all, so it can't
