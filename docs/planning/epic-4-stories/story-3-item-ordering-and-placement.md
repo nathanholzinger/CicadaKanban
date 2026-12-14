@@ -1,6 +1,6 @@
 # Epic 4 Story 3 — Item Ordering and Placement
 
-**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phase 1, the PO's wiki passages, is next · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phases 1 and 2 are committed, and Phase 3 is built and waits for Nathan's review (2026-12-14) · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -180,8 +180,27 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 
 | Symbol | Carries |
 |---|---|
+| `server/src/lib/itemPositionScope.ts::appendToWorkflowOrder` | #32: a Free item appended to its project's workflow order, shared by `itemCreate.ts::resolveCreatePlacement`, `itemHierarchy.ts::arriveDetachedDescendants` and `deepSeed.ts` |
+| `client/src/types.ts::Item.positionScope`, `client/src/api/transportTypes.ts`'s `UiItem` | D6: `positionScope` is required, as the wire's `Item` has it |
 
 ## Results
+
+### Phase 3 — Groundwork (Coder, 2026-12-14)
+
+- **Built:**
+  - **#32:** `itemPositionScope.ts::appendToWorkflowOrder(projectId, tx, reindexed?, excludeId?)`, called from `itemCreate.ts::resolveCreatePlacement`, `itemHierarchy.ts::arriveDetachedDescendants` and `deepSeed.ts`. `reindexed` is optional, since the deep seed collects none.
+  - **D6:** `UiItem` takes the wire `Item` whole, and `Item.positionScope` lost its `?`. The compiler flagged no site.
+  - `generationBoundary.test.ts`'s comment no longer calls `positionScope` optional on the client.
+- **Tests:** none new, and none changed bar that comment. No ID-bearing test changed.
+- **Reviews:**
+  - **`/code-review`, medium:** one nit. The new header called the helper the append "every write that puts a Free item at its end shares", and `applyHierarchyRequest` has two more. I narrowed the header, and the two sites are in Triage.
+  - **The Code Reviewer:** three Fixes, all to `itemPositionScope.ts`'s header and comments. The deep seed was still listed as a reader of `positionScopeFor`, a caller list read as complete, and one line was unwrapped. All three were applied, and a confirming pass confirmed them. Its Consider, that the module's reader list could read as complete, was left: the list matches the header's existing style and is true.
+- **Checks:**
+  - Prettier, tsc (server src and tests, client app) and ESLint on the changed files: clean.
+  - `vitest related` on the server files: 1549 passed, 1 skipped.
+  - `npm run check`: EXIT 0. Server 1600 passed and 1 skipped; client 1225; scripts 409 pass and 0 fail; check-docs 642 files and 0 hits; check:e2e-areas 503 tests and 0 findings.
+  - `npm run test:e2e:area -- TC ATT`, smoke first: EXIT 0, 284 passed, 10 skipped, 0 failed, 0 flaky.
+- **Tree ids:** start `650bee71` (HEAD `6c74bfda`); `/code-review` `dde7c0d5`; Code Reviewer `23eff97b`, confirmed on `d3665bd2`; final with these plan edits in the return.
 
 ## Review log
 
@@ -226,6 +245,7 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 ## Triage
 
 - **For the PO: which fields the message for a move that names nothing gives for a placement** (the Test Planner, Phase 2). Wiki item-positioning §2.2 has the message name the five things a move can name, and project-tree §6's Planned bullet has it name a parent and a placement. Neither says which field stands for a placement, now a `side` with or without an `anchorId`. **Ruled** (Nathan, 2026-12-14): the message names both `anchorId` and `side`. TC-2.55 and TREE-6.11 require it, each with a Beyond-the-wiki note. The PO writes it into the two passages, or rules that the wiki says enough.
+- **For Nathan: two more appends to a workflow's order stay inline** (the Coder, Phase 3, from `/code-review`). `itemHierarchy.ts::applyHierarchyRequest`'s Free branch appends a Backlog or Active item with `resolveAppendPosition` over `resultingScope`, on entering the order and on a same-workphase move with no anchor. In that branch the scope is the one `appendToWorkflowOrder(resulting.projectId, tx, reindexed, item.id)` builds. #32 named three sites and these weren't among them, so Phase 3 left them. **Level:** code. **Owner:** the Coder, in Phase 4 if Nathan wants it, since Phase 4 changes that function.
 
 ## Living-docs handoff
 

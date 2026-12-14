@@ -11,7 +11,7 @@ import type { ItemStatus } from '../domain/itemStatus.js';
 import { existsById } from './getOrNotFound.js';
 import { ancestorsOf, parentRefusal, walkItemDescendants } from './itemTree.js';
 import { isAttachedChild } from './attachedChild.js';
-import { positionScopeFor } from './itemPositionScope.js';
+import { appendToWorkflowOrder, positionScopeFor } from './itemPositionScope.js';
 import {
   anchorRefusal,
   resolveAppendPosition,
@@ -363,8 +363,7 @@ function arriveDetachedDescendants(
       .run();
   }
   for (const row of arriving) {
-    const scope = positionScopeFor({ isAttached: false, parentId: null, projectId }, row.id, tx);
-    const position = resolveAppendPosition(items, scope, tx, reindexed);
+    const position = appendToWorkflowOrder(projectId, tx, reindexed, row.id);
     tx.update(items).set({ position }).where(eq(items.id, row.id)).run();
     if (row.status === 'active' && row.workphaseId) logWorkphaseChange(tx, row.id, row.workphaseId, null);
   }

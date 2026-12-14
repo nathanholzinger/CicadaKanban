@@ -2,20 +2,22 @@
 // for API consumers, and positionScopeFor is the resolver's comparison-bucket query: the rows a
 // position is compared against. A Free item's scope is its project's workflow's order, whichever
 // workphase it holds (wiki item-positioning §2), so both follow the item's project and status, never
-// a stored workphase. Distinct from positionResolver.ts, which computes and writes the position value
-// itself.
+// a stored workphase. appendToWorkflowOrder appends a Free item to that order. Distinct from
+// positionResolver.ts, which computes and writes the position value itself.
 //
 // Items-only vocabulary (isAttached/parentId/projectId/status), not table-generic the way
 // positionResolver.ts is, so this doesn't apply to projects or any other PositionedTable.
 // positionScopeFor is an items query over `items`, so it lives here rather than in
-// positionResolver.ts. Read by itemHierarchy.ts, itemCreate.ts, `itemFacts.ts::itemFactsReader` (the classification,
-// for every item answer) and the deep seed.
+// positionResolver.ts. This module is read by itemHierarchy.ts, itemCreate.ts,
+// `itemFacts.ts::itemFactsReader` (the classification, for every item answer) and the deep seed
+// (the append).
 import { and, eq, inArray, ne, not, type SQL } from 'drizzle-orm';
 import type { Tx } from '../db/index.js';
 import { items } from '../db/schema.js';
 import type { ItemStatus } from '../domain/itemStatus.js';
 import type { PositionScope } from '../domain/positioning.js';
 import { attachedChildSql, isAttachedChild } from './attachedChild.js';
+import { resolveAppendPosition, type ReindexedPosition } from './positionResolver.js';
 import { effectiveWorkflowIdForProject, getProjectsUsingWorkflow } from './workflowItems.js';
 export type { PositionScope } from '../domain/positioning.js';
 
@@ -54,6 +56,19 @@ export function positionScopeFor(
         not(attachedChildSql),
       )!;
   return excludeId ? and(base, not(eq(items.id, excludeId)))! : base;
+}
+
+// The position that puts a Free Backlog or Active item of `projectId` after the true last of its
+// workflow's order (wiki item-positioning §2). `excludeId` leaves the item's own row out, for one
+// that already exists. A reindex it sets off is recorded in `reindexed`.
+export function appendToWorkflowOrder(
+  projectId: string | null,
+  tx: Tx,
+  reindexed?: ReindexedPosition[],
+  excludeId?: string,
+): number {
+  const scope = positionScopeFor({ isAttached: false, parentId: null, projectId }, excludeId, tx);
+  return resolveAppendPosition(items, scope, tx, reindexed);
 }
 
 // The projects whose items share a Free item's order: the ones that use its project's workflow, none

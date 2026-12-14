@@ -17,7 +17,7 @@ import {
   PARENTLESS_ATTACH_ERROR,
   type ParentRow,
 } from './itemHierarchy.js';
-import { positionScopeFor } from './itemPositionScope.js';
+import { appendToWorkflowOrder, positionScopeFor } from './itemPositionScope.js';
 import { resolveAppendPosition, type ReindexedPosition } from './positionResolver.js';
 import { effectiveWorkflowIdForProject } from './workflowItems.js';
 
@@ -92,6 +92,5 @@ export function resolveCreatePlacement(
   }
   const inOrder = status !== 'done' && effectiveWorkflowIdForProject(projectId, tx) !== null;
   if (!inOrder) return { position: null, completedAt };
-  const scope = positionScopeFor({ isAttached: false, parentId: null, projectId }, undefined, tx);
-  return { position: resolveAppendPosition(items, scope, tx, reindexed), completedAt };
+  return { position: appendToWorkflowOrder(projectId, tx, reindexed), completedAt };
 }

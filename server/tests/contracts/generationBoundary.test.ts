@@ -54,8 +54,8 @@ import type {
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 // The server's position arithmetic keeps its own neutral `ReindexedPosition` rather than take the wire
 // schema's, so the pair is checked to agree here. The client's view-model rows are hand-written, so a
-// wire row must be a valid client row (the client leaves `depth` and `positionScope` optional where a
-// response always carries them), and a project is the same shape both ways. A workflow's detail and its
+// wire row must be a valid client row (the client leaves `depth` optional, where an item's detail always
+// carries it), and a project is the same shape both ways. A workflow's detail and its
 // create's answer are valid client workflows for the same reason, and a column row is a valid client one.
 const vocabularyAgreement: [
   Equal<Side, components['schemas']['Side']>,

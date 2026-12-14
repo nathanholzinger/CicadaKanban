@@ -6,9 +6,7 @@ import type { components } from './generated';
 import type { PositionedWriteResponse } from './shared';
 
 type Schemas = components['schemas'];
-type UiItem = Omit<Schemas['Item'], 'positionScope'> &
-  Partial<Pick<Schemas['Item'], 'positionScope'>> &
-  Partial<Pick<Schemas['ItemDetail'], 'depth'>>;
+type UiItem = Schemas['Item'] & Partial<Pick<Schemas['ItemDetail'], 'depth'>>;
 
 export type ItemWriteResponse = PositionedWriteResponse<UiItem>;
 export type ItemDetailResponse = UiItem &

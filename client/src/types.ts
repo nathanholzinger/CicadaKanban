@@ -58,9 +58,7 @@ export interface Item {
   title: string;
   description: string | null;
   position: number | null;
-  // Optional in the type, though every API response carries it and
-  // `test/itemFixture.ts::makeItem` always sets it.
-  positionScope?: PositionScope;
+  positionScope: PositionScope;
   assigneeType: string | null;
   agentId: string | null;
   isAttached: number;
