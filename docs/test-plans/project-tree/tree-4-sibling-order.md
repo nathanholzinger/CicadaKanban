@@ -1,6 +1,6 @@
 # TREE-4 — A project's position compares among its siblings
 
-**Next ID:** TREE-4.16
+**Next ID:** TREE-4.17
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
@@ -19,6 +19,7 @@
 | TREE-4.13 | A late response preserves positions already set by a newer saved write | P1 | Automated |
 | TREE-4.14 | An older tree read preserves a write already applied in the sidebar | P1 | Automated |
 | TREE-4.15 | An older tree read cannot remove a successful create or restore a deleted subtree | P1 | Automated |
+| TREE-4.16 | A reindex leaves every renumbered project's `updatedAt` alone | P1 | Planned |
 
 ---
 
@@ -166,3 +167,11 @@ How the user learns that the write failed isn't asserted. That a collapsed proje
 `Q` retains its name, top-level parent and saved position in both scenarios. This holds for an initial read that a later read overtook, as well as for a refresh of an already loaded sidebar. If a fresh read is needed to establish the current tree, the old snapshot still never undoes the applied create or delete while it is awaited.
 
 **Automation test:** `tests/ui/project-tree-sidebar.spec.ts`
+
+## TREE-4.16 — A reindex leaves every renumbered project's `updatedAt` alone
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki positioning §6, wiki project-tree §4
+
+*Given* parent `P`, whose children `A` (`1500`) and `B` (`1600`) were each last updated at `t0`, and top-level project `X`, *when* `X` is moved under `P` with no placement at a later time `t1`, *then* `P`'s children are reindexed ([TREE-4.5](tree-4-sibling-order.md)), `A` and `B` are at `1` and `2` with `updatedAt` still `t0`, and `X` is at `3` with `updatedAt` `t1`. *And when* a project is created under `P` instead, *then* `A` and `B` are renumbered the same way, and each one's `updatedAt` is still `t0`.
+
+**Automation test:** —

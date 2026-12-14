@@ -99,6 +99,24 @@ stays one, and `"false"` is refused where a boolean belongs.
   `workphaseId` it files in Unsorted
   ([`../row-references/`](../row-references/) §2). Everywhere else it's
   the wrong type, and it isn't read as "left out".
+- **Planned:** **`null` means none wherever a field has a none, and is
+  the wrong type where it doesn't.** Replaces the bullet above.
+  - **A value a row stores** takes `null` where the row can hold none:
+    `null` clears a `description`, makes a `parentId` top-level, and
+    leaves an item with no workphase
+    ([`../row-references/`](../row-references/) §2). That differs from
+    leaving the field out, which keeps the value, or takes the default
+    its feature's page gives it (§2.3a).
+  - **A field a write reads but no row stores,** such as a move's anchor
+    and side, or the template a workflow create copies, has a none
+    wherever leaving it out is valid. `null` then means the same as
+    leaving it out.
+  - **A value that's never none,** such as an item's `status` or
+    `isAttached`, or a project's `name`, refuses `null` as the wrong
+    type, and doesn't read it as left out.
+  - **Why:** `null` says "none". Where a field can be none, the caller
+    means that, and where it can't, the caller is asking for something
+    the field can't hold.
 - **The type is checked, not the content.** Whether a string is blank,
   padded or on an allowed list is the field's own rule, and this one
   doesn't change it.

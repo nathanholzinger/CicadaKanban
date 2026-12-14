@@ -7,8 +7,8 @@ picked up.
 
 **Status: planning (opened 2026-11-12).** The status model is ruled
 (Settled ground rules, and Story 1's Phase 0). The stories stay a draft
-until each is groomed. Q15's drop rule, Q18, Q21 and Q23–Q28 are open in
-the stories they land in.
+until each is groomed. Q15's drop rule, Q18 and Q21 are open in the
+stories they land in.
 
 Source material:
 - The original §9–§13 proposals are in the [archived decision log](../../archive/epic-4-decisions.md). The numbered decisions below give the current rulings and open questions.
@@ -32,10 +32,10 @@ Source material:
     and move, and the workphase to update, so a Sheet detach through PUT can
     name its workphase (its plan's D5). Story 2 follows with the rest of the
     board's behavior.
-  - **Story 3, item ordering and placement,** decides whether a Free item
-    needs a sibling order independent of its board order (Q23). Relative
-    placement on create and the shared item/project move request fit
-    either answer. Q25 and Q27 apply that choice to writes and responses.
+  - **Story 3, item ordering and placement,** keeps one stored item
+    position (Q23, ruled 2026-12-14), and builds relative placement on
+    create and the shared item/project move request. Q25 and Q27 apply
+    them to writes and responses.
   - **Stories 4–6** use those contracts for Stub checkboxes, Free Quick
     Items and self-completion. Story 5 owns the board's create and
     convert actions under Q21.
@@ -224,7 +224,7 @@ builds the answer.
 | Q20 | The start datetime | Ruled: out of this epic, to the Tags & Type System epic |
 | Q21 | Creating a Quick Item | Open, in Story 5's plan |
 | Q22 | The names | Ruled in Story 1's D1 |
-| Q23–Q28 | One or two stored item positions | Open in Story 3. Q23 decides whether to add an independent sibling order |
+| Q23–Q28 | One or two stored item positions | Ruled: one stored position, and the sibling order goes to `epic-7-decisions.md` Q6. Q24–Q28 apply it |
 | Q29 | The status a create gives | Ruled: G14 |
 
 ### Status, attachment and ordering
@@ -348,6 +348,13 @@ whose details weren't ruled one by one:
 ### Group 6 — Item ordering and placement
 
 **Q23. Does a Free item need an independent place among its siblings?**
+**Ruled (Nathan, 2026-12-14): keep one stored position.** Nothing in this
+epic reads an order across a parent's Attached and Free children. Whether
+the Sheet lists children in one order or in groups is the Work Item
+Detail & Chat UI epic's to decide, as [`epic-7-decisions.md`](../epic-7-decisions.md)'s
+Q6. Q6 carries what a sibling position would need, from the options
+below and Q24–Q28. Those questions now apply the single position.
+
 Nathan left this open for Story 3 on 2026-11-28. Stories 1 and 2 use
 the existing single position. Q6 settles the Backlog and Active order
 under either design.
@@ -370,6 +377,12 @@ those views need an independent *manual* order. Wiki item-positioning
 §1 and §2 describe the existing model. Its first Open question is Q23.
 
 **Q24. Each order's scope** (was decision 5)
+- **Ruled (Nathan, 2026-12-14): the scopes stay as they are.** An
+  Attached child is ordered among its parent's Attached children (wiki
+  item-positioning §3). A Free Backlog or Active item, top-level ones
+  included, is ordered in its workflow's order (§2, G20). A Free Done
+  item, a projectless one, or one whose project uses no workflow holds
+  none. No order is kept among a project's top-level items.
 - With one value, attachment and the status model determine its scope.
   With two, the proposed sibling order covers all of a parent's children
   across statuses. For a root item, the recommendation is to order it
@@ -379,6 +392,14 @@ those views need an independent *manual* order. Wiki item-positioning
   question).
 
 **Q25. Which writes affect each order?** (was decision 6)
+- **Ruled (Nathan, 2026-12-14): wiki item-positioning §2.1 and §6
+  cover them.** Checking or unchecking a Stub keeps its position, as
+  for any Attached child. Checking a Free Quick Item drops it, as
+  entering Done does, and unchecking it appends it. A change of
+  tracking mode changes no scope, so it keeps the position, as a
+  workphase change with no anchor does. The wiki doesn't name that
+  write yet, and Story 5, which builds `trackingMode`, hands the line
+  to the PO.
 - Cover create, reorder, reparent, attach, detach, status change, check,
   uncheck and change of tracking mode. G20 applies whichever model is chosen.
 - With one value, a move has one resulting scope. With two, the
@@ -388,6 +409,11 @@ those views need an independent *manual* order. Wiki item-positioning
   position. Entering an order without explicit placement would append.
 
 **Q26. What each surface reads** (was decision 7)
+- **Ruled (Nathan, 2026-12-14).** The board's lists read the workflow
+  order, and a Card's Stubs the Attached children's order. Whether a
+  checked Stub sinks is Q18, in Story 4. The Sheet's children list is
+  `epic-7-decisions.md`'s Q6. Whether the API sorts its lists stays with
+  [Ordering of the API's Item Lists](../tech-debt-stories/api-list-ordering.md).
 - The board's Free lists read the board order. With one value, the
   Card's Stubs read the attached-child order. With two, they could read
   the sibling order filtered to attached children, and the Sheet or MCP
@@ -396,6 +422,14 @@ those views need an independent *manual* order. Wiki item-positioning
   Stub appears.
 
 **Q27. The API's shape** (was decision 8)
+- **Ruled (Nathan, 2026-12-14).** `position` and `positionScope` keep
+  their shape, and no write names which order it means. Story 3 builds
+  `anchorId` and `side` on an item create, and moves a project move from
+  `prevId` and `nextId` to `anchorId` and `side`. A `side` with no
+  anchor, or a null one, places an item or project at the start or end
+  of its whole order, and an empty-string anchor stays a 400, as every
+  reference's is (Nathan, 2026-12-14; Story 3's plan, Approach). The
+  client's `Item.positionScope` becomes required (Nathan, 2026-12-14).
 - Apply Q23–Q26 to the item and project contracts. With one value,
   the server can derive an item's order from its resulting state.
   With two, decide how a create or move identifies the intended order,
@@ -403,6 +437,7 @@ those views need an independent *manual* order. Wiki item-positioning
   how it discloses a reindex in either order (wiki positioning §7).
 
 **Q28. Does the chosen model require a data migration?** (was decision 9)
+- **Ruled (Nathan, 2026-12-14): none,** since nothing new is stored.
 - Keeping the single value requires no sibling-position backfill.
 - If Story 3 adds sibling positions, the proposed starting order keeps
   attached children in their existing order and appends Free children
@@ -494,88 +529,34 @@ the lists' bound (finding #3) and the retired case IDs (F2).
 **Depends on:** Story 1.
 
 ### Story 3 — Item ordering and placement
-**Plan:** [`story-3-two-position-values.md`](story-3-two-position-values.md)
-(a placeholder; it holds the API contract migration's OQ8, and takes
-the Inbound below when it's groomed).
+**Plan:** [`story-3-item-ordering-and-placement.md`](story-3-item-ordering-and-placement.md)
+(planned and approved 2026-12-14).
 
-**Goal:** decide whether to keep one stored item position or add an
-independent sibling position. Define placement for the chosen model,
-including how to create beside a neighbor and how items and projects
-name a neighbor on a move.
+**Goal:** an item keeps one stored position (Q23, Nathan, 2026-12-14).
+Define placement for it, including how to create beside a neighbor and
+how items and projects name a neighbor on a move.
 
-**Builds:** Q23–Q28.
+**Builds:** Q24–Q28's answers (Nathan, 2026-12-14), under Q23's ruling.
 
 **Folded in from a tech-debt story** (Nathan, 2026-11-12). It was the
 second half of `positioning-on-create-and-edit.md`. It changes what the
 app does, so it closes by the full story-done checklist, audit included.
 
 **Projects are in scope.** Item and project positions share one
-anchor-and-side layer, and their tree operations are kept symmetrical. A
-project has no attached or Free state, so its one position is already a
-sibling order. If items gain a separate sibling position, it can share
-the projects' positioning code. The Free order stays items-only.
+anchor-and-side layer, and their tree operations are kept symmetrical.
 
 **Out of scope:** the resolution math itself, which is wiki positioning
-§3's coarsest fit and its fallbacks, and §6's reindex. Both designs
-use the existing resolver.
+§3's coarsest fit and its fallbacks, and §6's reindex triggers.
 
-**Inbound,** carried in with the story. Each was routed to it because
-its answer may change with the chosen model. The first six came from A6's plan
-(`a6-audit-guidance-and-first-run.md`, Open questions) on 2026-10-22.
-
-- **For the PO: does a workphase write disclose its reindex?** (A6
-  first-run audit, [archived](../../archive/code-quality-audit-a6.md).)
-  `PUT /workphases/:id`'s terminal-flag backfill appends items without
-  disclosing the reindex it can trigger
-  (`routes/workphases.ts::backfillItemsForTerminalFlip`). Wiki positioning §7
-  and item-positioning §5.1 list only item writes. Q4 retires the flag (G5),
-  so Story 1 removes the backfill and the question with it. Drop this item
-  at grooming once Story 1 has shipped.
-- **A project move naming both `prevId` and `nextId`** (A6 first-run
-  audit) places by `prevId` and checks only that `nextId` exists.
-  Nathan approved a single `anchorId` and `side` for both trees in the
-  positioning plan. If Q23 adds an independent order, Q27 decides how
-  to identify it. Projects have just the sibling order. If a pair of
-  neighbors survives anywhere, G22 refuses one that disagrees rather than
-  picking `prevId`.
-- **For the Test Planner: wiki item-positioning §2's third `"none"`
-  case** (the Coder, A6 batch 3a), an item filed in a workphase of a
-  workflow its project doesn't use, has no case among TC-2.13 to
-  TC-2.17. `workflows.test.ts`'s positionScope test checks it and
-  carries no ID. TC-7.18 states it for an item left in its old workflow
-  by a project move, and its route test is `Automated` (A6's Reconciler
-  run, 2026-10-22). Review the scope cases against the model Q23 selects.
-- **For the Test Planner: TC-3.4's setup has a parent with a workphase**
-  (the Coder, A6 batch 3a). Its ID is on the test for a parent with none
-  (wiki item-positioning §3: the scope is the parent's children, not a
-  workphase). If that variation wants a case of its own, the test's ID
-  follows. If the sibling scope widens to every child, revise TC-3.4.
-- **For the PO: an anchor with two faults** (the Coder, A6 batch 3d).
-  wiki positioning §2 lists four ways a neighbor fails and orders none.
-  A neighbor outside the scope that also has no position is now refused
-  as outside the scope, for items as for projects. With two scopes,
-  "outside the scope" depends on which order the anchor names.
-- **For the Test Planner, TC-7.10.** One of its server tests assumes an item with
-  no workphase has no comparison scope. Story 1 revisits that premise under D3, which gives a
-  Free Backlog or Active item its project's workflow order. Story 3 revisits the
-  case for a sibling order if Q23 adds one.
-- **For Nathan: whether the UI's `Item.positionScope` becomes required** (A6
-  re-run, [archived](../../archive/code-quality-audit-a6-rerun.md) #12, routed
-  2026-10-23; `client/src/types.ts`'s `Item`). Nathan ruled on 2026-10-21
-  that it stays optional. The re-run then traced every route that
-  returns an item, and each attaches it: `routes/items.ts::respondWithItem`,
-  `GET /items/:id` and its children, the board and the workflow detail
-  (the workflow's item list, after Story 1's D5). The API contract
-  migration has since made it required on the wire (`schemas/items.ts`'s
-  `itemSchema`), so only the UI model's type is open. A required type would
-  let the compiler guard `isStub`. Q27 considers the field and its type
-  together under the chosen model.
-- **Nathan's note on dual position values,** from Epic 3.5's Story 9,
-  which he took out of that roadmap on 2026-10-28. It's Q23.
+**For its plan, and Inbound:** moved into the plan when it was written
+(2026-12-14). Its Phase 0 holds the rulings as D1–D7. Its Inbound
+deferrals hold the A6 entries carried in with the story, each checked
+against the current code and catalog, with the positioning plan's
+Decisions 1–3, OQ8, ATT-1.26's surface runs and Story 2's audit #32.
 
 **Depends on:** Stories 1 and 2. The API contract migration it also
 needed is complete.
-**Unblocks:** Stories 4–6, and the Sheet's children list.
+**Unblocks:** Stories 4–6.
 
 ### Story 4 — Stub checkboxes
 **Plan:** [`story-4-stub-checkboxes.md`](story-4-stub-checkboxes.md)
@@ -740,6 +721,13 @@ Each is in the create and move derivation this story rewrites for
   with it. **Fix:** a `drawnHoldsNoPosition(item, placements)` in
   `itemListOps.ts`, used at both. **Level:** code. **Owner:** the Coder.
 
+**Also inbound,** from Story 3's grooming (Nathan, 2026-12-14, Q25).
+- **A change of tracking mode keeps a Free item's position.** It changes
+  no scope, so it keeps the position, as a workphase change with no
+  anchor does (wiki item-positioning §2.1). The wiki names no such write yet. **Fix:** the
+  PO adds it to §2.1 when this story builds `trackingMode`. **Level:**
+  the wiki. **Owner:** the PO.
+
 **Depends on:** Stories 1–3.
 
 ### Story 6 — A Quick Item that completes itself
@@ -797,8 +785,8 @@ For sizing. Each owner makes its own changes, from a story's handoff.
 
 - **The wiki (PO):**
   - a page for the status model and Quick Items, new;
-  - item-positioning §2, §5, §6 and §7.4 for the status model. Story 3 answers
-    its first Open question and revises §1–§3 if it adds a sibling order;
+  - item-positioning §2, §5, §6 and §7.4 for the status model. Its first
+    Open question stays open, for the Work Item Detail & Chat UI epic (Q23);
   - positioning §2 for relative placement, and §7 if Q23 changes what
     a reindex must disclose;
   - item-attachment §2, §2a, §9, §10, §11a, §12 and §14, and its Open
@@ -809,8 +797,9 @@ For sizing. Each owner makes its own changes, from a story's handoff.
     Done columns, and its Open question on zooming into a done Card;
   - the item and workflow reads, which no page describes yet (Story 1's D5).
 - **The test plans (Test Planner):** the cases under those sections, and
-  a catalog for the new page. Story 3 reviews the scope cases (TC-2.13
-  to TC-2.17, TC-3.4, TC-7.10 and TC-7.18) for changes under Q23.
+  a catalog for the new page. Story 3's plan checked the scope cases its
+  Inbound named: TC-3.4 waits for its Phase 2, and the rest are closed
+  (its Inbound deferrals).
 - **Root `AGENTS.md` (Architect):** the data model's notes on the
   terminal flag, the `items` row, the hierarchy-write primitive's reach,
   and "One position math layer".

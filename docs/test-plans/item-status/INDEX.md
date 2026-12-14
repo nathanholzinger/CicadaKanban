@@ -12,7 +12,7 @@ The page's rules hold on every surface, so a case names the write that makes the
 | [STAT-2 — Tracking](stat-2-tracking.md) | An item's type and content under a change of tracking, and the field that names it |
 | [STAT-3 — The status field, and what an edit and a move take](stat-3-status-field-and-writes.md) | The values `status` takes, a refusal's shape, a status left out, what an edit and a move name, and what every answer carries |
 | [STAT-4 — A create](stat-4-a-create.md) | What a create makes for each status and workphase it names, a refused conflict, a detached child, and an item with no project |
-| [STAT-5 — An edit or a move that names a workphase or a status](stat-5-an-edit-or-a-move.md) | What each combination of workphase, status and `null` makes, an anchor for an item with no place in an order, and a detach that names a workphase |
+| [STAT-5 — An edit or a move that names a workphase or a status](stat-5-an-edit-or-a-move.md) | What each combination of workphase, status and `null` makes, an anchor or a side alone for an item with no place in an order, and a detach that names a workphase |
 | [STAT-6 — Entering and leaving Active, attaching and detaching](stat-6-entering-and-leaving-active.md) | The workphase an item enters Active with and leaves it without, what attaching and detaching do to status and workphase, and an Attached item's own status |
 | [STAT-7 — Effective status](stat-7-effective-status.md) | The later of an Attached item's own status and its parent's, the chain it follows, and a parent's write reaching no descendant |
 | [STAT-8 — Completion](stat-8-completion.md) | When `completedAt` is set, kept and cleared, for Free and Attached items |

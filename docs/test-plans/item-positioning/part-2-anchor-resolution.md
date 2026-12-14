@@ -1,6 +1,6 @@
 # TC-2 — Anchor and side resolution
 
-**Next ID:** TC-2.47
+**Next ID:** TC-2.58
 
 The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a locally ordered list. What the board adds is [DRAG-6](../board-drag-interaction/drag-6-preview-reconciliation.md)'s.
 
@@ -40,6 +40,17 @@ The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a l
 | TC-2.44 | An unread scope field supplies no move intent, and a move names at least one of five things | P1 | Automated |
 | TC-2.45 | A workflow that loses its last workphase, or gains its first, leaves its Free items' positions alone | P1 | Automated |
 | TC-2.46 | Projects that use one workflow share one order, and a project that owns another has its own | P0 | Automated |
+| TC-2.47 | A create can place a Free item by an anchor and a side | P0 | Planned |
+| TC-2.48 | A create with a side alone places a Free item first or last in its workflow's order | P0 | Planned |
+| TC-2.49 | A create's anchor the new item can't be placed against is refused, and nothing is created | P1 | Planned |
+| TC-2.50 | A create naming an anchor with no side, or a side that's neither `before` nor `after`, is refused | P1 | Planned |
+| TC-2.51 | A create's placement for an item that ends in no order is refused | P0 | Planned |
+| TC-2.52 | A move with a side alone places a Free item first or last in its workflow's order | P0 | Planned |
+| TC-2.53 | A write that changes an item's scope places it by a side alone in its new scope | P1 | Planned |
+| TC-2.54 | A move naming a side that's neither `before` nor `after` is refused, with an anchor or without | P1 | Planned |
+| TC-2.55 | An unread scope field or a `null` placement supplies no move intent, and a move names at least one of five things | P1 | Planned, replaces TC-2.44 |
+| TC-2.56 | A move naming an anchor with no side is refused | P1 | Open |
+| TC-2.57 | A neighbor that fails two ways is refused, and the message names one of its faults | P2 | Open |
 
 ---
 
@@ -314,3 +325,127 @@ The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a l
 *Given* project `P`, which owns workflow `W`, its child project `Q`, which inherits `W`, and project `R`, which owns workflow `W2`, and Free items: `A`, Backlog with no workphase, in `P`; `B`, Active in a workphase of `W`, in `Q`; `C`, Active in `P` and holding a workphase of `W2` by a direct database edit; and `E`, Active in a workphase of `W2`, in `R`, *when* a move names `B` as the anchor for `A`, *then* it is accepted, and `A` is placed beside `B`. *When* a move names `E` as the anchor for `A`, *then* it is refused with a 400, and `A` is unchanged. *When* a reindex fires in `W`'s scope, *then* `A`, `B` and `C` are renumbered together, in their combined order, and `E` is not. `C`'s `positionScope` is `"workflow"`. An Attached child's position is compared only with its parent's other attached children, whatever project they are in.
 
 **Automation test:** `server/tests/routes/items.status.test.ts`
+
+## TC-2.47 — A create can place a Free item by an anchor and a side
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-positioning §2, wiki positioning §2, wiki positioning §3
+
+*Given* a workflow whose Free Backlog and Active items are `A` (`1.0`) and `B` (`2.0`), in a project that uses it, each of these from that starting state:
+
+- *when* a Backlog item is created with `{anchorId: A, side: after}`, *then* its position is `1.5`;
+- *when* a Backlog item is created with `{anchorId: A, side: before}`, *then* it's `0.5` ([TC-2.5](part-2-anchor-resolution.md));
+- *when* an Active item is created in one of the workflow's workphases with `{anchorId: B, side: after}`, *then* it's `3` ([TC-2.4](part-2-anchor-resolution.md)).
+
+In each, `A` and `B` keep their positions, and the new item's `positionScope` is `"workflow"`. *And given* `B` is instead in another project that uses the same workflow, *when* an item is created in `A`'s project with `{anchorId: B, side: before}`, *then* it's accepted, at `1.5`: `B` is in the new item's scope, though not in its project ([TC-2.33](part-2-anchor-resolution.md)).
+
+**Automation test:** —
+
+## TC-2.48 — A create with a side alone places a Free item first or last in its workflow's order
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-positioning §2, wiki item-positioning §2.2, wiki positioning §2, wiki positioning §3
+
+*Given* a workflow whose Free Backlog and Active items sit at `1.0` and `2.0`, in a project that uses it, each of these from that starting state:
+
+- *when* a Backlog item is created with `side: 'before'` alone, *then* its position is `0.5`;
+- *when* one is created with `side: 'after'` alone, *then* it's `3`;
+- *when* one is created with `{anchorId: null, side: 'before'}`, *then* it's `0.5`, as with the side alone;
+- *when* one is created with `side: null` alone, or with `{anchorId: null, side: null}`, *then* it's `3`, by the append fallback, as for a create that names neither ([TC-2.36](part-2-anchor-resolution.md)).
+
+*And given* a workflow with no positioned Free item, *when* an item is created in it with either side alone, *then* its position is `1.0` ([TC-2.7](part-2-anchor-resolution.md)).
+
+**Automation test:** —
+
+## TC-2.49 — A create's anchor the new item can't be placed against is refused, and nothing is created
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §2, wiki positioning §2, wiki row-references §1
+
+*Given* project `P` on workflow `W`, with Free Backlog item `A` (`1.0`), Free Done item `D` with no position, and Free item `F` with attached child `S`; and project `R` on workflow `W2`, with Free Backlog item `E`, *when* a Free item is created in `P` naming as its anchor, on either side:
+
+- an id that no item has;
+- `""`;
+- `D`, which has no position;
+- `E`, which is in `W2`'s order, not `W`'s;
+- `S`, which is in `F`'s attached children's order, not the workflow's;
+
+*then* each is refused with a 400, no item is created, and no item's position changes. *And when* a child of `F` is created with its attachment flag cleared, naming `S` as its anchor, *then* it's refused the same way: the new item's scope is its workflow's order, as its attachment flag settles it, not `F`'s attached children. No fallback ignores the anchor and appends instead. An attached child's create that names a Free item is [TC-3.7](part-3-attached-sibling-reorder.md)'s.
+
+**Automation test:** —
+
+## TC-2.50 — A create naming an anchor with no side, or a side that's neither `before` nor `after`, is refused
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §2, wiki positioning §2
+
+*Given* Free Backlog item `A` in a project that uses a workflow, *when* an item is created in that project naming `anchorId: A` with no side, *then* it's refused with a 400. *When* one is created naming `side: 'middle'`, alone or with `anchorId: A`, *then* it's refused with a 400 whose `error` names `side`. In each, no item is created, and no item's position changes.
+
+**Automation test:** —
+
+## TC-2.51 — A create's placement for an item that ends in no order is refused
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-positioning §2, wiki item-positioning §2.1
+
+*Given* project `P` on a workflow, with Free Backlog item `A` (`1.0`) and Free item `F`, whose attached children are `S1` (`1.0`) and `S2` (`2.0`), and project `P0`, which uses no workflow, *when* an item is created in `P` as `status: done`, naming `{anchorId: A, side: after}` or `side: 'after'` alone, *then* each is refused with a 400, and no item is created. *When* an item is created with no project, or in `P0`, naming `side: 'before'` alone, *then* each is refused the same way. *And when* an attached child of `F` is created as `status: done` with `side: 'before'` alone, *then* it's accepted, Done, at `0.5`, first among `F`'s attached children: an Attached item is always in its siblings' order, so its placement is never refused for this.
+
+**Automation test:** —
+
+## TC-2.52 — A move with a side alone places a Free item first or last in its workflow's order
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-positioning §2.2, wiki positioning §2, wiki positioning §3
+
+*Given* Free Active item `X` at `2.0` in workphase `W1`, Free items `A` (`1.0`) and `C` (`3.0`) in the same workflow, and another workphase `W2`, each of these from that starting state:
+
+- *when* a move names `side: 'before'` alone for `X`, *then* it's accepted, and `X` is at `0.5`, still in `W1`;
+- *when* it names `side: 'after'` alone, *then* `X` is at `4`;
+- *when* it names `{anchorId: null, side: 'after'}`, *then* `X` is at `4`, as with the side alone;
+- *when* it names `{workphaseId: W2, side: 'before'}`, *then* `X` is in `W2` at `0.5`: the side places it, where `workphaseId` alone would keep its position ([TC-2.24](part-2-anchor-resolution.md)).
+
+*And given* `X` is instead the true first, at `1.0`, before `A` (`2.0`) and `C` (`3.0`), *when* a move names `side: 'before'` alone for `X`, *then* `X` is at `1`: its own place isn't counted, so it lands before `A` by the prepend fallback.
+
+**Automation test:** —
+
+## TC-2.53 — A write that changes an item's scope places it by a side alone in its new scope
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki positioning §4, wiki item-positioning §2.1, wiki item-positioning §6
+
+*Given* a workflow whose Free Backlog and Active items sit at `1.0`, `2.0` and so on up to `7.0`, one of them `P`, whose attached children are `X` (`1.0`) and `S` (`2.0`), and another of them `Y`, and a Free Done item `Z` with no position, each of these from that starting state:
+
+- *when* `X` is detached with `side: 'before'` alone, *then* its position is `0.5`, first in the workflow's order, and its `positionScope` is `"workflow"`;
+- *when* `Y` is attached to `P` with `side: 'before'` alone, *then* its position is `0.5`, first among `P`'s attached children;
+- *when* `Z` is set to `status: active` with `side: 'before'` alone, *then* its position is `0.5`, first in the workflow's order.
+
+Without the side, each takes the append fallback instead ([TC-2.19](part-2-anchor-resolution.md), [TC-2.20](part-2-anchor-resolution.md), [TC-6.17](part-6-active-done-split.md)).
+
+**Automation test:** —
+
+## TC-2.54 — A move naming a side that's neither `before` nor `after` is refused, with an anchor or without
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki positioning §2, wiki item-positioning §2.2
+
+*Given* Free Active item `X` at `2.0` in workphase `W1`, Free item `A` in the same workflow, and another workphase `W2`, *when* a move of `X` names `side: 'middle'` alone, `{workphaseId: W2, side: 'middle'}`, or `{anchorId: A, side: 'middle'}`, *then* each is refused with a 400 whose `error` names `side`, and `X` is still in `W1` at `2.0`. A side with no anchor isn't ignored, and the move isn't read as one that names none.
+
+**Automation test:** —
+
+## TC-2.55 — An unread scope field or a `null` placement supplies no move intent, and a move names at least one of five things
+
+**Priority:** P1 · **Status:** Planned, replaces TC-2.44 · **Rule:** wiki item-positioning §2.2, wiki item-positioning §2, wiki api-standards §2.2
+
+*Given* Free Active item `X` in workphase `W1` at position `2.37`, and another workphase `W2` of the same workflow, *when* a move carries only `scopeWorkphaseIds: [null]`, only `anchorId: null`, only `side: null`, or only `{anchorId: null, side: null}`, *then* each answers 400 with a JSON `error` identifying the missing move intent and naming `workphaseId`, `parentId`, `isAttached`, `status`, `anchorId` and `side`, and every stored row is unchanged. The message's other words are not pinned. *When* a move instead names `workphaseId: W2` alongside `scopeWorkphaseIds` holding `[null]`, `[]`, a string or `9`, or alongside `anchorId: null`, *then* each answers 200, `X.workphaseId` is `W2`, and `X.position` is still exactly `2.37`, as when the extra field is left out. A move that names a `side` alone isn't refused this way: it's a placement ([TC-2.52](part-2-anchor-resolution.md)).
+
+**Beyond the wiki:** The wiki has the message name the five things a move can name, and doesn't say which field stands for a placement, which is a `side` with or without an `anchorId`. The case requires both `anchorId` and `side` in the message, so a caller sees that a side places the item and that an anchor can go with it.
+
+**Automation test:** —
+
+## TC-2.56 — A move naming an anchor with no side is refused
+
+**Priority:** P1 · **Status:** Open · **Rule:** wiki positioning §2, wiki item-positioning §2.2
+
+*Given* Free Active item `X` at `2.0` in workphase `W1`, Free item `A` in the same workflow, and another workphase `W2`, *when* a move of `X` names `anchorId: A` alone, or `{workphaseId: W2, anchorId: A}`, *then* each is refused with a 400, and `X` is still in `W1` at `2.0`. No side is taken by default.
+
+**Automation test:** —
+
+## TC-2.57 — A neighbor that fails two ways is refused, and the message names one of its faults
+
+**Priority:** P2 · **Status:** Open · **Rule:** wiki positioning §2, wiki api-standards §1
+
+*Given* Free item `X` in project `P` on workflow `W`, and Free Done item `E`, with no position, in project `R` on workflow `W2`, *when* a move of `X` names `{anchorId: E, side: after}`, *then* it's refused with a 400, and `X` is unchanged. `E` has no position and is outside `X`'s scope: the `error` names `anchorId`, and which of the two faults it describes is open.
+
+**Automation test:** —

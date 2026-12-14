@@ -128,7 +128,8 @@ An edit takes an item's descriptive values, such as its
 title, description and assignment, and four that place it in the
 hierarchy and the workflow: its parent, its attachment, its status and
 its workphase. A move takes those four and a placement, an anchor and a
-side ([`../positioning/`](../positioning/) §2). No write takes a
+side ([`../positioning/`](../positioning/) §2). *Replaced by
+[`../item-positioning/`](../item-positioning/) §2.2 once built.* No write takes a
 position: a create or an edit ignores one, and a move that names one is
 refused.
 

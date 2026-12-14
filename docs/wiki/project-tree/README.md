@@ -237,6 +237,14 @@ learns that a write failed isn't a rule yet (Open questions).
 `1.0` and `2.0`, a create lands at `3`. A parent's first child lands at
 `1`.
 
+**Planned:** **A create may place the new project** among the siblings
+it's created with, by an anchor and a side or a side alone, as a move
+does (§6). The anchor's refusals are §6's, and nothing is created. A
+create that names neither goes after its siblings' true last. Example:
+with siblings at `1.0` and `2.0`, a create after the one at `1.0` lands
+at `1.5`, and one with `side: 'before'` alone at `0.5`. Replaces the
+paragraph above's "and places it after its siblings' true last".
+
 A create needs a name (§8). The new project uses the workflow its parent
 uses, until it's given one of its own (§10). A collapsed parent opens in
 the sidebar once the create succeeds (§11).
@@ -266,6 +274,25 @@ its current one, next to a named sibling or at the end:**
   in the resulting group,** even when its parent doesn't change, so a
   move always places the project ([`../positioning/`](../positioning/)
   §4).
+- **Planned:** **A move names a parent (`parentId`), a placement, or
+  both.** A placement is `anchorId` with its `side`, or a `side` alone,
+  which puts the project first or last among its siblings in the
+  resulting group ([`../positioning/`](../positioning/) §2). An
+  `anchorId` with no `side` is refused with a 400. A move that
+  names neither is refused with a 400 whose message names them, and
+  nothing changes. `anchorId: null` and `side: null` name nothing, as
+  leaving each out does, and neither does a field the move doesn't read
+  ([`../api-standards/`](../api-standards/) §2.2), so a move whose only
+  content is these names neither. A move that names a `position` is
+  refused for that first, whatever else it names, and the message says
+  to name a neighbor and a side. Replaces the first bullet's "says to
+  name a neighbor instead".
+- **Planned:** **With no placement named, a move to a new parent puts
+  the project after its true last sibling there, and a move that names
+  only its current parent keeps the project's place,** as an edit that
+  keeps the parent does (§7). Replaces the bullet above's "even when its
+  parent doesn't change, so a move always places the project", and the
+  opening line's "next to a named sibling or at the end".
 - **The new parent must be legal** (§3).
 - **The project's subtree goes with it.** Its descendants keep their
   parents, so their sibling groups don't change, and they keep their
@@ -279,6 +306,12 @@ its current one, next to a named sibling or at the end:**
 Example: siblings `A` at `1.0`, `B` at `2.0` and `C` at `3.0`. A project
 moved after `A` lands at `1.5`, and one moved with no neighbor named
 lands at `4`.
+
+**Planned:** Example: siblings `A` at `1.0`, `B` at `2.0` and `C` at
+`3.0`, and `X` under another parent. `X` moved after `A` lands at `1.5`,
+and `X` moved to their parent with no placement lands at `4`. `B` moved
+with `side: 'after'` alone lands at `4`, and `B` moved naming only its
+current parent stays at `2.0`. Replaces the example above.
 
 ## 7. An edit can change a project's parent
 

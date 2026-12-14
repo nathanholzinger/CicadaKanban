@@ -12,6 +12,22 @@ If the dropdown is taken up, use the rules from [Cross-Project Item Moves](tech-
 
 If included, decide whether the user picks a parent in another project, the project itself as a destination for a top-level item, or either. Reparenting already derives the project from the new parent. Moving directly to a project root and any workphase choices depend on the hardening story's rulings.
 
+### Q6. Does the Sheet list an item's children in one order, or in groups?
+
+Deferred here by Nathan on 2026-12-14, from the Quick Items epic's Q23 ([its roadmap](epic-4-stories/epic-4-roadmap.md), Group 6). That epic keeps one stored position per item: an Attached child's place among its parent's Attached children, or a Free item's place in its workflow's order ([wiki item-positioning §2, §3](../wiki/item-positioning/README.md#2-an-items-comparison-scope-and-the-workphase-only-move)).
+
+**Today** the Sheet's children list shows every child, Attached and Free, in the order the database returns them: `GET /items/:id` reads them with no sort. Nothing reorders the list.
+
+**Open:** whether groups are enough, or the children need one list.
+- **Groups** need no new position. For example, the Attached children in their own order, then the Free ones in the board's order, so the Sheet and the board never disagree, then the Done ones by completion.
+- **One list ordered by hand** needs a second stored position, a place among all of a parent's children. Two Free siblings could then read A, B in the Sheet and B, A on the board. Adding it is additive: a nullable column, a field in the item's response, and an optional field on a write saying which order its anchor is in, since a Free sibling is in both. Its design questions:
+  - which writes keep or set it: create, reorder, reparent, attach, detach, a status change and a change of tracking mode;
+  - how a reindex disclosure says which order it renumbered ([wiki positioning §7](../wiki/positioning/README.md#7-a-write-that-reindexes-discloses-it));
+  - how existing items get one. The Quick Items epic's proposal: Attached children keep their order, and Free children are appended by creation time;
+  - whether a top-level item gets one, among its project's top-level items.
+
+The wiki holds this as item-positioning's first Open question.
+
 ---
 
 ## The activity log

@@ -69,6 +69,17 @@ own workphase that names no anchor. A workphaseId-only move with no
 anchor at all (dropping an item into a different workphase, no specific
 target card) doesn't: see the workphase-only rule below.
 
+**Planned:** **A create may place the new item,** by an anchor and a
+side or a side alone, read as a move reads them (§2.2). The anchor is
+checked against the new item's scope, the one its project, parent,
+attachment flag and status give it
+([`../positioning/`](../positioning/) §2), and a placement for an item
+that ends in no order is refused (§2.1). Either refusal is a 400, and
+nothing is created. A create that names neither takes the append
+fallback. Example: in a workflow whose Free items sit at `1.0` and
+`2.0`, a Backlog item created with `side: 'before'` alone lands at
+`0.5`, and one created after the item at `1.0` lands at `1.5`.
+
 **The bootstrap fallback** ([`../positioning/`](../positioning/) §3)
 starts an empty scope at `1.0`. Because an item's scope is
 workflow-wide (never workphase-narrow — see above), it only fires when
@@ -154,6 +165,20 @@ since it's outside the item's resulting scope
 its siblings' order (§6), so an anchor for it is never refused for that
 reason.
 
+**Planned:** In each of these a write that names a placement, an anchor
+and a side or a side alone (§2.2), places the item there instead of
+keeping its position. A placement for a Free item that ends in no order,
+one that's Done or has no project or whose project uses no workflow, is
+refused with a 400, and nothing in the write changes: an anchor is
+outside the item's resulting scope
+([`../positioning/`](../positioning/) §2), and a side alone has no order
+to put the item at the start or end of. An Attached item is always in
+its siblings' order (§6), so a placement for it is never refused for
+that reason. A placement can trigger a reindex, a side alone included,
+and discloses it. Replaces the paragraph above, the next paragraph's
+"by an anchor or the append fallback", and this subsection's opening
+"without naming an anchor", which becomes "without naming a placement".
+
 A write that keeps an item's position or drops it resolves
 no position, so neither of [`../positioning/`](../positioning/) §6's
 triggers fires: it reindexes nothing, and its answer discloses no reindex
@@ -172,12 +197,22 @@ message names the five, so a caller sees what a move can carry. A move
 that names only a status is valid
 ([`../item-status/`](../item-status/) §3.2).
 
+**Planned:** A placement is a `side`, with an `anchorId` or without one
+([`../positioning/`](../positioning/) §2). Replaces the paragraph above's
+"(`anchorId`, with its `side`".
+
 - **Naming a field is having it in the body,** whatever it holds.
   `workphaseId: null` names a workphase, which leaves the item with none
   ([`../row-references/`](../row-references/) §2), and `parentId: null`
   names a parent, which makes the item top-level. A value its field can't
   take is that field's own refusal
   ([`../api-standards/`](../api-standards/) §2.2), not this one.
+- **Planned:** **The exception is a placement's `null`:** `anchorId:
+  null` names no anchor and `side: null` no side, as leaving each out
+  does ([`../api-standards/`](../api-standards/) §2.2). So
+  `{anchorId: null}` or `{side: null}` alone is a move that names none,
+  `{anchorId: null, side: 'after'}` moves as `{side: 'after'}` does, and
+  `{workphaseId, anchorId: null}` as `{workphaseId}` does.
 - **A field the move doesn't read names nothing.** Unread fields are
   ignored ([`../api-standards/`](../api-standards/) §2.2), so a move
   whose only content is one is a move that names none. `scopeWorkphaseIds`

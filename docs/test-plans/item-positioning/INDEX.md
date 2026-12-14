@@ -9,7 +9,7 @@ Items position by positioning's shared rules, which have no catalog of their own
 | Suite | What it covers |
 |---|---|
 | [TC-1 — Position is one value per item](part-1-position-scalar.md) | One position per item, read by every board |
-| [TC-2 — Anchor and side resolution](part-2-anchor-resolution.md) | Resolving against the anchor's true neighbor, the fallbacks, the comparison scope, `positionScope`, when a scope change reassigns a position, and the client's role |
+| [TC-2 — Anchor and side resolution](part-2-anchor-resolution.md) | Resolving against the anchor's true neighbor, a side with no anchor, a create's placement, an anchor or side a write can't use, the fallbacks, the comparison scope, `positionScope`, when a scope change reassigns a position, and the client's role |
 | [TC-3 — Attached-sibling reorder](part-3-attached-sibling-reorder.md) | Reordering and placing an attached child among its parent's attached children |
 | [TC-4 — Merged-column interleaving](part-4-merged-column.md) | A merged column's single order across its covered workphases |
 | [TC-5 — Reindexing and its disclosure](part-5-reindex.md) | When a scope is reindexed, what a reindex keeps and touches, and the renumbered positions a response discloses |
