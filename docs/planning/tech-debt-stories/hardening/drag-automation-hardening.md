@@ -382,12 +382,6 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
 
 **What it delivers:** a table of each timer setting and fixed wait, with its value, the tests that use it, its cost in a full run, a proposed value or "keep" with the reason, and the repeat evidence. The changes Nathan approves land as a batch of their own. **Owner:** QA Engineer.
 
-### Epic 4 Story 2 — surface tests deferred for their cost
-
-**Deferred by Nathan, 2026-12-09,** from [Story 2's plan](../../epic-4-stories/story-2-board-under-status-model.md), Triage, "Phase 7d, the weighing". Six items came here. On 2026-12-10 Nathan took the first five back into Story 2's close, to be written in its fix batches, since they close cases still `Open` (that plan's Triage, "Phase 8, the coverage review"). One is left:
-
-- **DRAG-4.41's full copy of a column's stages and resets.** In `docs/test-plans/board-drag-interaction/drag-4-attach-and-stub-placement.md`. Six or so tests repeating DRAG-4.20–4.22's column tests in the Backlog list. Story 2's surface test of the zoom from the Backlog list rests "the stages, the cue and the resets are as in any column" on `client/src/components/workflow/popSession.test.ts`'s clock logic, the README's approved category for it, so these add no clause. **Fix:** write them only if that reliance proves short; otherwise drop the item once DRAG-4.41 is `Automated`. **Level:** the code's tests. **Owner:** the QA Engineer.
-
 ### Epic 4 Story 2 — the E2E repeats its audit left
 
 **Deferred by Nathan, 2026-12-10,** from Story 2's code quality audit, #43 (E2E repeats). Story 2's fix batches share most of #43: the timer presets, the completion-order wait, `gapBeside`, the inline column-key calls, the repeated blocks in `drag-attach-placement.spec.ts`, the hierarchy-modal spec's openers and gap calculation, and an `expectOneZone` helper. These three are left. Each is a copy that agrees with the others today, so nothing fails from it; a change to what they read means editing each copy. **Level:** the code's tests. **Owner:** the QA Engineer.
@@ -488,3 +482,4 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
 - **2026-12-02 — The skipped DRAG-7.10 sibling-sub-row carrier has no `// Skipped:` comment (Nathan).** Received from Epic 4 Story 1's coverage review as evidence on the 4g entry above. No test changed with this deferral.
 - **2026-12-09 — Epic 4 Story 2's surface tests deferred for their cost (Nathan).** The catalog's new section holds them, ranked.
 - **2026-12-10 — Five of them taken back into Story 2's close, and three E2E repeats added from its audit (Nathan).** The Story 2 section keeps the one left, and a new section holds the repeats.
+- **2026-12-14 — The last of Story 2's surface tests dropped (Nathan).** DRAG-4.41's full copy of a column's stages and resets was to go once DRAG-4.41 was `Automated`, and Story 2's fix batches automated it. Its section went with it.

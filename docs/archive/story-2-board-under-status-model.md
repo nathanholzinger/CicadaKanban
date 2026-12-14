@@ -1,6 +1,6 @@
 # Epic 4 Story 2 — The Board Under the Status Model
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1–7 done (2026-12-09). Phase 8's coverage review and audit are done, and Nathan has ruled every finding (2026-12-10). The audit's end is tagged. Next: Phase 8's fix batches; batches 1 and 2 are committed, and batch 3 is built and waits for Nathan's review (2026-12-10) · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned 2026-12-06 by the Architect · **Status:** Phases 1–7 done (2026-12-09). Phase 8's coverage review and audit are done, and Nathan has ruled every finding (2026-12-10). The audit's end is tagged. Phase 8's fix batches are built: 1–7 are committed, and batch 8, the Reconciler's writes, waits for Nathan's review (2026-12-14). Next: the Auditor's Close-out table, a green full `npm run test:e2e`, and Nathan's sign-off · **Sequenced:** after Story 1, done 2026-12-06 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -297,7 +297,7 @@ Follow the [story-done checklist](../../../.claude/guides/story-done-checklist.m
    - The cases batches 6 and 7 prove, from the Test Reviewer's verdicts: DRAG-1.38, DRAG-1.39, DRAG-3.44, DRAG-4.41, DRAG-4.43 and ATT-1.27.
    - TC-6.22 `Automated` on `client/src/components/workflow/itemListOps.test.ts`'s "TC-6.22: …", on Nathan's approval (Triage).
    - The saved coverage review's follow-up section: 17 cases written at first, not 18; TC-6.22 on Nathan's approval; and the cases above.
-   - **Then the Architect** drops Drag Automation Hardening's last Story 2 item once DRAG-4.41 is `Automated`, and the Auditor fills in the audit's Close-out table.
+   - **Then the Architect** drops Drag Automation Hardening's last Story 2 item once DRAG-4.41 is `Automated` (**done,** 2026-12-14), and the Auditor fills in the audit's Close-out table.
 
 ## Code map
 
@@ -325,39 +325,40 @@ The Coder fills it in as the phases land.
 
 ## Results
 
-**Phase 8, batch 7 (QA Engineer, 2026-12-13).** Nathan: batch 6 is committed (`a5c23460`); continue to batch 7. Nothing from this batch is committed.
+**Phase 8, batch 8 (QA Engineer, 2026-12-13).** Nathan: batch 7 is committed (`644670bf`); continue to batch 8. Nothing from this batch is committed.
 
-- **Written,** four new tests in `tests/ui/stub-done-look.spec.ts`. Each carries a Stub out of one Card's section into another's, over the five clocks `CARRY` keeps short (pop out 350 ms, pop in 350 ms, dwell 650 ms, cue 350 ms, no snap):
-  - **DRAG-3.44, one test per carried Stub,** on `seedCarriedStubs`'s board: P in the Done list with S (own status active) and T (done), and A Active in Todo with V (active).
-    - **S and T,** a loop: picked up in P's section, out to the Done list's empty body, where the drag holds over no Card, out to Board, into Todo and into A's section.
-    - **V:** picked up in A's section, out of it and out of Todo with the cursor beside Todo, into the Done list and into P's section by the Card under the cursor.
-    - **A local `expectCopies`** reads both copies at each stop: the carried copy's form, and the ghost's, drawn once on the board and inside the stop's Card or column, an article or not, at the Stub row's or the shortCard's height. Both copies are drawn as done, or neither is.
-  - **ATT-1.27's V:** V carried out of A's section the same way and released under Done Card D, in D's list of Stubs, with the shared `releaseHeld`. V is drawn as done while V is pending and after the answer, and is saved under D.
-- **Shared helpers:**
-  - `boardDragScenario.ts::emptyBodyPoint`, moved unchanged from `drag-locked-contexts.spec.ts`, which imports it.
-  - `boardDragSurface.ts::expectDrawnDone(row, done, name)`, the one read of `data-done`. `expectDoneLook` calls it with the same message, and so does `expectCopies`.
-- **Each change's row:**
-  - **The new tests:** the Test Reviewer dissected them on `3724e743`. It found ATT-1.27 proved whole, and DRAG-3.44 short by two test gaps: the ghost's shortCard form, and where T's ghost is in A's section. Both are closed, and its confirming pass on `63d0123e` found DRAG-3.44 proved whole, with no regression (Review log, "Phase 8 batch 7").
-  - **`emptyBodyPoint`'s move and `expectDrawnDone`:** equivalent, so a run and its times. The confirming pass also found `expectDoneLook`'s users unchanged.
-- **Each check seen failing:** a copy of the spec with each new look or form flipped failed every new test, at the flipped check (`tests/output/qa-s2b7-mutant.json`, `qa-s2b7-mutant2.json`). The copies are deleted.
-- **`/code-review`:** not run on this batch.
-- **The Code Reviewer** (fresh, on `3724e743`): 1 Fix and 3 Consider. I took the Fix and Considers 2 and 3. I declined 4, an A-and-V seed shared with the ATT-1.27 test, since the two tests carry different cases' Givens (Review log). Its confirming pass on `63d0123e` was clean.
+- **The Reconciler's writes,** from a brief that named each write and its evidence. It sent nothing back for missing evidence. Each case's own line and its suite's table row:
+  - **DRAG-3.35:** its Automation line loses `tests/ui/drag-backlog-list.spec.ts`, from the coverage report's stale-line finding, and keeps `client/src/components/workflow/dragBands.test.ts`. It stays `Automated`.
+  - **`Open` → `Automated`,** from the Test Reviewer's verdicts in this Review log, each cited with its tree id:
+    - DRAG-1.38: `tests/ui/drag-locked-contexts.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`, `tests/ui/drag-attach-placement.spec.ts`.
+    - DRAG-1.39: `tests/ui/drag-backlog-list.spec.ts`, `tests/ui/drag-locked-contexts.spec.ts`, `tests/ui/drag-5-stub-detach.spec.ts`.
+    - DRAG-4.43: `tests/ui/drag-attach-placement.spec.ts`, `client/src/components/workflow/popSession.test.ts`.
+    - DRAG-4.41: `tests/ui/drag-backlog-list.spec.ts`, `client/src/components/workflow/popSession.test.ts`, `client/src/components/workflow/useBoardDnd.test.ts`.
+    - DRAG-3.44 and ATT-1.27: `tests/ui/stub-done-look.spec.ts`.
+  - **TC-6.22 `Open` → `Automated`,** on `client/src/components/workflow/itemListOps.test.ts`, from Nathan's approval (Triage, "Phase 8, TC-6.22's mapping").
+  - **The internal tests that carry these IDs stay off the lines:** the surface tests cover each case whole, and the Test Reviewer proposed no mapping for them. They are DRAG-1.38's `popSession.test.ts`, `dragStructure.test.ts` and `dragOverlayGeometry.test.ts`, DRAG-3.44's `KanbanCard.test.tsx` and `itemListOps.test.ts`, and ATT-1.27's `itemListOps.test.ts`.
+  - **A Follow-up section** at the end of `docs/audits/coverage-review-story-2-board-under-status-model.md`. It records the first pass's 17 writes, not 18; TC-6.22 on Nathan's approval; the six cases with their verdicts and tree ids; DRAG-3.35's line; ATT-1.25 still `Open`, routed to Story 4; and the totals.
+- **Each verdict holds for the tests at HEAD.** I checked each against the diffs since its tree and handed them over:
+  - DRAG-3.44 and ATT-1.27: the tests at HEAD are the confirmed tree `63d0123e`'s.
+  - DRAG-4.41, since `db06f26d`: a comment, a describe title, two renamed locals, and `'status:backlog'` spelled `statusRegionKey('backlog')`, which returns the same string.
+  - DRAG-1.38, 1.39 and 4.43, since `1589ded9`: `emptyBodyPoint` moved verbatim to `boardDragScenario.ts`. Their `popSession.test.ts` tests fall outside the hunks that changed.
+- **How the round ran.** The workflow's follow-up has the coverage review's own reviewer continue for one confirming pass. Instead, the Test Reviewer ran fresh for batches 6 and 7, a dissection and a confirming pass each, over just those gaps. The Reconciler accepted these passes under "What the Reconciler accepts", since each is a verdict with a tree id on unchanged tests. The Follow-up records how the round ran.
+- **Nathan's batch 6 rulings, recorded here,** since batch 7's packet replaced batch 6's, which held them:
+  - On DRAG-4.41's mapping, the Test Reviewer's form (b), the clock tests run again over a Backlog list: "since they're quick logic tests we can go with option b".
+  - On DRAG-4.22's release clauses, read as the Backlog list's release rules: "drag 4.41 doesn't need to take in release rules".
 - **Runs:**
-  - **Repeats:** the four new tests and the four DRAG-1.38 tests that use `emptyBodyPoint`, five times on 2 workers: 40 of 40 (`tests/output/qa-s2b7-repeat.json`). After the fixes, the new tests and every `expectDoneLook` user (ATT-1.24, ATT-1.27, DRAG-7.36), three times on 2 workers: 27 of 27 (`qa-s2b7-repeat2.json`).
-  - **The gate,** on `63d0123e`: it passed. Server 1600 passed and 1 skipped; client 1225; scripts 409; check-docs 0 hits; check:e2e-areas 503 tests, 0 findings.
-  - **`npm run test:e2e:area -- DRAG ATT TC`,** on `63d0123e`: smoke, then 43 spec files on 4 workers. 455 passed, 21 skipped, 0 failed, 0 flaky, in 6.6 min (`tests/output/qa-s2b7-area.json`).
-    - **Times,** against batch 6's run (`tests/output/qa-s2b6-area.json`), the 451 tests in both: none slower, and in all 1394 s then and 1352 s now. The new tests take 3.8 to 5.3 s; S's is the longest.
-- **Case states:** no status changes yet. For batch 8, from the Test Reviewer's verdicts, DRAG-3.44 and ATT-1.27 are proved whole, each on `tests/ui/stub-done-look.spec.ts`. With batch 6's, that's every case batch 8 lists: DRAG-1.38, DRAG-1.39, DRAG-3.44, DRAG-4.41, DRAG-4.43 and ATT-1.27.
-- **Open for Nathan:**
-  - **A reading to check,** from the Test Reviewer: DRAG-3.44's "at every point the ghost and the carried copy are drawn alike" is read as the points its bullets name. Nothing checks the copies at Board layer or in Todo between them. It raises no case gap; the Test Planner may want to confirm.
-  - **The plan's batch 6 record:** batch 6's commit holds the tests, not this plan, so batch 6's packet was uncommitted when this one replaced it. Batch 6's seven Review log entries are still in the plan, below.
-- **Files in scope:** `tests/ui/stub-done-look.spec.ts`, `tests/ui/drag-locked-contexts.spec.ts`, `tests/helpers/boardDragScenario.ts`, `tests/helpers/boardDragSurface.ts`; and this plan's Results and Review log.
-- **Tree ids:**
-  - the Code Reviewer and the Test Reviewer's dissection: `3724e743`;
-  - the confirming passes, the gate and the area run: `63d0123e`.
-
-  This batch's diff is `-- tests`.
-- **Next command:** your review and commit of batch 7. Then batch 8 *(QA Engineer, spawning the Test Reconciler)*, the Reconciler's writes.
+  - **The coverage report** (`npm run report:catalog`), on HEAD's tree before the writes: one stale line (DRAG-3.35), nothing else. After them, on tree `8cbc08f6`: no findings.
+  - **Totals after the writes:** P0 177 Automated, 12 Open; P1 278 and 19; P2 91 and 3. In all, 546 Automated, 34 Open, 10 Manual and 5 Planned, of 595.
+  - **The gate,** on `8cbc08f6`: it passed. Server 1600 passed and 1 skipped; client 1225; scripts 409; check-docs 0 hits; check:e2e-areas 503 tests, 0 findings.
+  - **No E2E run:** the batch changes no app or test code (`.claude/guides/testing-strategy.md`, "Which run each stop uses").
+- **No Code Reviewer or Test Reviewer:** no test changed.
+- **Settled, from batch 7:** DRAG-3.44's "at every point the ghost and the carried copy are drawn alike" is read as the points its bullets name, so nothing checks the copies at Board layer or in Todo between them. Nathan, 2026-12-14: "#3 is fine as it's tested, not a gap. True look and feel can only be tested manually and the current tests get at the heart of verifying the two drag copies look alike".
+- **Files in scope:**
+  - the catalog: `docs/test-plans/board-drag-interaction/drag-1-contexts-and-popping.md`, `drag-3-card-column-bands.md`, `drag-4-attach-and-stub-placement.md`, `docs/test-plans/item-attachment/att-1-free-attached-state.md` and `docs/test-plans/item-positioning/part-6-active-done-split.md`;
+  - the saved coverage review;
+  - this plan's Results.
+- **Tree id:** `8cbc08f6`, for the coverage report after the writes and the gate.
+- **Next command:** your review and commit of batch 8. Then the Architect drops Drag Automation Hardening's last Story 2 item, since DRAG-4.41 is `Automated`, and the Auditor fills in the audit's Close-out table.
 
 **Phase 8, batch 3 (Coder, 2026-12-10).** Nathan: batch 2 is committed (`4870019a`); continue to batch 3. Nothing is committed.
 - **Built,** in `server/tests/`:
@@ -2765,7 +2766,7 @@ Nothing open.
     - **Deferred:** #22, #36 and #40 to Story 4. #32 to Story 3, and #30 to Story 3's OQ8, which already held it. #28, #31, #33 and #41 to the [roadmap](epic-4-roadmap.md)'s Story 5 entry ("Also inbound, from Story 2's code quality audit"). #26 and #37 to [Board Rework](../tech-debt-stories/board-rework.md). #43's last three repeats (the `own` status reader, the column-group readers and a carve selector) to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md).
     - **Dropped** (ranked 1; Nathan, 2026-12-10): #29, #34, #38, #39 and #42; #44's `FLOOR` constant and `fieldDrills.ts`; and #45, which is advice for when each file is next reworked.
 - **Phase 8, batch 2 (Coder).**
-  - **For the Architect, in `.claude/guides/`:** the `test-title` rule also fails a tag not written out as strings in the call now (Results, "Phase 8, batch 2"). Three lines describe it as a title rule: `documentation-standards.md`'s "What the checker checks" ("a test's or a `describe`'s title that the catalog tooling can't read…"); `code-comments.md`'s "the catalog tooling must be able to read a test's or a `describe`'s title"; and `code-readability.md`'s "fails a title it can't read", in the line that already keeps tags in the call.
+  - **For the Architect, in `.claude/guides/`:** the `test-title` rule also fails a tag not written out as strings in the call now (Results, "Phase 8, batch 2"). Three lines describe it as a title rule: `documentation-standards.md`'s "What the checker checks" ("a test's or a `describe`'s title that the catalog tooling can't read…"); `code-comments.md`'s "the catalog tooling must be able to read a test's or a `describe`'s title"; and `code-readability.md`'s "fails a title it can't read", in the line that already keeps tags in the call. **Nathan, 2026-12-14: approved; done.** All three now name tags too.
 
 ## Living-docs handoff
 

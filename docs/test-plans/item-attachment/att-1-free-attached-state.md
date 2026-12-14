@@ -19,7 +19,7 @@
 | ATT-1.24 | A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain | P1 | Automated |
 | ATT-1.25 | A parent's status write shows on its Stubs when its answer lands, with no reload | P1 | Open |
 | ATT-1.26 | An older answer for a Stub can't undo the look a later parent status write gives it | P0 | Automated |
-| ATT-1.27 | Before an answer, a previewed item counts with the status its preview shows | P1 | Open |
+| ATT-1.27 | Before an answer, a previewed item counts with the status its preview shows | P1 | Automated |
 
 ---
 
@@ -171,8 +171,8 @@ No read shows one consequence flipped and another not.
 
 ## ATT-1.27 — Before an answer, a previewed item counts with the status its preview shows
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki board-drag-interaction §10, wiki item-status §5
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-attachment §12, wiki board-drag-interaction §10, wiki item-status §5
 
 *Given* Card `P`, Active in a workphase column, with attached Stubs `S1`, whose own status is `active`, and `S2`, `backlog`, *when* `P` is released on the Done column, *then* from the release, while `P` is still pending, `S1` and `S2` are drawn as done, and they stay drawn as done when the answer lands. *Given* Card `D` in the Done column, and Card `A`, Active in a workphase column, with attached Stub `V`, whose own status is `active`, *when* `V` is released under `D`, in `D`'s list of Stubs, *then* from the release `V` is drawn as done, and it stays drawn as done when the answer lands. *Given* Card `E` in the Done column, with attached Stub `W`, whose own status is `active`, *when* `E` is released in a workphase column's middle band, *then* from the release `W` is drawn plain, and it stays plain when the answer lands.
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-done-look.spec.ts`

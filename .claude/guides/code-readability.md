@@ -10,7 +10,7 @@ The rules for judging how code reads, in every TypeScript file: `.ts`, `.tsx` an
 - **Write:** name the static part.
 - **Review:** a className the diff leaves with its condition buried in a long static string.
 
-**An inline object argument that makes Prettier spread a call one argument per line is named in a `const` above the call,** when that brings the call back onto one line. The same goes for a computed `${…}` in a template literal. A test's or a `describe`'s title and its tags are the exception: they stay written inside the call, since the test catalog's tooling reads case IDs and tags from the call itself, and `check:docs`' `test-title` rule fails a title it can't read.
+**An inline object argument that makes Prettier spread a call one argument per line is named in a `const` above the call,** when that brings the call back onto one line. The same goes for a computed `${…}` in a template literal. A test's or a `describe`'s title and its tags are the exception: they stay written inside the call, since the test catalog's tooling reads case IDs and tags from the call itself, and `check:docs`' `test-title` rule fails a title or tags it can't read.
 - **Write:** name the object, or the computed value.
 - **Review:** a call the diff spreads one argument per line that naming its object would bring back onto one line, unless what it would name is a test's title or tags.
 - **Audit (duplication):** the same object shape passed in several calls, which a shared helper should build.

@@ -37,7 +37,7 @@
 | DRAG-3.41 | The Done column is a single band, its one zone at the top; any release is a `status: done` write with no anchor | P0 | Automated |
 | DRAG-3.42 | The Backlog column with cards is carved and reserved as a positional region, and the Done column's one zone is reserved at the top | P2 | Automated |
 | DRAG-3.43 | The Backlog column's zones read "Move Top" and "Move Bottom", or "Move to Backlog" when it's empty | P2 | Automated |
-| DRAG-3.44 | Both Stub-row copies are drawn as done whenever the item would read Done where the ghost is | P1 | Open |
+| DRAG-3.44 | Both Stub-row copies are drawn as done whenever the item would read Done where the ghost is | P1 | Automated |
 
 ---
 
@@ -244,7 +244,7 @@ The labels are asserted as text; their look is open. The Backlog column's and th
 
 *Given* a workphase column's region with two or more cards, not the hover target, *when* a release happens just above the top divider (less than `h` below the content's top edge) and just below it (more than `h` below), *then* they resolve by the top band ([DRAG-3.1](drag-3-card-column-bands.md)) and the middle band ([DRAG-3.3](drag-3-card-column-bands.md)) respectively, and the same holds mirrored at the bottom divider ([DRAG-3.2](drag-3-card-column-bands.md)). Each dead zone outside the list is `(h + gap) / 2` tall. Every divider position and dead-zone height comes from `h` and `gap`; no tunable value moves them. That the top divider cuts through the first card (and the bottom one through the last) is intended. The Done column has no dividers, whatever its card count ([DRAG-3.41](drag-3-card-column-bands.md)), and the Backlog column's are [DRAG-3.42](drag-3-card-column-bands.md)'s.
 
-**Automation test:** `client/src/components/workflow/dragBands.test.ts`, `tests/ui/drag-backlog-list.spec.ts`
+**Automation test:** `client/src/components/workflow/dragBands.test.ts`
 
 ## DRAG-3.36 — The Backlog column's top band places an item first and its bottom band last, as `status: backlog` writes with an anchor
 
@@ -316,7 +316,7 @@ The labels are asserted as text; their look is open. The Backlog column's and th
 
 ## DRAG-3.44 — Both Stub-row copies are drawn as done whenever the item would read Done where the ghost is
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12, wiki item-status §5
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12, wiki item-status §5
 
 *Given* Card `P` in the Done column with attached Stubs `S`, whose own status is `active`, and `T`, whose own status is `done`, and Card `A`, Active in a workphase column, with attached Stub `V`, whose own status is `active`:
 
@@ -328,4 +328,4 @@ The labels are asserted as text; their look is open. The Backlog column's and th
 
 At every point the ghost and the carried copy are drawn alike. The done look itself is open; the case asserts which copies carry it.
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-done-look.spec.ts`

@@ -12,7 +12,7 @@
 | TC-6.19 | A Free item that enters Done drops its position, and no other position changes     | P1       | Automated |
 | TC-6.20 | An Attached child keeps its position whatever its own status                        | P1       | Automated |
 | TC-6.21 | Done items are ordered by completion, the newest first | P0 | Automated |
-| TC-6.22 | Done items completed at the same moment read newest created first | P2 | Open |
+| TC-6.22 | Done items completed at the same moment read newest created first | P2 | Automated |
 
 ---
 
@@ -82,8 +82,8 @@
 
 ## TC-6.22 — Done items completed at the same moment read newest created first
 
-**Priority:** P2 · **Status:** Open · **Rule:** wiki item-positioning §6
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki item-positioning §6
 
 *Given* Free Done items `A`, completed at 10:00, and `B` and `C`, both completed at 10:05, with `B` created before `C`, *when* their done list is sorted, *then* it reads `C, B, A`. *And given* `C` was created before `B`, *then* it reads `B, C, A`. An item previewed into a done list reads first ([DRAG-6.33](../board-drag-interaction/drag-6-preview-reconciliation.md)).
 
-**Automation test:** —
+**Automation test:** `client/src/components/workflow/itemListOps.test.ts`

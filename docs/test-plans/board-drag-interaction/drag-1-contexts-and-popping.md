@@ -39,8 +39,8 @@
 | DRAG-1.35 | One full Card zoom-in hold reaches Descendants directly, with no further layer inside it          | P1       | Automated |
 | DRAG-1.36 | A Stub's starting context follows its containing Card as pending attachments preview it           | P0       | Automated |
 | DRAG-1.37 | A zero-delay pop cycle settles in the context it returns to                                       | P0       | Automated |
-| DRAG-1.38 | A short Backlog or Done list's empty body still counts as the context, and the carried card follows the cursor anywhere in it | P1 | Open |
-| DRAG-1.39 | A Card in the Backlog or Done list starts at Column layer in its list, and popping out of its Descendants lands in the list | P1 | Open |
+| DRAG-1.38 | A short Backlog or Done list's empty body still counts as the context, and the carried card follows the cursor anywhere in it | P1 | Automated |
+| DRAG-1.39 | A Card in the Backlog or Done list starts at Column layer in its list, and popping out of its Descendants lands in the list | P1 | Automated |
 
 ---
 
@@ -389,18 +389,18 @@ The exceptions:
 
 ## DRAG-1.38 — A short Backlog or Done list's empty body still counts as the context, and the carried card follows the cursor anywhere in it
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §2, wiki board-drag-interaction §3
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §2, wiki board-drag-interaction §3
 
 *Given* a Backlog column whose cards fill only the top part of its body, and Card `X` locked in it, *when* the cursor moves into the column's empty body below the last card and rests there for well past `popDelayMs`, *then* `X` doesn't pop out, and the carried card follows the cursor down into the empty body, held back only sideways. For whether the context holds, the list is bounded by the column's outer body, not the content-sized list box its bands use. *Given* instead a Backlog column holding only `X`, *then* the carried card still follows the cursor up and down anywhere in the body. *Given* the Done column the same way, with `X` a card already in it or one popped into it from a workphase column, *then* the same holds.
 
 *When* the cursor leaves the column's outer body, for example into the gap between columns, and stays for `popDelayMs`, *then* `X` pops out ([DRAG-1.3](drag-1-contexts-and-popping.md)). A release in the empty body before that commits the list's own within-action ([DRAG-1.16](drag-1-contexts-and-popping.md)): in the Backlog list, the placement the ghost's named neighbor gives ([DRAG-3.39](drag-3-card-column-bands.md), [DRAG-3.40](drag-3-card-column-bands.md)); in the Done list, `status: done` for an item from another column, and nothing for a card already in it ([DRAG-3.29](drag-3-card-column-bands.md)). The same bound for a merged column is [DRAG-1.25](drag-1-contexts-and-popping.md)'s.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-locked-contexts.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`, `tests/ui/drag-attach-placement.spec.ts`
 
 ## DRAG-1.39 — A Card in the Backlog or Done list starts at Column layer in its list, and popping out of its Descendants lands in the list
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §1, wiki board-drag-interaction §1.1
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §1, wiki board-drag-interaction §1.1
 
 *Given* Free Backlog Card `B` in the Backlog column, and Free Done Card `D` in the Done column, *when* a drag of each begins, *then* it starts at Column layer, and its context is its own list's box, as a merged column's is. *Given* a Stub `S` attached to `D`, *when* a drag of `S` begins, *then* it starts at `D`'s Descendants layer, and *when* it pops out, *then* it lands at Column layer in the Done list, as a Free Card there, not at Board layer. *Given* Card `X` zoomed into `B`'s Descendants from the Backlog list, *when* it pops out, *then* it lands in the Backlog list the same way. What a Stub released in the Done list commits is [DRAG-5.22](drag-5-detach-and-overflow.md)'s.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-backlog-list.spec.ts`, `tests/ui/drag-locked-contexts.spec.ts`, `tests/ui/drag-5-stub-detach.spec.ts`

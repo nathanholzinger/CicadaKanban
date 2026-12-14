@@ -156,7 +156,7 @@ How the marker is written on a page is the wiki README's.
 - references to files in the transient folders;
 - test-plan case IDs that don't match a case in the catalog, and a suite's Next ID that would reuse one;
 - code names in a wiki page: a `<file>::<symbol>`, a code file or a code path (`wiki-code-name`). The wiki describes behavior, not code;
-- a test's or a `describe`'s title that the catalog tooling can't read, such as a name or a table row's field (`test-title`). `report:catalog` and `check:e2e-areas` read case IDs and tags from the call itself.
+- a test's or a `describe`'s title that the catalog tooling can't read, such as a name or a table row's field, or tags not written out as strings in the call, such as `{ tag: SMOKE }` or `{ tag }` (`test-title`). `report:catalog` and `check:e2e-areas` read case IDs and tags from the call itself.
 
 `.claude/guides/code-comments.md` lists the comment rules and their IDs. `--rules <id>,…` limits a run to the named rules.
 

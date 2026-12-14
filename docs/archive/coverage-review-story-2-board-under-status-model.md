@@ -483,3 +483,56 @@ The coverage report's totals, with this review's 18 Open → Automated applied (
 | P1       |       272 |   25 |      6 |       4 |          0 |   307 |
 | P2       |        91 |    3 |      4 |       1 |          0 |    99 |
 | Total    |       540 |   40 |     10 |       5 |          0 |   595 |
+
+## Follow-up
+
+The one round the coverage review leaves, written by the Reconciler on HEAD `644670bf`, tree `24474063222b39c3207779202433435366b72441`. The coverage report run on that tree finds no lost coverage, no `Manual` case a running test carries, no status disagreement and no unread field, and one stale Automation line (DRAG-3.35, below). Its totals before these writes were Automated 539, Open 41, Manual 10, Planned 5, of 595.
+
+The verdicts below are in the plan's Review log (`docs/planning/epic-4-stories/story-2-board-under-status-model.md`), under the headings named. The Test Reviewer ran its dissection and confirming pass fresh for each fix batch (Phase 8's batches 6 and 7), not by continuing the coverage review's own session.
+
+### Written at first: 17 cases, not 18
+
+The review's writes table lists 18 cases. The first Reconciler pass wrote 17 and left TC-6.22 `Open`: no ruling of Nathan's approved its `itemListOps.test.ts` mapping (the plan's Review log, "Test Reviewer, the close's coverage review", Disposition).
+
+### TC-6.22, written on Nathan's approval
+
+`Open` → `Automated`, on `client/src/components/workflow/itemListOps.test.ts`. Nathan approved the mapping on 2026-12-10 (the plan's Triage, "Phase 8, TC-6.22's mapping"). The review proved the case at the internal layer, in the README's approved category 2 (Coverage Mapping, above), and its test, "TC-6.22: breaks an exact completedAt tie by createdAt, newest first", is unchanged since.
+
+### The six cases the fix batches settled
+
+Each is `Open` → `Automated`. The gaps they close are this review's Gaps section.
+
+| Case | Automation line | Verdict, with its tree id |
+|---|---|---|
+| DRAG-1.38 | `tests/ui/drag-locked-contexts.spec.ts`, `tests/ui/drag-backlog-list.spec.ts`, `tests/ui/drag-attach-placement.spec.ts` | "Test Reviewer, Phase 8 batch 6, dissection of the new tests", tree `0db5923b244710bb93c22fffd7b13e56a380e3fc`: "Proves the case (every clause, with the earlier carriers)". Its confirming pass on `1589ded9eece3011987ed4a38adc80def5e64688` rewords one title and finds no regression. |
+| DRAG-1.39 | `tests/ui/drag-backlog-list.spec.ts`, `tests/ui/drag-locked-contexts.spec.ts`, `tests/ui/drag-5-stub-detach.spec.ts` | The same dissection (`0db5923b`), "Proves the case (every clause, with the earlier carriers)", and the same confirming pass (`1589ded9`): no regression. |
+| DRAG-4.43 | `tests/ui/drag-attach-placement.spec.ts`, `client/src/components/workflow/popSession.test.ts` | The same dissection (`0db5923b`), "Proves the case (every clause, with the earlier carriers)". The confirming pass (`1589ded9`) keeps every clause. |
+| DRAG-4.41 | `tests/ui/drag-backlog-list.spec.ts`, `client/src/components/workflow/popSession.test.ts`, `client/src/components/workflow/useBoardDnd.test.ts` | "Test Reviewer, Phase 8 batch 6, dissection of DRAG-4.41's clock tables", tree `db06f26d163ee2f7fa086617d7c151a402a36c36`: "proves the case, whole". It rests on the surface tests, whose three gaps the confirming pass on `1589ded9` found closed, and on the clock tables in form (b), which Nathan chose. |
+| DRAG-3.44 | `tests/ui/stub-done-look.spec.ts` | "Test Reviewer, Phase 8 batch 7, confirming pass", tree `63d0123e6f23248ac54c69a4bbb4d0f102a292b2`: "proves the case whole", after the dissection on `3724e7431f9e14972a385b7f6da286ebcb6f7b1e`, whose two test gaps it closes. |
+| ATT-1.27 | `tests/ui/stub-done-look.spec.ts` | "Test Reviewer, Phase 8 batch 7, dissection of the new tests", tree `3724e743`: "Proves the case (now whole)". The confirming pass on `63d0123e` finds no regression in its three tests. |
+
+- **Tests changed since each verdict's tree,** as the brief's diffs show:
+  - DRAG-4.41, `db06f26d` to `cc4caea2`, `popSession.test.ts` only: a comment, a describe title, two renamed locals, and the key literal `'status:backlog'` spelled `statusRegionKey('backlog')`, which returns `` `status:${status}` `` (`client/src/components/workflow/dragRegions.ts`).
+  - DRAG-1.38, 1.39 and 4.43, `1589ded9` to HEAD: `drag-attach-placement.spec.ts`, `drag-backlog-list.spec.ts` and `drag-5-stub-detach.spec.ts` are unchanged. `drag-locked-contexts.spec.ts` changed only where `emptyBodyPoint` moved verbatim to `tests/helpers/boardDragScenario.ts` and a type alias was inlined. `boardDragSurface.ts::expectDoneLook`'s `data-done` read moved into `expectDrawnDone`, and no test of these three cases calls it. `popSession.test.ts`'s changes since `1589ded9` end before the DRAG-4.43 tests.
+  - DRAG-3.44 and ATT-1.27: none since `63d0123e`.
+- **Internal tests left off the lines,** since the surface tests cover the whole case and the Test Reviewer proposed no mapping: DRAG-1.38's `popSession.test.ts`, `dragStructure.test.ts` and `dragOverlayGeometry.test.ts`; DRAG-3.44's `KanbanCard.test.tsx` and `itemListOps.test.ts`; ATT-1.27's `itemListOps.test.ts`.
+- **DRAG-4.41's two client files** are tests of a drag clock's logic, the README's category approved outright.
+
+### The coverage report's stale line
+
+DRAG-3.35's Automation line loses `tests/ui/drag-backlog-list.spec.ts` (no running test in it carries the case, since the Test Quality Concerns' title fix), leaving `client/src/components/workflow/dragBands.test.ts`. It stays `Automated`: the report's ID-to-files map shows `dragBands.test.ts` carries it.
+
+### Still `Open`
+
+ATT-1.25 stays `Open`, routed to Story 4 as this review had it: its When names a write the board doesn't have.
+
+### Totals after these writes
+
+The coverage report's totals, with these 7 `Open` → `Automated` writes applied (P1 6, P2 1):
+
+| Priority | Automated | Open | Manual | Planned | Pending PO | Total |
+| -------- | --------: | ---: | -----: | ------: | ---------: | ----: |
+| P0       |       177 |   12 |      0 |       0 |          0 |   189 |
+| P1       |       278 |   19 |      6 |       4 |          0 |   307 |
+| P2       |        91 |    3 |      4 |       1 |          0 |    99 |
+| Total    |       546 |   34 |     10 |       5 |          0 |   595 |
