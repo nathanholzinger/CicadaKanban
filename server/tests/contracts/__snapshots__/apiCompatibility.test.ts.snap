@@ -296,6 +296,25 @@ exports[`HTTP compatibility corpus > item a missing body is a 400 1`] = `
 }
 `;
 
+exports[`HTTP compatibility corpus > item anchor with a null side is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevItem>",
+      "side": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after' when anchorId is given",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > item anchor-only intent requires side 1`] = `
 {
   "changes": {},
@@ -323,15 +342,6 @@ exports[`HTTP compatibility corpus > item append after large anchor discloses re
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevItem>",
-        },
-        {
-          "after": {
             "position": 6,
             "updated_at": 1800000060000,
           },
@@ -344,44 +354,36 @@ exports[`HTTP compatibility corpus > item append after large anchor discloses re
         {
           "after": {
             "position": 5,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextItem>",
         },
         {
           "after": {
             "position": 2,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 4,
-            "updated_at": 1800000000000,
           },
           "id": "<parentItem>",
         },
         {
           "after": {
             "position": 3,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 5,
-            "updated_at": 1800000000000,
           },
           "id": "<detachedChild>",
         },
         {
           "after": {
             "position": 4,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 6,
-            "updated_at": 1800000000000,
           },
           "id": "<unsortedItem>",
         },
@@ -460,7 +462,7 @@ exports[`HTTP compatibility corpus > item array anchor is refused as mistyped 1`
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId must be a string",
+    "error": "anchorId must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -993,7 +995,7 @@ exports[`HTTP compatibility corpus > item empty body 1`] = `
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, status, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1011,7 +1013,7 @@ exports[`HTTP compatibility corpus > item empty legacy scope array does not prov
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, status, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1213,27 +1215,9 @@ exports[`HTTP compatibility corpus > item invalid legacy scope ignored with expl
 }
 `;
 
-exports[`HTTP compatibility corpus > item invalid side ignored without anchor 1`] = `
+exports[`HTTP compatibility corpus > item invalid side refused without anchor 1`] = `
 {
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 7,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 2,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
       "side": "sideways",
@@ -1243,25 +1227,9 @@ exports[`HTTP compatibility corpus > item invalid side ignored without anchor 1`
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "effectiveStatus": "active",
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 7,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "status": "active",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "error": "side must be 'before' or 'after'",
   },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1363,7 +1331,7 @@ exports[`HTTP compatibility corpus > item legacy scope array holding a null name
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, status, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1383,7 +1351,7 @@ exports[`HTTP compatibility corpus > item legacy scope array holding an id names
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, status, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1401,7 +1369,7 @@ exports[`HTTP compatibility corpus > item legacy scope string does not provide i
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, status, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1500,9 +1468,45 @@ exports[`HTTP compatibility corpus > item nonexistent phase wins over nonexisten
 }
 `;
 
-exports[`HTTP compatibility corpus > item null anchor is not omission 1`] = `
+exports[`HTTP compatibility corpus > item null anchor alone is not intent 1`] = `
 {
   "changes": {},
+  "request": {
+    "body": {
+      "anchorId": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item null anchor is omission 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 7,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 2,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
   "request": {
     "body": {
       "anchorId": null,
@@ -1512,9 +1516,25 @@ exports[`HTTP compatibility corpus > item null anchor is not omission 1`] = `
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId must be a string",
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
   },
-  "status": 400,
+  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1599,6 +1619,24 @@ exports[`HTTP compatibility corpus > item null parent clears attachment 1`] = `
 }
 `;
 
+exports[`HTTP compatibility corpus > item null side alone is not intent 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "side": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > item numeric anchor is refused as mistyped 1`] = `
 {
   "changes": {},
@@ -1611,7 +1649,7 @@ exports[`HTTP compatibility corpus > item numeric anchor is refused as mistyped 
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId must be a string",
+    "error": "anchorId must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1630,7 +1668,7 @@ exports[`HTTP compatibility corpus > item object anchor is refused as mistyped 1
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId must be a string",
+    "error": "anchorId must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1859,9 +1897,98 @@ exports[`HTTP compatibility corpus > item self anchor refused 1`] = `
 }
 `;
 
-exports[`HTTP compatibility corpus > item side alone is not intent 1`] = `
+exports[`HTTP compatibility corpus > item side alone for an item made Done is refused 1`] = `
 {
   "changes": {},
+  "request": {
+    "body": {
+      "side": "after",
+      "status": "done",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "side cannot place a Done item: it holds no place in an order",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item side alone places it first in its order 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 0.5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 2,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "side": "before",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 0.5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item side alone places it last in its order 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 7,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 2,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
   "request": {
     "body": {
       "side": "after",
@@ -1870,9 +1997,25 @@ exports[`HTTP compatibility corpus > item side alone is not intent 1`] = `
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, status, and/or anchorId+side required",
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
   },
-  "status": 400,
+  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
@@ -2018,7 +2161,7 @@ exports[`HTTP compatibility corpus > item unknown fields alone do not express in
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, status, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2248,24 +2391,6 @@ exports[`HTTP compatibility corpus > project append after large neighbor disclos
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<project>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<foreignProject>",
-        },
-        {
-          "after": {
             "position": 5,
             "updated_at": 1800000060000,
           },
@@ -2278,22 +2403,18 @@ exports[`HTTP compatibility corpus > project append after large neighbor disclos
         {
           "after": {
             "position": 3,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 4,
-            "updated_at": 1800000000000,
           },
           "id": "<prevProject>",
         },
         {
           "after": {
             "position": 4,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextProject>",
         },

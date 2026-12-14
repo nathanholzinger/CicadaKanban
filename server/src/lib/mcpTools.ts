@@ -10,7 +10,7 @@
 
 import * as z from 'zod';
 import { idSchema, optionalReferenceSchema } from '../schemas/common.js';
-import { itemStatusSchema } from '../schemas/items.js';
+import { anchorIdSchema, itemStatusSchema, placementSideSchema } from '../schemas/items.js';
 import { urlPart } from './urlPart.js';
 
 export type ApiCaller = (path: string, options?: RequestInit) => Promise<unknown>;
@@ -48,6 +48,12 @@ async function resolveItemType(api: ApiCaller, type: string): Promise<string> {
 }
 
 const itemId = idSchema.describe('The item ID');
+// Where create_item and move_item place the item: the REST request's own fields, described for the tool.
+// Null names none, as leaving it out does.
+const placementAnchor = anchorIdSchema.describe('The item to place this one beside. Needs side.');
+const placementSide = placementSideSchema.describe(
+  "before or after: which side of anchor_id, or with no anchor_id, the start or end of the item's whole order.",
+);
 
 export const mcpTools: McpTool[] = [
   {
@@ -93,7 +99,7 @@ export const mcpTools: McpTool[] = [
   {
     name: 'create_item',
     description:
-      "Create a new item. With no status and no workphase it is a Backlog item. Naming a workphase makes it Active there, and status active alone starts it at its workflow's first workphase.",
+      "Create a new item. With no status and no workphase it is a Backlog item. Naming a workphase makes it Active there, and status active alone starts it at its workflow's first workphase. With no side it goes at the end of its order; a side places it beside anchor_id, or with no anchor_id at the start or end of its whole order. A Done item, or one whose project uses no workflow, holds no place in an order, unless it is an attached child, so a placement for it is refused.",
     input: z.looseObject({
       title: z.string().describe('Item title'),
       project_id: optionalReferenceSchema.describe(
@@ -120,6 +126,8 @@ export const mcpTools: McpTool[] = [
         .describe(
           "Whether this item follows its parent's status. Only a child can be attached: with parent_id it defaults to true, and without parent_id true is refused. An attached child holds no workphase.",
         ),
+      anchor_id: placementAnchor,
+      side: placementSide,
     }),
     call: async (args, api) => {
       // A name or ID is looked up. Anything else is forwarded as it is, so the API's refusal reaches the agent,
@@ -138,6 +146,8 @@ export const mcpTools: McpTool[] = [
           description: args!.description,
           parentId: args!.parent_id,
           isAttached: args!.is_attached,
+          anchorId: args!.anchor_id,
+          side: args!.side,
         }),
       });
       return textResult(`Created item: ${jsonText(item)}`);
@@ -183,13 +193,13 @@ export const mcpTools: McpTool[] = [
   {
     name: 'move_item',
     description:
-      "Place an item next to another (anchor_id with side), optionally changing its values in the same write: a workphase or a status. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status. To change an item's parent or attach state, use update_item.",
+      "Place an item next to another (anchor_id with side), or at the start or end of its whole order (side alone), optionally changing its values in the same write: a workphase or a status. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status. To change an item's parent or attach state, use update_item.",
     input: z.looseObject({
       item_id: itemId,
       workphase_id: optionalReferenceSchema.describe('Target workphase ID; null names none.'),
       status: itemStatusSchema.optional().describe('Target status: backlog, active or done.'),
-      anchor_id: idSchema.optional().describe('The item to place this one beside. Needs side.'),
-      side: z.enum(['before', 'after']).optional().describe('Which side of anchor_id. Needs anchor_id.'),
+      anchor_id: placementAnchor,
+      side: placementSide,
     }),
     call: async (args, api) => {
       const path = `/items/${urlPart(args!.item_id)}/move`;

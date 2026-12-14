@@ -528,6 +528,37 @@ describe('PATCH /api/projects/:id/move', () => {
     expect((await getProject(q1.id)).position).toBe(1);
   });
 
+  it("TREE-4.16: a reindex leaves every renumbered project's updatedAt alone", async () => {
+    const t0 = 1;
+    const updatedAt = (id: string) => db.select().from(projects).where(eq(projects.id, id)).get()!.updatedAt;
+    // P's children A and B at 1500 and 1600, each last updated at t0.
+    async function crowded() {
+      const p = await createProject({ name: 'P' });
+      const a = await createProject({ name: 'A', parentId: p.id });
+      const b = await createProject({ name: 'B', parentId: p.id });
+      setProjectPosition(a.id, 1500);
+      setProjectPosition(b.id, 1600);
+      for (const id of [a.id, b.id]) db.update(projects).set({ updatedAt: t0 }).where(eq(projects.id, id)).run();
+      return { p, a, b };
+    }
+
+    const moved = await crowded();
+    const x = await createProject({ name: 'X' });
+    const t1 = Date.now();
+    const res = await moveProject(x.id, { parentId: moved.p.id });
+    expect(res.status).toBe(200);
+    expect(res.body.position).toBe(3);
+    expect([(await getProject(moved.a.id)).position, (await getProject(moved.b.id)).position]).toEqual([1, 2]);
+    for (const id of [moved.a.id, moved.b.id]) expect(updatedAt(id)).toBe(t0);
+    expect(updatedAt(x.id)).toBeGreaterThanOrEqual(t1);
+
+    const created = await crowded();
+    const child = await createProject({ name: 'New', parentId: created.p.id });
+    expect(child.position).toBe(3);
+    expect([(await getProject(created.a.id)).position, (await getProject(created.b.id)).position]).toEqual([1, 2]);
+    for (const id of [created.a.id, created.b.id]) expect(updatedAt(id)).toBe(t0);
+  });
+
   it('TREE-4.6: a create, and an edit that changes the parent, disclose a reindex too', async () => {
     // P's children A and B sit at 1500 and 1600, and X is top-level.
     const tree = async () => {

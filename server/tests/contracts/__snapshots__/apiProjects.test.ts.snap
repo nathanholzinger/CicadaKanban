@@ -539,48 +539,10 @@ exports[`project compatibility corpus > create: appending past a large position 
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<project>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<foreignProject>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevProject>",
-        },
-        {
-          "after": {
             "position": 5,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextProject>",
         },
@@ -1892,48 +1854,10 @@ exports[`project compatibility corpus > edit: a parent change past a large posit
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<project>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<foreignProject>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevProject>",
-        },
-        {
-          "after": {
             "position": 5,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextProject>",
         },

@@ -29,6 +29,10 @@ import { assertResponse, document } from './contractResponses.js';
 import { connect } from '../http.js';
 
 const toolNamed = (name: string) => mcpTools.find(tool => tool.name === name)!;
+// An argument's advertised kind and values. A nullable enumeration is advertised as a choice of its values or
+// null, so its kind is the first branch that isn't null.
+type Property = { type?: string; enum?: string[]; anyOf?: Property[] };
+const kindOf = (property: Property) => property.anyOf?.find(branch => branch.type !== 'null') ?? property;
 
 // ── Where each tool's arguments go ──
 type Target =
@@ -60,6 +64,8 @@ const mappings: Record<string, Mapping> = {
       description: body('ItemCreate', 'description'),
       parent_id: body('ItemCreate', 'parentId'),
       is_attached: body('ItemCreate', 'isAttached'),
+      anchor_id: body('ItemCreate', 'anchorId'),
+      side: body('ItemCreate', 'side'),
     },
   },
   update_item: {
@@ -151,10 +157,10 @@ function compare(schemas: RestSchemas, operations: readonly Operation[]) {
       if (required !== (components[target.schema].required ?? []).includes(target.name))
         differences.requiredness.push(where);
       if (isOpen(field)) continue;
-      const property = (advertised.properties as Record<string, { type: string; enum?: string[] }>)[arg];
-      const kind = property.type;
+      const kinded = kindOf((advertised.properties as Record<string, Property>)[arg]);
+      const kind = kinded.type;
       // A value the advertisement allows: an enumerated field's first value, and a string for the rest.
-      const sample = kind === 'boolean' ? true : (property.enum?.[0] ?? 'sample');
+      const sample = kind === 'boolean' ? true : (kinded.enum?.[0] ?? 'sample');
       if (!field.safeParse(sample).success)
         problems.push(`${where}: ${target.schema}.${target.name} refuses a ${kind}`);
       if (field.safeParse(null).success && !(tool.input.shape[arg] as z.ZodType).safeParse(null).success)
@@ -252,20 +258,23 @@ function recorder() {
 // A value for each argument that its destination can't mistake for another's: a path value that needs
 // escaping, a distinct string for the rest, `true` for a flag, and an enumerated field's first value.
 function sentinels(name: string) {
-  const properties = mcpInputSchema(toolNamed(name)).properties as Record<string, { type: string; enum?: string[] }>;
+  const properties = mcpInputSchema(toolNamed(name)).properties as Record<string, Property>;
   return Object.fromEntries(
-    Object.entries(properties).map(([arg, { type, enum: values }]) => [
-      arg,
-      type === 'boolean'
-        ? true
-        : values
-          ? values[0]
-          : arg === 'type'
-            ? 'sentinel TYPE'
-            : mappings[name].args[arg]?.in === 'path'
-              ? 'a/b?c#d'
-              : `value-of-${arg}`,
-    ]),
+    Object.entries(properties).map(([arg, property]) => {
+      const { type, enum: values } = kindOf(property);
+      return [
+        arg,
+        type === 'boolean'
+          ? true
+          : values
+            ? values[0]
+            : arg === 'type'
+              ? 'sentinel TYPE'
+              : mappings[name].args[arg]?.in === 'path'
+                ? 'a/b?c#d'
+                : `value-of-${arg}`,
+      ];
+    }),
   );
 }
 
@@ -479,7 +488,7 @@ describe('the advertisements and the result shape', () => {
     expect(mcpInputSchema(toolNamed('move_item'))).toEqual({
       type: 'object',
       // Only the item is required: a move names at least one more thing, which the REST move checks
-      // (wiki item-positioning §2.2). A null workphase is allowed, and names none (OQ23).
+      // (wiki item-positioning §2.2). A null workphase is allowed, and names none, as a null anchor or side does.
       properties: {
         item_id,
         workphase_id: { type: ['string', 'null'], description: 'Target workphase ID; null names none.' },
@@ -488,8 +497,12 @@ describe('the advertisements and the result shape', () => {
           enum: ['backlog', 'active', 'done'],
           description: 'Target status: backlog, active or done.',
         },
-        anchor_id: { type: 'string', description: 'The item to place this one beside. Needs side.' },
-        side: { type: 'string', enum: ['before', 'after'], description: 'Which side of anchor_id. Needs anchor_id.' },
+        anchor_id: { type: ['string', 'null'], description: 'The item to place this one beside. Needs side.' },
+        side: {
+          anyOf: [{ type: 'string', enum: ['before', 'after'] }, { type: 'null' }],
+          description:
+            "before or after: which side of anchor_id, or with no anchor_id, the start or end of the item's whole order.",
+        },
       },
       required: ['item_id'],
     });

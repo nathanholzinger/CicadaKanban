@@ -1244,9 +1244,16 @@ exports[`the MCP server over stdio > lists the nine tools with their exact names
     "name": "get_item",
   },
   {
-    "description": "Create a new item. With no status and no workphase it is a Backlog item. Naming a workphase makes it Active there, and status active alone starts it at its workflow's first workphase.",
+    "description": "Create a new item. With no status and no workphase it is a Backlog item. Naming a workphase makes it Active there, and status active alone starts it at its workflow's first workphase. With no side it goes at the end of its order; a side places it beside anchor_id, or with no anchor_id at the start or end of its whole order. A Done item, or one whose project uses no workflow, holds no place in an order, unless it is an attached child, so a placement for it is refused.",
     "inputSchema": {
       "properties": {
+        "anchor_id": {
+          "description": "The item to place this one beside. Needs side.",
+          "type": [
+            "string",
+            "null",
+          ],
+        },
         "description": {
           "description": "Optional item description",
           "type": [
@@ -1271,6 +1278,21 @@ exports[`the MCP server over stdio > lists the nine tools with their exact names
             "string",
             "null",
           ],
+        },
+        "side": {
+          "anyOf": [
+            {
+              "enum": [
+                "before",
+                "after",
+              ],
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "before or after: which side of anchor_id, or with no anchor_id, the start or end of the item's whole order.",
         },
         "status": {
           "description": "backlog, active or done. Optional: left out, the item is Backlog, or Active when it names a workphase.",
@@ -1362,24 +1384,34 @@ exports[`the MCP server over stdio > lists the nine tools with their exact names
     "name": "update_item",
   },
   {
-    "description": "Place an item next to another (anchor_id with side), optionally changing its values in the same write: a workphase or a status. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status. To change an item's parent or attach state, use update_item.",
+    "description": "Place an item next to another (anchor_id with side), or at the start or end of its whole order (side alone), optionally changing its values in the same write: a workphase or a status. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status. To change an item's parent or attach state, use update_item.",
     "inputSchema": {
       "properties": {
         "anchor_id": {
           "description": "The item to place this one beside. Needs side.",
-          "type": "string",
+          "type": [
+            "string",
+            "null",
+          ],
         },
         "item_id": {
           "description": "The item ID",
           "type": "string",
         },
         "side": {
-          "description": "Which side of anchor_id. Needs anchor_id.",
-          "enum": [
-            "before",
-            "after",
+          "anyOf": [
+            {
+              "enum": [
+                "before",
+                "after",
+              ],
+              "type": "string",
+            },
+            {
+              "type": "null",
+            },
           ],
-          "type": "string",
+          "description": "before or after: which side of anchor_id, or with no anchor_id, the start or end of the item's whole order.",
         },
         "status": {
           "description": "Target status: backlog, active or done.",

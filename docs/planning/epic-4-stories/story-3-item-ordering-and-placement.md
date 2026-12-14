@@ -1,6 +1,6 @@
 # Epic 4 Story 3 — Item Ordering and Placement
 
-**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phases 1 and 2 are committed, and Phase 3 is built and waits for Nathan's review (2026-12-14) · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phases 1 to 3 are committed, and Phase 4 is built and waits for Nathan's review (2026-12-14) · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -182,8 +182,41 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 |---|---|
 | `server/src/lib/itemPositionScope.ts::appendToWorkflowOrder` | #32: a Free item appended to its project's workflow order, shared by `itemCreate.ts::resolveCreatePlacement`, `itemHierarchy.ts::arriveDetachedDescendants` and `deepSeed.ts` |
 | `client/src/types.ts::Item.positionScope`, `client/src/api/transportTypes.ts`'s `UiItem` | D6: `positionScope` is required, as the wire's `Item` has it |
+| `server/src/lib/positionResolver.ts::reindexPositionsInScope` | D5: a reindex writes only positions, for items and projects |
+| `server/src/domain/hierarchyRequest.ts::Placement` | D4: a placement is a side, with or without an anchor |
+| `server/src/schemas/items.ts`: `anchorIdSchema`, `placementSideSchema`, `itemMoveIntentSchema`, `toHierarchyRequest`, `parseCreatePlacement` | D4: `null` is left out for either field; a side is checked with or without an anchor; a non-null side is a move's intent; an anchor needs a side. D2: a create reads both |
+| `server/src/lib/itemHierarchy.ts::placementRefusal` | D2, D4: a placement's refusals, by anchor or by side alone, for an item that ends in no order, then the anchor's own; shared by a move and a create |
+| `server/src/lib/itemCreate.ts::resolveCreate`, `resolveCreatePlacement` | D2: a create checks its placement last against the new item's scope, then places by it |
+| `server/src/lib/mcpTools.ts`'s `create_item` and `move_item` | D2: `create_item` takes `anchor_id` and `side`; both tools take a side alone |
 
 ## Results
+
+### Phase 4 — Item placement (Coder, 2026-12-14)
+
+- **Built:**
+  - **D5:** `positionResolver.ts::reindexPositionsInScope` writes only `position`, for items and projects. `PositionedTable` no longer needs `updatedAt`.
+  - **D4, the request:** `Placement` is a side with or without an anchor. `anchorId` and `side` each take `null` as left out; a side is checked whether or not an anchor is named; a non-null `anchorId` or `side` counts as a move's intent; an anchor with no side stays a 400. The move's intent union names them with a union of every JSON type but null, since the contract document can't carry a refinement and `parseParity.test.ts` holds the two to one answer.
+  - **The primitive:** `itemHierarchy.ts::placementRefusal`, shared by a move and a create, refuses a placement by anchor or by side alone for a Free item that ends Done or with no workflow, then checks the anchor. `applyHierarchyRequest` places by `side`, with or without an anchor.
+  - **D2, the create:** `parseCreatePlacement` reads the two fields, `resolveCreate` checks the placement last, and `resolveCreatePlacement` places by it. `anchorRefusal` takes no subject for a create.
+  - **The MCP:** `create_item` takes `anchor_id` and `side`, both tools take a side alone and `null`, and the descriptions say so. The tools reuse the API's two placement schemas.
+  - **The corpus:** the three cases D4 changes take their new answers and names, and new move and create cases cover a side alone, `null`, the refusals and a reindex by a side alone. "create: a position, anchor, side, … are ignored" lost its anchor and side, which a create now reads. Contracts and snapshots regenerated; every snapshot change is D4's, D2's or D5's (the reindexed rows' `updated_at` no longer change).
+  - **Bruno:** `items/create-item.bru` and `items/move-item.bru` describe the placement.
+- **Tests:**
+  - **New, ID-bearing:** `server/tests/routes/items.placement.test.ts`, with TC-2.47 to TC-2.55, TC-3.7, TC-3.8, TC-5.18 and TC-5.19; STAT-5.9 in `items.status.test.ts`; TREE-4.16 in `projects.test.ts`. TC-2.55 replaces TC-2.44, whose Playwright test is QA's.
+  - **No ID-bearing test's assertion or setup changed.**
+  - **Changed contract tests, none ID-bearing:** `mcpTools.test.ts` maps `create_item`'s two new arguments, reads a nullable enumeration's kind, and expects the new move advertisement; `conversionEdges.test.ts` uses an unread field other than `side`, and since the generated types now refuse an anchor with no side, its "miss a refusal" probe keeps only the forbidden `position`; `parseParity.test.ts`'s create body count rises with the two fields; `apiContracts.test.ts` lists the new reindexing create case.
+- **For the QA Engineer (Playwright, both failing in the area run as the plan intends):**
+  - `tests/api/itemUnreadFields.spec.ts`, ATT-12.4: it sends `anchorId` to a create as an unread field, which D2 makes read, so `7` is a 400. The case stands.
+  - `tests/api/apiRequestValidation.spec.ts`, ATT-12.10, through `tests/helpers/apiWriteScenario.ts`'s item move fields: `anchorId: null` is expected refused, and D4 reads it as left out.
+- **Reviews:**
+  - **`/code-review`, medium:** three nits, all fixed. A wrong-typed `side` got the before/after message, and now gets the shared type message. The route comment said the placement is checked last, though `description` and `assigneeType` come after it. The MCP tools copied the placement schemas, and their side description left out "whole".
+  - **The Code Reviewer:** no Fix findings, so no confirming pass. Three Considers. Two are applied: `itemUpdateSchema`'s comment says a placement, not only an anchor, is ignored on an edit, and an `(OQ23)` tag on a line this diff edits is gone. The third is left: root `AGENTS.md`'s "One hierarchy-write primitive" lists the flag, status and workphase a create takes from `resolveCreate`, not its placement. It's incomplete, not false, and the Coder edits root `AGENTS.md` only for a statement the change made false.
+- **Checks:**
+  - Prettier, tsc (server src and tests, client app, the contracts tools) and ESLint: clean.
+  - The full server suite: 1631 passed, 1 skipped.
+  - `npm run check`: EXIT 0. Server 1631 passed and 1 skipped; client 1225; scripts 409 pass and 0 fail; check-docs 643 files and 0 hits; check:e2e-areas 503 tests and 0 findings.
+  - `npm run test:e2e:area -- TC STAT ATT TREE`, smoke first: 435 passed, 10 skipped, 0 flaky, and the 2 failures above.
+- **Tree ids:** start `5bcbc277` (HEAD `9de723d8`); `/code-review` `fef4a435`; Code Reviewer `a4bd1387`; code final `6c5ef8a7`; final with these plan edits in the return.
 
 ### Phase 3 — Groundwork (Coder, 2026-12-14)
 
@@ -246,6 +279,10 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 
 - **For the PO: which fields the message for a move that names nothing gives for a placement** (the Test Planner, Phase 2). Wiki item-positioning §2.2 has the message name the five things a move can name, and project-tree §6's Planned bullet has it name a parent and a placement. Neither says which field stands for a placement, now a `side` with or without an `anchorId`. **Ruled** (Nathan, 2026-12-14): the message names both `anchorId` and `side`. TC-2.55 and TREE-6.11 require it, each with a Beyond-the-wiki note. The PO writes it into the two passages, or rules that the wiki says enough.
 - **For Nathan: two more appends to a workflow's order stay inline** (the Coder, Phase 3, from `/code-review`). `itemHierarchy.ts::applyHierarchyRequest`'s Free branch appends a Backlog or Active item with `resolveAppendPosition` over `resultingScope`, on entering the order and on a same-workphase move with no anchor. In that branch the scope is the one `appendToWorkflowOrder(resulting.projectId, tx, reindexed, item.id)` builds. #32 named three sites and these weren't among them, so Phase 3 left them. **Level:** code. **Owner:** the Coder, in Phase 4 if Nathan wants it, since Phase 4 changes that function.
+- **For Nathan: Phase 4's implementation choices where the code says more than the wiki** (the Coder, Phase 4). Each ships as built unless Nathan rules otherwise.
+  - **Where a create's placement is checked:** its two fields' types after `isAttached`'s, and whether it can place the new item at the end of `itemCreate.ts::resolveCreate`, after the flag, status and workphase settle the scope. `description` and `assigneeType` are type-checked after that, so a body with a bad anchor and a bad description gets the anchor's 400.
+  - **The messages.** A placement refused for an item that ends in no order names the field it came by: `anchorId` when an anchor is named, as before, and `side` for a side alone ("side cannot place a Done item: …"). An anchor with no side keeps "side must be 'before' or 'after' when anchorId is given". A string side that's neither value gets "side must be 'before' or 'after'", and any other type the shared type message, "side must be a string or null". A mistyped `anchorId` now reads "anchorId must be a string or null", since `null` is taken. The move that names nothing names `side` as well as `anchorId`: "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required".
+  - **The contract.** The move's schema refuses an anchor with no side, as before. The create's doesn't: its fields are read one at a time, so the generated `ItemCreate` takes an anchor alone, and the route refuses it. The field's description says a side is required with an anchor.
 
 ## Living-docs handoff
 

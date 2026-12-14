@@ -41,5 +41,13 @@ docs {
   workphase must belong to the workflow its project uses, and an item with no
   project or no workflow can't name one.
 
-  See wiki item-status §4.1 and wiki item-attachment §1, §2a, §14.
+  `anchorId` + `side` ("before" | "after") place the new item beside an
+  anchor in its order, and `side` alone at the start or end of it. Either
+  field left out or `null` names none, and a create that names no side goes at
+  the end. An anchor with no side, a side that's neither value, or an anchor
+  outside the new item's order is a 400, and so is any placement for a Free
+  item created Done or with no workflow: it holds no place in an order.
+
+  See wiki item-status §4.1, wiki item-attachment §1, §2a, §14, and
+  wiki item-positioning §2.
 }

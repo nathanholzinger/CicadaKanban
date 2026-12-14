@@ -1371,8 +1371,14 @@
           "isAttached": { "type": "boolean" },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
-          "anchorId": { "$ref": "#/components/schemas/Id" },
-          "side": {},
+          "anchorId": {
+            "description": "The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          },
+          "side": {
+            "description": "before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none.",
+            "anyOf": [{ "$ref": "#/components/schemas/Side" }, { "type": "null" }]
+          },
           "position": { "not": {} }
         },
         "additionalProperties": {}
@@ -1390,12 +1396,6 @@
               },
               {
                 "type": "object",
-                "properties": { "anchorId": {} },
-                "required": ["anchorId"],
-                "additionalProperties": {}
-              },
-              {
-                "type": "object",
                 "properties": { "parentId": {} },
                 "required": ["parentId"],
                 "additionalProperties": {}
@@ -1406,12 +1406,44 @@
                 "required": ["isAttached"],
                 "additionalProperties": {}
               },
-              { "type": "object", "properties": { "status": {} }, "required": ["status"], "additionalProperties": {} }
+              { "type": "object", "properties": { "status": {} }, "required": ["status"], "additionalProperties": {} },
+              {
+                "type": "object",
+                "properties": {
+                  "anchorId": {
+                    "anyOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" },
+                      { "type": "array", "items": {} },
+                      { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} }
+                    ]
+                  }
+                },
+                "required": ["anchorId"],
+                "additionalProperties": {}
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "side": {
+                    "anyOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" },
+                      { "type": "array", "items": {} },
+                      { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} }
+                    ]
+                  }
+                },
+                "required": ["side"],
+                "additionalProperties": {}
+              }
             ]
           },
           {
             "anyOf": [
-              { "type": "object", "properties": { "anchorId": { "not": {} } }, "additionalProperties": {} },
+              { "type": "object", "properties": { "anchorId": { "type": "null" } }, "additionalProperties": {} },
               {
                 "type": "object",
                 "properties": { "anchorId": {}, "side": { "$ref": "#/components/schemas/Side" } },
@@ -1450,6 +1482,14 @@
           "isAttached": {
             "description": "A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused.",
             "type": "boolean"
+          },
+          "anchorId": {
+            "description": "The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          },
+          "side": {
+            "description": "before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none.",
+            "anyOf": [{ "$ref": "#/components/schemas/Side" }, { "type": "null" }]
           }
         },
         "required": ["title"],

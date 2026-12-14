@@ -493,6 +493,81 @@ exports[`item write compatibility corpus > create: a missing body is a 400 1`] =
 }
 `;
 
+exports[`item write compatibility corpus > create: a null anchor and a null side are left out 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 7,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": null,
+      "projectId": "<project>",
+      "side": null,
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > create: a null description and a null assignee type are stored as null 1`] = `
 {
   "changes": {
@@ -602,6 +677,27 @@ exports[`item write compatibility corpus > create: a null status is refused as a
   },
   "response": {
     "error": "status must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a numeric anchor is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": 7,
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "anchorId must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -721,7 +817,28 @@ exports[`item write compatibility corpus > create: a one-element array title is 
 }
 `;
 
-exports[`item write compatibility corpus > create: a position, anchor, side, legacy scope, id, timestamp and unknown field are ignored 1`] = `
+exports[`item write compatibility corpus > create: a placement for an item created Done is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": "after",
+      "status": "done",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "side cannot place a Done item: it holds no place in an order",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a position, legacy scope, id, timestamp and unknown field are ignored 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -764,7 +881,6 @@ exports[`item write compatibility corpus > create: a position, anchor, side, leg
   },
   "request": {
     "body": {
-      "anchorId": "<nextItem>",
       "createdAt": 1,
       "id": "chosen-id",
       "position": 5,
@@ -772,7 +888,6 @@ exports[`item write compatibility corpus > create: a position, anchor, side, leg
       "scopeWorkphaseIds": [
         "<todo>",
       ],
-      "side": "after",
       "surprise": true,
       "title": "New",
       "workphaseId": "<todo>",
@@ -800,6 +915,241 @@ exports[`item write compatibility corpus > create: a position, anchor, side, leg
     "workphaseId": "<todo>",
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a side alone past a large position discloses its reindex 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 7,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 6,
+          },
+          "before": {
+            "position": 1600,
+          },
+          "id": "<nextItem>",
+        },
+        {
+          "after": {
+            "position": 3,
+          },
+          "before": {
+            "position": 4,
+          },
+          "id": "<parentItem>",
+        },
+        {
+          "after": {
+            "position": 4,
+          },
+          "before": {
+            "position": 5,
+          },
+          "id": "<detachedChild>",
+        },
+        {
+          "after": {
+            "position": 5,
+          },
+          "before": {
+            "position": 6,
+          },
+          "id": "<unsortedItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "reindexed": [
+      {
+        "id": "<prevItem>",
+        "position": 1,
+      },
+      {
+        "id": "<movingItem>",
+        "position": 2,
+      },
+      {
+        "id": "<parentItem>",
+        "position": 3,
+      },
+      {
+        "id": "<detachedChild>",
+        "position": 4,
+      },
+      {
+        "id": "<unsortedItem>",
+        "position": 5,
+      },
+      {
+        "id": "<nextItem>",
+        "position": 6,
+      },
+      {
+        "id": "<items:new:1>",
+        "position": 7,
+      },
+    ],
+    "status": "backlog",
+    "title": "New",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a side alone places the new item first 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 0.5,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": "before",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 0.5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a side that is neither value is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": "middle",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after'",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1047,6 +1397,122 @@ exports[`item write compatibility corpus > create: agentId names no row 1`] = `
 }
 `;
 
+exports[`item write compatibility corpus > create: an anchor and a side place the new item beside the anchor 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 1.5,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<prevItem>",
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 1.5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an anchor outside the new item's order is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<foreignItem>",
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "anchorId is not in this item's resulting position scope",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an anchor with no side is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevItem>",
+      "projectId": "<project>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after' when anchorId is given",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > create: an array body is refused as not an object 1`] = `
 {
   "changes": {},
@@ -1077,6 +1543,109 @@ exports[`item write compatibility corpus > create: an assignee type that is an o
   },
   "response": {
     "error": "assigneeType must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an attached child placed by a side alone is first among its siblings 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+        {
+          "content": "Created under "Parent" (attached)",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<items:new:1>",
+          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
+          "type": "hierarchy_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 1,
+          "parent_id": "<parentItem>",
+          "position": 0.5,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": "<parentItem>",
+      "side": "before",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<items:new:1>",
+    "isAttached": 1,
+    "parentId": "<parentItem>",
+    "position": 0.5,
+    "positionScope": "attached-siblings",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an empty anchor is a missing row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "",
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "anchorId does not reference an existing item",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1163,63 +1732,37 @@ exports[`item write compatibility corpus > create: append past a large position 
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevItem>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-        {
-          "after": {
             "position": 6,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextItem>",
         },
         {
           "after": {
             "position": 3,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 4,
-            "updated_at": 1800000000000,
           },
           "id": "<parentItem>",
         },
         {
           "after": {
             "position": 4,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 5,
-            "updated_at": 1800000000000,
           },
           "id": "<detachedChild>",
         },
         {
           "after": {
             "position": 5,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 6,
-            "updated_at": 1800000000000,
           },
           "id": "<unsortedItem>",
         },
@@ -5761,41 +6304,19 @@ exports[`item write compatibility corpus > edit: detach appends past a large pos
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevItem>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-        {
-          "after": {
             "position": 6,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextItem>",
         },
         {
           "after": {
             "position": 3,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 4,
-            "updated_at": 1800000000000,
           },
           "id": "<parentItem>",
         },
@@ -5817,22 +6338,18 @@ exports[`item write compatibility corpus > edit: detach appends past a large pos
         {
           "after": {
             "position": 4,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 5,
-            "updated_at": 1800000000000,
           },
           "id": "<detachedChild>",
         },
         {
           "after": {
             "position": 5,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 6,
-            "updated_at": 1800000000000,
           },
           "id": "<unsortedItem>",
         },

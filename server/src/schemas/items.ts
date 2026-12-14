@@ -9,11 +9,9 @@
 // as another (wiki api-standards §2.2).
 
 import * as z from 'zod';
-import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
+import type { HierarchyRequest, Placement } from '../domain/hierarchyRequest.js';
 import { itemStatuses } from '../domain/itemStatus.js';
-import type { Side } from '../domain/positioning.js';
 import { fieldTypeMessage } from '../domain/fieldTypes.js';
-import { referenceShapeMessage } from '../domain/references.js';
 import {
   firstFieldError,
   forbiddenPositionError,
@@ -25,6 +23,8 @@ import {
   positionScopeSchema,
   reindexedPositionSchema,
   sideSchema,
+  parseField,
+  parseReferenceField,
   schemaErrorMessage,
   stringField,
   timestampSchema,
@@ -41,6 +41,22 @@ export const itemStatusSchema = z.enum(itemStatuses, {
       : fieldTypeMessage('status', 'string'),
 });
 
+// A placement's two fields, a move's and a create's (wiki item-positioning §2.2). Each takes null as left
+// out, since a placement has a none (wiki api-standards §2.2).
+export const anchorIdSchema = optionalReferenceSchema.describe(
+  'The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order.',
+);
+export const placementSideSchema = sideSchema
+  .nullable()
+  .optional()
+  .describe(
+    "before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none.",
+  );
+// A string that's neither side is refused by naming the two; any other type by the shared type message.
+const sideError = (value: unknown) =>
+  typeof value === 'string' ? "side must be 'before' or 'after'" : fieldTypeMessage('side', 'string', true);
+const ANCHOR_WITHOUT_SIDE_ERROR = "side must be 'before' or 'after' when anchorId is given";
+
 export const hierarchyFieldsSchema = z.looseObject({
   /** undefined = unchanged, so a detach keeps its parent; null = reparent to root (wiki item-attachment §11). */
   parentId: optionalReferenceSchema,
@@ -50,9 +66,8 @@ export const hierarchyFieldsSchema = z.looseObject({
   workphaseId: optionalReferenceSchema,
   /** undefined = the item's own status, unless the write names a workphase, which makes a Free item Active (wiki item-status §4.2). */
   status: itemStatusSchema.optional(),
-  /** The neighbor to place the item beside. Leaving the field out names none; null is refused as another type. */
-  anchorId: idSchema.optional(),
-  side: z.unknown().optional(),
+  anchorId: anchorIdSchema,
+  side: placementSideSchema,
 });
 
 export type HierarchyInput = z.output<typeof hierarchyFieldsSchema>;
@@ -63,10 +78,23 @@ export const itemMoveFieldsSchema = hierarchyFieldsSchema.extend({
 // fails a missing key and passes `null`, and in memory an `undefined` value. JSON can't carry the
 // last, so no request tells it from a missing key. `conversionEdges.test.ts` pins that behavior,
 // so a Zod change that alters it fails there.
-const intentFields = ['workphaseId', 'anchorId', 'parentId', 'isAttached', 'status'] as const;
-export const itemMoveIntentSchema = z.union(intentFields.map(field => z.looseObject({ [field]: z.unknown() })));
+const intentFields = ['workphaseId', 'parentId', 'isAttached', 'status'] as const;
+// A placement's field names one only when it holds something other than null (wiki item-positioning §2.2):
+// every JSON value but null, as a union of types, since the contract document can't carry a refinement.
+const presentValueSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.array(z.unknown()),
+  z.record(z.string(), z.unknown()),
+]);
+export const itemMoveIntentSchema = z.union([
+  ...intentFields.map(field => z.looseObject({ [field]: z.unknown() })),
+  z.looseObject({ anchorId: presentValueSchema }),
+  z.looseObject({ side: presentValueSchema }),
+]);
 const anchorSideSchema = z.union([
-  z.looseObject({ anchorId: z.never().optional() }),
+  z.looseObject({ anchorId: z.null().optional() }),
   z.looseObject({ anchorId: z.unknown(), side: sideSchema }),
 ]);
 export const itemMoveSchema = z.intersection(
@@ -78,17 +106,26 @@ export function parseHierarchyShape(input: unknown) {
   const result = hierarchyFieldsSchema.safeParse(input);
   if (!result.success) {
     return {
-      error: firstFieldError(result.error, ['parentId', 'isAttached', 'workphaseId', 'status', 'anchorId'], {
+      error: firstFieldError(result.error, ['parentId', 'isAttached', 'workphaseId', 'status', 'anchorId', 'side'], {
         isAttached: fieldTypeMessage('isAttached', 'boolean'),
         status: result.error.issues.find(issue => issue.path[0] === 'status')?.message ?? '',
-        anchorId: referenceShapeMessage('anchorId', false),
+        side: sideError((input as { side?: unknown }).side),
       }),
     };
   }
-  if (result.data.anchorId !== undefined && !sideSchema.safeParse(result.data.side).success) {
-    return { error: "side must be 'before' or 'after' when anchorId is given" };
-  }
+  if (anchorWithoutSide(result.data)) return { error: ANCHOR_WITHOUT_SIDE_ERROR };
   return { data: result.data };
+}
+
+// A named anchor needs a side: none is taken by default (wiki positioning §2).
+function anchorWithoutSide({ anchorId, side }: { anchorId?: string | null; side?: unknown }): boolean {
+  return anchorId != null && side == null;
+}
+
+// A placement's domain form, null read as left out (wiki item-positioning §2.2). An anchor without a
+// side has been refused before this.
+function toPlacement(anchorId: string | null | undefined, side: Placement['side'] | null): Placement {
+  return side == null ? {} : { anchorId: anchorId ?? undefined, side };
 }
 
 // A move names at least one of five fields, and refuses a `position` before that check
@@ -102,7 +139,7 @@ export function parseItemMove(input: unknown) {
   );
   if (positionError) return { error: positionError };
   if (!itemMoveIntentSchema.safeParse(input).success) {
-    return { error: 'workphaseId, parentId, isAttached, status, and/or anchorId+side required' };
+    return { error: 'workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required' };
   }
   const hierarchy = parseHierarchyShape(input);
   if (hierarchy.error) return { error: hierarchy.error };
@@ -110,13 +147,23 @@ export function parseItemMove(input: unknown) {
   return result.success ? { data: result.data } : { error: schemaErrorMessage(result.error) };
 }
 
-// The domain request for a parsed hierarchy shape. A side is only read with an anchor, where
-// `parseHierarchyShape` has already checked it, so the cast to the domain's side is the one place that
-// stays narrow.
+// The domain request for a parsed hierarchy shape.
 export function toHierarchyRequest(input: HierarchyInput): HierarchyRequest {
   const { parentId, isAttached, workphaseId, status, anchorId, side } = input;
-  if (anchorId === undefined) return { parentId, isAttached, workphaseId, status };
-  return { parentId, isAttached, workphaseId, status, anchorId, side: side as Side };
+  return { parentId, isAttached, workphaseId, status, ...toPlacement(anchorId, side) };
+}
+
+// A create's placement, its two fields read where the route reads them: the anchor's type, the side's,
+// then an anchor without a side. Whether the anchor can place the new item is the create's check
+// (`itemCreate.ts::resolveCreate`).
+export function parseCreatePlacement(body: { anchorId?: unknown; side?: unknown }): { error: string } | Placement {
+  const anchorField = parseReferenceField(itemCreateSchema, 'anchorId', body.anchorId);
+  if ('error' in anchorField) return anchorField;
+  const sideField = parseField(itemCreateSchema, 'side', body.side, sideError(body.side));
+  if ('error' in sideField) return sideField;
+  const fields = { anchorId: anchorField.value, side: sideField.value };
+  if (anchorWithoutSide(fields)) return { error: ANCHOR_WITHOUT_SIDE_ERROR };
+  return toPlacement(fields.anchorId, fields.side ?? null);
 }
 
 // POST /items. A title is required: a missing or empty one is refused.
@@ -144,10 +191,12 @@ export const itemCreateSchema = z.looseObject({
     .describe(
       'A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused.',
     ),
+  anchorId: anchorIdSchema,
+  side: placementSideSchema,
 });
 
-// PUT /items/:id: the fields of an edit, and the four hierarchy fields it shares with a move. An
-// anchor is not part of an edit and is ignored.
+// PUT /items/:id: the fields of an edit, and the four hierarchy fields it shares with a move. A
+// placement, an anchor or a side, is not part of an edit and is ignored.
 export const itemUpdateSchema = z.looseObject({
   title: stringField('title')
     .min(1, 'title is required')

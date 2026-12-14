@@ -132,6 +132,7 @@ describe('integrated HTTP contract', () => {
     expect(disclosed).toEqual({
       items: [
         'create: append past a large position discloses its reindex',
+        'create: a side alone past a large position discloses its reindex',
         'edit: detach appends past a large position and discloses its reindex',
       ],
       projects: [

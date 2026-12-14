@@ -23,11 +23,12 @@ docs {
 
   Primary shape: `anchorId` + `side` ("before" | "after") — the server
   resolves the actual position against the anchor's true current neighbor.
-  Omit `anchorId`/`side` and an item entering a position scope is appended
-  to its end. One already in it keeps its position, except where the next
-  paragraph says.
+  `side` alone places the item at the start or end of its whole order, and
+  either field left out or `null` names none; an anchor with no side is a 400.
+  Name no side and an item entering a position scope is appended to its end.
+  One already in it keeps its position, except where the next paragraph says.
 
-  `workphaseId` alone (no anchor) is a distinct case: it keeps the item's
+  `workphaseId` alone (no side) is a distinct case: it keeps the item's
   existing `position` unchanged rather than appending — position is
   workflow-scoped, so changing only the workphase doesn't invalidate the
   existing value. Only an item already in the workflow's order keeps it: one
@@ -36,7 +37,7 @@ docs {
   reorder to the end). It makes a Free
   item Active in that workphase, whatever status it held. `status`
   (`backlog`, `active` or `done`) may be sent alone, or beside the others: a
-  workphase with `backlog` or `done` is a 400, and so is an anchor for a Free
+  workphase with `backlog` or `done` is a 400, and so is a placement for a Free
   item that ends Done or has no workflow.
 
   No caller names a final position: a request with a `position` is a 400

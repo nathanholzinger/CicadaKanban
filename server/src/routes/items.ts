@@ -25,6 +25,7 @@ import {
   commentCreateSchema,
   itemCreateSchema,
   itemUpdateSchema,
+  parseCreatePlacement,
   parseHierarchyShape,
   parseItemMove,
   toHierarchyRequest,
@@ -70,8 +71,8 @@ router.get('/:id', (req, res) => {
 });
 
 // Create an item, in the project it names or its parent's (wiki item-attachment §14). The
-// parent and the project are checked here; the flag, the status and the workphase go through
-// `itemCreate.ts::resolveCreate`, so a create answers as a move does.
+// parent and the project are checked here; the flag, the status, the workphase and the placement go
+// through `itemCreate.ts::resolveCreate`, so a create answers as a move does.
 router.post('/', requireObjectBody, (req, res) => {
   const { type, parentId, projectId, workphaseId, agentId } = req.body;
 
@@ -129,12 +130,17 @@ router.post('/', requireObjectBody, (req, res) => {
   // The flag is a boolean, or left out for the create's own default (wiki api-standards §2.2).
   const attachedField = parseTypedField(itemCreateSchema, 'isAttached', req.body.isAttached);
   if ('error' in attachedField) return refuse(res, attachedField.error);
+  // Where to place the new item: whether its anchor can place it is resolveCreate's check, made after
+  // the flag, the status and the workphase settle the new item's scope (wiki item-positioning §2).
+  const placement = parseCreatePlacement(req.body);
+  if ('error' in placement) return refuse(res, placement.error);
   const resolution = resolveCreate({
     parent,
     projectId: resolvedProjectId,
     isAttached: attachedField.value,
     workphaseId: workphaseField.value,
     status: statusField.value,
+    placement,
   });
   if ('error' in resolution) return refuse(res, resolution.error);
   const { attached, status, workphaseId: resolvedWorkphaseId } = resolution;
@@ -151,7 +157,7 @@ router.post('/', requireObjectBody, (req, res) => {
   db.transaction(tx => {
     const { position, completedAt } = resolveCreatePlacement(
       tx,
-      { attached, parentId: parentRef, projectId: resolvedProjectId, status, now },
+      { attached, parentId: parentRef, projectId: resolvedProjectId, status, placement, now },
       reindexed,
     );
 
@@ -187,7 +193,7 @@ router.post('/', requireObjectBody, (req, res) => {
 // Update an item's details. This is the Sheet's edit endpoint: title,
 // description, assignment — and, via `parentId`/`isAttached`/`status`/`workphaseId`, the same
 // hierarchy change PATCH /:id/move performs, through the same primitive
-// (lib/itemHierarchy.ts) so the two can't drift. Anchor placement isn't accepted here.
+// (lib/itemHierarchy.ts) so the two can't drift. A placement isn't read here.
 router.put('/:id', requireObjectBody, (req, res) => {
   const item = getByIdOrNotFound(items, req.params.id, res, 'Item not found');
   if (!item) return;
@@ -262,8 +268,8 @@ router.put('/:id', requireObjectBody, (req, res) => {
 });
 
 // Move an item: workphase, parent, attachment, status and placement, in any
-// combination, committed as one transaction. Placement is `{anchorId, side}`,
-// resolved server-side against true current data, never a client-computed
+// combination, committed as one transaction. A placement is a `side`, with or
+// without an `anchorId`, resolved server-side against true current data, never a client-computed
 // value (see positionResolver.ts); no caller names a final position
 // (wiki positioning §2).
 // `projectId` is never sent: a cross-project reparent derives it from the

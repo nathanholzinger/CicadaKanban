@@ -602,8 +602,10 @@ export interface components {
       isAttached?: boolean;
       workphaseId?: components['schemas']['Id'] | null;
       status?: components['schemas']['ItemStatus'];
-      anchorId?: components['schemas']['Id'];
-      side?: unknown;
+      /** @description The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order. */
+      anchorId?: components['schemas']['Id'] | null;
+      /** @description before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none. */
+      side?: components['schemas']['Side'] | null;
       position?: unknown;
     } & {
       [key: string]: unknown;
@@ -612,11 +614,6 @@ export interface components {
       (
         | ({
             workphaseId: unknown;
-          } & {
-            [key: string]: unknown;
-          })
-        | ({
-            anchorId: unknown;
           } & {
             [key: string]: unknown;
           })
@@ -635,10 +632,34 @@ export interface components {
           } & {
             [key: string]: unknown;
           })
+        | ({
+            anchorId:
+              | string
+              | number
+              | boolean
+              | unknown[]
+              | {
+                  [key: string]: unknown;
+                };
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            side:
+              | string
+              | number
+              | boolean
+              | unknown[]
+              | {
+                  [key: string]: unknown;
+                };
+          } & {
+            [key: string]: unknown;
+          })
       ) &
       (
         | ({
-            anchorId?: unknown;
+            anchorId?: null;
           } & {
             [key: string]: unknown;
           })
@@ -665,6 +686,10 @@ export interface components {
       status?: components['schemas']['ItemStatus'];
       /** @description A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused. */
       isAttached?: boolean;
+      /** @description The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order. */
+      anchorId?: components['schemas']['Id'] | null;
+      /** @description before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none. */
+      side?: components['schemas']['Side'] | null;
     } & {
       [key: string]: unknown;
     };

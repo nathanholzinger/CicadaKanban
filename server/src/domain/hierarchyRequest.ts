@@ -5,9 +5,10 @@
 import type { ItemStatus } from './itemStatus.js';
 import type { Side } from './positioning.js';
 
-// The neighbor to place the item beside, resolved against its resulting scope (wiki positioning §2):
-// a named anchor always comes with its side, and without one a side means nothing.
-type Placement = { anchorId: string; side: Side } | { anchorId?: undefined; side?: undefined };
+// Where to place the item, resolved against its resulting scope (wiki positioning §2): a side, beside
+// the anchor when one is named, and at the start or end of the whole scope when none is. A named anchor
+// always comes with its side. A create takes one too.
+export type Placement = { anchorId?: string; side: Side } | { anchorId?: undefined; side?: undefined };
 
 // Always a write to the moving item: a request names the item's new parent, never a parent's
 // children (wiki item-attachment §3).

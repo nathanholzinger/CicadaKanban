@@ -245,6 +245,42 @@ describe('an edit or a move that names a workphase or a status', () => {
     expect(getRow(item.id)).toEqual(before);
   });
 
+  it('STAT-5.9: a move that names a side alone for an item left with no place in an order is refused', async () => {
+    // The setup: A Active in Todo at 1.0, B Backlog at 2.0, D Done with no position, C Active in Todo at 3.0.
+    const { project, todo } = await setupWorkflow();
+    const a = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'A' });
+    const b = await createItem({ projectId: project.id, title: 'B' });
+    const d = await createItem({ projectId: project.id, status: 'done', title: 'D' });
+    await createItem({ projectId: project.id, workphaseId: todo.id, title: 'C' });
+    const n = await createItem({ title: 'N' });
+    const noWorkflow = await createProject({ name: 'P0' });
+    const m = await createItem({ projectId: noWorkflow.id, status: 'active', title: 'M' });
+    const inP0 = await createItem({ projectId: noWorkflow.id, title: 'In P0' });
+    expect(getRow(a.id)).toMatchObject({ status: 'active', workphaseId: todo.id, position: 1, completedAt: null });
+
+    const refused: [string, Record<string, unknown>][] = [
+      [a.id, { status: 'done', side: 'after' }],
+      [d.id, { side: 'before' }],
+      [n.id, { side: 'after' }],
+      [m.id, { side: 'before' }],
+      [b.id, { parentId: inP0.id, side: 'after' }],
+    ];
+    for (const [id, body] of refused) {
+      const before = getRow(id);
+      const res = await move(id, body);
+      expect(res.status, JSON.stringify(body)).toBe(400);
+      expect(getRow(id)).toEqual(before);
+    }
+
+    // An Attached item made Done stays in its siblings' order, so a side alone places it there.
+    const s1 = await createItem({ projectId: project.id, parentId: a.id, title: 'S1' });
+    const x = await createItem({ projectId: project.id, parentId: a.id, title: 'X' });
+    expect([s1.position, x.position]).toEqual([1, 2]);
+    const res = await move(x.id, { status: 'done', side: 'before' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'done', position: 0.5, positionScope: 'attached-siblings' });
+  });
+
   it('STAT-5.7: an Attached item made Done can still be placed among its siblings', async () => {
     const { project, todo } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id });

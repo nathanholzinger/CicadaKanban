@@ -100,7 +100,7 @@ describe('bounded structural parse parity', () => {
           ),
       },
     ];
-    expect(stages.map(stage => stage.bodies.length)).toEqual([177, 136]);
+    expect(stages.map(stage => stage.bodies.length)).toEqual([222, 136]);
     for (const { name, schema, bodies, accepts } of stages) {
       const emitted = documentValidator(createContractDocument(), name);
       for (const body of bodies as Record<string, unknown>[]) {

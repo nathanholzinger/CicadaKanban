@@ -1,12 +1,13 @@
-// resolveCreate — a create's attachment flag, status and workphase, checked by the same rules in the same
-// order a move follows (POST /items); resolveCreatePlacement — where that create puts the new item;
-// CreateRequest — what the route hands them.
+// resolveCreate — a create's attachment flag, status, workphase and placement, checked by the same rules
+// in the same order a move follows (POST /items); resolveCreatePlacement — where that create puts the new
+// item; CreateRequest — what the route hands them.
 //
 // The checks are `itemHierarchy.ts`'s, which this file imports and which never imports it, so a create
 // and a move can't refuse differently.
 
 import { items, workphases } from '../db/schema.js';
 import type { Tx } from '../db/index.js';
+import type { Placement } from '../domain/hierarchyRequest.js';
 import { defaultItemStatus, type ItemStatus } from '../domain/itemStatus.js';
 import { existsById } from './getOrNotFound.js';
 import {
@@ -15,10 +16,11 @@ import {
   MISSING_WORKPHASE_ERROR,
   namedWorkphaseRefusal,
   PARENTLESS_ATTACH_ERROR,
+  placementRefusal,
   type ParentRow,
 } from './itemHierarchy.js';
 import { appendToWorkflowOrder, positionScopeFor } from './itemPositionScope.js';
-import { resolveAppendPosition, type ReindexedPosition } from './positionResolver.js';
+import { resolveAppendPosition, resolvePositionByAnchorAndSide, type ReindexedPosition } from './positionResolver.js';
 import { effectiveWorkflowIdForProject } from './workflowItems.js';
 
 // A create, once the route has settled what only it can: the parent row (null for a
@@ -32,14 +34,33 @@ export type CreateRequest = {
   workphaseId?: string | null;
   /** undefined = the create's own default (wiki item-status §4.1). */
   status?: ItemStatus;
+  /** Where to place the new item; with no side, the create takes its scope's append fallback (wiki item-positioning §2). */
+  placement: Placement;
 };
 
 // What a create leaves its new item as, or the first 400 message that refuses it: the
 // flag, the status and the workphase, under the rules a move or an edit follows and in the order
 // validateHierarchyRequest checks them, so a create and a move can't disagree
-// (wiki item-attachment §14, wiki item-status §4.1). The parent's own legality is the route's, with the project, and
-// so is the shape of the workphase it names.
+// (wiki item-attachment §14, wiki item-status §4.1). Its placement is checked last, against the scope
+// those leave the new item in (wiki item-positioning §2). The parent's own legality is the route's, with
+// the project, and so is the shape of each field.
 export function resolveCreate(
+  req: CreateRequest,
+): { attached: boolean; status: ItemStatus; workphaseId: string | null } | { error: string } {
+  const settled = settleCreate(req);
+  if ('error' in settled) return settled;
+  const after = {
+    isAttachedWithParent: settled.attached,
+    status: settled.status,
+    workflowId: effectiveWorkflowIdForProject(req.projectId),
+  };
+  const scope = () => createScope(settled.attached, req.parent?.id ?? null, req.projectId);
+  const refusal = placementRefusal(req.placement, after, scope);
+  return refusal ? { error: refusal } : settled;
+}
+
+// The flag, the status and the workphase a create leaves its new item with.
+function settleCreate(
   req: CreateRequest,
 ): { attached: boolean; status: ItemStatus; workphaseId: string | null } | { error: string } {
   const { parent, projectId, workphaseId: named } = req;
@@ -64,15 +85,21 @@ export function resolveCreate(
   };
 }
 
+// The rows a new item's position is compared against: its parent's attached children when it's
+// attached, else its project's workflow's order (wiki item-positioning §2, §3).
+function createScope(attached: boolean, parentId: string | null, projectId: string | null, tx?: Tx) {
+  return positionScopeFor({ isAttached: attached, parentId, projectId }, undefined, tx);
+}
+
 // Where a create puts its new item, inside the create's transaction, and whether it's complete. An
 // attached child is scoped to (parentId, isAttached), its true siblings whatever its status
-// (wiki item-positioning §3). A Free Backlog or Active item is appended to its project's workflow's
+// (wiki item-positioning §3). A Free Backlog or Active item goes into its project's workflow's
 // order (wiki item-positioning §2), and one that is Done, or has no workflow, takes no position at
-// all: a done list is ordered by completedAt instead (wiki item-positioning §6).
+// all: a done list is ordered by completedAt instead (wiki item-positioning §6). A placement with a
+// side puts the item there, and with none the item goes after its scope's true last.
 //
-// A resolveAppendPosition can trigger a reindex of the whole scope, which writes one row at a time,
-// so the caller wraps this in a transaction: without one each of those writes would auto-commit
-// individually.
+// Either can trigger a reindex of the whole scope, which writes one row at a time, so the caller wraps
+// this in a transaction: without one each of those writes would auto-commit individually.
 export function resolveCreatePlacement(
   tx: Tx,
   create: {
@@ -80,17 +107,31 @@ export function resolveCreatePlacement(
     parentId: string | null;
     projectId: string | null;
     status: ItemStatus;
+    placement: Placement;
     now: number;
   },
   reindexed: ReindexedPosition[],
 ): { position: number | null; completedAt: number | null } {
-  const { attached, parentId, projectId, status, now } = create;
+  const { attached, parentId, projectId, status, placement, now } = create;
   const completedAt = completedAtFor(null, status, now);
-  if (attached && parentId) {
-    const scope = positionScopeFor({ isAttached: true, parentId, projectId }, undefined, tx);
-    return { position: resolveAppendPosition(items, scope, tx, reindexed), completedAt };
-  }
-  const inOrder = status !== 'done' && effectiveWorkflowIdForProject(projectId, tx) !== null;
+  const attachedChild = attached && parentId !== null;
+  const inOrder = attachedChild || (status !== 'done' && effectiveWorkflowIdForProject(projectId, tx) !== null);
   if (!inOrder) return { position: null, completedAt };
-  return { position: appendToWorkflowOrder(projectId, tx, reindexed), completedAt };
+  return { position: createPosition(tx, attachedChild, parentId, projectId, placement, reindexed), completedAt };
+}
+
+function createPosition(
+  tx: Tx,
+  attachedChild: boolean,
+  parentId: string | null,
+  projectId: string | null,
+  placement: Placement,
+  reindexed: ReindexedPosition[],
+): number {
+  if (placement.side !== undefined) {
+    const scope = createScope(attachedChild, parentId, projectId, tx);
+    return resolvePositionByAnchorAndSide(items, scope, tx, placement.side, placement.anchorId, reindexed);
+  }
+  if (attachedChild) return resolveAppendPosition(items, createScope(true, parentId, projectId, tx), tx, reindexed);
+  return appendToWorkflowOrder(projectId, tx, reindexed);
 }

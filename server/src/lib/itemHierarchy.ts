@@ -1,8 +1,8 @@
 // validateHierarchyRequest / applyHierarchyRequest — the one reparent/attach/status/workphase/
 // placement implementation behind PUT /items/:id and PATCH /items/:id/move, with getParent for the
 // parent row they take. It exports the checks a create shares (`namedWorkphaseRefusal`,
-// `firstWorkphaseFor`, `completedAtFor` and the two error messages), applied by `itemCreate.ts`. The
-// records a write leaves are `itemWriteRecords.ts`'s.
+// `placementRefusal`, `firstWorkphaseFor`, `completedAtFor` and the two error messages), applied by
+// `itemCreate.ts`. The records a write leaves are `itemWriteRecords.ts`'s.
 
 import { and, eq, inArray, ne, type SQL } from 'drizzle-orm';
 import { db, type Tx } from '../db/index.js';
@@ -21,7 +21,7 @@ import {
 } from './positionResolver.js';
 import { effectiveWorkflowIdForProject, firstWorkphaseOf, workflowIdForWorkphase } from './workflowItems.js';
 import { logHierarchyWrite, logWorkphaseChange } from './itemWriteRecords.js';
-import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
+import type { HierarchyRequest, Placement } from '../domain/hierarchyRequest.js';
 
 // ============================================================
 // The one implementation of "this item changes parent / attachment /
@@ -90,9 +90,10 @@ const NO_WORKFLOW_ERROR =
 // A bogus workphaseId would otherwise surface as an opaque FK-violation 500.
 export const MISSING_WORKPHASE_ERROR = 'workphaseId does not reference an existing workphase';
 export const PARENTLESS_ATTACH_ERROR = 'isAttached requires a parentId';
-const DONE_ANCHOR_ERROR = 'anchorId cannot place a Done item: it holds no place in an order';
-const NO_ORDER_ANCHOR_ERROR =
-  'anchorId cannot place this item: it has no project, or its project uses no workflow, so it holds no place in an order';
+// The field a placement is refused by: its anchor when it names one, else its side.
+const DONE_PLACEMENT_ERROR = (field: string) => `${field} cannot place a Done item: it holds no place in an order`;
+const NO_ORDER_PLACEMENT_ERROR = (field: string) =>
+  `${field} cannot place this item: it has no project, or its project uses no workflow, so it holds no place in an order`;
 
 // The message for each way a named anchor can fail.
 const ANCHOR_ERRORS: Record<AnchorRefusal, string> = {
@@ -270,7 +271,7 @@ function resultingWorkphaseId(
 // Request validation of a request whose shape the caller has already checked
 // (`schemas/items.ts::parseHierarchyShape`). Returns the first 400 message, or null when the
 // request is legal. Order: the named workphase exists → parent legality → resulting-state
-// invariants → anchor.
+// invariants → placement.
 export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): string | null {
   if (typeof req.workphaseId === 'string' && !existsById(workphases, req.workphaseId)) {
     return MISSING_WORKPHASE_ERROR;
@@ -306,24 +307,34 @@ export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): 
   const crossError = crossWorkflowError(item, resulting);
   if (crossError) return crossError;
 
-  if (req.anchorId !== undefined) {
-    // An anchor places the item in an order, and a Free item that ends Done, or has no workflow, has
-    // none to be placed in (wiki item-status §4.2). Checked against the scope the item ends up in, not
-    // its current one: an anchor among the new parent's children is legal although the item isn't one
-    // of them yet (wiki positioning §2). A Free Done item has no position, so it can't be an anchor
-    // (wiki item-positioning §7.4); an Attached one keeps its position and can.
-    if (!resulting.isAttachedWithParent) {
-      if (resulting.status === 'done') return DONE_ANCHOR_ERROR;
-      if (!resulting.workflowId) return NO_ORDER_ANCHOR_ERROR;
-    }
-    const refusal = anchorRefusal(items, resultingScope(item, resulting), req.anchorId, item.id);
-    if (refusal === 'outside-scope' && !resulting.isAttachedWithParent && isFreeDone(req.anchorId)) {
-      return DONE_ANCHOR_TARGET_ERROR;
-    }
-    if (refusal) return ANCHOR_ERRORS[refusal];
-  }
+  return placementRefusal(req, resulting, () => resultingScope(item, resulting), item.id);
+}
 
-  return null;
+// Why a placement can't place an item, or null when it can: the check a create and a move share, made
+// against where the item ends up (wiki item-positioning §2.1). `scope` is that item's resulting scope,
+// with the item itself left out. A placement puts the item in an order, and a Free item that ends Done,
+// or has no workflow, has none to be placed in (wiki item-status §4.2). An anchor is checked against
+// the resulting scope, not the current one: an anchor among a new parent's children is legal although
+// the item isn't one of them yet (wiki positioning §2). A Free Done item has no position, so it can't be
+// an anchor (wiki item-positioning §7.4); an Attached one keeps its position and can.
+export function placementRefusal(
+  placement: Placement,
+  after: { isAttachedWithParent: boolean; status: ItemStatus; workflowId: string | null },
+  scope: () => SQL,
+  subjectId?: string,
+): string | null {
+  if (placement.side === undefined) return null;
+  const field = placement.anchorId === undefined ? 'side' : 'anchorId';
+  if (!after.isAttachedWithParent) {
+    if (after.status === 'done') return DONE_PLACEMENT_ERROR(field);
+    if (!after.workflowId) return NO_ORDER_PLACEMENT_ERROR(field);
+  }
+  if (placement.anchorId === undefined) return null;
+  const refusal = anchorRefusal(items, scope(), placement.anchorId, subjectId);
+  if (refusal === 'outside-scope' && !after.isAttachedWithParent && isFreeDone(placement.anchorId)) {
+    return DONE_ANCHOR_TARGET_ERROR;
+  }
+  return refusal ? ANCHOR_ERRORS[refusal] : null;
 }
 
 // A Free Done item holds no position, so it can't be an anchor (wiki item-positioning §7.4).
@@ -413,10 +424,10 @@ export function applyHierarchyRequest(
   if (resulting.isAttachedWithParent) {
     // An Attached item keeps a position among its siblings whatever its status (wiki item-positioning §6,
     // wiki item-attachment §2).
-    if (req.anchorId !== undefined) {
+    if (req.side !== undefined) {
       updates.position = resolvePositionByAnchorAndSide(items, scope(), tx, req.side, req.anchorId, reindexed);
     } else if (scopeChanged) {
-      // Scope changed with no anchor → append fallback (wiki item-positioning §2.1).
+      // Scope changed with no placement → append fallback (wiki item-positioning §2.1).
       // "Reparent but keep your position" is not an operation for an attached
       // item (wiki item-attachment §4).
       updates.position = resolveAppendPosition(items, scope(), tx, reindexed);
@@ -433,18 +444,18 @@ export function applyHierarchyRequest(
       item.status !== 'done' &&
       item.position !== null &&
       resulting.previousWorkflowId !== null;
-    if (req.anchorId !== undefined) {
+    if (req.side !== undefined) {
       updates.position = resolvePositionByAnchorAndSide(items, scope(), tx, req.side, req.anchorId, reindexed);
     } else if (!wasInOrder || resulting.workflowId !== resulting.previousWorkflowId) {
       updates.position = resolveAppendPosition(items, scope(), tx, reindexed);
     } else if (typeof req.workphaseId === 'string' && !workphaseChanged) {
-      // A same-workphase "move" with no anchor is a reorder-to-end (wiki item-positioning §2); a move into
+      // A same-workphase "move" with no placement is a reorder-to-end (wiki item-positioning §2); a move into
       // another workphase keeps the position, which is comparable workflow-wide (wiki item-positioning §7.5).
       updates.position = resolveAppendPosition(items, scope(), tx, reindexed);
     }
   }
-  // Otherwise (a Free item with no workflow, a Free reparent with no anchor, a no-op re-attach):
-  // position is left alone. A reparent with no anchor keeps it by rule (wiki item-positioning §7.3). An item
+  // Otherwise (a Free item with no workflow, a Free reparent with no placement, a no-op re-attach):
+  // position is left alone. A reparent with no placement keeps it by rule (wiki item-positioning §7.3). An item
   // that leaves a workflow for a project with none keeps the position and workphase it held too, though the
   // wiki has it hold neither there: that clear isn't built yet (wiki item-attachment §9), so they stay as stored.
 

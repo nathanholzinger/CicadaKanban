@@ -105,7 +105,7 @@ describe('native conversion boundaries', () => {
   });
 
   it('validation preserves unknown fields and input values', () => {
-    const value = { workphaseId: null, side: 'ignored', surprise: { kept: true } };
+    const value = { workphaseId: null, scopeWorkphaseIds: 'ignored', surprise: { kept: true } };
     const before = structuredClone(value);
     expect(contractSchemas.ItemMove.safeParse(value).success).toBe(true);
     expect(value).toEqual(before);
@@ -114,16 +114,17 @@ describe('native conversion boundaries', () => {
     expect(value).toEqual(before);
   });
 
-  it('generated declarations compile existing callers but miss some conditional refusals', async () => {
+  it('generated declarations compile existing callers, and miss a forbidden position the schema refuses', async () => {
     expect(consumerCompilerVersion).toBe(applicationCompilerVersion);
     const document = createContractDocument();
     const generated = await generateTypes(document);
     expect(compileConsumer(generated, basicConsumer)).toEqual([]);
-    const payloads = [{}, { workphaseId: null, position: 7 }, { anchorId: 'neighbor', side: 'sideways' }];
+    // A move with no intent, and an anchor with no side, fail to compile; a `position` compiles.
+    const payloads = [{}, { workphaseId: null, position: 7 }, { anchorId: 'neighbor' }];
     for (const [index, payload] of payloads.entries()) {
       const source = `import type { components } from './generated';
         export const body: components['schemas']['ItemMove'] = ${JSON.stringify(payload)};`;
-      expect(compileConsumer(generated, source).length > 0).toBe(index === 0);
+      expect(compileConsumer(generated, source).length > 0).toBe(index !== 1);
       expect(contractSchemas.ItemMove.safeParse(payload).success).toBe(false);
       expect(documentValidator(document, 'ItemMove')(payload)).toBe(false);
     }

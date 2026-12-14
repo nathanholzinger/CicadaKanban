@@ -24,12 +24,10 @@ export type PositionedTable = SQLiteTable & {
   id: SQLiteColumn;
   position: SQLiteColumn;
   createdAt: SQLiteColumn;
-  updatedAt: SQLiteColumn;
 };
 
-// One renumbered row from a reindex — `{id, position}` and nothing more: the disclosure
-// is the position pairs only. A reindex also sets each renumbered row's `updatedAt`, which
-// the disclosure doesn't carry (wiki positioning §7).
+// One renumbered row from a reindex — `{id, position}` and nothing more: a reindex changes
+// only positions (wiki positioning §6, §7).
 export type ReindexedPosition = { id: string; position: number };
 
 // Used to bundle the query context so functions have fewer params to handoff
@@ -76,8 +74,8 @@ export function resolvePositionByAnchorAndSide(
 }
 
 // Kept as its own named export rather than folded away: a caller of it puts an
-// entry at the end and has no anchor/side to express (an item or project create, a
-// scope change with no anchor), so spelling it as `resolvePositionByAnchorAndSide(table,
+// entry at the end and has no anchor/side to express (an item or project create, or a
+// scope change, that names no placement), so spelling it as `resolvePositionByAnchorAndSide(table,
 // scope, tx, 'after')` would read as if a side/anchor choice were actually being made.
 export function resolveAppendPosition(
   table: PositionedTable,
@@ -97,12 +95,12 @@ export type AnchorRefusal = 'self' | 'missing' | 'outside-scope' | 'no-position'
 // the anchors the resolution would fail to find. Pass the scope the subject ends up in, which
 // differs from its current one when the same write changes it. The subject is no neighbor of
 // itself: a scope that leaves it out, as the resolver's does, never holds it, so 'self' is told
-// apart before that is asked.
+// apart before that is asked. A create's subject has no row yet, so it passes none.
 export function anchorRefusal(
   table: PositionedTable,
   scopeWhere: SQL,
   anchorId: string,
-  subjectId: string,
+  subjectId: string | undefined,
   tx?: Tx,
 ): AnchorRefusal | null {
   if (anchorId === subjectId) return 'self';
@@ -295,10 +293,11 @@ function reindexPositionsInScope(queryContext: PositionQueryContext): void {
     .orderBy(asc(table.position), asc(table.createdAt))
     .all() as { id: string; position: number | null; createdAt: number }[];
 
-  const now = Date.now();
+  // Only the position: a renumbered row keeps its order and its data, so its `updatedAt` stays
+  // (wiki positioning §6).
   rows.forEach((row, index) => {
     const position = index + 1;
-    tx.update(table).set({ position, updatedAt: now }).where(eq(table.id, row.id)).run();
+    tx.update(table).set({ position }).where(eq(table.id, row.id)).run();
     reindexed?.push({ id: row.id, position });
   });
 }
