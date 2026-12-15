@@ -107,6 +107,58 @@ export const projectWriteCases: CompatibilityCase[] = [
   create('a numeric description is refused as mistyped', () => ({ name: 'New', description: 7 })),
   create('a one-element array description is refused as mistyped', () => ({ name: 'New', description: ['a'] })),
 
+  // ── Create: its placement ──
+  create(
+    'an anchor and after place it after the anchor',
+    f => ({ name: 'New', anchorId: f.prevProject, side: 'after' }),
+    201,
+  ),
+  create(
+    'an anchor and before place it before the anchor',
+    f => ({ name: 'New', anchorId: f.prevProject, side: 'before' }),
+    201,
+  ),
+  create('a side alone of before places it first', () => ({ name: 'New', side: 'before' }), 201),
+  create('a side alone of after places it last', () => ({ name: 'New', side: 'after' }), 201),
+  create('a null anchor with a side is a side alone', () => ({ name: 'New', anchorId: null, side: 'before' }), 201),
+  create('a null side alone names no placement', () => ({ name: 'New', side: null }), 201),
+  create(
+    'an anchor among the parent’s children',
+    f => ({ name: 'New', parentId: f.project, anchorId: f.childProject, side: 'before' }),
+    201,
+  ),
+  create(
+    'a side alone past a large position discloses its reindex',
+    () => ({ name: 'New', side: 'after' }),
+    201,
+    'project-reindex',
+  ),
+  create('anchorId a number', () => ({ name: 'New', anchorId: 7, side: 'after' })),
+  create('anchorId empty', () => ({ name: 'New', anchorId: '', side: 'after' })),
+  create('anchorId names no row', () => ({ name: 'New', anchorId: 'missing', side: 'after' })),
+  create('an anchor that is not among the new siblings', f => ({
+    name: 'New',
+    parentId: f.project,
+    anchorId: f.prevProject,
+    side: 'after',
+  })),
+  create(
+    'an anchor with no position',
+    f => ({ name: 'New', anchorId: f.prevProject, side: 'after' }),
+    400,
+    'project-null-anchor',
+  ),
+  create('an anchor with no side', f => ({ name: 'New', anchorId: f.prevProject })),
+  create('a side that is neither before nor after', () => ({ name: 'New', side: 'middle' })),
+  create('a numeric side is refused as mistyped', () => ({ name: 'New', side: 7 })),
+  create('a description shape wins over an anchor shape', () => ({ name: 'New', description: 7, anchorId: 7 })),
+  create('a parent row wins over an anchor row', () => ({
+    name: 'New',
+    parentId: 'missing',
+    anchorId: 'missing',
+    side: 'after',
+  })),
+
   // ── Create: refusals ──
   create('name missing', () => ({})),
   create('name empty', () => ({ name: '' })),

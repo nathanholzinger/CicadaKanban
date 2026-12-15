@@ -1744,15 +1744,79 @@
         "required": ["id", "itemId", "type", "content", "metadata", "createdAt"],
         "additionalProperties": false
       },
-      "ProjectMove": {
+      "ProjectMoveFields": {
         "type": "object",
         "properties": {
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
-          "prevId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
-          "nextId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "anchorId": {
+            "description": "The sibling to place this project beside. Left out or null, it names none: a side alone places the project first or last among its siblings.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          },
+          "side": {
+            "description": "before or after: which side of the anchor, or with no anchor, first or last among the siblings. Required with an anchor. Left out or null, it names none.",
+            "anyOf": [{ "$ref": "#/components/schemas/Side" }, { "type": "null" }]
+          },
           "position": { "not": {} }
         },
         "additionalProperties": {}
+      },
+      "ProjectMove": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ProjectMoveFields" },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "parentId": {} },
+                "required": ["parentId"],
+                "additionalProperties": {}
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "anchorId": {
+                    "anyOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" },
+                      { "type": "array", "items": {} },
+                      { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} }
+                    ]
+                  }
+                },
+                "required": ["anchorId"],
+                "additionalProperties": {}
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "side": {
+                    "anyOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" },
+                      { "type": "array", "items": {} },
+                      { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} }
+                    ]
+                  }
+                },
+                "required": ["side"],
+                "additionalProperties": {}
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              { "type": "object", "properties": { "anchorId": { "type": "null" } }, "additionalProperties": {} },
+              {
+                "type": "object",
+                "properties": { "anchorId": {}, "side": { "$ref": "#/components/schemas/Side" } },
+                "required": ["anchorId", "side"],
+                "additionalProperties": {}
+              }
+            ]
+          }
+        ]
       },
       "ProjectCreate": {
         "type": "object",
@@ -1762,7 +1826,15 @@
             "description": "A string or null; an empty one is stored as null.",
             "type": ["string", "null"]
           },
-          "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] }
+          "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "anchorId": {
+            "description": "The sibling to place this project beside. Left out or null, it names none: a side alone places the project first or last among its siblings.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          },
+          "side": {
+            "description": "before or after: which side of the anchor, or with no anchor, first or last among the siblings. Required with an anchor. Left out or null, it names none.",
+            "anyOf": [{ "$ref": "#/components/schemas/Side" }, { "type": "null" }]
+          }
         },
         "required": ["name"],
         "additionalProperties": {}

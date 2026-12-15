@@ -21,7 +21,8 @@ import {
 } from './positionResolver.js';
 import { effectiveWorkflowIdForProject, firstWorkphaseOf, workflowIdForWorkphase } from './workflowItems.js';
 import { logHierarchyWrite, logWorkphaseChange } from './itemWriteRecords.js';
-import type { HierarchyRequest, Placement } from '../domain/hierarchyRequest.js';
+import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
+import type { Placement } from '../domain/positioning.js';
 
 // ============================================================
 // The one implementation of "this item changes parent / attachment /

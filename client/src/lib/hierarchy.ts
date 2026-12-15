@@ -5,7 +5,7 @@
 // options — and the sibling order, shared by the project hierarchy and the
 // item hierarchy.
 
-import { flattenHierarchyOf } from './hierarchyPlacement';
+import { flattenHierarchyOf, type DropSide } from './hierarchyPlacement';
 
 export interface TreeNode {
   id: string;
@@ -48,13 +48,13 @@ function childrenByParent(nodes: readonly TreeNode[]): Map<string, string[]> {
   return childrenOf;
 }
 
-// A move that was released and not yet answered, as its request carries it: the parent, and the
-// sibling to insert beside (`prevId` after it, `nextId` before it), never a position.
+// A move that was released and not yet answered, as its request carries it: the parent, and where among
+// its siblings there, beside `anchorId` on `side`, or with a side alone first or last, never a position.
 export interface PendingMove {
   id: string;
   parentId: string | null;
-  prevId: string | null;
-  nextId: string | null;
+  anchorId?: string;
+  side?: DropSide;
 }
 
 // parentId -> its children in sibling order (`byPositionThenCreatedAt`), the
@@ -63,9 +63,12 @@ export interface PendingMove {
 // walk this, agree on data with a dangling parent.
 //
 // `moves` are released and not yet answered. Each, in the order released, takes its node out of the
-// children it sits in and puts it back in its new parent's, by its slot: after `prevId`, before
-// `nextId`, or last when it names neither or the one it names isn't a child there. A parent no node
-// has counts as the top level, as above. Beside a sibling that is there, this is the slot the board's
+// children it sits in and puts it back in its new parent's, by its slot: beside its anchor on its side,
+// first or last for a side alone, and last when it names neither or the anchor it names isn't a child
+// there. Naming neither puts it last as the server does under a new parent (wiki project-tree §6); the
+// server keeps the place of a move that keeps its parent, which the sidebar never sends, since its
+// release names no anchor only for a parent with no other child (`projectTreeUtils.ts::releaseOf`). A
+// parent no node has counts as the top level, as above. Beside a sibling that is there, this is the slot the board's
 // `applyPlacements` gives an item, and, as there, no `position` is changed. They part when the sibling
 // isn't there: the board falls back to the item's sorted place, and this puts it last. `nodes` already
 // carry the move's parent (`withMoveApplied`), which the readers of `parentId` need; the order is what
@@ -95,11 +98,20 @@ export function sortedChildrenByParent<T extends TreeNode & Positioned>(
       if (list.length === 0) childrenOf.delete(key);
     }
     const siblings = childrenOf.get(keyOf(move.parentId)) ?? [];
-    const anchorAt = siblings.findIndex(n => n.id === (move.prevId ?? move.nextId));
-    siblings.splice(anchorAt === -1 ? siblings.length : move.prevId ? anchorAt + 1 : anchorAt, 0, moved);
+    siblings.splice(slotFor(move, siblings), 0, moved);
     childrenOf.set(keyOf(move.parentId), siblings);
   }
   return childrenOf;
+}
+
+// The index `move` puts its node at among `siblings`, the node itself left out.
+function slotFor(move: PendingMove, siblings: readonly TreeNode[]): number {
+  if (move.anchorId !== undefined) {
+    const anchorAt = siblings.findIndex(n => n.id === move.anchorId);
+    if (anchorAt === -1) return siblings.length;
+    return move.side === 'after' ? anchorAt + 1 : anchorAt;
+  }
+  return move.side === 'before' ? 0 : siblings.length;
 }
 
 // `nodes` as they will be once `move` lands, as far as a node knows: the moved one under

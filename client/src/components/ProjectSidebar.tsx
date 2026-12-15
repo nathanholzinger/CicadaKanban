@@ -1,4 +1,4 @@
-// Project tree with dnd-kit drag reorder (server-resolved via prevId/nextId;
+// Project tree with dnd-kit drag reorder (server-resolved via anchorId/side;
 // the drag itself is `sidebar/useProjectDragReorder.ts`), and a handle on its
 // right edge that sets its width (`sidebar/useSidebarResize.ts`). Which projects
 // are collapsed is `App.tsx`'s (`sidebar/useCollapsedProjects.ts`): a write there can open one.

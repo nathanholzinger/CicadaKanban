@@ -2382,7 +2382,188 @@ exports[`HTTP compatibility corpus > project a missing body is a 400 1`] = `
 }
 `;
 
-exports[`HTTP compatibility corpus > project append after large neighbor discloses reindex 1`] = `
+exports[`HTTP compatibility corpus > project anchor after places it 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 4.5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 4.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor before places it 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 4.5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<nextProject>",
+      "side": "before",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 4.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor outside resulting scope refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "parentId": "<project>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId is not a sibling in the target scope",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor shape wins over side 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": false,
+      "side": 4,
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor with a null side is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "side": null,
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after' when anchorId is given",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor with no side is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after' when anchorId is given",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor without position refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId has no position to anchor against",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project append after large anchor discloses reindex 1`] = `
 {
   "changes": {
     "projects": {
@@ -2423,7 +2604,8 @@ exports[`HTTP compatibility corpus > project append after large neighbor disclos
   },
   "request": {
     "body": {
-      "prevId": "<nextProject>",
+      "anchorId": "<nextProject>",
+      "side": "after",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
@@ -2496,85 +2678,37 @@ exports[`HTTP compatibility corpus > project array body wins over a missing targ
 }
 `;
 
-exports[`HTTP compatibility corpus > project both null neighbors append 1`] = `
+exports[`HTTP compatibility corpus > project empty anchor names no row 1`] = `
 {
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
-      "nextId": null,
-      "prevId": null,
+      "anchorId": "",
+      "side": "after",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 6,
-    "updatedAt": 1800000060000,
+    "error": "anchorId does not reference an existing project",
   },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project empty body appends 1`] = `
+exports[`HTTP compatibility corpus > project empty body is not intent 1`] = `
 {
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {},
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 6,
-    "updatedAt": 1800000060000,
+    "error": "parentId and/or side (with or without anchorId) required",
   },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -2646,48 +2780,86 @@ exports[`HTTP compatibility corpus > project explicit position wins over all fie
   "changes": {},
   "request": {
     "body": {
-      "nextId": 4,
+      "anchorId": 3,
       "parentId": 5,
       "position": null,
-      "prevId": 3,
+      "side": 4,
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "position is not accepted: name a prevId or nextId to place the project instead",
+    "error": "position is not accepted: name an anchorId and side to place the project instead",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project invalid selected prev does not fall back to next 1`] = `
+exports[`HTTP compatibility corpus > project invalid side refused with anchor 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "nextId": "<nextProject>",
-      "prevId": "missing",
+      "anchorId": "<prevProject>",
+      "side": "middle",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "prevId does not reference an existing project",
+    "error": "side must be 'before' or 'after'",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project missing parent wins over missing neighbor 1`] = `
+exports[`HTTP compatibility corpus > project invalid side refused without anchor 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
+      "side": "middle",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after'",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project missing anchor refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "missing",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project missing parent wins over missing anchor 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "missing",
       "parentId": "missing",
-      "prevId": "missing",
+      "side": "after",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
@@ -2705,8 +2877,8 @@ exports[`HTTP compatibility corpus > project missing target wins over malformed 
   "changes": {},
   "request": {
     "body": {
+      "anchorId": false,
       "position": null,
-      "prevId": false,
     },
     "method": "patch",
     "path": "/api/projects/missing/move",
@@ -2719,63 +2891,66 @@ exports[`HTTP compatibility corpus > project missing target wins over malformed 
 }
 `;
 
-exports[`HTTP compatibility corpus > project neighbor outside resulting scope refused 1`] = `
+exports[`HTTP compatibility corpus > project naming only its current parent keeps its place 1`] = `
 {
-  "changes": {},
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<childProject>",
+        },
+      ],
+    },
+  },
   "request": {
     "body": {
       "parentId": "<project>",
-      "prevId": "<prevProject>",
     },
     "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
+    "path": "/api/projects/<childProject>/move",
   },
   "response": {
-    "error": "prevId is not a sibling in the target scope",
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<childProject>",
+    "name": "Child project",
+    "parentId": "<project>",
+    "position": 1,
+    "updatedAt": 1800000060000,
   },
-  "status": 400,
+  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project neighbor without position refused 1`] = `
+exports[`HTTP compatibility corpus > project null anchor and null side are not intent 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "prevId": "<prevProject>",
+      "anchorId": null,
+      "side": null,
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "prevId has no position to anchor against",
+    "error": "parentId and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project next shape wins over parent 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "nextId": false,
-      "parentId": 5,
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "nextId must be a string or null",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > project null prev permits next neighbor 1`] = `
+exports[`HTTP compatibility corpus > project null anchor with a side is a side alone 1`] = `
 {
   "changes": {
     "projects": {
@@ -2784,7 +2959,7 @@ exports[`HTTP compatibility corpus > project null prev permits next neighbor 1`]
       "updated": [
         {
           "after": {
-            "position": 4.5,
+            "position": 6,
             "updated_at": 1800000060000,
           },
           "before": {
@@ -2798,8 +2973,8 @@ exports[`HTTP compatibility corpus > project null prev permits next neighbor 1`]
   },
   "request": {
     "body": {
-      "nextId": "<nextProject>",
-      "prevId": null,
+      "anchorId": null,
+      "side": "after",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
@@ -2810,7 +2985,7 @@ exports[`HTTP compatibility corpus > project null prev permits next neighbor 1`]
     "id": "<movingProject>",
     "name": "Moving project",
     "parentId": null,
-    "position": 4.5,
+    "position": 6,
     "updatedAt": 1800000060000,
   },
   "status": 200,
@@ -2818,70 +2993,25 @@ exports[`HTTP compatibility corpus > project null prev permits next neighbor 1`]
 }
 `;
 
-exports[`HTTP compatibility corpus > project prev selects neighbor and ignores a next that names a project 1`] = `
-{
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 4.5,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "nextId": "<nextProject>",
-      "prevId": "<prevProject>",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 4.5,
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > project prev shape wins over next and parent 1`] = `
+exports[`HTTP compatibility corpus > project numeric side refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "nextId": 4,
-      "parentId": 5,
-      "prevId": false,
+      "side": 7,
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "prevId must be a string or null",
+    "error": "side must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project prev with a next that names no row is refused 1`] = `
+exports[`HTTP compatibility corpus > project old neighbor fields alone are not intent 1`] = `
 {
   "changes": {},
   "request": {
@@ -2893,26 +3023,73 @@ exports[`HTTP compatibility corpus > project prev with a next that names no row 
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "nextId does not reference an existing project",
+    "error": "parentId and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project prev with an empty next is refused 1`] = `
+exports[`HTTP compatibility corpus > project old neighbor fields are ignored beside a parent 1`] = `
 {
-  "changes": {},
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "parent_id": "<project>",
+            "position": 2,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "parent_id": null,
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
   "request": {
     "body": {
-      "nextId": "",
+      "nextId": "missing",
+      "parentId": "<project>",
       "prevId": "<prevProject>",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "nextId does not reference an existing project",
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": "<project>",
+    "position": 2,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project parent shape wins over anchor and side 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": false,
+      "parentId": 5,
+      "side": 4,
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2963,25 +3140,150 @@ exports[`HTTP compatibility corpus > project reparent appends in resulting sibli
 }
 `;
 
-exports[`HTTP compatibility corpus > project self neighbor refused 1`] = `
+exports[`HTTP compatibility corpus > project self anchor refused 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "prevId": "<movingProject>",
+      "anchorId": "<movingProject>",
+      "side": "after",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "prevId names the project itself: name a sibling to place it next to",
+    "error": "anchorId names the project itself: name a sibling to place it next to",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project unknown fields alone still append 1`] = `
+exports[`HTTP compatibility corpus > project side alone past a large position discloses reindex 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+        {
+          "after": {
+            "position": 3,
+          },
+          "before": {
+            "position": 4,
+          },
+          "id": "<prevProject>",
+        },
+        {
+          "after": {
+            "position": 4,
+          },
+          "before": {
+            "position": 1600,
+          },
+          "id": "<nextProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 5,
+    "reindexed": [
+      {
+        "id": "<project>",
+        "position": 1,
+      },
+      {
+        "id": "<foreignProject>",
+        "position": 2,
+      },
+      {
+        "id": "<prevProject>",
+        "position": 3,
+      },
+      {
+        "id": "<nextProject>",
+        "position": 4,
+      },
+      {
+        "id": "<movingProject>",
+        "position": 5,
+      },
+    ],
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project side alone places it first 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 0.5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "side": "before",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 0.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project side alone places it last 1`] = `
 {
   "changes": {
     "projects": {
@@ -3004,7 +3306,7 @@ exports[`HTTP compatibility corpus > project unknown fields alone still append 1
   },
   "request": {
     "body": {
-      "surprise": true,
+      "side": "after",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
@@ -3023,19 +3325,18 @@ exports[`HTTP compatibility corpus > project unknown fields alone still append 1
 }
 `;
 
-exports[`HTTP compatibility corpus > project unused next still gets type checked 1`] = `
+exports[`HTTP compatibility corpus > project unknown fields alone are not intent 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "nextId": 42,
-      "prevId": "<prevProject>",
+      "surprise": true,
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "nextId must be a string or null",
+    "error": "parentId and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,

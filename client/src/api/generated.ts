@@ -810,19 +810,70 @@ export interface components {
       metadata: string | null;
       createdAt: number;
     };
-    ProjectMove: {
+    ProjectMoveFields: {
       parentId?: components['schemas']['Id'] | null;
-      prevId?: components['schemas']['Id'] | null;
-      nextId?: components['schemas']['Id'] | null;
+      /** @description The sibling to place this project beside. Left out or null, it names none: a side alone places the project first or last among its siblings. */
+      anchorId?: components['schemas']['Id'] | null;
+      /** @description before or after: which side of the anchor, or with no anchor, first or last among the siblings. Required with an anchor. Left out or null, it names none. */
+      side?: components['schemas']['Side'] | null;
       position?: unknown;
     } & {
       [key: string]: unknown;
     };
+    ProjectMove: components['schemas']['ProjectMoveFields'] &
+      (
+        | ({
+            parentId: unknown;
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            anchorId:
+              | string
+              | number
+              | boolean
+              | unknown[]
+              | {
+                  [key: string]: unknown;
+                };
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            side:
+              | string
+              | number
+              | boolean
+              | unknown[]
+              | {
+                  [key: string]: unknown;
+                };
+          } & {
+            [key: string]: unknown;
+          })
+      ) &
+      (
+        | ({
+            anchorId?: null;
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            anchorId: unknown;
+            side: components['schemas']['Side'];
+          } & {
+            [key: string]: unknown;
+          })
+      );
     ProjectCreate: {
       name: string;
       /** @description A string or null; an empty one is stored as null. */
       description?: string | null;
       parentId?: components['schemas']['Id'] | null;
+      /** @description The sibling to place this project beside. Left out or null, it names none: a side alone places the project first or last among its siblings. */
+      anchorId?: components['schemas']['Id'] | null;
+      /** @description before or after: which side of the anchor, or with no anchor, first or last among the siblings. Required with an anchor. Left out or null, it names none. */
+      side?: components['schemas']['Side'] | null;
     } & {
       [key: string]: unknown;
     };

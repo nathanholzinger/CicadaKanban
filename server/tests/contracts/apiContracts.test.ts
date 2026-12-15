@@ -137,6 +137,7 @@ describe('integrated HTTP contract', () => {
       ],
       projects: [
         'create: appending past a large position discloses its reindex',
+        'create: a side alone past a large position discloses its reindex',
         'edit: a parent change past a large position discloses its reindex',
       ],
     });

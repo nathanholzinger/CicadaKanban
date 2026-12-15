@@ -13,25 +13,26 @@ patch {
 body:json {
   {
     "parentId": null,
-    "prevId": "{{prevProjectId}}",
-    "nextId": "{{nextProjectId}}"
+    "anchorId": "{{anchorProjectId}}",
+    "side": "after"
   }
 }
 
 docs {
   # Move Project
 
-  Replaces the old batch `PATCH /api/projects/reorder` (removed — it could
-  write a parent cycle across a two-entry batch with no guard).
+  One project per request: a batch could write a parent cycle across two
+  entries.
 
-  All fields optional: `parentId` omitted keeps the current parent, `null`
-  reparents to root. `prevId`/`nextId` name the project's resulting
-  *predecessor*/*successor* in the sibling sequence (not "the project I go
-  before/after," which reads ambiguously either direction) — the one the
-  move names is verified as a real, current sibling in the resulting scope
-  before its position is trusted. When both are named, `prevId` is used, and
-  `nextId` is only checked to name a project (a 400 when it names none).
-  Omitting both appends to the end of the
-  resulting scope. An empty string for `parentId`, `prevId` or `nextId` names no
-  project, and is a 400, not none.
+  A move names a parent, a placement or both, and one that names neither is a
+  400. `parentId` omitted keeps the current parent, `null` reparents to root.
+  The placement is `anchorId` + `side` ("before" | "after"): the anchor is
+  verified as a real, current sibling in the resulting scope before its
+  position is trusted. `side` alone places the project first or last among
+  its siblings, and either field left out or `null` names none; an anchor
+  with no side is a 400. With no placement, a move to a new parent appends to
+  the end of its children, and one naming only the current parent keeps the
+  project's place. An empty string for `parentId` or `anchorId` names no
+  project, and is a 400, not none. A `position` is a 400 (wiki project-tree
+  §6).
 }

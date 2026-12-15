@@ -46,7 +46,13 @@ export type CreateProjectInput = Pick<ProjectCreateFields, 'name'> & {
 };
 export type UpdateProjectInput = Pick<ProjectUpdateFields, 'name' | 'parentId'> & { description?: string | null };
 export type ProjectWriteResponse = PositionedWriteResponse<Omit<Schemas['ProjectWrite'], 'reindexed'>>;
-export type MoveProjectInput = Pick<Schemas['ProjectMove'], 'parentId' | 'prevId' | 'nextId'>;
+// A project move's request alias: the parent it goes under, and where among its siblings there, beside an
+// anchor or, with a side alone, first or last. Neither keeps its place under the same parent, and puts
+// it last under a new one.
+export type MoveProjectInput = Pick<Required<Schemas['ProjectMoveFields']>, 'parentId'> & {
+  anchorId?: Schemas['Id'];
+  side?: Schemas['Side'];
+};
 export type WorkflowListResponse = Schemas['WorkflowList'];
 type WorkflowCreateFields = Schemas['WorkflowCreate'];
 // A workflow create's request alias. A template or a source workflow is a string, or left out when the

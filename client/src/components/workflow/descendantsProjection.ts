@@ -310,9 +310,7 @@ function sameOverflowBeside(
 // to keep the type honest.
 //
 // The anchor stays an `{anchorId, side}` slot, since the item move carries
-// exactly that. Deliberately separate from
-// `projectTreeUtils.ts::siblingIdsFromAnchor`, which turns the same relation
-// into the projects API's `prevId`/`nextId`: two APIs, two shapes.
+// exactly that.
 export function descendantsReleasePlacement(
   projection: DescendantsProjection | null,
   cardId: string,

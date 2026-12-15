@@ -25,11 +25,11 @@ import {
   commentCreateSchema,
   itemCreateSchema,
   itemUpdateSchema,
-  parseCreatePlacement,
   parseHierarchyShape,
   parseItemMove,
   toHierarchyRequest,
 } from '../schemas/items.js';
+import { parsePlacement } from '../schemas/placementFields.js';
 
 const router = Router();
 
@@ -132,7 +132,7 @@ router.post('/', requireObjectBody, (req, res) => {
   if ('error' in attachedField) return refuse(res, attachedField.error);
   // Where to place the new item: whether its anchor can place it is resolveCreate's check, made after
   // the flag, the status and the workphase settle the new item's scope (wiki item-positioning §2).
-  const placement = parseCreatePlacement(req.body);
+  const placement = parsePlacement(req.body);
   if ('error' in placement) return refuse(res, placement.error);
   const resolution = resolveCreate({
     parent,

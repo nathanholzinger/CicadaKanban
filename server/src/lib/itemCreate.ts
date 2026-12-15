@@ -7,7 +7,7 @@
 
 import { items, workphases } from '../db/schema.js';
 import type { Tx } from '../db/index.js';
-import type { Placement } from '../domain/hierarchyRequest.js';
+import type { Placement } from '../domain/positioning.js';
 import { defaultItemStatus, type ItemStatus } from '../domain/itemStatus.js';
 import { existsById } from './getOrNotFound.js';
 import {

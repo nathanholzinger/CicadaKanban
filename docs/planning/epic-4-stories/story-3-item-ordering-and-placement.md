@@ -1,6 +1,6 @@
 # Epic 4 Story 3 — Item Ordering and Placement
 
-**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phases 1 to 3 are committed, and Phase 4 is built and waits for Nathan's review (2026-12-14) · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phases 1 to 4 are committed, and Phase 5 is built and waits for Nathan's review (2026-12-14) · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -183,13 +183,49 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 | `server/src/lib/itemPositionScope.ts::appendToWorkflowOrder` | #32: a Free item appended to its project's workflow order, shared by `itemCreate.ts::resolveCreatePlacement`, `itemHierarchy.ts::arriveDetachedDescendants` and `deepSeed.ts` |
 | `client/src/types.ts::Item.positionScope`, `client/src/api/transportTypes.ts`'s `UiItem` | D6: `positionScope` is required, as the wire's `Item` has it |
 | `server/src/lib/positionResolver.ts::reindexPositionsInScope` | D5: a reindex writes only positions, for items and projects |
-| `server/src/domain/hierarchyRequest.ts::Placement` | D4: a placement is a side, with or without an anchor |
-| `server/src/schemas/items.ts`: `anchorIdSchema`, `placementSideSchema`, `itemMoveIntentSchema`, `toHierarchyRequest`, `parseCreatePlacement` | D4: `null` is left out for either field; a side is checked with or without an anchor; a non-null side is a move's intent; an anchor needs a side. D2: a create reads both |
+| `server/src/domain/positioning.ts::Placement` | D4: a placement is a side, with or without an anchor, for items and projects |
+| `server/src/schemas/placementFields.ts`: `anchorFieldSchema`, `sideFieldSchema`, `placementIntentBranches`, `anchorNeedsSideSchema`, `toPlacement`, `parsePlacement` | D2, D4: the two fields an item's and a project's move and create share. `null` is left out for either; a side is checked with or without an anchor; a non-null anchor or side is a move's intent; an anchor needs a side. A create reads both with `parsePlacement` |
+| `server/src/schemas/items.ts`: `anchorIdSchema`, `placementSideSchema`, `itemMoveIntentSchema`, `toHierarchyRequest` | D4: the item's descriptions of the two fields, and its move's intent |
 | `server/src/lib/itemHierarchy.ts::placementRefusal` | D2, D4: a placement's refusals, by anchor or by side alone, for an item that ends in no order, then the anchor's own; shared by a move and a create |
 | `server/src/lib/itemCreate.ts::resolveCreate`, `resolveCreatePlacement` | D2: a create checks its placement last against the new item's scope, then places by it |
 | `server/src/lib/mcpTools.ts`'s `create_item` and `move_item` | D2: `create_item` takes `anchor_id` and `side`; both tools take a side alone |
+| `server/src/schemas/projects.ts`: `projectMoveFieldsSchema`, `projectMoveSchema`, `parseProjectMove`, `projectCreateSchema` | D3: a project move names a parent, a placement or both, refuses `position` first, and no longer reads `prevId` or `nextId`. D2: a create takes `anchorId` and `side` |
+| `server/src/lib/projectPosition.ts`: `resolveProjectPosition`, `projectAnchorRefusal` | D2, D3: a project placed by its anchor and side, or a side alone, and the anchor's refusals, named for `anchorId`. `projectAnchorRefusal` was `projectNeighborRefusal` |
+| `server/src/routes/projects.ts`: `POST /`, `PATCH /:id/move` | D2: a create checks its placement last and places by it. D3: a move with no placement that keeps its parent keeps the project's position |
+| `client/src/api/transportTypes.ts::MoveProjectInput`, `components/sidebar/projectTreeUtils.ts::releaseOf`, `useProjectDragReorder.ts::ReorderProject`, `useProjectCollection.ts::reorder` | D3: the sidebar sends its projection's parent and anchor as they are, `{parentId, anchorId, side}`, or `{parentId}` alone for a parent with no other child |
+| `client/src/lib/hierarchy.ts`: `PendingMove`, `sortedChildrenByParent` | D3: the drawn move reads the same slot: beside its anchor, first or last for a side alone, last for neither |
 
 ## Results
+
+### Phase 5 — Project placement (Coder, 2026-12-14)
+
+- **Built:**
+  - **The shared placement fields:** `schemas/placementFields.ts` holds what an item's and a project's placement share: the two fields' shapes, their messages, a move's intent branches, `toPlacement`, and `parsePlacement` for a create, which replaces `schemas/items.ts::parseCreatePlacement`. `Placement` moved to `domain/positioning.ts`, since projects take it too. Each entity's schemas describe the fields in their own words.
+  - **D3, the move:** `parseProjectMove` refuses a `position` first, then a move that names neither a parent nor a placement, then each field's type, then an anchor with no side. `prevId` and `nextId` are unread fields. The route keeps the project's position when it names no placement and keeps its parent; otherwise `resolveProjectPosition` places it by the side, beside the anchor or first or last, or appends. `projectNeighborRefusal`, now `projectAnchorRefusal`, checks the one anchor, so TREE-6.8's unused `nextId` check is gone.
+  - **D2, the create:** `POST /projects` reads the placement last and refuses an anchor that can't place the new project before anything is written.
+  - **The contract:** `ProjectMoveFields` is registered input-only, as `ItemMoveFields` is, and `ProjectMove` intersects it with the intent and anchor-needs-side unions. Contracts and snapshots regenerated: the project move cases built on two neighbors are rewritten for one anchor, and new move and create cases cover a side alone, `null`, the refusals, the kept place and a reindex by a side alone. Every snapshot change is D2's or D3's.
+  - **The client (D3):** `MoveProjectInput` is `{parentId, anchorId?, side?}`. `releaseOf` returns the projection's parent and anchor as they are, `siblingIdsFromAnchor` is gone, `onReorderProject` and `reorder` take the move whole, and `PendingMove` carries the same slot. `sortedChildrenByParent` places a side alone first or last. `descendantsProjection.ts`'s comment on the two shapes is gone.
+  - **Bruno:** `projects/move-project.bru` sends and describes an anchor and a side, and `projects/create-project.bru` gains a description of the placement.
+- **Tests:**
+  - **New, ID-bearing:** `server/tests/routes/projects.placement.test.ts`, with TREE-5.6, TREE-5.7 and TREE-6.9 to TREE-6.16.
+  - **Deleted, ID-bearing:** the server tests for TREE-6.2, 6.3, 6.5, 6.6 and 6.7 in `projects.test.ts`, whose cases the Planned TREE-6.9, 6.12, 6.13, 6.15 and 6.14 replace. Each asserted the behavior D3 changes, or a message that now names `anchorId`.
+  - **ID-bearing tests whose request shape changed,** with no expected value changed: the move each sends or asserts is now an anchor and a side. They're in the Living-docs handoff.
+  - **Other test changes, none ID-bearing:** `projectTreeUtils.test.ts`'s `siblingIdsFromAnchor` tests became `releaseOf` tests; `hierarchy.test.ts` gained a test for a side alone; `projects.test.ts`'s "returns the full updated project" sends a side, since `{}` is now refused; `parseParity.test.ts` probes the new move fields and counts; `requestEnforcement.test.ts` reads `ProjectMoveFields`; `apiContracts.test.ts` lists the new reindexing create case; `brunoRequests.test.ts` names the move's new variable.
+- **For the QA Engineer (Playwright, failing in the area run as the plan intends):**
+  - `tests/api/apiRequestReferences.spec.ts`, TREE-6.8: `{prevId, nextId}` now names nothing. TREE-6.8 retires for TREE-6.11.
+  - `tests/ui/project-tree-drag.spec.ts`, TREE-1.1 and TREE-1.12; `tests/ui/project-tree-sidebar.spec.ts`, TREE-4.9 (at :312; its "Route is already handled" follows from that failure); `tests/ui/project-tree-state.spec.ts`, TREE-2.10: each reads or sends the old move body.
+  - `tests/helpers/apiWriteScenario.ts`'s project move sends and probes `prevId` and `nextId`, which a move with a `parentId` now ignores. ATT-12.10 fails on it as well as on Phase 4's item `anchorId: null`.
+  - ATT-12.4 still fails as Phase 4 reported.
+- **Reviews:**
+  - **`/code-review`, medium:** three Playwright findings, which are the QA list above. Two nits. The drawn move with no placement goes last where the server keeps the place: left, with the reason in its comment and in Triage. The deleted ID-bearing tests belong in the handoff: done.
+  - **The Code Reviewer:** three Fixes, all comments: a placement comment left above `items.ts`'s `intentFields`, `projects.ts`'s header still saying "Neighbor selection", and TREE-4.1's "no neighbor named". Its fourth Fix was the Playwright list. Two Considers, both applied: `projectNeighborRefusal` and `neighborError` took the anchor vocabulary, and `releaseOf`'s comment no longer restates the server's rule. The confirming pass confirmed all five, and noted the Approach's Phase 5 line still names `projectNeighborRefusal`, which is the plan's text and not changed here.
+  - **The gate's first run** found the new `schemas/placement.ts` made 14 references to the client's `placement.ts` ambiguous, so it's `placementFields.ts`.
+- **Checks:**
+  - Prettier, tsc (server and its tests, the client app) and ESLint on the changed files: clean.
+  - The full server suite: 1664 passed, 1 skipped.
+  - `npm run check`: EXIT 0. Server 1664 passed and 1 skipped; client 1227; scripts 409 pass and 0 fail; check-docs 645 files and 0 hits; check:e2e-areas 503 tests and 0 findings.
+  - `npm run test:e2e:area -- TREE ATT`, smoke first: 305 passed, 7 skipped, 0 flaky, and the 7 failures above.
+- **Tree ids:** start `70558369` (HEAD `d0e22b38`); `/code-review` and the Code Reviewer `25b75e87`; confirming pass `8df50bee`; code final `32ba5b08`; final with these plan edits in the return.
 
 ### Phase 4 — Item placement (Coder, 2026-12-14)
 
@@ -283,6 +319,12 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
   - **Where a create's placement is checked:** its two fields' types after `isAttached`'s, and whether it can place the new item at the end of `itemCreate.ts::resolveCreate`, after the flag, status and workphase settle the scope. `description` and `assigneeType` are type-checked after that, so a body with a bad anchor and a bad description gets the anchor's 400.
   - **The messages.** A placement refused for an item that ends in no order names the field it came by: `anchorId` when an anchor is named, as before, and `side` for a side alone ("side cannot place a Done item: …"). An anchor with no side keeps "side must be 'before' or 'after' when anchorId is given". A string side that's neither value gets "side must be 'before' or 'after'", and any other type the shared type message, "side must be a string or null". A mistyped `anchorId` now reads "anchorId must be a string or null", since `null` is taken. The move that names nothing names `side` as well as `anchorId`: "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required".
   - **The contract.** The move's schema refuses an anchor with no side, as before. The create's doesn't: its fields are read one at a time, so the generated `ItemCreate` takes an anchor alone, and the route refuses it. The field's description says a side is required with an anchor.
+- **For Nathan: Phase 5's implementation choices where the code says more than the wiki** (the Coder, Phase 5). Each ships as built unless Nathan rules otherwise.
+  - **Where a project create's placement is checked:** last, after the name, the parent (its type and its row) and the description, so a body with a bad description and a bad anchor gets the description's 400.
+  - **A project move's field order:** `parentId`, then `anchorId`, then `side`, as an item move reads them. The neighbor fields came first before, so a body with a mistyped parent and a mistyped anchor now gets the parent's 400.
+  - **The messages.** A move that names nothing: "parentId and/or side (with or without anchorId) required". A `position`: "position is not accepted: name an anchorId and side to place the project instead". The anchor's four refusals keep their words, named for `anchorId`. A side and an anchor with no side take the item's messages, from the module they now share.
+  - **A move that names only the current parent** keeps the position and still sets the project's `updatedAt`, as an edit that keeps the parent does.
+  - **The sidebar's drawn move with no placement goes last,** whether or not the parent changes. The server keeps the place when it doesn't. The sidebar never sends that move: it names no anchor only for a parent with no other child. The drawn tree can't tell the two apart, since the nodes it reads already carry the move's parent.
 
 ## Living-docs handoff
 
@@ -291,4 +333,11 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 - **Implementation passages to place:**
 - **Test-plan cases affected:**
 - **Vitest tests whose assertions or setup changed:**
+  - **Deleted** (Phase 5): `server/tests/routes/projects.test.ts`'s TREE-6.2, 6.3, 6.5, 6.6 and 6.7 tests. The Planned TREE-6.9, 6.12, 6.13, 6.15 and 6.14 replace their cases, and `server/tests/routes/projects.placement.test.ts` carries them.
+  - **The project move's request shape** (Phase 5, D3): each test below sends or asserts a move as `{parentId, anchorId, side}` or `{parentId}`, where it named `prevId` and `nextId`. Its Given and its expected positions and orders are unchanged.
+    - `server/tests/routes/projects.test.ts`: TREE-6.1, TREE-4.1 and TREE-3.7.
+    - `client/src/components/sidebar/useProjectDragReorder.test.ts`: the tests under TREE-1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 1.10, 1.11, 1.15, 1.16, 1.17, 1.18, 2.12 and 4.11. TREE-1.2's table names each move whole, so its titles print the move.
+    - `client/src/App.pendingMove.test.tsx`: the tests under TREE-1.14, 2.12, 4.8, 4.9 and 4.10, and its TREE-4.12 test.
+    - `client/src/components/sidebar/useProjectCollection.test.ts`: the tests under TREE-4.13, 4.14 and 9.4.
+    - `client/src/components/sidebar/projectTreeUtils.test.ts` and `client/src/lib/hierarchy.test.ts`: their TREE-4.12 tests.
 - **Wiki sections added, changed, moved or removed** (PO, at close):

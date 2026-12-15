@@ -33,6 +33,7 @@ import {
   updateProject,
   deleteProject,
   moveProject,
+  type MoveProjectInput,
   type ProjectWriteResponse,
   type UpdateProjectInput,
 } from '../../api/projects';
@@ -173,12 +174,12 @@ export function useProjectCollection(onParentOpened: (id: string) => void) {
     }
   }
 
-  async function reorder(id: string, parentId: string | null, prevId: string | null, nextId: string | null) {
-    const pending: PendingMove = { id, parentId, prevId, nextId };
+  async function reorder(id: string, move: MoveProjectInput) {
+    const pending: PendingMove = { id, ...move };
     setPendingMoves(prev => [...prev, pending]);
-    const settle = () => setPendingMoves(prev => prev.filter(move => move !== pending));
+    const settle = () => setPendingMoves(prev => prev.filter(other => other !== pending));
     try {
-      const { answer: updated, sent } = await writeInTurn(id, () => moveProject(id, { parentId, prevId, nextId }));
+      const { answer: updated, sent } = await writeInTurn(id, () => moveProject(id, move));
       // One update: the answer's positions replace the drawn move, so no frame shows the old place.
       foldWrite(updated, sent);
       settle();

@@ -50,8 +50,11 @@ describe('bounded structural parse parity', () => {
 
   it('project stages preserve aggregate/document acceptance and refuse an array body', () => {
     const emitted = documentValidator(createContractDocument(), 'ProjectMove');
-    const bodies = probes(['position', 'parentId', 'prevId', 'nextId', 'surprise'], [{}, { prevId: 'row' }]);
-    expect(bodies).toHaveLength(134);
+    const bodies = probes(
+      ['position', 'parentId', 'anchorId', 'side', 'prevId', 'surprise'],
+      [{}, { parentId: null }, { anchorId: 'row', side: 'after' }],
+    );
+    expect(bodies).toHaveLength(248);
     for (const body of bodies) {
       const before = structuredClone(body);
       const accepted = contractSchemas.ProjectMove.safeParse(body).success;
@@ -135,16 +138,14 @@ describe('bounded structural parse parity', () => {
       ...stage,
       bodies: stage.bodies.filter(body => !Array.isArray(body)) as Record<string, unknown>[],
     }));
-    expect(stages.map(stage => stage.bodies.length)).toEqual([71, 71]);
+    expect(stages.map(stage => stage.bodies.length)).toEqual([112, 71]);
     for (const { name, schema, bodies } of stages) {
       const emitted = documentValidator(createContractDocument(), name);
       const fieldSchema = name === 'ProjectCreate' ? projectCreateSchema : projectUpdateSchema;
       for (const body of bodies) {
         const before = structuredClone(body);
         const accepted = schema.safeParse(body).success;
-        const staged = (Object.keys(fieldSchema.shape) as ('name' | 'description' | 'parentId')[]).every(field =>
-          accepts(fieldSchema, field, body[field]),
-        );
+        const staged = Object.keys(fieldSchema.shape).every(field => accepts(fieldSchema, field, body[field]));
         expect(staged, `${name} ${JSON.stringify(body)}`).toBe(accepted);
         expect(emitted(body), `${name} ${JSON.stringify(body)}`).toBe(accepted);
         expect(body).toEqual(before);

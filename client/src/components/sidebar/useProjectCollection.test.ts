@@ -70,7 +70,7 @@ describe('TREE-9.4: earlier write answers cannot restore a deleted project or pl
     },
     {
       name: 'a move of P',
-      send: c => void c.reorder('P', 'Q', null, null),
+      send: c => void c.reorder('P', { parentId: 'Q' }),
       answer: makeProject('P', { parentId: 'Q', position: 1 }),
     },
     {
@@ -80,7 +80,7 @@ describe('TREE-9.4: earlier write answers cannot restore a deleted project or pl
     },
     {
       name: 'a move of C that leaves it in P’s subtree',
-      send: c => void c.reorder('C', 'P', null, null),
+      send: c => void c.reorder('C', { parentId: 'P' }),
       answer: makeProject('C', { parentId: 'P', position: 2 }),
     },
     {
@@ -90,12 +90,12 @@ describe('TREE-9.4: earlier write answers cannot restore a deleted project or pl
     },
     {
       name: 'a move of the unrelated X under P',
-      send: c => void c.reorder('X', 'P', 'C', null),
+      send: c => void c.reorder('X', { parentId: 'P', anchorId: 'C', side: 'after' }),
       answer: makeProject('X', { parentId: 'P', position: 2 }),
     },
     {
       name: 'a move of the unrelated X under C',
-      send: c => void c.reorder('X', 'C', null, null),
+      send: c => void c.reorder('X', { parentId: 'C' }),
       answer: makeProject('X', { parentId: 'C', position: 1 }),
     },
   ];
@@ -179,8 +179,8 @@ describe('TREE-4.13: a late response preserves positions already set by a newer 
     const r = held<Project>();
     const x = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(r.promise).mockReturnValueOnce(x.promise);
-    act(() => void collection.hook.result.current.reorder('R', 'P', 'Y', null));
-    act(() => void collection.hook.result.current.reorder('X', 'Q', 'B', null));
+    act(() => void collection.hook.result.current.reorder('R', { parentId: 'P', anchorId: 'Y', side: 'after' }));
+    act(() => void collection.hook.result.current.reorder('X', { parentId: 'Q', anchorId: 'B', side: 'after' }));
     return { ...collection, r, x };
   }
 
@@ -222,8 +222,8 @@ describe('TREE-4.13: a late response preserves positions already set by a newer 
     const x = held<Project>();
     const y = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(x.promise).mockReturnValueOnce(y.promise);
-    act(() => void collection.hook.result.current.reorder('X', null, 'Z', null));
-    act(() => void collection.hook.result.current.reorder('Y', null, 'Z', null));
+    act(() => void collection.hook.result.current.reorder('X', { parentId: null, anchorId: 'Z', side: 'after' }));
+    act(() => void collection.hook.result.current.reorder('Y', { parentId: null, anchorId: 'Z', side: 'after' }));
 
     await act(async () =>
       y.resolve({
@@ -279,7 +279,7 @@ describe('TREE-4.14: an older tree read preserves a write already applied in the
     const refresh = held<Project[]>();
     vi.mocked(fetchProjects).mockReturnValueOnce(refresh.promise);
     vi.mocked(moveProject).mockRejectedValueOnce(new Error('refused'));
-    await act(async () => hook.result.current.reorder('P', null, null, null));
+    await act(async () => hook.result.current.reorder('P', { parentId: null }));
     return { hook, refresh, drawnNow, drawnSince };
   }
 
@@ -317,7 +317,7 @@ describe('TREE-4.14: an older tree read preserves a write already applied in the
   it('keeps a move’s parent and order when the first read lands with the tree as it was', async () => {
     const { hook, first, find, drawnNow, drawnSince } = await openWithFirstReadHeld(movedTree);
     vi.mocked(moveProject).mockResolvedValueOnce(xMovedAfterA());
-    await act(async () => hook.result.current.reorder('X', 'P', 'A', null));
+    await act(async () => hook.result.current.reorder('X', { parentId: 'P', anchorId: 'A', side: 'after' }));
     const sinceTheMove = drawnNow();
 
     await act(async () => first.resolve(movedTree()));
@@ -348,7 +348,7 @@ describe('TREE-4.14: an older tree read preserves a write already applied in the
     it('after a move', async () => {
       const { hook, refresh, drawnNow, drawnSince } = await openWithRefreshHeld(movedTree);
       vi.mocked(moveProject).mockResolvedValueOnce(xMovedAfterA());
-      await act(async () => hook.result.current.reorder('X', 'P', 'A', null));
+      await act(async () => hook.result.current.reorder('X', { parentId: 'P', anchorId: 'A', side: 'after' }));
       const sinceTheMove = drawnNow();
       vi.mocked(fetchProjects).mockResolvedValueOnce([
         makeProject('P', { position: 1 }),

@@ -52,8 +52,7 @@ const brunoRequests: {
     file: 'projects/move-project.bru',
     variables: f => ({
       projectId: f.movingProject,
-      prevProjectId: f.prevProject,
-      nextProjectId: f.nextProject,
+      anchorProjectId: f.prevProject,
     }),
     request: 'ProjectMove',
     status: 200,
@@ -269,7 +268,7 @@ describe('the authored Bruno collection is the table', () => {
       const source = await readFile(bruno(scenario.file), 'utf8');
       for (const [, name] of source.matchAll(/\{\{(\w+)\}\}/g)) if (!declared.has(name)) needed.add(name);
     }
-    expect([...needed].sort()).toEqual(['anchorId', 'nextProjectId', 'parentItemId', 'prevProjectId']);
+    expect([...needed].sort()).toEqual(['anchorId', 'anchorProjectId', 'parentItemId']);
   });
 
   // Positive controls, on the real files read in memory: each way an authored request can come apart from the

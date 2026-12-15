@@ -120,10 +120,10 @@ describe('a project move, from its release to its answer', () => {
     const answer = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(answer.promise);
 
-    act(() => void release('R', 'P', 'C', null));
+    act(() => void release('R', { parentId: 'P', anchorId: 'C', side: 'after' }));
 
     expect(tree()).toBe('P -C -R -D Q');
-    expect(moveProject).toHaveBeenCalledExactlyOnceWith('R', { parentId: 'P', prevId: 'C', nextId: null });
+    expect(moveProject).toHaveBeenCalledExactlyOnceWith('R', { parentId: 'P', anchorId: 'C', side: 'after' });
     await act(async () => answer.resolve(makeProject('R', { parentId: 'P', position: 1.5 })));
     expect(tree()).toBe('P -C -R -D Q');
   });
@@ -132,7 +132,7 @@ describe('a project move, from its release to its answer', () => {
     await openApp();
     vi.mocked(moveProject).mockReturnValueOnce(held<Project>().promise);
 
-    act(() => void release('P', 'R', null, null));
+    act(() => void release('P', { parentId: 'R' }));
 
     expect(tree()).toBe('Q R -P --C --D');
   });
@@ -141,7 +141,7 @@ describe('a project move, from its release to its answer', () => {
     await openApp();
     const answer = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(answer.promise);
-    act(() => void release('R', 'P', 'C', null));
+    act(() => void release('R', { parentId: 'P', anchorId: 'C', side: 'after' }));
     const rendersBefore = seen.trees.length;
 
     await act(async () => answer.resolve(makeProject('R', { parentId: 'P', position: 1.5 })));
@@ -157,7 +157,7 @@ describe('a project move, from its release to its answer', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const answer = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(answer.promise);
-    act(() => void release('R', 'P', 'C', null));
+    act(() => void release('R', { parentId: 'P', anchorId: 'C', side: 'after' }));
     expect(tree()).toBe('P -C -R -D Q');
     vi.mocked(fetchProjects).mockClear();
 
@@ -172,7 +172,7 @@ describe('a project move, from its release to its answer', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const answer = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(answer.promise);
-    act(() => void release('R', 'P', 'C', null));
+    act(() => void release('R', { parentId: 'P', anchorId: 'C', side: 'after' }));
     vi.mocked(fetchProjects).mockRejectedValueOnce(new Error('down'));
 
     await act(async () => answer.reject(new Error('refused')));
@@ -184,7 +184,7 @@ describe('a project move, from its release to its answer', () => {
     await openApp();
     vi.mocked(moveProject).mockReturnValueOnce(held<Project>().promise);
 
-    act(() => void release('D', null, null, 'P'));
+    act(() => void release('D', { parentId: null, anchorId: 'P', side: 'before' }));
 
     expect(tree()).toBe('D P -C Q R');
   });
@@ -208,12 +208,12 @@ describe('the positions of a tree with a move out', () => {
     const answer = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(answer.promise);
 
-    act(() => void release('X', 'P', 'A', null));
+    act(() => void release('X', { parentId: 'P', anchorId: 'A', side: 'after' }));
 
     // X is drawn after A, with X1 under it, by the slot it names. Every position is the server's.
     expect(tree()).toBe('P -A -X --X1 -B');
     expect(positions()).toEqual({ P: 1, A: 10, B: 20, X: 30, X1: 7 });
-    expect(moveProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'P', prevId: 'A', nextId: null });
+    expect(moveProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'P', anchorId: 'A', side: 'after' });
 
     // The answer gives X its position, 15, and nothing else changes, nor does the tree drawn.
     await act(async () => answer.resolve(makeProject('X', { parentId: 'P', position: 15 })));
@@ -236,7 +236,7 @@ describe('TREE-4.8: after a failed write, the sidebar shows the project where it
     await openApp(REST);
     const answer = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(answer.promise);
-    act(() => void release('X', 'A', null, null));
+    act(() => void release('X', { parentId: 'A' }));
     // Drawn under A at the release, before the refusal arrives.
     expect(tree()).toBe('A -X B');
     return answer;
@@ -270,11 +270,11 @@ describe('TREE-4.9: a release draws the move and its branch at once, and success
     const answer = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(answer.promise);
 
-    act(() => void release('X', 'A', 'A1', null));
+    act(() => void release('X', { parentId: 'A', anchorId: 'A1', side: 'after' }));
 
     // After A1 and before A2, the relation the move sends; no X row remains top-level.
     expect(tree()).toBe('A -A1 -X --X1 -A2 B');
-    expect(moveProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'A', prevId: 'A1', nextId: null });
+    expect(moveProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'A', anchorId: 'A1', side: 'after' });
     const rendersBefore = seen.trees.length;
 
     await act(async () => answer.resolve(makeProject('X', { parentId: 'A', position: 1.5 })));
@@ -299,8 +299,8 @@ describe('TREE-4.10: moves released one after another settle independently by th
     const x = held<Project>();
     const y = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(x.promise).mockReturnValueOnce(y.promise);
-    act(() => void release('X', 'P', 'A', null));
-    act(() => void release('Y', 'Q', 'B', null));
+    act(() => void release('X', { parentId: 'P', anchorId: 'A', side: 'after' }));
+    act(() => void release('Y', { parentId: 'Q', anchorId: 'B', side: 'after' }));
     // Both are drawn at once, before either answer.
     expect(tree()).toBe(BOTH);
     return { x, y };
@@ -355,7 +355,7 @@ describe('TREE-2.12: every end of the drag draws the branch again under the proj
     const answer = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(answer.promise);
 
-    act(() => void release('X', 'Q', null, null));
+    act(() => void release('X', { parentId: 'Q' }));
 
     // The branch is under X throughout the move, with A before B and A1 under A.
     expect(tree()).toBe('Q -X --A ---A1 --B');
@@ -376,20 +376,20 @@ describe('a project written twice before its first answer: the writes go out one
     const first = held<Project>();
     const second = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    act(() => void release('R', 'P', 'C', null));
-    act(() => void release('R', 'Q', null, null));
+    act(() => void release('R', { parentId: 'P', anchorId: 'C', side: 'after' }));
+    act(() => void release('R', { parentId: 'Q' }));
     return { first, second };
   }
 
   it('sends the second move only once the first is answered, and draws R under Q from its release on', async () => {
     const { first, second } = await releaseTwice();
 
-    expect(moveProject).toHaveBeenCalledExactlyOnceWith('R', { parentId: 'P', prevId: 'C', nextId: null });
+    expect(moveProject).toHaveBeenCalledExactlyOnceWith('R', { parentId: 'P', anchorId: 'C', side: 'after' });
     expect(tree()).toBe(UNDER_Q);
 
     await act(async () => first.resolve(underP()));
     expect(moveProject).toHaveBeenCalledTimes(2);
-    expect(moveProject).toHaveBeenLastCalledWith('R', { parentId: 'Q', prevId: null, nextId: null });
+    expect(moveProject).toHaveBeenLastCalledWith('R', { parentId: 'Q' });
     expect(tree()).toBe(UNDER_Q);
 
     await act(async () => second.resolve(underQ()));
@@ -413,10 +413,10 @@ describe('a project written twice before its first answer: the writes go out one
     await releaseTwice();
     vi.mocked(moveProject).mockReturnValueOnce(held<Project>().promise);
 
-    act(() => void release('D', null, null, 'P'));
+    act(() => void release('D', { parentId: null, anchorId: 'P', side: 'before' }));
 
     expect(moveProject).toHaveBeenCalledTimes(2);
-    expect(moveProject).toHaveBeenLastCalledWith('D', { parentId: null, prevId: null, nextId: 'P' });
+    expect(moveProject).toHaveBeenLastCalledWith('D', { parentId: null, anchorId: 'P', side: 'before' });
   });
 
   it('holds an edit of R behind R’s move, and sends it once that is answered', async () => {
@@ -425,7 +425,7 @@ describe('a project written twice before its first answer: the writes go out one
     const answer = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(answer.promise);
     vi.mocked(updateProject).mockResolvedValueOnce(makeProject('R', { parentId: 'P', name: 'Renamed', position: 1.5 }));
-    act(() => void release('R', 'P', 'C', null));
+    act(() => void release('R', { parentId: 'P', anchorId: 'C', side: 'after' }));
 
     let edited!: Promise<void>;
     act(() => {
@@ -451,8 +451,8 @@ describe('a read of the whole tree after a write: applied only when no write has
     const r = held<Project>();
     const q = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(r.promise).mockReturnValueOnce(q.promise);
-    act(() => void release('R', 'P', 'C', null));
-    act(() => void release('Q', 'P', 'D', null));
+    act(() => void release('R', { parentId: 'P', anchorId: 'C', side: 'after' }));
+    act(() => void release('Q', { parentId: 'P', anchorId: 'D', side: 'after' }));
     const read = held<Project[]>();
     vi.mocked(fetchProjects).mockClear();
     vi.mocked(fetchProjects).mockReturnValueOnce(read.promise);
@@ -477,7 +477,7 @@ describe('a read of the whole tree after a write: applied only when no write has
     await act(async () => remove('R'));
     const q = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(q.promise);
-    act(() => void release('Q', 'P', 'D', null));
+    act(() => void release('Q', { parentId: 'P', anchorId: 'D', side: 'after' }));
     await act(async () => q.resolve(qSaved()));
     vi.mocked(fetchProjects).mockResolvedValue(SERVER.filter(p => p.id !== 'R'));
 
@@ -510,7 +510,7 @@ describe('an edit queued behind a move opens the parent it put a project under, 
     const rename = held<Project>();
     vi.mocked(moveProject).mockReturnValueOnce(move.promise);
     vi.mocked(updateProject).mockReturnValueOnce(rename.promise);
-    act(() => void release('X', 'P', null, null));
+    act(() => void release('X', { parentId: 'P' }));
     act(() => void update('X', { name: 'Renamed' }));
     return { move, rename };
   }
@@ -556,10 +556,10 @@ describe('TREE-1.14: a move refused after an earlier edit landed leaves that edi
     vi.mocked(moveProject).mockRejectedValueOnce(new Error('refused'));
     vi.mocked(fetchProjects).mockResolvedValue(treeOf(['X', null, 1], ['Y', 'X', 1], ['B', null, 2]));
     await act(async () => {
-      await release('X', 'Y', null, null);
+      await release('X', { parentId: 'Y' });
     });
 
-    expect(moveProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'Y', prevId: null, nextId: null });
+    expect(moveProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'Y' });
     expect(tree()).toBe('X -Y B');
     expect(Object.fromEntries(seen.projects.map(p => [p.id, [p.parentId, p.position]]))).toEqual({
       X: [null, 1],

@@ -102,7 +102,11 @@ describe('TREE-1.1: a release saves the gap and depth the ghost shows, though no
 
     drag.release();
 
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('A', null, 'B', null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('A', {
+      parentId: null,
+      anchorId: 'B',
+      side: 'after',
+    });
   });
 
   it('draws the ghost at the announced row, with its line, before any further move', () => {
@@ -126,7 +130,7 @@ describe('TREE-1.1: a release saves the gap and depth the ghost shows, though no
 
     expect(drag.hook.projectedDepth).toBe(1);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('A', 'B', null, null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('A', { parentId: 'B' });
   });
 
   it('places the release from its own event: the row it names, not the last one a move or an announcement named', () => {
@@ -137,7 +141,11 @@ describe('TREE-1.1: a release saves the gap and depth the ghost shows, though no
     // The end event names C, with no event in between.
     drag.releaseAt('C', 0);
 
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('A', null, 'C', null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('A', {
+      parentId: null,
+      anchorId: 'C',
+      side: 'after',
+    });
   });
 
   it('still writes nothing when the announcement names the project’s own row, which is its own gap', () => {
@@ -154,18 +162,18 @@ describe('TREE-1.1: a release saves the gap and depth the ghost shows, though no
 
 describe('TREE-1.2: a gap offers the depths from Bottom’s to Top’s + 1, and each places the project differently', () => {
   it.each([
-    [3, 'A1a', null, null],
-    [2, 'A1', 'A1a', null],
-    [1, 'A', 'A1', null],
-    [0, null, 'A', null],
-  ] as const)('between A1a and B, depth %i saves X under %s after %s', (depth, parentId, prevId, nextId) => {
+    [3, { parentId: 'A1a' }],
+    [2, { parentId: 'A1', anchorId: 'A1a', side: 'after' }],
+    [1, { parentId: 'A', anchorId: 'A1', side: 'after' }],
+    [0, { parentId: null, anchorId: 'A', side: 'after' }],
+  ] as const)('between A1a and B, depth %i saves X as %j', (depth, move) => {
     const drag = sidebarDrag(TREE_1);
     drag.pickUp('X');
     drag.hover('B', depth);
     expect(drag.slot()).toEqual(['A1a', 'B']);
     expect(drag.hook.projectedDepth).toBe(depth);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', parentId, prevId, nextId);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', move);
   });
 
   it('none is shallower than B’s depth or deeper than A1a’s + 1', () => {
@@ -184,7 +192,11 @@ describe('TREE-1.2: a gap offers the depths from Bottom’s to Top’s + 1, and 
       drag.hover('A1a', depth);
       expect(drag.hook.projectedDepth).toBe(2);
       drag.release();
-      expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'A1', null, 'A1a');
+      expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', {
+        parentId: 'A1',
+        anchorId: 'A1a',
+        side: 'before',
+      });
     }
   });
 });
@@ -202,15 +214,19 @@ describe('TREE-1.3: the boundaries', () => {
       expect(drag.slot()).toEqual([null, 'A']);
       expect(drag.hook.projectedDepth).toBe(0);
       drag.release();
-      expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', null, null, 'A');
+      expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', {
+        parentId: null,
+        anchorId: 'A',
+        side: 'before',
+      });
     }
   });
 
   it('below the last row, depths 0 to 2 are offered: after B, B’s child after B1, B1’s first child', () => {
-    for (const [depth, parentId, prevId] of [
-      [0, null, 'B'],
-      [1, 'B', 'B1'],
-      [2, 'B1', null],
+    for (const [depth, move] of [
+      [0, { parentId: null, anchorId: 'B', side: 'after' }],
+      [1, { parentId: 'B', anchorId: 'B1', side: 'after' }],
+      [2, { parentId: 'B1' }],
     ] as const) {
       const drag = sidebarDrag(BOUNDARY_TREE);
       drag.pickUp('X');
@@ -218,7 +234,7 @@ describe('TREE-1.3: the boundaries', () => {
       expect(drag.slot()).toEqual(['B1', null]);
       expect(drag.hook.projectedDepth).toBe(depth);
       drag.release();
-      expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', parentId, prevId, null);
+      expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', move);
     }
   });
 
@@ -230,7 +246,11 @@ describe('TREE-1.3: the boundaries', () => {
     drag.hover('B1', -9);
     expect(drag.hook.projectedDepth).toBe(0);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', null, 'B', null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', {
+      parentId: null,
+      anchorId: 'B',
+      side: 'after',
+    });
   });
 });
 
@@ -269,7 +289,11 @@ describe('TREE-1.5: a collapsed project hides its subtree from view, not from pl
     drag.hover('U', 1);
     expect(drag.slot()).toEqual(['T', 'U']);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'T', null, 'T1');
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', {
+      parentId: 'T',
+      anchorId: 'T1',
+      side: 'before',
+    });
   });
 
   it('aligned with T, X goes after T’s whole subtree, before U', () => {
@@ -277,7 +301,11 @@ describe('TREE-1.5: a collapsed project hides its subtree from view, not from pl
     drag.pickUp('X');
     drag.hover('U', 0);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', null, 'T', null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', {
+      parentId: null,
+      anchorId: 'T',
+      side: 'after',
+    });
   });
 
   it('counts T once in the list the gap is read from, and T’s children not at all', () => {
@@ -309,7 +337,7 @@ describe('TREE-1.6: nearest the dragged project’s own row means its own gap, w
     drag.pickUp('X');
     drag.hover('X', 1);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'A', null, null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'A' });
   });
 
   it('no depth in any gap makes X a child of X1 or X2', () => {
@@ -323,9 +351,9 @@ describe('TREE-1.6: nearest the dragged project’s own row means its own gap, w
     }
     const writes = drag.onReorderProject.mock.calls;
     expect(writes.length).toBeGreaterThan(0);
-    for (const [, parentId, prevId, nextId] of writes) {
-      expect([parentId, prevId, nextId]).not.toContain('X1');
-      expect([parentId, prevId, nextId]).not.toContain('X2');
+    for (const [, move] of writes) {
+      expect([move.parentId, move.anchorId]).not.toContain('X1');
+      expect([move.parentId, move.anchorId]).not.toContain('X2');
     }
   });
 });
@@ -370,7 +398,7 @@ describe('TREE-1.8: a project set back down in its own gap, at its own depth, wr
     next.hover('B', 1);
     expect(next.slot()).toEqual(['B', null]);
     next.release();
-    expect(next.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'B', null, null);
+    expect(next.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'B' });
   });
 
   it('a project with children, resting on its own row, is set down in its own gap too', () => {
@@ -386,13 +414,17 @@ describe('TREE-1.8: a project set back down in its own gap, at its own depth, wr
     own.pickUp('X');
     own.hover('X', 1);
     own.release();
-    expect(own.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'B', null, null);
+    expect(own.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'B' });
 
     const elsewhere = sidebarDrag(TREE_1);
     elsewhere.pickUp('X');
     elsewhere.hover('B', 0);
     elsewhere.release();
-    expect(elsewhere.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', null, 'A', null);
+    expect(elsewhere.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', {
+      parentId: null,
+      anchorId: 'A',
+      side: 'after',
+    });
   });
 });
 
@@ -424,7 +456,7 @@ describe('TREE-1.10: nearest the dragged project’s own row, horizontal offset 
     drag.hover('X', 6);
     expect(drag.hook.projectedDepth).toBe(1);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'B', null, null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'B' });
   });
 });
 
@@ -454,7 +486,11 @@ describe('TREE-1.11: a tab state that would put the dragged subtree past the pro
     expect(drag.hook.dropInvalid).toBe(false);
     expect(drag.hook.ghost?.invalid).toBe(false);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'P2', 'P3', null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', {
+      parentId: 'P2',
+      anchorId: 'P3',
+      side: 'after',
+    });
   });
 });
 
@@ -854,11 +890,11 @@ describe('TREE-1.17: the ghost takes the nearest row’s slot, never a row’s h
   const leaves = () => tree(['A', null], ['B', null], ['X', null], ['C', null], ['D', null]);
 
   it.each([
-    ['A', [null, 'A'], ['X', null, null, 'A']],
-    ['B', ['A', 'B'], ['X', null, 'A', null]],
+    ['A', [null, 'A'], ['X', { parentId: null, anchorId: 'A', side: 'before' }]],
+    ['B', ['A', 'B'], ['X', { parentId: null, anchorId: 'A', side: 'after' }]],
     ['X', ['B', 'C'], null],
-    ['C', ['C', 'D'], ['X', null, 'C', null]],
-    ['D', ['D', null], ['X', null, 'D', null]],
+    ['C', ['C', 'D'], ['X', { parentId: null, anchorId: 'C', side: 'after' }]],
+    ['D', ['D', null], ['X', { parentId: null, anchorId: 'D', side: 'after' }]],
   ] as const)('nearest %s, the ghost is between %j, and a release at the top level saves %j', (over, slot, write) => {
     const drag = sidebarDrag(leaves());
     drag.pickUp('X');
@@ -929,7 +965,11 @@ describe('TREE-1.18: the slot list counts a collapsed project once and leaves hi
     drag.hover('X', 1);
     expect(drag.slot()).toEqual(['T', 'B']);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'T', null, 'T1');
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', {
+      parentId: 'T',
+      anchorId: 'T1',
+      side: 'before',
+    });
   });
 });
 
@@ -973,7 +1013,7 @@ describe('TREE-2.12: every end of the drag draws the branch again under the proj
   const ALL = ['X', 'A', 'A1', 'B', 'Q'];
 
   it.each([
-    ['a valid drop under Q', 12, 'Q', 1, ['X', 'Q', null, null]],
+    ['a valid drop under Q', 12, 'Q', 1, ['X', { parentId: 'Q' }]],
     ['Escape', 12, null, 0, null],
     ['a release in X’s own gap at its own depth', 12, 'X', 0, null],
     ['a release past the project cap', 3, 'Q', 1, null],
@@ -1042,7 +1082,7 @@ describe('TREE-4.11: the next pickup counts earlier drag moves before their answ
   // X1. X's move under P is out when P is picked up.
   const CAP = 6;
   const projects = tree(['Z1', null], ['Z2', 'Z1'], ['S', 'Z2'], ['T', 'S'], ['P', null], ['X', null], ['X1', 'X']);
-  const moveX: PendingMove = { id: 'X', parentId: 'P', prevId: null, nextId: null };
+  const moveX: PendingMove = { id: 'X', parentId: 'P' };
 
   it('has X and X1 beneath P already: hidden in its carried branch, and counted on its copy’s line', () => {
     const drag = sidebarDrag(projects, [], CAP, [moveX]);
@@ -1071,7 +1111,7 @@ describe('TREE-4.11: the next pickup counts earlier drag moves before their answ
 describe('a move still out, read by the next pickup', () => {
   // P, with the child C1; then Q and X at the top level. Q's move under P, ahead of C1, is out.
   const projects = tree(['P', null], ['C1', 'P'], ['Q', null], ['X', null]);
-  const moveQ: PendingMove = { id: 'Q', parentId: 'P', prevId: null, nextId: 'C1' };
+  const moveQ: PendingMove = { id: 'Q', parentId: 'P', anchorId: 'C1', side: 'before' };
 
   it('names the moved project as the first child of its new parent, ahead of the stored order', () => {
     const drag = sidebarDrag(projects, [], null, [moveQ]);
@@ -1080,7 +1120,11 @@ describe('a move still out, read by the next pickup', () => {
     drag.hover('Q', 1);
     expect(drag.slot()).toEqual(['P', 'Q']);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'P', null, 'Q');
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', {
+      parentId: 'P',
+      anchorId: 'Q',
+      side: 'before',
+    });
   });
 
   it('carries the whole branch of its new parent, the moved project included', () => {
@@ -1097,7 +1141,7 @@ describe('a move still out, read by the next pickup', () => {
     expect(drag.slot()).toEqual(['Q', 'C1']);
     expect(drag.hook.projectedDepth).toBe(2);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'Q', null, null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'Q' });
   });
 });
 
@@ -1239,7 +1283,7 @@ describe('TREE-1.15: cap states keep the pickup subtree height when a response g
       expect(drag.hook.dropInvalid).toBe(false);
       drag.release();
       // The move is sent. The server refuses it, since the saved subtree has one level and reaches 5.
-      expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'T', null, null);
+      expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'T' });
 
       // The tree the refusal leaves has Y under X, and the same state is now invalid and writes nothing.
       drag.pickUp('X');
@@ -1274,7 +1318,7 @@ describe('TREE-1.15: cap states keep the pickup subtree height when a response g
     drag.hover('X', asTChild);
     expect(drag.hook.dropInvalid).toBe(false);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'T', null, null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'T' });
   });
 });
 
@@ -1307,13 +1351,13 @@ describe('TREE-1.16: a descendant moved out after pickup stays excluded until th
     drag.hover('Y', 1);
     expect(drag.slot()).toEqual(['Y', null]);
     drag.release();
-    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', 'B', 'Y', null);
+    expect(drag.onReorderProject).toHaveBeenCalledExactlyOnceWith('X', { parentId: 'B', anchorId: 'Y', side: 'after' });
   });
 
   it('after an earlier drag of Y under X is refused, Y’s row stays hidden in the branch until the drag ends, and is drawn under B after', () => {
     // Y is saved under B. A drag of Y under X is drawn, and its answer is out.
     const saved = tree(['X', null], ['B', null], ['Y', 'B']);
-    const moveY: PendingMove = { id: 'Y', parentId: 'X', prevId: null, nextId: null };
+    const moveY: PendingMove = { id: 'Y', parentId: 'X' };
     const drag = liveDrag(saved, CAP, [moveY]);
     drag.pickUp('X');
     const { branch } = drag.hook;
