@@ -11,7 +11,7 @@ test(
   async ({ request }) => {
     test.setTimeout(120_000);
     for (const [operation, unread] of [
-      ['item create', ['anchorId']],
+      ['item create', ['scopeWorkphaseIds']],
       ['item edit', ['anchorId']],
       ['item move', ['projectId']],
     ] as const) {

@@ -6,12 +6,14 @@ import {
   awaitDragContext,
   awaitDragState,
   awaitPoppedOut,
+  bottomQuarter,
   cancel,
   center,
   clocksMargin,
   dragMachine,
   hoverTo,
   pickUp,
+  release,
   seedDragTuning,
   CARD_ZOOM,
   POP_OUT_ONLY_NO_SNAP,
@@ -23,10 +25,12 @@ import {
   seedBoardFixture,
   releaseHeld,
   pickUpTargetCard,
+  answerHeldMove,
+  holdMoveOf,
 } from '../helpers/boardDragSurface';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 import { columnKeyOf, emptyBodyPoint, gapBeside } from '../helpers/boardDragScenario';
-import { dropLineOn } from '../helpers/overflowTree';
+import { dropLineOn, holdAt, placementShown, sectionRows } from '../helpers/overflowTree';
 import { descendantsRegionKey, statusRegionKey } from '../../client/src/components/workflow/dragRegions';
 import type { DragTuning } from '../../client/src/components/workflow/dragTuning';
 import { SHORT_CARD_HEIGHT_PX, STUB_ROW_HEIGHT_PX } from '../../client/src/components/cardMetrics';
@@ -150,6 +154,95 @@ test('ATT-1.27: E released from the Done column in a workphase column’s middle
   await expectDoneLook(itemRow(page, e.id), [w], { W: false });
   expect(await fetchItem(request, e.id)).toMatchObject({ status: 'active', workphaseId: s.doing.id });
 });
+
+// A reorder of Stub C after S in P's section, then a drag of P across the Done line, each saved with its answer
+// held. C's older answer carries the effective status C had when it was saved, and P's answer is let through first:
+// the board draws C, G and S by the statuses it holds, not by C's older answer.
+for (const { start, end } of [
+  { start: 'active', end: 'done' },
+  { start: 'done', end: 'active' },
+] as const) {
+  const startsIn = start === 'active' ? 'Todo' : 'Done';
+  const endsIn = end === 'done' ? 'Done' : 'In Progress';
+  test(`ATT-1.26: P ${start === 'active' ? 'Active in Todo' : 'Done'}, its Stub C reordered after S and P then moved to ${endsIn}, both answers held and P’s let through first: S then C with G under it, all drawn ${end === 'done' ? 'as done' : 'plain'}`, async ({
+    page,
+    request,
+    projectSidebar,
+  }) => {
+    const name = `Stale Stub answer ${start}`;
+    const s = await seedBoardFixture(request, name);
+    const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
+    const c = await seedItem(request, { title: 'C', parentId: p.id, status: 'active' });
+    const st = await seedItem(request, { title: 'S', parentId: p.id, status: 'active' });
+    const g = await seedItem(request, { title: 'G', parentId: c.id, status: 'active' });
+    // The Stubs are made before P is completed, so each keeps the own status it's given.
+    if (start === 'done') await moveItem(request, p.id, { status: 'done' });
+    const tuning = await seedDragTuning(page, POP_OUT_ONLY_NO_SNAP);
+    await projectSidebar.openBoard(name);
+    // Given: P in its column, C then S in P's section with G under C, each own status active.
+    expect(await fetchItem(request, p.id)).toMatchObject(
+      start === 'active' ? { status: 'active', workphaseId: s.todo.id } : { status: 'done', workphaseId: null },
+    );
+    for (const stub of [c, st, g])
+      expect(await fetchItem(request, stub.id)).toMatchObject({ status: 'active', isAttached: 1 });
+    expect((await fetchItem(request, g.id)).parentId).toBe(c.id);
+    expect((await fetchItem(request, c.id)).position).toBeLessThan((await fetchItem(request, st.id)).position);
+    await expect(article(column(page, startsIn), 'P')).toBeVisible();
+    await expect.poll(() => sectionRows(page, p.id)).toEqual([c.id, g.id, st.id]);
+    const startLook = start === 'done';
+    await expectDoneLook(itemRow(page, p.id), [c, g, st], { C: startLook, G: startLook, S: startLook });
+
+    const reorder = await holdMoveOf(page, c.id);
+    const statusWrite = await holdMoveOf(page, p.id);
+    try {
+      // C, carrying G, down to the gap below S at its own depth, aimed at S's lower quarter: after S among P's
+      // attached children.
+      await holdAt(page, c, p, () => bottomQuarter(itemRow(page, st.id)), 0);
+      expect(await placementShown(itemRow(page, p.id), c.id)).toEqual({
+        parentId: null,
+        prevId: st.id,
+        nextId: null,
+      });
+      await release(page);
+      const reordered = await reorder.arrived();
+      expect(reordered.status).toBe(200);
+      expect(reordered.body).toMatchObject({ id: c.id, effectiveStatus: start });
+      await expect(itemRow(page, c.id)).toHaveAttribute('data-pending', 'true');
+
+      // Saved second: P across the Done line, while C's answer is still held.
+      await pickUpTargetCard(page, p);
+      await hoverTo(page, await gapBeside(page, startsIn));
+      await awaitPoppedOut(page, tuning);
+      await hoverTo(page, await center(dragRegion(column(page, endsIn))));
+      if (end === 'done') await awaitDragState(page, 'popped-out');
+      else await expect(dragMachine(page)).toHaveAttribute('data-drag-band', 'middle');
+      await release(page);
+      expect((await statusWrite.arrived()).status).toBe(200);
+
+      // P's answer, then C's older one.
+      const endLook = end === 'done';
+      for (const [held, item] of [
+        [statusWrite, p],
+        [reorder, c],
+      ] as const) {
+        await expect(itemRow(page, item.id)).toHaveAttribute('data-pending', 'true');
+        await answerHeldMove(page, held, item.id);
+        // The row's pending mark clears once the board has applied this answer.
+        await expect(itemRow(page, item.id)).not.toHaveAttribute('data-pending');
+        await expect(article(column(page, endsIn), 'P')).toBeVisible();
+        await expect.poll(() => sectionRows(page, p.id)).toEqual([st.id, c.id, g.id]);
+        expect((await placementShown(itemRow(page, p.id), g.id)).parentId).toBe(c.id);
+        await expectDoneLook(itemRow(page, p.id), [st, c, g], { S: endLook, C: endLook, G: endLook });
+      }
+      for (const item of [p, c]) await expect(itemRow(page, item.id)).not.toHaveAttribute('data-pending');
+    } finally {
+      await reorder.dispose();
+      await statusWrite.dispose();
+    }
+    expect((await fetchItem(request, p.id)).status).toBe(end);
+    expect((await fetchItem(request, c.id)).position).toBeGreaterThan((await fetchItem(request, st.id)).position);
+  });
+}
 
 // Every clock a Stub's carry between two Cards' sections waits out, each short: the pop-outs, the pop-in, and the
 // zoom's dwell and cue. The pop's travel is off.

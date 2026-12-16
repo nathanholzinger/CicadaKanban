@@ -220,8 +220,13 @@ describe('completeItemWrite: the effective status the Stubs are drawn by', () =>
           tree(from),
         );
 
-        expect(end.items.find(i => i.id === 'P')!.status).toBe(to);
+        // Done, P is in the Done column with no workphase; Active, it's in `todo`'s column.
+        expect(end.items.find(i => i.id === 'P')).toMatchObject({
+          status: to,
+          workphaseId: to === 'done' ? null : 'todo',
+        });
         expect(getAttachedChildrenFrom(end.items, 'P').map(i => i.id)).toEqual(['S', 'C']);
+        expect(getAttachedChildrenFrom(end.items, 'C').map(i => i.id)).toEqual(['G']);
         expect(drawn(end, ['C', 'G', 'S'])).toEqual({ C: to, G: to, S: to });
       }
     });

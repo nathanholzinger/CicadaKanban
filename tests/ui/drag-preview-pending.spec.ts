@@ -15,6 +15,7 @@ import {
   POP_OUT_ONLY,
 } from '../helpers/dragGesture';
 import { holdNextWrite } from '../helpers/requestHarness';
+import { holdMoveOf } from '../helpers/boardDragSurface';
 import { article, column, itemRow } from '../helpers/boardLocators';
 import { ANSWER, dropXAtEndOfInProgress, seed, openBoard } from '../helpers/boardDragScenario';
 import { dropLineOn, holdAt } from '../helpers/overflowTree';
@@ -68,9 +69,6 @@ async function seedPendingBoard(request: Parameters<typeof seedTemplatedWorkflow
   const f = await seedItem(request, { title: 'F', parentId: z.id, isAttached: false, workphaseId: todo.id });
   return { project, p, s, s2, z, f, name: project.name };
 }
-
-const holdMoveOf = (page: Page, id: string) =>
-  holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${id}/move`, outcome: 'succeed' });
 
 // Card `P` is carried below Card `Z` and let go, which writes a move for it.
 async function dropPBelowZ(page: Page) {

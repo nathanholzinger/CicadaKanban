@@ -1,6 +1,6 @@
 # Epic 4 Story 3 — Item Ordering and Placement
 
-**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phases 1 to 4 are committed, and Phase 5 is built and waits for Nathan's review (2026-12-14) · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phases 1 to 5 are committed, and Triage's items from Phases 3 to 5 are ruled. Phase 6 is under way: the Coder's living-docs handoff is written, and the PO's pass is next (2026-12-14) · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -160,7 +160,7 @@ Two changes that change no behavior, so existing tests stay green unchanged.
 
 ### Phase 5 — Project placement *(Coder)*
 
-- **The server (D2, D3):** `schemas/projects.ts`'s move and create schemas take `anchorId` and `side`. `parseProjectMove` refuses a move that names neither a parent nor a placement, and its `position` message says to name an anchor and a side. `projectPosition.ts::resolveProjectPosition` and `projectNeighborRefusal` take `{anchorId, side}`. `PATCH /projects/:id/move` keeps the position when the parent doesn't change and no placement is named, and `POST /projects` places by the anchor.
+- **The server (D2, D3):** `schemas/projects.ts`'s move and create schemas take `anchorId` and `side`. `parseProjectMove` refuses a move that names neither a parent nor a placement, and its `position` message says to name an anchor and a side. `projectPosition.ts::resolveProjectPosition` and `projectNeighborRefusal`, renamed `projectAnchorRefusal`, take `{anchorId, side}`. `PATCH /projects/:id/move` keeps the position when the parent doesn't change and no placement is named, and `POST /projects` places by the anchor.
 - **The corpus:** the project cases built on two neighbors are rewritten for one. Regenerate the contracts and the snapshot.
 - **The client (D3):** `transportTypes.ts::MoveProjectInput`, `api/projects.ts::moveProject`, `useProjectCollection.ts::reorder`, `lib/hierarchy.ts::PendingMove` and `sortedChildrenByParent`, `useProjectDragReorder.ts`, and `projectTreeUtils.ts::releaseOf`. `descendantsProjection.ts`'s comment on the two shapes goes. Their Vitest tests change with them: `projectTreeUtils.test.ts`, `useProjectDragReorder.test.ts`, `hierarchy.test.ts` and `App.pendingMove.test.tsx`.
 - **Bruno:** `projects/move-project.bru` and `projects/create-project.bru`.
@@ -174,7 +174,7 @@ Steps 1–5 of `.claude/guides/story-done-checklist.md`: the Coder writes the li
 
 ### Phase 7 — Close
 
-Triage, the story's audit and its fix batches, and Nathan's sign-off (the checklist's steps 6–8). Every Inbound deferral is done, or re-routed to a destination that names it.
+Triage, the story's audit and its fix batches, and Nathan's sign-off (the checklist's steps 6–8). Every Inbound deferral is done, or re-routed to a destination that names it. The QA Engineer deletes TC-2.44's Playwright test, `tests/api/itemUnreadFields.spec.ts`'s "TC-2.44: …", when the case is deleted (Nathan, 2026-12-14).
 
 ## Code map
 
@@ -196,6 +196,36 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 | `client/src/lib/hierarchy.ts`: `PendingMove`, `sortedChildrenByParent` | D3: the drawn move reads the same slot: beside its anchor, first or last for a side alone, last for neither |
 
 ## Results
+
+### Phase 6 — Playwright tests (QA Engineer, 2026-12-14)
+
+- **The tests Phase 5 listed, and Phase 4's ATT-12.4.** None caught a defect. Each failed because it sent or read the shape D2–D4 replaced:
+  - **ATT-12.4** (`tests/api/itemUnreadFields.spec.ts`): a create now reads `anchorId` (D2), so the create's unread field is `scopeWorkphaseIds`.
+  - **ATT-12.10, through `tests/helpers/apiWriteScenario.ts`:** the item create and the project create read `anchorId` and `side`. The item move's two fields take `null` as left out, and a wrong-typed `side` gets the type message. The project move is `{parentId, anchorId, side}`.
+  - **TREE-1.1 and TREE-1.12** (`tests/ui/project-tree-drag.spec.ts`), **TREE-2.10** (`project-tree-state.spec.ts`) and **TREE-4.9** (`project-tree-sidebar.spec.ts`): each expects or sends the move as `{parentId, anchorId, side}`. TREE-4.9 accepts either form of the one slot: after `A1`, or before `A2`.
+  - **TREE-6.8's test is deleted** (`tests/api/apiRequestReferences.spec.ts`). Its Then, a 400 naming `nextId`, contradicts D3, under which `nextId` is unread. No other test carries TREE-6.8, and its case is deleted at close, as Scope lists.
+- **New, ID-bearing:**
+  - `tests/api/itemPlacement.spec.ts`: TC-2.56, TC-2.57 and TC-3.6, through the API alone.
+  - `tests/ui/stub-done-look.spec.ts`: ATT-1.26's surface runs (D7), written as four, both Givens in both answer orders, and reduced to two, P's answer first (item 3 below). C's reorder and P's status write are real drags, and both answers are held and let through in the order each run names.
+- **Re-stamped:** `server/tests/routes/items.positioning.test.ts:452`, from TC-3.4 to TC-3.6, as the Inbound deferral asks. Only the ID changed. The Test Reviewer judged it a partial carrier of TC-3.6, beside the API spec, and TC-3.4 loses nothing.
+- **Other test changes, none ID-bearing:** `holdMoveOf` moved from `drag-preview-pending.spec.ts` to `tests/helpers/boardDragSurface.ts`, which `releaseHeld` and ATT-1.26 now use too.
+- **Flipped copies:** a copy of TC-2.56, TC-2.57 and TC-3.6 with each expected value flipped, and of ATT-1.26 with the section order and then the done look flipped, failed at each flip. The copies are deleted.
+- **For Nathan:**
+  1. **TREE-1.1's four test gaps,** which predate this story (Test Reviewer, tree `ce7a818c`): no Given on screen; the sidebar's `B, A, C` checked before the answer lands; and, in the other TREE-1.1 test, neither the line on the ghost's top edge nor the drawn order `A, A1, A1a, X, B`. I recommend closing them in this phase: each is a line or two in a test this phase already touched, and the case is Automated on them. Or route them to the coverage review's Follow-up. **Ruled** (Nathan, 2026-12-14): closed in this phase, in `tests/ui/project-tree-drag.spec.ts`. Both TREE-1.1 tests assert their Given, saved and drawn, before pickup. The first checks the line with `expectProjectLine` and the drawn order after the release. The second checks its one write after the move's 200 and the writes' quiet interval (`settledWrites`), then the sidebar's `B, A, C`: the sidebar has no mark for a folded answer.
+  2. **TC-2.44's test** (`tests/api/itemUnreadFields.spec.ts:81`) still passes, and its case is deleted at close, as Scope lists. I recommend deleting the test at close with the case, as TREE-6.8's went, since TC-2.55's server test carries what replaces it. Deleting it now would leave an Automated case with no test until the close. **Ruled** (Nathan, 2026-12-14): the test is deleted at close, with its case. Phase 7 names it.
+  3. **ATT-1.26's cost:** the four runs take 3.6–3.8 s each. I recommend Keep. The Test Reviewer's Simplify, if the runtime is too high, drops the two saved-order runs and leaves that clause on the internal carrier. **Ruled** (Nathan, 2026-12-14): the Simplify. Two runs remain, both Givens with P's answer let through first, and the saved order rests on `itemWriteReconciliation.test.ts`, where the Coder added the two clauses it didn't assert, P's workphase and G under C (the Test Reviewer, tree `ad140acf`). Each surface run now waits for the answered row's pending mark to go before its checks. Whether to restore the two runs is an entry in [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md).
+- **For Triage, the Test Planner's** (Test Reviewer, tree `ce7a818c`; both predate this story):
+  - **TREE-1.12, "a move naming no parent":** under D3, a move that leaves out `parentId` keeps the parent, and `parentId: null` names the top level. The two give different bodies, and the test pins `parentId: null`. The reviewer suggests "naming the top level (`parentId: null`) as its parent", or leaving the parent open.
+  - **ATT-12.10's `isTerminal` sentence** cites STAT-1.4. Read as STAT-1.4's clause, nothing is missing. If it's meant as ATT-12.10's own clause, no test asserts it.
+- **Reviews** (in the Review log):
+  - **The Code Reviewer:** no Fix in three passes. Six Considers and a note taken, one declined (a shared `expectRefusal`, a refactor outside this story).
+  - **The Test Reviewer:** the changed tests prove their cases. Its first pass on the new tests found two Given gaps, TC-2.57's project and TC-3.6's pins, both closed and confirmed. Its pass on Nathan's three rulings found gaps in TREE-1.1's Givens and its read after the answer, and in ATT-1.26's saved order and its read before C's answer is applied. All are closed and confirmed, and its one note is taken.
+- **Checks:**
+  - The six changed specs: 39 of 39. The three new or extended specs, after the review fixes: 17 passed and 2 skipped, both already held back. `itemPlacement.spec.ts` 9 of 9 and ATT-1.26 12 of 12, each over three repeats.
+  - `npm run check` on tree `d8ab5996`: EXIT 0. Server 1664 passed and 1 skipped; client 1227; scripts 409 pass and 0 fail; check-docs 646 files and 0 hits; check:e2e-areas 506 tests and 0 findings. After it only comments changed, and Prettier and check-docs are clean on them.
+  - `npm run test:e2e:area -- TC ATT TREE DRAG`, smoke first: 560 passed, 21 skipped, 0 failed and 0 flaky, in 7 min 12 s. ATT-12.9's timed run, which the Test Reviewer asked for: 3.3 s.
+  - After Nathan's rulings: TREE-1.1 and ATT-1.26, 20 of 20 over five repeats on tree `5884a3d0`, then ATT-1.26 10 of 10 on `647dd980`; `itemWriteReconciliation.test.ts` 25 of 25. A copy with TREE-1.1's new drawn orders flipped failed at each flip. `npm run check` on tree `ad140acf`: EXIT 0, with the same counts. The later changes are test lines only, and Prettier, ESLint and tsc are clean on them.
+- **Tree ids:** the Phase 5 fixes `ce7a818c`; the new tests `d49d50a2`; after the review fixes `d8ab5996`; HEAD plus the test changes alone `ad90bc77`; after Nathan's rulings `ad140acf`; after the Test Reviewer's gaps, with the Coder's client test, `5884a3d0`; final `647dd980`.
 
 ### Phase 5 — Project placement (Coder, 2026-12-14)
 
@@ -273,6 +303,631 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 
 ## Review log
 
+### Code Reviewer, Phase 6, the tests Phase 5 listed, on tree `ce7a818c31b872ec4fe758ce310dc490db8d1c78` against HEAD `bdba972b`
+
+Reviewed tree `ce7a818c31b872ec4fe758ce310dc490db8d1c78` against `bdba972b`. There are no Fix findings and one Consider. The brief carried no reasons, only the server's behavior at HEAD, so I judged the diff alone.
+
+**Checked clean**
+- **Imports.** `apiRequestReferences.spec.ts` no longer imports `fetchProject`. `readApiJson`, `readApiState`, `API` and `fetchItem` are all still used there.
+- **Stale names.** The `prevId`/`nextId` shape no longer appears in the six changed files or in any other spec that talks to the projects API.
+  - The remaining `prevId`/`nextId` hits in `tests/` are the drawn-tree reading in `overflowTree.ts::placementShown` and the specs that use it. They aren't the API shape.
+  - The remaining hits in `server/tests` are the compatibility cases for the old fields, which aren't in this diff.
+  - `TREE-6.8` is gone from `tests/`. It survives only in `docs/test-plans/project-tree/tree-6-moving-a-project.md` (still marked Automated) and the story plan. You said both are being handled elsewhere. I didn't check whether anything fails on a catalog case marked Automated with no test.
+- **`apiWriteScenario.ts` fields.** I read each new or changed field entry against what the validation spec sends and what the server's `side` and `anchorId` checks answer.
+  - **Type errors:** `anchorId` and `side` now sit in `fields` for item create, item move, project create and project move. ATT-12.10 sends 7 and wrapped values. `parsePlacement`, `sideError` and `fieldTypeMessage` answer those with a `side must be a string`-style message, so the default `/string/` match holds.
+  - **Dropped `accepted`:** a non-string `side` no longer gets the 'before or after' message, so removing `accepted: /before.*after/` is right.
+  - **Nullable:** both fields are now `nullable = true`, which matches null reading as left out. ATT-12.10 skips the null probe for nullable fields, and its clear-on-edit step covers PUT writes only.
+  - **Create data:** the item-create and project-create `data` lack `anchorId` and `side`. `withField` adds the probed field alone, so a wrong type is refused before the anchor-needs-side check.
+  - **Unchanged:** ATT-12.9 uses `fields[0]`, which is unchanged. The ATT-12.1 `toHaveLength(24)` is unchanged and still true.
+- **`itemUnreadFields.spec.ts`.** `scopeWorkphaseIds` appears in no create schema, so it is unread on item create. Item edit's `anchorId` is documented as ignored in the edit schema. The ATT-12.4 title still describes the test.
+- **Case-ID titles.** No title was changed, and none breaks `code-comments.md` rule (a). No comments were added or changed.
+- **Moved assertions.** The `{parentId, anchorId, side}` expectations in TREE-1.1, TREE-1.12 and TREE-2.10 are consistent with their surrounding comments. Each says "saved after B" or "before A". The TREE-1.12 title ("naming a neighbor, never a position") is still true, since the anchor is a neighbor.
+
+**Consider**
+- `tests/ui/project-tree-sidebar.spec.ts:312-315`. The `expect([[ids.A1, 'after'], [ids.A2, 'before']]).toContainEqual([sent.anchorId, sent.side])` array of pairs is what makes the call spread over several lines. Under `.claude/guides/code-readability.md`, naming an inline literal that spreads a call, naming it (`const either = [...]`) would bring the call back onto one line: `expect(either).toContainEqual([sent.anchorId, sent.side])`. This is a style judgment; the literal is an array rather than an object, so it's not clear the rule applies.
+
+**Disposition (QA Engineer):** the one Consider taken: the pairs are a named const, `besideTheGap`, and the call fits one line. The next tree carries it.
+
+### Test Reviewer, Phase 6, the tests Phase 5 listed, first pass (dissect), on tree `ce7a818c31b872ec4fe758ce310dc490db8d1c78`
+
+**Test Reviewer: first pass (dissect), tree `ce7a818c31b872ec4fe758ce310dc490db8d1c78` (HEAD `bdba972b`), Epic 4 Story 3**
+
+**Summary:** none of the changes has weakened a test. Every changed expected value matches its case's Then and the Planned wiki passages behind D2–D4. ATT-12.4, ATT-12.10, TREE-1.12, TREE-2.10 and TREE-4.9 prove their cases. TREE-1.1 has four test gaps, and TREE-1.12 has one case gap. All five predate this change. Deleting TREE-6.8's test leaves no case short except TREE-6.8, which is due to go.
+
+What I read: the cases' Thens, then the wiki sections their Rule fields cite (api-standards §1, §2.1–§2.4 and §7; positioning §2–§5; project-tree §1, §4, §5 and §6; item-positioning §2.1 and §2.2). Then the plan's D2–D4, the patch, the tests, and the helpers (`tests/helpers/apiWriteScenario.ts`, `seed.ts` and `projectTreeDrag.ts`). I read no app source.
+
+One discrepancy: on disk, `tests/ui/project-tree-sidebar.spec.ts` TREE-4.9 puts the expected pairs in a `besideTheGap` const. The patch writes the same array inline. The assertion is identical, and I judged the on-disk text.
+
+The brief carried no reasons and argued no verdict.
+
+---
+
+**Verdicts**
+
+**ATT-12.4: proves the case.**
+Test: `tests/api/itemUnreadFields.spec.ts`, "ATT-12.4: unread fields leave item create, edit and move results equal to omission".
+- **The changed clause, Given "a field that operation does not read":** the create's unread field is now `scopeWorkphaseIds`.
+  - Under D2, a create now reads `anchorId` (wiki item-positioning §2, project-tree §5). So `anchorId` no longer fits this Given, and the swap was needed.
+  - No wiki rule has a create read `scopeWorkphaseIds`, and wiki item-positioning §2.2 names it as a field a move doesn't read.
+- **The values:** each of `7`, `null`, an object and an array is sent to the create, the edit and the move.
+- **"Each succeeds with the same status":** 201 on a create and 200 on an edit or a move are asserted for every value, the omitted run included.
+- **"The same stored values for the item's declared fields as the write with the unread field omitted":**
+  - The returned row is checked against the stored row (`fetchItem`).
+  - The stored row is checked against the omitted run.
+  - The test compares `parentId`, `workphaseId`, `isAttached` and `position`, so "no parent, attachment, workphase or placement instruction" is covered. The created item is deleted after each run, so `position` compares like with like.
+- **Not a gap:** `status` isn't in the compared list. Every run leaves a non-null `workphaseId`, which only an Active item holds, so the status is fixed by the fields compared.
+
+**ATT-12.10: proves the case.**
+Test: `tests/api/apiRequestValidation.spec.ts`, "ATT-12.10: each read field refuses other JSON types without conversion, strings retain their values and nullable fields clear". It reads its fields from `tests/helpers/apiWriteScenario.ts`. The four writes the helper diff changes, judged against "each write in the setup and each declared field it reads":
+- **Item create, `anchorId` and `side` added as read and nullable.**
+  - Read on a create per D2 (wiki item-positioning §2's Planned create placement).
+  - Nullable per wiki api-standards §2.2's Planned bullet: a field a write reads but no row stores takes `null` as left out. Wiki item-positioning §2.2's Planned placement exception says the same.
+  - Each now refuses `7`, an object and a one-element array, with an error naming the field and matching `string`. Every stored row is unchanged.
+- **Item move, `anchorId` and `side` made nullable.**
+  - Wiki positioning §2's Planned passage reads a `null` neighbor or side as left out, and item-positioning §2.2 agrees. So the `null` steps the test drops were asserting a refusal the wiki no longer makes. The Then refuses `null` only "for a field that does not accept null".
+  - `side`'s accepted pattern goes from `/before.*after/` to the default `/string/`. The Then asks for "that field and its accepted type". A wrong-typed `side`'s JSON type is a string (or null), so the new form fits the Then.
+- **Project create, `anchorId` and `side` added as read and nullable.** Per wiki project-tree §5's Planned passage, a create places "as a move does (§6)". §6's Planned bullet has `anchorId: null` and `side: null` name nothing.
+- **Project move, `prevId` and `nextId` replaced by `anchorId` and `side`.**
+  - Per D3 and wiki project-tree §6's Planned bullet, `prevId` and `nextId` are unread, and "each declared field it reads" excludes unread fields (api-standards §2.2).
+  - The move's data `{parentId: null, anchorId: project.id, side: 'after'}` is a valid D3 move.
+- **The rest of the Then, unchanged:**
+  - The boolean refusals keep the exact `<field> must be a boolean`.
+  - The reference fields refuse an object and a one-element array holding an existing id (`labelId` and the column's range ends included).
+  - The `"7"` title stays a string on create and edit.
+  - The nullable edit fields clear.
+  - `readApiState` is checked after every attempt.
+- **Note (predates this change):** the Then's `isTerminal` sentence has its own citation ("so it ignores it ([STAT-1.4])"). I read it as STAT-1.4's clause. If the Planner meant it as ATT-12.10's own clause, no test here asserts it.
+
+**TREE-1.1: test gap (all four gaps predate this change; the changed clause is proved).**
+
+The changed test is `tests/ui/project-tree-drag.spec.ts`, "TREE-1.1: a release with no movement after the last row was crossed saves the gap the ghost shows". What it proves:
+- **"The move names `B` as the anchor, with side `after`":** proved by `moves[0]` `toEqual {parentId: null, anchorId: B, side: 'after'}`. The Then leaves the parent open, so pinning `parentId: null` is allowed.
+- **"Neither writes nothing … nor requires another movement":** proved. There is one `moveOnce`, the ghost is polled after `B`, then released, and `moves.length` is 1.
+- **"Saved order `B, A, C`, `A.parentId = null`":** proved by `fetchProject` and the sidebar after the reload.
+
+Gaps in that test:
+1. **Given "three top-level leaves `A, B, C`":** the test never asserts it on screen before pickup. Its TREE-1.12 sibling does this with `drawnProjectNames` toEqual `['A','B','C']`.
+2. **"The sidebar keeps `B, A, C` after the answer":** the `projectNames('B','A','C')` check (line 103) doesn't wait for the move's answer, so it can pass on the drawn release before the answer lands. Only the reload is sure to run after it. Waiting on the answer first would close this (`watchWrites`/`settledWrites` are already imported).
+
+Gaps in the other test carrying the ID, "TREE-1.1: the ghost shows the gap and depth, and a release saves exactly that placement" (unchanged; needed for the first paragraph of the Then):
+3. **"A line rides the ghost's top edge":** the test asserts only that the line is inside the ghost and where its left margin starts, not that it sits on the top edge. `expectProjectLine` reads the top edge.
+4. **"It is drawn … as `A1`'s child, directly after `A1a`":** only the depth-2 indent is asserted on screen. The saved placement is asserted, but the drawn order `A, A1, A1a, X, B` is not.
+
+The rest of the first paragraph is asserted:
+- the ghost is at depth 2 between `A1a` and `B`;
+- `B` slides down one row, and `A`, `A1` and `A1a` stay put;
+- five handles, so no extra row and no second `X`;
+- the line starts in the name's column;
+- the saved parent is `A1`, with a position greater than `A1a`'s.
+
+**TREE-1.12: proves the case; one case gap.**
+Test: `tests/ui/project-tree-drag.spec.ts`, "TREE-1.12: a release saves the placement as a move naming a neighbor, never a position".
+- **The Given:** asserted before each drag (`expectSavedProjectTree` and `drawnProjectNames`).
+- **"A move naming `A1` as `X`'s parent and `A1a` as the sibling it goes after … no position":** proved by `moves[0]` `toEqual {parentId: A1, anchorId: A1a, side: 'after'}`. Exact equality excludes `position`.
+- **Above the first row, "naming no parent and `A` as the sibling it goes before, again with no position":** proved by `moves[1]` `toEqual {parentId: null, anchorId: A, side: 'before'}`.
+- **"Saved where the ghost showed it":** proved. First drag: parent `A1` and a position above `A1a`'s. Second: a position below `A`'s, and the sidebar reads `X, A, A1, A1a, B`.
+- **"The line follows the ghost's top edge":** proved by `expectProjectLine` on each drag.
+- **Case gap, for the Test Planner (predates this change):** "a move naming no parent" now reads two ways.
+  - Under D3 and wiki project-tree §6's Planned bullet, a move that leaves out `parentId` is a valid move that keeps the parent. One with `parentId: null` names the top level.
+  - Here the two readings give different bodies: `{anchorId: A, side: 'before'}` and `{parentId: null, anchorId: A, side: 'before'}`. The test pins the second.
+  - Suggested wording: "naming the top level (`parentId: null`) as its parent", or leave the parent open.
+
+**TREE-2.10: proves the case.**
+Test: `tests/ui/project-tree-state.spec.ts`, "TREE-2.10: one count text line hangs outside the unchanged row box and lets B receive the drag".
+- The changed move body `{parentId: null, anchorId: B, side: 'after'}` is a detail the Then leaves open. It matches the ghost shown after `B` at the top level. Pinning it is allowed.
+- Every clause of the Then is still asserted:
+  - the count line is on the carried copy only, not the ghost;
+  - the copy's box equals the source row and a carried leaf;
+  - the line is one line of text, below the copy;
+  - no sidebar row or height is added;
+  - the line covers part of `B`, and `elementFromPoint` there lands in `B`;
+  - hovering through the line puts the ghost in `B`'s slot.
+
+**TREE-4.9: proves the case.**
+Test: `tests/ui/project-tree-sidebar.spec.ts`, "TREE-4.9: the branch appears between A1 and A2 before the answer and never returns to pickup on success".
+- **"The placement is after `A1` and before `A2`, the same relation the move sends":**
+  - Proved by `sent.parentId` = `A`, with `[anchorId, side]` one of `[A1, 'after']` or `[A2, 'before']`, and no `position`.
+  - With full context the two relations are one slot (wiki positioning §5), and the Then doesn't pin which.
+  - This is stronger than the old `prevId === A1 || nextId === A2`, since it pins the anchor and the side together.
+- **The rest:**
+  - the Given is asserted;
+  - while the answer is held, the sidebar reads `A, A1, X, X1, A2, B`, with `X` at depth 1, `X1` at depth 2, and no top-level `X`;
+  - on success, every recorded frame reads the same tree;
+  - the saved tree and the reload match.
+
+---
+
+**The helper's other tests**
+
+The helper diff changes what no other test asserts.
+- **ATT-12.1** (`tests/api/apiRequestValidation.spec.ts`, "ATT-12.1: every body-taking operation refuses unreadable, missing and non-object bodies without writes"):
+  - It sends its own bodies, never `write.data` or `fields`.
+  - The writes' paths are unchanged, and the count stays 24.
+  - No change.
+- **ATT-12.2** (same file, "ATT-12.2: an otherwise valid body over the size limit answers JSON 413 without writes"): the item create's `data` is unchanged. No change.
+- **ATT-12.9** (same file, "ATT-12.9: invalid bodies precede missing path targets, and earlier reference failures precede later field types"):
+  - It uses `fields[0]`, which is still `parentId` for both moves.
+  - Its pairs don't involve the new fields, and the project create's `data` is unchanged.
+  - Only the project-move step's surrounding body changed, to `{parentId: 7, anchorId, side}`. It's still an otherwise valid D3 move, with the same assertions.
+  - That's a change to how the test reaches its state, so it needs a timed run, not a verdict.
+- **BCU-6.1, BCU-6.2 and ATT-12.5–12.8** (`tests/api/apiRequestReferences.spec.ts`): they use the scenario's rows and the board-create and column-create writes, all unchanged. No change.
+- **TC-2.44** (`tests/api/itemUnreadFields.spec.ts`): it uses the scenario's rows only. No change.
+
+---
+
+**The deleted test: TREE-6.8**
+
+The test `tests/api/apiRequestReferences.spec.ts`, "TREE-6.8: a valid previous neighbor cannot hide an unknown or empty next neighbor", carried only TREE-6.8. The diff drops nothing else from the file beyond the `fetchProject` import.
+- TREE-6.8's Then (a 400 naming `nextId`) contradicts D3 and wiki project-tree §6's Planned bullet, under which `prevId` and `nextId` are unread. So the test could no longer pass against the rule.
+- **Deleting it leaves no case short except TREE-6.8, which is due to go.** No other test carries TREE-6.8: grep finds none in `tests/`, `server/` or `client/`.
+- The ground it covered moves to TREE-6.11 (Planned), whose Then has `prevId`/`nextId` alone refused, and accepted beside `parentId`. `server/tests/routes/projects.placement.test.ts:151` already carries TREE-6.11's ID; this pass doesn't judge it.
+- TREE-6.8 is still `Automated`, and its Automation line names this file. The coverage report will flag it as lost coverage. The write it needs is the case's deletion at close, as Scope lists, not a reopen to `Open`.
+
+---
+
+**Corrections after a red run**
+
+The brief lists none. The plan's Phase 4 and 5 Results record these tests failing on D2–D4 before the change, so I checked each changed expected value as a correction anyway. All are accepted: the Then or the Planned wiki supports each new form.
+- **TREE-1.1** (`tests/ui/project-tree-drag.spec.ts`, "TREE-1.1: a release with no movement after the last row was crossed saves the gap the ghost shows"): the Then itself names anchor `B` with side `after`.
+- **TREE-1.12** (same file, "TREE-1.12: a release saves the placement as a move naming a neighbor, never a position"): "the sibling it goes after", or before, maps to `anchorId` with its `side`.
+- **TREE-2.10** (`tests/ui/project-tree-state.spec.ts`, "TREE-2.10: one count text line hangs outside the unchanged row box and lets B receive the drag"): the move body is a detail beyond the Then.
+- **TREE-4.9** (`tests/ui/project-tree-sidebar.spec.ts`, "TREE-4.9: the branch appears between A1 and A2 before the answer and never returns to pickup on success"): the change tightens the check.
+- **ATT-12.10** (`tests/api/apiRequestValidation.spec.ts`, "ATT-12.10: each read field refuses other JSON types…"): the dropped `null` steps, `side`'s message pattern, and the project move's fields each follow api-standards §2.2, positioning §2 and project-tree §6 (Planned).
+- **ATT-12.4** (`tests/api/itemUnreadFields.spec.ts`, "ATT-12.4: unread fields leave item create, edit and move results equal to omission"): the swapped field still fits the Given.
+
+**Held-off cases**
+
+None were briefed. TREE-6.8 is retiring, not held off, and no internal test carries it.
+
+**Proposed mappings**
+
+None.
+
+**Cost verdicts**
+
+The brief gave no run times, so these come from the signals visible in the code. Nathan decides, with the QA Engineer's recommendation.
+- **ATT-12.10, Keep.** Test: `tests/api/apiRequestValidation.spec.ts`, "ATT-12.10: each read field refuses other JSON types…".
+  - Signal: a long run (`setTimeout(120_000)`). The helper diff adds about 10 steps.
+  - The Then itself names the whole matrix ("each write in the setup and each declared field it reads"). Each step is one request and one state read, and a failure names the write and the field.
+  - A server route test would be cheaper, but it isn't the API surface.
+- **ATT-12.4, Keep.** Test: `tests/api/itemUnreadFields.spec.ts`, "ATT-12.4: unread fields leave item create, edit and move results equal to omission".
+  - Signal: a long run (120 s timeout, three resets).
+  - Each loop buys a clause: three operations, four values and the omission run.
+- **TREE-2.10, Keep.** Test: `tests/ui/project-tree-state.spec.ts`, "TREE-2.10: one count text line hangs outside the unchanged row box and lets B receive the drag".
+  - Signal: exact geometry.
+  - The precision is in the Then (a one-row box equal to a leaf copy's, no added space, the pointer reaching `B`).
+- **TREE-1.1's changed test, Keep.** Test: `tests/ui/project-tree-drag.spec.ts`, "TREE-1.1: a release with no movement after the last row was crossed saves the gap the ghost shows".
+  - Signal: one precise movement (`0.75` pitch).
+  - The Then itself asks for "its last movement makes B the nearest row … releases without moving again".
+- **TREE-4.9, Keep.** Test: `tests/ui/project-tree-sidebar.spec.ts`, "TREE-4.9: the branch appears between A1 and A2 before the answer and never returns to pickup on success".
+  - Signal: a held response and frame recording.
+  - The gate releases the response deterministically, so the test doesn't race it, and the Then asks for "without a frame restoring the pickup placement".
+
+**Deferred**
+
+None.
+
+**Disposition (QA Engineer):** no change needed in this diff: the five changed tests prove their cases, and every corrected value is accepted.
+- **TREE-1.1's four test gaps** predate this story. Whether to close them in this phase is a question for Nathan in the Results.
+- **TREE-1.12's case gap** ("a move naming no parent") and **ATT-12.10's `isTerminal` note** are the Test Planner's, in the Results for Triage.
+- **TREE-6.8:** its test is deleted, and the case's deletion at close stands as Scope lists it. The Living-docs handoff now says so.
+- **ATT-12.9's timed run:** the area run in the Results covers it, at 3.3 s.
+- **Cost verdicts:** I recommend Keep for all five.
+
+### Code Reviewer, Phase 6, the new tests, on tree `d49d50a2fb8025707e1390d628b449d0f43838aa` against HEAD `bdba972b`
+
+The brief carried no reasons, only paths, so nothing to flag there. I found no Fix items. There are four Consider items, all minor. I read the patch and the files it touches, `tests/AGENTS.md`, `.claude/guides/code-comments.md` and `.claude/guides/code-readability.md`. I also read the `tests/helpers/` exports the new tests use and the test-plan cases TC-2.56, TC-2.57, TC-3.6 and ATT-1.26.
+
+Titles and ID prefixes are fine. All four case IDs exist in the test-plan catalog, and each title starts with its ID. The template-literal title on ATT-1.26 follows the pattern other specs already use, such as `drag-backlog-list.spec.ts:283`. Comments and titles match what the tests assert:
+- **TC-2.56:** its comment matches its assertions.
+- **TC-2.57:** it pins only `anchorId` in the message, as the case allows.
+- **TC-3.6:** its comment about positions sitting past P's last child matches the pins (5 to 10, with P's children at 1 and 2).
+- **ATT-1.26:** the comments above the loop and above `holdAt` match what the code does. `holdNextWrite` is `{ succeed }` and the result status is asserted.
+
+The server test retitle (`items.positioning.test.ts:452`, TC-3.4 to TC-3.6) is accurate. The test creates a parent with no workphase and asserts `workphaseId: null`, `attached-siblings` and positions 1, 2, 3. The other two TC-3.4 titles in that file are untouched.
+
+The `besideTheGap` rename (`project-tree-sidebar.spec.ts:312-316`) is fine. The name matches what the pairs are, and the assertion fails if `anchorId` or `side` is undefined.
+
+Helper use is clean. The tests already use `seedBareWorkflow`, `addWorkphases`, `seedItem`, `seedDoneItem`, `pinItemPosition`, `fetchItem`, `readApiState`, `moveItem`, `holdAt`, `placementShown`, `sectionRows`, `answerHeldMove`, `expectDoneLook`, `bottomQuarter`, `release` and `pickUpTargetCard`. No hand-rolled drags or `boundingBox` reads. All new imports are used.
+
+**Consider**
+
+1. `/c:/Users/natha/Dev/KanbanApp/tests/ui/stub-done-look.spec.ts:196-205`
+   - **Rule:** `tests/AGENTS.md` ("Never hand-roll … a helper already does") and `code-readability.md` (name an inline object that spreads a call).
+   - **What the diff does:** it writes two `holdNextWrite(page, { method: 'PATCH', url: \`**/api/items/${id}/move\`, outcome: 'succeed' })` calls, each spread over five lines. On one line each would run to about 123 columns at that indent, over the 120 limit.
+   - **Why it matters:** this is the same call as `holdMoveOf` in `drag-preview-pending.spec.ts:72` (spec-local), and as the one-liners in `boardDragSurface.ts:133`, `drag-8-carried-branch.spec.ts:261,332,333,640`, `drag-layer-transitions.spec.ts:304` and `unsorted-filing.spec.ts:77`.
+   - **Fix:** move `holdMoveOf(page, id)` into `tests/helpers/boardDragSurface.ts` and export it. The new test then reads `const reorder = await holdMoveOf(page, c.id)`, and the other copies can follow later. If the writer would rather not touch the helper, name the options object in a `const` above the calls instead.
+
+2. `/c:/Users/natha/Dev/KanbanApp/tests/api/itemPlacement.spec.ts:14-19`
+   - **Rule:** `tests/AGENTS.md` (check `helpers/` first).
+   - **What the diff does:** `refusedMove` is a spec-local 400 plus JSON content-type check, and it returns `error`.
+   - **Why it matters:** `apiRequestValidation.spec.ts:23` has a local `expectRefusal` that does almost the same. The content-type line is also inline in `apiRequestReferences.spec.ts` (lines 48, 77, 116 and 142) and `itemUnreadFields.spec.ts:96`. There's no shared helper in `helpers/` yet, so the new function isn't breaking a rule.
+   - **Fix:** a shared `expectRefusal(response, status)` in `helpers/` would replace these copies. Keeping `refusedMove` local is also defensible, since it wraps the move route.
+
+3. `/c:/Users/natha/Dev/KanbanApp/tests/api/itemPlacement.spec.ts:26-27`
+   - **Rule:** `code-comments.md` (c), wiki pointer format.
+   - **What the diff does:** the header reads `(wiki positioning §2, item-positioning §2.2, §3)`. The second page has no `wiki` prefix, and `§3` follows a comma with no page name.
+   - **Fix:** write `(wiki positioning §2, wiki item-positioning §2.2, wiki item-positioning §3)`. Alternatively use a single page, as in `itemStatus.spec.ts:22`'s `(wiki item-status §1, §2)`.
+
+4. `/c:/Users/natha/Dev/KanbanApp/tests/ui/stub-done-look.spec.ts:168` (the ATT-1.26 title)
+   - **Rule:** `code-comments.md` (test titles follow the comment rules).
+   - **What the diff does:** the `order` values interpolate into the title as "let through in P’s answer first". That reads as broken grammar. The other value reads fine ("in the saved order").
+   - **Fix:** use `'the order P’s answer first'` as the value, or reword the title to "let through, P’s answer first". The titles stay distinct either way.
+
+A smaller note on `/c:/Users/natha/Dev/KanbanApp/tests/api/itemPlacement.spec.ts:44-48` (TC-2.56). X and A are created in that order, so A most likely takes the next append position, which is probably 2. Then pinning X at 2.0 ties with A. It's harmless, because the refusal comes before any resolution, and the test never asserts A's position. It leaves the Given muddier than the case, which says only that X is at 2.0. Consider pinning A at a clearly different value, such as 5.
+
+Tree reviewed: `d49d50a2fb8025707e1390d628b449d0f43838aa` (against `bdba972b`).
+
+**Disposition (QA Engineer):** Considers 1, 3 and 4 and the note taken: `holdMoveOf` is exported from `boardDragSurface.ts` and used by both specs and `releaseHeld`; the header names each wiki page; the order value reads "with P’s answer first"; A is pinned at 5. Consider 2 declined: a shared `expectRefusal` would refactor several specs this story doesn't touch, and the local `refusedMove` breaks no rule. The other inline `holdNextWrite` copies stay, as optional cleanup.
+
+### Test Reviewer, Phase 6, the new tests, first pass (dissect), on tree `d49d50a2fb8025707e1390d628b449d0f43838aa`
+
+Test Reviewer, first pass (dissect) on tree d49d50a2fb8025707e1390d628b449d0f43838aa (HEAD bdba972b), Epic 4 Story 3.
+
+Two of the five cases have a test gap: TC-2.57 and TC-3.6, each a Given read-back of about one line. TC-2.56 and ATT-1.26 are proved. The re-stamped route test carries part of TC-3.6, and TC-3.4 loses nothing by it. TREE-4.9 shows no regression.
+
+The brief gave reasons for two changes: that the plan's Inbound deferral asks for the TC-3.6 re-stamp, and that D7 asks for the ATT-1.26 surface runs. I judged every test from its before-and-after and its case's Then alone. I keep no memory of the earlier pass on tree ce7a818c, so I judged TREE-4.9 from this patch's before (HEAD) and after.
+
+**Verdicts**
+
+**TC-2.56: proves the case.** Test: `tests/api/itemPlacement.spec.ts`, "TC-2.56: a move naming an anchor with no side is refused, with or without a workphase beside it".
+- Given, asserted before the When: X is read back as Active in W1 at 2.0. That X is Free follows from it holding a workphase (wiki item-status). A is read back as Active, parentId null, in W1, so it is a Free item of the same workflow. W2 is a second workphase of that workflow.
+- "Each is refused with a 400": `refusedMove` asserts the 400 (and a JSON content-type) for both `{anchorId: A}` and `{workphaseId: W2, anchorId: A}`.
+- "X is still in W1 at 2.0": asserted after each move by `fetchItem`, and by a full `readApiState` equal to the snapshot taken before.
+- "No side is taken by default": A is in X's scope, which is the whole workflow (wiki item-positioning §2), so the missing side is the move's only fault. A default side would have placed X and changed its position, which the test would catch.
+
+**TC-2.57: test gap, for the QA Engineer.** Clause: the Given "Free item X in project P on workflow W". Test: `tests/api/itemPlacement.spec.ts`, "TC-2.57: an anchor with no position, outside the moved item's scope, is refused naming anchorId".
+- What is asserted: X is read back as Active, parentId null, isAttached 0. E is read back as Done, parentId null, in project R, position null. The two workflows' ids differ.
+- What is not: X's own project is never read back. The case is about an anchor that fails two ways, and E's "outside X's scope" fault rests on X being in P. If X weren't in P, E would still have no position. The move would still be refused naming anchorId, so the test would pass with only one fault set up.
+- Fix: add `projectId: p.project.id` to X's `toMatchObject`.
+- The Then's clauses are proved: "refused with a 400" by `refusedMove`; "X is unchanged" by the `readApiState` equality; "the error names anchorId" by `toContain('anchorId')`. Which fault the message describes is left open, as the Then allows.
+
+**TC-3.6: test gap, for the QA Engineer.** Clause: the Given "in a workflow whose Free items and Q's attached children sit at higher positions". Test: `tests/api/itemPlacement.spec.ts`, "TC-3.6: a new Attached child of a parent with no workphase goes after its parent's last child, or first at 1".
+- These positions are what makes the test tell the rule from its failures. A create that read the workflow's order would land at 11, and one that read every attached child in the workflow at 9.
+- They are set by `pinItemPosition` (Q 5, F 6, Q1 7, Q2 8, P 9, P2 10). That helper asserts only the test route's OK status. No position is read back, and Q1 and Q2 are never read back as attached to Q.
+- If a pin didn't take, the test could pass from a state with no higher positions, and then 3 and 1 prove nothing beyond a bare bootstrap.
+- Fix: before the creates, read back each pinned item's position, and Q1's and Q2's `{parentId: Q, isAttached: 1}`.
+- Otherwise the case is proved. P and P2 are read back as Backlog with no workphase and parentId null. C1 and C2 are read back as attached under P at 1 and 2, so the true last is 2.0. "Its position is 3" is asserted for the create under P, on both the create's answer and a re-read. "And given P has no attached children, it's 1.0" is asserted the same way for P2, a separate empty parent at 10. P2 having no children holds by construction. The extra checks (`workphaseId: null`, `positionScope: 'attached-siblings'`) agree with the wiki (item-positioning §2) and are not a defect.
+
+**TC-3.6 re-stamp: carries part of the case.** Test: `server/tests/routes/items.positioning.test.ts`, "TC-3.6: an attached child of a parent with no workphase has none itself, and is still placed among its siblings". This is a route test, so it counts without approval.
+- The "no attached children" clause: A, the first child of a parent with no workphase, lands at 1. The parent is the workflow's only Free item, so a create that read the workflow's order would put A at 2.
+- The "after P's last child" clause, in part: C lands at 3 after B's 2. The workflow holds no Free item at a higher position, and there is no Q with attached children. So nothing here rules out a create that reads every attached child in the workflow.
+- The parent's Given (Backlog, no workphase) is never asserted on the parent itself, only on the children's `workphaseId`.
+- The rest of the test (filing the parent, then reordering B before A) asserts no TC-3.6 clause.
+- On its own this test doesn't prove TC-3.6's first clause. The API spec is the case's whole carrier once its gap is fixed. Keeping the ID here is harmless.
+
+**TC-3.4 loses nothing by the re-stamp.** TC-3.4's Given is a parent in a workphase; TC-3.6 says so in its last sentence. This test's parent has none, so it never carried a TC-3.4 clause. TC-3.4's other carriers are settled, so I surveyed them rather than dissecting:
+- `server/tests/routes/items.positioning.test.ts`, "TC-3.4: a new attached child goes after its own parent's last child, whatever is last in the workphase": P in Todo, children at 1 and 2, Q1 pinned at 5, F at 7, so the new child lands at 3.
+- "TC-2.7, TC-2.18, TC-3.4: POST scopes a new attached child to its true siblings, not the whole workphase": the first child of an empty parent in a workphase lands at 1.0.
+- Together they still carry both of TC-3.4's clauses.
+
+**ATT-1.26: proves the case, both Givens and both answer orders.** Tests: `tests/ui/stub-done-look.spec.ts`, the four "ATT-1.26: P Active in Todo, its Stub C reordered after S…" and "ATT-1.26: P Done, its Stub C reordered after S…" tests.
+- Given, asserted before the When:
+  - P's status and workphase are read back (Active in Todo, or Done with none), and P's Card is visible in its column (Todo or Done).
+  - C, S and G are read back as own status active and attached, with G's parent C, and C's position below S's.
+  - `sectionRows` shows C, G, S on the board, and each row's starting look is asserted.
+- "Sent and saved in this order, with their successful answers held":
+  - Both answers are held by `holdNextWrite`, whose header says a successful write reaches the server before `arrived()` resolves.
+  - The reorder's answer arrives, with a 200, before P's drag starts.
+  - The reorder's aim is asserted as after S (`placementShown`: parentId null, prevId S) before release.
+- "Whose answer carries C with effectiveStatus active" (or `done` in the second Given): asserted on the held body, `effectiveStatus: start`.
+- First Given, P's answer first, then C's: after each answer, through `answerHeldMove`:
+  - P's Card is visible in the Done column.
+  - The section reads S, C, G, and `placementShown` shows G under C.
+  - S, C and G are drawn as done, read through `data-done` by `expectDoneLook`.
+  - The check after C's answer is the Then's "C's answer leaves C and G drawn as done".
+- "Applying the answers in their saved order ends the same": the "the saved order" runs make the same checks.
+- The check after the first answer in the saved order: P is still pending, drawn by its previewed status. That agrees with wiki item-attachment §12 and isn't a defect.
+- Second Given: P starts Done and is moved to In Progress through the middle band. It ends visible in In Progress, a workphase column, with status read back as `active`. C, G and S are drawn plain, in either order.
+- The tests also assert that no pending mark remains on P or C at the end, and that the saved order is C after S. Both are extra and agree with the wiki.
+
+**TREE-4.9: no regression.** Test: `tests/ui/project-tree-sidebar.spec.ts`, "TREE-4.9: the branch appears between A1 and A2 before the answer and never…".
+- Before (HEAD): `sent.prevId === A1 || sent.nextId === A2`.
+- After: `[sent.anchorId, sent.side]` must be one of `[A1, 'after']` or `[A2, 'before']`.
+- The Then's "after A1 and before A2, the same relation the move sends" still holds: each pair expresses that relation, and the change accepts no other. The parentId and no-`position` checks are unchanged.
+
+**Corrections after a red run**
+
+None in the brief.
+
+**Held-off cases**
+
+None in the brief.
+
+**Proposed mappings**
+
+None.
+- The TC-3.6 re-stamp is a route test, which counts without approval. It is a partial carrier beside the API spec.
+- ATT-1.26's approved internal carrier, `client/src/components/workflow/itemWriteReconciliation.test.ts`, now sits beside a surface carrier that covers the whole case. Under the catalog's rule an existing pointer stays. I don't propose dropping it, since it covers the answer orders without the drags.
+
+**Cost verdicts**
+
+- **ATT-1.26, all four runs: Keep.**
+  - Signals: two drags per run, one of them waiting out a pop-out clock, so each is likely over about 4 seconds; the brief gave no timings. The two answer-order runs per Given repeat the same gestures.
+  - The Then names both Givens and both orders, so each run proves a stated clause. The held answers are let through in an order the test controls, so nothing races a held response or a clock.
+  - Each precise step buys a clause. The aim at S's lower quarter, checked by `placementShown`, buys "reorder C after S". The pop-out and the band buy P's status write.
+  - A failure here would show what the approved internal test can't: the real drag's two writes, with the server's real answers (C's carrying the older effectiveStatus), going through the board's reconciliation end to end.
+  - The precision the tests ask for is relative order and a yes or no look, which the Then states.
+  - If runtime proves too costly, the two "the saved order" runs could be dropped (Simplify). Their clause would then rest on the approved internal carrier alone, and the case would stay Automated.
+- TC-2.56, TC-2.57, TC-3.6 (API spec and route test) and TREE-4.9 show no cost signal.
+
+**Deferred**
+
+None.
+
+**Disposition (QA Engineer):** both gaps closed on tree `d8ab5996`: TC-2.57 reads back X's `projectId`, and TC-3.6 reads back every pin and Q1's and Q2's attachment to Q. The re-stamped route test keeps TC-3.6 as a partial carrier, and the API spec carries the case. ATT-1.26's internal carrier stays. Cost: I recommend Keep for all four ATT-1.26 runs; the two saved-order runs are the Simplify, if Nathan finds the runtime too high.
+
+### Code Reviewer, Phase 6, confirming pass, on trees `d49d50a2fb8025707e1390d628b449d0f43838aa` to `d8ab59969c917e37f04fb11ad66554776070f674`
+
+Confirming pass on tree d49d50a2fb8025707e1390d628b449d0f43838aa to d8ab59969c917e37f04fb11ad66554776070f674. No Fix findings. Two small Considers. I read the diff only. I ran no commands.
+
+The brief carried no reasons for the changes beyond the list of what was done. I judged the diff alone.
+
+**Verdicts on the earlier findings**
+1. Consider 1, `holdMoveOf` shared: resolved.
+   - `tests/helpers/boardDragSurface.ts:109-112` exports it. It is defined before `releaseHeld`, which calls it at line 138.
+   - `tests/ui/drag-preview-pending.spec.ts` imports it at line 18. All its uses (lines 119, 141, 161, 164, 193, 210) resolve. `holdNextWrite` and `Page` are still used there (lines 41 and 74), so no import is left unused.
+   - `tests/ui/stub-done-look.spec.ts` imports it at line 29 and uses it at lines 196-197. No `holdNextWrite` use remains in that file, so dropping its import is right.
+   - The other inline copies are in `drag-8-carried-branch.spec.ts`, `drag-layer-transitions.spec.ts` and `unsorted-filing.spec.ts`. Leaving them breaks no rule in `tests/AGENTS.md`, because the new helper didn't exist when they were written. It is optional cleanup only.
+   - The `holdMoveOf` comment names `requestHarness.ts::holdNextWrite`. That symbol exists, and the file name is unique. The comment is true: with `outcome: 'succeed'` the write reaches the server before `arrived()` resolves.
+2. Consider 2, shared `expectRefusal`: declined. I agree. The local `refusedMove` breaks no rule.
+3. Consider 3, header names each wiki page: resolved in form. `wiki positioning §2`, `wiki item-positioning §2.2` and `wiki item-positioning §3` follow code-comments rule (c). The line is too long, though (see Consider A).
+4. Consider 4, ATT-1.26 title: resolved. Both readings, "…and let through with P’s answer first:" and "…and let through in the saved order:", are grammatical. The `order` values are updated consistently at stub-done-look.spec.ts lines 165, 168, 173 and 224. The title keeps its computed `${…}` inline, which the readability rule allows for test titles. The held-write calls now fit on one line each, so there is no multi-line object spread.
+5. Note, TC-2.56's A pinned at 5: resolved (`tests/api/itemPlacement.spec.ts:29`). The readback at lines 31-36 checks `position: 5.0` and the other fields. The multi-line `toMatchObject` is needed to stay under the print width.
+
+**The two Test Reviewer changes**
+- TC-2.57 (lines 56-61) now reads back X's `projectId`. It is correct and adds nothing new.
+- TC-3.6 (lines 89-100):
+  - `pinned` is named.
+  - Each pin is read back.
+  - Q1 and Q2 are checked as Q's attached children.
+  - All of it is correct.
+  - Each loop nests one level, within the two-level limit.
+  - The `for` plus `expect` bodies would exceed the print width on one line, so the wrapped form is what Prettier would produce.
+  - The comment at lines 87-88 matches the pinned positions: 5 to 10, all past P's last child at 2.
+
+**Consider A** (`tests/api/itemPlacement.spec.ts:7`). The header's first line is about 141 characters, against the roughly 120-character wrap used elsewhere in the file (line 87's comment wraps at about 118). Prettier doesn't reflow comments, so the check won't flag it. It is the only line in the file that long. Re-wrap it so "driven through the API alone" starts the second line, for example:
+```
+// The placement an item move or create names (wiki positioning §2, wiki item-positioning §2.2, wiki item-positioning §3),
+// driven through the API alone: its refusals, and where a new Attached child lands under a parent with no workphase.
+```
+
+**Consider B** (`tests/helpers/boardDragSurface.ts:109`). In "Holds the next answer to item `id`'s move, which reaches the server first", "which" could attach to either "answer" or "move". The move is what reaches the server first, and the answer is what is held. Optional rewording: "Holds the answer to item `id`'s next move; the move reaches the server first (`requestHarness.ts::holdNextWrite`)."
+
+Reviewed trees: d49d50a2fb8025707e1390d628b449d0f43838aa to d8ab59969c917e37f04fb11ad66554776070f674.
+
+**Disposition (QA Engineer):** both Considers taken, after the gate, comment-only. B's wording is used as given. A's example wrap still runs past 120 columns, so the header wraps after "§2.2," and each wiki pointer stays on one line. Prettier and check-docs are clean on the result.
+
+### Test Reviewer, Phase 6, confirming pass, on trees `d49d50a2fb8025707e1390d628b449d0f43838aa` to `d8ab59969c917e37f04fb11ad66554776070f674`
+
+Confirming pass, Epic 4 Story 3: tree `d49d50a2fb8025707e1390d628b449d0f43838aa` to tree `d8ab59969c917e37f04fb11ad66554776070f674` (HEAD `bdba972b`). Both gaps are closed and I found no regressions. For each test I read the case's Then before the test and judged from the patch, the current spec files and the catalog. I did not run anything.
+
+**Gaps from the dissection**
+
+**TC-2.57, Given "Free item X in project P": the test gap is closed.** In `tests/api/itemPlacement.spec.ts`, test "TC-2.57: an anchor with no position, outside the moved item's scope, is refused naming anchorId", the read-back of X before the move now includes `projectId: p.project.id`, next to `status: 'active'`, `parentId: null` and `isAttached: 0`. Two other parts of the Given were already pinned: X's workflow differs from E's (`r.workflow.id` is not `p.workflow.id`), and E is read back as `done`, in project R, with `position: null`. The Then is unchanged: a 400 whose error contains `anchorId`, and `readApiState` equal before and after.
+
+**TC-3.6, Given "Free items and Q's attached children sit at higher positions": the test gap is closed.** In `tests/api/itemPlacement.spec.ts`, test "TC-3.6: a new Attached child of a parent with no workphase goes after its parent's last child, or first at 1", every pinned position is now read back: Q 5, F 6, Q1 7, Q2 8, P 9, P2 10. All are above the 2 of P's last child. Q1 and Q2 are read back as `{ parentId: q.id, isAttached: 1 }`. The assertions on the Then are unchanged: new children land at 3 under P and at 1 under the empty parent, checked on both the create's answer and a read-back.
+
+**Regressions from the code-review changes**
+
+None. None of the changes alters what an ID-bearing test asserts.
+
+- **TC-2.56** (`tests/api/itemPlacement.spec.ts`, "TC-2.56: a move naming an anchor with no side is refused, with or without a workphase beside it"): A is now pinned at 5.0 and read back with `position: 5.0`. The Given says only "Free item A in the same workflow" and gives A no position, so the pin narrows the setup without contradicting the case. It also stops X and A from sharing position 2. The Then assertions are unchanged: each of the two moves is refused with a 400, X is still in W1 at 2.0, and the API state is unchanged.
+- **ATT-1.26** (`tests/ui/stub-done-look.spec.ts`, its four titled variants): `boardDragSurface.ts::holdMoveOf(page, id)` sends exactly the call the test used to inline: `holdNextWrite(page, { method: 'PATCH', url: '**/api/items/${id}/move', outcome: 'succeed' })`. The holds are still set in the same order, C's reorder before P's status write. The title wording changed:
+  - the loop values are now `'with P's answer first'` and `'in the saved order'`;
+  - the template reads `let through ${order}`;
+  - both places that compare `order` use the new strings (line 173 for the project name, line 224 for the order the answers are let through in);
+  - no old string is left.
+
+  The titles still start with `ATT-1.26:`, and the order the answers are let through in is the same as before.
+- **ATT-1.27 and the other users of `releaseHeld`**: in `tests/helpers/boardDragSurface.ts`, `releaseHeld` now calls `holdMoveOf(page, id)` in place of the same `holdNextWrite` call. What it waits on and asserts is unchanged: `held.arrived()`, then `data-pending="true"` on the item's row.
+- **DRAG-6.x** (`tests/ui/drag-preview-pending.spec.ts`): the local `holdMoveOf` was removed and the shared one imported. Its call is the same. The six uses (lines 119, 141, 161, 164, 193 and 210) pass the same ids as before. `holdNextWrite` is still imported for the `ANSWER` hold at line 41, which is unchanged.
+
+The brief stated these changes as facts and did not argue for a verdict. I checked each claim against the patch and the current files myself.
+
+**Disposition (QA Engineer):** nothing to do: both gaps are closed and nothing regressed.
+
+### Code Reviewer, Phase 6, Nathan's three rulings (TREE-1.1's gaps, ATT-1.26 reduced), on trees `ad90bc77f37e02cd3d1f8ddb5f26003d4237d762` to `ad140acf1e539207f2f94f32f0a5d2cb3d3f4979`
+
+No findings.
+
+The brief carried no reasons, only paths and trees, so there was nothing to flag there.
+
+I read the patch, both spec files around the hunks, `tests/AGENTS.md`, `.claude/guides/code-comments.md` and `.claude/guides/comment-truth.md`. I also read the helpers the diff uses: `projectTreeDrag.ts::drawnProjectNames`, `projectTreeDrag.ts::expectProjectLine` and `boardDragSurface.ts::holdMoveOf` / `answerHeldMove`. I checked the test-plan catalog for TREE-1.1 and ATT-1.26.
+
+**`tests/ui/project-tree-drag.spec.ts`**
+- **TREE-1.1, first test:**
+  - `expectProjectLine` checks the same two counts the removed lines did, plus the line crossing the ghost's top edge. The comment above it ("The line rides the ghost's top edge…") still holds.
+  - The new "and drawn there" comment is borne out by the added `drawnProjectNames` poll and the existing `padding-left` assertion.
+  - The imports of both helpers are present.
+- **TREE-1.1, second test:**
+  - The new comment ("the sidebar keeps it there after the answer") matches the code. `waitForResponse` is awaited and its status is checked to be 200, and `projectNames('B','A','C')` is asserted afterwards.
+  - The `waitForResponse` call is set up before `release`.
+  - The `moves` equality check is sound because the request event fires before the response.
+  - Hand-rolling `waitForResponse` fits the repo. The same file already does it at line 462, as do several sibling specs.
+- **Titles:** both start with `TREE-1.1:`, and the case exists in `docs/test-plans/project-tree/tree-1-gap-and-depth.md`.
+
+**`tests/ui/stub-done-look.spec.ts`**
+- **Comment above the loop (lines 158-160):**
+  - It matches the code. The reorder body is asserted to carry `effectiveStatus: start`, and the answers are let through P first, then C.
+  - Both Givens are now one loop with one title form.
+- **Title:** it starts with `ATT-1.26:` and says "P’s let through first". That matches the loop, which releases `[statusWrite, p]` and then `[reorder, c]`.
+- **Inline comment "P's answer, then C's older one":** it matches the loop order.
+- **Stale references:** a search of `tests/` for "saved order", "answer first" and "whichever" found no remaining mention of the dropped order. The `const name` no longer mentions an order.
+- **Rule checks:**
+  - The code-comments rules (a) to (g) hold in the changed comments: no provenance and no history.
+  - The old `order` variable and its second nested loop are gone, so no dead `order` reference is left.
+
+Trees reviewed: `ad90bc77f37e02cd3d1f8ddb5f26003d4237d762` to `ad140acf1e539207f2f94f32f0a5d2cb3d3f4979`.
+
+**Disposition (QA Engineer):** nothing to do.
+
+### Test Reviewer, Phase 6, Nathan's three rulings (TREE-1.1's gaps, ATT-1.26 reduced), first pass (dissect), on tree `ad140acf1e539207f2f94f32f0a5d2cb3d3f4979` against `ad90bc77f37e02cd3d1f8ddb5f26003d4237d762`
+
+Test Reviewer, first pass (dissect), tree `ad140acf1e539207f2f94f32f0a5d2cb3d3f4979` against `ad90bc77f37e02cd3d1f8ddb5f26003d4237d762` (HEAD `bdba972b`), Epic 4 Story 3.
+
+Neither case is fully proved yet. Each has a narrow test gap with a cheap fix. The changes in the patch are sound: TREE-1.1 lost nothing, and cutting ATT-1.26 to two surface runs is a fair "one gesture, matrix inside" split. But the internal tests that now carry the saved answer order don't assert all of that half of the Then.
+
+Disclosure: the brief carried no reasons. But a search I ran for `ATT-1.26` returned matching lines from `docs/planning/epic-4-stories/story-3-item-ordering-and-placement.md` and `docs/planning/tech-debt-stories/hardening/drag-automation-hardening.md`. Those lines include Nathan's ruling to reduce ATT-1.26 to two runs, and the Hardening entry saying the saved order rests on the internal tests. I didn't use them. Every verdict below rests on the Then, the cited wiki sections, the tests and their helpers.
+
+**Verdicts**
+
+**TREE-1.1: test gap (two narrow items). The changed assertions lose no clause.**
+
+What the changes do:
+- `expectProjectLine` replaces the two count assertions in "TREE-1.1: the ghost shows the gap and depth, and a release saves exactly that placement". It keeps both counts and adds two screen checks (`tests/helpers/projectTreeDrag.ts`):
+  - the line crosses the ghost's top edge;
+  - the line's x matches the x of the ghost's own `X` name button.
+- So "A line rides the ghost's top edge, starting where its name starts" is now asserted by painted position, and "X's own row is that ghost" more directly.
+- The new `drawnProjectNames` poll for `['A','A1','A1a','X','B']` after the release proves "it is drawn … directly after A1a". The existing `padding-left` check proves it's drawn at depth 2.
+- In "TREE-1.1: a release with no movement after the last row was crossed saves the gap the ghost shows", the move assertion changed. It used to poll for one move and check `moves[0]`. It now waits for the 200 answer and checks `moves` equals exactly `[{ parentId: null, anchorId: B, side: 'after' }]`. That is equal or stronger. It proves "the move names B as the anchor, with side after", and that the release writes once with no further movement ("neither writes nothing … nor requires another movement").
+
+Clauses proved:
+- **Ghost between A1a and B, at depth 2:** test 1, `ghostSlot` = `['A1a','B']` and `data-drag-ghost` '2'.
+- **B slides down one row, A, A1 and A1a stay put:** test 1, painted y.
+- **No extra row, no second X:** test 1, `dragHandles` count 5.
+- **Line:** test 1, as above.
+- **Saved as A1's child after A1a:** test 1, `parentId` and position read back from the API.
+- **Saved order B, A, C with `A.parentId = null`:** test 2, the API read and the order after a reload.
+- **Move body:** test 2, as above.
+
+The gaps:
+- **Test 1 doesn't assert its Given before its When** (workflow §5, check 3). It records the painted boxes of A, A1, A1a and B, but never asserts the tree as drawn: the order, X at the top level, X last. Fix: before the pickup, assert `drawnProjectNames` = `['A','A1','A1a','B','X']`, and `expectSavedProjectTree(request, ids, TREE_1)` or a drawn-depth check.
+  - Test 2's new Given check proves the drawn order of A, B, C but not that they're top level, since `drawnProjectNames` doesn't read depth. `expectSavedProjectTree` with all three parents null closes that. Low weight.
+- **Test 2, "The sidebar keeps B, A, C after the answer":** the `projectNames(...)` check runs the moment the browser receives the answer. That's before the client has necessarily folded it, and the optimistic B, A, C already passes. Suppose the fold redrew the old order while the stored order stayed right. The check could pass before the fold, and the reload redraws from the store, so nothing would catch it.
+  - Can't tell whether the sidebar exposes a signal that the answer has been folded; nothing under `tests/` reads one. If it does, wait on it before the read. If it doesn't, re-read after a short quiet interval, as `requestHarness.ts::settledWrites` does (300 ms), at that cost.
+
+**ATT-1.26: test gap (two items).** Tests:
+- `tests/ui/stub-done-look.spec.ts`:
+  - "ATT-1.26: P Active in Todo, its Stub C reordered after S and P then moved to Done, both answers held and P’s let through first: S then C with G under it, all drawn as done"
+  - "ATT-1.26: P Done, its Stub C reordered after S and P then moved to In Progress, both answers held and P’s let through first: S then C with G under it, all drawn plain"
+- `client/src/components/workflow/itemWriteReconciliation.test.ts`, describe "ATT-1.26: an older answer for a Stub can’t undo the look a later parent status write gives it" › "with P set from $from to $to, C’s answer carrying $carried".
+
+What the surface runs prove, in both Givens:
+- **Given:** P's status and workphase, C, S and G active and attached, G under C, C before S, P in its column, section rows C, G, S, and the starting look. All asserted before the When.
+- **When:**
+  - the reorder's placement is shown;
+  - C's answer is 200 and carries `effectiveStatus` = the starting status ('active' or 'done', as each Given says);
+  - C is pending;
+  - P's write is saved second.
+- **Then, P's answer first and C's second:** after each answer, P in Done or In Progress, the section reads S, C, G, G's parent is C, and S, C and G are done or plain by `data-done`. The final API read gives P's status and C after S.
+
+The gaps:
+- **Clauses now left to another carrier:** Given 1's "Applying the answers in their saved order ends the same" and the saved-order half of Given 2's "in either order". The internal test runs both orders for both Givens. It asserts P's `status`, `S, C` among P's attached children, and C, G and S drawn by status. It doesn't assert:
+  - P's `workphaseId`, which is what "P ends Active, in a workphase column" (Given 2) and "in the Done column" (Given 1) come to at that layer;
+  - G still under C.
+
+  For the saved order, those clauses now have no carrier. Fix, in the internal test's loop:
+  - `expect(end.items.find(i => i.id === 'P')!.workphaseId).toBe(to === 'done' ? null : 'todo')`
+  - `expect(getAttachedChildrenFrom(end.items, 'C').map(i => i.id)).toEqual(['G'])`
+
+  The internal file is an existing pointer on the Automation line, and it falls in the README's second approved category (the order a response is applied in), so it counts.
+- **"C's answer leaves C and G drawn as done" (plain, in Given 2) is checked before the app shows that it applied C's answer.** `answerHeldMove` returns once the page receives the answer. By then the look and rows checks already match the optimistic end state, so they can pass before C's answer is folded. The `not.toHaveAttribute('data-pending')` wait comes after the loop, and nothing re-checks the look after it. So the regression the case exists for, C redrawn by the stale `effectiveStatus`, would be caught only if the fold beat the checks. Fix, at no runtime cost: inside the loop, right after `answerHeldMove`, wait for `itemRow(page, item.id)` to lose `data-pending` before the column, rows and look checks.
+
+**Corrections after a red run**
+None in the brief.
+
+**Held-off cases**
+None in the brief.
+
+**Proposed mappings**
+None. One note for the close: ATT-1.26's Automation line names only `client/src/components/workflow/itemWriteReconciliation.test.ts`. `tests/ui/stub-done-look.spec.ts` carries the ID but isn't listed. That line is the Reconciler's to update, from the coverage review.
+
+**Cost verdicts**
+- **TREE-1.1, test 1: Keep.** Signal: very precise expected values (exact y for B's slide, the line's x to 0.05 px, CSS pixel indents). The Then states that precision: B slides one row, and the line starts at the name's column, which tells the user the depth. These are positions relative to the rows around them, which is behavior, not look. The CSS pixel checks are pre-existing and cheap. Run times are needed to weigh runtime; I can't run tests.
+- **TREE-1.1, test 2: Keep.** Signal: a very precise action, one pointer sample at 0.75 of the row pitch, then a release with no further movement. That precision is the Then's own When ("releases without moving again"), and only a surface test can show the release isn't one movement behind.
+- **ATT-1.26, both remaining surface runs: Keep.**
+  - Signals: complicated setup, two real drags including a pop-out across a tuned clock, two held answers, likely over 4 s on one worker.
+  - What the drags buy: the board itself sends both writes, numbered at send, which is the When. The Sheet numbers its writes when the answer lands, so it wouldn't be equivalent.
+  - What a failure tells that the module test can't: the end-to-end path through the board's write numbering and the Stub row's status reader.
+  - The holds are let through in a fixed order, so nothing races.
+  - The two cut runs differed only in answer order, with the same gesture and the same outcome. That's the reconciliation module's matrix, so the reduction is a sound "one gesture, and the matrix inside" form. It holds only once the internal test gains the two assertions above. Until then, P's workphase and G under C in the saved order are proved by nothing.
+
+**Deferred**
+None.
+
+Files read: `docs/test-plans/project-tree/tree-1-gap-and-depth.md`, `docs/test-plans/item-attachment/att-1-free-attached-state.md`, `docs/wiki/project-tree/README.md` (§1, §2, §6), `tests/ui/project-tree-drag.spec.ts`, `tests/helpers/projectTreeDrag.ts`, `tests/pages/ProjectSidebarPage.ts`, `tests/helpers/seed.ts`, `tests/helpers/dragGesture.ts`, `tests/helpers/requestHarness.ts`, `tests/helpers/boardDragSurface.ts`, `tests/helpers/overflowTree.ts`, `client/src/components/workflow/itemWriteReconciliation.test.ts`, `client/src/test/itemFixture.ts`, and the patch at `C:\Users\natha\AppData\Local\Temp\claude\743ba354fb238307\53bf71d6-3192-4b48-b40b-8229f2a40519\scratchpad\s3p6-fix3.patch`. I didn't open the item-attachment, item-status, board-drag-interaction or hierarchy-placement wiki sections the two cases cite.
+
+**Disposition (QA Engineer):** all taken, on tree `5884a3d0`.
+- **TREE-1.1:** both tests assert their Given, saved (`expectSavedProjectTree`) and drawn, before pickup. The second records its writes with `watchWrites` and reads the sidebar's order after `settledWrites`' quiet interval, since the sidebar has no mark for a folded answer. That also pins the one write and its body.
+- **ATT-1.26, the saved order's clauses:** the Coder added P's `workphaseId` and G under C to `itemWriteReconciliation.test.ts`'s loop, at my request, so the internal carrier asserts every clause in both orders.
+- **ATT-1.26, the look before C's answer is applied:** the loop waits for the answered row's `data-pending` to clear before its checks.
+- **Cost verdicts:** I recommend Keep for all three.
+
+### Code Reviewer, Phase 6, the Test Reviewer's gaps, confirming pass, on trees `ad140acf1e539207f2f94f32f0a5d2cb3d3f4979` to `5884a3d0b6d060dda2390687001e4ecb157dd1e9`
+
+No findings. Reviewed tree `5884a3d0b6d060dda2390687001e4ecb157dd1e9` (diff from `ad140acf1e539207f2f94f32f0a5d2cb3d3f4979`).
+
+The brief carried no reasons, only the three changes and the Test Reviewer's gaps, so it was in form.
+
+- **`tests/ui/project-tree-drag.spec.ts`, both TREE-1.1 tests**
+  - `watchWrites`, `settledWrites`, `expectSavedProjectTree` and `drawnProjectNames` are all imported at lines 1-13. The old local request listener and `moves` array are gone from the second test. `page.on` and `moves` stay only in TREE-1.12, which the diff doesn't touch.
+  - `tests/helpers/requestHarness.ts` and `tests/helpers/projectTreeDrag.ts` already hold these helpers, so the diff reuses them and adds nothing duplicate, as `tests/AGENTS.md` asks.
+  - The new comment says the move is saved "in one write", and the assertion is a one-element array. It says the sidebar has no mark for a folded answer and its order is read after the writes go quiet. The code does that: `settledWrites` first, then `projectNames`. The comment matches the code.
+  - The first test's title says the ghost shows the gap and depth and a release saves that placement. The new Given assertions at lines 44 and 46 don't contradict it.
+  - The second test's title still matches its assertions.
+- **`tests/ui/stub-done-look.spec.ts`, ATT-1.26 (line 229-230)**
+  - The new comment says the row's pending mark clears once the board has applied the answer. It matches the `data-pending` contract in `client/src/components/workflow/AGENTS.md`, which says the mark is present while the write is in flight. Line 210 asserts the mark is `'true'` while the answer is held.
+  - Line 236 repeats the not-pending check for `p` and `c` after the loop. That is redundant and breaks no rule.
+  - The title is unchanged and still accurate.
+- **`client/src/components/workflow/itemWriteReconciliation.test.ts`, ATT-1.26**
+  - The new comment is on the `P` assertion: "Done, P is in the Done column with no workphase; Active, it's in `todo`'s column". It matches the `workphaseId` values the test builds (`null`, or `'todo'`). The test checks them in both answer orders.
+  - The `C` → `['G']` assertion matches the `tree()` fixture. The describe-block comment (P holds C then S with G under C, write 1 reorders, write 2 sets status) and the `it.each` title still hold. Both orders are looped.
+  - The test uses the item fixture helper, so it breaks no `client/src/AGENTS.md` test rule.
+
+**Disposition (QA Engineer):** nothing to do. The pending check after the loop stays: it reads both rows at the end, and it costs nothing.
+
+### Test Reviewer, Phase 6, the Test Reviewer's gaps, confirming pass, on trees `ad140acf1e539207f2f94f32f0a5d2cb3d3f4979` to `5884a3d0b6d060dda2390687001e4ecb157dd1e9`
+
+Confirming pass, Epic 4 Story 3, tree `ad140acf1e539207f2f94f32f0a5d2cb3d3f4979` to tree `5884a3d0b6d060dda2390687001e4ecb157dd1e9` (HEAD `bdba972b`). All five gaps are closed. I found no regressions. I judged from the patch, the catalog's Thens and the helpers each test observes through. The brief gave no reasons for the changes, only what was done and the run counts.
+
+**Gap 1. Closed.** TREE-1.1, first clause's Given ("the tree": top-level A, B, X in that order, A1 under A, A1a under A1). In `tests/ui/project-tree-drag.spec.ts`, "TREE-1.1: the ghost shows the gap and depth, and a release saves exactly that placement", `expectSavedProjectTree(request, ids, TREE_1)` now runs before pickup. The helper (`tests/helpers/projectTreeDrag.ts`) checks the full id set, each project's saved parent, and rising positions within each parent. So it asserts both the parent links and the sibling order A, B, X. `drawnProjectNames` polled to `['A','A1','A1a','B','X']` asserts what is drawn. Neither filters to an expected list, so an extra row would fail.
+
+**Gap 2. Closed.** TREE-1.1, second clause's Given ("three top-level leaves A, B, C"). In the same file, "TREE-1.1: a release with no movement after the last row was crossed saves the gap the ghost shows", `expectSavedProjectTree(request, ids, leaves)` asserts that all three parents are null and that A, B, C are saved in that order. The drawn order was already asserted.
+
+**Gap 3. Closed.** TREE-1.1, second clause, "The sidebar keeps B, A, C after the answer". Same test. After the 200 answer, `settledWrites` waits its 300 ms quiet interval, then asserts the recorded writes are exactly one `PATCH …/projects/{A}/move` with body `{ parentId: null, anchorId: B, side: 'after' }`. Only then does it read the sidebar order (`projectNames('B','A','C')`, which reads DOM order). This also proves "the move names B as the anchor, with side after" and "neither writes nothing … nor requires another movement". `watchWrites` records every non-GET request, so it is stricter than the PATCH-only listener it replaces. One caveat, which doesn't block the verdict: "after the answer" here rests on a timed interval rather than a page state. The brief says the sidebar has no folded-answer mark, so this is the best signal available. The reload check that follows still pins the stored order.
+
+**Gap 4. Closed.** ATT-1.26, the saved order's clauses ("P is in the Done column" / "ends Active, in a workphase column", "S then C in its list, with G under C"). In `client/src/components/workflow/itemWriteReconciliation.test.ts`, "ATT-1.26: an older answer for a Stub can't undo the look a later parent status write gives it" › "with P set from $from to $to, C's answer carrying $carried". For both answer orders, both cases now assert:
+- P's `status` with its `workphaseId`: `null` for done, `'todo'` for active. That is the data that puts P in the Done list or in a workphase column.
+- `getAttachedChildrenFrom(end.items, 'P')` = `['S','C']`.
+- `getAttachedChildrenFrom(end.items, 'C')` = `['G']`.
+
+With the drawn-status check already there, every clause of both Givens is asserted.
+
+**Gap 5. Closed.** ATT-1.26, the look checked once C's older answer has been applied. In `tests/ui/stub-done-look.spec.ts`, "ATT-1.26: P … its Stub C reordered after S and P then moved to …, both answers held and P's let through first: …". Right after `answerHeldMove`, the loop now waits for the answered row's `data-pending` to clear before checking the column, the rows and the look. For C's iteration this wait is real, for two reasons:
+- C's row is asserted `data-pending="true"` after the reorder's release.
+- After P's answer, the check that the rows read S, C, G still passes. C is drawn after S before its answer only while its pending placement holds.
+
+So the checks that follow run on the state after C's answer is applied. A minor note, not a gap: P's row is never asserted pending before its own answer. On P's iteration the wait could pass at once, and those checks could read P's preview, which already draws P in the end column with the end look. The case's clauses are about the end state, and the client test covers both orders, so the verdict stands. Asserting `data-pending="true"` before each `answerHeldMove`, as `boardDragSurface.ts::releaseHeld` does, would make the wait non-vacuous on both iterations.
+
+**Regressions:** none. The patch touches only the five changes above. The rest of each test is unchanged.
+
+**Disposition (QA Engineer):** the note taken, on tree `647dd980`: the loop asserts the answered row pending before each `answerHeldMove`. TREE-1.1's timed interval stays, as the reviewer allows, since the sidebar shows no folded answer.
+
+### Code Reviewer, Phase 6, ATT-1.26's pending assertion, confirming pass, on trees `5884a3d0b6d060dda2390687001e4ecb157dd1e9` to `647dd980bfa3dbb885fb792d7ad25208aac2897a`
+
+No findings. Reviewed trees 5884a3d0b6d060dda2390687001e4ecb157dd1e9 to 647dd980bfa3dbb885fb792d7ad25208aac2897a.
+
+The new assertion is at `c:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts:228`. It checks that the answered row is pending before `answerHeldMove` lets its answer through.
+
+- **Truth:** At that point both the reorder for C and the status write for P are held. C's pending mark is already asserted at line 210. P's mark comes from its own held write, which `statusWrite.arrived()` confirmed at line 220. In the second pass C is still held, so the assertion holds there too.
+- **Comments:** The comment at line 230 ("The row's pending mark clears once the board has applied this answer") still matches the code after it. The header comment at lines 158-160 and the test title make no claim the line contradicts.
+- **Rules:** It uses the `data-pending` convention that `releaseHeld` in `tests/helpers/boardDragSurface.ts:141` and the other specs use. It adds no hand-rolled drag or helper duplicate, so `tests/AGENTS.md` is not touched.
+
+The brief carried no reasons for the change.
+
+**Disposition (QA Engineer):** nothing to do.
+
+### Test Reviewer, Phase 6, ATT-1.26's pending assertion, confirming pass, on trees `5884a3d0b6d060dda2390687001e4ecb157dd1e9` to `647dd980bfa3dbb885fb792d7ad25208aac2897a`
+
+Confirming pass, Epic 4 Story 3, tree `5884a3d0b6d060dda2390687001e4ecb157dd1e9` to tree `647dd980bfa3dbb885fb792d7ad25208aac2897a` (HEAD `bdba972b`). This covers ATT-1.26 in `docs/test-plans/item-attachment/att-1-free-attached-state.md` and both of its tests in `tests/ui/stub-done-look.spec.ts`: "ATT-1.26: P Active in Todo, its Stub C reordered after S and P then moved to Done, …" and "ATT-1.26: P Done, its Stub C reordered after S and P then moved to In Progress, …".
+
+**Note from the pass on `5884a3d0` (raised as a note, not a gap): resolved.** In the answer loop (line 228), the test now asserts `data-pending="true"` on the row before each `answerHeldMove`, then asserts the mark has gone (line 231). The pending assertion runs while that row's answer is still held, so it can't pass on an answer that has already arrived. On P's iteration, the wait for the mark to clear now has to follow a real change from pending to cleared, and can no longer pass at once. That means the later checks on P's iteration (P in the end column, the order S then C then G, G under C, the done look) run after P's answer has been applied, which is the order the Then sets ("P's answer is applied first and C's older answer second"). On C's iteration, the same line now also asserts that C is still pending after P's answer was applied. Line 210 checked this only before P's write was sent. This matches wiki board-drag-interaction §10: a row's pending mark clears only on that row's own answer, and answers for different items are sequenced.
+
+**Regressions: none.** The patch adds one line. The row locator is `itemRow(page, id)`, the same one line 210 and line 231 already use after release, when no drag overlay is on the page. Nothing else in the test changed, and the done-look and order assertions for each Given are as they were.
+
+**Disposition (QA Engineer):** nothing to do.
+
 ## Amendments
 
 - **2026-11-21:** Q5 left this story. Nathan retired the legacy scope array, `scopeWorkphaseIds`, in the API contract migration's post-migration story (its Batch 4): nothing sends it, and wiki api-standards' type rule reaches it. OQ8 stays.
@@ -308,31 +963,84 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
   - **The message for a move that names nothing names both `anchorId` and `side`** (Nathan). It's in Triage for the PO.
   - **Two live rules had no case,** and get `Open` ones: an item anchor with no side (TC-2.56) and a neighbor with two faults (TC-2.57).
   - **A side alone for an item that ends in no order** is STAT-5.9, beside STAT-5.6's anchor and on its setup. A create's is TC-2.51.
+- **2026-12-14 — Triage's Phase 3 to 5 items ruled (Nathan),** before the handoff: the two inline appends dropped, and Phase 4's and Phase 5's implementation choices left as shipped. The rulings are on the items. Approach's Phase 5 line names `projectNeighborRefusal`'s new name. Root `AGENTS.md`'s Positioning and "One hierarchy-write primitive" bullets now name a side alone and a create's placement (the Architect).
+- **2026-12-14 — The QA Engineer's three Phase 6 questions ruled (Nathan),** on the Results' items: TREE-1.1's gaps closed in this phase, TC-2.44's test deleted at close with its case (Phase 7 now names it), and ATT-1.26 reduced to two runs, with restoring the other two an entry in Drag Automation Hardening.
 
 ## Open questions
 
 ## Triage
 
 - **For the PO: which fields the message for a move that names nothing gives for a placement** (the Test Planner, Phase 2). Wiki item-positioning §2.2 has the message name the five things a move can name, and project-tree §6's Planned bullet has it name a parent and a placement. Neither says which field stands for a placement, now a `side` with or without an `anchorId`. **Ruled** (Nathan, 2026-12-14): the message names both `anchorId` and `side`. TC-2.55 and TREE-6.11 require it, each with a Beyond-the-wiki note. The PO writes it into the two passages, or rules that the wiki says enough.
-- **For Nathan: two more appends to a workflow's order stay inline** (the Coder, Phase 3, from `/code-review`). `itemHierarchy.ts::applyHierarchyRequest`'s Free branch appends a Backlog or Active item with `resolveAppendPosition` over `resultingScope`, on entering the order and on a same-workphase move with no anchor. In that branch the scope is the one `appendToWorkflowOrder(resulting.projectId, tx, reindexed, item.id)` builds. #32 named three sites and these weren't among them, so Phase 3 left them. **Level:** code. **Owner:** the Coder, in Phase 4 if Nathan wants it, since Phase 4 changes that function.
+- **For Nathan: two more appends to a workflow's order stay inline** (the Coder, Phase 3, from `/code-review`). `itemHierarchy.ts::applyHierarchyRequest`'s Free branch appends a Backlog or Active item with `resolveAppendPosition` over `resultingScope`, on entering the order and on a same-workphase move with no anchor. In that branch the scope is the one `appendToWorkflowOrder(resulting.projectId, tx, reindexed, item.id)` builds. #32 named three sites and these weren't among them, so Phase 3 left them. **Level:** code. **Owner:** the Coder, in Phase 4 if Nathan wants it, since Phase 4 changes that function. **Dropped** (Nathan, 2026-12-14): left as shipped. The workflow order is already defined once, in `positionScopeFor`, which these two and `appendToWorkflowOrder` all use. Switching them would only change which layer two lines call, and in that function every placement, anchor or append, resolves against the same `scope()`.
 - **For Nathan: Phase 4's implementation choices where the code says more than the wiki** (the Coder, Phase 4). Each ships as built unless Nathan rules otherwise.
   - **Where a create's placement is checked:** its two fields' types after `isAttached`'s, and whether it can place the new item at the end of `itemCreate.ts::resolveCreate`, after the flag, status and workphase settle the scope. `description` and `assigneeType` are type-checked after that, so a body with a bad anchor and a bad description gets the anchor's 400.
   - **The messages.** A placement refused for an item that ends in no order names the field it came by: `anchorId` when an anchor is named, as before, and `side` for a side alone ("side cannot place a Done item: …"). An anchor with no side keeps "side must be 'before' or 'after' when anchorId is given". A string side that's neither value gets "side must be 'before' or 'after'", and any other type the shared type message, "side must be a string or null". A mistyped `anchorId` now reads "anchorId must be a string or null", since `null` is taken. The move that names nothing names `side` as well as `anchorId`: "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required".
   - **The contract.** The move's schema refuses an anchor with no side, as before. The create's doesn't: its fields are read one at a time, so the generated `ItemCreate` takes an anchor alone, and the route refuses it. The field's description says a side is required with an anchor.
+  - **Ruled** (Nathan, 2026-12-14): all three left as shipped. The order between fields is the route's (wiki api-standards §7), each message names its field, and the create's contract states the anchor's side in a description, as it states `isAttached`'s parent.
 - **For Nathan: Phase 5's implementation choices where the code says more than the wiki** (the Coder, Phase 5). Each ships as built unless Nathan rules otherwise.
   - **Where a project create's placement is checked:** last, after the name, the parent (its type and its row) and the description, so a body with a bad description and a bad anchor gets the description's 400.
   - **A project move's field order:** `parentId`, then `anchorId`, then `side`, as an item move reads them. The neighbor fields came first before, so a body with a mistyped parent and a mistyped anchor now gets the parent's 400.
   - **The messages.** A move that names nothing: "parentId and/or side (with or without anchorId) required". A `position`: "position is not accepted: name an anchorId and side to place the project instead". The anchor's four refusals keep their words, named for `anchorId`. A side and an anchor with no side take the item's messages, from the module they now share.
   - **A move that names only the current parent** keeps the position and still sets the project's `updatedAt`, as an edit that keeps the parent does.
   - **The sidebar's drawn move with no placement goes last,** whether or not the parent changes. The server keeps the place when it doesn't. The sidebar never sends that move: it names no anchor only for a parent with no other child. The drawn tree can't tell the two apart, since the nodes it reads already carry the move's parent.
+  - **Ruled** (Nathan, 2026-12-14): all five left as shipped. The order between fields is the route's (wiki api-standards §7). The kept place's `updatedAt` matches an item move's and a project edit's, since D5 covers only the rows a reindex renumbers. The drawn move can't differ from the server's: the sidebar names no anchor only for a parent with no other child, so a move that keeps its parent there leaves the project as the only child.
 
 ## Living-docs handoff
 
-- **Planned passages now built:**
+*Written by the Coder, 2026-12-14, against HEAD `bdba972b`. Each line was checked against the code.*
+
+- **Planned passages now built.** Every Planned passage in Scope is built: Phase 4 built it for items and D5, Phase 5 for projects. All of their markers come off.
+  - **Wiki positioning:**
+    - §2, "A write may name a side with no neighbor".
+    - §3, the Planned step 5. A side alone of `before` goes ahead of the scope's true first (`positionResolver.ts::resolvePrependAsFirst`), and an empty scope starts at `1` either way.
+    - §4, "A write that places the entry names a neighbor and a side, or a side alone".
+    - §6, "A reindex changes only positions" (D5). `reindexPositionsInScope` writes only `position`. §7's "never any other field" is now true as it stands.
+  - **Wiki item-positioning:**
+    - §2, "A create may place the new item". The MCP's `create_item` takes `anchor_id` and `side` too (D2).
+    - §2.1, "In each of these a write that names a placement".
+    - §2.2, "A placement is a `side`", and the bullet "The exception is a placement's `null`".
+  - **Wiki project-tree:**
+    - §5, "A create may place the new project".
+    - §6, the bullets "A move names a parent (`parentId`), a placement, or both" and "With no placement named", and the Planned example.
+  - **Ruled in Triage, for the PO to write in with the markers:** the message for a move that names nothing names both `anchorId` and `side`. The code's messages:
+    - an item move: "workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required";
+    - a project move: "parentId and/or side (with or without anchorId) required".
+  - **Planned passages outside this story, which stay marked:**
+    - api-standards §2.2's rule for `null` ([API Request Hardening](../tech-debt-stories/hardening/api-request-hardening.md) clears it, as Amendments say);
+    - item-positioning §7.3's "An item that holds no place has none to compare".
 - **Passages superseded:**
-- **Implementation passages to place:**
+  - **The text each Planned passage's "Replaces" clause names** is now false, and goes as the clause says. Those passages are:
+    - positioning §2, §3 and §4;
+    - item-positioning §2.1 and §2.2;
+    - project-tree §5, and §6's two bullets and its example.
+  - **Lines no "Replaces" clause names, made wrong or incomplete by a side alone** (D4). A side alone now places an entry first or last, so a line that says "no anchor", where it means "no placement", is no longer true. The same goes for "names an anchor" where it means "names a placement":
+    - **item-positioning §2:**
+      - "The append fallback … is what an item created with no anchor takes, and so is a move within its own workphase that names no anchor." A create or a same-workphase move with a side alone goes first or last instead.
+      - "A workphaseId-only move with no anchor keeps the item's existing position". `{workphaseId, side}` places the item. §7.5 restates the rule in the same words.
+    - **item-positioning §2.1:**
+      - the table row "Workphase change, no anchor";
+      - the bullet "Backlog ↔ Active, no anchor";
+      - "takes the append fallback unless the write names an anchor".
+    - **item-positioning §6:** "leaving Done gives it the append fallback unless the write names an anchor".
+    - **item-positioning §7.3, and the first Open question:** "reparented with no anchor, keeps its position".
+    - **item-attachment §4:** "A Free reparent with no anchor leaves the position alone … with an anchor it repositions".
+    - **item-status §4.2:** "A move that names an anchor for a Free item that ends Done … is refused". This is still true, but incomplete: a side alone is refused too (STAT-5.9, and item-positioning §2.1's Planned passage).
+    - **project-tree §7:** "the position a move naming no neighbor gives it (§6)". A move that names no placement keeps the project's place when the parent stays, so this now holds only for a move to a new parent.
+  - **Root `AGENTS.md`:** the Architect brought the "Positioning" and "One hierarchy-write primitive" bullets up to date (Amendments). Nothing else there names the old shape.
+  - **`server/AGENTS.md`'s "Batch reorders" line** said a move names a neighbor. It now names a placement, an anchor and a side or a side alone. That doc belongs to the server area, so I fixed it myself. No other `AGENTS.md`, and no guide in `.claude/`, names the old shape or a renamed symbol.
+- **Implementation passages to place:** none. No wiki passage describes this story's implementation.
 - **Test-plan cases affected:**
-- **Vitest tests whose assertions or setup changed:**
+  - **TREE-6.2, 6.3, 6.5, 6.6 and 6.7 lost their only tests,** when Phase 5 deleted the server tests (below). Each is a live case that Scope deletes at close. The case replacing it carries its ID in `projects.placement.test.ts`.
+  - **TREE-6.8 has no test now:** the QA Engineer deleted its Playwright test in Phase 6. TC-2.44 keeps one, `tests/api/itemUnreadFields.spec.ts:81`, which passes. Both cases are deleted at close.
+  - **Planned cases now built, each carried by a Vitest test with its ID:**
+    - `items.placement.test.ts`: TC-2.47 to 2.55, TC-3.7, TC-3.8, TC-5.18 and TC-5.19;
+    - `items.status.test.ts`: STAT-5.9;
+    - `projects.test.ts`: TREE-4.16;
+    - `projects.placement.test.ts`: TREE-5.6, TREE-5.7 and TREE-6.9 to 6.16.
+  - **The Open cases have tests now,** written in Phase 6 by the QA Engineer:
+    - `tests/api/itemPlacement.spec.ts` carries TC-2.56, TC-2.57 and TC-3.6;
+    - `server/tests/routes/items.positioning.test.ts:452` is re-stamped TC-3.6.
+- **Vitest tests whose assertions or setup changed** (Phases 3 and 4 changed none):
   - **Deleted** (Phase 5): `server/tests/routes/projects.test.ts`'s TREE-6.2, 6.3, 6.5, 6.6 and 6.7 tests. The Planned TREE-6.9, 6.12, 6.13, 6.15 and 6.14 replace their cases, and `server/tests/routes/projects.placement.test.ts` carries them.
   - **The project move's request shape** (Phase 5, D3): each test below sends or asserts a move as `{parentId, anchorId, side}` or `{parentId}`, where it named `prevId` and `nextId`. Its Given and its expected positions and orders are unchanged.
     - `server/tests/routes/projects.test.ts`: TREE-6.1, TREE-4.1 and TREE-3.7.
@@ -340,4 +1048,9 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - `client/src/App.pendingMove.test.tsx`: the tests under TREE-1.14, 2.12, 4.8, 4.9 and 4.10, and its TREE-4.12 test.
     - `client/src/components/sidebar/useProjectCollection.test.ts`: the tests under TREE-4.13, 4.14 and 9.4.
     - `client/src/components/sidebar/projectTreeUtils.test.ts` and `client/src/lib/hierarchy.test.ts`: their TREE-4.12 tests.
+  - **ATT-1.26's saved-order test gains two assertions** (Phase 6, at the Test Reviewer's request through the QA Engineer). The test is `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 `it.each`. In each order the answers land in, it now also checks:
+    - P's workphase: none when P is Done, `todo` when it's Active;
+    - that G is still C's only Attached child.
+
+    Its Given and its other assertions are unchanged.
 - **Wiki sections added, changed, moved or removed** (PO, at close):

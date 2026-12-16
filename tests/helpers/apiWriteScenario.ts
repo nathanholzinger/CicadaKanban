@@ -136,6 +136,8 @@ export async function seedApiWriteScenario(request: APIRequestContext) {
         ref('agentId', agent.id, true),
         ref('workphaseId', w1.id, true),
         flag('isAttached'),
+        ref('anchorId', peer.id, true),
+        text('side', 'before', true),
       ],
     },
     {
@@ -164,8 +166,8 @@ export async function seedApiWriteScenario(request: APIRequestContext) {
         ref('parentId', parent.id, true),
         flag('isAttached'),
         ref('workphaseId', w1.id, true),
-        ref('anchorId', peer.id),
-        { ...text('side', 'before'), accepted: /before.*after/ },
+        ref('anchorId', peer.id, true),
+        text('side', 'before', true),
       ],
     },
     {
@@ -181,7 +183,13 @@ export async function seedApiWriteScenario(request: APIRequestContext) {
       method: 'POST',
       path: '/projects',
       data: { name: 'Created', description: 'description', parentId: project.id },
-      fields: [text('name'), text('description', 'description', true), ref('parentId', project.id, true)],
+      fields: [
+        text('name'),
+        text('description', 'description', true),
+        ref('parentId', project.id, true),
+        ref('anchorId', otherProject.id, true),
+        text('side', 'after', true),
+      ],
     },
     {
       name: 'project edit',
@@ -195,9 +203,9 @@ export async function seedApiWriteScenario(request: APIRequestContext) {
       name: 'project move',
       method: 'PATCH',
       path: `/projects/${otherProject.id}/move`,
-      data: { parentId: null, prevId: project.id, nextId: null },
+      data: { parentId: null, anchorId: project.id, side: 'after' },
       target: { id: otherProject.id, resource: 'project' },
-      fields: [ref('parentId', project.id, true), ref('prevId', project.id, true), ref('nextId', project.id, true)],
+      fields: [ref('parentId', project.id, true), ref('anchorId', project.id, true), text('side', 'after', true)],
     },
     {
       name: 'workflow create',

@@ -81,8 +81,9 @@ projects (tree via parent_id self-ref, depth-capped)
 - **Positioning:** `workphases.position`/`columns.position` are simple append-at-end
   math (`nextPosition` in `server/src/lib/positionResolver.ts`). `items.position`/
   `projects.position` share a table-generic, server-resolved anchor+side system in the
-  same file — a caller sends relative intent (insert before/after an anchor, by id),
-  never a final number: no item or project write takes one. Shared rules:
+  same file — a caller sends relative intent (insert before/after an anchor, by id, or
+  a side alone for the start or end), never a final number: no item or project write
+  takes one. Shared rules:
   `docs/wiki/positioning/README.md`; an item's own scopes and the board's placements:
   `docs/wiki/item-positioning/README.md`.
 - **Attach/detach, hierarchy limits, boards/columns/Unsorted:** see the Conventions
@@ -116,10 +117,10 @@ contract, server tests), `server/src/db/` (designing a table or a relationship),
   through `server/src/lib/itemHierarchy.ts` (`validateHierarchyRequest`, then
   `applyHierarchyRequest`). `POST /items` has no existing item to validate, so it checks
   a new item's parent at the route (`itemTree.ts::parentRefusal`: it exists and the
-  depth cap holds; the project is the parent's), but takes its attachment flag, status
-  and workphase from `itemCreate.ts::resolveCreate`, which applies the primitive's checks,
-  so a create and a move can't disagree. Don't reimplement reparent/attach/status/workphase/depth-cap
-  logic at the route level.
+  depth cap holds; the project is the parent's), but takes its attachment flag, status,
+  workphase and placement from `itemCreate.ts::resolveCreate`, which applies the
+  primitive's checks, so a create and a move can't disagree. Don't reimplement
+  reparent/attach/status/workphase/placement/depth-cap logic at the route level.
 - **Reindex disclosure must be folded in, never merged alone.** Any item-write or
   project-write response may carry `reindexed: {id, position}[]`, and every client write
   path folds it through `client/src/lib/positionedWrite.ts::applyWriteResponse`.

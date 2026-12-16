@@ -16,8 +16,8 @@ owns: read the header before assuming a helper doesn't exist yet.
 - **A meaningful change to an item's state is logged** with `lib/activityLog.ts::logActivity`.
 - **Batch reorders:** workphases' and columns' `PATCH /reorder` takes `[{ id, position }]`,
   validated by `reorder.ts::validateReorder` and applied by `reorder.ts::applyReorderEntries`.
-  Items and projects have none: their moves name a neighbor instead (root `AGENTS.md`,
-  "Positioning").
+  Items and projects have none: their moves name a placement instead, an anchor and a side or
+  a side alone (root `AGENTS.md`, "Positioning").
 - **A helper that sometimes joins a caller's transaction takes an optional last parameter,
   `tx?: Tx`.** Pass `tx` to fold the call into the caller's `db.transaction()`; omit it to run
   standalone, as `getOrNotFound.ts::getByIdOrNotFound`, `itemTree.ts`'s helpers and

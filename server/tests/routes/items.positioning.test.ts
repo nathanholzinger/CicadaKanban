@@ -449,7 +449,7 @@ describe('position resolution', () => {
     expect(res.body.position).toBe(child.position);
   });
 
-  it('TC-3.4: an attached child of a parent with no workphase has none itself, and is still placed among its siblings', async () => {
+  it('TC-3.6: an attached child of a parent with no workphase has none itself, and is still placed among its siblings', async () => {
     const {
       project,
       phases: [todo],

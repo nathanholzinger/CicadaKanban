@@ -390,6 +390,14 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
 - **The board's column groups read by hand** (`main [role="group"]` and their `aria-label`s): `tests/ui/board-status-lists.spec.ts:35`, `tests/ui/boards-layer.spec.ts:358, 381` and `tests/ui/drag-forced-stop.spec.ts:663-682`. **Fix:** one reader of the board's column groups, in a board helper.
 - **An inline carve selector:** `reviewRow.locator('[data-carve-zone="bottom"]')` at `tests/ui/drag-column-bands.spec.ts:483`. **Fix:** `carveZone(reviewRow, 'bottom')`, from `tests/helpers/boardDragScenario.ts:130-132`.
 
+### Epic 4 Story 3 — ATT-1.26's saved-order runs
+
+**Reduced by Nathan, 2026-12-14,** from [Story 3](../../epic-4-stories/story-3-item-ordering-and-placement.md)'s Phase 6, for their cost. ATT-1.26's Then names two Givens, P Active in Todo moved to Done and P Done moved to In Progress, and two orders for the held answers: P's first, and the saved order, C's first. The QA Engineer wrote all four as surface runs in `tests/ui/stub-done-look.spec.ts`, at 3.6–3.8 s each, two drags apiece. The Test Reviewer judged the four Keep, with dropping the two saved-order runs as the Simplify if the runtime was too high. Nathan took the Simplify.
+
+- **What runs:** both Givens with P's answer let through first, the order where C's older answer lands last and could undo the look P's status gives it.
+- **What the saved order rests on:** `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 tests, which cover both answer orders without the drags. The case stays Automated.
+- **To consider:** whether to restore the two saved-order runs, a second pass of the `order` loop in the test's git history. They'd show the real drags' two writes going through the board's reconciliation in that order too. **Owner:** the QA Engineer.
+
 ## Work, in batches
 
 Planned at grooming.

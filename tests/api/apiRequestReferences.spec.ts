@@ -3,7 +3,7 @@ import { API } from '../helpers/api';
 import { resetAndSeedDb } from '../helpers/db';
 import { readApiJson, readApiState } from '../helpers/apiSurfaceState';
 import { seedApiWriteScenario, type ApiWriteScenario } from '../helpers/apiWriteScenario';
-import { fetchItem, fetchProject } from '../helpers/seed';
+import { fetchItem } from '../helpers/seed';
 
 let scenario: ApiWriteScenario;
 
@@ -143,24 +143,6 @@ test('BCU-6.2: a missing reorder id refuses the whole workphase or column write 
     const body = await response.json();
     expect(body.error).toMatch(new RegExp(entity, 'i'));
     expect(body.error).toMatch(/not found|exist|reference/i);
-    expect(await readApiState(request)).toEqual(before);
-  }
-});
-
-test('TREE-6.8: a valid previous neighbor cannot hide an unknown or empty next neighbor', async ({ request }) => {
-  const x = await fetchProject(request, scenario.otherProject.id);
-  const a = await fetchProject(request, scenario.project.id);
-  expect(x.parentId).toBeNull();
-  expect(a.parentId).toBeNull();
-  const projects = await readApiJson(request, '/projects');
-  for (const id of ['missing-next', '']) expect(projects.some((row: { id: string }) => row.id === id)).toBe(false);
-  const before = await readApiState(request);
-  for (const nextId of ['missing-next', '']) {
-    const response = await request.patch(`${API}/projects/${x.id}/move`, { data: { prevId: a.id, nextId } });
-    expect(response.status()).toBe(400);
-    expect(response.headers()['content-type']).toContain('application/json');
-    expect((await response.json()).error).toContain('nextId');
-    expect(await fetchProject(request, x.id)).toMatchObject({ parentId: x.parentId, position: x.position });
     expect(await readApiState(request)).toEqual(before);
   }
 });

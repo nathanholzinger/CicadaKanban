@@ -106,6 +106,11 @@ export function pickUpTargetCard(page: Page, card: SeededItem) {
   return pickUp(page, itemRow(page, card.id).getByText(card.title, { exact: true }));
 }
 
+// Holds the answer to item `id`'s next move; the move reaches the server first (`requestHarness.ts::holdNextWrite`).
+export function holdMoveOf(page: Page, id: string) {
+  return holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${id}/move`, outcome: 'succeed' });
+}
+
 // Releases the drag and waits for the server's answer to the item's move. Reads the network answer.
 export async function releaseMove(page: Page, id: string) {
   const answered = successfulWrite(page, 'PATCH', `/api/items/${id}/move`);
@@ -130,7 +135,7 @@ export async function releaseHeld(
   whilePending: () => Promise<void>,
   scope: Page | Locator = page,
 ) {
-  const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${id}/move`, outcome: 'succeed' });
+  const held = await holdMoveOf(page, id);
   await release(page);
   await held.arrived();
   await expect(itemRow(scope, id)).toHaveAttribute('data-pending', 'true');
