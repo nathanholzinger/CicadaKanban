@@ -28,7 +28,7 @@ From the [E2E Smoke Suite's audit](../../../archive/code-quality-audit-e2e-smoke
 - **`pathOf` can quietly send a missing target.** `requestEnforcement.test.ts:281-296` picks the fixture id by the path's prefix. When `exists` is true and no prefix matches, it puts `missing` in the path. A "(a target that exists)" test (lines 309 and 335) would then send the same requests as its "no such target" twin, and still pass. Today every body-taking path with a parameter matches a prefix. A guard that throws when `exists` is true and a `{param}` matched no prefix would catch a later route. **Owner:** Coder/QA Engineer.
 - **The MCP comparison reads `type` off a nullable argument.** `mcpTools.test.ts:146-147` and `:249` read the argument's JSON Schema `type`, which a nullable argument doesn't have, since Zod emits `anyOf`. No tool advertises one today. It goes with W5 above, which is about the same `compare`. **Owner:** Coder/QA Engineer.
 
-From [Epic 4 Story 1](../../epic-4-stories/story-1-status-model.md)'s Phase 6, the Test Reviewer's pass 6 (2026-12-01). Nathan deferred ATT-9.16 here by ID, and it stays `Open`.
+From [Epic 4 Story 1](../../../archive/story-1-status-model.md)'s Phase 6, the Test Reviewer's pass 6 (2026-12-01). Nathan deferred ATT-9.16 here by ID, and it stays `Open`.
 - **ATT-9.16: an Attached item shows with its parent, whatever its own stored workphase says.** Its Given puts a workphase on an attached item by a direct database edit, a state no write produces.
   - **What carries it:**
     - `server/tests/routes/boards.test.ts` "BCU-5.10", which Story 1 stamps ATT-9.16, for the API clause: `invalidItems` doesn't list the item.
@@ -40,7 +40,7 @@ From [Epic 4 Story 1](../../epic-4-stories/story-1-status-model.md)'s Phase 6, t
     - `Manual`.
   - **Owner:** QA Engineer, with the Coder for a test route.
 
-From [Epic 4 Story 1](../../epic-4-stories/story-1-status-model.md)'s coverage review (2026-12-02), saved as `docs/audits/coverage-review-story-1-status-model.md`. Nathan deferred each entry here at triage. Each is an untested clause or a test-quality concern in a counted test, and none fails today.
+From [Epic 4 Story 1](../../../archive/story-1-status-model.md)'s coverage review (2026-12-02), saved as `docs/audits/coverage-review-story-1-status-model.md`. Nathan deferred each entry here at triage. Each is an untested clause or a test-quality concern in a counted test, and none fails today.
 - **A write that keeps a Free item's position discloses no reindex, even when the scope's next append would cross the magnitude threshold: no case holds it.** Wiki item-positioning §2.1's last paragraph says a write that keeps or drops an item's position resolves no position, so it reindexes nothing and discloses nothing. TC-6.19 (`server/tests/routes/items.status.test.ts:582`) holds only the drop half, a Free item that enters Done. A write that keeps the position, such as Backlog ↔ Active or a workphase-only move, has no case, so a change that made it reindex or disclose a reindex would pass. **Fix:** a case on the keep half, in a workflow whose Free Backlog and Active items sit where the next append would cross the threshold. It asserts that no position changes and that `reindexed` is absent. **Level:** the test plan, then a route test. **Owner:** Test Planner, then the QA Engineer.
 - **ATT-5.14's `PUT` test can't fail on "changes no status or workphase".** `server/tests/routes/items.crossProject.test.ts:126` runs in a Given ATT-5.14 doesn't name, so the stamped test proves less than the case says. Check which tests carry the case's other clauses before dropping the ID, since dropping it could leave a clause with no carrier. **Fix:** align the test's Given with the case, or drop the ID once another test carries the clause. **Level:** tests. **Owner:** QA Engineer.
 - **ATT-10.11 doesn't assert the attached child's `parentId`.** `server/tests/routes/items.test.ts:340`. **Fix:** assert it. **Level:** tests. **Owner:** QA Engineer.
@@ -48,13 +48,16 @@ From [Epic 4 Story 1](../../epic-4-stories/story-1-status-model.md)'s coverage r
 - **The `flow` template's names and notification flags are pinned in TREE-10.10, TREE-10.11 and TREE-10.14.** `server/tests/routes/workflows.test.ts:293`, `:306`, `:327`, `:340`, `:350` and `:361`. The template is due for retirement ([its story](../retire-quick-workflow-template.md)), and the pins would fail on its removal. **Fix:** when that story retires it, move the pins to a template that stays, or assert the copy's settings against the template read at test time. **Level:** tests. **Owner:** QA Engineer, with that story.
 - **STAT-9.6 reads the stored rows, not `GET /api/items/:id`'s `activity`.** `server/tests/lib/statusMigration.test.ts:310`. A gap only if the Test Planner means the case to read through the API. **Fix:** a question for the Test Planner first: does STAT-9.6 mean the stored entry or the API's read of it? **Level:** the test plan, possibly then tests. **Owner:** Test Planner, then the QA Engineer.
 
-From [Epic 4 Story 1](../../epic-4-stories/story-1-status-model.md)'s code quality audit (2026-12-03), its server-test duplication on the Watch List. Nathan deferred it here. A test-quality concern: nothing fails today, and each copy costs an edit wherever the route's response changes.
+From [Epic 4 Story 1](../../../archive/story-1-status-model.md)'s code quality audit (2026-12-03), its server-test duplication on the Watch List. Nathan deferred it here. A test-quality concern: nothing fails today, and each copy costs an edit wherever the route's response changes.
 - **Server route tests redeclare the same three helpers, and `fixtures.ts` has none of them.**
   - **Read an item:** a local lambda over `GET /api/items/:id` at `server/tests/routes/boards.test.ts:439`, `items.crossProject.test.ts:231`, `items.positioning.test.ts:41` and `:787`, `items.status.test.ts:366`, `:618` and `:671`, `items.test.ts:77` and `:565`, and `workflows.test.ts:665` and `:705`. Their names differ (`itemOf`, `read`, `fetchItem`, `positionOf`, `workphaseOf`), and so does what each returns.
   - **Read an item's activity entries:** `server/tests/itemHierarchyFixtures.ts:13`, `routes/items.crossProject.test.ts:156`, `items.hierarchy.test.ts:918` and `:1020`, `items.status.test.ts:28` and `items.test.ts:807`.
   - **Send one write both ways:** the `[['move', move], ['PUT', put]]` table is written out at 14 sites: `items.workphase.test.ts` (9), `items.hierarchy.test.ts` (4) and `items.crossProject.test.ts` (1). `fixtures.ts:207-209` holds `move` and `put`, and nothing pairs them.
   - **Scenario:** a change to the item read, such as a renamed field, means editing about 11 lambdas, and one missed still passes against a stale shape. A new write path that should be held to both routes is missed wherever the table is hand-written.
   - **Fix:** add `readItem`, `activityOf` and a `bothWrites` table to `fixtures.ts`, then replace the copies one file at a time. **Level:** tests. **Owner:** QA Engineer.
+
+From [Epic 4 Story 3](../../../archive/story-3-item-ordering-and-placement.md)'s Triage (2026-12-18), raised by the Coder from fix batch 7.1's `/code-review`. Nathan deferred it here. A test-quality concern in a counted test: nothing fails today.
+- **TREE-6.16's anchor-with-no-side rows check only the 400.** In `server/tests/routes/projects.placement.test.ts`, "TREE-6.16", the rows `{anchorId: A}` and `{parentId: P, anchorId: P1}` check the status and that nothing changed, not that the message names `side`, so any 400 for those bodies passes. The rows below them, for a side that's neither value, do check the message. Only a raw API caller sends an anchor with no side: the sidebar always names one. **Fix:** add a `/\bside\b/` check to the two rows, as Story 3's batch 7.1 did for STAT-5.9 and TC-2.51. **Level:** tests. **Owner:** Coder.
 
 ## Approach and phases
 
@@ -70,6 +73,7 @@ To be groomed when it's scheduled.
 - `tests/api/`: G1's and G2's smoke sentinels, new tests, in a file that doesn't make smoke wait on the matrices' file.
 - `client/src/components/workflow/itemListOps.test.ts`, `client/src/components/UnsortedBucket.test.tsx`, and a test route with a Playwright test, or an internal render test: ATT-9.16.
 - `server/tests/routes/items.status.test.ts`, `items.crossProject.test.ts`, `items.test.ts`, `workflows.test.ts`, `server/tests/lib/statusMigration.test.ts` and `tests/api/itemReparenting.spec.ts`: Epic 4 Story 1's coverage review entries.
+- `server/tests/routes/projects.placement.test.ts`: TREE-6.16's two anchor-with-no-side rows, Epic 4 Story 3's Triage entry.
 - `server/tests/fixtures.ts` and the route tests that redeclare its helpers (`boards`, `items`, `items.crossProject`, `items.hierarchy`, `items.positioning`, `items.status`, `items.workphase`, `workflows`) and `server/tests/itemHierarchyFixtures.ts`: Epic 4 Story 1's code quality audit entry.
 
 ## Amendments
@@ -81,6 +85,7 @@ To be groomed when it's scheduled.
 - **2026-12-01:** Received ATT-9.16 from Epic 4 Story 1's Phase 6 (Nathan): an Attached item with a drifted workphase, whose drawn clause no surface test reaches. No test changed with this deferral.
 - **2026-12-02:** Received six entries from Epic 4 Story 1's coverage review (Nathan): a candidate case for a write that keeps a Free item's position, and five quality concerns about tests that still count (ATT-5.14, ATT-10.11, the ATT-5.11 and ATT-5.17 specs, the `flow` template's pins, STAT-9.6). No test, catalog status or Automation line changed with this deferral.
 - **2026-12-03:** Received the server tests' duplicated read, activity and write-pair helpers from Epic 4 Story 1's code quality audit (Nathan). No test changed with this deferral.
+- **2026-12-18:** Received TREE-6.16's anchor-with-no-side rows from Epic 4 Story 3's Triage (Nathan). No test, catalog status or Automation line changed with this deferral.
 
 ## Open questions
 

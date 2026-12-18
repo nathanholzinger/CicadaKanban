@@ -1436,6 +1436,7 @@ Files: `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts`, `c:\Us
     - Two sentences of Phase 5's ruling, which had moved to the end of TC-5.18's item, are back in place.
     - Story 5's roadmap entry, the roadmap's close and Drag Automation Hardening now name what's routed or deferred to them.
     - DRAG-7.10's skip comment, which Drag Automation Hardening had held since Story 1's coverage review, comes back into batch 7.5.
+- **2026-12-18 — The batches' two Triage items ruled (Nathan).** TREE-6.16's anchor-with-no-side rows are deferred to API Test Hardening, which names them. `PlacementInput` stays as built. The full suite ran green, the audit's Close-out table is filled, and the story moved to the archive.
 
 ## Open questions
 
@@ -1511,10 +1512,12 @@ Files: `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts`, `c:\Us
   - **Level:** tests (Vitest, the Coder's layer).
   - **Options:** add a `/\bside\b/` check to the two rows, as batch 7.1 did for STAT-5.9 and TC-2.51; or leave it. The coverage review counted the test.
   - **Lean:** leave it, as the workflow leans for a concern about a counted test. It would take one line, if Nathan wants it in a later batch.
+  - **Ruled** (Nathan, 2026-12-18): deferred to [API Test Hardening](../planning/tech-debt-stories/hardening/api-test-hardening.md), whose Epic 4 Story 3 entry names it.
 - **For Nathan: which inputs take `PlacementInput`** (the Coder, fix batch 7.2).
   - **Where:** batch 7.2 says `MoveProjectInput`, "the create input" and `PendingMove` take it. No client create sends a placement, so `CreateItemInput` and `CreateProjectInput` carry neither field, and `transportTypes.ts`'s header says an alias names what this client sends. The audit's third site (#34, `transportTypes.ts:35-36`) is `MoveItemInput`.
   - **Built:** `MoveItemInput`, `MoveProjectInput` and `PendingMove` take it. The creates are unchanged.
   - **Level:** the plan's wording. **Lean:** as built. A create input takes it once a client create sends a placement.
+  - **Ruled** (Nathan, 2026-12-18): as built.
 
 ## Living-docs handoff
 

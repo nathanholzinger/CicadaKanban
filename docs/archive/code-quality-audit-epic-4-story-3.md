@@ -288,27 +288,27 @@ Filled in as the audit closes. One row per required finding.
 
 | # | Finding | Tier | Lean | Ruling | Landed in |
 |---|---|---|---|---|---|
-| 1 | `projectPosition.ts`'s stale-check reason | Fix Now | take | Taken (batch 7.2, riding along) | |
-| 2 | Bruno anchor variables undeclared; "the four" | Fix Now | take | Taken (7.3) | |
-| 3 | `update-item.bru`'s "isn't accepted" | Fix Now | take | Taken (7.3) | |
-| 4 | `PlacementOver`'s `'existing'` | Fix Now | take | Taken (7.3) | |
-| 5 | `mcpTools.test.ts`'s sample-value comment | Fix Now | take | Taken (7.3) | |
-| 6 | `reopened` for a move to Done | Fix Now | take | Taken (7.3) | |
-| 7 | `apiContracts.test.ts`'s "every other write" | Fix Now | take | Taken (7.3) | |
-| 8 | TREE-6.1's "one starting state" | Fix Now | take | Taken (7.1, riding along) | |
-| 9 | The orphaned comment above `popThrough` | Fix Now | take | Taken (7.5, riding along) | |
-| 10 | The misplaced strengths comment | Fix Now | take | Taken (7.4, riding along) | |
-| 11 | TREE-1.14's describe title | Fix Now | take | Taken (7.4, riding along) | |
-| 12 | TREE-9.4's "last scenario" | Fix Now | take | Taken (7.4, riding along) | |
-| 13 | `watchRenders`' StrictMode comment | Fix Now | take | Taken (7.4, riding along) | |
-| 14 | TREE-4.12's "or the moves" | Fix Now | take | Taken (7.4) | |
-| 15 | `childIds`' order | Fix Now | take | Taken (7.4) | |
-| 16 | Project route-test helpers copied | Fix Now | take | Taken (7.1) | |
-| 17 | `held<T>()` copied | Fix Now | take | Taken (7.4) | |
-| 18 | `treeOf` copied | Fix Now | take | Taken (7.4) | |
-| 19 | Two drag harnesses in `useProjectDragReorder.test.ts` | Fix Now | take the `slot()` agreement; the harness may wait for #39's split | Taken in part (7.4): the `slot()` agreement. The harness merge is dropped: no story reworks the file | |
-| 20 | `dragOverP` copies `startDrag` | Fix Now | take | Taken (7.4) | |
-| 21 | JSON refusal asserted seven ways | Fix Now | take | Taken (7.5), at six sites: the seventh, `itemUnreadFields.spec.ts:94-97`, went with TC-2.44's test | |
+| 1 | `projectPosition.ts`'s stale-check reason | Fix Now | take | Taken (batch 7.2, riding along) | 7.2 |
+| 2 | Bruno anchor variables undeclared; "the four" | Fix Now | take | Taken (7.3) | 7.3 |
+| 3 | `update-item.bru`'s "isn't accepted" | Fix Now | take | Taken (7.3) | 7.3 |
+| 4 | `PlacementOver`'s `'existing'` | Fix Now | take | Taken (7.3) | 7.3 |
+| 5 | `mcpTools.test.ts`'s sample-value comment | Fix Now | take | Taken (7.3) | 7.3 |
+| 6 | `reopened` for a move to Done | Fix Now | take | Taken (7.3) | 7.3 |
+| 7 | `apiContracts.test.ts`'s "every other write" | Fix Now | take | Taken (7.3) | 7.3 |
+| 8 | TREE-6.1's "one starting state" | Fix Now | take | Taken (7.1, riding along) | 7.1 |
+| 9 | The orphaned comment above `popThrough` | Fix Now | take | Taken (7.5, riding along) | 7.5 |
+| 10 | The misplaced strengths comment | Fix Now | take | Taken (7.4, riding along) | 7.4 |
+| 11 | TREE-1.14's describe title | Fix Now | take | Taken (7.4, riding along) | 7.4 |
+| 12 | TREE-9.4's "last scenario" | Fix Now | take | Taken (7.4, riding along) | 7.4 |
+| 13 | `watchRenders`' StrictMode comment | Fix Now | take | Taken (7.4, riding along) | 7.4 |
+| 14 | TREE-4.12's "or the moves" | Fix Now | take | Taken (7.4) | 7.4 |
+| 15 | `childIds`' order | Fix Now | take | Taken (7.4) | 7.4 |
+| 16 | Project route-test helpers copied | Fix Now | take | Taken (7.1) | 7.1 |
+| 17 | `held<T>()` copied | Fix Now | take | Taken (7.4) | 7.4 |
+| 18 | `treeOf` copied | Fix Now | take | Taken (7.4) | 7.4 |
+| 19 | Two drag harnesses in `useProjectDragReorder.test.ts` | Fix Now | take the `slot()` agreement; the harness may wait for #39's split | Taken in part (7.4): the `slot()` agreement. The harness merge is dropped: no story reworks the file | 7.4 |
+| 20 | `dragOverP` copies `startDrag` | Fix Now | take | Taken (7.4) | 7.4 |
+| 21 | JSON refusal asserted seven ways | Fix Now | take | Taken (7.5), at six sites: the seventh, `itemUnreadFields.spec.ts:94-97`, went with TC-2.44's test | 7.5 |
 | 22 | Drag helpers written out inline | Fix Now | take | Deferred to Drag Automation Hardening, whose "Epic 4 Story 3's close" section names it | — |
-| 23 | Local `awaitClockPast` | Fix Now | take | Taken (7.5) | |
-| 24 | Inline `expectOneZone` | Fix Now | take | Taken (7.5) | |
+| 23 | Local `awaitClockPast` | Fix Now | take | Taken (7.5) | 7.5 |
+| 24 | Inline `expectOneZone` | Fix Now | take | Taken (7.5) | 7.5 |

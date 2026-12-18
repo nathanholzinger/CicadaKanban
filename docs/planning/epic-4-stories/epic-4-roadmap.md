@@ -7,8 +7,8 @@ picked up.
 
 **Status: planning (opened 2026-11-12).** The status model is ruled
 (Settled ground rules, and Story 1's Phase 0). The stories stay a draft
-until each is groomed. Q15's drop rule, Q18 and Q21 are open in the
-stories they land in.
+until each is groomed. Q15's drop rule and Q21 are open in the stories
+they land in.
 
 Source material:
 - The original §9–§13 proposals are in the [archived decision log](../../archive/epic-4-decisions.md). The numbered decisions below give the current rulings and open questions.
@@ -40,6 +40,8 @@ Source material:
     Items and self-completion. Story 5 owns the board's create and
     convert actions under Q21.
 - **Story 7, the migration cleanup,** can run at any point after Story 2.
+- **Story 8 revisits the provisional decisions,** last before the close,
+  once the checkbox has been used through the Quick Item stories.
 
 ---
 
@@ -219,7 +221,7 @@ builds the answer.
 | Q15 | A Free Quick Item on a board | Ruled: G13. Whether it drops anywhere but Done is open |
 | Q16 | Tracking modes for nested items | Ruled: G10 |
 | Q17 | Tracking mode through attachment | Ruled in G10. Attachment preserves the saved mode |
-| Q18 | Where a checked Stub shows | Open, ruled with Q26. Not needed for Story 1 |
+| Q18 | Where a checked Stub shows | Ruled for Story 4: it stays. Story 8 revisits it |
 | Q19 | A parent that completes itself | Ruled: G19 |
 | Q20 | The start datetime | Ruled: out of this epic, to the Tags & Type System epic |
 | Q21 | Creating a Quick Item | Open, in Story 5's plan |
@@ -310,6 +312,12 @@ whose details weren't ruled one by one:
 - **Ruled with Q26,** which says which position a Card's list reads
   (Nathan, 2026-11-12). Neither is needed for Story 1.
 - **Lands in:** Story 4.
+- **Ruled (Nathan, 2026-12-18): (b), it stays,** for Story 4 (its plan's
+  D1). Sized at grooming, sinking adds a drag-layer phase: a rule for
+  the gaps between checked rows, a preview that follows it, and a carried
+  Stub that changes group mid-drag. Staying forecloses nothing, since
+  checking keeps the stored position either way (Q25). Story 8 weighs
+  whether to re-decide it.
 
 ### Group 5 — Scope
 
@@ -501,7 +509,7 @@ answers to Q2, Q6 and Q17.
 **Verified by:** API tests, and the board's Playwright tests it breaks,
 fixed in the story.
 
-### Story 2 — The board under the status model
+### Story 2 — The board under the status model ✅ (done 2026-12-18)
 **Plan:** [`story-2-board-under-status-model.md`](story-2-board-under-status-model.md)
 (built and tested, and closing: the coverage review, the audit and
 their fix batches are done, and sign-off is next).
@@ -528,8 +536,8 @@ the lists' bound (finding #3) and the retired case IDs (F2).
 
 **Depends on:** Story 1.
 
-### Story 3 — Item ordering and placement
-**Plan:** [`story-3-item-ordering-and-placement.md`](story-3-item-ordering-and-placement.md)
+### Story 3 — Item ordering and placement ✅ (done 2026-12-18)
+**Plan:** [`story-3-item-ordering-and-placement.md`](../../archive/story-3-item-ordering-and-placement.md)
 (planned and approved 2026-12-14).
 
 **Goal:** an item keeps one stored position (Q23, Nathan, 2026-12-14).
@@ -567,21 +575,12 @@ its parent's status allows.
 
 **Builds:** G11 and G12 at the surface, and the answer to Q18.
 
-**Inbound,** from Story 1's code quality audit (Nathan, 2026-12-03).
-- **The board's answer-fold is written three times, and the checkbox is a
-  fourth write path.** In
-  `client/src/components/workflow/useItemManagement.ts`, `complete`
-  (`:101-118`, a drag's answer, with the placement it recorded and
-  `newer`), `handleCreateItem` (`:155-165`, an inline create's) and
-  `foldSheetAnswer` (`:172-177`, the Sheet's, which passes no `newer`) each
-  take the write's number, answer `positionWrites`, count the answer and
-  call `completeItemWrite`. The sidebar does the same in one `foldWrite`
-  (`sidebar/useProjectCollection.ts:123`). The steps are the write-ordering
-  guard (client `AGENTS.md`, Writes), so a checkbox that copies them a
-  fourth time leaves four places to keep in step, and a fix to one is
-  missed in another. **Fix:** one fold that the three callers and the
-  checkbox pass their own inputs to (`recorded`, `newer`, `sent`).
-  **Level:** code and its tests. **Owner:** the Coder.
+**Ruled at grooming** (Nathan, 2026-12-18): Q18 and two more, its plan's
+D1–D3. Each holds for this story, and Story 8 revisits them.
+
+**Inbound,** from Story 1's code quality audit (Nathan, 2026-12-03): the
+board's answer-fold, written three times. It moved to the plan's Inbound
+deferrals when the plan was written (2026-12-18).
 
 **Depends on:** Stories 1–3. The checkbox alone could move up into Story
 2 if it's wanted sooner. Q18's order waits for Story 3.
@@ -763,6 +762,17 @@ Each is in the create, move or arrival code this story rewrites for
   move-parse step if the field list above makes one natural. **Level:**
   code. **Owner:** the Coder.
 
+**Also inbound,** from Story 4's grooming (Nathan, 2026-12-18, its plan's
+D3).
+- **ATT-1.25's Card half: a Card's status set by a write that isn't a
+  drag.** Story 4 changes no Sheet, so a Stub's checkbox is its only such
+  write, and ATT-1.25 closes there through a Stub with Stubs of its own.
+  The case's Card, set Done and then Active, with its Stubs drawn by each
+  answer, has no write but a drag until this story's Quick Card checkbox.
+  **Fix:** the Test Planner places the half in this story's cases, from
+  Story 4's rewording of ATT-1.25. **Level:** the test plan, then a
+  surface test. **Owner:** the Test Planner, then the QA Engineer.
+
 **Depends on:** Stories 1–3.
 
 ### Story 6 — A Quick Item that completes itself
@@ -802,6 +812,38 @@ safe at any point after Story 2.
   The delete clears it (`ON DELETE SET NULL`).
 
 **Depends on:** Story 2.
+
+### Story 8 — Revisit the provisional decisions
+**Plan:** none yet. It's written when the epic reaches this story, and
+this entry holds its scope until then.
+
+**Goal:** a triage of the decisions Nathan ruled for one story's purposes
+and doesn't expect to be final (Nathan, 2026-12-18). For each, he rules
+either:
+- **re-decide it before the epic closes,** with the new answer built in
+  this story, by the standard order;
+- **or defer the decision** to a home outside the epic, where it lands
+  before the close.
+
+**Kept apart from Story 7** (Architect, 2026-12-18). Story 7 deletes user
+data and can run any time after Story 2. This triage needs the
+decisions used first, so it runs last.
+
+**Inbound,** from Story 4's grooming (Nathan, 2026-12-18), that plan's
+D1–D3. Each was ruled because it forecloses nothing: a fuller answer
+later needs no data change.
+- **A checked Stub stays where it is** (Q18). The alternative is that it
+  sinks below its unchecked siblings and returns to its place when
+  unchecked. **A likely home, if deferred:** Board Rework.
+- **Unchecking a Stub sets its own status to its parent's effective
+  status.** Under an Active parent G11 leaves no choice. Under a Backlog
+  parent the alternative is `active`, which the board draws the same.
+- **The Sheet shows and sets no status, and its children list has no
+  checkbox.** **A likely home, if deferred:** the Work Item Detail & Chat
+  UI epic, which designs the Sheet (`epic-7-decisions.md`).
+
+**Depends on:** Story 4. Sequenced after Stories 5 and 6, so the triage
+weighs the checkbox once the Quick Item stories have used it.
 
 ### The close
 The epic closes by the epic-done checklist: an epic-wide audit and a
