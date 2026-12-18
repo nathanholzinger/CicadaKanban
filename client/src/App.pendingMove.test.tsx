@@ -17,7 +17,8 @@ import {
 import { fetchWorkflows } from './api/workflows';
 import type { ReorderProject } from './components/sidebar/useProjectDragReorder';
 import type { PendingMove } from './lib/hierarchy';
-import { makeProject } from './test/projectFixture';
+import { held } from './test/heldPromise';
+import { makeProject, projectTree } from './test/projectFixture';
 import App from './App';
 
 vi.mock('./api/projects');
@@ -84,17 +85,6 @@ const TREE = [
 const AT_REST = 'P -C -D Q R';
 
 const tree = () => screen.getByLabelText('projects').textContent;
-
-// A move request held until the test settles it.
-function held<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: Error) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -222,16 +212,12 @@ describe('the positions of a tree with a move out', () => {
   });
 });
 
-// A tree from `[id, parentId, position]` rows, for the cases below that open the app on a tree of their own.
-const treeOf = (...rows: Array<[id: string, parentId: string | null, position: number]>) =>
-  rows.map(([id, parentId, position]) => makeProject(id, { parentId, position }));
-
 describe('TREE-4.8: after a failed write, the sidebar shows the project where it was before the attempt', () => {
   // A, B and X at the top level, and X's move under A is refused.
   const REST = 'A B X';
 
   async function releaseXUnderA() {
-    vi.mocked(fetchProjects).mockResolvedValue(treeOf(['A', null, 1], ['B', null, 2], ['X', null, 3]));
+    vi.mocked(fetchProjects).mockResolvedValue(projectTree(['A', null, 1], ['B', null, 2], ['X', null, 3]));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await openApp(REST);
     const answer = held<Project>();
@@ -264,7 +250,7 @@ describe('TREE-4.8: after a failed write, the sidebar shows the project where it
 describe('TREE-4.9: a release draws the move and its branch at once, and success keeps that placement', () => {
   it('draws X between A1 and A2 under A, with X1 beneath it, before the answer, and a success leaves it', async () => {
     vi.mocked(fetchProjects).mockResolvedValue(
-      treeOf(['A', null, 1], ['A1', 'A', 1], ['A2', 'A', 2], ['B', null, 2], ['X', null, 3], ['X1', 'X', 1]),
+      projectTree(['A', null, 1], ['A1', 'A', 1], ['A2', 'A', 2], ['B', null, 2], ['X', null, 3], ['X1', 'X', 1]),
     );
     await openApp('A -A1 -A2 B X -X1');
     const answer = held<Project>();
@@ -288,7 +274,14 @@ describe('TREE-4.10: moves released one after another settle independently by th
   // P has A, Q has B, and X and Y are top-level leaves. X goes under P after A, then Y under Q after B.
   const REST = 'P -A Q -B X Y';
   const BOTH = 'P -A -X Q -B -Y';
-  const FIXTURE = treeOf(['P', null, 1], ['A', 'P', 1], ['Q', null, 2], ['B', 'Q', 1], ['X', null, 3], ['Y', null, 4]);
+  const FIXTURE = projectTree(
+    ['P', null, 1],
+    ['A', 'P', 1],
+    ['Q', null, 2],
+    ['B', 'Q', 1],
+    ['X', null, 3],
+    ['Y', null, 4],
+  );
   const xSaved = () => makeProject('X', { parentId: 'P', position: 1.5 });
   const ySaved = () => makeProject('Y', { parentId: 'Q', position: 1.5 });
 
@@ -349,7 +342,7 @@ describe('TREE-2.12: every end of the drag draws the branch again under the proj
   it('draws X and its branch under Q at the release, before the answer, and a success leaves that tree', async () => {
     // X has the children A and B, and A has A1. Q is unrelated.
     vi.mocked(fetchProjects).mockResolvedValue(
-      treeOf(['X', null, 1], ['A', 'X', 1], ['A1', 'A', 1], ['B', 'X', 2], ['Q', null, 2]),
+      projectTree(['X', null, 1], ['A', 'X', 1], ['A1', 'A', 1], ['B', 'X', 2], ['Q', null, 2]),
     );
     await openApp('X -A --A1 -B Q');
     const answer = held<Project>();
@@ -442,7 +435,7 @@ describe('a project written twice before its first answer: the writes go out one
 
 describe('a read of the whole tree after a write: applied only when no write has landed since it started', () => {
   // The server's tree once Q has been moved under P, after D.
-  const SERVER = treeOf(['P', null, 1], ['C', 'P', 1], ['D', 'P', 2], ['Q', 'P', 3], ['R', null, 3]);
+  const SERVER = projectTree(['P', null, 1], ['C', 'P', 1], ['D', 'P', 2], ['Q', 'P', 3], ['R', null, 3]);
   const qSaved = () => makeProject('Q', { parentId: 'P', position: 3 });
 
   it('draws Q where its answer put it when the read that a refused move started lands with the older tree', async () => {
@@ -504,7 +497,7 @@ describe('an edit queued behind a move opens the parent it put a project under, 
   // X is a top-level project, open in the project page. Its move under P is out when the user renames it.
   async function renameBehindMove() {
     localStorage.setItem('activeProjectId', 'X');
-    vi.mocked(fetchProjects).mockResolvedValue(treeOf(['P', null, 1], ['X', null, 2]));
+    vi.mocked(fetchProjects).mockResolvedValue(projectTree(['P', null, 1], ['X', null, 2]));
     await openApp('P X');
     const move = held<Project>();
     const rename = held<Project>();
@@ -528,7 +521,7 @@ describe('an edit queued behind a move opens the parent it put a project under, 
 
   it('TREE-11.5: still opens the parent for an edit that does put the project under it', async () => {
     localStorage.setItem('activeProjectId', 'X');
-    vi.mocked(fetchProjects).mockResolvedValue(treeOf(['P', null, 1], ['X', null, 2]));
+    vi.mocked(fetchProjects).mockResolvedValue(projectTree(['P', null, 1], ['X', null, 2]));
     await openApp('P X');
     act(() => toggleCollapse('P'));
     vi.mocked(updateProject).mockResolvedValueOnce(makeProject('X', { parentId: 'P', position: 1 }));
@@ -544,7 +537,7 @@ describe('TREE-1.14: a move refused after an earlier edit landed leaves that edi
     // X, Y and B are top-level. Y's edit under X was answered after X was picked up, and X is then released as
     // Y's child, which the server refuses as a cycle: Y is X's descendant now. It is not TREE-1.15's refusal,
     // which is a move that the grown height takes past the cap; that needs the real drag.
-    vi.mocked(fetchProjects).mockResolvedValue(treeOf(['X', null, 1], ['Y', null, 2], ['B', null, 3]));
+    vi.mocked(fetchProjects).mockResolvedValue(projectTree(['X', null, 1], ['Y', null, 2], ['B', null, 3]));
     localStorage.setItem('activeProjectId', 'Y');
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await openApp('X Y B');
@@ -554,7 +547,7 @@ describe('TREE-1.14: a move refused after an earlier edit landed leaves that edi
 
     // The read after the refusal has the saved tree: the edit is not undone.
     vi.mocked(moveProject).mockRejectedValueOnce(new Error('refused'));
-    vi.mocked(fetchProjects).mockResolvedValue(treeOf(['X', null, 1], ['Y', 'X', 1], ['B', null, 2]));
+    vi.mocked(fetchProjects).mockResolvedValue(projectTree(['X', null, 1], ['Y', 'X', 1], ['B', null, 2]));
     await act(async () => {
       await release('X', { parentId: 'Y' });
     });

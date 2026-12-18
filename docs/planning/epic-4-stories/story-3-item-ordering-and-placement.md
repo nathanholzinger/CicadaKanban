@@ -305,6 +305,40 @@ A red run, or a test that's noticeably slower, goes to Nathan, and the test isn'
 
 ## Results
 
+### Phase 7, fix batch 7.4 — The client tests' helpers (Coder, 2026-12-18)
+
+- **Done, as the batch lists it, in seven client test files, the shared fixtures and one new fixture.** The Living-docs handoff lists each test change for the Test Reviewer.
+  - **#17:** one `held<T>()`, with `reject`, in the new `client/src/test/heldPromise.ts`, imported by the three files.
+  - **#18:** `projectFixture.ts::projectTree`, with `position` optional, replaces both `treeOf`s and `useProjectDragReorder.test.ts::tree`.
+  - **#15:** `childIds` reads `fullChildrenOf`.
+  - **#19's first half:** one `slotAmong` for both harnesses, leaving out the id picked up.
+  - **#20:** `dragOverP` and `dragNamingP` call `startDrag`; `boardWithCap` takes an optional `columns`, and `pickupOf` an optional point.
+  - **DRAG-4.41/4.22's "next pickup" clause:** neither of the batch's two options, but a third. The clause holds by the pickup's own reset, as the audit says, which is what the case's "the next pickup starts with fresh clocks" asks. So the check stays, titled in the case's words, and comments say which checks are the cancel's (the session ends and no timer is left: these fail when the cancel clears nothing) and which the pickup's. I first dropped the clause; `/code-review` found that dropped the Backlog list's only check of that sentence.
+  - **TREE-4.12:** the moves given are asserted unchanged. The test that counted a missing parent as the top level, which anchored after `p3`, already last, anchors after `p1`.
+  - **Riding along:** #10's comment deleted, #11's `describe` retitled, #12's "the last two scenarios", #13's StrictMode sentence moved.
+- **Not shown failing first:** neither new assertion was shown failing against broken code. TREE-4.12's compares the moves to a fresh copy, so any change to them fails it.
+- **Size:** 152 lines in and 176 out across the seven files, plus the 12-line fixture. Most of `useProjectDragReorder.test.ts`'s are Prettier's rewrap of the longer `projectTree(` calls.
+- **Reviews:**
+  - **`/code-review`, medium** (tree `9c4ec215`): one important finding and three nits.
+    - **Applied:**
+      - the important one: the DRAG-4.41/4.22 check restored, as above;
+      - `slotAmong`'s comment said both harnesses read it alike after a release, and now says the id stays set until the next pickup.
+    - **Left:**
+      - **`childIds` now reads production code's order,** so a bug in `sortedChildrenByParent` would move both sides. The batch names `fullChildrenOf` as the fix (#15). Literal orders in each test would avoid that, but they aren't this batch's.
+      - **TREE-1.14's `describe` keeps its ID while testing only the case's first half.** The batch keeps the ID (#11), and the handoff says which half the test covers.
+  - **The Code Reviewer** (trees `b56bb6bd` to `b51b850c`): no Fixes, so no confirming pass. Its one Consider, the same TREE-1.14 point, is in the handoff.
+  - **The Test Reviewer's read** of DRAG-4.41/4.22 and TREE-4.12 is the QA Engineer's to brief, on `b51b850c`.
+- **Checks:**
+  - Prettier, client tsc (`tsconfig.app.json`) and ESLint on the changed files: clean.
+  - The six changed test files: 271 passed.
+  - `npm run check`: EXIT 0. Client 1227, the same as before, since no test was added or removed; server 1666 passed and 1 skipped; scripts 409 pass and 0 fail; check-docs 647 files and 0 hits; check:e2e-areas 505 tests and 0 findings.
+  - `npm run test:e2e:area -- TREE DRAG-4`, smoke first: EXIT 0, 159 passed, with 0 skipped, 0 unexpected and 0 flaky.
+- **Tree ids:**
+  - start `b56bb6bd`, HEAD `a2ffeaf5` plus the untracked audit scopes;
+  - `/code-review` `9c4ec215`;
+  - test files final `b51b850c`, the Code Reviewer's end tree and the runs';
+  - final, with these plan edits, in the return.
+
 ### Phase 7, fix batch 7.3 — Comments and titles (Coder, 2026-12-18)
 
 - **Done, as the batch lists it, in six files:**
@@ -1373,6 +1407,20 @@ Consider (not a defect): `docs/audits/code-quality-audit-epic-4-story-3.md:158` 
       - Every test in `projects.test.ts` and `projects.placement.test.ts` that reads a project's place uses them. In `projects.placement.test.ts`, `placeOf` reads `GET /api/projects/:id` instead of the whole list, and returns the same fields.
       - TC-5.19's `updatedAt` reader reads `getRow`.
       - `items.test.ts`'s TC-2.24 and TC-2.32 send their moves through `fixtures.ts::move`.
+  - **Fix batch 7.4** (Phase 7). The QA Engineer gives the first list to the Test Reviewer, as the batch's Checks say.
+    - **What they assert changed:**
+      - `client/src/components/workflow/useBoardDnd.test.ts`, **DRAG-4.41/DRAG-4.22's** cancel test (the `describe.each` over a merged column and the Backlog list). Its title's second clause read "and the next pickup holds nothing", and now reads "and the next pickup starts with fresh clocks", the case's own words for the pickup's reset. Its assertions are unchanged. Two comments now say which check is the cancel's (the session ends and no timer is left) and which is the pickup's (the next drag holds no hover and nothing toward a zoom, past the full hold).
+      - `client/src/lib/hierarchy.test.ts`:
+        - **TREE-4.12,** "does not change the nodes or the moves it is given…": it now also asserts that the moves it's given are unchanged.
+        - **"counts a parent no node has as the top level"** (no ID; the audit's TREE-4.12 note): it anchors after `p1`, which isn't last, so its expected order is `p1, a, p2, p3`. Anchored after `p3`, already last, it couldn't tell the anchor's slot from going last.
+      - `client/src/components/sidebar/useProjectDragReorder.test.ts`, **TREE-1.14's `describe`:** its title said a cyclic release is refused, which none of its tests releases. It now says what its tests check: a project added to the dragged subtree after pickup is drawn there, out of the held branch, and the next pickup carries it. That's the case's first half. Its second, the refused cyclic release, is `App.pendingMove.test.tsx`'s. TREE-1.14 is `Open`, and routed to the epic's close (Triage).
+    - **Helpers moved, assertions unchanged:**
+      - `held<T>()` is `client/src/test/heldPromise.ts::held`, with `reject`, for `App.pendingMove.test.tsx`, `useProjectCollection.test.ts` and `useBoardLoad.test.ts` (BCU-1.7–1.10).
+      - `client/src/test/projectFixture.ts::projectTree` replaces both `treeOf`s and `useProjectDragReorder.test.ts::tree`. A row with no position takes its place in the list, from 1, as `tree` gave it. Every row's `createdAt` is its place in the list, where `treeOf` gave 0, so tied positions still draw in the order given.
+      - `useProjectCollection.test.ts::childIds` reads `projectTreeUtils.ts::fullChildrenOf`, which breaks a tie in position by `createdAt`, as the sidebar does, where it sorted by position alone. TREE-4.13, 4.14 and 9.4 read it.
+      - `useProjectDragReorder.test.ts`'s two harnesses share one `slotAmong`, which leaves out the project picked up last. `liveDrag`'s left out the hook's active item, which is gone after a release; no test reads a slot after one.
+      - `useBoardDnd.test.ts`'s `dragOverP` and `dragNamingP` (DRAG-1.37) begin their drags through `startDrag`, with the same deps and pickup points. `boardWithCap` takes an optional `columns`, and `pickupOf` an optional point.
+    - **Comments only:** TREE-1.14/1.15's stray comment on the tier strengths is deleted; TREE-9.4's says "the last two scenarios"; TREE-4.14's StrictMode sentence sits on `openWithFirstReadHeld`, the one helper that mounts that way.
 - **Wiki sections added, changed, moved or removed** (PO, at close):
   - *(PO, 2026-12-16)* **Markers off, and the passages they replaced deleted,** for every passage "Planned passages now built" lists:
     - **positioning:** §2 (its heading now reads "A write names a neighbor or a side, never a number"), §3's step 5, which absorbs the Planned text and keeps its example, §4's two bullets, now one each, and §6;

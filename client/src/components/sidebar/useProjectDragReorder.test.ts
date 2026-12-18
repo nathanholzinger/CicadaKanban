@@ -2,17 +2,20 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core';
 import type { Project } from '../../types';
-import { makeProject } from '../../test/projectFixture';
+import { makeProject, projectTree } from '../../test/projectFixture';
 import { DEFAULT_DRAG_TUNING, saveDragTuning } from '../workflow/dragTuning';
 import { carriedBranchLabel } from '../dragChrome';
 import { withMoveApplied, type PendingMove } from '../../lib/hierarchy';
 import { flattenTree, INDENT_WIDTH } from './projectTreeUtils';
 import { useProjectDragReorder, type ReorderProject } from './useProjectDragReorder';
 
-// A tree from `[id, parentId]` pairs, in sibling order, a parent before its
-// children.
-function tree(...rows: Array<readonly [id: string, parentId: string | null]>): Project[] {
-  return rows.map(([id, parentId], i) => makeProject(id, { parentId, position: i + 1, createdAt: i }));
+// The two rows the ghost sits between, among the rows drawn without the project picked up, `activeId`; null
+// at either end of the list. Both harnesses below pass the id they last picked up, which stays set after a
+// release or a cancel until the next pickup, so a slot read after a release leaves the same row out.
+function slotAmong(hook: ReturnType<typeof useProjectDragReorder>, activeId: string) {
+  const rows = hook.drawnItems.filter(i => i.id !== activeId).map(i => i.id);
+  const { gap } = hook;
+  return gap === null ? null : [rows[gap - 1] ?? null, rows[gap] ?? null];
 }
 
 // The sidebar's drag as dnd-kit reports it to the hook: pick a project up, rest the carried copy
@@ -64,11 +67,8 @@ function sidebarDrag(
     announce(over: string, depth: number) {
       act(() => result.current.handleDragOver(pointerAt(over, depth) as unknown as DragOverEvent));
     },
-    // The two rows the ghost sits between, among the rows without the dragged project; null at either end of the list.
     slot() {
-      const rows = result.current.drawnItems.filter(i => i.id !== activeId).map(i => i.id);
-      const { gap } = result.current;
-      return gap === null ? null : [rows[gap - 1] ?? null, rows[gap] ?? null];
+      return slotAmong(result.current, activeId);
     },
     release() {
       act(() =>
@@ -84,13 +84,13 @@ function sidebarDrag(
 
 // TREE-1's tree: top-level A, B and X, where A has a child A1, and A1 has a
 // child A1a. X is the project dragged.
-const TREE_1 = tree(['A', null], ['A1', 'A'], ['A1a', 'A1'], ['B', null], ['X', null]);
+const TREE_1 = projectTree(['A', null], ['A1', 'A'], ['A1a', 'A1'], ['B', null], ['X', null]);
 
 // dnd-kit's move event carries the `over` of the render before it, and the announcement of the new one
 // follows without the pointer having to move again, so a release can come with the move still naming the
 // row before.
 describe('TREE-1.1: a release saves the gap and depth the ghost shows, though no move followed the last row crossed', () => {
-  const FLAT = tree(['A', null], ['B', null], ['C', null]);
+  const FLAT = projectTree(['A', null], ['B', null], ['C', null]);
 
   it('after A’s last movement makes B the nearest row, a release without moving again saves A after B at the top level', () => {
     const drag = sidebarDrag(FLAT);
@@ -122,7 +122,7 @@ describe('TREE-1.1: a release saves the gap and depth the ghost shows, though no
   });
 
   it('reads the depth from the announcement’s own offset, so a tab made with the announcement is saved', () => {
-    const drag = sidebarDrag(tree(['A', null], ['B', null], ['C', null], ['D', null]));
+    const drag = sidebarDrag(projectTree(['A', null], ['B', null], ['C', null], ['D', null]));
     drag.pickUp('A');
     drag.hover('A', 0);
 
@@ -203,7 +203,7 @@ describe('TREE-1.2: a gap offers the depths from Bottom’s to Top’s + 1, and 
 
 // The boundaries' tree: A, whose only child is the dragged X, and B, whose only child
 // B1 is the last row. X sits at depth 1.
-const BOUNDARY_TREE = tree(['A', null], ['X', 'A'], ['B', null], ['B1', 'B']);
+const BOUNDARY_TREE = projectTree(['A', null], ['X', 'A'], ['B', null], ['B1', 'B']);
 
 describe('TREE-1.3: the boundaries', () => {
   it('above the first row, one depth is offered, the top level, and X becomes the first top-level project', () => {
@@ -256,7 +256,7 @@ describe('TREE-1.3: the boundaries', () => {
 
 describe('TREE-1.4: when the dragged project’s subtree holds every project, one depth is offered, the top level', () => {
   // Every project is X's, and its children are not drawn while it is carried: its own row is the only one.
-  const everyProject = () => tree(['X', null], ['X1', 'X'], ['X2', 'X']);
+  const everyProject = () => projectTree(['X', null], ['X1', 'X'], ['X2', 'X']);
 
   it('resting on its own row, at any offset, offers the top level', () => {
     const drag = sidebarDrag(everyProject());
@@ -281,7 +281,7 @@ describe('TREE-1.4: when the dragged project’s subtree holds every project, on
 
 describe('TREE-1.5: a collapsed project hides its subtree from view, not from placement', () => {
   // T is collapsed: its children T1 and T2 aren't drawn.
-  const projects = tree(['T', null], ['T1', 'T'], ['T2', 'T'], ['U', null], ['X', null]);
+  const projects = projectTree(['T', null], ['T1', 'T'], ['T2', 'T'], ['U', null], ['X', null]);
 
   it('tabbed once right of T, X goes ahead of T’s first child, which isn’t shown', () => {
     const drag = sidebarDrag(projects, ['T']);
@@ -319,7 +319,7 @@ describe('TREE-1.5: a collapsed project hides its subtree from view, not from pl
 });
 
 describe('TREE-1.6: nearest the dragged project’s own row means its own gap, with its descendants absent', () => {
-  const projects = tree(['A', null], ['X', null], ['X1', 'X'], ['X2', 'X'], ['B', null]);
+  const projects = projectTree(['A', null], ['X', null], ['X1', 'X'], ['X2', 'X'], ['B', null]);
 
   it('has no row of its own in the list: only X’s own row stands for it, in X’s own gap, between A and B', () => {
     const drag = sidebarDrag(projects);
@@ -384,7 +384,7 @@ describe('TREE-1.8: a project set back down in its own gap, at its own depth, wr
 
   it('a nested project’s own gap is its own row’s, and a neighbor’s row is the neighbor’s gap', () => {
     // X is A's last child, after A1: the gap between A1 and B, at depth 1.
-    const projects = tree(['A', null], ['A1', 'A'], ['X', 'A'], ['B', null]);
+    const projects = projectTree(['A', null], ['A1', 'A'], ['X', 'A'], ['B', null]);
     const own = sidebarDrag(projects);
     own.pickUp('X');
     own.hover('X', 1);
@@ -402,7 +402,7 @@ describe('TREE-1.8: a project set back down in its own gap, at its own depth, wr
   });
 
   it('a project with children, resting on its own row, is set down in its own gap too', () => {
-    const drag = sidebarDrag(tree(['A', null], ['X', null], ['X1', 'X'], ['B', null]));
+    const drag = sidebarDrag(projectTree(['A', null], ['X', null], ['X1', 'X'], ['B', null]));
     drag.pickUp('X');
     drag.hover('X', 0);
     drag.release();
@@ -461,7 +461,7 @@ describe('TREE-1.10: nearest the dragged project’s own row, horizontal offset 
 });
 
 // A chain P1 to P3, each the only child of the one before, and X, with a child X1.
-const capChain = tree(['P1', null], ['P2', 'P1'], ['P3', 'P2'], ['X', null], ['X1', 'X']);
+const capChain = projectTree(['P1', null], ['P2', 'P1'], ['P3', 'P2'], ['X', null], ['X1', 'X']);
 
 describe('TREE-1.11: a tab state that would put the dragged subtree past the project cap is offered, marked invalid, and writes nothing', () => {
   it('marks a tab state that puts the subtree past the cap invalid, and a release in it sends nothing', () => {
@@ -498,7 +498,7 @@ describe('TREE-1.11: a tab state that would put the dragged subtree past the pro
 // moves to the gap, which is the slot of the row the copy is nearest.
 describe('the ghost', () => {
   // A, B, C and X at the top level, X last.
-  const flat = tree(['A', null], ['B', null], ['C', null], ['X', null]);
+  const flat = projectTree(['A', null], ['B', null], ['C', null], ['X', null]);
 
   it('is none outside a drag, and the dragged project’s own row from the pickup to the drag’s end', () => {
     const drag = sidebarDrag(flat);
@@ -521,7 +521,7 @@ describe('the ghost', () => {
   });
 
   it('is drawn at its own depth, and has no gap or line, until the first move', () => {
-    const drag = sidebarDrag(tree(['A', null], ['X', 'A']));
+    const drag = sidebarDrag(projectTree(['A', null], ['X', 'A']));
     drag.pickUp('X');
     expect(drag.hook.ghost).toEqual({ depth: 1, line: false, invalid: false });
     expect(drag.hook.gap).toBeNull();
@@ -587,7 +587,7 @@ describe('the ghost', () => {
 
   it('counts a collapsed project once, and the carried project’s branch not at all, past both', () => {
     // T is collapsed, so T1 isn't drawn, and X carries X1, which isn't either.
-    const projects = tree(['T', null], ['T1', 'T'], ['U', null], ['X', null], ['X1', 'X'], ['Y', null]);
+    const projects = projectTree(['T', null], ['T1', 'T'], ['U', null], ['X', null], ['X1', 'X'], ['Y', null]);
     const drag = sidebarDrag(projects, ['T']);
     drag.pickUp('X');
     expect(drag.hook.rowIds).toEqual(['T', 'U', 'X', 'Y']);
@@ -603,7 +603,7 @@ describe('the ghost', () => {
 // branch leaves the drawing, not the walk.
 describe('the carried project’s branch', () => {
   // X carries X1, which carries X1a, and X2. Y has no children.
-  const projects = tree(['A', null], ['X', null], ['X1', 'X'], ['X1a', 'X1'], ['X2', 'X'], ['Y', null]);
+  const projects = projectTree(['A', null], ['X', null], ['X1', 'X'], ['X1a', 'X1'], ['X2', 'X'], ['Y', null]);
   const expandedAll = (list: Project[]) => new Set(list.map(p => p.id));
   const idsOf = (rows: readonly { id: string }[]) => rows.map(r => r.id);
 
@@ -680,7 +680,7 @@ describe('the carried project’s branch', () => {
 
   it('is drawn again on a release past the cap, which writes nothing', () => {
     // Cap 4: X under P3 is at depth 4, and X1 at 5.
-    const drag = sidebarDrag(tree(['P1', null], ['P2', 'P1'], ['P3', 'P2'], ['X', null], ['X1', 'X']), [], 4);
+    const drag = sidebarDrag(projectTree(['P1', null], ['P2', 'P1'], ['P3', 'P2'], ['X', null], ['X1', 'X']), [], 4);
     drag.pickUp('X');
     drag.hover('X', 3);
     expect(drag.hook.dropInvalid).toBe(true);
@@ -731,7 +731,7 @@ describe('the tier each row is drawn at', () => {
 
   // X carries X1, which carries X1a. The chain P1 to P4 is the target the cap cuts: at cap 5,
   // with X's subtree two levels tall, P2 is the last legal parent.
-  const projects = tree(
+  const projects = projectTree(
     ['P1', null],
     ['P2', 'P1'],
     ['P3', 'P2'],
@@ -812,12 +812,10 @@ describe('the tier each row is drawn at', () => {
     expect(result.current.tiers.has('Late')).toBe(false);
   });
 
-  // The three strengths go in as the properties the board's classes read, by `tierVars`, which is
-  // the one place that spells their names.
   // The carried project's subtree — which rows are its descendants, which are left out of placement,
   // and the height the cap reads — is the one the drag began with, as the tiers are.
   it('TREE-1.14, TREE-1.15: holds the carried branch, and the height the cap reads, for the whole drag', () => {
-    const list = tree(['P1', null], ['P2', 'P1'], ['X', null], ['X1', 'X']);
+    const list = projectTree(['P1', null], ['P2', 'P1'], ['X', null], ['X1', 'X']);
     const { result, rerender } = renderHook(
       ({ current }) =>
         useProjectDragReorder(current, flattenTree(current, new Set(current.map(p => p.id))), vi.fn(), vi.fn(), 4),
@@ -887,7 +885,7 @@ describe('the tier each row is drawn at', () => {
 
 describe('TREE-1.17: the ghost takes the nearest row’s slot, never a row’s half', () => {
   // Top-level leaves A, B, X, C and D, in that order, and X dragged.
-  const leaves = () => tree(['A', null], ['B', null], ['X', null], ['C', null], ['D', null]);
+  const leaves = () => projectTree(['A', null], ['B', null], ['X', null], ['C', null], ['D', null]);
 
   it.each([
     ['A', [null, 'A'], ['X', { parentId: null, anchorId: 'A', side: 'before' }]],
@@ -936,7 +934,7 @@ describe('TREE-1.17: the ghost takes the nearest row’s slot, never a row’s h
 
 describe('TREE-1.18: the slot list counts a collapsed project once and leaves hidden children and the branch out', () => {
   // T is collapsed, hiding T1 and T2, and X carries X1 and X2.
-  const projects = tree(
+  const projects = projectTree(
     ['A', null],
     ['T', null],
     ['T1', 'T'],
@@ -974,7 +972,7 @@ describe('TREE-1.18: the slot list counts a collapsed project once and leaves hi
 });
 
 describe('TREE-2.1: the dragged project’s descendants are absent for the whole drag, and its own row is the ghost', () => {
-  const projects = tree(['A', null], ['X', null], ['X1', 'X'], ['X1a', 'X1'], ['B', null]);
+  const projects = projectTree(['A', null], ['X', null], ['X1', 'X'], ['X1a', 'X1'], ['B', null]);
   const idsOf = (rows: readonly { id: string }[]) => rows.map(r => r.id);
 
   it('leaves the branch out of the rows and out of placement, and keeps the ghost, untiered, following the gap', () => {
@@ -1008,7 +1006,7 @@ describe('TREE-2.1: the dragged project’s descendants are absent for the whole
 
 describe('TREE-2.12: every end of the drag draws the branch again under the project', () => {
   // X carries A, whose child is A1, and B. Q is unrelated.
-  const projects = tree(['X', null], ['A', 'X'], ['A1', 'A'], ['B', 'X'], ['Q', null]);
+  const projects = projectTree(['X', null], ['A', 'X'], ['A1', 'A'], ['B', 'X'], ['Q', null]);
   const idsOf = (rows: readonly { id: string }[]) => rows.map(r => r.id);
   const ALL = ['X', 'A', 'A1', 'B', 'Q'];
 
@@ -1045,7 +1043,7 @@ describe('TREE-2.12: every end of the drag draws the branch again under the proj
 
 describe('TREE-2.13: the line starts at the ghost’s name on its top edge in every gap after the first move', () => {
   it('draws no line before the pointer’s first move, with the ghost at its pickup depth', () => {
-    const drag = sidebarDrag(tree(['A', null], ['A1', 'A'], ['X', 'A']));
+    const drag = sidebarDrag(projectTree(['A', null], ['A1', 'A'], ['X', 'A']));
     drag.pickUp('X');
     expect(drag.hook.ghost).toEqual({ depth: 1, line: false, invalid: false });
   });
@@ -1070,7 +1068,7 @@ describe('TREE-2.13: the line starts at the ghost’s name on its top edge in ev
   });
 
   it('draws no line when X’s subtree holds every project, even after the pointer has moved', () => {
-    const drag = sidebarDrag(tree(['X', null], ['X1', 'X'], ['X2', 'X']));
+    const drag = sidebarDrag(projectTree(['X', null], ['X1', 'X'], ['X2', 'X']));
     drag.pickUp('X');
     drag.hover('X', 3);
     expect(drag.hook.ghost?.line).toBe(false);
@@ -1081,7 +1079,15 @@ describe('TREE-4.11: the next pickup counts earlier drag moves before their answ
   // The project cap is 6. Z1 > Z2 > S > T is the chain, S at depth 3 and T at 4. P is a leaf, and X has the child
   // X1. X's move under P is out when P is picked up.
   const CAP = 6;
-  const projects = tree(['Z1', null], ['Z2', 'Z1'], ['S', 'Z2'], ['T', 'S'], ['P', null], ['X', null], ['X1', 'X']);
+  const projects = projectTree(
+    ['Z1', null],
+    ['Z2', 'Z1'],
+    ['S', 'Z2'],
+    ['T', 'S'],
+    ['P', null],
+    ['X', null],
+    ['X1', 'X'],
+  );
   const moveX: PendingMove = { id: 'X', parentId: 'P' };
 
   it('has X and X1 beneath P already: hidden in its carried branch, and counted on its copy’s line', () => {
@@ -1110,7 +1116,7 @@ describe('TREE-4.11: the next pickup counts earlier drag moves before their answ
 // a pickup carries, are read from the real tree's children, which the moves order.
 describe('a move still out, read by the next pickup', () => {
   // P, with the child C1; then Q and X at the top level. Q's move under P, ahead of C1, is out.
-  const projects = tree(['P', null], ['C1', 'P'], ['Q', null], ['X', null]);
+  const projects = projectTree(['P', null], ['C1', 'P'], ['Q', null], ['X', null]);
   const moveQ: PendingMove = { id: 'Q', parentId: 'P', anchorId: 'C1', side: 'before' };
 
   it('names the moved project as the first child of its new parent, ahead of the stored order', () => {
@@ -1170,6 +1176,7 @@ function liveDrag(first: Project[], depthCap: number | null = null, firstMoves: 
     },
     { initialProps: { list: first, moves: firstMoves } },
   );
+  let activeId = '';
   let seedDepth = 0;
   let overId = '';
   let deltaX = 0;
@@ -1180,6 +1187,7 @@ function liveDrag(first: Project[], depthCap: number | null = null, firstMoves: 
       return result.current;
     },
     pickUp(id: string) {
+      activeId = id;
       seedDepth = result.current.drawnItems.find(i => i.id === id)!.depth;
       act(() => result.current.handleDragStart({ active: { id } } as unknown as DragStartEvent));
     },
@@ -1191,11 +1199,8 @@ function liveDrag(first: Project[], depthCap: number | null = null, firstMoves: 
         result.current.handleDragMove({ delta: { x: deltaX, y: 0 }, over: { id: over } } as unknown as DragMoveEvent),
       );
     },
-    // The two rows the ghost sits between, among the rows without the dragged project; null at either end of the list.
     slot() {
-      const rows = result.current.drawnItems.filter(i => i.id !== result.current.activeItem?.id).map(i => i.id);
-      const { gap } = result.current;
-      return gap === null ? null : [rows[gap - 1] ?? null, rows[gap] ?? null];
+      return slotAmong(result.current, activeId);
     },
     release() {
       act(() =>
@@ -1217,14 +1222,17 @@ const drawnIds = (rows: readonly { id: string }[]) => rows.map(row => row.id);
 const chainBelow = (owner: string, levels: number) =>
   Array.from({ length: levels }, (_, i) => [`${owner}${i + 1}`, i === 0 ? owner : `${owner}${i}`] as const);
 
-describe('TREE-1.14: a project added to the dragged subtree after pickup stays a candidate, and a cyclic release is refused', () => {
+describe('TREE-1.14: a project added to the dragged subtree after pickup is drawn there, out of the held branch, and the next pickup carries it', () => {
   // Top-level X and B, with room under the cap. Y goes under X after X is picked up, by an edit of its parent
   // that was out at the pickup or by a create. The answer lands mid-drag.
   const CAP = 6;
-  const underX = [...tree(['X', null], ['B', null]), makeProject('Y', { parentId: 'X', position: 1, createdAt: 9 })];
+  const underX = [
+    ...projectTree(['X', null], ['B', null]),
+    makeProject('Y', { parentId: 'X', position: 1, createdAt: 9 }),
+  ];
   it.each([
-    ['an edit of Y’s parent to X', tree(['X', null], ['Y', null], ['B', null])],
-    ['a create of Y under X', tree(['X', null], ['B', null])],
+    ['an edit of Y’s parent to X', projectTree(['X', null], ['Y', null], ['B', null])],
+    ['a create of Y under X', projectTree(['X', null], ['B', null])],
   ] as const)(
     'after %s, Y is drawn under X and is no part of the held branch, and the next pickup of X holds it, hidden and out of placement',
     (_, atPickup) => {
@@ -1265,8 +1273,8 @@ describe('TREE-1.15: cap states keep the pickup subtree height when a response g
   const asTChild = 3; // the 0-based depth of T's child, which `hover` takes
 
   it.each([
-    ['an edit of Y’s parent to X', tree(...chain, ['X', null], ['Y', null])],
-    ['a create of Y under X', tree(...chain, ['X', null])],
+    ['an edit of Y’s parent to X', projectTree(...chain, ['X', null], ['Y', null])],
+    ['a create of Y under X', projectTree(...chain, ['X', null])],
   ] as const)(
     'after %s, the state making X T’s child is still valid by the pickup height, and sent; the next pickup marks it invalid',
     (_, atPickup) => {
@@ -1276,7 +1284,7 @@ describe('TREE-1.15: cap states keep the pickup subtree height when a response g
       expect(drag.hook.dropInvalid).toBe(false);
 
       // Y lands under X: the drag continues with the sidebar showing it there, and the state is still valid.
-      drag.respond(tree(...chain, ['X', null], ['Y', 'X']));
+      drag.respond(projectTree(...chain, ['X', null], ['Y', 'X']));
       expect(drawnIds(drag.hook.drawnItems)).toEqual(['A1', 'A2', 'T', 'X', 'Y']);
       drag.hover('X', asTChild);
       expect(drag.hook.projectedDepth).toBe(asTChild);
@@ -1296,14 +1304,14 @@ describe('TREE-1.15: cap states keep the pickup subtree height when a response g
   );
 
   it('after Y, X’s only child, is made top-level, the state stays invalid by the pickup height, and the next pickup finds it valid', () => {
-    const drag = liveDrag(tree(...chain, ['X', null], ['Y', 'X']), CAP);
+    const drag = liveDrag(projectTree(...chain, ['X', null], ['Y', 'X']), CAP);
     drag.pickUp('X');
     const { branch } = drag.hook;
     drag.hover('X', asTChild);
     expect(drag.hook.dropInvalid).toBe(true);
 
     // Y belongs at the top level now, but it stays in the held branch, and hidden, for this drag.
-    drag.respond(tree(...chain, ['X', null], ['Y', null]));
+    drag.respond(projectTree(...chain, ['X', null], ['Y', null]));
     expect(drag.hook.branch).toBe(branch);
     expect(drawnIds(drag.hook.drawnItems)).toEqual(['A1', 'A2', 'T', 'X']);
     drag.hover('X', asTChild);
@@ -1326,12 +1334,12 @@ describe('TREE-1.16: a descendant moved out after pickup stays excluded until th
   const CAP = 6;
 
   it('after an edit puts Y, X’s child, under B, Y stays hidden and out of placement for the drag, then is drawn under B and a candidate at the next pickup', () => {
-    const drag = liveDrag(tree(['X', null], ['Y', 'X'], ['B', null]), CAP);
+    const drag = liveDrag(projectTree(['X', null], ['Y', 'X'], ['B', null]), CAP);
     drag.pickUp('X');
     const { branch } = drag.hook;
     expect(branch?.ids).toEqual(new Set(['Y']));
 
-    drag.respond(tree(['X', null], ['B', null], ['Y', 'B']));
+    drag.respond(projectTree(['X', null], ['B', null], ['Y', 'B']));
 
     // The drag continues. Y is hidden, so no row of it is nearest or names a neighbor, and X's own gap at its
     // own depth writes nothing.
@@ -1356,7 +1364,7 @@ describe('TREE-1.16: a descendant moved out after pickup stays excluded until th
 
   it('after an earlier drag of Y under X is refused, Y’s row stays hidden in the branch until the drag ends, and is drawn under B after', () => {
     // Y is saved under B. A drag of Y under X is drawn, and its answer is out.
-    const saved = tree(['X', null], ['B', null], ['Y', 'B']);
+    const saved = projectTree(['X', null], ['B', null], ['Y', 'B']);
     const moveY: PendingMove = { id: 'Y', parentId: 'X' };
     const drag = liveDrag(saved, CAP, [moveY]);
     drag.pickUp('X');
@@ -1385,7 +1393,7 @@ describe('TREE-2.4: legal parents are Full, the cap boundary is Mid, and deeper 
   // The chain P1 to P_CAP, P1 at depth 1, and X with one child X1: X's subtree is one level tall.
   it.each([4, 5, 7])('at cap %i, P1 to P_(CAP-2) are Full, P_(CAP-1) is Mid, P_CAP is Low, and X1 is absent', cap => {
     const chain = Array.from({ length: cap }, (_, i) => [`P${i + 1}`, i === 0 ? null : `P${i}`] as const);
-    const drag = sidebarDrag(tree(...chain, ['X', null], ['X1', 'X']), [], cap);
+    const drag = sidebarDrag(projectTree(...chain, ['X', null], ['X1', 'X']), [], cap);
     drag.pickUp('X');
     const { tiers, branch, tierVars } = drag.hook;
 
@@ -1411,7 +1419,7 @@ describe('TREE-2.5: top-level rows take the root’s legal-parent answer', () =>
   ] as const;
 
   it('with X’s subtree one level under the cap, the root takes it: every other top-level row is Mid, and their nested rows Low', () => {
-    const drag = sidebarDrag(tree(...others, ['X', null], ...chainBelow('X', CAP - 1)), [], CAP);
+    const drag = sidebarDrag(projectTree(...others, ['X', null], ...chainBelow('X', CAP - 1)), [], CAP);
     drag.pickUp('X');
     const { tiers } = drag.hook;
 
@@ -1422,7 +1430,7 @@ describe('TREE-2.5: top-level rows take the root’s legal-parent answer', () =>
   });
 
   it('with X’s subtree at the cap, no root can take it: every other row is Low, top-level included, and the ghost has no tier', () => {
-    const drag = sidebarDrag(tree(...others, ['X', null], ...chainBelow('X', CAP)), [], CAP);
+    const drag = sidebarDrag(projectTree(...others, ['X', null], ...chainBelow('X', CAP)), [], CAP);
     drag.pickUp('X');
     const { tiers, tierVars } = drag.hook;
 
@@ -1438,7 +1446,7 @@ describe('TREE-2.6: a response landing mid-drag does not redraw the pickup tiers
   // The cap is 5. R1 > R2 > Q puts Q at depth 3, CAP - 2, with Q's child Q1 (Mid) and Q1's child Q2 (Low) below it. X has
   // one child, so its subtree is one level tall. P is a top-level leaf, Full for X, and its parent edit to Q is out.
   const CAP = 5;
-  const atPickup = tree(
+  const atPickup = projectTree(
     ['R1', null],
     ['R2', 'R1'],
     ['Q', 'R2'],
@@ -1484,15 +1492,19 @@ describe('TREE-2.9: the count line includes the real subtree, including descenda
     return { drag, line: drag.hook.branch ? carriedBranchLabel(drag.hook.branch) : null };
   };
   // A and B under X; A has A1, which has A1a; B has B1.
-  const FIVE = tree(['Q', null], ['X', null], ['A', 'X'], ['A1', 'A'], ['A1a', 'A1'], ['B', 'X'], ['B1', 'B']);
+  const FIVE = projectTree(['Q', null], ['X', null], ['A', 'X'], ['A1', 'A'], ['A1a', 'A1'], ['B', 'X'], ['B1', 'B']);
 
   it.each([
-    ['no children', tree(['Q', null], ['X', null]), null],
-    ['one leaf child', tree(['Q', null], ['X', null], ['K', 'X']), '+ 1 child'],
-    ['three leaf children', tree(['Q', null], ['X', null], ['K1', 'X'], ['K2', 'X'], ['K3', 'X']), '+ 3 children'],
+    ['no children', projectTree(['Q', null], ['X', null]), null],
+    ['one leaf child', projectTree(['Q', null], ['X', null], ['K', 'X']), '+ 1 child'],
+    [
+      'three leaf children',
+      projectTree(['Q', null], ['X', null], ['K1', 'X'], ['K2', 'X'], ['K3', 'X']),
+      '+ 3 children',
+    ],
     [
       'one child with one child of its own',
-      tree(['Q', null], ['X', null], ['K', 'X'], ['K1', 'K']),
+      projectTree(['Q', null], ['X', null], ['K', 'X'], ['K1', 'K']),
       '+ 1 child, 2 total descendants',
     ],
     ['children A and B, with A1, A1a and B1 below', FIVE, '+ 2 children, 5 total descendants'],

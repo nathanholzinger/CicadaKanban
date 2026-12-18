@@ -6,19 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { BoardWithDetails, Item, Workphase } from '../../types';
 import { fetchBoard } from '../../api/boards';
+import { held } from '../../test/heldPromise';
 import { makeItem } from '../../test/itemFixture';
 import { useBoardLoad } from './useBoardLoad';
 import { useItemManagement } from './useItemManagement';
 
 vi.mock('../../api/boards');
-
-function held<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(res => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
 
 const phase = (id: string, name: string, position: number): Workphase => ({
   id,

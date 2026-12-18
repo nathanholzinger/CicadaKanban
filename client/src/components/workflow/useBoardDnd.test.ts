@@ -20,18 +20,22 @@ import { useBoardDnd, type BoardDndDeps } from './useBoardDnd';
 
 vi.mock('../../api/items');
 
-// The board has no columns: a Free Card's drag starts in no context, which is all the session needs. A Stub's
-// drag starts in its containing Card's Descendants context whatever the columns.
-const boardWithCap = (itemDepthCap: number): BoardWithDetails =>
-  ({ columns: [], itemDepthCap }) as unknown as BoardWithDetails;
+// The board has no columns unless a test names them: a Free Card's drag then starts in no context, which is
+// all the session needs. A Stub's drag starts in its containing Card's Descendants context whatever the columns.
+const boardWithCap = (itemDepthCap: number, columns: ReturnType<typeof column>[] = []): BoardWithDetails =>
+  ({ columns, itemDepthCap }) as unknown as BoardWithDetails;
 const board = boardWithCap(4);
 
 const columnDrop = {
   active: { id: 'a', data: { current: columnData() } },
   over: { id: 'b' },
 } as unknown as DragEndEvent;
-const pickupOf = (id: string): DragStartEvent =>
-  ({ active: { id, data: { current: {} } }, activatorEvent: { clientX: 5, clientY: 5 } }) as unknown as DragStartEvent;
+// The pickup of `id`, with the pointer at `at`.
+const pickupOf = (id: string, at = { x: 5, y: 5 }): DragStartEvent =>
+  ({
+    active: { id, data: { current: {} } },
+    activatorEvent: { clientX: at.x, clientY: at.y },
+  }) as unknown as DragStartEvent;
 const itemPickup = pickupOf('x');
 const columnPickup = {
   active: { id: 'a', data: { current: columnData() } },
@@ -68,11 +72,12 @@ function depsWith(onColumnDrop: BoardDndDeps['onColumnDrop']): BoardDndDeps {
   };
 }
 
-// The hook on `depsWith`'s board, with `overrides` over its deps, and the drag of `id` begun.
-function startDrag(overrides: Partial<BoardDndDeps> = {}, id = 'x') {
+// The hook on `depsWith`'s board, with `overrides` over its deps, and the drag of `id` begun with the pointer
+// at `at`.
+function startDrag(overrides: Partial<BoardDndDeps> = {}, id = 'x', at?: { x: number; y: number }) {
   const deps = { ...depsWith(async () => {}), ...overrides };
   const { result } = renderHook(() => useBoardDnd(deps));
-  act(() => result.current.handleDragStart(pickupOf(id)));
+  act(() => result.current.handleDragStart(pickupOf(id, at)));
   return { deps, result };
 }
 
@@ -319,21 +324,15 @@ describe.each([
     // The drag of X in the list of X, P and Q, with the carried copy held above the middle of the
     // ghost P's row slides to: it names P, after. A copy that grows under that same top leans below it.
     function dragOverP() {
-      const deps: BoardDndDeps = {
-        ...depsWith(async () => {}),
-        board: {
-          columns: [column('a', ['todo'], { displayMode: 'merged' })],
-          itemDepthCap: 4,
-        } as unknown as BoardWithDetails,
+      const { result } = startDrag({
+        board: boardWithCap(4, [column('a', ['todo'], { displayMode: 'merged' })]),
         items: [
           makeItem('x', { position: 1, ...listed }),
           makeItem('p', { position: 2, ...listed }),
           makeItem('q', { position: 3, ...listed }),
         ],
         rootRef: { current: container },
-      };
-      const { result } = renderHook(() => useBoardDnd(deps));
-      act(() => result.current.handleDragStart(pickupOf('x')));
+      });
       const translated = { top: 20, height: 24 };
       const active = { id: 'x', data: { current: {} }, rect: { current: { translated } } } as unknown as Active;
       const over = {
@@ -369,18 +368,20 @@ describe.each([
       expect(result.current.session?.pop.hover).toBe(hover);
     });
 
-    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-4.22'}: a cancel leaves no clock counting toward a zoom in, and the next pickup holds nothing`, () => {
+    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-4.22'}: a cancel leaves no clock counting toward a zoom in, and the next pickup starts with fresh clocks`, () => {
       vi.useFakeTimers();
       try {
         const { result } = dragOverP();
         expect(result.current.session?.pop.hover).not.toBeNull();
         expect(vi.getTimerCount()).toBeGreaterThan(0);
 
+        // The cancel's own reset: the drag ends, and its clock with it.
         act(() => result.current.handleDragCancel());
 
         expect(result.current.session).toBeNull();
         expect(vi.getTimerCount()).toBe(0);
 
+        // The pickup's: the next drag of X holds no hover and nothing toward a zoom, past the full hold.
         act(() => result.current.handleDragStart(pickupOf('x')));
         act(() => {
           vi.advanceTimersByTime(DEFAULT_DRAG_TUNING.cardZoomDwellMs + DEFAULT_DRAG_TUNING.cardPopInDelayMs);
@@ -443,22 +444,16 @@ describe.each([
 
   // The drag of X picked up inside the list, far from P, with P named as the ghost's neighbor.
   function dragNamingP() {
-    const deps: BoardDndDeps = {
-      ...depsWith(async () => {}),
-      board: {
-        columns: [column('a', ['todo'], { displayMode: merged ? 'merged' : 'expanded' })],
-        itemDepthCap: 4,
-      } as unknown as BoardWithDetails,
-      items,
-      tuning: ZERO_CLOCKS,
-      rootRef: { current: container },
-    };
-    const { result } = renderHook(() => useBoardDnd(deps));
-    const pickup = {
-      active: { id: 'x', data: { current: {} } },
-      activatorEvent: { clientX: awayFromP.x, clientY: awayFromP.y },
-    } as unknown as DragStartEvent;
-    act(() => result.current.handleDragStart(pickup));
+    const { result } = startDrag(
+      {
+        board: boardWithCap(4, [column('a', ['todo'], { displayMode: merged ? 'merged' : 'expanded' })]),
+        items,
+        tuning: ZERO_CLOCKS,
+        rootRef: { current: container },
+      },
+      'x',
+      awayFromP,
+    );
     const overP = {
       active: { id: 'x', data: { current: {} }, rect: { current: { translated: { top: 190, height: 26 } } } },
       over: { id: 'p', rect: { top: 10, height: 100 }, data: { current: itemRowData('card') } },

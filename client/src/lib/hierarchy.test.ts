@@ -243,7 +243,7 @@ describe('a move laid over the tree', () => {
   });
 
   it('counts a parent no node has as the top level, as the sort does', () => {
-    expect(childrenAfter(null, move('a', 'gone', 'p3', 'after'))).toEqual(['p1', 'p2', 'p3', 'a']);
+    expect(childrenAfter(null, move('a', 'gone', 'p1', 'after'))).toEqual(['p1', 'a', 'p2', 'p3']);
   });
 
   it('leaves the other parents’ children in the order and the positions they had', () => {
@@ -258,8 +258,10 @@ describe('a move laid over the tree', () => {
   it('TREE-4.12: does not change the nodes or the moves it is given, and skips a node that is gone', () => {
     const given = nodes.map(n => ({ ...n }));
     const m = move('p3', 'p1', 'a', 'after');
-    sortedChildrenByParent(withMoveApplied(given, m), [m]);
+    const moves = [m];
+    sortedChildrenByParent(withMoveApplied(given, m), moves);
     expect(given).toEqual(nodes);
+    expect(moves).toEqual([move('p3', 'p1', 'a', 'after')]);
     expect(withMoveApplied(nodes, move('gone', 'p1'))).toEqual(nodes);
     expect(childrenAfter('p1', move('gone', 'p1', 'a', 'after'))).toEqual(['a', 'b', 'c']);
   });
