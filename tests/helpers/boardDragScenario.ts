@@ -21,14 +21,6 @@ import { columnRegionKey } from '../../client/src/components/workflow/dragRegion
 // carve-outs, and the final aim waits for the drag machine to name that band.
 
 const PROJECT = 'Drag Bands Project';
-// `cardPopInDelayMs` is a separate clock from `popInDelayMs`: it fires from
-// hovering one of the *locked* context's own Cards, so a case here that
-// briefly hovers a sibling card in-context right before releasing
-// (DRAG-1.3, DRAG-3.4, DRAG-6.5) is exposed to it too, even though none of
-// these is about attaching at all — every preset that doesn't zoom into a
-// Card (tests/helpers/dragGesture.ts) keeps it absurdly high for the same reason
-// `popDelayMs`/`popInDelayMs` are in `NO_POP`, so a slow run can't pop by
-// accident.
 // Enough for both clocks to run out while the cursor rests: pop out, then in.
 export const popThrough = (tuning: DragTuning) => clocksMargin(tuning.popDelayMs, tuning.popInDelayMs);
 

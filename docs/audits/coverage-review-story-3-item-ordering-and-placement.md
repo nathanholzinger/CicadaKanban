@@ -442,3 +442,42 @@ Totals after these writes, the coverage report's with this review's and the foll
 | P1       |       290 |   19 |      6 |       4 |          0 |   319 |
 | P2       |        92 |    3 |      4 |       1 |          0 |   100 |
 | Total    |       567 |   34 |     10 |       5 |          0 |   616 |
+
+### The second confirming pass, word for word
+
+Confirming pass, Epic 4 Story 3 coverage review, fix batches 7.2 to 7.4. Tree `b51b850c3d938cb1edeb72c538214e09dd6483df`, checked against `2fbdb22a68cd1cc15f0a50b75dd9ddd08ef83a74`.
+
+Every case's status stands. There are no regressions.
+
+Inputs: the test diff (`C:\Users\natha\AppData\Local\Temp\claude\743ba354fb238307\53bf71d6-3192-4b48-b40b-8229f2a40519\scratchpad\s3-72to74-tests.diff`), the two new helpers, and the catalog entries for the cases the diff touches. I also read the header of `client/src/components/sidebar/projectTreeUtils.ts`, because a test now calls `fullChildrenOf` from it. The brief described the changes and didn't argue for any verdict. I ran nothing and took the Coder's runs as given.
+
+**Changes to what is asserted**
+- **DRAG-4.22 and DRAG-4.41 stand Automated.** Clause: a cancel leaves "nothing … counting toward a zoom in", and "the next pickup starts with fresh clocks" (DRAG-4.22's Then, which DRAG-4.41 takes for the Backlog column). Test: `client/src/components/workflow/useBoardDnd.test.ts`, "DRAG-4.41: a cancel leaves no clock counting toward a zoom in, and the next pickup starts with fresh clocks" and "DRAG-4.22: …" with the same wording (the `describe.each` over the merged column and the Backlog list). The assertions are unchanged:
+  - after the cancel, the session is null and the timer count is 0;
+  - after the next pickup of X and a full hold, `session.pop` is `{contextKey: listKey, hover: null, outsideSince: null, modalHold: null}`;
+  - no `moveItem` is sent.
+
+  The new title states that clause in the Then's own words, and it no longer claims more than the test checks. Only comments were added.
+- **TREE-4.12 stands Automated.** Clause: no client-computed positions take the place of the given ones. Test: `client/src/lib/hierarchy.test.ts`, "TREE-4.12: does not change the nodes or the moves it is given, and skips a node that is gone". It still asserts that the nodes it was given are unchanged and that a missing node is skipped. It now also asserts that the moves it was given are unchanged. Stronger, no clause lost.
+- **TREE-1.14 stays Open.** Test: `client/src/components/sidebar/useProjectDragReorder.test.ts`, the `describe` "TREE-1.14: a project added to the dragged subtree after pickup is drawn there, out of the held branch, and the next pickup carries it". Only the title changed. It now names what its `it.each` asserts, and the cyclic refusal is no longer claimed in this file. The fixture swap (`tree` → `projectTree`) builds the same rows, and the extra row Y is still `makeProject` with `createdAt: 9`.
+- **"counts a parent no node has as the top level, as the sort does"** (`client/src/lib/hierarchy.test.ts`) carries no case ID, so I didn't judge it.
+
+**Helpers moved, checked for regression**
+- **`held` moved to `client/src/test/heldPromise.ts`:** the same `resolve` and `reject` as the copies in `App.pendingMove.test.tsx` and `useProjectCollection.test.ts`. It gives `useBoardLoad.test.ts` a `reject` it didn't have before, and that's all. BCU-1.7 to BCU-1.10 (in `client/src/components/workflow/useBoardLoad.test.ts`) stand Automated, assertions unchanged.
+- **`projectTree` replaces `tree` in `useProjectDragReorder.test.ts`:** each row's position is its place in the list from 1, and its `createdAt` is its index, the same as the old `tree`. The rows are the same, so nothing changes for the cases in that file: TREE-1.1 to 1.11, 1.15 to 1.18, 2.1, 2.4 to 2.6, 2.9, 2.12, 2.13 and 4.11. Each stands as it was.
+- **`projectTree` replaces `treeOf` in `client/src/App.pendingMove.test.tsx` and `client/src/components/sidebar/useProjectCollection.test.ts`:** every row still gives its position. The only change is `createdAt`, from 0 to the row's index, and that can only matter where two siblings tie on position. None does in any fixture the diff touches, nor against the answers the tests set up (for example X at 1.5, R at 3 after X 1 and Y 2, X at 5). So the drawn order is the same. TREE-4.8, 4.9, 4.10, 2.12, 11.5, 4.13 and 4.14 stand Automated, and TREE-1.14 and TREE-9.4 stand Open, with assertions unchanged.
+- **`useProjectCollection.test.ts::childIds` now reads `fullChildrenOf`,** the real tree's `childrenOf` according to the module header. It reads the order of the rows the hook renders. The expected orders are still written out in the tests (for example `['A', 'X', 'B']` and `['P']` in TREE-4.14), so the order is still pinned by the test, not taken from the sort. The tie-break on `createdAt` doesn't come into play, since no sibling positions tie (see above). TREE-4.13 and 4.14 stand Automated, and TREE-9.4 stands Open.
+- **`slotAmong` in `useProjectDragReorder.test.ts`:** during a drag, the project picked up last is the hook's active item, so `liveDrag`'s slot reads exactly as before. Before any pickup, both versions leave nothing out. After a release, the gap left out differs only when it isn't null, and the unchanged assertions pass on this tree. TREE-1.14, 1.15 and 1.16 stand.
+- **`dragOverP` and `dragNamingP` in `useBoardDnd.test.ts`** now begin their drag through `startDrag`, with the same deps: `depsWith` plus the same board, items, tuning and `rootRef`. They pick up the same id at the same point (the default 5,5 for `dragOverP`, `awayFromP` for `dragNamingP`). `boardWithCap(4, columns)` builds the board the code used to write out by hand. DRAG-1.37, DRAG-4.22 and DRAG-4.41 stand Automated.
+
+**Comments only:** TREE-1.14, TREE-1.15, TREE-9.4 and TREE-4.14. Nothing they assert changed, and their statuses stand.
+
+**Batch 7.3 carries no case IDs, so I didn't judge it:** `server/tests/contracts/brunoRequests.test.ts`, `server/tests/contracts/mcpTools.test.ts` and `server/tests/contracts/apiContracts.test.ts`.
+
+**Regressions: none.** The catalog's only changes in this range are the Reconciler's status writes for TC-2.54 and TREE-6.11, which the last pass called. The totals are unchanged by this pass.
+
+### What the Reconciler wrote from the second pass
+
+Evidence: the pass above (tree `b51b850c`). The brief states the working tree's test files are `b51b850c`'s, and that `npm run check` and `npm run test:e2e:area -- TREE DRAG-4` (159 passed) passed on that tree. No approvals from Nathan.
+
+Nothing. The pass finds every status stands and no regressions, and I read it the same way: DRAG-4.22, DRAG-4.41 and TREE-4.12 stay `Automated`, and TREE-1.14 and TREE-9.4 stay `Open`. The pass proposes no mapping, `Manual` or reopening, and it gives no write. The catalog is unchanged by this pass, so the totals stand as after the first follow-up: Automated 567, Open 34, Manual 10, Planned 5, Pending PO 0, Total 616.

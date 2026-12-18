@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
-import { fetchItem, moveItem, seedDoneItem, seedItem, updateItem } from '../helpers/seed';
+import { awaitClockPast, fetchItem, moveItem, seedDoneItem, seedItem, updateItem } from '../helpers/seed';
 import {
   createItemRaw,
   editItemRaw,
@@ -23,9 +23,6 @@ async function timed<T>(send: () => Promise<T>) {
   const answer = await send();
   return { answer, before, after: Date.now() };
 }
-
-// A later clock reading than `t`, so a write after it can't stamp the same millisecond.
-const after = (t: number) => expect.poll(() => Date.now()).toBeGreaterThan(t);
 
 // The server reads its own clock, and the two processes' readings can differ by a millisecond, so each side of the
 // window is widened by CLOCK_SKEW_MS. That margin is wider than the skew: it tells the time of the write from a
@@ -92,7 +89,7 @@ test('STAT-8.3: a write that leaves an item Done keeps its completedAt', async (
   const y = await seedDoneItem(request, { title: 'Y', projectId: setup.p1.id });
   const host = await seedItem(request, { title: 'Host', projectId: setup.p1.id });
   const t = y.completedAt;
-  await after(t);
+  await awaitClockPast(t);
 
   await updateItem(request, y.id, { title: 'Y edited' });
   expect((await fetchItem(request, y.id)).completedAt).toBe(t);
@@ -112,7 +109,7 @@ test("STAT-8.4: an Attached item's completedAt follows its own status", async ({
   expect(done.status).toBe(200);
   const t = (await fetchItem(request, c.id)).completedAt;
   expect(t).toEqual(expect.any(Number));
-  await after(t);
+  await awaitClockPast(t);
 
   await moveItem(request, c.id, { isAttached: false });
   expect(await fetchItem(request, c.id)).toMatchObject({ isAttached: 0, status: 'done', completedAt: t });
@@ -134,7 +131,7 @@ test('STAT-8.5: attaching or detaching an item, and a change to its parent statu
   const x = await seedDoneItem(request, { title: 'X', projectId: setup.p1.id });
   const p = await seedActiveInDoing(request, setup, 'P');
   const t = x.completedAt;
-  await after(t);
+  await awaitClockPast(t);
 
   const attached = await moveItemRaw(request, x.id, { parentId: p.id, isAttached: true });
   expect(attached.status).toBe(200);

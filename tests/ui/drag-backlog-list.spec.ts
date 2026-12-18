@@ -689,10 +689,8 @@ test('DRAG-3.38: a Done Card with no position, released in the empty Backlog lis
   await hoverTo(page, await gapBeside(page, 'Done'));
   await awaitPoppedOut(page, tuning);
   const region = dragRegion(column(page, 'Backlog'));
-  await expect(region.locator('[data-carve-zone]')).toHaveCount(1);
+  const zone = await expectOneZone(region, h);
   await expect(carveZone(region, 'single')).toHaveText('Move to Backlog');
-  const zone = await boxOf(carveZone(region, 'single'));
-  expect(zone.height).toBe(h);
   await hoverTo(page, { x: zone.x + zone.width / 2, y: zone.y + zone.height / 2 });
   await expect(itemRow(region, d.id)).toBeVisible();
   await releaseMove(page, d.id);

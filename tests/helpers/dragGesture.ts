@@ -418,7 +418,10 @@ export const boardReload = (page: Page) =>
 
 // A threshold seeded far longer than any single hover in these gestures
 // could last, so an accidental pop under a slow run never fires — never a
-// value anything computes a wait *from*.
+// value anything computes a wait *from*. A Card zoom runs two clocks of its
+// own, `cardZoomDwellMs` and then the cue's `cardPopInDelayMs`, and every
+// preset that doesn't zoom into a Card sets the cue to this, so a gesture that
+// holds still beside a Card before its release can't zoom into it.
 const NEVER_MS = 60_000;
 
 // One named slack, added atop however many of the configured clocks a wait

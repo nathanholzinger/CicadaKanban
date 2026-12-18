@@ -1,11 +1,22 @@
 // Reads stored resource values through the public API, including item activity and owner links, and answers
-// questions about what the board's answer holds. It observes API responses, not browser attributes or the database
-// behind the server.
+// questions about what the board's answer holds, and checks a refusal's answer. It observes API responses, not
+// browser attributes or the database behind the server.
 
-import { expect, type APIRequestContext } from '@playwright/test';
+import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { API } from './api';
 
 type Row = Record<string, unknown> & { id: string };
+
+// A refusal answers `status` with a JSON body whose `error` is a non-empty string. Prints the body when the status
+// differs, and returns the error, for the spec to check what it names.
+export async function expectRefusal(response: APIResponse, status: number): Promise<string> {
+  expect(response.status(), await response.text()).toBe(status);
+  expect(response.headers()['content-type']).toContain('application/json');
+  const body = await response.json();
+  expect(body.error).toEqual(expect.any(String));
+  expect(body.error.length).toBeGreaterThan(0);
+  return body.error as string;
+}
 
 export async function readApiJson(request: APIRequestContext, path: string) {
   const response = await request.get(`${API}${path}`);

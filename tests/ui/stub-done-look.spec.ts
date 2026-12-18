@@ -308,15 +308,16 @@ async function seedCarriedStubs(
   const v = await seedItem(request, { title: 'V', parentId: a.id, status: 'active' });
   const tuning = await seedDragTuning(page, CARRY);
   await projectSidebar.openBoard(name);
-  // Given: P is Done and A Active in Todo; S's and V's own status is active and T's done.
+  // Given: P is Done and A Active in Todo; S and T are P's Stubs and V is A's; S's and V's own status is active and
+  // T's done.
   expect(await fetchItem(request, p.id)).toMatchObject({ status: 'done', workphaseId: null });
   expect(await fetchItem(request, a.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id });
-  for (const [row, own] of [
-    [stubS, 'active'],
-    [stubT, 'done'],
-    [v, 'active'],
+  for (const [row, parent, own] of [
+    [stubS, p, 'active'],
+    [stubT, p, 'done'],
+    [v, a, 'active'],
   ] as const) {
-    expect(await fetchItem(request, row.id)).toMatchObject({ parentId: row.parentId, isAttached: 1, status: own });
+    expect(await fetchItem(request, row.id)).toMatchObject({ parentId: parent.id, isAttached: 1, status: own });
   }
   await expect(article(column(page, 'Done'), 'P')).toBeVisible();
   await expect(article(column(page, 'Todo'), 'A')).toBeVisible();

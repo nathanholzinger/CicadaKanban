@@ -1022,6 +1022,8 @@ test('DRAG-7.10: in an expanded sub-row, reaching Board takes another pop out of
   await cancel(page);
 });
 
+// Skipped: fails intermittently at five workers. Run alone, it failed once in ten runs, reading no drop line after
+// Card Q before the release. In a full run, it reached the release and sent a move without the placement after Q.
 test.skip(
   'DRAG-7.10: in an expanded sub-row, the sibling sub-row beside it is not reached by the one pop: a release over it is the sub-row’s own placement',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },

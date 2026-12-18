@@ -155,7 +155,7 @@ test(
       descendantsRegionKey(p.id),
       clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
     );
-    expect(await paintedItemIds(itemRow(page, p.id))).toEqual([s1.id, s2.id, s2a.id]);
+    await expect.poll(() => paintedItemIds(itemRow(page, p.id))).toEqual([s1.id, s2.id, s2a.id]);
     expect(await placementShown(itemRow(page, p.id), s1.id)).toEqual({ parentId: null, prevId: null, nextId: s2.id });
     await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'stub');
     expect((await dragBoxOf(dragOverlay(page))).height).toBe((await dragBoxOf(itemRow(page, s1.id))).height);

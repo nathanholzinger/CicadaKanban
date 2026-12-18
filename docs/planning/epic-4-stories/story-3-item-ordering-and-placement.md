@@ -305,6 +305,41 @@ A red run, or a test that's noticeably slower, goes to Nathan, and the test isn'
 
 ## Results
 
+### Phase 7, fix batch 7.5 — The E2E helpers (QA Engineer, 2026-12-18)
+
+- **Done, as the batch lists it, in eleven test files (eight specs and three helpers), with no new file:**
+  - **#21:** `expectRefusal(response, status)` moves to `tests/helpers/apiSurfaceState.ts`, whose header now says it checks a refusal's answer.
+    - `apiRequestValidation.spec.ts` imports it.
+    - `apiRequestReferences.spec.ts`'s four sites call it (ATT-12.5, ATT-12.7, BCU-6.1, BCU-6.2).
+    - So does `itemPlacement.spec.ts::refusedMove` (TC-2.56, TC-2.57). Every site's refusal had a non-empty `error`.
+  - **`refusedMove` doesn't send through `moveItemRaw`,** where the batch said it would. `moveItemRaw` returns the body already parsed, and reads a non-JSON body as `{ error: <the text> }`, so the shared check couldn't see the content type. `refusedMove` hands its own `PATCH`'s response to `expectRefusal`, in one line.
+  - **#37:** TC-2.56's two items are seeded and pinned by `seedPositionedItems`.
+  - **#23:** `itemStatusCompletion.spec.ts` imports `awaitClockPast`, and its local `after` is gone.
+  - **#24:** DRAG-3.38 calls `expectOneZone`, keeping its label check, so it gains the no-divider check.
+  - **DRAG-3.44's Given:** S and T are checked against P's id, V against A's.
+  - **DRAG-4.30, DRAG-5.10's B10 test:** the painted order is polled.
+  - **Riding along, comment-only:**
+    - #9's block about `cardPopInDelayMs` goes from `boardDragScenario.ts`. A shorter, current version sits on `dragGesture.ts::NEVER_MS`. The old block predated the zoom's dwell.
+    - DRAG-7.10's `// Skipped:` comment states the skip's state.
+- **Which check each change took** (`.claude/guides/test-coverage-workflow.md` §3):
+  - **The Test Reviewer, dissecting:** DRAG-3.38 (what it asserts) and DRAG-3.44 (its Given). Both cases are `Automated` and settled, and these were their first dissections in this scope.
+  - **A run:** the helper swaps, which are `expectRefusal`, `seedPositionedItems`, `awaitClockPast` and the B10 poll. `expectRefusal` asserts everything each site asserted before, plus a non-empty `error`.
+  - **The gate:** the three comments.
+- **Size:** 11 files, 56 lines in and 64 out.
+- **Reviews** (Review log):
+  - **The Code Reviewer** (tree `b29faa25`): one Fix (`expectRefusal`'s comment) and three Considers. The Fix and two Considers were applied, and the third needed no change. Its confirming pass (to `381b3848`) found them resolved.
+  - **The Test Reviewer** (tree `b29faa25`): DRAG-3.38 and DRAG-3.44 both prove their cases, with no regression, and every cost verdict is Keep. Neither test changed after that tree.
+- **Checks:**
+  - Prettier, ESLint and `tsc -p tsconfig.json` on the changed files: clean.
+  - **The changed specs** (`tests/output/qa-s3-75-specs.json`, tree `b29faa25`): 90 passed, 0 failed. Each changed test was within about 0.1 s of its time in the close's last green full run (`qa-s3-close-full3.json`), and the 90 together took 297 s against 303 s. None is slower.
+  - **`npm run check`**, on `b29faa25` and again on `381b3848`: EXIT 0 both times. Server 1666 passed and 1 skipped, client 1227, scripts 409 pass and 0 fail, check-docs 647 files and 0 hits, check:e2e-areas 505 tests and 0 findings.
+  - **`npm run test:e2e:area -- TC ATT STAT DRAG-3 DRAG-4 DRAG-5`** (tree `381b3848`): EXIT 0. Smoke, then 51 spec files on 4 workers: 413 passed, 12 skipped, 0 unexpected and 0 flaky (`tests/output/qa-s3-75-area.json`, which holds the area phase).
+- **Tree ids:**
+  - start: HEAD `e86eb4b4` plus the docs commit's files;
+  - the reviewed tests, `b29faa25`;
+  - final tests, `381b3848`, the confirming pass's and the area run's.
+- **For Nathan:** the full suite runs after this batch lands and after any code from Triage's follow-up, as he ruled (2026-12-18).
+
 ### Phase 7, fix batch 7.4 — The client tests' helpers (Coder, 2026-12-18)
 
 - **Done, as the batch lists it, in seven client test files, the shared fixtures and one new fixture.** The Living-docs handoff lists each test change for the Test Reviewer.
@@ -472,6 +507,7 @@ A red run, or a test that's noticeably slower, goes to Nathan, and the test isn'
     - **TREE-6.11:** `projects.placement.test.ts`'s `placesOf` compares only `parentId` and `position`, where the Then has every stored row unchanged.
     - **For Nathan:** who writes them, the Coder or the QA Engineer. The Test Reviewer's confirming pass follows, then the Reconciler's Follow-up. **Ruled** (Nathan, 2026-12-17): the Coder, in fix batch 7.1.
     - **Closed** (2026-12-17). The same Test Reviewer's confirming pass, on tree `2fbdb22a`, gave "gap closed, proves the case" for both. It also found TREE-1.12's reworded Then proved by its unchanged test, and no regressions in batch 7.1's other test changes (TC-2.51, STAT-5.9, TC-5.18, TC-5.19 and the moved helpers). The Reconciler wrote both cases `Automated` and added the pass to the saved review's Follow-up. That pass was checked word for word against the hand-back, as was the review.
+  - **Fix batches 7.2–7.4's test changes** (2026-12-18): a second confirming pass by the same Test Reviewer, on tree `b51b850c`, found every status standing and no regressions: DRAG-4.22, DRAG-4.41 and TREE-4.12 among them, and the cases the moved fixtures and helpers reach. The Reconciler added it to the Follow-up, word for word, and wrote nothing.
   - **After the follow-up:** nothing in this scope is left `Open`. The coverage report has no findings: 567 Automated, 34 Open, 10 Manual, 5 Planned, 616 in all. check-docs: 0 hits.
   - **For Nathan, from the review:** the Keep verdicts with no recorded ruling, on ATT-12.10, ATT-12.4, TREE-2.10, TREE-1.1 and TREE-4.9 (tree `ce7a818c`) and both TREE-1.1 tests (tree `ad140acf`). Keep needs no change. **Ruled** (Nathan, 2026-12-17): Keep.
 
@@ -1193,6 +1229,160 @@ Checked:
 Consider (not a defect): `docs/audits/code-quality-audit-epic-4-story-3.md:158` cites `itemUnreadFields.spec.ts:94-97`. That is the content-type assertion in the deleted test, so the citation is now stale. The audit is transient and the diff doesn't touch it. Nathan can decide whether it needs a note when that audit is triaged.
 
 **Disposition (QA Engineer):** the Consider goes to Nathan. The audit isn't mine to edit. Its finding #21 still stands at its other six sites, and only the `itemUnreadFields.spec.ts:94-97` site is gone.
+
+### Code Reviewer, Phase 7, fix batch 7.5's test changes, on tree `b29faa25f9d0ebf9dfafc2a1d710de676be7a9c5` against HEAD `e86eb4b4`
+
+Review of the uncommitted `tests/` diff (working tree `b29faa25` against HEAD `e86eb4b4`; nine files). I read the diff, the changed files, `tests/AGENTS.md`, `code-comments.md`, `comment-truth.md`, `code-readability.md` and `deferral.md`. The brief carried no reasons for the change. Nothing here blocks the commit. I found 1 Fix and 3 Considers.
+
+**Fix**
+
+1. `C:\Users\natha\Dev\KanbanApp\tests\helpers\apiSurfaceState.ts`, the new `expectRefusal` comment (lines ~207-208). Rule: `comment-truth.md`, a statement the code doesn't bear out.
+   - The comment says the helper "prints the body when it doesn't" (answer with the status and a JSON body whose `error` is a non-empty string).
+   - The code only prints the body on a status mismatch: `expect(response.status(), await response.text())`. A missing JSON content-type or an empty `error` fails without the body.
+   - Fix: reword to "prints the body when the status differs".
+
+**Consider**
+
+2. `C:\Users\natha\Dev\KanbanApp\tests\ui\drag-7-hierarchy-modal.spec.ts`, the new `// Skipped:` comment (lines ~1025-1027). Rules: `deferral.md` "Skipping a test", and `code-comments.md` (d) on forward references.
+   - "It comes back once the cause is found" is a forward reference. The guide wants the comment to state the test's state only, so drop that sentence.
+   - "fails intermittently at five workers, once in ten runs alone" mixes two conditions: five workers, and run alone. Say which condition each observation belongs to. For example: "failed at five workers; run alone, it failed once in ten runs".
+   - The comment names no plan, batch or date, and the case ID is in the title, as the guide asks. The guide also requires the hardening story to name the case by ID with the skip's state. The `drag-automation-hardening.md` entries for DRAG-7.10 may already do that, but I didn't read them in full, and the docs are out of this review. Confirm the entry's wording matches this comment.
+
+3. `C:\Users\natha\Dev\KanbanApp\tests\helpers\dragGesture.ts` (lines ~439-441). The new comment is accurate against `NO_POP`, `POP_OUT_ONLY`, `SUSTAINED` and `CARD_ZOOM`. It has no blank line before the `NO_POP` comment, so the two read as one block. The general statement about every preset that doesn't zoom into a Card therefore reads as `NO_POP`'s own header.
+   - Either hang it on `NEVER_MS` or on a section break above the presets, or keep it but start `NO_POP`'s comment after a blank line.
+   - Separately, "as `NO_POP` keeps the pop clocks" is a loose phrase, since `NO_POP` also sets `cardPopInDelayMs` itself. Optional.
+
+4. `C:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts` (~line 692), for DRAG-3.38. Swapping in `expectOneZone` adds an assertion: no `[data-carve-divider]` in the empty Backlog region. That is the DRAG-3.33 contract, and the helper's comment cites it. The test's other checks (zone count and height) are unchanged. This is outside my scope as a rule, but it tightens DRAG-3.38 slightly beyond a pure refactor, so run it once to confirm it passes. The `(DRAG-3.33)` cite in the `expectOneZone` comment is fine for a helper both cases use.
+
+**Checked, no finding**
+- The extracted helpers (`expectRefusal`, `seedPositionedItems`, `awaitClockPast`, `expectOneZone`) exist and are exported where the specs import them. Each replaces a local copy or hand-rolled setup, as `tests/AGENTS.md` asks.
+- No stale local `after`, `expectRefusal` or `APIResponse` remnants; unused-import problems are left to the check. `pinItemPosition` and `seedItem` are still used in `itemPlacement.spec.ts`, and `APIResponse` is still used in `apiRequestValidation.spec.ts`.
+- The `apiSurfaceState.ts` module header was updated to match the new export.
+- The `boardDragScenario.ts` removal of the `cardPopInDelayMs` paragraph leaves nothing stale. That file has no remaining reference to it, and the rationale moved to `dragGesture.ts`.
+- The `stub-done-look.spec.ts` Given-comment and its `parent.id` assertion match the seeding code. The helper header is consistent.
+- `itemPlacement.spec.ts`: `refusedMove` no longer prints the request data in its failure message, only the response text. This is not a rule issue.
+
+Trees reviewed: working tree `b29faa25` against `e86eb4b4`, `tests/` only.
+
+**Disposition (QA Engineer):**
+- **The Fix** (`expectRefusal`'s comment): applied. It now says the body is printed when the status differs.
+- **Consider 2** (DRAG-7.10's `// Skipped:` comment): applied. "It comes back once the cause is found" is dropped, and the comment says which run each observation came from. Both were at five workers, as Drag Automation Hardening's 4g entry has them, and that entry names the case by ID with the same state.
+- **Consider 3** (the Card-zoom paragraph): applied. It now sits on `NEVER_MS`'s comment, not above `NO_POP`. Every preset that doesn't zoom sets `cardPopInDelayMs: NEVER_MS`, directly or by spread.
+- **Consider 4** (DRAG-3.38's no-divider check): no change. The run of the changed specs had already passed it, and the Test Reviewer dissected the test.
+
+### Code Reviewer, Phase 7, fix batch 7.5, confirming pass, on trees `b29faa25f9d0ebf9dfafc2a1d710de676be7a9c5` to `381b384848edcc1f3b1da1981bb7f7b75e93eebb`
+
+Confirming pass on the `tests/` diff: all four earlier findings are resolved, and the fixes introduce nothing new that needs a fix.
+
+1. **Fix, `apiSurfaceState.ts::expectRefusal` comment: resolved.** It now says it "Prints the body when the status differs". That matches `expect(response.status(), await response.text())`.
+
+2. **Consider, DRAG-7.10 `// Skipped:` comment: resolved.**
+   - "It comes back once the cause is found" is gone. The comment now only states the test's state, which is what `deferral.md` asks for.
+   - It names no plan, batch or date.
+   - One small point: "Run alone, it failed once in ten runs" doesn't say it was also at five workers, while you say both observations were. It reads fine, so this is optional.
+
+3. **Consider, Card-zoom paragraph in `dragGesture.ts`: resolved.** It now sits on `NEVER_MS` and no longer reads as `NO_POP`'s own header. Its claim holds against the code. `NO_POP`, `POP_OUT_ONLY` and `SUSTAINED` each set `cardPopInDelayMs: NEVER_MS`, and the `_NO_SNAP` variants inherit it by spread. `CARD_ZOOM` is the only preset that zooms, and it overrides the cue.
+
+4. **Consider, the no-divider check in DRAG-3.38: resolved.** Your run showed 90 of 90 passing. I did not open `tests/output/qa-s3-75-specs.json` myself.
+
+Nothing else in the fixes needs a fix. The reviewed tree is still the uncommitted `tests/` diff against `e86eb4b4`.
+
+**Disposition (QA Engineer):** the optional point is left as it is: the comment's first sentence, "fails intermittently at five workers", covers both observations. Nothing else to do.
+
+### Test Reviewer, Phase 7, fix batch 7.5, DRAG-3.38 and DRAG-3.44, first pass (dissect), on tree `b29faa25f9d0ebf9dfafc2a1d710de676be7a9c5`
+
+**Test Reviewer: Epic 4 Story 3, fix batch 7.5 (the E2E helpers), tree `b29faa25`. Depth: dissect, first pass in this scope.**
+
+Order read: the DRAG-3.38 and DRAG-3.44 Thens in `docs/test-plans/board-drag-interaction/drag-3-card-column-bands.md`, then TC-7.24 and DRAG-3.33 where the Thens point to them. Then the cited wiki sections: board-drag-interaction §5 and §5a, item-positioning §7.1 and §7.5, item-attachment §12, item-status §5. Then the tests, then the helpers they observe through (`tests/helpers/boardDragScenario.ts`, `tests/helpers/boardDragSurface.ts`). I read no app source. The brief gave no reasons for the changes. It named the audit finding as a source, and I judged each change from its before-and-after and the Then alone.
+
+#### DRAG-3.38: Proves the case (tree `b29faa25`)
+
+Carriers, all in `tests/ui/drag-backlog-list.spec.ts`:
+- **(a)** "DRAG-3.38: a Done Card with no position, released in the empty Backlog list, sends the same status-only request and lands by the append fallback". This is the changed test.
+- **(m)** "DRAG-3.33, DRAG-3.38: an empty Backlog list's one-zone height equals the carried Card and a release at {0.03, 0.5, 0.97} writes only its status". Three tests, unchanged, taken in as the case's other carriers.
+
+**Given:**
+- The Backlog column holds no items: (m) and (a) both check `titlesIn(column(page, 'Backlog'))` is `[]`.
+- X is a Free Card, Active in a workphase column at position `p`: (m) checks X is a Card in Todo on the board, and reads `p` from the API before the drag (`before.position`). Because a status-only write gives a positionless item the append fallback, the after-check `position: before.position` could not pass with `p` null. So `p` being a held position needs no separate check.
+- D is a Free Done Card with no position: (a) checks `status: 'done', position: null` through the API and that D is a Card in the Done column. (a) also checks X Active in Todo at 6, which is the "true last" item TC-7.24's append fallback counts from.
+
+All checks come before the pickup.
+
+**Then, clause by clause:**
+1. "When X at Board layer is released anywhere in the Backlog column": (m) waits for Board layer with `awaitPoppedOut` and releases at 3%, 50% and 97% of the column's one zone.
+2. "The request is `status: backlog`, with no `anchorId` and no workphase": (m) `expectOneMove(..., x.id, { status: 'backlog' })`. That is an exact match on the one recorded PATCH body, so neither key can be present.
+3. "After the response X is Backlog, with `X.position` exactly `p`": (m) `fetchItem` matches `status: 'backlog', workphaseId: null, position: before.position`.
+4. "When D is released the same way, the request is the same": (a) the same `expectOneMove(..., d.id, { status: 'backlog' })`.
+5. "D takes the append fallback (TC-7.24)": (a) `position: 7`, which is TC-7.24's own value, one past X at 6.
+6. "The column has one zone, `h` tall": (a) and (m) `expectOneZone(region, h)`, with `h` read from the carried copy's painted box (`dragBoxOf(dragOverlay(page))`). That is shortCard's height at Board layer, per wiki §5a. It is not a pinned number.
+7. "labeled 'Move to Backlog'": (a) `toHaveText('Move to Backlog')` on the single zone.
+
+**The change, before and after:**
+- Before: an inline zone count of 1, then the label, then the zone's height equal to `h`.
+- After: `expectOneZone`, which checks no `[data-carve-divider]`, a zone count of 1 and the zone's height equal to `h`, then the label.
+- Every clause asserted before is still asserted, with the same expected values. The no-divider check is extra. It is the empty-region shape the Then gets by its reference to DRAG-3.33 and that wiki §5 states, so it is no case gap.
+- The helper reads the rendered carve-outs, as its file's header says. **No regression.**
+
+No test gap, case gap or rule gap.
+
+#### DRAG-3.44: Proves the case (tree `b29faa25`)
+
+Carriers, all in `tests/ui/stub-done-look.spec.ts`, sharing `seedCarriedStubs`:
+- **(S)** "DRAG-3.44: S, own status active, carried out of Done Card P's section, through the Done list and Board into Active Card A's section, …"
+- **(T)** "DRAG-3.44: T, own status done, carried out of Done Card P's section, …"
+- **(V)** "DRAG-3.44: V, own status active, carried out of Active Card A's section into Done Card P's, …"
+
+**Given (`seedCarriedStubs`), checked before each pickup:**
+- P is done with no workphase, and is a Card in the Done column.
+- A is active in Todo, and is a Card in Todo.
+- S, T and V are each read back through the API with `isAttached: 1` and their own status (`active`, `done`, `active`).
+- Each Stub's `parentId` is checked against P's id for S and T, and against A's id for V. This is the change.
+- On the board, P's section draws S and T as done and A's section draws V plain (`expectDoneLook`).
+
+**The change, before and after:**
+- Before: `parentId: row.parentId`. That compared each Stub's stored parent with the create response's own `parentId`, a value the test got back from its own write, so it could not catch a Stub filed under the wrong Card.
+- After: `parentId: parent.id`, with P for S and T and A for V. This now asserts the Given's "Card P … with attached Stubs S … and T" and "Card A … with attached Stub V" against the intended parents.
+- The Given is stronger. Nothing else in the three tests changed. **No regression.**
+
+**Then, clause by clause.** Each step uses `expectCopies`. It checks the carried copy's `data-drag-overlay-form`, that the ghost is drawn once and inside the named scope, whether the ghost is a Card, and the ghost's height against `STUB_ROW_HEIGHT_PX` or `SHORT_CARD_HEIGHT_PX`, both read from `client/src/components/cardMetrics`. It reads the done look from the app's `data-done` attribute, on the ghost and on the carried copy alike.
+1. "When S is picked up, its ghost and carried copy, both Stub rows in P's section, are drawn as done": (S) `expectCopies(stub, itemRow(P), 'stub', true)` after `pickUpStub`.
+2. "When S pops out to the Done column, both copies are shortCard, and draw no done look": (S), after the drag context reads the Done region, `expectCopies(stub, column('Done'), 'short-card', false)`.
+3. "When S then pops out to Board, pops into A's column and zooms into A, both copies are Stub rows again, and neither is drawn as done": (S) waits for the Board context (`null`), then `zoomInto(A, todoKey)` (pop into Todo, the drop line on A, the Descendants context of A), then `expectCopies(stub, itemRow(A), 'stub', false)`.
+4. "When T is carried into A's section the same way, both its copies are drawn as done there": (T), the same journey ending `expectCopies(T, itemRow(A), 'stub', true)`.
+5. "When V is carried from A's section into P's, both its copies have no done look in A's section, and both are drawn as done from the zoom into P": (V) `expectCopies(V, itemRow(A), 'stub', false)` at pickup, then the Todo context, the Board context, `zoomInto(P, statusRegionKey('done'))` and `expectCopies(V, itemRow(P), 'stub', true)`.
+6. "At every point the ghost and the carried copy are drawn alike": every `expectCopies` call asserts the same form and the same `done` on both copies.
+
+"The done look itself is open": the tests read the attribute, not the look. That fits the Then.
+
+No test gap, case gap or rule gap.
+
+#### Corrections after a red run
+None in the brief.
+
+#### Held-off cases
+None.
+
+#### Proposed mappings
+None.
+
+#### Cost verdicts
+- **DRAG-3.44 (S) and (T): Keep.**
+  - Signals: 4.74 s and 4.64 s on one worker (over about 4 s), and each waits out more than two of the app's clocks in a row (the pop-out from P's section, the pop-out from the Done list, the pop-in to Todo, the zoom's dwell and its cue).
+  - What each wait buys: the waits are the Then's own path. Each clock buys the layer switch that clauses 2 to 4 are judged at: the shortCard copies in the Done list, then Stub rows again in A's section.
+  - Cheaper layer: a client unit test of effective status would prove which status reads Done. It would not prove that both drag copies switch form together and match at each layer, which is what the case asserts. A failure here would tell you something a cheaper test wouldn't.
+  - Precision: in the Then, not only in the test. The clocks are already tuned short (350 ms), and the run times didn't move with this batch.
+- **DRAG-3.44 (V): Keep.** 3.84 s, but it shows the same chain of more than two clocks (two pop-outs, the pop-in, the zoom's dwell and cue), for clause 5's switch from A's section to P's. Same reasoning as (S) and (T).
+- **DRAG-3.38 (a) and (m): Keep.**
+  - Signal: an exact expectation (the zone height `h`, position `p`, position 7).
+  - Precision: in the Then and in TC-7.24, which it points to. `h` is read from the carried copy, not pinned.
+  - Cost: about 2.1 to 2.2 s, one pop clock, no held response and no narrow band.
+
+#### Deferred
+None.
+
+Files: `c:\Users\natha\Dev\KanbanApp\tests\ui\drag-backlog-list.spec.ts`, `c:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts`, `c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragScenario.ts`, `c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragSurface.ts`, `c:\Users\natha\Dev\KanbanApp\docs\test-plans\board-drag-interaction\drag-3-card-column-bands.md`
+
+**Disposition (QA Engineer):** nothing to do. Both cases are proved, with no regression, and every cost verdict is Keep. Neither test changed after `b29faa25`: the confirming pass's fixes were comments in other files.
 
 ## Amendments
 

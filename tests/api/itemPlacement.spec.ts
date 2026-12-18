@@ -1,8 +1,16 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { API } from '../helpers/api';
 import { resetAndSeedDb } from '../helpers/db';
-import { readApiState } from '../helpers/apiSurfaceState';
-import { addWorkphases, fetchItem, pinItemPosition, seedBareWorkflow, seedDoneItem, seedItem } from '../helpers/seed';
+import { expectRefusal, readApiState } from '../helpers/apiSurfaceState';
+import {
+  addWorkphases,
+  fetchItem,
+  pinItemPosition,
+  seedBareWorkflow,
+  seedDoneItem,
+  seedItem,
+  seedPositionedItems,
+} from '../helpers/seed';
 
 // The placement an item move or create names (wiki positioning §2, wiki item-positioning §2.2,
 // wiki item-positioning §3), driven through the API alone: its refusals, and where a new Attached child lands under
@@ -13,10 +21,7 @@ test.beforeEach(async () => {
 });
 
 async function refusedMove(request: APIRequestContext, id: string, data: Record<string, unknown>) {
-  const response = await request.patch(`${API}/items/${id}/move`, { data });
-  expect(response.status(), JSON.stringify(data)).toBe(400);
-  expect(response.headers()['content-type']).toContain('application/json');
-  return (await response.json()).error as string;
+  return expectRefusal(await request.patch(`${API}/items/${id}/move`, { data }), 400);
 }
 
 test('TC-2.56: a move naming an anchor with no side is refused, with or without a workphase beside it', async ({
@@ -24,10 +29,10 @@ test('TC-2.56: a move naming an anchor with no side is refused, with or without 
 }) => {
   const { project, workflow } = await seedBareWorkflow(request, 'Anchor with no side');
   const [w1, w2] = await addWorkphases(request, workflow.id, ['W1', 'W2']);
-  const x = await seedItem(request, { title: 'X', projectId: project.id, workphaseId: w1.id });
-  const a = await seedItem(request, { title: 'A', projectId: project.id, workphaseId: w1.id });
-  await pinItemPosition(request, x.id, 2.0);
-  await pinItemPosition(request, a.id, 5.0);
+  const { x, a } = await seedPositionedItems(request, [
+    { key: 'x', title: 'X', projectId: project.id, workphaseId: w1.id, position: 2.0 },
+    { key: 'a', title: 'A', projectId: project.id, workphaseId: w1.id, position: 5.0 },
+  ]);
   expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: w1.id, position: 2.0 });
   expect(await fetchItem(request, a.id)).toMatchObject({
     status: 'active',
