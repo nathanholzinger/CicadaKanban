@@ -88,7 +88,7 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki item-positioning §7.3
 
-*Given* projects `P1` and `P2` on the same workflow, Free Card `X` in `P1` at `5.0`, Card `Q` in `P2` with attached children `Q1` (`1.0`) and `Q2` (`2.0`), and Free item `B` in `P2`, *when* `X` is attached to `Q` with `{anchorId: Q1, side: after}`, *then* `X`'s position is `1.5`, as for the same attach within one project ([TC-7.11](part-7-board-placement-intents.md)). *And given* `X` is a detached child of an item in `P1`, *when* it is instead reparented to `B` with no anchor and stays Free, *then* its position is still `5.0`: the project change doesn't re-resolve it ([ATT-3.10](../item-attachment/att-3-reparent-placement-atomicity.md)). The project cascade is [ATT-5](../item-attachment/att-5-cross-project-reparenting.md)'s.
+*Given* projects `P1` and `P2` on the same workflow, Free Card `X` in `P1` at `5.0`, Card `Q` in `P2` with attached children `Q1` (`1.0`) and `Q2` (`2.0`), and Free item `B` in `P2`, *when* `X` is attached to `Q` with `{anchorId: Q1, side: after}`, *then* `X`'s position is `1.5`, as for the same attach within one project ([TC-7.11](part-7-board-placement-intents.md)). *And given* `X` is a detached child of an item in `P1`, *when* it is instead reparented to `B` with no placement and stays Free, *then* its position is still `5.0`: the project change doesn't re-resolve it ([ATT-3.10](../item-attachment/att-3-reparent-placement-atomicity.md)). The project cascade is [ATT-5](../item-attachment/att-5-cross-project-reparenting.md)'s.
 
 **Automation test:** `server/tests/routes/items.crossProject.test.ts`
 
@@ -96,7 +96,7 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki item-positioning §7.3, wiki item-positioning §2.1
 
-*Given* project `P1` on workflow `WF1` and project `P2` on `WF2`; Free item `X` in `P1` at `5.0`, with attached child `X1` at sibling-scoped `1.0` and no detached descendant; and Card `B` in `P2`, with attached children `B1` (`1.0`) and `B2` (`2.0`), *when* `X` is attached to `B` with `{anchorId: B1, side: after}`, *then* `X`'s position is `1.5`, among `B`'s attached children, and `X1`'s is still `1.0`, scoped to `X`. No moved item's position is `null`. *When* `X` is attached to `B` with no anchor instead, *then* its position is `3`, by the append fallback among `B`'s children. The cross-workflow reparents that are refused are [ATT-5.9](../item-attachment/att-5-cross-project-reparenting.md)'s.
+*Given* project `P1` on workflow `WF1` and project `P2` on `WF2`; Free item `X` in `P1` at `5.0`, with attached child `X1` at sibling-scoped `1.0` and no detached descendant; and Card `B` in `P2`, with attached children `B1` (`1.0`) and `B2` (`2.0`), *when* `X` is attached to `B` with `{anchorId: B1, side: after}`, *then* `X`'s position is `1.5`, among `B`'s attached children, and `X1`'s is still `1.0`, scoped to `X`. No moved item's position is `null`. *When* `X` is attached to `B` with no placement instead, *then* its position is `3`, by the append fallback among `B`'s children. The cross-workflow reparents that are refused are [ATT-5.9](../item-attachment/att-5-cross-project-reparenting.md)'s.
 
 **Automation test:** `server/tests/routes/items.crossProject.test.ts`
 
@@ -112,7 +112,7 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 
 **Priority:** P1 · **Status:** Open · **Rule:** wiki item-positioning §7.3, wiki item-positioning §2.1, wiki item-attachment §9
 
-*Given* project `P0`, which uses no workflow, holding Free Backlog item `X` and Free Active item `Y`, each with no position, and project `P1` on a workflow whose true last Free Backlog or Active item is at `6.0`, with item `B` in `P1`, *when* `X` is reparented under `B` and stays Free, with no anchor, *then* `X`'s position is `7`, by the append fallback, and its `positionScope` is `"workflow"`. *When* `Y` is reparented the same way, *then* its position is `8`. *When* `X` is reparented back under an item in `P0`, *then* its position is `null` and its `positionScope` is `"none"`. *When* the first write names an anchor and a side for `X`, *then* `X` is placed there.
+*Given* project `P0`, which uses no workflow, holding Free Backlog item `X` and Free Active item `Y`, each with no position, and project `P1` on a workflow whose true last Free Backlog or Active item is at `6.0`, with item `B` in `P1`, *when* `X` is reparented under `B` and stays Free, with no placement, *then* `X`'s position is `7`, by the append fallback, and its `positionScope` is `"workflow"`. *When* `Y` is reparented the same way, *then* its position is `8`. *When* `X` is reparented back under an item in `P0`, *then* its position is `null` and its `positionScope` is `"none"`. *When* the first write names an anchor and a side for `X`, *then* `X` is placed there.
 
 **Automation test:** —
 

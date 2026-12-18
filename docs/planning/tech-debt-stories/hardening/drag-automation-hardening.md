@@ -45,7 +45,7 @@ The cases these name are routed here by ID under Story 10's D10. Their catalog s
 - **Reproducer:** direct Playwright CLI, `E2E_WORKERS=5`, `CI` unset, `tests/ui/drag-7-hierarchy-modal.spec.ts -g 'DRAG-7[.]10: in an expanded sub-row, the sibling sub-row beside it is not reached by the one pop' --repeat-each=10`; keep the named JSON reporter and isolated stacks. The failing full suite stops early, so its aggregate 354 skipped includes 28 pre-existing source skips plus 326 unfinished runnable tests, not 354 new skips.
 - **Approved/applied disposition (2026-11-17):** only change this carrier’s declaration from `test` to `test.skip`, retaining its title, live case ID, fixture and every assertion. Reviewable one-line proposal: `tests/output/batch4g-stop4-legacy-7-10-skip-proposal.diff`. No aim, timing, expected body or app code is repaired in 4g. Nathan approved the scope/change; the frozen selection changes and accepted validation restarts before reconciliation. Other DRAG-7.10 carriers stay present; the closing Reconciler must reassess whole-case coverage and catalog fields rather than infer the whole case is gone or still covered from this one carrier.
 - **Future work/cost:** at 4i grooming, re-weigh retaining/restoring the skipped carrier against its cost and flakiness. If restored, reproduce both the missing-line and changed-write observations, distinguish an observation/gesture problem from a product fault, and retain its after-Q release/parent/workphase assertions. Initial investigation and focused validation are roughly 1–3 h; any product change needs separate Coder scope. Review, D2 repeats and the final full suite are additional. The tests have not been weakened to match either observed result.
-- **No `// Skipped:` comment (added from Epic 4 Story 1's coverage review, 2026-12-02).** The carrier is `test.skip(` at `tests/ui/drag-7-hierarchy-modal.spec.ts:935`, and it has no comment saying the test's state, as `.claude/guides/deferral.md`, "Skipping a test", asks. Its state is the one above: intermittent at five workers, the after-Q line read failing. **Fix:** add the comment (state only, no plan or date), with the 4i decision on the carrier. **Level:** tests. **Owner:** QA Engineer. Nathan deferred it here rather than have Story 1 touch a test that predates it.
+- **No `// Skipped:` comment (added from Epic 4 Story 1's coverage review, 2026-12-02).** The carrier is `test.skip(` at `tests/ui/drag-7-hierarchy-modal.spec.ts:935`, and it has no comment saying the test's state, as `.claude/guides/deferral.md`, "Skipping a test", asks. Its state is the one above: intermittent at five workers, the after-Q line read failing. **Fix:** add the comment (state only, no plan or date), with the 4i decision on the carrier. **Level:** tests. **Owner:** QA Engineer. Nathan deferred it here rather than have Story 1 touch a test that predates it. **Taken back** (Nathan, 2026-12-17) into [Epic 4 Story 3](../../epic-4-stories/story-3-item-ordering-and-placement.md)'s fix batch 7.5.
 
 **Closing reconciliation, 2026-11-17:** [batch 4g’s report](../../../archive/test-reconciliation-story-10-batch-4g.md) retains DRAG-7.10 as Automated. Running modal-exit/Q-release carriers plus further-pop/header/clock-reset coverage prove the current Then; a release with the bare cursor over a foreign sibling sub-row is not a separate required clause. The approved skipped carrier remains here as an intermittent-test follow-up, with no newly commissioned replacement variant or whole-case coverage gap. The restarted full suite passes 524 tests / 29 declared skips with no retries. The old failed reports and 9/10 repeat evidence remain part of this carrier’s record.
 
@@ -398,6 +398,41 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
 - **What the saved order rests on:** `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 tests, which cover both answer orders without the drags. The case stays Automated.
 - **To consider:** whether to restore the two saved-order runs, a second pass of the `order` loop in the test's git history. They'd show the real drags' two writes going through the board's reconciliation in that order too. **Owner:** the QA Engineer.
 
+### Epic 4 Story 3's close — a failure under load, and two from its audit
+
+**Deferred by Nathan, 2026-12-17,** from [Story 3](../../epic-4-stories/story-3-item-ordering-and-placement.md)'s Triage. None of the three is in code Story 3 changed. **Level:** the code's tests. **Owner:** the QA Engineer.
+
+- **DRAG-2.17 failed once under the full suite's load.**
+  - **Where:** `tests/ui/drag-target-classification.spec.ts`, "DRAG-2.17: the attached branch stays absent while Free-linked descendants keep their tiers". It failed at its `section` step, in the first of Story 3's three full runs on tree `9dab61f7`: `tests/helpers/dragTargetScenario.ts::zoomTarget` polled for the drop line on Q and found it on another row for 5 s.
+  - **Alone:** it passed 10 of 10 on two workers, and its whole file passed three times over on one worker.
+  - **A likely cause, not confirmed,** since the run's snapshot was overwritten. The pointer reaches Q at the spec's `:539`, which starts Q's zoom clock (`CARD_ZOOM`: 650 ms dwell, 350 ms pop-in). The column-pop wait and the `absent()` checks then run before the poll, so under load the zoom has moved the line into Q's region before the first sample.
+  - **Options:**
+    - check the line on Q before the column-pop wait's checks;
+    - or reach Q fresh in `zoomTarget`, which every DRAG-2 target test uses.
+  - **Its companion:** DRAG-4.30's read, which failed in the second run, was taken into Story 3's fix batch 7.5.
+- **Drag helpers still written out inline** (Story 3's audit #22). `tests/AGENTS.md` says never hand-roll a gesture a helper already does.
+  - **`boardDragSurface.ts::holdMoveOf`'s exact call:**
+    - `drag-8-carried-branch.spec.ts:261, 332, 333, 640`;
+    - `drag-layer-transitions.spec.ts:304`;
+    - `drag-target-classification.spec.ts:697-706`;
+    - `unsorted-filing.spec.ts:77`.
+  - **`answerHeldMove`'s let-through:**
+    - `drag-8-carried-branch.spec.ts:365-367, 665-667`;
+    - `drag-target-classification.spec.ts:736-738, 749-751`.
+  - **`boardLocators.ts::itemRowButton`:**
+    - `overflowTree.ts:72`;
+    - `dragTargetScenario.ts:225, 243`;
+    - `drag-forced-stop.spec.ts:232`;
+    - two copies of a local `pickUpRow`: `drag-7-hierarchy-modal.spec.ts:98-99`, with 15 callers, and `drag-7-modal-sheet.spec.ts:32-33`.
+  - **`pickUpTargetCard`'s locator:**
+    - `drag-8-carried-branch.spec.ts:851, 1046`;
+    - `drag-target-classification.spec.ts:510`.
+  - **Fix:** call the helpers; one shared `pickUpRow` on `itemRowButton`; and a `cardTitle(page, card)` locator for the conditional pickups. Every spec this touches takes its drag area run.
+- **`expectOnlyChildrenChanged` compares the parent's whole row, `updatedAt` included** (Story 3's audit, for the coverage review).
+  - **Where:** `tests/ui/drag-attach-placement.spec.ts:43-51`.
+  - **Who uses it:** DRAG-4.36's test (`:115`) and DRAG-4.42/4.38's (`:217`). An attach that set the parent's `updatedAt` would fail both.
+  - **First:** ask the Test Reviewer whether either case's Then reaches the parent's `updatedAt`. If neither does, the helper leaves it out.
+
 ## Work, in batches
 
 Planned at grooming.
@@ -491,3 +526,4 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
 - **2026-12-09 — Epic 4 Story 2's surface tests deferred for their cost (Nathan).** The catalog's new section holds them, ranked.
 - **2026-12-10 — Five of them taken back into Story 2's close, and three E2E repeats added from its audit (Nathan).** The Story 2 section keeps the one left, and a new section holds the repeats.
 - **2026-12-14 — The last of Story 2's surface tests dropped (Nathan).** DRAG-4.41's full copy of a column's stages and resets was to go once DRAG-4.41 was `Automated`, and Story 2's fix batches automated it. Its section went with it.
+- **2026-12-17 — Three entries from Epic 4 Story 3's close (Nathan).** The catalog's new section holds them. The 4g entry's missing `// Skipped:` comment went back to Story 3's fix batch 7.5. No test changed with this deferral.

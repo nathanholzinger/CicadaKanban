@@ -19,7 +19,7 @@
 | TREE-4.13 | A late response preserves positions already set by a newer saved write | P1 | Automated |
 | TREE-4.14 | An older tree read preserves a write already applied in the sidebar | P1 | Automated |
 | TREE-4.15 | An older tree read cannot remove a successful create or restore a deleted subtree | P1 | Automated |
-| TREE-4.16 | A reindex leaves every renumbered project's `updatedAt` alone | P1 | Planned |
+| TREE-4.16 | A reindex leaves every renumbered project's `updatedAt` alone | P1 | Automated |
 
 ---
 
@@ -59,7 +59,7 @@
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki project-tree §4, wiki positioning §7
 
-*Given* parent `P`, whose children are `A` (`1500`) and `B` (`1600`), and top-level project `X`, *when* `X` is moved under `P` with no neighbor named, *then* `P`'s children are reindexed ([TREE-4.1](tree-4-sibling-order.md)), and the response carries the renumbered pairs: `A → 1`, `B → 2` and `X → 3`. Each pair is `{id, position}` and nothing more, and `X`'s pair matches the `position` in the response body. *And given* `P`'s children sit at `1.0` and `2.0` instead, *when* the same move is made, *then* the response carries no pairs, or an empty collection, and `X`'s position is `3`.
+*Given* parent `P`, whose children are `A` (`1500`) and `B` (`1600`), and top-level project `X`, *when* `X` is moved under `P` with no placement named, *then* `P`'s children are reindexed ([TREE-4.1](tree-4-sibling-order.md)), and the response carries the renumbered pairs: `A → 1`, `B → 2` and `X → 3`. Each pair is `{id, position}` and nothing more, and `X`'s pair matches the `position` in the response body. *And given* `P`'s children sit at `1.0` and `2.0` instead, *when* the same move is made, *then* the response carries no pairs, or an empty collection, and `X`'s position is `3`.
 
 **Automation test:** `server/tests/routes/projects.test.ts`
 
@@ -170,8 +170,8 @@ How the user learns that the write failed isn't asserted. That a collapsed proje
 
 ## TREE-4.16 — A reindex leaves every renumbered project's `updatedAt` alone
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki positioning §6, wiki project-tree §4
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki positioning §6, wiki project-tree §4
 
 *Given* parent `P`, whose children `A` (`1500`) and `B` (`1600`) were each last updated at `t0`, and top-level project `X`, *when* `X` is moved under `P` with no placement at a later time `t1`, *then* `P`'s children are reindexed ([TREE-4.5](tree-4-sibling-order.md)), `A` and `B` are at `1` and `2` with `updatedAt` still `t0`, and `X` is at `3` with `updatedAt` `t1`. *And when* a project is created under `P` instead, *then* `A` and `B` are renumbered the same way, and each one's `updatedAt` is still `t0`.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/projects.test.ts`

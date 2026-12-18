@@ -19,8 +19,8 @@
 | TC-5.14 | Every item write that can reindex discloses | P1 | Automated |
 | TC-5.16 | A workflow's Free Backlog and Active items reindex as one scope, whatever workphase each holds or lacks | P0 | Automated |
 | TC-5.17 | Only the workflow's Free Backlog and Active items count toward the magnitude threshold | P2 | Automated |
-| TC-5.18 | A side alone can trigger a reindex, and discloses it | P1 | Planned |
-| TC-5.19 | A reindex leaves every renumbered item's `updatedAt` alone | P0 | Planned |
+| TC-5.18 | A side alone can trigger a reindex, and discloses it | P1 | Automated |
+| TC-5.19 | A reindex leaves every renumbered item's `updatedAt` alone | P0 | Automated |
 
 ---
 
@@ -146,19 +146,19 @@
 
 ## TC-5.18 — A side alone can trigger a reindex, and discloses it
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §2.1, wiki item-positioning §5.1, wiki positioning §6, wiki positioning §7
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-positioning §2.1, wiki item-positioning §5.1, wiki positioning §6, wiki positioning §7
 
 *Given* a workflow whose Free Backlog and Active items are `A` (`1500`), `P` (`1550`) and `B` (`1600`), where `P` holds attached child `X`, each of these from that starting state:
 
 - *when* an item is created with `side: 'after'` alone, *then* the scope is reindexed first, to `A = 1`, `P = 2` and `B = 3`, the new item lands at `4`, and the response's `reindexed` holds `A → 1`, `P → 2`, `B → 3` and the new item's pair;
 - *when* `X` is detached with `side: 'after'` alone, *then* the scope is reindexed the same way, `X` lands at `4`, and `reindexed` holds `A → 1`, `P → 2`, `B → 3` and `X → 4`.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/items.placement.test.ts`
 
 ## TC-5.19 — A reindex leaves every renumbered item's `updatedAt` alone
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki positioning §6
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki positioning §6
 
 *Given* a workflow whose Free Backlog and Active items are `A` (`1500`), `P` (`1550`) and `B` (`1600`), each last updated at `t0`, where `P` holds attached child `X`, *when* `X` is detached at a later time `t1`, naming `{anchorId: B, side: after}`, *then* the scope is reindexed, `A`, `P` and `B` are at `1`, `2` and `3`, each one's `updatedAt` is still `t0`, and `X` is at `4` with `updatedAt` `t1`: the write that set the reindex off still sets its own item's. *And given* parent `Q`, whose attached children `C1` (`1500`) and `C2` (`1600`) were each last updated at `t0`, *when* Free item `Y` is attached to `Q` at `t1` with no placement, *then* `C1` and `C2` are renumbered to `1` and `2` with `updatedAt` still `t0`, and `Y` is at `3` with `updatedAt` `t1`.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/items.placement.test.ts`

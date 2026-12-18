@@ -18,7 +18,7 @@ What a write that leaves an item Attached may name is [ATT-9.14](../item-attachm
 | STAT-5.6 | A move that names an anchor for an item left with no place in an order is refused | P0 | Automated |
 | STAT-5.7 | An Attached item made Done can still be placed among its siblings | P2 | Automated |
 | STAT-5.8 | A write that detaches an item and names a workphase leaves a Free item, so the table applies | P1 | Automated |
-| STAT-5.9 | A move that names a side alone for an item left with no place in an order is refused | P0 | Planned |
+| STAT-5.9 | A move that names a side alone for an item left with no place in an order is refused | P0 | Automated |
 
 ---
 
@@ -88,8 +88,8 @@ What a write that leaves an item Attached may name is [ATT-9.14](../item-attachm
 
 ## STAT-5.9 — A move that names a side alone for an item left with no place in an order is refused
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-status §4.2, wiki item-positioning §2.1
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki item-status §4.2, wiki item-positioning §2.1
 
 *Given* the setup, item `N` with no project, and Free Active item `M` in project `P0`, which uses no workflow, *when* a move names `status: done` and `side: 'after'` alone for `A`, *then* it is refused with a 400, and `A` is still Active in `Todo` at `1.0`, with `completedAt` null. *When* a move names `side: 'before'` alone for `D`, leaving it Done, *then* it is refused the same way, and `D` is unchanged. *When* a move names a side alone for `N`, or for `M`, *then* each is refused with a 400, and nothing is written. *When* a move names `parentId` of an item in `P0` and `side: 'after'` alone for `B`, leaving it Free, *then* it is refused, and `B` is unchanged. *And given* `A`'s attached children `S1` at `1.0` and `X` at `2.0`, *when* a move names `status: done` and `side: 'before'` alone for `X`, *then* it is accepted with a 200, and `X` is Done at `0.5`, first among `A`'s attached children. An anchor in the same writes is [STAT-5.6](stat-5-an-edit-or-a-move.md)'s and [STAT-5.7](stat-5-an-edit-or-a-move.md)'s.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/items.status.test.ts`

@@ -9,7 +9,7 @@ What a placement looks like (an anchor and a side, first and last, the append fa
 | ATT-3.1 | Reparenting an Attached item always resolves a replacement position; "keep" isn't an option | P0 | Automated |
 | ATT-3.4 | A coincidentally equal resolved position is still a real re-resolution | P2 | Automated |
 | ATT-3.5 | The new parent is in effect before the position is resolved | P0 | Automated |
-| ATT-3.10 | A Free item's reparent leaves its position alone unless it carries an anchor | P1 | Automated |
+| ATT-3.10 | A Free item's reparent with no placement leaves its position alone | P1 | Automated |
 | ATT-3.11 | A top-level item reparented without the attachment flag becomes a detached child | P1 | Automated |
 | ATT-3.12 | One write, one commit: every field lands together | P0 | Automated |
 | ATT-3.13 | On failure, nothing changed | P0 | Automated |
@@ -21,7 +21,7 @@ What a placement looks like (an anchor and a side, first and last, the append fa
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki item-attachment §4
 
-*Given* attached child `X` of `A` with sibling-scoped position `p`, *when* `X` is reparented to `B` and stays attached, with or without an anchor, *then* `X`'s position is freshly resolved in `B`'s attached-sibling scope: against the anchor and side if one is given, by the append fallback if not. No request form carries `p` across unchanged ([TC-2.21](../item-positioning/part-2-anchor-resolution.md)).
+*Given* attached child `X` of `A` with sibling-scoped position `p`, *when* `X` is reparented to `B` and stays attached, with an anchor and side or with no placement, *then* `X`'s position is freshly resolved in `B`'s attached-sibling scope: against the anchor and side if they're given, by the append fallback if not. No request form carries `p` across unchanged ([TC-2.21](../item-positioning/part-2-anchor-resolution.md)).
 
 **Automation test:** `server/tests/routes/items.hierarchy.test.ts`, `server/tests/routes/items.positioning.test.ts`
 
@@ -41,11 +41,11 @@ What a placement looks like (an anchor and a side, first and last, the append fa
 
 **Automation test:** `server/tests/routes/items.hierarchy.test.ts`
 
-## ATT-3.10 — A Free item's reparent leaves its position alone unless it carries an anchor
+## ATT-3.10 — A Free item's reparent with no placement leaves its position alone
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki item-attachment §4
 
-*Given* Free item `X` at workflow-scoped position `p`, *when* `X` is reparented to `B` and stays Free, with no anchor, *then* `X.position` is still `p`: its scope is workflow-wide and didn't change. *When* the same write carries an anchor and side instead, *then* `X` is repositioned against that anchor in the workflow-wide scope, as any Free item is.
+*Given* Free item `X` at workflow-scoped position `p`, *when* `X` is reparented to `B` and stays Free, with no placement, *then* `X.position` is still `p`: its scope is workflow-wide and didn't change. *When* the same write carries an anchor and side instead, *then* `X` is repositioned against that anchor in the workflow-wide scope, as any Free item is.
 
 **Automation test:** `server/tests/routes/items.hierarchy.test.ts`
 

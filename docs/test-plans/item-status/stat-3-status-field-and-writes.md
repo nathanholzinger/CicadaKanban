@@ -71,7 +71,7 @@ A refusal here is a 400 that writes nothing: no item is created, and no row, act
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki item-status §3.2, wiki item-positioning §2.2
 
-*Given* the setup, *when* a move names only `status: backlog` for `X`, *then* it is accepted with a 200, and `X` is Backlog, with no workphase and position `p`. *When* a move then names only `status: done`, *then* `X` is Done, with `completedAt` set and no position. A move that names none of a workphase, a parent, the attachment flag, a status and a placement is [TC-2.44](../item-positioning/part-2-anchor-resolution.md)'s.
+*Given* the setup, *when* a move names only `status: backlog` for `X`, *then* it is accepted with a 200, and `X` is Backlog, with no workphase and position `p`. *When* a move then names only `status: done`, *then* `X` is Done, with `completedAt` set and no position. A move that names none of a workphase, a parent, the attachment flag, a status and a placement is [TC-2.55](../item-positioning/part-2-anchor-resolution.md)'s.
 
 **Automation test:** `server/tests/routes/items.status.test.ts`, `tests/api/itemStatusWrites.spec.ts`
 

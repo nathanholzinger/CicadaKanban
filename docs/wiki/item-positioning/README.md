@@ -64,12 +64,12 @@ keep their positions and their order, and a workphase added again changes
 neither.
 
 **The append fallback** ([`../positioning/`](../positioning/) §3) is
-what an item created with no anchor takes, and so is a move within its
-own workphase that names no anchor. A workphaseId-only move with no
-anchor at all (dropping an item into a different workphase, no specific
-target card) doesn't: see the workphase-only rule below.
+what an item created with no placement takes, and so is a move within
+its own workphase that names none. A workphaseId-only move with no
+placement at all (dropping an item into a different workphase, no
+specific target card) doesn't: see the workphase-only rule below.
 
-**Planned:** **A create may place the new item,** by an anchor and a
+**A create may place the new item,** by an anchor and a
 side or a side alone, read as a move reads them (§2.2). The anchor is
 checked against the new item's scope, the one its project, parent,
 attachment flag and status give it
@@ -91,7 +91,7 @@ non-empty neighbor by rank: it would only matter if two independently
 empty *workphases* could collide at `1.0`, and with a workflow-wide
 scope they can't.
 
-**A workphaseId-only move with no anchor keeps the item's existing
+**A workphaseId-only move with no placement keeps the item's existing
 position, unchanged:** it's a write that doesn't place the item
 ([`../positioning/`](../positioning/) §4). Since position is
 workflow-scoped, an item's existing value is already comparable against
@@ -131,7 +131,7 @@ Reconciliation on the response, and what to do when a reindex fires:
 ### 2.1 Which item writes take a new position
 
 An item takes a fresh position by the append fallback exactly when a
-write changes its comparison scope without naming an anchor, never when
+write changes its comparison scope without naming a placement, never when
 the scope is unchanged ([`../positioning/`](../positioning/) §4). For
 items:
 
@@ -139,33 +139,24 @@ items:
 |---|---|---|
 | Attach ↔ detach toggle | Yes (parent-scoped ↔ workflow-scoped) | Fresh position |
 | Reparent while staying attached | Yes (old parent's siblings → new parent's) | Fresh position |
-| Workphase change, no anchor | No (workflow-scoped either way) | Position kept (§2's workphase-only rule) |
+| Workphase change, no placement | No (workflow-scoped either way) | Position kept (§2's workphase-only rule) |
 
 The status model adds these writes:
 - A parent's workphase change writes nothing to its attached descendants
   ([`../item-status/`](../item-status/) §5), so it changes no position.
-- Backlog ↔ Active, no anchor: no scope change, so the position is kept,
+- Backlog ↔ Active, no placement: no scope change, so the position is kept,
   including when entering Active gives the item a workphase
   ([`../item-status/`](../item-status/) §4.3).
 - A Free item entering Done: its position is dropped entirely, not
   reassigned (§6).
 - A Free item leaving Done: it enters the order, and takes the append
-  fallback unless the write names an anchor (§6).
+  fallback unless the write names a placement (§6).
 - A Free item reparented into a project that uses a workflow, from one
   that uses none: it enters the order, and takes the append fallback. One
   reparented out into a project that uses none leaves it, and holds none
   ([`../item-attachment/`](../item-attachment/) §9).
 
-In each of these a write that names an anchor and a side places the item
-there instead of keeping its position. An anchor for a Free item that
-ends in no order, one that's Done or has no project or whose project uses
-no workflow, is refused with a 400, and nothing in the write changes,
-since it's outside the item's resulting scope
-([`../positioning/`](../positioning/) §2). An Attached item is always in
-its siblings' order (§6), so an anchor for it is never refused for that
-reason.
-
-**Planned:** In each of these a write that names a placement, an anchor
+In each of these a write that names a placement, an anchor
 and a side or a side alone (§2.2), places the item there instead of
 keeping its position. A placement for a Free item that ends in no order,
 one that's Done or has no project or whose project uses no workflow, is
@@ -174,32 +165,26 @@ outside the item's resulting scope
 ([`../positioning/`](../positioning/) §2), and a side alone has no order
 to put the item at the start or end of. An Attached item is always in
 its siblings' order (§6), so a placement for it is never refused for
-that reason. A placement can trigger a reindex, a side alone included,
-and discloses it. Replaces the paragraph above, the next paragraph's
-"by an anchor or the append fallback", and this subsection's opening
-"without naming an anchor", which becomes "without naming a placement".
+that reason.
 
 A write that keeps an item's position or drops it resolves
 no position, so neither of [`../positioning/`](../positioning/) §6's
 triggers fires: it reindexes nothing, and its answer discloses no reindex
 (§5.1). That holds when the scope's next append would have crossed the
-magnitude threshold. A write that places the item, by an anchor or the
-append fallback, can trigger one, and discloses it.
+magnitude threshold. A write that places the item, by an anchor, a side
+alone or the append fallback, can trigger one, and discloses it.
 
 ### 2.2 What a move must name
 
 **A move names at least one of the five things it can
 change:** a workphase (`workphaseId`), a parent (`parentId`), the
-attachment flag (`isAttached`), a status (`status`) or a placement
-(`anchorId`, with its `side`; [`../positioning/`](../positioning/) §2). A
-move that names none is refused with a 400, and nothing changes. The
-message names the five, so a caller sees what a move can carry. A move
-that names only a status is valid
+attachment flag (`isAttached`), a status (`status`) or a placement (a
+`side`, with an `anchorId` or without one;
+[`../positioning/`](../positioning/) §2). A move that names none is
+refused with a 400, and nothing changes. The message names the five, a
+placement by both `side` and `anchorId`, so a caller sees what a move
+can carry. A move that names only a status is valid
 ([`../item-status/`](../item-status/) §3.2).
-
-**Planned:** A placement is a `side`, with an `anchorId` or without one
-([`../positioning/`](../positioning/) §2). Replaces the paragraph above's
-"(`anchorId`, with its `side`".
 
 - **Naming a field is having it in the body,** whatever it holds.
   `workphaseId: null` names a workphase, which leaves the item with none
@@ -207,7 +192,7 @@ that names only a status is valid
   names a parent, which makes the item top-level. A value its field can't
   take is that field's own refusal
   ([`../api-standards/`](../api-standards/) §2.2), not this one.
-- **Planned:** **The exception is a placement's `null`:** `anchorId:
+- **The exception is a placement's `null`:** `anchorId:
   null` names no anchor and `side: null` no side, as leaving each out
   does ([`../api-standards/`](../api-standards/) §2.2). So
   `{anchorId: null}` or `{side: null}` alone is a move that names none,
@@ -342,7 +327,7 @@ and count grow together — never disproportionate, needs nothing).
   (§2). A Free Done item holds none, and its order is derived from
   `completedAt` when it's read, never written as a position.
 - Entering Done drops a Free item's position, and leaving Done gives it
-  the append fallback unless the write names an anchor (§2.1). A write
+  the append fallback unless the write names a placement (§2.1). A write
   that moves a Free item between Backlog and Active keeps its position
   (§2.1).
 - `completedAt` follows the item's own status
@@ -466,7 +451,7 @@ both sides of the move is the same one.
 Whether the position re-resolves is decided as for any reparent, never by
 the project change. A reparent that carries a placement always re-resolves
 (§7.2), and so does one of an item that is Attached before or after the
-write (§2.1). A Free item that stays Free, reparented with no anchor, keeps
+write (§2.1). A Free item that stays Free, reparented with no placement, keeps
 its position ([`../item-attachment/`](../item-attachment/) §4). On a board
 every reparent is an attach, so it always re-resolves. There is no
 cross-project positioning rule to write.
@@ -525,7 +510,7 @@ so placement inside a done Card's Stub list works normally.
 The gesture's middle band on a column
 ([board-drag-interaction](../board-drag-interaction/) §5) means *take this
 workphase, keep your position* — which is precisely §2's workphase-only
-rule: a workphaseId-only move with no anchor keeps the item's existing
+rule: a workphaseId-only move with no placement keeps the item's existing
 position, unchanged.
 
 This is a consistency worth stating rather than a new rule. The band exists
@@ -550,7 +535,7 @@ Not settled. Don't derive test cases from anything in this section. Everything o
 - **Whether a Free child also needs a position among its siblings (§1,
   §2.1).** An item has one position, compared in one scope: among its
   parent's attached children, or among the workflow's Free items. So a
-  Free item reparented with no anchor keeps its position
+  Free item reparented with no placement keeps its position
   ([`../item-attachment/`](../item-attachment/) §4), and a detached child
   has no place among its parent's other children. If a surface ever shows
   all of a parent's children together, attached or not, a Free child

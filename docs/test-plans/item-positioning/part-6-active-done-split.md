@@ -44,7 +44,7 @@
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki item-positioning §2, wiki item-positioning §2.1, wiki item-positioning §6
 
-*Given* a Free Done item with no position, in a workflow whose true last Free Backlog or Active item is at `6.0`, *when* a write names `status: active`, or `status: backlog`, with no anchor, *then* its position is `7`, by the append fallback. No earlier position comes back. *When* the write names an anchor and a side instead, *then* the item is placed there, in the workflow's order.
+*Given* a Free Done item with no position, in a workflow whose true last Free Backlog or Active item is at `6.0`, *when* a write names `status: active`, or `status: backlog`, with no placement, *then* its position is `7`, by the append fallback. No earlier position comes back. *When* the write names an anchor and a side instead, *then* the item is placed there, in the workflow's order.
 
 **Automation test:** `server/tests/routes/items.positioning.test.ts`
 

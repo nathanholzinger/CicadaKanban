@@ -128,8 +128,9 @@ An edit takes an item's descriptive values, such as its
 title, description and assignment, and four that place it in the
 hierarchy and the workflow: its parent, its attachment, its status and
 its workphase. A move takes those four and a placement, an anchor and a
-side ([`../positioning/`](../positioning/) §2). *Replaced by
-[`../item-positioning/`](../item-positioning/) §2.2 once built.* No write takes a
+side or a side alone ([`../positioning/`](../positioning/) §2). A create
+may name a placement too
+([`../item-positioning/`](../item-positioning/) §2). No write takes a
 position: a create or an edit ignores one, and a move that names one is
 refused.
 
@@ -211,14 +212,15 @@ A Done item moved with `{ "status": "backlog", "workphaseId": "<Review>" }`
 is refused, and stays Done.
 
 A placement and a result with no place in an order
-contradict each other. A move that names an anchor for a Free item that
-ends Done, or has no project, or whose project uses no workflow, is
+contradict each other. A move that names a placement, an anchor or a
+side alone, for a Free item that ends Done, or has no project, or whose
+project uses no workflow, is
 refused with a 400, and nothing is written
 ([`../api-standards/`](../api-standards/) §2.3a;
 [`../item-positioning/`](../item-positioning/) §2.1). **Why:** the caller
 asked for the item to sit beside another, and the item can't sit in any
 order. An Attached item always sits among its siblings, whatever its
-status, so an anchor for one is never refused for that reason
+status, so a placement for one is never refused for that reason
 ([`../item-positioning/`](../item-positioning/) §6), and an Attached
 child made Done is placed beside its siblings as any other write places
 it.

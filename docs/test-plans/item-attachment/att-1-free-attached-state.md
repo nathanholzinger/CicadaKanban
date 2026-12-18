@@ -167,7 +167,7 @@ No read shows one consequence flipped and another not.
 
 *Given* instead `P` starts Done and the second write sets it to `active`, with the reorder's answer carrying `C` with `effectiveStatus` `done`, *when* the answers are applied in either order, *then* `P` ends Active, in a workphase column, and `C`, `G` and `S` are drawn plain.
 
-**Automation test:** `client/src/components/workflow/itemWriteReconciliation.test.ts`
+**Automation test:** `client/src/components/workflow/itemWriteReconciliation.test.ts`, `tests/ui/stub-done-look.spec.ts`
 
 ## ATT-1.27 — Before an answer, a previewed item counts with the status its preview shows
 

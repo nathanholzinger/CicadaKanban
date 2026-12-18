@@ -1,6 +1,6 @@
 # Epic 4 Story 3 — Item Ordering and Placement
 
-**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phases 1 to 5 are committed, and Triage's items from Phases 3 to 5 are ruled. Phase 6 is under way: the Coder's living-docs handoff is written, and the PO's pass is next (2026-12-14) · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-20 by the Architect, as a placeholder; planned 2026-12-14 by the Architect · **Status:** approved (Nathan, 2026-12-14); Phases 1 to 5 are committed, and Phase 6 is done: the handoff is applied, and the coverage review is saved, with 26 of Scope's 28 cases `Automated`. Phase 7's triage is ruled, the audit's findings and the coverage review's with it. Fix batches 7.1–7.5 are next, after the docs commit (2026-12-17) · **Sequenced:** after Stories 1 and 2 and the API contract epic ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -33,6 +33,7 @@ An item keeps one stored position (Q23, Nathan, 2026-12-14). This story gives it
   - **Live cases deleted at close:** TC-2.44, TREE-6.2, 6.3, 6.5, 6.6, 6.7 and 6.8.
   - **Open:** TC-2.56 (an item anchor with no side, wiki positioning §2's unmarked line), TC-2.57 (a neighbor with two faults) and TC-3.6 (a new attached child of a parent with no workphase).
   - **Standing as written:** TREE-6.1 and 6.4 name no field, so they read the same under `anchorId` and `side`. Only their tests change shape (Phase 5).
+  - **At close** (the Test Planner, 2026-12-16): every Planned case above is `Open`, and the seven live cases it replaced are deleted.
 
 ## Inbound deferrals
 
@@ -174,7 +175,111 @@ Steps 1–5 of `.claude/guides/story-done-checklist.md`: the Coder writes the li
 
 ### Phase 7 — Close
 
-Triage, the story's audit and its fix batches, and Nathan's sign-off (the checklist's steps 6–8). Every Inbound deferral is done, or re-routed to a destination that names it. The QA Engineer deletes TC-2.44's Playwright test, `tests/api/itemUnreadFields.spec.ts`'s "TC-2.44: …", when the case is deleted (Nathan, 2026-12-14).
+Triage, the story's audit and its fix batches, and Nathan's sign-off (the checklist's steps 6–8). Every Inbound deferral is done, or re-routed to a destination that names it. The QA Engineer deletes TC-2.44's Playwright test, `tests/api/itemUnreadFields.spec.ts`'s "TC-2.44: …", when the case is deleted (Nathan, 2026-12-14; deleted 2026-12-16).
+
+**The fix batches** (Nathan, 2026-12-17) carry what Triage's ruling on the audit and the coverage review takes. They run in the audit workflow's order: the coverage gaps first, then a shared rule written twice, then comments, then the test helpers. A comment in a file a batch already changes rides with that batch, so each file is touched once. A file whose only change is a comment stays comment-only. Each batch:
+- runs the review checks (`.claude/personas/coder.md`, "Code Review");
+- ends with `npm run check`, the area run its stop takes, and a stop for Nathan's review and commit;
+- starts once the batch before has landed.
+
+A red run, or a test that's noticeably slower, goes to Nathan, and the test isn't changed to make it pass. A test change takes the check `.claude/guides/test-coverage-workflow.md` gives it ("Which check a test change needs"): the QA Engineer picks the check, briefs the Test Reviewer, and records its verdicts in the Review log.
+
+#### 7.1 — The coverage gaps and the refusals' messages *(Coder; server Vitest)*
+
+- **TC-2.54** (the coverage review's gap 1): the lone `{side: 'middle'}` refusal is asserted as the field's own, not as a move that names nothing. For example, it matches `/before.*after/`, or it doesn't name `workphaseId`.
+- **A refusal names the field it came by** (the audit's For other roles): `side` or `anchorId`, in STAT-5.9's five refusals (`items.status.test.ts:261-273`) and TC-2.51's four (`items.placement.test.ts:164-173`). Today they check only the 400, so a refusal from another guard passes.
+- **TC-5.18** (Triage): `reindexed` is compared without its order, by `arrayContaining` with the length.
+- **The project route tests' helpers, and TREE-6.11** (audit #16; the coverage review's gap 2):
+  - `ProjectBody`, `listProjects`, `moveProject` and one `placeOf` move to `server/tests/fixtures.ts`, through `connect(app)`.
+  - `projects.test.ts` and `projects.placement.test.ts` import them. The two `placeOf`s read different endpoints today.
+  - `projects.test.ts:514`'s inline move calls `moveProject`.
+  - TREE-6.11 compares the full project rows before and after, not each one's parent and position.
+- **Fixtures the item tests copy** (audit #33):
+  - TC-5.19's local `updatedAt` reader (`items.placement.test.ts:430`) reads `getRow`.
+  - `items.test.ts:515-612`'s six inline moves call `fixtures.ts::move`. With them, `:519`'s title, which names `anchorId` among the things a move names, names a placement.
+- **Two item-create corpus cases** (the audit's For other roles), as the project's have them (`projectWriteCases.ts:123, 153`):
+  - "a null anchor with a side is a side alone", a 201;
+  - "a numeric side is refused as mistyped".
+
+  They go in `itemWriteCases.ts`, and the compatibility snapshot takes their entries. An answer other than the project's goes to Nathan.
+- **Riding along:** TREE-6.1's comment (audit #8, `projects.test.ts:376-377`): "the two moves are made in turn".
+- **Size:** eight files, all tests, plus the snapshot. About 25 assertion and title lines. The helper move takes about 30 lines out of two files and puts about 15 into one.
+- **Checks:**
+  - **The Test Reviewer** reads TC-2.54, TREE-6.11, STAT-5.9, TC-2.51 and TC-5.18. For TC-2.54 and TREE-6.11, that's the confirming pass on the coverage review's gaps.
+  - **A run** for the helper moves and #33.
+  - **The gate** for the corpus cases, which carry no case.
+  - **The Reconciler's Follow-up** sets TC-2.54 and TREE-6.11 `Automated` from the confirming verdicts.
+  - **The area run:** TC-2, TC-5, STAT-5 and TREE-6.
+
+#### 7.2 — A shared rule written twice *(Coder; app code, no behavior change)*
+
+- **`slotFor` is `gapIndexFor`, line for line** (audit #35): `client/src/lib/hierarchy.ts::slotFor`'s anchor branch calls `lib/hierarchyPlacement.ts::gapIndexFor`, whose rows loosen to `{ id }[]` (root `AGENTS.md`, "One position math layer").
+- **The anchor-and-side pair is typed three times** (audit #34): a `PlacementInput` in `client/src/api/transportTypes.ts`, which `MoveProjectInput`, the create input and `lib/hierarchy.ts::PendingMove` take. Today a field added to the input drops from `PendingMove` silently.
+- **A project edit and a project move each decide when to keep the place** (audit #32): a `projectPositionAfter(...)` in `server/src/lib/projectPosition.ts`, which both routes call (`routes/projects.ts:119-123`, `:173-182`). `resolveProjectPosition`'s header promises one resolution.
+- **The create decides for itself whether an item holds a place** (audit #30): `itemCreate.ts::resolveCreatePlacement`'s `inOrder` reads `classifyPositionScope(…) !== 'none'`. It gives every create the answer it gives now.
+- **Riding along:** `projectAnchorRefusal`'s comment (audit #1, `projectPosition.ts:56-58`). Its check can't go stale because the handler is synchronous on better-sqlite3, as `reorder.ts:24-31` says, not because it runs before the transaction.
+- **Size:** six files, three client and three server, about 40–60 lines.
+  - #35 runs only while the sidebar draws a pending move that names an anchor.
+  - #32 runs only on a project edit or move that keeps its parent.
+  - #34 is types.
+- **Checks:** the area runs are TREE and TC-2.
+
+#### 7.3 — Comments and titles *(Coder)*
+
+- **The Bruno anchor variables** (audit #2): `anchorId`, `anchorProjectId` and `parentItemId` are declared, empty, in `bruno/environments/local.bru`'s `vars`. `brunoRequests.test.ts:254-271`'s expected list becomes `[]`, and its comment says every variable is declared.
+- **`update-item.bru:27-28`** (audit #3): "A placement is ignored here: move the item to place it (see Move Item)."
+- **`PlacementOver`'s comment** (audit #4, `client/src/components/workflow/placement.ts:65-70`): with nothing under it, the ghost sits at the no-anchor fallback (`noAnchorSlot`). The file stays comment-only.
+- **`mcpTools.test.ts`** (audit #5, #6): `:162-163` says an enumerated field takes its first value, a flag `true`, and the rest a string. `:567`'s `reopened` becomes `completed`.
+- **`apiContracts.test.ts:130-131`** (audit #7): "every other successful create and edit".
+- **Size:** six files, about 10 lines. The Bruno environment gains three empty variables.
+- **Checks:** the gate. No changed test carries a case ID, so the area run names none.
+
+#### 7.4 — The client tests' helpers *(Coder; client Vitest)*
+
+- **`held<T>()`** (audit #17): one, with `reject`, in `client/src/test/`. It's imported by `App.pendingMove.test.tsx`, `sidebar/useProjectCollection.test.ts` and `workflow/useBoardLoad.test.ts`.
+- **The project tree builder** (audit #18): one in `client/src/test/projectFixture.ts`, beside `makeProject`, with `position` optional. It replaces the two `treeOf`s and `useProjectDragReorder.test.ts::tree`.
+- **`childIds`** (audit #15): `useProjectCollection.test.ts` reads `projectTreeUtils.ts::fullChildrenOf`, which breaks ties as the sidebar does.
+- **`slot()`** (audit #19, its first half): one `slot()` that leaves out the picked-up id, for both `sidebarDrag` and `liveDrag`.
+- **`dragOverP`** (audit #20):
+  - It calls `startDrag`.
+  - `boardWithCap` takes an optional `columns`.
+  - `pickupOf` takes an optional point, so `dragNamingP` calls `startDrag` too.
+- **Riding along with `dragOverP`:** DRAG-4.41/4.22's "the next pickup holds nothing" (`useBoardDnd.test.ts:372-399`, the audit's For other roles) holds whether or not the cancel cleared anything, since `useBoardDnd.ts` resets it on pickup. Give it a check that fails when the cancel clears nothing, or drop the clause.
+- **TREE-4.12 in `lib/hierarchy.test.ts`** (audit #14; the audit's For other roles):
+  - It anchors on a sibling that isn't already last (`:245-247`).
+  - It asserts the moves it's given are unchanged (`:258`).
+- **Riding along:**
+  - `useProjectDragReorder.test.ts:815-816`'s strengths comment is deleted (audit #10).
+  - `:1220`'s TREE-1.14 `describe` is titled by what its tests check (audit #11).
+  - `useProjectCollection.test.ts:57`'s "the last two scenarios" (audit #12).
+  - `:245-246`'s StrictMode sentence moves to `openWithFirstReadHeld` (audit #13).
+- **Size:** seven test files and the shared fixtures, about 150 lines, with fewer lines overall. The shared `slot()` can change what a `sidebarDrag` test reads after a release, and a test that then fails goes to Nathan.
+- **Checks:**
+  - **The Test Reviewer** reads DRAG-4.41/4.22's and TREE-4.12's tests.
+  - **A run** for the rest.
+  - **The area run:** TREE and DRAG-4.
+
+#### 7.5 — The E2E helpers *(QA Engineer; Playwright)*
+
+- **One refusal check** (audit #21): `expectRefusal(response, status)` moves from `apiRequestValidation.spec.ts:23-30` to a shared helper in `tests/helpers/`. Every site calls it:
+  - `itemPlacement.spec.ts`'s `refusedMove`, sending through `itemStatusSetup.ts::moveItemRaw`;
+  - `apiRequestReferences.spec.ts:47-49`, `:76-78`, `:115-117` and `:141-143`.
+
+  The audit's seventh site, `itemUnreadFields.spec.ts:94-97`, went with TC-2.44's test. `expectRefusal` also requires a non-empty `error`, so a site whose refusal has none fails, and goes to Nathan.
+- **`itemPlacement.spec.ts:27-30`** calls `seed.ts::seedPositionedItems` (audit #37).
+- **`itemStatusCompletion.spec.ts`** imports `seed.ts::awaitClockPast`, and its local `after` goes (audit #23).
+- **DRAG-3.38** (`drag-backlog-list.spec.ts:692-695`) calls `boardDragScenario.ts::expectOneZone`, keeping its label check (audit #24).
+- **DRAG-3.44's Given** (`stub-done-look.spec.ts:314-320`) checks S and T against P and V against A, not against each create's own `parentId` (the audit's For other roles).
+- **DRAG-4.30, DRAG-5.10's B10 test** (`drag-descendants-placement.spec.ts:158`) polls the painted order, instead of reading it once while the rows may still be sliding (Triage).
+- **Riding along, each file comment-only:**
+  - `boardDragScenario.ts:24-31`'s `cardPopInDelayMs` block moves to the presets that set the clock (`dragGesture.ts`), or goes (audit #9).
+  - DRAG-7.10's `test.skip` (`drag-7-hierarchy-modal.spec.ts:1025`) gets its `// Skipped:` comment, saying its state, as `.claude/guides/deferral.md` has it ("Skipping a test"): it failed intermittently at five workers, at the after-Q line read. Drag Automation Hardening's 4g entry asked for it.
+- **Size:** ten specs and helpers and the new helper, about 45 lines.
+- **Checks:**
+  - **A run** of each changed spec, with each test's time compared to its last green run. It covers DRAG-4.30's poll.
+  - **The Test Reviewer** reads DRAG-3.38, which gains the no-divider check, and DRAG-3.44's Given.
+  - **The gate** for the two comments.
+  - **The area run:** TC, ATT, STAT, DRAG-3, DRAG-4 and DRAG-5.
 
 ## Code map
 
@@ -197,6 +302,43 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 
 ## Results
 
+### Phase 7, fix batch 7.1 — The coverage gaps and the refusals' messages (Coder, 2026-12-17)
+
+- **Done, as the batch lists it, all in `server/tests`:**
+  - **TC-2.54, TC-2.51, STAT-5.9 and TC-5.18:** the assertions the batch names. The Living-docs handoff lists each change for the Test Reviewer.
+  - **TREE-6.11** compares the stored project rows whole.
+  - **The project helpers:** `ProjectBody`, `listProjects`, `moveProject` and one `placeOf` are in `fixtures.ts`, and both project test files import them. `projects.test.ts:514`'s inline move calls `moveProject`.
+    - `getProject` moved too, at `/code-review`'s nit, so `placeOf` is built on it and there's one project read.
+    - Both helpers fail on a non-200.
+  - **TC-5.19** reads `getRow`.
+  - **`items.test.ts`** sends every move in its move `describe` through `fixtures.ts::move`. That's seven, counting the 404's, which the batch's six left out. The empty-move test's title names a placement.
+  - **TREE-6.1's comment** says the two moves are made in turn.
+  - **The two item-create corpus cases** are in `itemWriteCases.ts`, with their entries written in `apiItemWrites.test.ts.snap`. Each gives the project's answer:
+    - "a null anchor with a side is a side alone": 201, at `0.5`, as "a side alone places the new item first" lands;
+    - "a numeric side is refused as mistyped": 400, "side must be a string or null".
+- **Not shown failing first:** none of the new assertions was shown failing against a broken guard. Each was checked against the message it reads: `itemHierarchy.ts::placementRefusal`'s, `placementFields.ts`'s and `parseItemMove`'s.
+- **Reviews:**
+  - **`/code-review`, medium** (tree `93355656`): five nits.
+    - **Applied:**
+      - STAT-5.9's comment claimed the check rules out every other guard, and now says the message names the placement's field;
+      - `placeOf` returned undefined fields on a failed read, so two undefined places compared equal;
+      - `projects.test.ts` kept its own `getProject` beside the shared read.
+    - **Left:**
+      - **TC-2.51's checks match only the field's name, not the refusal's wording.** For the anchored row, the anchor-scope refusal is an equally valid answer under wiki positioning §2, so pinning the Done-placement wording would test beyond the wiki.
+      - **TREE-6.16's anchor-with-no-side rows assert only the 400.** That's a Phase 5 test outside this batch, so it's in Triage.
+  - **The Code Reviewer** (trees `dcbfad57` to `2fbdb22a`): no findings, so no confirming pass.
+- **Checks:**
+  - Prettier, server tsc (`tsconfig.test.json`) and ESLint on the changed files: clean.
+  - The five changed route files: 160 passed. The contract suite: 1128 passed, with the 2 new snapshot entries written.
+  - `npm run check`: EXIT 0. Server 1666 passed and 1 skipped; client 1227; scripts 409 pass and 0 fail; check-docs 646 files and 0 hits; check:e2e-areas 505 tests and 0 findings.
+  - `npm run test:e2e:area -- TC-2 TC-5 STAT-5 TREE-6`, smoke first: EXIT 0, and the area's 20 passed, with 0 skipped and 0 flaky.
+- **The coverage review's confirming pass** (the QA Engineer's, on `2fbdb22a`): both gaps are closed, with no regressions. The Reconciler wrote TC-2.54 and TREE-6.11 `Automated`, and added the Follow-up to the saved review.
+- **Tree ids:**
+  - start `dcbfad57`, which holds the other roles' uncommitted docs changes on top of HEAD `b0a92ec4`;
+  - `/code-review` `93355656`;
+  - test files final `2fbdb22a`, also the Code Reviewer's end tree;
+  - final, with these plan edits, in the return.
+
 ### Phase 6 — Playwright tests (QA Engineer, 2026-12-14)
 
 - **The tests Phase 5 listed, and Phase 4's ATT-12.4.** None caught a defect. Each failed because it sent or read the shape D2–D4 replaced:
@@ -212,7 +354,7 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 - **Flipped copies:** a copy of TC-2.56, TC-2.57 and TC-3.6 with each expected value flipped, and of ATT-1.26 with the section order and then the done look flipped, failed at each flip. The copies are deleted.
 - **For Nathan:**
   1. **TREE-1.1's four test gaps,** which predate this story (Test Reviewer, tree `ce7a818c`): no Given on screen; the sidebar's `B, A, C` checked before the answer lands; and, in the other TREE-1.1 test, neither the line on the ghost's top edge nor the drawn order `A, A1, A1a, X, B`. I recommend closing them in this phase: each is a line or two in a test this phase already touched, and the case is Automated on them. Or route them to the coverage review's Follow-up. **Ruled** (Nathan, 2026-12-14): closed in this phase, in `tests/ui/project-tree-drag.spec.ts`. Both TREE-1.1 tests assert their Given, saved and drawn, before pickup. The first checks the line with `expectProjectLine` and the drawn order after the release. The second checks its one write after the move's 200 and the writes' quiet interval (`settledWrites`), then the sidebar's `B, A, C`: the sidebar has no mark for a folded answer.
-  2. **TC-2.44's test** (`tests/api/itemUnreadFields.spec.ts:81`) still passes, and its case is deleted at close, as Scope lists. I recommend deleting the test at close with the case, as TREE-6.8's went, since TC-2.55's server test carries what replaces it. Deleting it now would leave an Automated case with no test until the close. **Ruled** (Nathan, 2026-12-14): the test is deleted at close, with its case. Phase 7 names it.
+  2. **TC-2.44's test** (`tests/api/itemUnreadFields.spec.ts:81`) still passes, and its case is deleted at close, as Scope lists. I recommend deleting the test at close with the case, as TREE-6.8's went, since TC-2.55's server test carries what replaces it. Deleting it now would leave an Automated case with no test until the close. **Ruled** (Nathan, 2026-12-14): the test is deleted at close, with its case. Phase 7 names it. **Done** (2026-12-16): the test and the two imports only it used are deleted, after the Test Planner deleted the case. It wasn't re-titled to TC-2.55: it sends neither `anchorId: null` nor `side: null` and doesn't check that the error names `side`, so it would carry only part of the case. The coverage report on the result has no findings.
   3. **ATT-1.26's cost:** the four runs take 3.6–3.8 s each. I recommend Keep. The Test Reviewer's Simplify, if the runtime is too high, drops the two saved-order runs and leaves that clause on the internal carrier. **Ruled** (Nathan, 2026-12-14): the Simplify. Two runs remain, both Givens with P's answer let through first, and the saved order rests on `itemWriteReconciliation.test.ts`, where the Coder added the two clauses it didn't assert, P's workphase and G under C (the Test Reviewer, tree `ad140acf`). Each surface run now waits for the answered row's pending mark to go before its checks. Whether to restore the two runs is an entry in [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md).
 - **For Triage, the Test Planner's** (Test Reviewer, tree `ce7a818c`; both predate this story):
   - **TREE-1.12, "a move naming no parent":** under D3, a move that leaves out `parentId` keeps the parent, and `parentId: null` names the top level. The two give different bodies, and the test pins `parentId: null`. The reviewer suggests "naming the top level (`parentId: null`) as its parent", or leaving the parent open.
@@ -226,6 +368,17 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
   - `npm run test:e2e:area -- TC ATT TREE DRAG`, smoke first: 560 passed, 21 skipped, 0 failed and 0 flaky, in 7 min 12 s. ATT-12.9's timed run, which the Test Reviewer asked for: 3.3 s.
   - After Nathan's rulings: TREE-1.1 and ATT-1.26, 20 of 20 over five repeats on tree `5884a3d0`, then ATT-1.26 10 of 10 on `647dd980`; `itemWriteReconciliation.test.ts` 25 of 25. A copy with TREE-1.1's new drawn orders flipped failed at each flip. `npm run check` on tree `ad140acf`: EXIT 0, with the same counts. The later changes are test lines only, and Prettier, ESLint and tsc are clean on them.
 - **Tree ids:** the Phase 5 fixes `ce7a818c`; the new tests `d49d50a2`; after the review fixes `d8ab5996`; HEAD plus the test changes alone `ad90bc77`; after Nathan's rulings `ad140acf`; after the Test Reviewer's gaps, with the Coder's client test, `5884a3d0`; final `647dd980`.
+- **The close (Phase 7, 2026-12-16), on tree `9dab61f7`** (HEAD `b0a92ec4` plus the uncommitted docs and TC-2.44's test deleted):
+  - **TC-2.44's test deleted,** as ruled (item 2 above). The Code Reviewer found nothing (Review log).
+  - **Full suite:** green on the third run, 670 passed, 21 skipped, 0 failed and 0 flaky (`tests/output/qa-s3-close-full3.json`). The first two each failed one drag test this story didn't touch, a different one each time; both are in Triage. `npm run check`: EXIT 0, server 1664 passed and 1 skipped, client 1227, scripts 409, check-docs 0 hits, check:e2e-areas 505 tests and 0 findings (`tests/output/qa-s3-close-check.log`).
+  - **The coverage review,** saved by the Reconciler as `docs/audits/coverage-review-story-3-item-ordering-and-placement.md`. 26 Scope cases are now `Automated`, and ATT-1.26's Automation line names its surface spec. The coverage report after the writes has no findings: 565 Automated, 36 Open, 10 Manual, 5 Planned, 616 in all.
+  - **Two test gaps leave their cases `Open`,** both in server Vitest tests:
+    - **TC-2.54:** `items.placement.test.ts` checks the error against `/side/`, which the names-nothing message also matches, so a lone `{side: 'middle'}` read as naming nothing would pass.
+    - **TREE-6.11:** `projects.placement.test.ts`'s `placesOf` compares only `parentId` and `position`, where the Then has every stored row unchanged.
+    - **For Nathan:** who writes them, the Coder or the QA Engineer. The Test Reviewer's confirming pass follows, then the Reconciler's Follow-up. **Ruled** (Nathan, 2026-12-17): the Coder, in fix batch 7.1.
+    - **Closed** (2026-12-17). The same Test Reviewer's confirming pass, on tree `2fbdb22a`, gave "gap closed, proves the case" for both. It also found TREE-1.12's reworded Then proved by its unchanged test, and no regressions in batch 7.1's other test changes (TC-2.51, STAT-5.9, TC-5.18, TC-5.19 and the moved helpers). The Reconciler wrote both cases `Automated` and added the pass to the saved review's Follow-up. That pass was checked word for word against the hand-back, as was the review.
+  - **After the follow-up:** nothing in this scope is left `Open`. The coverage report has no findings: 567 Automated, 34 Open, 10 Manual, 5 Planned, 616 in all. check-docs: 0 hits.
+  - **For Nathan, from the review:** the Keep verdicts with no recorded ruling, on ATT-12.10, ATT-12.4, TREE-2.10, TREE-1.1 and TREE-4.9 (tree `ce7a818c`) and both TREE-1.1 tests (tree `ad140acf`). Keep needs no change. **Ruled** (Nathan, 2026-12-17): Keep.
 
 ### Phase 5 — Project placement (Coder, 2026-12-14)
 
@@ -928,6 +1081,24 @@ Confirming pass, Epic 4 Story 3, tree `5884a3d0b6d060dda2390687001e4ecb157dd1e9`
 
 **Disposition (QA Engineer):** nothing to do.
 
+### Code Reviewer, Phase 7, TC-2.44's test deleted, on tree `a504456a75b631e45c8372cbb1e5a46223f260be` against HEAD `b0a92ec4`
+
+No findings. Tree reviewed: a504456a75b631e45c8372cbb1e5a46223f260be against b0a92ec4. The brief carried no reasons for the change.
+
+Checked:
+- **Imports:** The remaining ATT-12.4 test in `c:\Users\natha\Dev\KanbanApp\tests\api\itemUnreadFields.spec.ts` uses every import that is left. `API`, `resetAndSeedDb`, `seedApiWriteScenario`, `deleteItem`, `fetchItem`, `moveItem` and `updateItem` are all still called. The two removed imports, `readApiState` and `pinItemPosition`, are not left behind as dead exports. `readApiState` is used in `apiRequestReferences.spec.ts`, `apiRequestValidation.spec.ts` and `itemPlacement.spec.ts`. `pinItemPosition` is used in `attachedChildren.spec.ts`, `itemPlacement.spec.ts` and `itemReparenting.spec.ts`. It is also named in `.claude/guides/testing-strategy.md:128`, which is still correct.
+- **Header and comments:** The file has no header or comment that the deletion makes stale. Nothing in it refers to the deleted test.
+- **References to `TC-2.44` in `tests/`:** There are none left.
+- **References to `TC-2.44` in `docs/test-plans/`:** There are none left. `att-12-api-requests-and-owners.md` points at this spec only for ATT-12.4, and that is still accurate.
+- **References to `TC-2.44` in the story plan:** The only mentions are in `docs/planning/epic-4-stories/story-3-item-ordering-and-placement.md`.
+  - Lines 32-33, 135, 178, 272, 455, 968, 971 and 1045 are planning or history records. Line 178 says the QA Engineer deletes this test. Line 1045 already says it was deleted, and names TC-2.55's server test in `items.placement.test.ts` as the replacement.
+  - Line 455 ("TC-2.44 … No change") is a Phase 6 record. It isn't a living doc and needs no edit.
+- **Test-plan ID rule:** The remaining title still starts with `ATT-12.4:`, as the root `AGENTS.md` requires.
+
+Consider (not a defect): `docs/audits/code-quality-audit-epic-4-story-3.md:158` cites `itemUnreadFields.spec.ts:94-97`. That is the content-type assertion in the deleted test, so the citation is now stale. The audit is transient and the diff doesn't touch it. Nathan can decide whether it needs a note when that audit is triaged.
+
+**Disposition (QA Engineer):** the Consider goes to Nathan. The audit isn't mine to edit. Its finding #21 still stands at its other six sites, and only the `itemUnreadFields.spec.ts:94-97` site is gone.
+
 ## Amendments
 
 - **2026-11-21:** Q5 left this story. Nathan retired the legacy scope array, `scopeWorkphaseIds`, in the API contract migration's post-migration story (its Batch 4): nothing sends it, and wiki api-standards' type rule reaches it. OQ8 stays.
@@ -965,12 +1136,27 @@ Confirming pass, Epic 4 Story 3, tree `5884a3d0b6d060dda2390687001e4ecb157dd1e9`
   - **A side alone for an item that ends in no order** is STAT-5.9, beside STAT-5.6's anchor and on its setup. A create's is TC-2.51.
 - **2026-12-14 — Triage's Phase 3 to 5 items ruled (Nathan),** before the handoff: the two inline appends dropped, and Phase 4's and Phase 5's implementation choices left as shipped. The rulings are on the items. Approach's Phase 5 line names `projectNeighborRefusal`'s new name. Root `AGENTS.md`'s Positioning and "One hierarchy-write primitive" bullets now name a side alone and a create's placement (the Architect).
 - **2026-12-14 — The QA Engineer's three Phase 6 questions ruled (Nathan),** on the Results' items: TREE-1.1's gaps closed in this phase, TC-2.44's test deleted at close with its case (Phase 7 now names it), and ATT-1.26 reduced to two runs, with restoring the other two an entry in Drag Automation Hardening.
+- **2026-12-16 — The handoff applied to the test plans (the Test Planner),** after the PO took the markers off.
+  - **`Planned` → `Open`:** all 25 of Scope's Planned cases. Each passage they come from is now live. TC-2.55 also cites api-standards §2.2, still marked, but its Then follows from item-positioning §2.2's `null` bullet, which is live.
+  - **Deleted:** TC-2.44, TREE-6.2, 6.3, 6.5, 6.6, 6.7 and 6.8, as Scope lists. The two links to them now point to their successors: STAT-3's to TC-2.55, and TREE-7.2's to TREE-6.9. TC-2.44's Playwright test is still there for the QA Engineer to delete (Phase 7).
+  - **Reworded for a side alone, with no Then changed:** live cases that said "no anchor" or "no neighbor" where they mean no placement, as the wiki's own lines now say. These are TC-2.7, 2.19, 2.20, 2.21, 2.24, 2.31 and 2.36; TC-3.4 and 3.6; TC-6.17; TC-7.14, 7.19 and 7.21; ATT-3.1, 3.10 and 7.8; TREE-4.5; and TREE-7.2. ATT-3.10's and ATT-7.8's titles now say "with no placement" instead of "unless it carries an anchor": their tests check the anchor's case, not a side alone's.
+  - **TC-2.34's last lines corrected:** they said a move into another workphase that leaves the anchor out appends ([TC-2.31](../../test-plans/item-positioning/part-2-anchor-resolution.md)). That move keeps the position (TC-2.24), so they say that now. The Then is unchanged.
+  - **Left as they are:** the board's cases (DRAG-3, 4 and 5) that say "no anchor", for the same reason the PO left board-drag-interaction §5's lines: the board never sends a side alone.
+- **2026-12-16 — Before the audit's triage (the Architect).** Status names the coverage review as next: the audit ran before it (the audit's "Run order"). The Test Reviewer's two catalog items from Phase 6's Results are now in Triage, which they hadn't reached. The roadmap's Story 5 entry names symbols, not the `itemHierarchy.ts` and `itemCreate.ts` lines Story 3 moved, for Story 2's #28, #31 and #33 (the audit's "For other roles").
+- **2026-12-17 — Phase 7's triage ruled (Nathan).**
+  - **The ruling:** the Architect ranked by what fixing now is worth: the audit's findings, the coverage review's, and Triage's four open items. Nathan ruled them together. He also took back five deferred items that fit a batch at little cost.
+  - **Where the rulings are:** on Triage's items. The QA Engineer's two questions from the close are ruled in Results.
+  - **What changed with it:**
+    - Phase 7 holds fix batches 7.1–7.5, and Status names them as next.
+    - Two sentences of Phase 5's ruling, which had moved to the end of TC-5.18's item, are back in place.
+    - Story 5's roadmap entry, the roadmap's close and Drag Automation Hardening now name what's routed or deferred to them.
+    - DRAG-7.10's skip comment, which Drag Automation Hardening had held since Story 1's coverage review, comes back into batch 7.5.
 
 ## Open questions
 
 ## Triage
 
-- **For the PO: which fields the message for a move that names nothing gives for a placement** (the Test Planner, Phase 2). Wiki item-positioning §2.2 has the message name the five things a move can name, and project-tree §6's Planned bullet has it name a parent and a placement. Neither says which field stands for a placement, now a `side` with or without an `anchorId`. **Ruled** (Nathan, 2026-12-14): the message names both `anchorId` and `side`. TC-2.55 and TREE-6.11 require it, each with a Beyond-the-wiki note. The PO writes it into the two passages, or rules that the wiki says enough.
+- **For the PO: which fields the message for a move that names nothing gives for a placement** (the Test Planner, Phase 2). Wiki item-positioning §2.2 has the message name the five things a move can name, and project-tree §6's Planned bullet has it name a parent and a placement. Neither says which field stands for a placement, now a `side` with or without an `anchorId`. **Ruled** (Nathan, 2026-12-14): the message names both `anchorId` and `side`. TC-2.55 and TREE-6.11 require it, each with a Beyond-the-wiki note. The PO writes it into the two passages, or rules that the wiki says enough. **Written in** (PO, 2026-12-16): item-positioning §2.2 and project-tree §6, with their markers. TC-2.55's and TREE-6.11's Beyond-the-wiki notes are gone (the Test Planner, 2026-12-16).
 - **For Nathan: two more appends to a workflow's order stay inline** (the Coder, Phase 3, from `/code-review`). `itemHierarchy.ts::applyHierarchyRequest`'s Free branch appends a Backlog or Active item with `resolveAppendPosition` over `resultingScope`, on entering the order and on a same-workphase move with no anchor. In that branch the scope is the one `appendToWorkflowOrder(resulting.projectId, tx, reindexed, item.id)` builds. #32 named three sites and these weren't among them, so Phase 3 left them. **Level:** code. **Owner:** the Coder, in Phase 4 if Nathan wants it, since Phase 4 changes that function. **Dropped** (Nathan, 2026-12-14): left as shipped. The workflow order is already defined once, in `positionScopeFor`, which these two and `appendToWorkflowOrder` all use. Switching them would only change which layer two lines call, and in that function every placement, anchor or append, resolves against the same `scope()`.
 - **For Nathan: Phase 4's implementation choices where the code says more than the wiki** (the Coder, Phase 4). Each ships as built unless Nathan rules otherwise.
   - **Where a create's placement is checked:** its two fields' types after `isAttached`'s, and whether it can place the new item at the end of `itemCreate.ts::resolveCreate`, after the flag, status and workphase settle the scope. `description` and `assigneeType` are type-checked after that, so a body with a bad anchor and a bad description gets the anchor's 400.
@@ -984,6 +1170,62 @@ Confirming pass, Epic 4 Story 3, tree `5884a3d0b6d060dda2390687001e4ecb157dd1e9`
   - **A move that names only the current parent** keeps the position and still sets the project's `updatedAt`, as an edit that keeps the parent does.
   - **The sidebar's drawn move with no placement goes last,** whether or not the parent changes. The server keeps the place when it doesn't. The sidebar never sends that move: it names no anchor only for a parent with no other child. The drawn tree can't tell the two apart, since the nodes it reads already carry the move's parent.
   - **Ruled** (Nathan, 2026-12-14): all five left as shipped. The order between fields is the route's (wiki api-standards §7). The kept place's `updatedAt` matches an item move's and a project edit's, since D5 covers only the rows a reindex renumbers. The drawn move can't differ from the server's: the sidebar names no anchor only for a parent with no other child, so a move that keeps its parent there leaves the project as the only child.
+- **For the Test Planner: TREE-1.12's "a move naming no parent"** (the Test Reviewer, through the QA Engineer, Phase 6; Results, "For Triage"). Under D3 a move that leaves `parentId` out keeps the parent, and `parentId: null` names the top level, so "naming no parent" reads both ways. The test pins `parentId: null`, which is what the sidebar sends for a top-level drop. **Level:** the test plan. **Options:** reword to "naming the top level (`parentId: null`) as its parent"; leave the parent open; or leave it. **Raiser's lean:** reword. **Ruled** (Nathan, 2026-12-17): reworded to "naming the top level (`parentId: null`) as its parent", by the Test Planner, before the docs commit. **Done** (the Test Planner, 2026-12-17): TREE-1.12's second release now reads "a move naming the top level (`parentId: null`) as its parent and `A` as the sibling it goes before". Its Then is otherwise unchanged and its status stays `Automated`, since the test already pins `parentId: null`.
+- **For the Test Planner: ATT-12.10's `isTerminal` sentence** (the Test Reviewer, through the QA Engineer, Phase 6; Results, "For Triage"). It carries its own citation to STAT-1.4. Read as STAT-1.4's clause, nothing is missing. Read as ATT-12.10's own, no test asserts it. **Level:** the test plan. **Options:** confirm it's STAT-1.4's and leave it; make that plain in the wording; or add a test for it. **Raiser's lean:** none given; the reviewer reads it as STAT-1.4's. **Dropped** (Nathan, 2026-12-17): it's STAT-1.4's clause, which it cites, so ATT-12.10 is missing nothing.
+- **For Nathan: two drag tests that failed once each under the full suite's load** (the QA Engineer, Phase 7, the close's full runs on tree `9dab61f7`). Neither file changed in this story. Each passed 10 of 10 alone on two workers, and its whole file passed three times over on one worker. The third full run was green.
+  - **DRAG-2.17** (`tests/ui/drag-target-classification.spec.ts`, "DRAG-2.17: the attached branch stays absent while Free-linked descendants keep their tiers"), first full run, the `section` step: `zoomTarget` (`tests/helpers/dragTargetScenario.ts:206`) polled for the drop line on Q and found it on another row for 5 s. A likely cause, not confirmed (the run's snapshot was overwritten): the pointer reaches Q at line 539, which starts Q's zoom clock (`CARD_ZOOM`: 650 ms dwell, 350 ms pop-in). The column-pop wait and the `absent()` checks then run before the poll, so under load the zoom has moved the line into Q's region before the first sample.
+  - **DRAG-4.30, DRAG-5.10** (`tests/ui/drag-descendants-placement.spec.ts`, "B10 own Stub returns to its pickup slot after a column excursion and writes nothing"), second full run: line 158 read P's painted rows as S2, S1, S2a once, where S1, S2, S2a was expected. The page's snapshot after the failure shows S1, S2, S2a in DOM order. The read is taken once, straight after the zoom's context arrives, not polled, so it can land while the rows are still sliding.
+  - **Level:** tests. **Options:** a better wait in each, under the persona's rule (no durations): for DRAG-2.17, check the line on Q before the column-pop wait's checks, or reach Q fresh in `zoomTarget`; for DRAG-4.30, poll the painted order. Or log both in [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md) and leave them. **Raiser's lean:** the hardening log, since neither is this story's and each failed once in three full runs.
+  - **Ruled** (Nathan, 2026-12-17):
+    - **DRAG-4.30's read polls the painted order,** in fix batch 7.5. It's one line.
+    - **DRAG-2.17 goes to Drag Automation Hardening,** whose Epic 4 Story 3 section names it. Its cause isn't confirmed, and the fix changes `zoomTarget`, which every DRAG-2 target test uses.
+- **For Nathan: TC-5.18's test pins the order of the `reindexed` pairs** (the coverage review, tree `9dab61f7`, Test Quality Concerns). `server/tests/routes/items.placement.test.ts`, "TC-5.18: a side alone can trigger a reindex, and discloses it", compares the collection with `toEqual` on an ordered array. Wiki positioning §7 gives the collection's members and no order, so the expected value restates today's output. The test still proves the case. **Level:** tests (Vitest, the Coder's layer). **Options:** a check that ignores order, such as `expect.arrayContaining` with the length or the pairs sorted by id; or leave it. **Raiser's lean:** defer, as the workflow leans for a concern about a counted test. **Taken** (Nathan, 2026-12-17): in fix batch 7.1, beside TC-2.54's fix in the same file. **Done:** the test compares the pairs by length and `arrayContaining`, and the coverage review's confirming pass (tree `2fbdb22a`) found the concern resolved, with every pair still pinned.
+- **For Nathan: the code quality audit's findings, and the coverage review's** (the Auditor, [`code-quality-audit-epic-4-story-3.md`](../../audits/code-quality-audit-epic-4-story-3.md); the coverage review, [`coverage-review-story-3-item-ordering-and-placement.md`](../../audits/coverage-review-story-3-item-ordering-and-placement.md)). The audit's required findings are #1–#24, and its Watch List is #25–#39. Its "For other roles" lists tests that may not prove their case, for the coverage review, which judged the ones in its range. The Architect ranked every finding by what fixing it now is worth, and Nathan ruled them together.
+  - **How they were ranked:**
+    - **Taken:** a comment or title that's wrong; a copy of a rule or helper this story wrote, or one whose copies already differ, when it's small; this story's own cases.
+    - **Routed:** a copy that a later Epic 4 story rewrites anyway.
+    - **Deferred:** a timing case or a test's strength in older code, to its area's hardening story.
+    - **Dropped:** a Watch List item whose copies agree and that has no home. The next audit judges it again if the code grows.
+  - **Ruled** (Nathan, 2026-12-17):
+    - **Taken, in Phase 7's fix batches,** each naming its finding:
+      - **The audit's findings:**
+        - #1–#18, #20, #21, #23 and #24;
+        - #19's `slot()` agreement, its first half;
+        - from the Watch List, #30, #32–#35, and #37's copy of `seedPositionedItems` in `itemPlacement.spec.ts`.
+
+        #21 is at six sites now. Its seventh, `itemUnreadFields.spec.ts:94-97`, went with TC-2.44's test.
+      - **The coverage review's two gaps,** TC-2.54 and TREE-6.11 (Results, the close), and TC-5.18's order (the item above).
+      - **From the audit's list for the coverage review:**
+        - STAT-5.9's and TC-2.51's refusals, which check only the status;
+        - DRAG-4.41/4.22's "the next pickup holds nothing" (`useBoardDnd.test.ts:372-399`);
+        - TREE-4.12's anchor, already last (`hierarchy.test.ts:245-247`);
+        - DRAG-3.44's Given (`stub-done-look.spec.ts:319`);
+        - the item create's two missing corpus cases;
+        - DRAG-7.10's skip, which has no `// Skipped:` comment.
+      - **Found while ranking #33 (the Architect):** `items.test.ts:519`'s title names `anchorId` among what a move names, where a move names a placement.
+    - **Routed to Story 5,** which rewrites the same code for `trackingMode` (the roadmap's entry names them):
+      - #26, the workflow order rebuilt for each arriving descendant;
+      - #29, "place by side, or else append" in the create and the project position;
+      - #31, the two move parsers.
+    - **Routed to the epic's close:** TREE-1.14, TREE-9.4 and DRAG-4.23 (the roadmap's "The close" names them). Their ID-bearing tests predate this story, and their cases are `Open`.
+    - **Deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md),** whose Epic 4 Story 3 section names them:
+      - #22, the drag helpers written out inline;
+      - `drag-attach-placement.spec.ts:43-51`, which compares the parent's `updatedAt`;
+      - DRAG-2.17's failure under load (the item above).
+    - **Dropped:**
+      - **#25:** no write produces a position of 0.
+      - **#27 and #28:** rare timing on one machine, and each rolls back on the refusal.
+      - **#19's harness merge, #36, #39, and the possible overlaps** in `useProjectDragReorder.test.ts` and `popSession.test.ts`: no story reworks these files.
+      - **#37's other repeats, and #38:** the copies agree.
+      - **The tests with no case ID** at `items.status.test.ts:187, 544, 750, 759`.
+      - **Two of the coverage review's notes:**
+        - The coverage report doesn't flag a test whose file an Automation line leaves out. The coverage review is that check, and it caught ATT-1.26's.
+        - The Scope's cases restate the compatibility corpus's scenarios. That was reported, not judged.
+- **For Nathan: TREE-6.16's anchor-with-no-side rows assert only the 400** (the Coder, fix batch 7.1, from `/code-review`).
+  - **Where:** `server/tests/routes/projects.placement.test.ts`, "TREE-6.16". `{anchorId: A}` and `{parentId: P, anchorId: P1}` check the status and that nothing changed, not that the message names `side`. Any 400 for those bodies passes. The side-that's-neither rows below them do check the message.
+  - **Level:** tests (Vitest, the Coder's layer).
+  - **Options:** add a `/\bside\b/` check to the two rows, as batch 7.1 did for STAT-5.9 and TC-2.51; or leave it. The coverage review counted the test.
+  - **Lean:** leave it, as the workflow leans for a concern about a counted test. It would take one line, if Nathan wants it in a later batch.
 
 ## Living-docs handoff
 
@@ -1031,7 +1273,8 @@ Confirming pass, Epic 4 Story 3, tree `5884a3d0b6d060dda2390687001e4ecb157dd1e9`
 - **Implementation passages to place:** none. No wiki passage describes this story's implementation.
 - **Test-plan cases affected:**
   - **TREE-6.2, 6.3, 6.5, 6.6 and 6.7 lost their only tests,** when Phase 5 deleted the server tests (below). Each is a live case that Scope deletes at close. The case replacing it carries its ID in `projects.placement.test.ts`.
-  - **TREE-6.8 has no test now:** the QA Engineer deleted its Playwright test in Phase 6. TC-2.44 keeps one, `tests/api/itemUnreadFields.spec.ts:81`, which passes. Both cases are deleted at close.
+  - **TREE-6.8 has no test now:** the QA Engineer deleted its Playwright test in Phase 6. Both cases are deleted at close.
+  - **TC-2.44 has no test now:** the QA Engineer deleted its Playwright test, `tests/api/itemUnreadFields.spec.ts`'s "TC-2.44: …", once the Test Planner had deleted the case (Phase 7). TC-2.55's server test in `items.placement.test.ts` carries the case that replaces it.
   - **Planned cases now built, each carried by a Vitest test with its ID:**
     - `items.placement.test.ts`: TC-2.47 to 2.55, TC-3.7, TC-3.8, TC-5.18 and TC-5.19;
     - `items.status.test.ts`: STAT-5.9;
@@ -1053,4 +1296,31 @@ Confirming pass, Epic 4 Story 3, tree `5884a3d0b6d060dda2390687001e4ecb157dd1e9`
     - that G is still C's only Attached child.
 
     Its Given and its other assertions are unchanged.
+  - **Fix batch 7.1** (Phase 7). The QA Engineer gives these to the Test Reviewer for the coverage review's confirming pass.
+    - **What they assert changed:**
+      - `server/tests/routes/items.placement.test.ts`:
+        - **TC-2.54:** each refusal's message names `side` and doesn't contain `workphaseId`. The message for a move that names nothing names the five things a move can name, so the lone `{side: 'middle'}` can't pass on it.
+        - **TC-2.51:** each refusal's message names the field the placement came by, `anchorId` for the anchored row and `side` for the three side-alone rows.
+        - **TC-5.18:** both `reindexed` collections are compared by their length and `arrayContaining`, not as ordered arrays.
+      - `server/tests/routes/items.status.test.ts`, **STAT-5.9:** each of the five refusals' messages names `side`.
+      - `server/tests/routes/projects.placement.test.ts`, **TREE-6.11:** "nothing changes" compares every stored project row whole, read from the database, where it compared each project's parent and position.
+    - **Helpers moved, assertions unchanged.** `ProjectBody`, `listProjects`, `moveProject`, `getProject` and `placeOf` moved to `server/tests/fixtures.ts`, which sends them through `connect(app)`. `getProject`, and `placeOf` through it, now fail at their own line on a read that isn't a 200, where they returned undefined fields.
+      - Every test in `projects.test.ts` and `projects.placement.test.ts` that reads a project's place uses them. In `projects.placement.test.ts`, `placeOf` reads `GET /api/projects/:id` instead of the whole list, and returns the same fields.
+      - TC-5.19's `updatedAt` reader reads `getRow`.
+      - `items.test.ts`'s TC-2.24 and TC-2.32 send their moves through `fixtures.ts::move`.
 - **Wiki sections added, changed, moved or removed** (PO, at close):
+  - *(PO, 2026-12-16)* **Markers off, and the passages they replaced deleted,** for every passage "Planned passages now built" lists:
+    - **positioning:** §2 (its heading now reads "A write names a neighbor or a side, never a number"), §3's step 5, which absorbs the Planned text and keeps its example, §4's two bullets, now one each, and §6;
+    - **item-positioning:** §2, §2.1 and §2.2;
+    - **project-tree:** §5, and §6, whose bullets are regrouped. Its opening line now ends "or in the place it holds", and `position`'s refusal has a bullet of its own.
+  - **The Triage ruling on the message is written in:** item-positioning §2.2 and project-tree §6 say a move that names nothing gets a message that names a placement by both `side` and `anchorId`.
+  - **The lines "Passages superseded" lists without a "Replaces" clause, reworded:** "no anchor" became "no placement", and "names an anchor" became "names a placement", where a side alone now counts.
+    - item-positioning §2, the append fallback paragraph and the workphase-only rule;
+    - item-positioning §2.1, the opening, the table row and two bullets;
+    - item-positioning §6, §7.3, §7.5 and the first Open question;
+    - item-attachment §4;
+    - item-status §4.2. It now names a side alone, and an Attached item's placement where it said "anchor";
+    - project-tree §7: "the position a move to a new parent naming no placement gives it".
+  - **item-status §3.2's note is gone.** Its line now says a move takes an anchor and a side or a side alone, and a create may name a placement (item-positioning §2).
+  - **Lines left as they are:** board-drag-interaction §5 and item-positioning §7.1's and §7.4's "no anchor" describe what the board sends, and the board never sends a side alone.
+  - **Still marked, outside this story:** api-standards §2.2's rule for `null`, and item-positioning §7.3's Planned passage.

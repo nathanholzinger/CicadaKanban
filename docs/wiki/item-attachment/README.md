@@ -168,9 +168,10 @@ attachment flag. **Omitting the flag keeps the item's current state** —
 a Free item reparented without the flag is still Free under its new
 parent, so a top-level item, whose flag is always clear (§1), becomes a
 detached child; an Attached one is still Attached. No reparent attaches
-by default. A Free reparent with no anchor leaves the position alone
-(its scope is workflow-wide and didn't change); with an anchor it
-repositions like any other Free item. Whether the *board gesture* offers
+by default. A Free reparent with no placement leaves the position alone
+(its scope is workflow-wide and didn't change); with a placement, an
+anchor and a side or a side alone, it repositions like any other Free
+item ([`../item-positioning/`](../item-positioning/) §2.1). Whether the *board gesture* offers
 this is open (Open questions); the API rule is settled here.
 
 ## 5. Reparent first, then resolve the position

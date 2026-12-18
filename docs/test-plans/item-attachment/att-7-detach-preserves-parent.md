@@ -5,7 +5,7 @@
 | ID | Case | Priority | Status |
 |---|---|---|---|
 | ATT-7.1 | Detaching clears the attachment flag and leaves `parentId` in place | P0 | Automated |
-| ATT-7.8 | Reparenting an already Free child to root leaves its position alone unless the write carries an anchor | P1 | Automated |
+| ATT-7.8 | Reparenting an already Free child to root with no placement leaves its position alone | P1 | Automated |
 | ATT-7.9 | On becoming Free, a Backlog or Active item takes a workflow-scoped board position, and a Done item takes none | P0 | Open |
 | ATT-7.10 | On becoming Free, the item keeps its own status, and its `completedAt` follows it | P1 | Automated |
 | ATT-7.11 | A detach that lands inside a different parent's context is a reparent, not a detach | P0 | Automated |
@@ -22,11 +22,11 @@
 
 **Automation test:** `server/tests/routes/items.hierarchy.test.ts`
 
-## ATT-7.8 — Reparenting an already Free child to root leaves its position alone unless the write carries an anchor
+## ATT-7.8 — Reparenting an already Free child to root with no placement leaves its position alone
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki item-attachment §11
 
-*Given* `X`, a detached child of `P` at workflow-scoped position `p`, *when* a write sets `X.parentId` to null with no anchor, *then* `X` is top-level, and `X.position` is still `p`: its scope was the workflow before and after. *When* the same write carries an anchor and side, *then* `X` is repositioned against that anchor, as any Free item is ([ATT-3.10](att-3-reparent-placement-atomicity.md)).
+*Given* `X`, a detached child of `P` at workflow-scoped position `p`, *when* a write sets `X.parentId` to null with no placement, *then* `X` is top-level, and `X.position` is still `p`: its scope was the workflow before and after. *When* the same write carries an anchor and side, *then* `X` is repositioned against that anchor, as any Free item is ([ATT-3.10](att-3-reparent-placement-atomicity.md)).
 
 **Automation test:** `server/tests/routes/items.hierarchy.test.ts`
 

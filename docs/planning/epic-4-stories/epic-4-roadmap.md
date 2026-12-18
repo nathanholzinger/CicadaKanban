@@ -688,30 +688,34 @@ which this story's G13 and G21 decide.
 Each is in the create and move derivation this story rewrites for
 `trackingMode`, so doing it first would mean doing it twice.
 - **A create picks its default workphase before its transaction opens**
-  (#28). `server/src/lib/itemCreate.ts:59-63` resolves the first workphase
-  for a create that names none, and `routes/items.ts:132-151` opens the
-  transaction after it. **Scenario:** a workphase deleted between the two
+  (#28). `server/src/lib/itemCreate.ts::settleCreate` resolves the first
+  workphase for a create that names none, and `routes/items.ts`'s
+  `POST /` opens the transaction after `resolveCreate` returns. **Scenario:** a workphase deleted between the two
   gives a foreign-key failure and a 500. A move re-derives inside `tx`.
   **Fix:** re-derive the default inside the transaction when the request
   named none. **Level:** code. **Owner:** the Coder.
 - **A create restates the move's status and workphase derivation** (#31).
-  `itemCreate.ts:55-64` (`resolveCreate`) repeats three of the move's
-  rules: an Attached item holds no workphase (`itemHierarchy.ts:245`),
-  naming a workphase makes the item Active (`:202-203`), and entering
-  Active with none named takes the first (`:254, 267`). They agree today,
-  and `server/tests/routes/items.workphase.test.ts:552-627` checks that the
+  `itemCreate.ts::settleCreate` repeats three of the move's rules: an
+  Attached item holds no workphase (`itemHierarchy.ts::resultingWorkphaseId`),
+  naming a workphase makes the item Active (`deriveResultingState`), and
+  entering Active with none named takes the first (`resultingWorkphaseId`'s
+  last line). They agree today, and
+  `server/tests/routes/items.workphase.test.ts:552-627` checks that the
   refusals match, not what is stored. `itemHierarchy.ts` also hosts the
-  rules both share (`:43-64, 74-83, 182-268`), so `itemCreate.ts` imports
-  the move primitive to reach them. **Fix:** an `itemWriteRules.ts` with
+  rules both share (`namedWorkphaseRefusal`, `firstWorkphaseFor`,
+  `completedAtFor`, `placementRefusal`) beside the resulting-state
+  derivation, so `itemCreate.ts` imports the move primitive to reach them. **Fix:** an `itemWriteRules.ts` with
   the shared rules and one `workphaseFor({ endsAttached, status, named,
   workflowId })` that both call. Story 2 narrowed `itemCreate.ts`'s header
   to say the checks, not the rules, are `itemHierarchy.ts`'s; once the
   rules are shared it can say so again. **Level:** code. **Owner:** the
   Coder.
 - **The workphase a Free Active item holds is computed three times in
-  `itemHierarchy.ts`** (#33): at `:251-252`, `:386-390` and `:361, 369`.
-  The Free-descendants filter is written as the attachment flag alone at
-  `:145` and `:355`. **Fix:** a `heldWorkphaseId(item)` beside
+  `itemHierarchy.ts`** (#33): in `resultingWorkphaseId`,
+  `applyHierarchyRequest` (`heldWorkphaseId`) and
+  `arriveDetachedDescendants`. The Free-descendants filter is written as
+  the attachment flag alone in `crossWorkflowError` and
+  `arriveDetachedDescendants`. **Fix:** a `heldWorkphaseId(item)` beside
   `isAttachedChild`, and `not(attachedChildSql)` at both filters.
   **Level:** code. **Owner:** the Coder.
 - **"A Free Done item holds no position" is tested inline twice in the
@@ -727,6 +731,37 @@ Each is in the create and move derivation this story rewrites for
   anchor does (wiki item-positioning §2.1). The wiki names no such write yet. **Fix:** the
   PO adds it to §2.1 when this story builds `trackingMode`. **Level:**
   the wiki. **Owner:** the PO.
+
+**Also inbound,** from Story 3's code quality audit (Nathan, 2026-12-17).
+Each is in the create, move or arrival code this story rewrites for
+`trackingMode`, so doing it first would mean doing it twice.
+- **A cross-workflow reparent rebuilds the workflow order once per arriving
+  descendant** (#26). `itemHierarchy.ts::arriveDetachedDescendants` calls
+  `itemPositionScope.ts::appendToWorkflowOrder` for each Free descendant it
+  moves: an ancestor walk and two full scans each, inside the transaction.
+  `deepSeed.ts` does the same, dev-only. **Fix:** build the order's scope
+  once, and place each row against it, each arriving row joining the scope
+  before the next is placed. **Level:** code. **Owner:** the Coder.
+- **"Place by side, or else append" is written in the create and in the
+  project position** (#29). `itemCreate.ts::createPosition` and
+  `projectPosition.ts::resolveProjectPosition` each choose between
+  `resolvePositionByAnchorAndSide` and an append. `createPosition` also reaches
+  one scope two ways: `createScope(false, …)` builds the query
+  `appendToWorkflowOrder` does. `applyHierarchyRequest`'s two appends stay
+  as they are (Story 3's Triage: the workflow order is defined once, in
+  `positionScopeFor`). **Fix:** a table-generic
+  `resolvePlacedPosition(table, scope, tx, placement, reindexed)` in
+  `positionResolver.ts`, which both call. **Level:** code. **Owner:** the
+  Coder.
+- **The item and project move parsers run the same steps, built slightly
+  differently** (#31). `schemas/items.ts::parseHierarchyShape` and
+  `schemas/projects.ts::parseProjectMove` each check an anchor with no side
+  after the fields' types, as `placementFields.ts::parsePlacement` does for
+  a create. The differences, an array guard in one and a closing aggregate
+  parse in the other, can't be reached through either route. **Fix:**
+  `anchorWithoutSideError(fields)` in `placementFields.ts`, and a shared
+  move-parse step if the field list above makes one natural. **Level:**
+  code. **Owner:** the Coder.
 
 **Depends on:** Stories 1–3.
 
@@ -776,6 +811,20 @@ two are routed here today:
 - **ATT-5.11** is ruled in both halves (G9), and Story 1's wiki and cases
   carry it. Re-filing between two workflows that each have workphases
   stays with Cross-Project Item Moves.
+
+The close's Reconciler run also settles three cases whose tests carry their
+IDs while the catalog shows them `Open` (Story 3's code quality audit,
+routed here by Nathan, 2026-12-17). Their tests predate Story 3, and no
+story's coverage review has judged them. Each needs the Test Reviewer's
+verdict first.
+- **TREE-1.14:** `client/src/components/sidebar/useProjectDragReorder.test.ts`
+  and `client/src/App.pendingMove.test.tsx`.
+- **TREE-9.4:** `client/src/components/sidebar/useProjectCollection.test.ts`.
+  Drag Automation Hardening's "Batch 4g — deferred Coder work" holds both
+  TREE cases' deferred work. If the verdict finds it still undone, they stay
+  `Open` with it.
+- **DRAG-4.23:** `client/src/components/workflow/dragCollision.test.ts` and
+  `popSession.test.ts`.
 
 ---
 

@@ -143,7 +143,7 @@ The line rides the ghost's top edge at either depth. The color, dash pattern and
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki project-tree §1, wiki project-tree §6, wiki positioning §5
 
-*Given* the tree, *when* `X` is released with its ghost between `A1a` and `B`, at `A1a`'s depth, *then* the request is a move naming `A1` as `X`'s parent and `A1a` as the sibling it goes after, and it carries no position. *When* `X` is instead released above the first row, *then* the request is a move naming no parent and `A` as the sibling it goes before, again with no position. Each release saves `X` where the ghost showed it: as `A1`'s child after `A1a`, and as the first top-level project, before `A`. The line follows the ghost's top edge.
+*Given* the tree, *when* `X` is released with its ghost between `A1a` and `B`, at `A1a`'s depth, *then* the request is a move naming `A1` as `X`'s parent and `A1a` as the sibling it goes after, and it carries no position. *When* `X` is instead released above the first row, *then* the request is a move naming the top level (`parentId: null`) as its parent and `A` as the sibling it goes before, again with no position. Each release saves `X` where the ghost showed it: as `A1`'s child after `A1a`, and as the first top-level project, before `A`. The line follows the ghost's top edge.
 
 **Automation test:** `tests/ui/project-tree-drag.spec.ts`
 

@@ -9,8 +9,8 @@
 | TREE-5.3 | Both Add subproject controls stay drawn but disabled at or past the cap | P1 | Automated |
 | TREE-5.4 | Add subproject remains offered until the project cap is read | P2 | Automated |
 | TREE-5.5 | New project remains offered regardless of existing projects' depths | P2 | Automated |
-| TREE-5.6 | A create can place the new project by an anchor and a side, or a side alone | P1 | Planned |
-| TREE-5.7 | A create's anchor or side that can't be used is refused, and nothing is created | P1 | Planned |
+| TREE-5.6 | A create can place the new project by an anchor and a side, or a side alone | P1 | Automated |
+| TREE-5.7 | A create's anchor or side that can't be used is refused, and nothing is created | P1 | Automated |
 
 ---
 
@@ -58,7 +58,7 @@
 
 ## TREE-5.6 — A create can place the new project by an anchor and a side, or a side alone
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki project-tree §5, wiki positioning §2, wiki positioning §3
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki project-tree §5, wiki positioning §2, wiki positioning §3
 
 *Given* top-level projects `A` (`1.0`) and `B` (`2.0`), where `A` has children `A1` (`1.0`) and `A2` (`2.0`) and `B` has none, each of these from that starting state:
 
@@ -72,11 +72,11 @@
 
 In each, no other project's position changes.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/projects.placement.test.ts`
 
 ## TREE-5.7 — A create's anchor or side that can't be used is refused, and nothing is created
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki project-tree §5, wiki project-tree §6, wiki positioning §2, wiki row-references §1, wiki api-standards §1
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki project-tree §5, wiki project-tree §6, wiki positioning §2, wiki row-references §1, wiki api-standards §1
 
 *Given* top-level projects `A` and `P`, where `P` has children `P1` and `P2`, and top-level project `N`, with no position, made by a direct database edit, *when* a project is created:
 
@@ -87,4 +87,4 @@ In each, no other project's position changes.
 
 *then* each is refused with a 400 whose `error` names `anchorId`, whichever side it names. *When* a project is created under `P` naming `anchorId: P1` with no side, *then* it's refused with a 400. *When* one is created naming `side: 'middle'`, alone or with `anchorId: P1`, *then* it's refused with a 400 whose `error` names `side`. In each, no project is created, and no project's position changes.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/projects.placement.test.ts`
