@@ -28,6 +28,7 @@ import {
   getRow,
   countItems,
   postItem,
+  move,
 } from '../fixtures.js';
 
 // Item CRUD through the item routes: read, create, update, move, comments and delete.
@@ -512,21 +513,21 @@ describe('PUT /api/items/:id', () => {
 
 describe('PATCH /api/items/:id/move', () => {
   it('returns 404 for a non-existent id', async () => {
-    const res = await request(app).patch('/api/items/does-not-exist/move').send({ workphaseId: 'w' });
+    const res = await move('does-not-exist', { workphaseId: 'w' });
     expect(res.status).toBe(404);
   });
 
-  it('returns 400 when no workphaseId, parentId, isAttached, status or anchorId is given', async () => {
+  it('returns 400 when no workphaseId, parentId, isAttached, status or placement is given', async () => {
     const project = await createProject();
     const item = await createItem({ projectId: project.id });
-    const res = await request(app).patch(`/api/items/${item.id}/move`).send({});
+    const res = await move(item.id, {});
     expect(res.status).toBe(400);
   });
 
   it('returns 400 when moving to a non-existent workphaseId', async () => {
     const project = await createProject();
     const item = await createItem({ projectId: project.id });
-    const res = await request(app).patch(`/api/items/${item.id}/move`).send({ workphaseId: 'no-such-workphase' });
+    const res = await move(item.id, { workphaseId: 'no-such-workphase' });
     expect(res.status).toBe(400);
   });
 
@@ -542,7 +543,7 @@ describe('PATCH /api/items/:id/move', () => {
     const positionOf = async (id: string) => (await request(app).get(`/api/items/${id}`)).body.position;
 
     for (const body of [{ position: 3.0 }, { position: 3.0, anchorId: a.id, side: 'after' }, { position: 'later' }]) {
-      const res = await request(app).patch(`/api/items/${x.id}/move`).send(body);
+      const res = await move(x.id, body);
       expect(res.status, JSON.stringify(body)).toBe(400);
       expect(res.body.error).toMatch(/name an anchorId and side/);
     }
@@ -570,7 +571,7 @@ describe('PATCH /api/items/:id/move', () => {
     const before = await request(app).get(`/api/items/${item.id}`);
     const countBefore = before.body.activity.filter((a: { type: string }) => a.type === 'workphase_change').length;
 
-    const res = await request(app).patch(`/api/items/${item.id}/move`).send({ workphaseId: todo.id });
+    const res = await move(item.id, { workphaseId: todo.id });
     expect(res.status).toBe(200);
 
     const after = await request(app).get(`/api/items/${item.id}`);
@@ -585,7 +586,7 @@ describe('PATCH /api/items/:id/move', () => {
     } = await workflowWithPhases(['Todo', { name: 'Review', triggersNotification: true }]);
     const item = await createItem({ projectId: project.id, workphaseId: quiet.id });
 
-    const toNoisy = await request(app).patch(`/api/items/${item.id}/move`).send({ workphaseId: noisy.id });
+    const toNoisy = await move(item.id, { workphaseId: noisy.id });
     expect(toNoisy.status).toBe(200);
 
     const afterNoisy = await request(app).get(`/api/items/${item.id}`);
@@ -609,7 +610,7 @@ describe('PATCH /api/items/:id/move', () => {
     // can't be coincidental.
     setItemPosition(moving.id, 7.5);
 
-    const res = await request(app).patch(`/api/items/${moving.id}/move`).send({ workphaseId: inProgress.id });
+    const res = await move(moving.id, { workphaseId: inProgress.id });
     expect(res.status).toBe(200);
     expect(res.body.workphaseId).toBe(inProgress.id);
     // Position is workflow-scoped, not workphase-scoped — an

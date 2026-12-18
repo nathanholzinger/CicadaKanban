@@ -189,6 +189,11 @@ export const itemWriteCases: CompatibilityCase[] = [
     201,
   ),
   create(
+    'a null anchor with a side is a side alone',
+    f => ({ projectId: f.project, title: 'New', anchorId: null, side: 'before' }),
+    201,
+  ),
+  create(
     'an attached child placed by a side alone is first among its siblings',
     f => ({ parentId: f.parentItem, title: 'New', side: 'before' }),
     201,
@@ -201,6 +206,7 @@ export const itemWriteCases: CompatibilityCase[] = [
   ),
   create('an anchor with no side is refused', f => ({ projectId: f.project, title: 'New', anchorId: f.prevItem })),
   create('a side that is neither value is refused', f => ({ projectId: f.project, title: 'New', side: 'middle' })),
+  create('a numeric side is refused as mistyped', f => ({ projectId: f.project, title: 'New', side: 7 })),
   create('a numeric anchor is refused as mistyped', f => ({
     projectId: f.project,
     title: 'New',

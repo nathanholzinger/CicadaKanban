@@ -190,6 +190,26 @@ export const move = (id: string, body: Record<string, unknown>) =>
   connect(app).patch(`/api/items/${id}/move`).send(body);
 export const put = (id: string, body: Record<string, unknown>) => connect(app).put(`/api/items/${id}`).send(body);
 
+// A project as the project routes return it, narrowed to the fields the project tests read.
+export type ProjectBody = { id: string; name: string; parentId: string | null; position: number | null };
+
+export const listProjects = async () => (await connect(app).get('/api/projects')).body as ProjectBody[];
+
+// A project's move, sent through the route, for a test that asserts the response itself.
+export const moveProject = (id: string, body: Record<string, unknown>) =>
+  connect(app).patch(`/api/projects/${id}/move`).send(body);
+
+// A project as the route answers it; a read that isn't a 200 fails here, not a step later on a missing field.
+export async function getProject(id: string) {
+  return created(await connect(app).get(`/api/projects/${id}`), 'GET /projects/:id') as ProjectBody;
+}
+
+// Where a project sits: its parent and its position.
+export async function placeOf(id: string) {
+  const { parentId, position } = await getProject(id);
+  return { parentId, position };
+}
+
 type ItemRow = typeof items.$inferSelect;
 
 // An item's stored row, for what a response leaves out and what a refused write must not touch.

@@ -24,29 +24,25 @@ import {
   createWorkphase,
   createItem,
   createColumn,
+  getProject,
   boardsOf,
   readBoard,
   itemIdsOn,
+  listProjects,
+  moveProject,
+  placeOf,
   setProjectParent,
   setProjectPosition,
   templatedWorkflow,
+  type ProjectBody,
 } from '../fixtures.js';
 
-type ProjectBody = { id: string; name: string; parentId: string | null; position: number | null };
 type Pair = { id: string; position: number };
 
 // Disclosed pairs come in no particular order (wiki positioning §7), so they're compared by id.
 const byId = (pairs: Pair[]) => [...pairs].sort((a, b) => a.id.localeCompare(b.id));
 
-const getProject = async (id: string) => (await request(app).get(`/api/projects/${id}`)).body as ProjectBody;
-const listProjects = async () => (await request(app).get('/api/projects')).body as ProjectBody[];
-const placeOf = async (id: string) => {
-  const { parentId, position } = await getProject(id);
-  return { parentId, position };
-};
 const editProject = (id: string, body: Record<string, unknown>) => request(app).put(`/api/projects/${id}`).send(body);
-const moveProject = (id: string, body: Record<string, unknown>) =>
-  request(app).patch(`/api/projects/${id}/move`).send(body);
 
 // A refusal says the write would put the subtree past the cap.
 const pastCap = /exceeds the cap/i;
@@ -373,8 +369,8 @@ describe('PATCH /api/projects/:id/move', () => {
   });
 
   it('TREE-6.1: a move places the project next to the sibling it names', async () => {
-    // Top-level A (1.0), B (2.0) and C (3.0), and A's children X and Y: each
-    // move is made from this one starting state.
+    // Top-level A (1.0), B (2.0) and C (3.0), and A's children X and Y: the two
+    // moves are made in turn.
     const [a, , c] = [await createProject(), await createProject(), await createProject()];
     const x = await createProject({ parentId: a.id });
     const y = await createProject({ parentId: a.id });
@@ -511,7 +507,7 @@ describe('PATCH /api/projects/:id/move', () => {
 
   it('returns the full updated project, not a bare success flag', async () => {
     const project = await createProject();
-    const res = await request(app).patch(`/api/projects/${project.id}/move`).send({ side: 'after' });
+    const res = await moveProject(project.id, { side: 'after' });
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(project.id);
     expect(typeof res.body.position).toBe('number');

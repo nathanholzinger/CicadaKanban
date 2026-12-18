@@ -269,6 +269,8 @@ describe('an edit or a move that names a workphase or a status', () => {
       const before = getRow(id);
       const res = await move(id, body);
       expect(res.status, JSON.stringify(body)).toBe(400);
+      // The refusal names the field the placement came by.
+      expect(res.body.error, JSON.stringify(body)).toMatch(/\bside\b/);
       expect(getRow(id)).toEqual(before);
     }
 

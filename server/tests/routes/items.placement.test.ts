@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { eq, inArray } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import { db } from '../../src/db/index.js';
 import { items } from '../../src/db/schema.js';
 import {
@@ -161,15 +161,17 @@ describe('a create that names a placement', () => {
     const positions = positionsOf([a.id, f.id, s1.id, s2.id]);
     const count = countItems();
 
-    const refused: Record<string, unknown>[] = [
-      { projectId: project.id, status: 'done', anchorId: a.id, side: 'after' },
-      { projectId: project.id, status: 'done', side: 'after' },
-      { side: 'before' },
-      { projectId: noWorkflow.id, side: 'before' },
+    // Each refusal names the field the placement came by: its anchor when it names one, else its side.
+    const refused: [RegExp, Record<string, unknown>][] = [
+      [/\banchorId\b/, { projectId: project.id, status: 'done', anchorId: a.id, side: 'after' }],
+      [/\bside\b/, { projectId: project.id, status: 'done', side: 'after' }],
+      [/\bside\b/, { side: 'before' }],
+      [/\bside\b/, { projectId: noWorkflow.id, side: 'before' }],
     ];
-    for (const body of refused) {
+    for (const [field, body] of refused) {
       const res = await postItem({ title: 'New', ...body });
       expect(res.status, JSON.stringify(body)).toBe(400);
+      expect(res.body.error, JSON.stringify(body)).toMatch(field);
     }
     expect(countItems()).toBe(count);
     expect(positionsOf([a.id, f.id, s1.id, s2.id])).toEqual(positions);
@@ -311,7 +313,9 @@ describe('a move that names a side alone', () => {
     ]) {
       const res = await move(x.id, body);
       expect(res.status, JSON.stringify(body)).toBe(400);
-      expect(res.body.error).toMatch(/side/);
+      // The side's own refusal, not a move that names none, whose message names the five things a move names.
+      expect(res.body.error, JSON.stringify(body)).toMatch(/\bside\b/);
+      expect(res.body.error, JSON.stringify(body)).not.toContain('workphaseId');
       expect(getRow(x.id)).toEqual(before);
     }
   });
@@ -400,12 +404,18 @@ describe('a placement that sets off a reindex', () => {
     return { project, a, p, b, x };
   }
 
+  // A disclosure holds every renumbered pair, in no particular order (wiki positioning §7).
+  const expectDisclosed = (reindexed: unknown[], pairs: { id: string; position: number }[]) => {
+    expect(reindexed).toHaveLength(pairs.length);
+    expect(reindexed).toEqual(expect.arrayContaining(pairs));
+  };
+
   it('TC-5.18: a side alone can trigger a reindex, and discloses it', async () => {
     const created = await crowded();
     const res = await postItem({ title: 'New', projectId: created.project.id, side: 'after' });
     expect(res.status).toBe(201);
     expect(res.body.position).toBe(4);
-    expect(res.body.reindexed).toEqual([
+    expectDisclosed(res.body.reindexed, [
       { id: created.a.id, position: 1 },
       { id: created.p.id, position: 2 },
       { id: created.b.id, position: 3 },
@@ -416,7 +426,7 @@ describe('a placement that sets off a reindex', () => {
     const detach = await move(detached.x.id, { isAttached: false, side: 'after' });
     expect(detach.status).toBe(200);
     expect(detach.body.position).toBe(4);
-    expect(detach.body.reindexed).toEqual([
+    expectDisclosed(detach.body.reindexed, [
       { id: detached.a.id, position: 1 },
       { id: detached.p.id, position: 2 },
       { id: detached.b.id, position: 3 },
@@ -427,7 +437,7 @@ describe('a placement that sets off a reindex', () => {
   it("TC-5.19: a reindex leaves every renumbered item's updatedAt alone", async () => {
     const t0 = 1;
     const stamp = (ids: string[]) => db.update(items).set({ updatedAt: t0 }).where(inArray(items.id, ids)).run();
-    const updatedAt = (id: string) => db.select().from(items).where(eq(items.id, id)).get()!.updatedAt;
+    const updatedAt = (id: string) => getRow(id).updatedAt;
 
     const { project, a, p, b, x } = await crowded();
     stamp([a.id, p.id, b.id]);

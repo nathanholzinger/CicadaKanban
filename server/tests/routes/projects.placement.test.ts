@@ -1,23 +1,22 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { app } from '../../src/index.js';
+import { asc } from 'drizzle-orm';
+import { db } from '../../src/db/index.js';
 import { resetTestDb } from '../../src/db/resetTestDb.js';
-import { createProject, setProjectPosition } from '../fixtures.js';
+import { projects } from '../../src/db/schema.js';
+import { createProject, listProjects, moveProject, placeOf, setProjectPosition } from '../fixtures.js';
 
 // A placement a project's create or move names: an anchor and a side, or a side alone, first or last
 // among the project's resulting siblings, with `null` read as left out; what a move that names no
 // placement does; and what each refuses.
 
-type ProjectBody = { id: string; name: string; parentId: string | null; position: number | null };
-
-const listProjects = async () => (await request(app).get('/api/projects')).body as ProjectBody[];
 // Every project's parent and position, for asserting that a write moved no one, or no one but its own.
 const placesOf = async () =>
   Object.fromEntries((await listProjects()).map(({ id, parentId, position }) => [id, { parentId, position }]));
-const placeOf = async (id: string) => (await placesOf())[id];
+// Every stored project row, whole, for asserting that a refused write changed nothing.
+const storedRows = () => db.select().from(projects).orderBy(asc(projects.id)).all();
 const postProject = (body: Record<string, unknown>) => request(app).post('/api/projects').send(body);
-const moveProject = (id: string, body: Record<string, unknown>) =>
-  request(app).patch(`/api/projects/${id}/move`).send(body);
 
 // Top-level A (1.0), B (2.0) and C (3.0), A's child X and B's child Q, from a fresh database.
 async function abc() {
@@ -153,7 +152,7 @@ describe('a move and its placement', () => {
     const x = await createProject({ name: 'X' });
     const q = await createProject({ name: 'Q' });
     await createProject({ name: 'Q1', parentId: q.id });
-    const before = await placesOf();
+    const before = storedRows();
 
     const namesNeither = [
       {},
@@ -169,7 +168,7 @@ describe('a move and its placement', () => {
       for (const field of ['parentId', 'anchorId', 'side']) {
         expect(res.body.error, `${JSON.stringify(body)} names ${field}`).toContain(field);
       }
-      expect(await placesOf(), JSON.stringify(body)).toEqual(before);
+      expect(storedRows(), JSON.stringify(body)).toEqual(before);
     }
 
     // A field the move doesn't read changes nothing beside one it does.

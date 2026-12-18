@@ -568,6 +568,81 @@ exports[`item write compatibility corpus > create: a null anchor and a null side
 }
 `;
 
+exports[`item write compatibility corpus > create: a null anchor with a side is a side alone 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 0.5,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": null,
+      "projectId": "<project>",
+      "side": "before",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 0.5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > create: a null description and a null assignee type are stored as null 1`] = `
 {
   "changes": {
@@ -698,6 +773,26 @@ exports[`item write compatibility corpus > create: a numeric anchor is refused a
   },
   "response": {
     "error": "anchorId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a numeric side is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": 7,
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "side must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
