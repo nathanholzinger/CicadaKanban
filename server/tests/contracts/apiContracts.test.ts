@@ -128,7 +128,7 @@ describe('integrated HTTP contract', () => {
       if (example.method !== 'get' && example.status < 400) fixture = undefined;
     }
     // The optional disclosure is checked both ways: present on the writes that reindexed, absent on every
-    // other successful item and project write, and each form meets its write schema.
+    // other successful create and edit, and each form meets its write schema.
     expect(disclosed).toEqual({
       items: [
         'create: append past a large position discloses its reindex',

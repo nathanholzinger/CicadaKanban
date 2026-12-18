@@ -24,9 +24,10 @@ docs {
 
   Title, description and assignment, plus `parentId`, `isAttached`, `status`
   and `workphaseId`, which run the same hierarchy rules as
-  `PATCH /api/items/{id}/move` (see Move Item). Placement isn't accepted
-  here. `parentId` and `agentId` take an id, or `null` for none: an empty string names no row, and
-  is a 400.
+  `PATCH /api/items/{id}/move` (see Move Item). A placement is ignored
+  here: move the item to place it (see Move Item). `parentId` and
+  `agentId` take an id, or `null` for none: an empty string names no row,
+  and is a 400.
 
   A write that omits `isAttached` keeps the item's state, so reparenting a
   top-level item makes it a detached child: send `isAttached: true` to

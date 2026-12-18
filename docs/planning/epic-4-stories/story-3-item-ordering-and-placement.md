@@ -305,6 +305,34 @@ A red run, or a test that's noticeably slower, goes to Nathan, and the test isn'
 
 ## Results
 
+### Phase 7, fix batch 7.3 — Comments and titles (Coder, 2026-12-18)
+
+- **Done, as the batch lists it, in six files:**
+  - **#2:** `local.bru` declares `parentItemId`, `anchorId` and `anchorProjectId`, empty. `brunoRequests.test.ts`'s check expects `[]`, and its title and comment say every variable a request uses is declared.
+  - **#3:** `update-item.bru` says a placement is ignored, and to move the item to place it.
+  - **#4:** `PlacementOver`'s comment says the ghost sits at the no-anchor fallback (`noAnchorSlot`). `placement.ts` stays comment-only.
+  - **#5, #6:** `mcpTools.test.ts`'s comment names `true` for a flag, and `reopened` is `completed`.
+  - **#7:** `apiContracts.test.ts`'s comment says "every other successful create and edit".
+- **No changed test carries a case ID,** so nothing goes into the Living-docs handoff.
+- **Reviews:**
+  - **`/code-review`, medium** (tree `1c816946`): one nit and two findings left.
+    - **Applied:** the Bruno test's comment still opened by describing the undeclared variables. It now opens with what the test checks.
+    - **Left:**
+      - **Pre-existing: the `reindexed` check counts no move,** since `apiContracts.test.ts:123` reads only `post` and `put` cases. The batch took #7's comment fix rather than its other option, extending the check.
+      - **An empty `parentItemId` sends `"parentId": ""`, a 400, on a hand run that doesn't set it.** That's what every empty variable in the environment does, `itemId` included: the person running it sets them.
+  - **The Code Reviewer** (trees `e59c0d56` to `0f597e4e`): no Fixes, so no confirming pass. One Consider, taken: `update-item.bru`'s and `placement.ts`'s edited lines are rewrapped to their neighbours' width.
+- **Checks:**
+  - Prettier on the changed files: clean. Server tsc (`tsconfig.test.json`): 0.
+  - The three contract files: 96 passed.
+  - `npm run check` (on `0f597e4e`): EXIT 0. Server 1666 passed and 1 skipped; client 1227; scripts 409 pass and 0 fail; check-docs 646 files and 0 hits; check:e2e-areas 505 tests and 0 findings.
+  - After the rewrap, which touched only comment and doc text: check:docs 0 hits; Prettier and ESLint on `placement.ts` clean; `brunoRequests.test.ts` 62 passed.
+  - No area run, as the batch says: no changed test carries a case ID.
+- **Tree ids:**
+  - start `e59c0d56`, HEAD `1de7609e` plus the untracked audit scopes;
+  - `/code-review` `1c816946`;
+  - the Code Reviewer's and the gate's `0f597e4e`;
+  - final, with the rewrap and these plan edits, in the return.
+
 ### Phase 7, fix batch 7.2 — A shared rule written twice (Coder, 2026-12-17)
 
 - **Done, as the batch lists it, in six app files and no tests:**

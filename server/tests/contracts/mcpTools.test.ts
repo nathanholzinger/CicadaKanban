@@ -159,7 +159,8 @@ function compare(schemas: RestSchemas, operations: readonly Operation[]) {
       if (isOpen(field)) continue;
       const kinded = kindOf((advertised.properties as Record<string, Property>)[arg]);
       const kind = kinded.type;
-      // A value the advertisement allows: an enumerated field's first value, and a string for the rest.
+      // A value the advertisement allows: an enumerated field's first value, `true` for a flag, and a string for
+      // the rest.
       const sample = kind === 'boolean' ? true : (kinded.enum?.[0] ?? 'sample');
       if (!field.safeParse(sample).success)
         problems.push(`${where}: ${target.schema}.${target.name} refuses a ${kind}`);
@@ -564,8 +565,8 @@ describe('the tools against the integrated endpoints', () => {
     const moved = text(await callMcpTool('move_item', { item_id: item.id, workphase_id: ids.active }, httpApi));
     expect(JSON.parse(moved.replace('Moved item: ', ''))).toMatchObject({ id: item.id, workphaseId: ids.active });
     // A move may name only a status.
-    const reopened = text(await callMcpTool('move_item', { item_id: item.id, status: 'done' }, httpApi));
-    expect(JSON.parse(reopened.replace('Moved item: ', ''))).toMatchObject({
+    const completed = text(await callMcpTool('move_item', { item_id: item.id, status: 'done' }, httpApi));
+    expect(JSON.parse(completed.replace('Moved item: ', ''))).toMatchObject({
       status: 'done',
       workphaseId: null,
       position: null,

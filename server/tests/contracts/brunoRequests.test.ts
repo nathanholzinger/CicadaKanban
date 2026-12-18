@@ -252,12 +252,10 @@ describe('the authored Bruno collection is the table', () => {
     });
   }
 
-  // What a request needs from the environment that the environment doesn't declare. The collection's environment
-  // names some variables and leaves them empty; the four below are in no environment, so run by hand in Bruno the
-  // three requests that use them (items/move-item, items/update-item, projects/move-project) send them unresolved
-  // until the collection's author sets them. The table supplies each from the fixture, so the automated check is
-  // reproducible; the hand run is a limitation that the collection's author closes by declaring the four.
-  it('names the variables the environment leaves undeclared, which the table supplies from the fixture', async () => {
+  // Every variable a request uses is declared in the environment, most of them left empty for the person running
+  // it by hand to set, so none is sent unresolved. The table still supplies each from the fixture, so the
+  // automated check is reproducible.
+  it('finds every variable the requests use declared in the environment', async () => {
     const environment = await readFile(bruno('environments/local.bru'), 'utf8');
     // Only the `vars { ... }` block declares, one `name: value` to a line.
     const block = environment.match(/^vars \{([^}]*)\}/m)?.[1] ?? '';
@@ -268,7 +266,7 @@ describe('the authored Bruno collection is the table', () => {
       const source = await readFile(bruno(scenario.file), 'utf8');
       for (const [, name] of source.matchAll(/\{\{(\w+)\}\}/g)) if (!declared.has(name)) needed.add(name);
     }
-    expect([...needed].sort()).toEqual(['anchorId', 'anchorProjectId', 'parentItemId']);
+    expect([...needed].sort()).toEqual([]);
   });
 
   // Positive controls, on the real files read in memory: each way an authored request can come apart from the

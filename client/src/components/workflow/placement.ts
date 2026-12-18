@@ -63,11 +63,11 @@ function noAnchorSlot(
 }
 
 // What a real drop in-context resolved to, distinct from "nothing computed
-// yet" (mid-drag: the sortable strategy draws the slot, and the ghost just
-// sits at 'existing'). `null` is the mid-drag case, or release over
-// genuinely nothing. `'container'` is release onto the bare card list
-// container — no specific card to anchor beside. `{anchorId, side}` is
-// release onto a specific card: `dropAnchorFor`'s own anchor and side.
+// yet" (mid-drag: the sortable strategy draws the slot, and the ghost sits
+// at the no-anchor fallback, `noAnchorSlot`). `null` is the mid-drag case,
+// or release over genuinely nothing. `'container'` is release onto the bare
+// card list container — no specific card to anchor beside. `{anchorId, side}`
+// is release onto a specific card: `dropAnchorFor`'s own anchor and side.
 export type PlacementOver = AnchorRelation | 'container' | null;
 
 // The drag a placement is for — the slice of a `DragSession` `placementFor`
