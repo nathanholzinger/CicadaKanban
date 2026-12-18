@@ -292,15 +292,48 @@ A red run, or a test that's noticeably slower, goes to Nathan, and the test isn'
 | `server/src/schemas/placementFields.ts`: `anchorFieldSchema`, `sideFieldSchema`, `placementIntentBranches`, `anchorNeedsSideSchema`, `toPlacement`, `parsePlacement` | D2, D4: the two fields an item's and a project's move and create share. `null` is left out for either; a side is checked with or without an anchor; a non-null anchor or side is a move's intent; an anchor needs a side. A create reads both with `parsePlacement` |
 | `server/src/schemas/items.ts`: `anchorIdSchema`, `placementSideSchema`, `itemMoveIntentSchema`, `toHierarchyRequest` | D4: the item's descriptions of the two fields, and its move's intent |
 | `server/src/lib/itemHierarchy.ts::placementRefusal` | D2, D4: a placement's refusals, by anchor or by side alone, for an item that ends in no order, then the anchor's own; shared by a move and a create |
-| `server/src/lib/itemCreate.ts::resolveCreate`, `resolveCreatePlacement` | D2: a create checks its placement last against the new item's scope, then places by it |
+| `server/src/lib/itemCreate.ts::resolveCreate`, `resolveCreatePlacement` | D2: a create checks its placement last against the new item's scope, then places by it. Fix batch 7.2 (audit #30): whether the new item holds a place is `itemPositionScope.ts::classifyPositionScope`'s answer |
 | `server/src/lib/mcpTools.ts`'s `create_item` and `move_item` | D2: `create_item` takes `anchor_id` and `side`; both tools take a side alone |
 | `server/src/schemas/projects.ts`: `projectMoveFieldsSchema`, `projectMoveSchema`, `parseProjectMove`, `projectCreateSchema` | D3: a project move names a parent, a placement or both, refuses `position` first, and no longer reads `prevId` or `nextId`. D2: a create takes `anchorId` and `side` |
 | `server/src/lib/projectPosition.ts`: `resolveProjectPosition`, `projectAnchorRefusal` | D2, D3: a project placed by its anchor and side, or a side alone, and the anchor's refusals, named for `anchorId`. `projectAnchorRefusal` was `projectNeighborRefusal` |
 | `server/src/routes/projects.ts`: `POST /`, `PATCH /:id/move` | D2: a create checks its placement last and places by it. D3: a move with no placement that keeps its parent keeps the project's position |
 | `client/src/api/transportTypes.ts::MoveProjectInput`, `components/sidebar/projectTreeUtils.ts::releaseOf`, `useProjectDragReorder.ts::ReorderProject`, `useProjectCollection.ts::reorder` | D3: the sidebar sends its projection's parent and anchor as they are, `{parentId, anchorId, side}`, or `{parentId}` alone for a parent with no other child |
 | `client/src/lib/hierarchy.ts`: `PendingMove`, `sortedChildrenByParent` | D3: the drawn move reads the same slot: beside its anchor, first or last for a side alone, last for neither |
+| `client/src/api/transportTypes.ts::PlacementInput` | Fix batch 7.2 (audit #34): the anchor-and-side pair, typed once, which `MoveItemInput`, `MoveProjectInput` and `lib/hierarchy.ts::PendingMove` take |
+| `client/src/lib/hierarchyPlacement.ts::gapIndexFor` | Fix batch 7.2 (audit #35): reads only its rows' ids, so `lib/hierarchy.ts::sortedChildrenByParent`'s slot beside an anchor calls it |
+| `server/src/lib/projectPosition.ts::projectPositionAfter` | Fix batch 7.2 (audit #32): the place an edit or a move gives an existing project, kept when it keeps its parent and names no placement. Both routes call it |
 
 ## Results
+
+### Phase 7, fix batch 7.2 — A shared rule written twice (Coder, 2026-12-17)
+
+- **Done, as the batch lists it, in six app files and no tests:**
+  - **#35:** `lib/hierarchy.ts::slotFor`'s anchor branch calls `lib/hierarchyPlacement.ts::gapIndexFor`, whose rows are `{ id }[]`. A missing side counts as `before`, as the branch read it.
+  - **#34:** `transportTypes.ts::PlacementInput` is taken by `MoveItemInput`, `MoveProjectInput` and `PendingMove`. The plan named "the create input", and no create input carries a placement (Triage).
+  - **#32:** `projectPosition.ts::projectPositionAfter`, which `PUT /projects/:id` and `PATCH /projects/:id/move` both call.
+  - **#30:** `itemCreate.ts::resolveCreatePlacement`'s `inOrder` reads `classifyPositionScope(…) !== 'none'`. Its attached test is `attachedChild.ts::isAttachedChild`, at `/code-review`'s nit.
+  - **#1:** `projectAnchorRefusal`'s comment gives the synchronous handler as the reason.
+- **Reviews:**
+  - **`/code-review`, medium** (tree `b4244738`): five nits and one pre-existing finding.
+    - **Applied:** the create's attached test calls `isAttachedChild`; `projectPosition.ts`'s header is rewrapped.
+    - **Left:**
+      - **`PlacementInput` takes an anchor with no side**, which the server refuses, and `slotFor` reads it as `before`. The sidebar never sends one, the old types took it too, and making the type a union reaches every caller of both move inputs. That's beyond a no-behavior-change batch.
+      - **Every create now reads the project's workflow,** an attached child's too, which the old `||` skipped. It's one walk, bounded by the project depth cap, inside the create's transaction. Keeping it lazy would write the attached test into the argument again, which is the copy #30 removes.
+      - **`lib/hierarchy.ts` imports a type from `api/transportTypes.ts`.** The batch puts `PlacementInput` there, and `lib/hierarchyPlacement.ts` already imports from `api/generated.ts`.
+      - **Pre-existing: a project whose position is null keeps it on an edit or a parent-only move.** The routes did that before, and the batch changes no behavior.
+  - **The Code Reviewer** (trees `32a0bcb4` to `3775b3f7`): one Fix. `projectAnchorRefusal`'s comment leaned on `reorder.ts`'s ("as `reorder.ts::validateReorder` says"), against code-comments.md rule (e). The parenthetical is deleted.
+  - **The confirming pass** (trees `3775b3f7` to `925f4613`): resolved, with no new findings.
+- **Checks:**
+  - Prettier on the changed files: clean. Client tsc and server tsc (`tsconfig.test.json`): 0.
+  - Related Vitest: client 1084 passed; server 1606 passed and 1 skipped.
+  - `npm run check`: EXIT 0 on the second run. The first failed check:docs on one hit, `projectPositionAfter`'s comment breaking "wiki project-tree §6" across two lines. Rewrapped. Then: server 1666 passed and 1 skipped; client 1227; scripts 409 pass and 0 fail; check-docs 646 files and 0 hits; check:e2e-areas 505 tests and 0 findings.
+  - `npm run test:e2e:area -- TREE TC-2`, smoke first: EXIT 0, 114 passed, with 0 skipped, 0 unexpected and 0 flaky.
+- **Tree ids:**
+  - start `32a0bcb4`, HEAD `fe72ff9a` plus the untracked audit scopes;
+  - `/code-review` `b4244738`;
+  - the Code Reviewer's `3775b3f7`, its confirming pass's `925f4613`;
+  - app code final `eb7c1e19`, after the check:docs rewrap;
+  - final, with these plan edits, in the return.
 
 ### Phase 7, fix batch 7.1 — The coverage gaps and the refusals' messages (Coder, 2026-12-17)
 
@@ -1226,6 +1259,10 @@ Consider (not a defect): `docs/audits/code-quality-audit-epic-4-story-3.md:158` 
   - **Level:** tests (Vitest, the Coder's layer).
   - **Options:** add a `/\bside\b/` check to the two rows, as batch 7.1 did for STAT-5.9 and TC-2.51; or leave it. The coverage review counted the test.
   - **Lean:** leave it, as the workflow leans for a concern about a counted test. It would take one line, if Nathan wants it in a later batch.
+- **For Nathan: which inputs take `PlacementInput`** (the Coder, fix batch 7.2).
+  - **Where:** batch 7.2 says `MoveProjectInput`, "the create input" and `PendingMove` take it. No client create sends a placement, so `CreateItemInput` and `CreateProjectInput` carry neither field, and `transportTypes.ts`'s header says an alias names what this client sends. The audit's third site (#34, `transportTypes.ts:35-36`) is `MoveItemInput`.
+  - **Built:** `MoveItemInput`, `MoveProjectInput` and `PendingMove` take it. The creates are unchanged.
+  - **Level:** the plan's wording. **Lean:** as built. A create input takes it once a client create sends a placement.
 
 ## Living-docs handoff
 

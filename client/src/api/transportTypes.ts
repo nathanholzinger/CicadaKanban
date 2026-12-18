@@ -29,12 +29,17 @@ export type UpdateItemInput = {
   description?: string | null;
   assigneeType?: string | null;
 } & Pick<UpdateFields, 'agentId' | 'parentId' | 'isAttached' | 'status'>;
-export type MoveItemInput = Pick<Schemas['ItemMoveFields'], 'parentId' | 'isAttached' | 'status'> & {
-  // A workphase to file the item in, or null to hold none (a Quick-tracked Active item).
-  workphaseId?: Schemas['ItemMoveFields']['workphaseId'];
+// Where a move puts an item or a project among its siblings: beside `anchorId` on `side`, or with a side
+// alone first or last. Never null: a move that names no place leaves both out.
+export type PlacementInput = {
   anchorId?: Schemas['Id'];
   side?: Schemas['Side'];
 };
+export type MoveItemInput = Pick<Schemas['ItemMoveFields'], 'parentId' | 'isAttached' | 'status'> &
+  PlacementInput & {
+    // A workphase to file the item in, or null to hold none (a Quick-tracked Active item).
+    workphaseId?: Schemas['ItemMoveFields']['workphaseId'];
+  };
 type ProjectCreateFields = Schemas['ProjectCreate'];
 type ProjectUpdateFields = Schemas['ProjectUpdate'];
 // A project's request aliases. They name what this client sends: a string, or null where an edit clears
@@ -49,10 +54,7 @@ export type ProjectWriteResponse = PositionedWriteResponse<Omit<Schemas['Project
 // A project move's request alias: the parent it goes under, and where among its siblings there, beside an
 // anchor or, with a side alone, first or last. Neither keeps its place under the same parent, and puts
 // it last under a new one.
-export type MoveProjectInput = Pick<Required<Schemas['ProjectMoveFields']>, 'parentId'> & {
-  anchorId?: Schemas['Id'];
-  side?: Schemas['Side'];
-};
+export type MoveProjectInput = Pick<Required<Schemas['ProjectMoveFields']>, 'parentId'> & PlacementInput;
 export type WorkflowListResponse = Schemas['WorkflowList'];
 type WorkflowCreateFields = Schemas['WorkflowCreate'];
 // A workflow create's request alias. A template or a source workflow is a string, or left out when the

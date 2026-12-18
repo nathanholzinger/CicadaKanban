@@ -5,7 +5,8 @@
 // options — and the sibling order, shared by the project hierarchy and the
 // item hierarchy.
 
-import { flattenHierarchyOf, type DropSide } from './hierarchyPlacement';
+import type { PlacementInput } from '../api/transportTypes';
+import { flattenHierarchyOf, gapIndexFor } from './hierarchyPlacement';
 
 export interface TreeNode {
   id: string;
@@ -50,11 +51,9 @@ function childrenByParent(nodes: readonly TreeNode[]): Map<string, string[]> {
 
 // A move that was released and not yet answered, as its request carries it: the parent, and where among
 // its siblings there, beside `anchorId` on `side`, or with a side alone first or last, never a position.
-export interface PendingMove {
+export interface PendingMove extends PlacementInput {
   id: string;
   parentId: string | null;
-  anchorId?: string;
-  side?: DropSide;
 }
 
 // parentId -> its children in sibling order (`byPositionThenCreatedAt`), the
@@ -104,13 +103,11 @@ export function sortedChildrenByParent<T extends TreeNode & Positioned>(
   return childrenOf;
 }
 
-// The index `move` puts its node at among `siblings`, the node itself left out.
+// The index `move` puts its node at among `siblings`, the node itself left out. Beside an anchor, it's
+// the gap a drop names there; an anchor that isn't a sibling there falls back to last, the slot a move
+// that names neither takes.
 function slotFor(move: PendingMove, siblings: readonly TreeNode[]): number {
-  if (move.anchorId !== undefined) {
-    const anchorAt = siblings.findIndex(n => n.id === move.anchorId);
-    if (anchorAt === -1) return siblings.length;
-    return move.side === 'after' ? anchorAt + 1 : anchorAt;
-  }
+  if (move.anchorId !== undefined) return gapIndexFor(siblings, move.anchorId, move.side ?? 'before');
   return move.side === 'before' ? 0 : siblings.length;
 }
 

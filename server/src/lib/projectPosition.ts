@@ -1,6 +1,6 @@
-// projectPositionScope, resolveProjectPosition, projectAnchorRefusal: where a project goes among its
-// siblings. The counterpart of `itemPositionScope.ts::positionScopeFor` and the item hierarchy's
-// placement handling, over the shared `positionResolver.ts`.
+// projectPositionScope, resolveProjectPosition, projectPositionAfter, projectAnchorRefusal: where a
+// project goes among its siblings. The counterpart of `itemPositionScope.ts::positionScopeFor` and the
+// item hierarchy's placement handling, over the shared `positionResolver.ts`.
 
 import { and, eq, isNull, not, type SQL } from 'drizzle-orm';
 import type { Tx } from '../db/index.js';
@@ -43,6 +43,20 @@ export function resolveProjectPosition(
   return resolveAppendPosition(projects, scope, tx, reindexed);
 }
 
+// The position an edit or a move gives an existing project that ends under `parentId`: its own, kept,
+// when it keeps its parent and names no placement; otherwise `resolveProjectPosition`'s
+// (wiki project-tree §6, §7). An edit names no placement, so it keeps the place unless the parent changes.
+export function projectPositionAfter(
+  tx: Tx,
+  project: { id: string; parentId: string | null; position: number | null },
+  parentId: string | null,
+  placement: Placement,
+  reindexed: ReindexedPosition[],
+): number | null {
+  if (placement.side === undefined && parentId === project.parentId) return project.position;
+  return resolveProjectPosition(tx, project.id, parentId, placement, reindexed);
+}
+
 // The 400's message for each way an anchor can fail (wiki project-tree §6).
 const ANCHOR_ERRORS: Record<AnchorRefusal, string> = {
   self: 'anchorId names the project itself: name a sibling to place it next to',
@@ -54,8 +68,9 @@ const ANCHOR_ERRORS: Record<AnchorRefusal, string> = {
 // Why the anchor a placement names is no real, current sibling in the group the project ends up in, or
 // null when it is, or when the placement names none (wiki positioning §2). An empty string names no
 // project, and is refused (wiki row-references §1). `projectId` is null for a create. Checked against
-// plain `db`, before the write's transaction opens, so what's checked can't change between this check
-// and the writes that use it.
+// plain `db`, before the write's transaction opens. What's checked can't change between this check and
+// the writes that use it because the handler is synchronous on better-sqlite3, so nothing can interleave
+// a write in between.
 export function projectAnchorRefusal(
   projectId: string | null,
   targetParentId: string | null,

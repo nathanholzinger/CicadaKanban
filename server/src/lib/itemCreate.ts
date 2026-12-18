@@ -9,6 +9,7 @@ import { items, workphases } from '../db/schema.js';
 import type { Tx } from '../db/index.js';
 import type { Placement } from '../domain/positioning.js';
 import { defaultItemStatus, type ItemStatus } from '../domain/itemStatus.js';
+import { isAttachedChild } from './attachedChild.js';
 import { existsById } from './getOrNotFound.js';
 import {
   completedAtFor,
@@ -19,7 +20,7 @@ import {
   placementRefusal,
   type ParentRow,
 } from './itemHierarchy.js';
-import { appendToWorkflowOrder, positionScopeFor } from './itemPositionScope.js';
+import { appendToWorkflowOrder, classifyPositionScope, positionScopeFor } from './itemPositionScope.js';
 import { resolveAppendPosition, resolvePositionByAnchorAndSide, type ReindexedPosition } from './positionResolver.js';
 import { effectiveWorkflowIdForProject } from './workflowItems.js';
 
@@ -114,8 +115,10 @@ export function resolveCreatePlacement(
 ): { position: number | null; completedAt: number | null } {
   const { attached, parentId, projectId, status, placement, now } = create;
   const completedAt = completedAtFor(null, status, now);
-  const attachedChild = attached && parentId !== null;
-  const inOrder = attachedChild || (status !== 'done' && effectiveWorkflowIdForProject(projectId, tx) !== null);
+  const attachedChild = isAttachedChild({ isAttached: attached, parentId });
+  // Whether the item holds a place is the scope the answer labels it with, so the two can't disagree.
+  const usesWorkflow = effectiveWorkflowIdForProject(projectId, tx) !== null;
+  const inOrder = classifyPositionScope({ isAttached: attached, parentId, status }, usesWorkflow) !== 'none';
   if (!inOrder) return { position: null, completedAt };
   return { position: createPosition(tx, attachedChild, parentId, projectId, placement, reindexed), completedAt };
 }

@@ -6,7 +6,7 @@ import { randomUUID } from 'crypto';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { parentRefusal, PROJECT_DEPTH_CAP } from '../lib/itemTree.js';
 import { deleteProjectById } from '../lib/projectCascade.js';
-import { projectAnchorRefusal, resolveProjectPosition } from '../lib/projectPosition.js';
+import { projectAnchorRefusal, projectPositionAfter, resolveProjectPosition } from '../lib/projectPosition.js';
 import { refuse } from '../lib/parseRequest.js';
 import { requireObjectBody } from '../lib/requestBody.js';
 import { parseReferenceField, parseTypedField } from '../schemas/common.js';
@@ -116,11 +116,10 @@ router.put('/:id', requireObjectBody, (req, res) => {
   const descriptionField = parseTypedField(projectUpdateSchema, 'description', req.body.description);
   if ('error' in descriptionField) return refuse(res, descriptionField.error);
   const { value: description } = descriptionField;
-  const parentChanged = parentId !== project.parentId;
 
   const reindexed: ReindexedPosition[] = [];
   db.transaction(tx => {
-    const position = parentChanged ? resolveProjectPosition(tx, project.id, parentId, {}, reindexed) : project.position;
+    const position = projectPositionAfter(tx, project, parentId, {}, reindexed);
     tx.update(projects)
       .set({
         name: nameField.value ?? project.name,
@@ -170,16 +169,13 @@ router.patch('/:id/move', requireObjectBody, (req, res) => {
   // that write.
   const anchorError = projectAnchorRefusal(project.id, targetParentId, placement);
   if (anchorError) return refuse(res, anchorError);
-  const keepsPlace = placement.side === undefined && targetParentId === project.parentId;
 
   const reindexed: ReindexedPosition[] = [];
   db.transaction(tx => {
     tx.update(projects)
       .set({
         parentId: targetParentId,
-        position: keepsPlace
-          ? project.position
-          : resolveProjectPosition(tx, project.id, targetParentId, placement, reindexed),
+        position: projectPositionAfter(tx, project, targetParentId, placement, reindexed),
         updatedAt: Date.now(),
       })
       .where(eq(projects.id, req.params.id))
