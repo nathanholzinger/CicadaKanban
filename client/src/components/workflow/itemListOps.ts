@@ -49,8 +49,10 @@ export interface Placement {
    * is in is its status, then its workphase) and for the effective status it and its Attached
    * descendants are drawn by (`effectiveStatusReader`): `backlog` or `done` for those lists, `active`
    * for a workphase list. A Stub is in no such list, so on a Stub's marker it is the status its
-   * checkbox set (`useBoardDnd.ts::checkStub`), until the answer lands. Omitted for a Stub's own
-   * list, or when the status doesn't change.
+   * checkbox set (`useBoardDnd.ts::checkStub`), or the status a re-drag's release keeps from the
+   * write still in flight before it (`useBoardDnd.ts::commitRelease`), until the answer lands.
+   * Omitted from a foreign item's ghost in a Card's section (`placement.ts::placementFor`), or
+   * when the status doesn't change.
    */
   status?: ItemStatus;
   /**
@@ -179,25 +181,44 @@ export function renderedIsStub(item: Item, placements: Placements): boolean {
   return isStub(item);
 }
 
+/**
+ * The dragged item, for the reads below, so its ghost and its carried copy read as where the ghost is
+ * (wiki board-drag-interaction §5a). `EffectiveStatusContext.ts::useEffectiveStatusStore` builds it from the
+ * drag's session.
+ */
+export interface CarriedItem {
+  id: string;
+  /**
+   * The status the pickup drew it by (`dragPickup.ts::dragStartFor`'s `activeItem`), read while the ghost's
+   * placement names none, as a foreign item's ghost in a Card's section doesn't. On a re-drag the ghost has
+   * replaced the marker of the write still in flight, and this is the status that marker previewed.
+   */
+  status?: ItemStatus;
+  /**
+   * Its parent where its ghost is at a Card's Descendants layer: the projection's
+   * (`DragSessionContext.ts::DescendantsProjection`'s `resolved`), which the placement doesn't say mid-drag
+   * (`placement.ts::placementFor`). Omitted at any other layer, where the placement's parent is read.
+   */
+  parentId?: string;
+}
+
 // Each item's status, parent and attachment as the board draws them, for `lib/effectiveStatus.ts`'s walk:
 // so a previewed item counts with the status its preview shows (wiki board-drag-interaction §10), the live
-// ghost's and a checked Stub's pending marker included. Never the `effectiveStatus` an answer carried.
-// `carried` is the dragged item's parent where its ghost is at a Card's Descendants layer: the projection's
-// (`DragSessionContext.ts::DescendantsProjection`'s `resolved`), which the placement doesn't say mid-drag
-// (`placement.ts::placementFor`), so the ghost reads by the ancestors it would have there
-// (wiki board-drag-interaction §5a). Undefined for an id the board doesn't hold. The effective status and a
-// Stub's checkbox both read through it, so the box and the done look agree.
+// ghost's and a checked Stub's pending marker included, and the carried item as `carried` says. Never the
+// `effectiveStatus` an answer carried. Undefined for an id the board doesn't hold. The effective status and
+// a Stub's checkbox both read through it, so the box and the done look agree.
 function boardStatusLinks(
   items: readonly Item[],
   placements: Placements,
-  carried: { id: string; parentId: string } | null = null,
+  carried: CarriedItem | null = null,
 ): (id: string) => StatusLink | undefined {
   const byId = new Map(items.map(item => [item.id, item]));
   return id => {
     const item = byId.get(id);
     if (!item) return undefined;
-    const status = renderedStatus(item, placements);
-    if (carried?.id === id) return { status, parentId: carried.parentId, attached: true };
+    const here = carried?.id === id ? carried : null;
+    const status = placements.get(id)?.status ?? here?.status ?? item.status;
+    if (here?.parentId !== undefined) return { status, parentId: here.parentId, attached: true };
     return { status, parentId: renderedParentId(item, placements), attached: renderedIsStub(item, placements) };
   };
 }
@@ -206,7 +227,7 @@ function boardStatusLinks(
 export function effectiveStatusReader(
   items: readonly Item[],
   placements: Placements,
-  carried: { id: string; parentId: string } | null = null,
+  carried: CarriedItem | null = null,
 ): (itemId: string) => ItemStatus | undefined {
   const linkOf = boardStatusLinks(items, placements, carried);
   return itemId => effectiveStatusOf(itemId, linkOf);
@@ -218,7 +239,7 @@ export function effectiveStatusReader(
 export function stubCheckReader(
   items: readonly Item[],
   placements: Placements,
-  carried: { id: string; parentId: string } | null = null,
+  carried: CarriedItem | null = null,
 ): (itemId: string) => StubCheck | undefined {
   const linkOf = boardStatusLinks(items, placements, carried);
   return itemId => stubCheckOf(itemId, linkOf);

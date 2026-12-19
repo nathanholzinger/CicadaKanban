@@ -2,8 +2,9 @@
 // a drag's targets are classified against, the branch a pickup takes with it (all three reached
 // through the hook's pickup, which `dragPickup.test.ts` also tests directly), the row a Stub's drag names
 // as the ghost's neighbor, a pointer sample that would cycle through the pop machine, a column reorder
-// whose save fails, a drag the board stops, an item's or a column's, and a Stub's checkbox, whose write
-// the hook sends. The gesture itself is tested through the pure modules it runs and the E2E drag specs.
+// whose save fails, a drag the board stops, an item's or a column's, a Stub's checkbox, whose write
+// the hook sends, and a re-drag of a Card whose drop is still in flight. The gesture itself is tested
+// through the pure modules it runs and the E2E drag specs.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
@@ -14,7 +15,9 @@ import { column, rect, regionEl } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
 import { columnData, itemRowData } from './dragCollision';
 import { columnRegionKey, descendantsRegionKey, statusRegionKey, subrowRegionKey } from './dragRegions';
+import { sendItemMove } from './dragRequest';
 import { DEFAULT_DRAG_TUNING } from './dragTuning';
+import { useEffectiveStatusStore } from './EffectiveStatusContext';
 import {
   NO_PLACEMENTS,
   getAttachedChildrenFrom,
@@ -418,6 +421,16 @@ describe.each([
   },
 );
 
+// Every clock at zero, so a sample inside a Card the drag names zooms into its Descendants layer at once.
+const ZERO_CLOCKS = {
+  ...DEFAULT_DRAG_TUNING,
+  cardZoomDwellMs: 0,
+  cardPopInDelayMs: 0,
+  popInDelayMs: 0,
+  popDelayMs: 0,
+  popDistancePx: 10,
+};
+
 // A sample far from the Card the drag names, with every clock at zero: the machine zooms into the
 // Card and pops straight back out, which it used to repeat until the stack overflowed. The sample
 // settles in the column or sub-row, the drag goes on, and nothing is written.
@@ -425,14 +438,6 @@ describe.each([
   { name: 'a merged column', merged: true },
   { name: 'an expanded column’s sub-row', merged: false },
 ])('useBoardDnd: a zero-delay pop cycle in $name', ({ merged }) => {
-  const ZERO_CLOCKS = {
-    ...DEFAULT_DRAG_TUNING,
-    cardZoomDwellMs: 0,
-    cardPopInDelayMs: 0,
-    popInDelayMs: 0,
-    popDelayMs: 0,
-    popDistancePx: 10,
-  };
   const listKey = merged ? columnRegionKey('a') : subrowRegionKey('a', 'todo');
   const cardKey = descendantsRegionKey('p');
   const items = [makeItem('x', { position: 1 }), makeItem('p', { position: 2 })];
@@ -921,5 +926,117 @@ describe('useBoardDnd: a Stub’s checkbox', () => {
     expect(result.current.dnd.session).toBeNull();
     expect(deps.onDragStopped).toHaveBeenCalledExactlyOnceWith({ cause: 'write-failed', itemId: 'x' });
     expect(deps.loadBoard).toHaveBeenCalledOnce();
+  });
+});
+
+// A re-drag before the earlier write's answer (wiki board-drag-interaction §5a). X, stored Active in column
+// a, was dropped in the Done list, and that write is still in flight when X is picked up again and carried
+// into the Active Card P's section, over the board's own item state and write tracker (`useItemManagement`).
+describe('useBoardDnd: a re-drag of a Card whose drop is still in flight', () => {
+  const listKey = columnRegionKey('a');
+  const cardKey = descendantsRegionKey('p');
+  const ITEMS = [makeItem('x', { position: 1 }), makeItem('p', { position: 2 })];
+  const awayFromP = { x: 50, y: 200 };
+  const insideP = { x: 50, y: 100 };
+  const xAnswer = (overrides: Partial<Item>) => makeItem('x', { completedAt: 9, ...overrides });
+  let container: HTMLElement;
+
+  beforeEach(() => {
+    vi.mocked(moveItem).mockReset();
+    container = document.createElement('div');
+    container.append(regionEl(listKey, rect(0, 0, 100, 400), regionEl(cardKey, rect(10, 10, 80, 100))));
+    document.body.append(container);
+  });
+  afterEach(() => container.remove());
+
+  // A write whose answer the test lands when it chooses.
+  function heldMove() {
+    let answer!: (response: Item) => void;
+    vi.mocked(moveItem).mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          answer = resolve;
+        }),
+    );
+    return (response: Item) => act(async () => answer(response));
+  }
+
+  // The drop in the Done list sent and held, then X picked up and carried into P's section.
+  function redragIntoP() {
+    const deps = depsWith(async () => {});
+    const { result } = renderHook(() => {
+      const management = useItemManagement(undefined, undefined);
+      const dnd = useBoardDnd({
+        ...deps,
+        board: boardWithCap(4, [column('a', ['todo'], { displayMode: 'merged' })]),
+        tuning: ZERO_CLOCKS,
+        rootRef: { current: container },
+        items: management.items,
+        placements: management.placements,
+        previewPlacement: management.previewPlacement,
+        writes: management.writes,
+      });
+      const { statusOf, checkOf } = useEffectiveStatusStore(management.items, management.placements, dnd.session);
+      return { management, dnd, statusOf, checkOf };
+    });
+    act(() => result.current.management.replaceItems(ITEMS));
+    const answerDrop = heldMove();
+    act(() => {
+      const { writes } = result.current.management;
+      void sendItemMove(
+        moveItem,
+        'x',
+        { status: 'done' },
+        { status: 'done', slot: 'existing' },
+        writes,
+        deps.loadBoard,
+      );
+    });
+
+    act(() => result.current.dnd.handleDragStart(pickupOf('x', awayFromP)));
+    const overP = {
+      active: { id: 'x', data: { current: {} }, rect: { current: { translated: { top: 190, height: 26 } } } },
+      over: { id: 'p', rect: { top: 10, height: 100 }, data: { current: itemRowData('card') } },
+    } as unknown as DragMoveEvent;
+    act(() => result.current.dnd.handleDragMove(overP));
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: insideP.x, clientY: insideP.y }));
+    });
+    return { result, answerDrop };
+  }
+
+  it('draws the ghost and its box Done in P’s section, where its placement names no status', () => {
+    const { result } = redragIntoP();
+
+    expect(result.current.dnd.session?.pop.contextKey).toBe(cardKey);
+    expect(result.current.management.placements.get('x')).toEqual({ parentId: 'p', slot: 'last' });
+    expect(result.current.statusOf('x')).toBe('done');
+    expect(result.current.checkOf('x')).toEqual({ checked: true, canChange: true, sets: 'active' });
+  });
+
+  it('keeps the drop’s status on the release’s marker, through the drop’s stale answer, until its own answer lands', async () => {
+    const { result, answerDrop } = redragIntoP();
+    const answerAttach = heldMove();
+
+    act(() => {
+      void result.current.dnd.handleDragEnd({
+        active: { id: 'x', data: { current: {} } },
+        over: null,
+      } as unknown as DragEndEvent);
+    });
+
+    expect(moveItem).toHaveBeenLastCalledWith('x', expect.not.objectContaining({ status: expect.anything() }));
+    expect(result.current.management.placements.get('x')).toMatchObject({ parentId: 'p', status: 'done' });
+    expect(result.current.statusOf('x')).toBe('done');
+
+    await answerDrop(xAnswer({ status: 'done', workphaseId: null }));
+
+    expect(result.current.management.placements.get('x')).toMatchObject({ parentId: 'p', status: 'done' });
+    expect(result.current.statusOf('x')).toBe('done');
+
+    await answerAttach(xAnswer({ parentId: 'p', status: 'done', workphaseId: null, position: 1 }));
+
+    expect(result.current.management.placements.has('x')).toBe(false);
+    expect(result.current.statusOf('x')).toBe('done');
   });
 });

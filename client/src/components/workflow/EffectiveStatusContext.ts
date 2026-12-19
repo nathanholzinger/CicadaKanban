@@ -9,7 +9,7 @@
 import { createContext, useContext, useMemo } from 'react';
 import type { Item, ItemStatus } from '../../types';
 import type { StubCheck } from '../../lib/effectiveStatus';
-import { effectiveStatusReader, stubCheckReader, type Placements } from './itemListOps';
+import { effectiveStatusReader, stubCheckReader, type CarriedItem, type Placements } from './itemListOps';
 import type { DragSession } from './DragSessionContext';
 import { descendantsCardIdOf } from './dragRegions';
 
@@ -31,25 +31,28 @@ export function useStubCheck(itemId: string): StubCheck | undefined {
 }
 
 /**
- * The store itself, for whoever provides the contexts. While the drag is locked at a Card's Descendants
- * layer, the carried item reads by the parent its projection resolves to, where the ghost is drawn, or the
- * Card, as a release there takes it (`descendantsProjection.ts::descendantsReleasePlacement`).
+ * The store itself, for whoever provides the contexts. While a drag runs, the carried item reads by the
+ * status the pickup drew it by wherever its ghost's placement names none (`itemListOps.ts::CarriedItem`).
+ * While the drag is locked at a Card's Descendants layer, it reads by the parent its projection resolves
+ * to, where the ghost is drawn, or the Card, as a release there takes it
+ * (`descendantsProjection.ts::descendantsReleasePlacement`).
  */
 export function useEffectiveStatusStore(
   items: readonly Item[],
   placements: Placements,
   session: DragSession | null,
 ): { statusOf: EffectiveStatusOf; checkOf: StubCheckOf } {
-  const carriedId = session?.projection ? session.activeItem.id : null;
+  const carriedId = session?.activeItem.id ?? null;
+  const carriedStatus = session?.activeItem.status;
   const carriedParentId = session?.projection
-    ? (session.projection.resolved.parentId ?? descendantsCardIdOf(session.pop.contextKey))
-    : null;
+    ? (session.projection.resolved.parentId ?? descendantsCardIdOf(session.pop.contextKey) ?? undefined)
+    : undefined;
   return useMemo(() => {
-    const carried =
-      carriedId !== null && carriedParentId !== null ? { id: carriedId, parentId: carriedParentId } : null;
+    const carried: CarriedItem | null =
+      carriedId === null ? null : { id: carriedId, status: carriedStatus, parentId: carriedParentId };
     return {
       statusOf: effectiveStatusReader(items, placements, carried),
       checkOf: stubCheckReader(items, placements, carried),
     };
-  }, [items, placements, carriedId, carriedParentId]);
+  }, [items, placements, carriedId, carriedStatus, carriedParentId]);
 }

@@ -251,6 +251,9 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 | `client/src/components/StubRows.tsx::StubCheckbox` | D6: the box, drawn by every Stub-row render (`AttachedChildRow`, `StaticStubRow`, `KanbanCard.tsx`'s carried Stub). It takes input only when given a handler, on a live row that isn't being dragged. Its wrapper stops a press and a click from reaching the Card's root. |
 | `CardListRenderProps::onStubCheck`, through `KanbanCard.tsx`, `StubRows.tsx::SectionRows` and `HierarchyModal.tsx` | D6: the box's handler. `BoardView.tsx` passes `useBoardDnd`'s `checkStub` in `cardProps` and to the modal. |
 | `client/src/components/workflow/useBoardDnd.ts::checkStub` | D4: the box's write, `{status}` through `dragRequest.ts::sendItemMove`, with the pending marker laid over a write still in flight, and the hook's `resyncBoard`. |
+| `client/src/components/workflow/itemListOps.ts::CarriedItem`, built by `EffectiveStatusContext.ts::useEffectiveStatusStore` | #22, during a re-drag: the carried item reads by the status its pickup drew it by (`session.activeItem`) wherever its ghost's placement names none, for the whole drag. At a Card's Descendants layer it also reads by the parent its projection resolves to, as before. |
+| `client/src/components/workflow/useBoardDnd.ts::commitRelease` | #22, after the re-drag's release: a release that names no status keeps the stashed marker's status (`session.priorPlacement`) on its marker, while that earlier write is still in flight. |
+| `client/src/components/workflow/HierarchyModalContext.ts::useHierarchyModalStore` | #1: takes the placements, and closes when its Card is drawn as a Stub (`renderedIsStub`), a pending attach included. |
 
 ## Results
 
@@ -294,6 +297,27 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
       - The six are `tests/ui/drag-descendants-placement.spec.ts`'s B13 foreign-stub variants: DRAG-4.19, DRAG-4.40 and DRAG-5.20, from above and from below, to first, middle and deep. Each fails `boardDragSurface.ts::expectFollowing` ("the rendered copy follows the pointer on both axes") by exactly 2px, against a limit under 2. B13's free-Card variants pass.
       - **Not yet confirmed:** the foreign-stub variants pick X up by its Stub button (`itemRowButton`). The box now sits before that button, so the press lands about 9px right of the row's centre, where it was at the centre before. `dragOverlayGeometry.ts::reanchorOverlayTransform` keeps the pointer at its pickup fraction of the copy's width, so an off-centre pickup moves the copy when its width changes.
       - Per this phase's Stop, the test isn't changed. It's with Nathan (Triage).
+    - **Nathan committed Phase 4 with B13 skipped** (`650fb6bb`): all twelve variants, the free-Card ones included, are `test.skip` while the drag alignment is investigated. Triage takes it up after Phase 5.
+- **Phase 5, Story 2's two board findings (the Coder, 2026-12-18).** Start tree `9828f5c7`, end tree in the return. Client only.
+  - **#22, during the re-drag:** `itemListOps.ts::CarriedItem` replaces the reads' `{id, parentId}`, with an optional `status` and an optional `parentId`. `boardStatusLinks` reads the carried item's status as its placement's, else `carried.status`, else the stored one.
+    - `useEffectiveStatusStore` now passes the carried item for every drag, with `session.activeItem.status`, which is the status the pickup drew it by. It adds the projection's parent only at a Card's Descendants layer, as before.
+    - Existing callers that pass `{id, parentId}` read as they did.
+  - **#22, after the release:** `commitRelease` lays `session.priorPlacement.status` on the marker of a release that names no status, while the earlier write is still in flight (`writes.isPending`). A card-list release always names one.
+  - **#1:** `useHierarchyModalStore(items, getAttachedChildren, placements)` treats an item drawn as a Stub as no Card, so the modal closes at once. `BoardView.tsx` passes the placements. Whether a Sheet is open makes no difference, since the store never reads it.
+  - **Docs:** `workflow/AGENTS.md`'s effective-status entry names the carried item's status. `DragSessionContext.ts`'s `priorPlacement` doc and `Placement.status`'s doc name the kept status.
+  - **New tests, none carrying a case ID:**
+    - `itemListOps.test.ts`: 2 tests. The carried item reads by its pickup's status while its ghost names none, and by the ghost's status in a card list. Its box reads the same way, its descendants' boxes included.
+    - `useBoardDnd.test.ts`: "a re-drag of a Card whose drop is still in flight", 2 tests, over the real `useItemManagement` and `useEffectiveStatusStore`.
+      - The ghost and its box read Done in P's section.
+      - The release's marker keeps `done` through the drop's stale answer, until its own answer lands.
+    - `HierarchyModalContext.test.ts`: "closes at once when its Card is drawn as a Stub", 3 tests, over the real `useItemManagement`. The Sheet's answer attaching the Card, a reload, and a pending attach's placement.
+    - Each fix was undone in turn, and its tests failed.
+  - **Existing tests:** no assertion changed.
+    - `HierarchyModalContext.test.ts`'s `storeOver` passes `NO_PLACEMENTS`, for the new parameter.
+    - `useBoardDnd.test.ts`'s `ZERO_CLOCKS` moved, unchanged, from the zero-delay pop cycle's describe to module scope, so the new describe shares it.
+  - **Checks:**
+    - `npm run check` passed: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed.
+    - The E2E area run (`DRAG BCU ATT STAT item-sheet`) passed after smoke: 520 passed, 32 skipped, none failed or flaky. The skips are Phase 4's 20, plus the twelve B13 variants Nathan skipped.
 
 ## Review log
 
@@ -314,6 +338,15 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - **Considers taken:** the AGENTS `itemListOps.ts` entry, the AGENTS modal line on a row's click, and `stubCheckOf`'s comment on a link that names no parent.
     - **Confirming pass** over `1e3310ef`→`92ae08c8`: no findings.
   - **The gate's first run** failed `check:docs`: three refs to `lib/effectiveStatus.ts::stubCheckOf` matched the client and the server file. They name `client/src/lib/` now.
+- **Phase 5 (the Coder, 2026-12-18).**
+  - **`/code-review` at medium,** over the uncommitted diff (tree `64a28fd7`):
+    - **Nit, taken:** the release kept the stashed marker's status without checking that its write was still in flight, where `restorePriorPlacement` checks. It's gated on `writes.isPending` now.
+    - **Nit, same finding, left:** the carried status stays frozen at the pickup's if the earlier answer lands mid-drag. The server saves the status sent, so the stored status then matches it. A refusal reloads, and that stops the drag.
+    - **Nit, already in Triage:** `effectiveStatusOf`'s full ancestor walk, now called for the box as well. The reviewer adds that the two readers each build their own lookup map.
+  - **The Code Reviewer, fresh,** over `9828f5c7`→`7568b672`:
+    - **Fix taken:** `Placement.status`'s and `CarriedItem.status`'s docs said a ghost in a Card's section names no status. A Stub's ghost back in its own section can be its check's marker, which does, so both now name a foreign item's ghost.
+    - **Consider taken:** a test header line rewrapped.
+    - **Confirming pass** over `7568b672`→`e464cdca`: the fix holds. One Consider, taken: `Placement.status`'s doc also said a release there names none, beside the sentence on the status a release keeps. The clause is dropped. That's a deletion only, so no further pass.
 
 ## Amendments
 
@@ -386,8 +419,9 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - leave it as it is;
     - give `getAncestors` an optional stopping rule, so the walk ends at the first Free ancestor. Its array callers keep their behavior.
   - Lean: leave it, since the depth cap keeps the chain short. Add the stopping rule if the board's drawing is ever measured as slow.
-- **Six B13 foreign-stub drag specs fail by 2px once the box is in** (raised by the Coder in Phase 4; touches the code or the tests; **blocks Phase 4's commit**).
+- **Six B13 foreign-stub drag specs fail by 2px once the box is in** (raised by the Coder in Phase 4; touches the code or the tests).
   - Results, Phase 4, has the failures and the working theory: the box moves the Stub's button, the press point shifts off-centre, and the re-anchor's pickup fraction moves with it.
+  - **Nathan skipped all twelve B13 variants for Phase 4's commit** (`650fb6bb`), the six free-Card ones that passed included, to take this up after Phase 5. Whichever option is taken, the twelve come back unskipped.
   - Options:
     - confirm the theory, then change the code: lay the box out so the button's centre stays where the row's is, or make the re-anchor not depend on where in the row the press landed. Phase 4 continues.
     - QA weighs the spec. If the 2px is the test's limit meeting a pickup it didn't expect, the change is QA's, with Test Reviewer checks.
@@ -415,9 +449,11 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 
 *Known since planning: the superseded passage and the six revised cases.*
 
-- **Planned passages now built:**
+- **Planned passages now built:** board-drag-interaction §9's "The modal also closes when the board draws its Card as a Stub" (Phase 5).
 - **Passages superseded:** board-drag-interaction §10's "Three resyncs can land while the user is dragging" and "Each of the three resyncs shows it", which the checkbox's passage replaces once it's built.
 - **Implementation passages to place:**
 - **Test-plan cases affected:** DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27, each revised for the fourth resync (Scope).
-- **Vitest tests whose assertions or setup changed:** `itemWriteReconciliation.test.ts`'s ATT-1.25 test, rewritten to the reworded Given: `C`'s checkbox writes, with `C1` and `C2` under it, where it set Card `P`'s status (Phase 4).
+- **Vitest tests whose assertions or setup changed:**
+  - `itemWriteReconciliation.test.ts`'s ATT-1.25 test, rewritten to the reworded Given: `C`'s checkbox writes, with `C1` and `C2` under it, where it set Card `P`'s status (Phase 4).
+  - `HierarchyModalContext.test.ts`'s `storeOver` helper passes `NO_PLACEMENTS` for the store's new parameter. Its four tests carry no ID (Phase 5).
 - **Wiki sections added, changed, moved or removed** (PO, at close):

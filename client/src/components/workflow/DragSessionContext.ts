@@ -71,7 +71,9 @@ export interface DragSession {
    * for most drags, but a re-drag of an item whose earlier write is still
    * in flight starts with its pending marker already there. Restored on
    * cancel or a release that writes nothing, in place of clearing it
-   * outright, when that write is still outstanding.
+   * outright, when that write is still outstanding. On the same condition, a
+   * release that writes without naming a status keeps its status
+   * (`useBoardDnd.ts::commitRelease`).
    */
   priorPlacement: Placement | null;
   /**

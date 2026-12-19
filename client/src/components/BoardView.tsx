@@ -115,7 +115,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
       .catch(err => console.error('Failed to load item types:', err));
   }, []);
 
-  const hierarchyModal = useHierarchyModalStore(items, getAttachedChildren);
+  const hierarchyModal = useHierarchyModalStore(items, getAttachedChildren, placements);
 
   const { board, setBoard, loading, loadBoard } = useBoardLoad({
     activeBoardId,

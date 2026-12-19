@@ -757,6 +757,12 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // goes and the item is where it was, or, if it had a pending marker from
   // an earlier write still in flight, that comes back instead. The restore
   // sits here with the send so no release path can drop it.
+  //
+  // A release that names no status, as one in a Card's section doesn't, keeps the status the stashed
+  // marker previewed (a re-drag's `priorPlacement`) on the marker it leaves, while that earlier write is
+  // still in flight. Its answer, which would set that status, now lands stale and is dropped, so without it
+  // the item would be drawn by its stored status until this write's answer lands
+  // (wiki board-drag-interaction §5a).
   async function commitRelease(session: DragSession, placement: Placement | null, targetRows: readonly Item[]) {
     const activeId = session.activeItem.id;
     const others = targetRows.filter(i => i.id !== activeId);
@@ -765,7 +771,10 @@ export function useBoardDnd(deps: BoardDndDeps) {
       restorePriorPlacement(session);
       return;
     }
-    await sendItemMove(moveItem, activeId, input, placement, deps.writes, resyncBoard);
+    const keepsPrior = placement.status === undefined && deps.writes.isPending(activeId);
+    const keptStatus = keepsPrior ? session.priorPlacement?.status : undefined;
+    const marker = keptStatus === undefined ? placement : { ...placement, status: keptStatus };
+    await sendItemMove(moveItem, activeId, input, marker, deps.writes, resyncBoard);
   }
 
   // A click on a Stub's checkbox (wiki board-drag-interaction §10): a move that names only the status, sent

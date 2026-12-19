@@ -271,9 +271,10 @@ the carried copy's second line and its wording).
   (`useItemManagement.ts::hasUnknownWorkphaseItems`), never a second test over the stored rows.
 - **An item's effective status as the board draws it:** `itemListOps.ts::effectiveStatusReader`, the walk
   in `lib/effectiveStatus.ts` over each item's status, parent and attachment as drawn, so a previewed item
-  counts with its preview's status, and the carried item, at a Card's Descendants layer, with the parent
-  its projection resolves to. Rows read it through `EffectiveStatusContext.ts::useDrawnDone`. Never the
-  wire's `effectiveStatus`, which a parent's later write leaves stale (wiki item-attachment §12).
+  counts with its preview's status. The carried item counts with the status its pickup drew it by wherever
+  its ghost's placement names none, and, at a Card's Descendants layer, with the parent its projection
+  resolves to (`itemListOps.ts::CarriedItem`). Rows read it through `EffectiveStatusContext.ts::useDrawnDone`.
+  Never the wire's `effectiveStatus`, which a parent's later write leaves stale (wiki item-attachment §12).
   - **A Stub's checkbox:** `itemListOps.ts::stubCheckReader`,
     `client/src/lib/effectiveStatus.ts::stubCheckOf` over the same links, so the box and the done look
     agree on the parent. Rows read it through `EffectiveStatusContext.ts::useStubCheck`, and draw it with

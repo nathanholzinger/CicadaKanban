@@ -7,6 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Item } from '../../types';
 import type { Point } from './dragRegions';
+import { renderedIsStub, type Placements } from './itemListOps';
 
 export interface HierarchyModalState {
   /** The Card whose whole hierarchy the modal shows; null while it's closed. */
@@ -36,17 +37,21 @@ export interface HierarchyModalStore {
   state: HierarchyModalState;
   /** Opens the modal for a hold during a drag, with the cursor where it was: the modal is placed under it. */
   openAt: (cardId: string, anchor: Point) => void;
-  /** The modal to draw, or null while it is closed, or its Card is gone or has no Stubs left. */
+  /** The modal to draw, or null while it is closed, or its Card is gone, drawn as a Stub or has no Stubs left. */
   shown: ShownHierarchyModal | null;
 }
 
 /**
  * The store itself, for whoever provides the context. The modal shows a Card that has attached
- * descendants: a Card that is gone, or has none left, has nothing to show, so it closes.
+ * descendants: a Card that is gone, or has none left, has nothing to show, so it closes
+ * (wiki board-drag-interaction §9). So does one drawn as a Stub, through `placements`, so a pending
+ * attach closes it too: the item is no longer a Card, and its rows are drawn in its parent's section.
+ * It closes at once, whether or not a Sheet is open above it.
  */
 export function useHierarchyModalStore(
   items: readonly Item[],
   getAttachedChildren: (parentId: string) => Item[],
+  placements: Placements,
 ): HierarchyModalStore {
   // The Card whose whole hierarchy the modal shows, when it's open, and where the cursor was if a
   // hold during a drag opened it (a click opens it centered, with no anchor).
@@ -57,7 +62,8 @@ export function useHierarchyModalStore(
   const openAt = useCallback((cardId: string, anchor: Point) => setOpened({ cardId, anchor }), []);
   const state = useMemo(() => ({ openCardId, open, close }), [openCardId, open, close]);
 
-  const card = items.find(i => i.id === openCardId);
+  const item = items.find(i => i.id === openCardId);
+  const card = item && !renderedIsStub(item, placements) ? item : undefined;
   const hasRows = openCardId !== null && getAttachedChildren(openCardId).length > 0;
   useEffect(() => {
     if (openCardId !== null && !(card && hasRows)) {
