@@ -19,6 +19,7 @@ import {
   renderedParentId,
   renderedStatus,
   renderedWorkphaseId,
+  stubCheckReader,
   withPendingParents,
   NO_PLACEMENTS,
   type Placement,
@@ -733,6 +734,38 @@ describe('effectiveStatusReader', () => {
 
     expect(effectiveStatusReader(items, origin)('V')).toBe('active');
     expect(effectiveStatusReader(items, origin, { id: 'V', parentId: 'R' })('V')).toBe('done');
+  });
+});
+
+// A Stub's checkbox, read through the same links as the effective status: the placements the board draws,
+// and the carried item's parent where its ghost is.
+describe('stubCheckReader', () => {
+  // A is Active, with S (own Active) under it, and S1 (own Backlog) under S.
+  const items = [item('A'), item('S', { parentId: 'A' }), item('S1', { parentId: 'S', status: 'backlog' })];
+
+  it('draws a checked Stub’s marker on its box and its descendants’ before the answer', () => {
+    const checked = placements([['S', { slot: 'existing', status: 'done' }]]);
+
+    expect(stubCheckReader(items, checked)('S')).toEqual({ checked: true, canChange: true, sets: 'active' });
+    expect(stubCheckReader(items, checked)('S1')).toEqual({ checked: true, canChange: false, sets: 'done' });
+    expect(stubCheckReader(items, NO_PLACEMENTS)('S1')).toEqual({ checked: false, canChange: true, sets: 'done' });
+  });
+
+  it('reads the carried item by the parent its ghost is under, and has no box for an item drawn Free', () => {
+    const withDone = [...items, item('D', { status: 'done', workphaseId: null }), item('X')];
+
+    expect(stubCheckReader(withDone, NO_PLACEMENTS, { id: 'X', parentId: 'D' })('X')).toEqual({
+      checked: true,
+      canChange: false,
+      sets: 'done',
+    });
+    expect(stubCheckReader(withDone, NO_PLACEMENTS, { id: 'X', parentId: 'A' })('X')).toEqual({
+      checked: false,
+      canChange: true,
+      sets: 'done',
+    });
+    expect(stubCheckReader(withDone, NO_PLACEMENTS)('X')).toBeUndefined();
+    expect(stubCheckReader(withDone, placements([['S', { parentId: null, slot: 'last' }]]))('S')).toBeUndefined();
   });
 });
 

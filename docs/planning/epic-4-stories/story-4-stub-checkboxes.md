@@ -245,6 +245,12 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 | `client/src/components/CardList.tsx::CardListDroppableProps` | #36: the droppable props `CardList` and `WorkphaseCardList` share. |
 | `client/src/lib/hierarchy.ts::getAncestors` | #40: the cycle-safe ancestor walk, over a collection or a lookup by id. |
 | `client/src/lib/effectiveStatus.ts::effectiveStatusOf` | #40: folds `laterStatus` over the item's Attached chain, which `getAncestors` walks. D5's `stubCheckOf` sits beside it. |
+| `client/src/lib/effectiveStatus.ts::stubCheckOf` | D5: what a Stub's box shows (checked), whether it can change, and what a click sets, through the walk's `linkOf`. |
+| `client/src/components/workflow/itemListOps.ts::stubCheckReader` | D5: `stubCheckOf` over the board's links, the same ones `effectiveStatusReader` reads (placements, and the carried item's parent where its ghost is). |
+| `client/src/components/workflow/EffectiveStatusContext.ts::useEffectiveStatusStore`, `StubCheckContext`, `useStubCheck` | D5: the store builds both readers. `BoardView.tsx` provides the check through its own context, beside the effective status's, around the board and the carried copy, and a row reads it through `useStubCheck`. |
+| `client/src/components/StubRows.tsx::StubCheckbox` | D6: the box, drawn by every Stub-row render (`AttachedChildRow`, `StaticStubRow`, `KanbanCard.tsx`'s carried Stub). It takes input only when given a handler, on a live row that isn't being dragged. Its wrapper stops a press and a click from reaching the Card's root. |
+| `CardListRenderProps::onStubCheck`, through `KanbanCard.tsx`, `StubRows.tsx::SectionRows` and `HierarchyModal.tsx` | D6: the box's handler. `BoardView.tsx` passes `useBoardDnd`'s `checkStub` in `cardProps` and to the modal. |
+| `client/src/components/workflow/useBoardDnd.ts::checkStub` | D4: the box's write, `{status}` through `dragRequest.ts::sendItemMove`, with the pending marker laid over a write still in flight, and the hook's `resyncBoard`. |
 
 ## Results
 
@@ -255,6 +261,39 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
   - **Checks:**
     - `npm run check` passed: server 1666 passed and 1 skipped, client 1227 passed.
     - The E2E area run over every area (`DRAG BCU ATT TC item-sheet STAT TREE`) passed after smoke: 642 passed, 21 skipped, none failed or flaky. Every area was named because the fold reaches each write path, and `getAncestors` reaches the project tree.
+- **Phase 4, the checkbox (the Coder, 2026-12-18).** Start tree `856345ec`, end tree in the return. Client only: no server, MCP or contract change (D4).
+  - **D5:** `effectiveStatus.ts::stubCheckOf` gives checked, can change and sets, through the walk's `linkOf`. `itemListOps.ts::stubCheckReader` reads it over the board's links, which `effectiveStatusReader` shares. The store builds both readers. The check reaches a row through its own context, `StubCheckContext`, and `useStubCheck` (Triage: a second context).
+  - **D6:** `StubRows.tsx::StubCheckbox` is drawn by the live row, the static row and the carried copy's Stub form. It isn't drawn by a shortCard or the overflow row. It's a checkbox input named `Done: <title>`, `checked` when drawn done and `disabled` when it can't be changed. Only a live row that isn't being dragged passes a handler. Any other box is read-only and out of the tab order.
+    - Its wrapper stops a press and a click from reaching the Card's root.
+    - A box that can't be changed calls no handler, whatever reaches it.
+    - It sits at the row's leading edge, before the Stub's button, at the carried copy's inset. The row's height is unchanged.
+  - **The handler:** `onStubCheck` goes through `CardListRenderProps`, `CardList`, `KanbanCard`, `SectionRows` and `HierarchyModal`.
+  - **D4:** `useBoardDnd.ts::checkStub` sends `{status}` through `sendItemMove`, with the marker laid over a write still in flight, and the hook's `resyncBoard`. `BoardView.tsx` passes it in `cardProps` and to the modal.
+  - **Docs:** `workflow/AGENTS.md` names the box in the module entries, "One way to do each of these" (the check, and `checkStub` under "Sending a move") and the test-surface paragraph. `sendItemMove`'s header and `Placement.status`'s comment changed with it.
+  - **ATT-1.25's carrier,** `itemWriteReconciliation.test.ts`, is rewritten to the reworded Given. `C`'s checkbox marker and answer are folded twice, and `C1` and `C2` read as the case says. Its title is unchanged, since the case's title is.
+  - **New tests, none carrying a case ID:**
+    - `effectiveStatus.test.ts`: `stubCheckOf`, 5 tests.
+    - `itemListOps.test.ts`: `stubCheckReader`, 2 tests. A check's marker draws the box and its descendants', and the carried item reads by the parent its ghost is under.
+    - `useBoardDnd.test.ts`: "a Stub's checkbox", 5 tests, over the real `useItemManagement`. They cover:
+      - the move and the box drawn from the click, and the answer folded;
+      - a stale answer dropped after a second click;
+      - a drop in flight keeping its slot;
+      - a silent reload on a refusal;
+      - a refusal mid-drag stopping the drag with `'write-failed'`.
+    - `KanbanCard.test.tsx`: "a Stub's checkbox", 8 tests. They cover:
+      - the box in each render, checked, and disabled under a Done Card;
+      - the click's handler, with no Sheet, and a box that can't be changed writing nothing;
+      - a press starting no drag, of the Stub or of its Card, a box that can't be changed included. A press on the row's button does start the Stub's drag. With the wrapper's stop removed, the test fails.
+      - the ghost, the static rows and the carried copy read-only;
+      - none on a shortCard or the overflow row.
+    - `HierarchyModal.test.tsx`: 1 test. The modal's boxes set what a click sets, open no Sheet and leave the modal open, and a box under a checked Stub can't be changed.
+  - **No existing test's assertions changed,** apart from ATT-1.25's carrier. The DRAG-6 cases the fourth resync revises are the Test Planner's, at close.
+  - **Checks:**
+    - `npm run check` passed: server 1666 passed and 1 skipped, client 1248 passed, scripts 409 passed.
+    - **The E2E area run (`DRAG BCU ATT STAT item-sheet`) failed:** 526 passed, 20 skipped, 6 failed, none flaky. Smoke passed.
+      - The six are `tests/ui/drag-descendants-placement.spec.ts`'s B13 foreign-stub variants: DRAG-4.19, DRAG-4.40 and DRAG-5.20, from above and from below, to first, middle and deep. Each fails `boardDragSurface.ts::expectFollowing` ("the rendered copy follows the pointer on both axes") by exactly 2px, against a limit under 2. B13's free-Card variants pass.
+      - **Not yet confirmed:** the foreign-stub variants pick X up by its Stub button (`itemRowButton`). The box now sits before that button, so the press lands about 9px right of the row's centre, where it was at the centre before. `dragOverlayGeometry.ts::reanchorOverlayTransform` keeps the pointer at its pickup fraction of the copy's width, so an off-centre pickup moves the copy when its width changes.
+      - Per this phase's Stop, the test isn't changed. It's with Nathan (Triage).
 
 ## Review log
 
@@ -264,6 +303,17 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - **Fixes taken:** the fold's comment named client `AGENTS.md`, and the hook's header said every answer goes through the fold, though a stale answer doesn't and a delete is counted too.
     - **Considers:** a header claim about every other ancestor walk, reworded to the file's own fact (taken). The same full-chain cost as the nit (left for Nathan). `CardListRenderProps`'s comment naming `BoardView.tsx`'s local `cardProps` (left as is).
     - **Confirming pass** over `2d7a9ce2`→`cc1e7fcf`: no findings.
+- **Phase 4 (the Coder, 2026-12-18).**
+  - **`/code-review` at medium,** over the uncommitted diff (tree `e67cd8d8`):
+    - **Important, left for Nathan:** a double click sends two writes at once, and the server may save them in either order. §10 rules this sequencing, the same as a re-drag's (Triage).
+    - **Nit, left for Nathan:** unchecking under a parent with a write in flight sets the parent's previewed status (Triage).
+    - **Nit, taken:** the carried copy's box sat about 6px from the rows'. The rows now lead with the box padding the copy has. The copy's own structure stays, since DRAG-3.25's test reads its indent.
+    - **Nit, taken:** `sendItemMove`'s header named its callers as a complete list (code-comments rule (e)).
+  - **The Code Reviewer, fresh,** over `856345ec`→`1e3310ef`:
+    - **Fixes taken:** `StubCheckbox`'s header and the AGENTS test-surface line said a box that takes no input is never `disabled`. `Placement.status`'s comment still said "for membership only".
+    - **Considers taken:** the AGENTS `itemListOps.ts` entry, the AGENTS modal line on a row's click, and `stubCheckOf`'s comment on a link that names no parent.
+    - **Confirming pass** over `1e3310ef`→`92ae08c8`: no findings.
+  - **The gate's first run** failed `check:docs`: three refs to `lib/effectiveStatus.ts::stubCheckOf` matched the client and the server file. They name `client/src/lib/` now.
 
 ## Amendments
 
@@ -336,6 +386,30 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - leave it as it is;
     - give `getAncestors` an optional stopping rule, so the walk ends at the first Free ancestor. Its array callers keep their behavior.
   - Lean: leave it, since the depth cap keeps the chain short. Add the stopping rule if the board's drawing is ever measured as slow.
+- **Six B13 foreign-stub drag specs fail by 2px once the box is in** (raised by the Coder in Phase 4; touches the code or the tests; **blocks Phase 4's commit**).
+  - Results, Phase 4, has the failures and the working theory: the box moves the Stub's button, the press point shifts off-centre, and the re-anchor's pickup fraction moves with it.
+  - Options:
+    - confirm the theory, then change the code: lay the box out so the button's centre stays where the row's is, or make the re-anchor not depend on where in the row the press landed. Phase 4 continues.
+    - QA weighs the spec. If the 2px is the test's limit meeting a pickup it didn't expect, the change is QA's, with Test Reviewer checks.
+  - Lean: confirm first, with a targeted run of the spec on the start tree's layout, before choosing.
+- **A double click on a box sends two writes at once, and the server may save them in either order** (raised by the Coder in Phase 4, from `/code-review`; touches the code, and possibly the wiki).
+  - D4 sends each click through `sendItemMove`, as wiki board-drag-interaction §10 rules: "a second click before the answer sends a second write, sequenced as a re-drag's is". The tracker applies the later click's answer and drops the earlier one. It doesn't make the requests reach the server in the order they were sent.
+  - If the second click's request is saved first, the server keeps the first click's status, and the board shows the second click's until the next reload. A re-drag has the same window today. A double click on a box is easier to make than a re-drag.
+  - Options:
+    - leave it, as §10 rules;
+    - send at most one check per Stub at a time, and send the latest click once the write in flight answers. That's a code change in `useBoardDnd.ts::checkStub`, and §10's wording would need the PO.
+  - Lean: leave it for this story. Nathan's hands-on pass will show whether a double click is common enough to matter.
+- **Unchecking under a parent with a write in flight sets the parent's previewed status** (raised by the Coder in Phase 4, from `/code-review`; touches the wiki).
+  - D2 sets the Stub to its parent's effective status. The box reads it as the board draws it, so a parent still pending in another list counts with its preview's status (wiki item-attachment §12's "a previewed item counts with the status its preview shows").
+  - If the parent's write is then refused, the board reloads, and the Stub keeps a status the parent never reached. For example, under an Active Card dropped in the Backlog list, an uncheck saves `backlog`, and the Card comes back Active. The Stub reads Active through it, so nothing shows until it's detached.
+  - Options: leave it; read the parent's stored status instead; or let the box not be changed while its parent has a write in flight.
+  - Lean: leave it, since the preview rule says the board reads previewed statuses, and the window is a pending write that fails.
+- **The box's state reaches a row through a second context** (raised by the Coder in Phase 4; touches the plan).
+  - D6 says "No new context, so `BoardView.tsx`'s provider tower stays as it is", for the handler, and the handler adds none. D5's check needs to reach every Stub-row render, the carried copy's included, as the effective status does.
+  - `EffectiveStatusContext.ts` gained `StubCheckContext` beside `EffectiveStatusContext`, from the one store. `BoardView.tsx` provides both, so its tower is one level deeper, and its diff is mostly that re-indent.
+  - **Why not one context:** its value would change from a function to an object, and existing tests provide it with a function: `KanbanCard.test.tsx`'s "a Stub drawn as done" block (ATT-1.24, DRAG-7.36's overflow row, DRAG-3.44, and the static rows), and `HierarchyModal.test.tsx`'s DRAG-7.36. Each would need its setup changed.
+  - Options: leave it; or one context, with those tests' setups changed (QA checks them).
+  - Lean: leave it.
 
 ## Living-docs handoff
 
@@ -345,5 +419,5 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 - **Passages superseded:** board-drag-interaction §10's "Three resyncs can land while the user is dragging" and "Each of the three resyncs shows it", which the checkbox's passage replaces once it's built.
 - **Implementation passages to place:**
 - **Test-plan cases affected:** DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27, each revised for the fourth resync (Scope).
-- **Vitest tests whose assertions or setup changed:**
+- **Vitest tests whose assertions or setup changed:** `itemWriteReconciliation.test.ts`'s ATT-1.25 test, rewritten to the reworded Given: `C`'s checkbox writes, with `C1` and `C2` under it, where it set Card `P`'s status (Phase 4).
 - **Wiki sections added, changed, moved or removed** (PO, at close):

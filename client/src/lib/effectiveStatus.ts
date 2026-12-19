@@ -4,7 +4,7 @@
 // carried (wiki item-attachment §12). The caller says what each item's status, parent and attachment are,
 // so the board can pass them as it draws them (`components/workflow/itemListOps.ts::effectiveStatusReader`).
 // A corrupted parentId cycle in the data ends the walk where it re-reaches an item
-// (`hierarchy.ts::getAncestors`). Pure.
+// (`hierarchy.ts::getAncestors`). A Stub's checkbox reads through the same walk (`stubCheckOf`). Pure.
 
 import type { ItemStatus } from '../types';
 import { getAncestors } from './hierarchy';
@@ -40,4 +40,26 @@ export function effectiveStatusOf(id: string, linkOf: (id: string) => StatusLink
   const firstFree = chain.findIndex(link => !link.attached);
   const attachedChain = firstFree === -1 ? chain : chain.slice(0, firstFree + 1);
   return attachedChain.reduce<ItemStatus>((effective, link) => laterStatus(effective, link.status), self.status);
+}
+
+// What a Stub's checkbox shows, and what a click on it sets (wiki item-attachment §12).
+export interface StubCheck {
+  /** Checked when the Stub's effective status is Done. */
+  checked: boolean;
+  /** False under a parent whose effective status is Done, where there's nothing to uncheck to (wiki item-status §4.6). */
+  canChange: boolean;
+  /** What a click sets as the Stub's own status: Done when unchecked, the parent's effective status when checked. */
+  sets: ItemStatus;
+}
+
+// The checkbox of Stub `id`, through the same `linkOf` its effective status reads, so the box and the done
+// look agree on the parent. Undefined when `linkOf` doesn't know the item or its parent, or the item isn't
+// Attached or names no parent.
+export function stubCheckOf(id: string, linkOf: (id: string) => StatusLink | undefined): StubCheck | undefined {
+  const self = linkOf(id);
+  if (!self?.attached || self.parentId === null) return undefined;
+  const parentStatus = effectiveStatusOf(self.parentId, linkOf);
+  if (parentStatus === undefined) return undefined;
+  const checked = effectiveStatusOf(id, linkOf) === 'done';
+  return { checked, canChange: parentStatus !== 'done', sets: checked ? parentStatus : 'done' };
 }

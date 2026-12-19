@@ -45,7 +45,7 @@ import {
   ZoomCue,
   useItemRow,
 } from './dragChrome';
-import { SectionRows, StubBody } from './StubRows';
+import { SectionRows, StubBody, StubCheckbox, type StubCheckHandler } from './StubRows';
 
 const CARD_BASE =
   'hover:bg-zinc-750 relative cursor-grab rounded-lg border border-zinc-700/50 bg-zinc-800 p-3 transition-colors duration-150 hover:border-zinc-600 active:cursor-grabbing';
@@ -127,6 +127,8 @@ interface KanbanCardProps {
   /** isOverlay only, in either form — what the carried item's branch counts, for the second line (null: none to say). The in-list ghost shows none. */
   overlayBranch?: Pick<CarriedBranch, 'children' | 'descendants'> | null;
   onCardClick?: (id: string) => void;
+  /** A click on a checkbox in the Card's section of Stubs. */
+  onStubCheck?: StubCheckHandler;
 }
 
 export default function KanbanCard({
@@ -141,6 +143,7 @@ export default function KanbanCard({
   overlayProjection = null,
   overlayBranch = null,
   onCardClick,
+  onStubCheck,
 }: KanbanCardProps) {
   // The list's own choice is the user's, kept by item id above the Card (`CardExpansionContext.ts`), so
   // it holds wherever the board draws the Card next. A list the user hasn't set starts from the
@@ -297,6 +300,8 @@ export default function KanbanCard({
           className={`${OVERLAY_STUB_CLASS} ${overlayIndent.invalid ? INVALID_PLACEMENT_CLASS : ''}`}
           style={overlayIndent.style}
         >
+          {/* The carried copy's box takes no input (wiki board-drag-interaction §5a). */}
+          <StubCheckbox item={item} />
           <StubBody item={item} itemTypes={itemTypes} />
           {branchLine}
         </div>
@@ -376,6 +381,7 @@ export default function KanbanCard({
                     projection={descendantsProjection}
                     activeId={cardDragSession?.activeItem.id}
                     onCardClick={onCardClick}
+                    onStubCheck={onStubCheck}
                     onOpenOverflow={() => hierarchyModal.open(item.id)}
                   />
                 </SortableContext>

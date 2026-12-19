@@ -30,7 +30,9 @@
 //
 // Position values are never computed here: the request carries relative
 // intent and the server's number lands through the write tracker. A column
-// dropped on another goes to `onColumnDrop`, which owns the reorder.
+// dropped on another goes to `onColumnDrop`, which owns the reorder. A click
+// on a Stub's checkbox is sent here too (`checkStub`), through the same send
+// as a release, so its refusal stops a live drag as a drop's does.
 //
 // A reload the hook asks for (`resyncBoard`) ends a live drag, an item's or a column's, and reports it
 // once to `onDragStopped` as a `forcedStop.ts::ForcedStop`, for the cue `BoardView.tsx` holds. A column
@@ -50,7 +52,7 @@ import {
   type Modifier,
   type Over,
 } from '@dnd-kit/core';
-import type { BoardWithDetails, Item } from '../../types';
+import type { BoardWithDetails, Item, ItemStatus } from '../../types';
 import { moveItem } from '../../api/items';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isColumnData, namedAnchorFor, resolveBoardCollisions, type CollisionSession } from './dragCollision';
@@ -766,6 +768,20 @@ export function useBoardDnd(deps: BoardDndDeps) {
     await sendItemMove(moveItem, activeId, input, placement, deps.writes, resyncBoard);
   }
 
+  // A click on a Stub's checkbox (wiki board-drag-interaction §10): a move that names only the status, sent
+  // through the one send as a release's is, so a second click is sequenced as a re-drag is, and a refusal
+  // reloads through `resyncBoard`, which first stops a drag running when it lands. The Stub stays where it
+  // is: the pending marker lays the new status over the marker of the Stub's write still in flight, so a
+  // pending drop keeps its parent and slot, or, with none in flight, over `'existing'`, where the sort puts
+  // it. The Stub and its Attached descendants are drawn by the marker's status until the answer lands
+  // (`itemListOps.ts::effectiveStatusReader`).
+  async function checkStub(itemId: string, status: ItemStatus) {
+    const { placements, writes } = latest.current;
+    const inFlight = writes.isPending(itemId) ? placements.get(itemId) : undefined;
+    const marker: Placement = { ...(inFlight ?? { slot: 'existing' }), status };
+    await sendItemMove(moveItem, itemId, { status }, marker, writes, resyncBoard);
+  }
+
   async function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     const current = sessionRef.current;
@@ -860,5 +876,6 @@ export function useBoardDnd(deps: BoardDndDeps) {
     handleDragEnd,
     handleDragCancel,
     readModalPlacement,
+    checkStub,
   };
 }

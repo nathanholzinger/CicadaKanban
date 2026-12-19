@@ -4,8 +4,8 @@ import { DndContext } from '@dnd-kit/core';
 import HierarchyModal from './HierarchyModal';
 import { DragSessionContext, type DescendantsProjection, type DragSession } from './workflow/DragSessionContext';
 import { classifyDragTargets } from './workflow/dragClassification';
-import { EffectiveStatusContext } from './workflow/EffectiveStatusContext';
-import { NO_PLACEMENTS, effectiveStatusReader, getAttachedChildrenFrom } from './workflow/itemListOps';
+import { EffectiveStatusContext, StubCheckContext } from './workflow/EffectiveStatusContext';
+import { NO_PLACEMENTS, effectiveStatusReader, getAttachedChildrenFrom, stubCheckReader } from './workflow/itemListOps';
 import { DRAG_REGION_ATTR, descendantsRegionKey, type Point } from './workflow/dragRegions';
 import { cursorXInList } from './workflow/modalPlacement';
 import { startPopSession } from './workflow/popSession';
@@ -207,6 +207,56 @@ describe('DRAG-7.36: the modal draws a Stub as done as a Card’s section does',
     const title = (id: string) => within(screen.getByRole('dialog')).getByText(`Item ${id}`);
     for (const id of done) expect(title(id)).toHaveAttribute('data-done', 'true');
     for (const id of plain) expect(title(id)).not.toHaveAttribute('data-done');
+  });
+});
+
+// P holds A, Active, and R, Done, and R holds R1, Active.
+describe('the modal’s rows carry each Stub’s checkbox', () => {
+  const items = [
+    makeItem('p'),
+    makeItem('a', { parentId: 'p', position: 1 }),
+    makeItem('r', { parentId: 'p', position: 2, status: 'done' }),
+    makeItem('r1', { parentId: 'r' }),
+  ];
+
+  it('sets what a click sets, opening no Sheet and leaving the modal as it is, and a box under a checked Stub can’t be changed', () => {
+    const onStubCheck = vi.fn();
+    const onCardClick = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <DndContext>
+        <EffectiveStatusContext value={effectiveStatusReader(items, NO_PLACEMENTS)}>
+          <StubCheckContext value={stubCheckReader(items, NO_PLACEMENTS)}>
+            <HierarchyModal
+              card={items[0]}
+              itemTypes={[]}
+              getAttachedChildren={parentId => getAttachedChildrenFrom(items, parentId)}
+              anchor={null}
+              onPlaced={vi.fn()}
+              onCardClick={onCardClick}
+              onStubCheck={onStubCheck}
+              sheetOpen={false}
+              onClose={onClose}
+            />
+          </StubCheckContext>
+        </EffectiveStatusContext>
+      </DndContext>,
+    );
+    const box = (id: string) => within(screen.getByRole('dialog')).getByRole('checkbox', { name: `Done: Item ${id}` });
+
+    fireEvent.click(box('a'));
+    fireEvent.click(box('r'));
+    fireEvent.click(box('r1'));
+
+    expect(onStubCheck.mock.calls).toEqual([
+      ['a', 'done'],
+      ['r', 'active'],
+    ]);
+    expect(box('r1')).toBeChecked();
+    expect(box('r1')).toBeDisabled();
+    expect(onCardClick).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
 

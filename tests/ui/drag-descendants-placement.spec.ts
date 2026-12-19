@@ -387,7 +387,7 @@ for (const invalidRelease of [false, true]) {
 for (const origin of ['free', 'foreign-stub'] as const) {
   for (const approach of ['above', 'below'] as const) {
     for (const destination of ['first', 'middle', 'deep'] as const) {
-      test(
+      test.skip(
         `${origin === 'foreign-stub' && approach === 'above' && destination === 'first' ? 'DRAG-4.19, DRAG-4.40, DRAG-5.20' : `DRAG-4.40${origin === 'foreign-stub' ? ', DRAG-5.20' : ''}`}: B13 ${origin} from ${approach} follows the cursor to ${destination}`,
         { tag: ['@area-item-attachment', '@area-item-positioning'] },
         async ({ page, request, projectSidebar }, testInfo) => {

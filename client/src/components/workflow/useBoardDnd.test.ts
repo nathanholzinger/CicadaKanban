@@ -2,8 +2,8 @@
 // a drag's targets are classified against, the branch a pickup takes with it (all three reached
 // through the hook's pickup, which `dragPickup.test.ts` also tests directly), the row a Stub's drag names
 // as the ghost's neighbor, a pointer sample that would cycle through the pop machine, a column reorder
-// whose save fails, and a drag the board stops, an item's or a column's. The gesture itself is tested
-// through the pure modules it runs and the E2E drag specs.
+// whose save fails, a drag the board stops, an item's or a column's, and a Stub's checkbox, whose write
+// the hook sends. The gesture itself is tested through the pure modules it runs and the E2E drag specs.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
@@ -15,8 +15,15 @@ import { makeItem } from '../../test/itemFixture';
 import { columnData, itemRowData } from './dragCollision';
 import { columnRegionKey, descendantsRegionKey, statusRegionKey, subrowRegionKey } from './dragRegions';
 import { DEFAULT_DRAG_TUNING } from './dragTuning';
-import { NO_PLACEMENTS, getAttachedChildrenFrom, type Placement, type Placements } from './itemListOps';
+import {
+  NO_PLACEMENTS,
+  getAttachedChildrenFrom,
+  stubCheckReader,
+  type Placement,
+  type Placements,
+} from './itemListOps';
 import { useBoardDnd, type BoardDndDeps } from './useBoardDnd';
+import { useItemManagement } from './useItemManagement';
 
 vi.mock('../../api/items');
 
@@ -769,5 +776,150 @@ describe('useBoardDnd: a drag the board stops', () => {
         expect(deps.disarmStop).not.toHaveBeenCalled();
       });
     });
+  });
+});
+
+// A Stub's checkbox sends its write through the hook, over the board's own item state and write tracker
+// (`useItemManagement`). Card A is Active, with Stub S, Active, and S1, Backlog, and S2, Done, under S.
+// X is a Free Card, for a drag running while an answer lands.
+describe('useBoardDnd: a Stub’s checkbox', () => {
+  const ITEMS = [
+    makeItem('A'),
+    makeItem('S', { parentId: 'A', workphaseId: null, position: 1 }),
+    makeItem('S1', { parentId: 'S', status: 'backlog', workphaseId: null, position: 1 }),
+    makeItem('S2', { parentId: 'S', status: 'done', workphaseId: null, position: 2 }),
+    makeItem('x'),
+  ];
+  const sAnswer = (status: Item['status']) =>
+    makeItem('S', { parentId: 'A', status, workphaseId: null, position: 1, completedAt: status === 'done' ? 9 : null });
+
+  // A write whose answer the test lands, or refuses, when it chooses.
+  function heldMove() {
+    let answer!: (response: Item) => void;
+    let refuse!: () => void;
+    vi.mocked(moveItem).mockImplementationOnce(
+      () =>
+        new Promise((resolve, reject) => {
+          answer = resolve;
+          refuse = () => reject(new Error('refused'));
+        }),
+    );
+    return { answer: (response: Item) => act(async () => answer(response)), refuse: () => act(async () => refuse()) };
+  }
+
+  function boardWithChecks() {
+    const deps = depsWith(async () => {});
+    const { result } = renderHook(() => {
+      const management = useItemManagement(undefined, undefined);
+      const dnd = useBoardDnd({
+        ...deps,
+        items: management.items,
+        placements: management.placements,
+        writes: management.writes,
+      });
+      return { management, dnd };
+    });
+    act(() => result.current.management.replaceItems(ITEMS));
+    const checks = () => {
+      const { items, placements } = result.current.management;
+      const checkOf = stubCheckReader(items, placements);
+      return Object.fromEntries(['S', 'S1', 'S2'].map(id => [id, checkOf(id)]));
+    };
+    const click = (status: Item['status']) =>
+      act(() => {
+        void result.current.dnd.checkStub('S', status);
+      });
+    return { deps, result, checks, click };
+  }
+
+  beforeEach(() => {
+    vi.mocked(moveItem).mockReset();
+  });
+
+  it('sends a move naming only the status, and draws the box and its descendants’ boxes from the click', async () => {
+    const { result, checks, click } = boardWithChecks();
+    const move = heldMove();
+
+    click('done');
+
+    expect(moveItem).toHaveBeenCalledExactlyOnceWith('S', { status: 'done' });
+    expect(result.current.management.placements.get('S')).toEqual({ slot: 'existing', status: 'done' });
+    expect(checks()).toEqual({
+      S: { checked: true, canChange: true, sets: 'active' },
+      S1: { checked: true, canChange: false, sets: 'done' },
+      S2: { checked: true, canChange: false, sets: 'done' },
+    });
+
+    await move.answer(sAnswer('done'));
+
+    expect(result.current.management.placements.has('S')).toBe(false);
+    expect(result.current.management.items.find(i => i.id === 'S')?.status).toBe('done');
+    expect(checks().S).toEqual({ checked: true, canChange: true, sets: 'active' });
+  });
+
+  it('drops the first answer when a second click lands before it, and draws the second click until its own answer', async () => {
+    const { result, checks, click } = boardWithChecks();
+    const first = heldMove();
+    click('done');
+    const second = heldMove();
+    click('active');
+
+    expect(moveItem).toHaveBeenLastCalledWith('S', { status: 'active' });
+    await first.answer(sAnswer('done'));
+
+    expect(result.current.management.items.find(i => i.id === 'S')?.status).toBe('active');
+    expect(checks().S).toEqual({ checked: false, canChange: true, sets: 'done' });
+    expect(result.current.management.placements.get('S')).toEqual({ slot: 'existing', status: 'active' });
+
+    await second.answer(sAnswer('active'));
+
+    expect(result.current.management.placements.has('S')).toBe(false);
+    expect(checks().S1).toEqual({ checked: false, canChange: true, sets: 'done' });
+  });
+
+  it('keeps the parent and slot of the Stub’s drop still in flight, laying the status over them', async () => {
+    const drop: Placement = { parentId: 'A', slot: { anchorId: 'T', side: 'after' } };
+    const begin = vi.fn(() => 1);
+    const base = depsWith(async () => {});
+    const { result } = renderHook(() =>
+      useBoardDnd({
+        ...base,
+        items: ITEMS,
+        placements: new Map([['S', drop]]),
+        writes: { ...base.writes, begin, isPending: id => id === 'S' },
+      }),
+    );
+    vi.mocked(moveItem).mockResolvedValueOnce(sAnswer('done'));
+
+    await act(() => result.current.checkStub('S', 'done'));
+
+    expect(begin).toHaveBeenCalledExactlyOnceWith('S', { ...drop, status: 'done' });
+  });
+
+  it('reloads the board on a refusal, silently with no drag running, and draws the box as stored', async () => {
+    const { deps, result, checks, click } = boardWithChecks();
+    const move = heldMove();
+    click('done');
+
+    await move.refuse();
+
+    expect(deps.loadBoard).toHaveBeenCalledOnce();
+    expect(deps.onDragStopped).not.toHaveBeenCalled();
+    expect(result.current.management.placements.has('S')).toBe(false);
+    expect(checks().S).toEqual({ checked: false, canChange: true, sets: 'done' });
+  });
+
+  it('stops a drag running when its refusal lands, with the failed write’s cause, before the reload', async () => {
+    const { deps, result, click } = boardWithChecks();
+    const move = heldMove();
+    click('done');
+    act(() => result.current.dnd.handleDragStart(itemPickup));
+    expect(result.current.dnd.session).not.toBeNull();
+
+    await move.refuse();
+
+    expect(result.current.dnd.session).toBeNull();
+    expect(deps.onDragStopped).toHaveBeenCalledExactlyOnceWith({ cause: 'write-failed', itemId: 'x' });
+    expect(deps.loadBoard).toHaveBeenCalledOnce();
   });
 });

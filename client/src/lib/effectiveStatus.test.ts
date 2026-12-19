@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemStatus } from '../types';
-import { effectiveStatusOf, laterStatus, type StatusLink } from './effectiveStatus';
+import { effectiveStatusOf, laterStatus, stubCheckOf, type StatusLink } from './effectiveStatus';
 
 // A tree as the walk reads it: each id's status, parent and whether it follows that parent.
 const tree = (links: Record<string, StatusLink>) => (id: string) => links[id];
@@ -63,5 +63,48 @@ describe('effectiveStatusOf', () => {
 
   it('knows no status for an id it does not know', () => {
     expect(effectiveStatusOf('nobody', tree({}))).toBeUndefined();
+  });
+});
+
+describe('stubCheckOf', () => {
+  // Card A Active with Stubs S (active) and U (done); Card K Backlog with Stubs K1 (backlog) and K2 (done);
+  // Card D Done with Stub D1 (backlog).
+  const linkOf = tree({
+    A: free('active'),
+    S: attached('active', 'A'),
+    U: attached('done', 'A'),
+    K: free('backlog'),
+    K1: attached('backlog', 'K'),
+    K2: attached('done', 'K'),
+    D: free('done'),
+    D1: attached('backlog', 'D'),
+  });
+
+  it('is unchecked when the Stub reads Backlog or Active, and a click sets it Done', () => {
+    expect(stubCheckOf('S', linkOf)).toEqual({ checked: false, canChange: true, sets: 'done' });
+    expect(stubCheckOf('K1', linkOf)).toEqual({ checked: false, canChange: true, sets: 'done' });
+  });
+
+  it('is checked when the Stub reads Done, and a click sets it to its parent’s effective status', () => {
+    expect(stubCheckOf('U', linkOf)).toEqual({ checked: true, canChange: true, sets: 'active' });
+    expect(stubCheckOf('K2', linkOf)).toEqual({ checked: true, canChange: true, sets: 'backlog' });
+  });
+
+  it('reads the parent’s effective status, not its own, for a Stub under a Stub', () => {
+    const nested = tree({ A: free('active'), T: attached('backlog', 'A'), T1: attached('done', 'T') });
+    expect(stubCheckOf('T1', nested)).toEqual({ checked: true, canChange: true, sets: 'active' });
+
+    const tChecked = tree({ A: free('active'), T: attached('done', 'A'), T1: attached('backlog', 'T') });
+    expect(stubCheckOf('T1', tChecked)).toEqual({ checked: true, canChange: false, sets: 'done' });
+  });
+
+  it('is checked and can’t be changed under a parent whose effective status is Done', () => {
+    expect(stubCheckOf('D1', linkOf)).toEqual({ checked: true, canChange: false, sets: 'done' });
+  });
+
+  it('has no check for a Free item, an id it does not know, or a Stub whose parent it does not know', () => {
+    expect(stubCheckOf('A', linkOf)).toBeUndefined();
+    expect(stubCheckOf('nobody', linkOf)).toBeUndefined();
+    expect(stubCheckOf('C', tree({ C: attached('active', 'missing') }))).toBeUndefined();
   });
 });

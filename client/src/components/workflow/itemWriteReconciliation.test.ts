@@ -165,22 +165,37 @@ describe('completeItemWrite: the effective status the Stubs are drawn by', () =>
   };
 
   it('ATT-1.25: a parent’s status write shows on its Stubs when its answer lands, with no reload', () => {
+    // P is Active, with Stub C, own Active, and C1, own Backlog, and C2, own Done, under C.
     const start = {
       ...EMPTY_ITEM_LIST_STATE,
       items: [
         item('P'),
         item('C', { parentId: 'P', workphaseId: null }),
         item('C1', { parentId: 'C', status: 'backlog', workphaseId: null }),
-        item('S', { parentId: 'P', status: 'done', workphaseId: null }),
+        item('C2', { parentId: 'C', status: 'done', workphaseId: null }),
       ],
     };
+    // C's checkbox writes its status: the marker it leaves, then the answer, folded in as it lands.
+    const checkedBy = (state: typeof start, status: 'done' | 'active', sent: number) => {
+      const marker: Placement = { slot: 'existing', status };
+      const pending = withPlacement(state, 'C', marker);
+      return completeItemWrite(
+        pending,
+        item('C', { parentId: 'P', status, workphaseId: null }),
+        marker,
+        undefined,
+        sent,
+      );
+    };
 
-    // Each answer is the Sheet's, folded in as it lands.
-    const done = completeItemWrite(start, item('P', { status: 'done', workphaseId: null }), undefined, undefined, 1);
-    expect(drawn(done, ['C', 'C1', 'S'])).toEqual({ C: 'done', C1: 'done', S: 'done' });
+    const done = checkedBy(start, 'done', 1);
+    expect(done.placements.size).toBe(0);
+    expect(drawn(done, ['C', 'C1', 'C2'])).toEqual({ C: 'done', C1: 'done', C2: 'done' });
 
-    const reopened = completeItemWrite(done, item('P'), undefined, undefined, 2);
-    expect(drawn(reopened, ['C', 'C1', 'S'])).toEqual({ C: 'active', C1: 'active', S: 'done' });
+    const reopened = checkedBy(done, 'active', 2);
+    expect(drawn(reopened, ['C', 'C1', 'C2'])).toEqual({ C: 'active', C1: 'active', C2: 'done' });
+    // Neither write changed C1 or C2.
+    expect(reopened.items.filter(i => i.id !== 'C')).toEqual(start.items.filter(i => i.id !== 'C'));
   });
 
   // P holds C then S, and G under C. Write 1 reorders C after S, and its answer carries the `effectiveStatus` C

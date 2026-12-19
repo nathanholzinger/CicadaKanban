@@ -181,7 +181,8 @@ function pendingPlacementFor(placement: Placement, request: MoveItemInput): Plac
 // Every board-gesture write path — Card, Stub, and Descendants releases
 // alike — goes through `toRequest` and then here, by way of
 // `useBoardDnd.ts::commitRelease`, so the contract can't drift between
-// them. `moveItem` is dependency-injected so a test can substitute a
+// them. Also called by `useBoardDnd.ts::checkStub`, a Stub's checkbox,
+// whose move names only the status. `moveItem` is dependency-injected so a test can substitute a
 // rejecting stub without mocking the module.
 export async function sendItemMove(
   moveItem: (id: string, data: MoveItemInput) => Promise<ItemWriteResponse>,

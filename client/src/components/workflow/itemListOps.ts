@@ -10,12 +10,13 @@
 //     `placement.ts::drawsInList`);
 //   - the attached children of a parent as the board draws them (`getAttachedChildrenFrom`), which
 //     `descendantsSection.ts` walks into a Card's section;
-//   - the effective status each item is drawn by (`effectiveStatusReader`).
+//   - the effective status each item is drawn by (`effectiveStatusReader`), and a Stub's checkbox
+//     (`stubCheckReader`), over the same links.
 // A write's response is folded into these lists by `itemWriteReconciliation.ts`.
 
 import type { Item, ItemStatus } from '../../types';
 import { byPositionThenCreatedAt, getDescendantIds } from '../../lib/hierarchy';
-import { effectiveStatusOf, type StatusLink } from '../../lib/effectiveStatus';
+import { effectiveStatusOf, stubCheckOf, type StatusLink, type StubCheck } from '../../lib/effectiveStatus';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isStub } from '../../lib/isStub';
 import type { StatusList } from './dragRegions';
@@ -44,9 +45,12 @@ export interface Placement {
    */
   workphaseId?: string;
   /**
-   * The status the item is shown under, overriding its own for membership only (the list it
-   * is in is its status, then its workphase): `backlog` or `done` for those lists, `active` for a
-   * workphase list. Omitted for a Stub's own list, or when the list doesn't change.
+   * The status the item is shown under, overriding its own for list membership (the list it
+   * is in is its status, then its workphase) and for the effective status it and its Attached
+   * descendants are drawn by (`effectiveStatusReader`): `backlog` or `done` for those lists, `active`
+   * for a workphase list. A Stub is in no such list, so on a Stub's marker it is the status its
+   * checkbox set (`useBoardDnd.ts::checkStub`), until the answer lands. Omitted for a Stub's own
+   * list, or when the status doesn't change.
    */
   status?: ItemStatus;
   /**
@@ -175,27 +179,49 @@ export function renderedIsStub(item: Item, placements: Placements): boolean {
   return isStub(item);
 }
 
-// The effective status each item is drawn by (wiki item-attachment §12): `lib/effectiveStatus.ts`'s walk over
-// each item's status, parent and attachment as the board draws them, so a previewed item counts with the
-// status its preview shows (wiki board-drag-interaction §10), the live ghost's included. Never the
-// `effectiveStatus` an answer carried. `carried` is the dragged item's parent where its ghost is at a Card's
-// Descendants layer: the projection's (`DragSessionContext.ts::DescendantsProjection`'s `resolved`), which
-// the placement doesn't say mid-drag (`placement.ts::placementFor`), so the ghost reads by the ancestors it
-// would have there (wiki board-drag-interaction §5a). Undefined for an id the board doesn't hold.
-export function effectiveStatusReader(
+// Each item's status, parent and attachment as the board draws them, for `lib/effectiveStatus.ts`'s walk:
+// so a previewed item counts with the status its preview shows (wiki board-drag-interaction §10), the live
+// ghost's and a checked Stub's pending marker included. Never the `effectiveStatus` an answer carried.
+// `carried` is the dragged item's parent where its ghost is at a Card's Descendants layer: the projection's
+// (`DragSessionContext.ts::DescendantsProjection`'s `resolved`), which the placement doesn't say mid-drag
+// (`placement.ts::placementFor`), so the ghost reads by the ancestors it would have there
+// (wiki board-drag-interaction §5a). Undefined for an id the board doesn't hold. The effective status and a
+// Stub's checkbox both read through it, so the box and the done look agree.
+function boardStatusLinks(
   items: readonly Item[],
   placements: Placements,
   carried: { id: string; parentId: string } | null = null,
-): (itemId: string) => ItemStatus | undefined {
+): (id: string) => StatusLink | undefined {
   const byId = new Map(items.map(item => [item.id, item]));
-  const linkOf = (id: string): StatusLink | undefined => {
+  return id => {
     const item = byId.get(id);
     if (!item) return undefined;
     const status = renderedStatus(item, placements);
     if (carried?.id === id) return { status, parentId: carried.parentId, attached: true };
     return { status, parentId: renderedParentId(item, placements), attached: renderedIsStub(item, placements) };
   };
+}
+
+// The effective status each item is drawn by (wiki item-attachment §12): the walk over `boardStatusLinks`.
+export function effectiveStatusReader(
+  items: readonly Item[],
+  placements: Placements,
+  carried: { id: string; parentId: string } | null = null,
+): (itemId: string) => ItemStatus | undefined {
+  const linkOf = boardStatusLinks(items, placements, carried);
   return itemId => effectiveStatusOf(itemId, linkOf);
+}
+
+// What each Stub's checkbox shows and sets (wiki item-attachment §12): `stubCheckOf` over `boardStatusLinks`,
+// so the ghost's box and the carried copy's read the parent where the ghost is (wiki board-drag-interaction
+// §5a). Undefined for an id the board doesn't hold, or one it doesn't draw as a Stub.
+export function stubCheckReader(
+  items: readonly Item[],
+  placements: Placements,
+  carried: { id: string; parentId: string } | null = null,
+): (itemId: string) => StubCheck | undefined {
+  const linkOf = boardStatusLinks(items, placements, carried);
+  return itemId => stubCheckOf(itemId, linkOf);
 }
 
 // Layers placements over an already-sorted list: every item with a
