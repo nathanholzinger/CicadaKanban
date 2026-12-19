@@ -1,6 +1,6 @@
 # Epic 4 Story 4 — Stub Checkboxes
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-18 by the Architect · **Status:** planning. D1–D3 are ruled (Nathan, 2026-12-18), and D4–D6 and the phases wait for his approval. Phase 1, with the PO's Open questions, comes after it · **Sequenced:** after Stories 1–3 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-18 by the Architect · **Status:** approved (Nathan, 2026-12-18), with D4–D6 and Phases 4–6 as revised against Phases 1 and 2. Phases 1 and 2 are done. Phase 3, the Coder's groundwork, is next · **Sequenced:** after Stories 1–3 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -14,6 +14,7 @@ Story 1 gives an attached item a status the API can set, and a server-computed e
 - **A Card's checkbox.** A Free Quick Item's Card gets one in Story 5 (G13), which takes ATT-1.25's Card half.
 - **A parent that completes itself** when its last Stub is checked: Story 6 (G19).
 - **The done look's final design,** and whether a Card has one: [Board Rework](../tech-debt-stories/board-rework.md).
+- **The box's final look,** one that can't be changed included. The wiki holds the browser's own checkbox as a working placeholder, beside the done look (item-attachment's Open questions). Its home waits for Nathan's ruling at triage (Triage).
 
 ## Wiki rulings carried here
 
@@ -25,12 +26,27 @@ Each is ruled in the roadmap. Story 1's wiki passages state the server half (wik
 
 ## Scope
 
-- **Wiki passages** *(the PO fills these in, Phase 1; each a `**Planned:**` passage)*. Expected:
-  - wiki item-attachment §12: a Stub row's checkbox, what it shows, what checking and unchecking set (D2), when it can't be changed, and that a check leaves the Stub where it is (D1);
-  - wiki item-status §4.6 and §5: G11's UI half, that the UI offers no status earlier than the parent's effective status;
-  - wiki board-drag-interaction §9: the modal's rows carry the checkbox, and whether the modal closes when its Card becomes a Stub (Open questions);
-  - wiki board-drag-interaction §10: the checkbox's write previews and fails as a drag's does (Open questions).
-- **Test-plan cases** *(the Test Planner, Phase 2)*: to be filled in. ATT-1.25 is in Scope, reworded (D3).
+- **Wiki passages** *(the PO, Phase 1; each a `**Planned:**` passage)*:
+  - wiki item-attachment §12, four passages:
+    - a Stub row's checkbox, and what it shows;
+    - what checking and unchecking set (D2), and that a check leaves the Stub where it is (D1);
+    - the box that can't be changed, under a Done parent;
+    - the box as a control: a press starts no drag, and a click opens no Sheet.
+  - wiki item-status §4.6: G11's UI half;
+  - wiki board-drag-interaction §5a: the ghost and the carried copy draw the box;
+  - wiki board-drag-interaction §9: the modal's rows carry the box, and the modal closes when its Card is drawn as a Stub (#1);
+  - wiki board-drag-interaction §10: the box's preview, pending pulse, second click and failure.
+
+  Not Planned, and not built by this story: item-attachment's Open questions name the box's working placeholder look, and item-sheet's say the Sheet shows and sets no status today (D3).
+- **Test-plan cases** *(the Test Planner, Phase 2)*:
+  - **New, `Planned`:**
+    - ATT-13.1–ATT-13.8, a new suite, `docs/test-plans/item-attachment/att-13-a-stubs-checkbox.md`: what the box shows, checking and unchecking under an Active and a Backlog Card (D2, G11's UI half), the Stub kept where it is (D1), `completedAt` and the activity entry, a checked Stub's descendants, the box under a Done Card and once it leaves Done, and the box as a control;
+    - DRAG-3.45: the drag's copies draw the box, with the check's pending window (#22);
+    - DRAG-6.35–DRAG-6.38: the box's preview, a second click, a refusal with no drag running, and a refusal that lands mid-drag (the fourth resync);
+    - DRAG-7.37 (the modal's rows carry the box) and DRAG-7.38 (the modal closes when its Card is drawn as a Stub, #1).
+  - **New, `Open`:** DRAG-3.46, #22's pending window after a drop. Its rules are live today.
+  - **Reworded, still `Open`:** ATT-1.25, around a Stub with Stubs of its own, set Done and back by its box (D3).
+  - **Revised at close,** once §10's fourth resync is built: DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27. Each names "the three resyncs" or lists them, and gains the refused check.
 
 ## Inbound deferrals
 
@@ -84,7 +100,7 @@ From Story 1's code quality audit (Nathan, 2026-12-03). It waited in the roadmap
 
 ### Phase 0 — Decisions
 
-D1–D3 are ruled by Nathan, 2026-12-18, for this story. None is likely to be the final answer, and none forecloses a fuller one: a later answer needs no data change. The roadmap's Story 8 weighs whether to re-decide each before the epic closes, or defer the decision to another home. D4–D6 are the Architect's, for Nathan's approval with the plan.
+D1–D3 are ruled by Nathan, 2026-12-18, for this story. None is likely to be the final answer, and none forecloses a fuller one: a later answer needs no data change. The roadmap's Story 8 weighs whether to re-decide each before the epic closes, or defer the decision to another home. D4–D6 are the Architect's, approved by Nathan, 2026-12-18, as revised against Phases 1 and 2.
 
 - **D1. A checked Stub stays where it is, drawn as done** (Q18, option (b)). A Card's Stubs read their attached-child order whatever their status (Q26).
   - **Why:** sinking adds a drag-layer phase of its own. An unchecked Stub dropped between two checked rows would jump above them once dropped, so the drag would need a rule for those gaps and a preview that follows it. A carried Stub would also change group mid-drag when it crosses into a Done Card.
@@ -100,19 +116,40 @@ D1–D3 are ruled by Nathan, 2026-12-18, for this story. None is likely to be th
 - **D4. The checkbox sends a move that names only the status, through the board's one send.** *The Architect's.*
   - **The request:** `PATCH /items/:id/move` with `{status}`. Story 1 built it: an API write may set an Attached item's own status (wiki item-status §4.6), and a status is one of the things a move names (wiki item-positioning §2.2). Checking or unchecking keeps the Stub's position (§2.1, Q25), so nothing is placed. **No server or MCP change.**
   - **The send:** `components/workflow/dragRequest.ts::sendItemMove`, the board's one "send, fold in, or resync" block. So the checkbox gets everything a drag's write has: the per-item tracker, which drops a stale answer when the box is clicked twice; the numbering across items; the pending marker; and a failure's reload, which draws the box back as stored.
-  - **The pending marker** is a `Placement` with `slot: 'existing'` and the new status. `itemListOps.ts::renderedStatus` already reads a placement's status, so the effective-status store draws the Stub and its Attached descendants by the new status from the click (wiki item-attachment §12: "a previewed item counts with the status its preview shows"). `Placement.status`'s comment, which says the field is omitted for a Stub's own list, changes with it.
+  - **Where the send lives:** in `useBoardDnd`, as a `checkStub(itemId, status)` the hook returns, not in `BoardView.tsx`. It passes the hook's own `resyncBoard` to `sendItemMove`, as `commitRelease` does.
+    - A refusal with no drag running then reloads silently (DRAG-6.37).
+    - One that lands mid-drag stops the drag first, with the failed write's cue (DRAG-6.38, §10's fourth resync).
+    - `BoardView.tsx` holds only `loadBoard`, and a reload under a live drag orphans its session (`useBoardDnd.ts::resyncBoard`'s comment).
+  - **The pending marker** is the new status laid over the Stub's current marker, if a write of it is still in flight, or over `{slot: 'existing'}` if none is. That one names no parent, so the Stub stays in its list where the sort puts it.
+    - `itemListOps.ts::renderedStatus` already reads a placement's status. So the effective-status store draws the Stub and its Attached descendants by the new status from the click (wiki item-attachment §12: "a previewed item counts with the status its preview shows").
+    - **Over a drop still in flight,** the marker keeps the drop's parent and slot, or the Stub would jump back to its stored place until the answer (§10: "The Stub's place in the list doesn't change"). The drop's own answer is then stale and dropped, and the check's answer carries the row the server saved after both writes.
+    - **The marker gives the pending pulse and `data-pending`,** which the board reads from whether an item holds a placement (`DragSessionContext.ts`). The inversion check reads only Free items (`itemWriteReconciliation.ts::freeItemOrder`), so a Stub's marker can't trip it.
+    - `Placement.status`'s comment, which says the field is omitted for a Stub's own list, changes with it.
   - **Why a move and not an edit:** the board's writes share one tracker. A `PUT` from the board would need a second send beside `sendItemMove`, a copy of its tracking.
-- **D5. What the box shows and what a click sets come from one pure function.** *The Architect's.* `stubCheckOf` in `client/src/lib/effectiveStatus.ts`, beside the walk, reads the Stub and the parent it's drawn under:
+- **D5. What the box shows and what a click sets come from one pure function.** *The Architect's.* `stubCheckOf(id, linkOf)` in `client/src/lib/effectiveStatus.ts`, beside the walk, takes the same `linkOf` the walk takes, and reads the Stub and the parent that `linkOf` gives it:
   - **checked** when the Stub's effective status is Done (Nathan, 2026-12-06: a checked box means the item is done);
   - **can change** when the parent's effective status isn't Done (G11's UI half);
   - **sets** `done` when unchecked, and the parent's effective status when checked (D2).
 
-  The row reads it through `EffectiveStatusContext`, as the done look does, so every pending write and the live ghost count. It's #40's first new caller.
+  **Read through the same links as the done look.** `itemListOps.ts::effectiveStatusReader`'s `linkOf` gives the parent the board draws the Stub under. For the carried item at a Card's Descendants layer, that's the projection's parent (`carried`), so the ghost's box and the carried copy's read the parent where the ghost is (DRAG-3.45).
+  - The context's store builds the check from those links beside the effective status.
+  - A row reads it through a hook beside `useDrawnDone`, so every pending write and the live ghost count.
+  - It's #40's first new caller.
 - **D6. The box sits in the Stub row, apart from its drag handle, and its handler reaches the row as `onCardClick` does.** *The Architect's.*
-  - **Where:** in `client/src/components/StubRows.tsx::AttachedChildRow`, the row a Card's section and the hierarchy modal both draw. It sits beside the button that carries the drag listeners and the Sheet's click, not inside it, so a press on the box starts no drag and a click on it opens no Sheet. Whether the static rows, the ghost and the carried copy draw the box follows the PO's answer (Open questions).
+  - **Every Stub-row render draws it** (wiki item-attachment §12, board-drag-interaction §5a). One shared piece beside `StubBody` draws it, so the renders can't drift apart, as `StubBody`'s own comment says of the title. The overflow row and a shortCard draw none. The renders are:
+    - **the live row,** `client/src/components/StubRows.tsx::AttachedChildRow`, which a Card's section and the hierarchy modal both draw. The ghost is this row too.
+    - **the static row** under the modal's backdrop, `StaticStubRow`;
+    - **the carried copy,** `KanbanCard.tsx`'s overlay Stub.
+  - **Only a live row that isn't being dragged takes input.** The ghost's box, the carried copy's and a static row's take none (§5a: "Neither copy's box takes input").
+  - **Where in the row:** the box sits beside the button that carries the Stub's drag listeners and its Sheet click, not inside it.
+  - **It keeps a press and a click from the Card.** The Card's root carries the Card's drag listeners and its Sheet click, and a section's rows sit inside it (`KanbanCard.tsx`). Being outside the Stub's button keeps the Stub's drag and Sheet off the box, but not the Card's. So an element around the input stops a press (`pointerdown`) and a click from reaching the Card's root (ATT-13.8).
+    - The stops sit around the input, not on it, so they hold for a box that can't be changed too, whose disabled input may not handle a press itself (ATT-13.6, ATT-13.7).
+    - In the modal no Card root wraps the rows, and the same box does the same.
   - **Its size and place:** the box fits the row's line, as the type pill does (`TypePill.tsx`'s `fitsLine`), so no row's height changes: the drag's bands and the overflow math read row sizes. It sits at the row's leading edge, after the indent, clear of the row's center, where `tests/helpers/dragGesture.ts::pickUp` presses.
-  - **The handler:** `onStubCheck(itemId, status)`, a field of #36's shared `CardListRenderProps` beside `onCardClick`, through `KanbanCard.tsx`, `SectionRows` and `HierarchyModal.tsx`. No new context, so `BoardView.tsx`'s provider tower stays as it is.
-  - **For tests:** a real checkbox input, with an accessible name that names the Stub, so a spec reads `checked` and `disabled` from the element. The done look stays on `data-done`.
+  - **The handler:** `onStubCheck(itemId, status)`, a field of #36's shared `CardListRenderProps` beside `onCardClick`, through `KanbanCard.tsx`, `SectionRows` and `HierarchyModal.tsx`. `BoardView.tsx` passes `useBoardDnd`'s `checkStub` (D4). No new context, so `BoardView.tsx`'s provider tower stays as it is.
+  - **For tests:** a real checkbox input, with an accessible name that names the Stub, in every render. The done look stays on `data-done`. The box joins `workflow/AGENTS.md`'s test-surface list. A spec reads two states from the element:
+    - `checked` means checked;
+    - `disabled` means it can't be changed (D5), in every render, so DRAG-3.45 can read a copy's box as one that can or can't be changed. A copy takes no input by other means, read-only and out of the tab order, never by `disabled`.
 
 ### Phase 1 — The wiki *(PO)*
 
@@ -124,7 +161,7 @@ The PO answers the Open questions, writes D1–D3 and G11's UI half in as `**Pla
 - **wiki board-drag-interaction §10:** the checkbox's preview and failure.
 - **The box as a control,** and how a box that can't be changed looks: a rule, or a working placeholder under an Open question.
 
-**Stop:** Nathan reviews the passages.
+**Stop:** Nathan reviews the passages. **Done** (2026-12-18): the passages are listed in Scope, and the rulings in Amendments.
 
 ### Phase 2 — The test plan *(Test Planner)*
 
@@ -137,7 +174,7 @@ The Test Planner writes `Planned` cases for Phase 1's passages, and fills in Sco
 - **ATT-1.25, reworded** around a Stub with Stubs of its own (D3). Its Card half goes to Story 5 (roadmap, Story 5).
 - **#1's close,** if the PO rules it in. **#22's pending window,** if board-drag-interaction §5a's rule needs a case for it (Inbound deferrals).
 
-**Stop:** Nathan reviews the cases.
+**Stop:** Nathan reviews the cases. **Done** (2026-12-18): the cases are listed in Scope.
 
 ### Phase 3 — Groundwork *(Coder)*
 
@@ -151,24 +188,49 @@ Three changes that change no behavior, so existing tests stay green unchanged.
 
 ### Phase 4 — The checkbox *(Coder)*
 
-- **D5's `stubCheckOf`,** with its Vitest tests.
-- **D6's box** in `AttachedChildRow`, and `onStubCheck` through `CardListRenderProps`, `KanbanCard.tsx`, `SectionRows` and `HierarchyModal.tsx`.
-- **D4's write:** `BoardView.tsx`'s handler sends `{status}` through `sendItemMove`, with D4's pending marker. `sendItemMove`'s header and `workflow/AGENTS.md`'s "Sending a move" name the checkbox as a caller.
-- **Vitest:** the box drawn from the click, the answer folded, a stale answer dropped after a second click, a refusal's reload, and a box that can't be changed under a Done parent.
+- **D5's `stubCheckOf`,** with its Vitest tests, and the context's hook that a row reads it through.
+- **D6's box,** drawn by one shared piece in the live row, the static row and the carried copy. `onStubCheck` goes through `CardListRenderProps`, `KanbanCard.tsx`, `SectionRows` and `HierarchyModal.tsx`. The box joins `workflow/AGENTS.md`'s test-surface list.
+- **D4's write:** `useBoardDnd`'s `checkStub` sends `{status}` through `sendItemMove`, with D4's pending marker and the hook's `resyncBoard`. `BoardView.tsx` passes it as `onStubCheck`.
+  - `sendItemMove`'s header says every board write reaches it by way of `commitRelease`, so it names `checkStub` as the second way in.
+  - `workflow/AGENTS.md`'s "Sending a move" does the same.
+- **ATT-1.25's Vitest carrier,** `itemWriteReconciliation.test.ts`'s ATT-1.25 test, is rewritten to the reworded Given: `C` set Done and back by a status answer, with `C1` and `C2` under it. Its current Given sets Card `P`'s status, which is now Story 5's half (D3), so the title would name a case the test no longer checks.
+- **Vitest:**
+  - the box drawn from the click, its descendants' boxes with it;
+  - the answer folded;
+  - a stale answer dropped after a second click;
+  - a refusal's reload, silent with no drag running;
+  - a refusal that lands mid-drag stopping the drag with the `'write-failed'` cause, through `useBoardDnd.test.ts`'s rendered hook;
+  - a check on a Stub whose drop is still in flight, keeping the drop's slot (D4);
+  - a box that can't be changed under a Done parent;
+  - the control: a press on the box starts no drag of the Stub or of its Card, and a click opens no Sheet, a box that can't be changed included.
 
 **Stop:** the gate, the E2E run the stop takes, review and commit. A drag spec that fails once the box is in goes to Nathan, and the test isn't changed to make it pass.
 
 ### Phase 5 — Story 2's two board findings *(Coder)*
 
-- **The re-drag preview** (#22): the pickup's drawn status rides in `carried`, and `itemListOps.ts::effectiveStatusReader`'s `linkOf` reads it for the carried id. The checkbox makes this reachable by a click and then a drag before the answer, as well as by a drop.
-- **The modal's close** (#1), as the PO rules. If it closes, `HierarchyModalContext.ts::useHierarchyModalStore` also closes when its Card is drawn as a Stub (`renderedIsStub(card, placements)`), so a pending attach closes it too.
-- **Vitest tests** for both.
+- **The re-drag's done look** (#22), in two halves. The checkbox makes it reachable by a click and then a drag before the answer, as well as by a drop. DRAG-3.46 and DRAG-3.45's second Given check it.
+  - **During the re-drag:** the pickup's drawn status rides in `carried`, and `itemListOps.ts::effectiveStatusReader`'s `linkOf` reads it for the carried id when the ghost's placement names no status.
+    - The pickup already draws that status: `session.activeItem` is `drawnItem`'s (`dragPickup.ts`).
+    - `EffectiveStatusContext.ts::useEffectiveStatusStore` passes it.
+  - **After the re-drag's release:** when the release names no status, the marker it leaves keeps the status the stashed marker (`session.priorPlacement`) previewed. That's in the release tail, `useBoardDnd.ts::commitRelease`.
+    - Without it, the first write's answer lands after the release and is stale, so it's dropped.
+    - The new marker names no status, so the item is drawn by its stored one until the second answer lands. DRAG-3.46 asserts the done look "from the release".
+- **The modal's close** (#1), as the PO ruled (board-drag-interaction §9). `HierarchyModalContext.ts::useHierarchyModalStore` takes the placements, and closes when its Card is drawn as a Stub (`renderedIsStub(card, placements)`), at once, with a Sheet still open.
+- **Vitest tests** for both. #1's tests cover two paths: an answer that attaches the Card, which is the Sheet's path from the audit's scenario, and a reload. DRAG-7.38 reaches the close only by a reload.
 
 **Stop:** the gate, the E2E run the stop takes, review and commit. Then **Nathan's hands-on pass** (Inbound deferrals): Story 2's board, with checking and unchecking Stubs. A finding goes to Triage.
 
 ### Phase 6 — Handoff and verification *(Coder, PO, Test Planner, QA Engineer)*
 
-Steps 1–5 of `.claude/guides/story-done-checklist.md`: the Coder writes the living-docs handoff, the PO clears the built passages' markers, and the Test Planner applies the handoff. The QA Engineer writes the Playwright tests for Scope's `Open` cases, ATT-1.25's surface test among them. Each reads a row's done look through `tests/helpers/boardDragSurface.ts::doneLook`, and the box's state from the input (D6). Then the coverage review.
+Steps 1–5 of `.claude/guides/story-done-checklist.md`.
+- **The Coder** writes the living-docs handoff. The two items already known are in it.
+- **The PO** clears the built passages' markers. §10's checkbox passage replaces two sentences: "Three resyncs can land while the user is dragging" and "Each of the three resyncs shows it".
+- **The Test Planner** applies the handoff. It sets the Planned cases `Open`, and revises DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27 for the fourth resync (Scope).
+- **The QA Engineer** writes the Playwright tests: ATT-13.1–ATT-13.8, DRAG-3.45, DRAG-3.46, DRAG-6.35–DRAG-6.38, DRAG-7.37, DRAG-7.38 and ATT-1.25's surface test.
+  - Each reads a row's done look through `tests/helpers/boardDragSurface.ts::doneLook`, and the box's state from the input's `checked` and `disabled` (D6).
+  - DRAG-6.36–DRAG-6.38 and DRAG-3.46 hold or refuse a write's answer.
+
+Then the coverage review.
 
 ### Phase 7 — Close
 
@@ -201,21 +263,60 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
   - **Added:** the Goal's out-of-scope list, Scope's expected wiki passages, D4–D6, and Phases 1–7. The sections the template names are in its order.
   - **Moved here:** Story 1's audit entry on the answer fold, from the roadmap's Story 4 entry.
   - **Checked:** each Inbound entry against the current code. Each still stands.
+- **2026-12-18 — Phase 1, the wiki (the PO).** Nathan opened Phase 1. The PO's four Open questions are answered, and removed from Open questions.
+  - **Nathan's rulings:**
+    - **The drag's copies draw the box.** The ghost and the carried copy draw it as a row where the ghost is would, checked whenever the copy is drawn done, and taking no input. The question stated the box as a control, a press starting no drag and a click opening no Sheet, and he took it with that. board-drag-interaction §5a; item-attachment §12.
+    - **The box's preview and failure are a drag's.** The box and the done looks change at the click, the Stub pulses while pending, a second click is sequenced as a re-drag is, and a refusal reloads the board. That's silent, unless a drag is running, which stops with the failed write's banner. board-drag-interaction §10.
+    - **A box that can't be changed is a rule, with a working placeholder look.** It's checked, and a click on it writes nothing and opens no Sheet. Its look, the browser's disabled checkbox, greyed, is under item-attachment's Open questions, beside the done look's. item-attachment §12.
+  - **Deductions:**
+    - **The modal closes when its Card is drawn as a Stub** (#1). board-drag-interaction §9 closes it "when its Card is gone", and an Attached item renders as a Stub, not a Card (item-attachment §1's table; the wiki README's Vocabulary), so its Card is gone. It's the same close, at once with a Sheet still open. board-drag-interaction §9.
+    - **The overflow row draws no box,** from §9's "a control, not an item", the reason it draws no done look. board-drag-interaction §9.
+    - **A click on a modal row's box leaves the modal as it is,** since it opens no Sheet (the control rule). board-drag-interaction §9.
+    - **A check is a status write like any other.** It sets or clears `completedAt` (item-status §6) and records an activity entry (item-status §7.1). item-attachment §12.
+    - **A checked Stub's Attached descendants are drawn checked, and can't be changed,** since their parent's effective status is Done (item-status §5, D2). So is every Stub of a Card in the Done column. item-attachment §12.
+    - **When the parent leaves Done, a Stub that's Done on its own stays checked,** and one that isn't reads unchecked, from item-status §5 and its example. item-attachment §12.
+    - **A failed check's reload is a fourth resync that can land mid-drag.** Its answer can land after a drag starts. §10's three are named as replaced. board-drag-interaction §10.
+    - **G11's UI half** is written as "the board never offers an Attached item a status earlier than its parent's effective status", since the Stub's box is the board's one control for an Attached item's own status. item-status §4.6.
+  - **Scope, against the Architect's list:**
+    - **Added:** board-drag-interaction §5a, for the copies' box.
+    - **Not changed:**
+      - item-status §5: §4.6 holds the UI half, and §5's example already shows a parent going back;
+      - item-positioning: §6's "an Attached child keeps its position whatever its status" and §2.1 cover D1 (Q25).
+    - **Not Planned:** item-attachment's Open questions gain the box's placeholder look. item-sheet's status question now says the Sheet shows and sets no status today (D3).
+- **2026-12-18 — Phase 2, the test plan (the Test Planner).** Scope's case list is filled in.
+  - **A new suite, ATT-13, holds the checkbox.** ATT-1 covers what a Card and a Stub show, and eight cases on the box are a part of their own. G11's UI half (item-status §4.6) gets no case in the item-status catalog, since the box is its only control. ATT-13.2, ATT-13.3 and ATT-13.7 cite §4.6 instead.
+  - **ATT-1.25 stays `Open`,** as its Inbound entry says. Its rule, item-attachment §12's effective-status passage, is live. Only the write it's reached through, the box, is Planned. Its Card half is Story 5's, as D3 rules.
+  - **#22 has two cases.** The drop's window is DRAG-3.46, `Open`, since §5a's rule and the re-drag are live. The check's window is a bullet of DRAG-3.45, `Planned` with the box.
+  - **The fourth resync is DRAG-6.38's.** The six live DRAG-6 cases that name or list three resyncs aren't given `Planned` replacements, since only their count changes. They're revised at close (Scope).
+  - **DRAG-7.38 reaches the close by a board reload,** as DRAG-7.26 does, with and without a row's Sheet open. §9's example, a Sheet giving the Card's item a parent, needs the root Card's Sheet open above the modal. The wiki names no way to reach that Sheet from the modal: a row opens its own Sheet, and a Sheet's links lead to its children. The case doesn't depend on the example, so there's no question for the PO.
+  - **No check-backs:** each case's outcomes are in its cited sections' words, so none carries a Beyond the wiki note.
+- **2026-12-18 — D4–D6 and Phases 4–6 revised against Phases 1 and 2 (the Architect),** for Nathan's approval. Each was checked against the current code.
+  - **D4:** the send moves into `useBoardDnd` as `checkStub`, since only the hook's `resyncBoard` stops a live drag (DRAG-6.38). The marker is laid over a marker still in flight, so a check doesn't undo a pending drop's place.
+  - **D5:** `stubCheckOf` takes the walk's `linkOf`, so the ghost's box and the carried copy's read the parent where the ghost is (DRAG-3.45).
+  - **D6:** every Stub-row render draws the box, as Nathan ruled, and only a live row's takes input. `disabled` means can't be changed in every render. The box stops a press and a click from reaching the Card's root, which carries the Card's drag listeners and its Sheet click around the section's rows (ATT-13.8).
+  - **Phase 4:** ATT-1.25's Vitest carrier is rewritten to the reworded case, and the Vitest list covers the cases' new paths.
+  - **Phase 5:** #22 gains its second half, the marker after a re-drag's release (DRAG-3.46). #1 follows the PO's ruling.
+  - **Phase 6:** names the cases to automate, the superseded §10 sentences, and the six DRAG-6 cases to revise.
+  - **Also added:** the box's final look in the Goal's out-of-scope list, with its home in Triage, and the two handoff items already known.
+- **2026-12-18 — Nathan approved the revised D4–D6 and Phases 4–6.** The Status line and Phase 0's note on D4–D6 say so. Phase 3 can start.
 
 ## Open questions
 
-- **For the PO: does the hierarchy modal close when its Card becomes a Stub?** Story 2's audit #1, in Inbound deferrals. The audit leans yes: read board-drag-interaction §9's "gone" as including a Card now drawn as a Stub.
-- **For the PO: the checkbox is a control.** A press on it starts no drag, and a click on it opens no Sheet, as for the overflow row's count (board-drag-interaction §9). Whether the ghost and the carried copy draw the box, and that it takes no input there.
-- **For the PO: the checkbox's preview and failure.** The Architect's lean: as a drag's (board-drag-interaction §10). The box and the done look show from the click, and a refusal rolls them back (D4).
-- **For the PO: how a box that can't be changed looks** (D2, under a Done parent). Either a rule, or a working placeholder under the Open questions, as the done look is.
-
 ## Triage
+
+- **The box's final look has no planning home** (raised by the Architect; touches the planning docs).
+  - The PO's Phase 1 added it to item-attachment's Open questions, beside the done look's: the browser's own checkbox is the working placeholder, greyed when it can't be changed.
+  - The done look's final design is already in Board Rework (its "From Epic 4 Story 2" entry). The deferral guide sends the board's placeholder UI there.
+  - Options: defer it to Board Rework, extending the done-look entry; or leave it as shipped, with no planning entry.
+  - Lean: Board Rework, since the wiki ties the two looks together.
 
 ## Living-docs handoff
 
+*Known since planning: the superseded passage and the six revised cases.*
+
 - **Planned passages now built:**
-- **Passages superseded:**
+- **Passages superseded:** board-drag-interaction §10's "Three resyncs can land while the user is dragging" and "Each of the three resyncs shows it", which the checkbox's passage replaces once it's built.
 - **Implementation passages to place:**
-- **Test-plan cases affected:**
+- **Test-plan cases affected:** DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27, each revised for the fourth resync (Scope).
 - **Vitest tests whose assertions or setup changed:**
 - **Wiki sections added, changed, moved or removed** (PO, at close):

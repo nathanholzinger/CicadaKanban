@@ -466,6 +466,47 @@ it without touching the Stub, so a kept copy would show a status the
 Stub no longer has. The API and the MCP tools still answer the server's
 own `effectiveStatus`.
 
+**Planned:** **A Stub row carries a checkbox that sets the Stub's own
+status,** wherever the board draws the row: in a Card's list of Stubs, in
+the hierarchy modal
+([`../board-drag-interaction/`](../board-drag-interaction/) §9), and as
+the ghost and the carried copy during a drag
+([`../board-drag-interaction/`](../board-drag-interaction/) §5a). The box
+is checked when the Stub's effective status is Done, beside the row's
+done look. It's unchecked when the Stub reads Backlog or Active, and the
+two are drawn the same, in plain text with no done look.
+
+**Planned:** **Checking the box sets the Stub's own status to Done, and
+unchecking it sets the Stub's own status to its parent's effective
+status,** so an unchecked Stub follows its parent again: `active` under
+an Active parent, and `backlog` under a Backlog one. Neither moves the
+Stub. A checked Stub stays where it is in its Card's list, drawn as done,
+since an Attached child keeps its position whatever its status
+([`../item-positioning/`](../item-positioning/) §6). A check is a status
+write like any other: it sets or clears the Stub's `completedAt`
+([`../item-status/`](../item-status/) §6), and records an activity entry
+([`../item-status/`](../item-status/) §7.1). The Stub's own Attached
+descendants follow it by their effective status, so checking a Stub draws
+them checked too. The board previews the write from the click
+([`../board-drag-interaction/`](../board-drag-interaction/) §10).
+
+**Planned:** **Under a parent whose effective status is Done, a Stub's
+box is checked and can't be changed.** A click on it does nothing: it
+writes nothing and opens no Sheet. That's every Stub of a Card in the Done
+column, and every Stub below a checked Stub. Once the parent's effective
+status leaves Done, the box can be changed again: a Stub that's Done on
+its own stays checked, and one that isn't reads unchecked
+([`../item-status/`](../item-status/) §5). How a box that can't be changed
+looks isn't a rule yet (Open questions). **Why:** unchecking sets the
+Stub to its parent's effective status, and under a Done parent that's
+Done, so there's nothing to uncheck to
+([`../item-status/`](../item-status/) §4.6).
+
+**Planned:** **The box is a control, not part of the drag.** A press on it
+starts no drag, of the Stub or of its Card, and a click on it opens no
+Sheet. A press on the rest of the row starts the Stub's drag, and a click
+on it opens the Stub's Sheet.
+
 ## 13. Deleting an item deletes its subtree
 
 **Deleting an item permanently deletes every descendant with it,
@@ -558,3 +599,7 @@ Not settled. Don't derive test cases from anything in this section. Everything o
   ([`../board-drag-interaction/`](../board-drag-interaction/) §4.1). The
   final look, and whether a Card has a done look of its own, are
   undecided.
+- **How a Stub's checkbox looks (§12),** including one that can't be
+  changed. The working placeholder is the browser's own checkbox, and one
+  that can't be changed is the browser's disabled checkbox, greyed. The
+  final look is undecided, with the done look's.

@@ -1,6 +1,6 @@
 # DRAG-6 — Optimistic preview, reconciliation, and failure
 
-**Next ID:** DRAG-6.35
+**Next ID:** DRAG-6.39
 
 The generic client rules (the ordinal preview, pending isn't `null`, the reconciliation order, the tie-break) are in [`../item-positioning/part-2-anchor-resolution.md`](../item-positioning/part-2-anchor-resolution.md) and [`../item-positioning/part-5a-client-reconciliation.md`](../item-positioning/part-5a-client-reconciliation.md). This suite holds what the board adds: applying the placement on release, the pending marker, showing a response that disagrees with the preview as the server saved it, sequencing responses for the same or different items, and resyncing on failure. A placement can carry a `parentId` (an attach), and every rule here applies to it unchanged.
 
@@ -35,6 +35,10 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 | DRAG-6.31 | A pending row pulses from its own configured strength without pulsing nested rows or the line | P1 | Manual |
 | DRAG-6.33 | A done list previews an incoming item first, as the newest completion | P1 | Automated |
 | DRAG-6.34 | The Backlog column previews an incoming item by its band: first, last, at its kept position, or last with none | P1 | Automated |
+| DRAG-6.35 | A click on a Stub's box is previewed from the click, before the request is sent, and the Stub keeps its place | P1 | Planned |
+| DRAG-6.36 | A second click before the answer sends a second write, and the first answer can't be applied last | P0 | Planned |
+| DRAG-6.37 | A refused check resyncs the board, silently when no drag is running | P0 | Planned |
+| DRAG-6.38 | A refused check whose answer lands mid-drag stops the drag, with the failed write's cue | P1 | Planned |
 
 ---
 
@@ -305,3 +309,35 @@ A pending Card pulses only its own content. A Stub without pending state keeps i
 *Given* a Backlog column rendering `B1` (`1.0`) and `B2` (`3.0`), Free Active Card `X` at position `2.0` in a workphase column, and Free Done Card `D` with no position, *when* `X` is released in the Backlog column's top band, *then* the preview and the pending marker place `X` first, before `B1`. *When* it is released in the bottom band, *then* they place it last, after `B2`. *When* it is released in the middle band, *then* they place it between `B1` and `B2`, where its kept position falls. *When* `D` is released in the middle band, *then* they place `D` after `B2`, last, matching the append fallback the write resolves to ([DRAG-6.10](drag-6-preview-reconciliation.md)). In each, the response leaves the item where it was previewed. Popped into the column, the item previews in the ghost's slot ([DRAG-3.39](drag-3-card-column-bands.md)).
 
 **Automation test:** `tests/ui/drag-backlog-list.spec.ts`
+
+## DRAG-6.35 — A click on a Stub's box is previewed from the click, before the request is sent, and the Stub keeps its place
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10, wiki item-attachment §12
+
+*Given* Card `A`, Active in a workphase column, with attached Stubs `S`, then `T`, and `S1` attached to `S`, each with own status `active`, *when* `S`'s box is clicked, *then*, before the request leaves the client, `S`'s box is checked and `S` is drawn as done, and `S1`'s box is checked, can't be changed, and `S1` is drawn as done. `A`'s list still reads `S`, `S1`, `T`. `S` carries the pending marker until its answer is applied, and then doesn't. Once the answer is applied, the board draws the same boxes, looks and order.
+
+**Automation test:** —
+
+## DRAG-6.36 — A second click before the answer sends a second write, and the first answer can't be applied last
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10
+
+*Given* `S` of [DRAG-6.35](drag-6-preview-reconciliation.md), *when* its box is clicked (write 1, setting `done`), and clicked again before write 1's answer lands (write 2, setting `active`), *then* two writes are sent, in that order, and from the second click `S`'s box is unchecked and `S` is drawn plain. *When* both are saved in the order sent and their answers arrive in either order, write 2's before write 1's included, *then* `S` ends unchecked and plain, with own status `active` on the server, and write 1's answer, if it arrives later, isn't applied over write 2's: from write 2's answer on, `S` is never drawn checked.
+
+**Automation test:** —
+
+## DRAG-6.37 — A refused check resyncs the board, silently when no drag is running
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10
+
+*Given* `S` of [DRAG-6.35](drag-6-preview-reconciliation.md), with no drag running, *when* `S`'s box is clicked and the server refuses the write, *then* the board resyncs from the server, and nothing from the preview is kept: `S`'s box is unchecked and `S` is drawn plain, and `S1`'s box is unchecked and can be changed, as stored. No forced-stop banner shows, and no item flashes ([DRAG-6.22](drag-6-preview-reconciliation.md)).
+
+**Automation test:** —
+
+## DRAG-6.38 — A refused check whose answer lands mid-drag stops the drag, with the failed write's cue
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10
+
+*Given* a Stub's box clicked, and before the server's refusal lands the user starts dragging item `X`, *when* the refusal lands, *then* the drag ends at once: no carried copy or ghost is left, `X` renders wherever the reloaded board has it, and nothing is written for `X`, releasing the pointer afterwards included. A banner along the window's top edge reads “Your last move didn’t save, so the board reloaded. Nothing moved.”, over “Loading board…” and on the reloaded board, and `X` gets the stopped-item flash ([DRAG-6.20](drag-6-preview-reconciliation.md)). *Given* instead a column drag running when the refusal lands, *then* it ends at once, showing the server-saved column order, sends no reorder request, and shows the same banner, with no flash ([DRAG-6.26](drag-6-preview-reconciliation.md)).
+
+**Automation test:** —

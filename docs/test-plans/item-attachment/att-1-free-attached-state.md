@@ -150,7 +150,7 @@ No read shows one consequence flipped and another not.
 
 **Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki item-status §5
 
-*Given* Card `P`, Active in a workphase column, with attached Stubs `C`, whose own status is `active`, `C1`, `backlog`, attached to `C`, and `S`, `done`, *when* `P` is set to `done` by a write that isn't a drag, such as its Sheet's, *then* once `P`'s answer lands, `P` is in the Done column and `C` and `C1` are drawn as done, as `S` already was, with no board reload between the write and that moment. *When* `P` is then set to `active` the same way, *then* once its answer lands `C` and `C1` are drawn plain again, and `S` is still drawn as done. Neither write changes `C`, `C1` or `S` on the server ([ATT-1.21](att-1-free-attached-state.md)).
+*Given* Card `P`, Active in a workphase column, with attached Stub `C`, whose own status is `active`, and `C1`, `backlog`, and `C2`, `done`, both attached to `C`, *when* `C` is set to `done` by its checkbox, a write that isn't a drag ([ATT-13.2](att-13-a-stubs-checkbox.md)), *then* once `C`'s answer lands, `C1` and `C2` are drawn as done, `C1` through `C` and `C2` by its own status, with no board reload between the write and that moment. *When* `C` is then set to `active` the same way, *then* once its answer lands `C1` is drawn plain again, and `C2` is still drawn as done. Neither write changes `C1` or `C2` on the server ([ATT-1.21](att-1-free-attached-state.md)).
 
 **Automation test:** —
 

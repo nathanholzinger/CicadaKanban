@@ -295,6 +295,15 @@ The item's effective status stays the later of the two (§5). **Why:**
 the stored value is what the item is on its own: what it reads once
 detached, and what it shows again when its parent goes back.
 
+**Planned:** **The board never offers an Attached item a status earlier
+than its parent's effective status.** A Stub's checkbox, the board's one
+control for an Attached item's own status, sets Done or the parent's
+effective status, and can't be changed under a Done parent
+([`../item-attachment/`](../item-attachment/) §12). **Why:** on the board
+an earlier status would change nothing the user sees, since the Stub
+reads the later of the two. It would show only once the item was
+detached or its parent went back, far from the click that set it.
+
 ## 5. Effective status
 
 A Free item's effective status is its own. An Attached

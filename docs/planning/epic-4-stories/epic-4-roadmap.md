@@ -568,7 +568,7 @@ needed is complete.
 
 ### Story 4 — Stub checkboxes
 **Plan:** [`story-4-stub-checkboxes.md`](story-4-stub-checkboxes.md)
-(a stub; it holds the wiki rulings Story 1's Phase 1 leaves for it).
+(planned 2026-12-18).
 
 **Goal:** a Stub has a checkbox that sets its own status, within what
 its parent's status allows.
@@ -582,8 +582,7 @@ D1–D3. Each holds for this story, and Story 8 revisits them.
 board's answer-fold, written three times. It moved to the plan's Inbound
 deferrals when the plan was written (2026-12-18).
 
-**Depends on:** Stories 1–3. The checkbox alone could move up into Story
-2 if it's wanted sooner. Q18's order waits for Story 3.
+**Depends on:** Stories 1–3, all done.
 
 ### Story 5 — Free Quick Items
 **Plan:** [`story-5-free-quick-items.md`](story-5-free-quick-items.md)

@@ -658,6 +658,13 @@ from a Done Card into an Active Card's section loses the look as the
 drag zooms into that Card, unless its own status is Done. A shortCard
 copy draws no done look, since a Card has none.
 
+**Planned:** **Both Stub-row copies draw the Stub's checkbox** as a row
+where the ghost is would draw it
+([`../item-attachment/`](../item-attachment/) §12): checked whenever the
+copy is drawn as done, and one that can't be changed under a parent that
+would be Done there. Neither copy's box takes input. A shortCard copy
+draws no box.
+
 **Every Stub-sized row is one fixed height, with a type pill or
 without.** That's a section's rows, the ghost among them, an overflow
 row (§9), the hierarchy modal's rows and the rows a section draws under
@@ -1107,6 +1114,11 @@ open, and closing the Sheet then returns to the board. **Why:** the
 hold keeps a gesture from closing a modal the user is still using, and
 an empty modal isn't one.
 
+**Planned:** **The modal also closes when the board draws its Card as a
+Stub,** such as once a Sheet gives the Card's item a parent and attaches
+it: the item has no Card any more, so the modal has no root to show. It's
+the close above, at once, with the Sheet still open.
+
 **A board reload leaves an open modal open,** while its Card still has
 attached descendants, showing the hierarchy as the reloaded board has
 it. That holds whatever caused the reload: a failed release in the
@@ -1119,6 +1131,12 @@ so nothing places it there again.
 The modal's rows draw a Stub as done as a Card's section
 does ([`../item-attachment/`](../item-attachment/) §12). The overflow row
 is a control, not an item, so it draws no done look.
+
+**Planned:** **The modal's rows carry each Stub's checkbox,** as a Card's
+section does ([`../item-attachment/`](../item-attachment/) §12). A click
+on a row's box sets its status and opens no Sheet, so the modal stays as
+it is, and a press on it starts no drag. The overflow row draws no box,
+since it's a control, not an item.
 
 How the overflow row and the modal look, including the modal's size,
 how it shows the Card at its root, and how a Sheet shows above it,
@@ -1271,6 +1289,23 @@ oldest.** A card dragged into a done column has no `completedAt` yet. A
 done list reads newest completion first
 ([`../item-positioning/`](../item-positioning/) §6), so it orders a
 missing `completedAt` first, matching the server's stamp on the write.
+
+**Planned:** **A click on a Stub's checkbox is previewed, reconciled and
+failed as a drop is.**
+- **The preview shows from the click,** before the request is sent: the
+  box, the Stub's done look, and the boxes and done looks of its Attached
+  descendants ([`../item-attachment/`](../item-attachment/) §12). The
+  Stub's place in the list doesn't change.
+- **The Stub is pending until the answer,** and pulses as a pending Stub
+  does.
+- **A second click before the answer sends a second write,** sequenced as
+  a re-drag's is, so the first answer can't be applied last.
+- **A refused write resyncs the board,** as a failed drop does. With no
+  drag running, that's silent. The answer can land after a drag has
+  started, so this is a fourth resync that can land mid-drag, beside the
+  three above: the drag stops, with the failed write's cue. Replaces this
+  section's "Three resyncs can land while the user is dragging" and "Each
+  of the three resyncs shows it".
 
 ---
 

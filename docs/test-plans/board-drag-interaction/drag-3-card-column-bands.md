@@ -1,6 +1,6 @@
 # DRAG-3 — Board-layer drop bands, and the dragged card's shape
 
-**Next ID:** DRAG-3.45
+**Next ID:** DRAG-3.47
 
 **Terms.** Cases are at Board layer unless they say otherwise. `h` is shortCard's height, and `gap` is the card lists' shared gap: fixed facts about the card component, not tunable values. *Released without popping in* means a release at Board layer before the region's pop in has fired. Each band produces a request shape catalogued in [`../item-positioning/part-7-board-placement-intents.md`](../item-positioning/part-7-board-placement-intents.md); cases here assert which request a release produces.
 
@@ -38,6 +38,8 @@
 | DRAG-3.42 | The Backlog column with cards is carved and reserved as a positional region, and the Done column's one zone is reserved at the top | P2 | Automated |
 | DRAG-3.43 | The Backlog column's zones read "Move Top" and "Move Bottom", or "Move to Backlog" when it's empty | P2 | Automated |
 | DRAG-3.44 | Both Stub-row copies are drawn as done whenever the item would read Done where the ghost is | P1 | Automated |
+| DRAG-3.45 | Both Stub-row copies draw the Stub's box as a row where the ghost is would draw it | P1 | Planned |
+| DRAG-3.46 | A re-drag before a write's answer draws the Stub-row copies by the status that write previews | P2 | Open |
 
 ---
 
@@ -329,3 +331,29 @@ The labels are asserted as text; their look is open. The Backlog column's and th
 At every point the ghost and the carried copy are drawn alike. The done look itself is open; the case asserts which copies carry it.
 
 **Automation test:** `tests/ui/stub-done-look.spec.ts`
+
+## DRAG-3.45 — Both Stub-row copies draw the Stub's box as a row where the ghost is would draw it
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12
+
+*Given* Card `P` in the Done column with attached Stubs `S`, whose own status is `active`, and `T`, whose own status is `done`, and Card `A`, Active in a workphase column, with attached Stub `V`, whose own status is `active`:
+
+- *when* `S` is picked up, *then* its ghost and its carried copy, both Stub rows in `P`'s section, draw a checked box that can't be changed, since `P` is Done;
+- *when* `S` pops out to the Done column, *then* both copies are shortCard, and draw no box;
+- *when* `S` then pops out to Board, pops into `A`'s column and zooms into `A`, *then* both copies are Stub rows again, drawing an unchecked box that can be changed;
+- *when* `T` is carried into `A`'s section the same way, *then* both its copies draw a checked box that can be changed, since its own status is Done and `A` isn't;
+- *when* `V` is carried from `A`'s section into `P`'s, *then* both its copies draw an unchecked box that can be changed in `A`'s section, and a checked box that can't be changed from the zoom into `P`.
+
+*Given* instead `V`'s box is clicked, and before that write's answer lands `V` is picked up and carried within `A`'s section, *then* from the pickup both copies draw a checked box, beside the done look: at the ghost `V` reads Done, by the status its pending write previews.
+
+At every point the ghost's box and the carried copy's are drawn alike. How a box looks, one that can't be changed included, is open; the case asserts whether each copy's box is checked and whether it's drawn as one that can be changed.
+
+**Automation test:** —
+
+## DRAG-3.46 — A re-drag before a write's answer draws the Stub-row copies by the status that write previews
+
+**Priority:** P2 · **Status:** Open · **Rule:** wiki board-drag-interaction §5a, wiki board-drag-interaction §10, wiki item-attachment §12, wiki item-status §4.5
+
+*Given* Free Card `F`, whose own status is `active`, in a workphase column, and Card `A`, Active in a workphase column, *when* `F` is released on the Done column and, before that write's answer lands, picked up again and zoomed into `A`'s section, *then* from the zoom its ghost and its carried copy are Stub rows drawn as done: at the ghost `F` would read Done, by the status its pending write previews. *When* it's released there, *then* `F` is drawn as done as an attached Stub of `A`, from the release and after both answers land, and on the server `F` is attached to `A` with own status `done`. The done look itself is open; the case asserts which rows carry it.
+
+**Automation test:** —

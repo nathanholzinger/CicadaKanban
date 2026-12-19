@@ -43,7 +43,8 @@ Not settled. Don't derive test cases from anything in this section. Everything o
   follows the new place.
 - **The item's status.** Whether the Sheet shows an item's status and its
   effective status, and how it sets one
-  ([`../item-status/`](../item-status/) §3, §5).
+  ([`../item-status/`](../item-status/) §3, §5). Today it shows and sets
+  none, and its children list has no control for a child's status.
 - **What the Sheet draws over.** It draws above the board and every
   modal on it, the notifications bell's open list included, its backdrop
   dimming them.
