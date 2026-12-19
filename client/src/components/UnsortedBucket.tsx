@@ -1,10 +1,11 @@
 // Uncovered-workphase items bucket — drag-source only, no drop target.
 
-import type { Item, ItemType, Workphase } from '../types';
+import type { Item, Workphase } from '../types';
+import type { CardListRenderProps } from './CardList';
 import { COUNT_BADGE, AttentionBadge } from './boardBadges';
 import WorkphaseCardList from './WorkphaseCardList';
 
-interface UnsortedBucketProps {
+interface UnsortedBucketProps extends CardListRenderProps {
   uncoveredWorkphases: Workphase[];
   // The live Free, Active items whose workphase is null or outside this workflow, as the board's items give
   // them, when the workflow has any workphase: already out of any filter, and with no Stub (an attached
@@ -13,11 +14,6 @@ interface UnsortedBucketProps {
   getWorkphaseItems: (workphaseId: string) => Item[];
   // Whether a workphase is uncovered or any live Free, Active item has an unknown workphase.
   needsAttention: boolean;
-  itemTypes: ItemType[];
-  childCounts: Record<string, number>;
-  getAttachedChildren: (parentId: string) => Item[];
-  defaultExpanded: boolean;
-  onCardClick: (id: string) => void;
 }
 
 export default function UnsortedBucket({
@@ -25,11 +21,7 @@ export default function UnsortedBucket({
   unknownWorkphaseItems: unknownItems,
   getWorkphaseItems,
   needsAttention,
-  itemTypes,
-  childCounts,
-  getAttachedChildren,
-  defaultExpanded,
-  onCardClick,
+  ...cardProps
 }: UnsortedBucketProps) {
   const groups = uncoveredWorkphases.map(w => ({ workphase: w, items: getWorkphaseItems(w.id) }));
   const totalItems = groups.reduce((n, g) => n + g.items.length, 0) + unknownItems.length;
@@ -54,16 +46,7 @@ export default function UnsortedBucket({
 
       <div className="flex min-h-[120px] flex-1 flex-col gap-2 overflow-y-auto p-2">
         {groups.map(({ workphase, items }) => (
-          <WorkphaseCardList
-            key={workphase.id}
-            label={workphase.name}
-            items={items}
-            itemTypes={itemTypes}
-            childCounts={childCounts}
-            getAttachedChildren={getAttachedChildren}
-            defaultExpanded={defaultExpanded}
-            onCardClick={onCardClick}
-          />
+          <WorkphaseCardList key={workphase.id} label={workphase.name} items={items} {...cardProps} />
         ))}
 
         {unknownItems.length > 0 && (
@@ -72,11 +55,7 @@ export default function UnsortedBucket({
             labelClassName="text-[11px] font-medium text-amber-400/80"
             labelTitle="These items' workphase is missing or no longer belongs to this workflow — choose a workphase to file them"
             items={unknownItems}
-            itemTypes={itemTypes}
-            childCounts={childCounts}
-            getAttachedChildren={getAttachedChildren}
-            defaultExpanded={defaultExpanded}
-            onCardClick={onCardClick}
+            {...cardProps}
           />
         )}
 

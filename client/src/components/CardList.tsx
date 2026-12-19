@@ -21,13 +21,17 @@ export interface CardListRegionProps {
   targetLabel: string;
 }
 
-interface CardListProps {
-  items: Item[];
+/** What every card list hands each of its Cards, the same for every list on the board: `BoardView.tsx` builds it once (`cardProps`), and each component between it and this list passes it on whole. */
+export interface CardListRenderProps {
   itemTypes: ItemType[];
   childCounts: Record<string, number>;
   getAttachedChildren: (parentId: string) => Item[];
   defaultExpanded: boolean;
   onCardClick: (id: string) => void;
+}
+
+/** What makes a card list the dnd-kit droppable itself, and draws its drop highlight. */
+export interface CardListDroppableProps {
   /** Set when this list is itself the dnd-kit droppable (an expanded column's sub-row, or the Backlog or Done list) — adds the padded/rounded droppable-surface styling. Omit for a list whose droppable is an ancestor (a merged column's body) or that is drag-source only (Unsorted). */
   droppable?: boolean;
   /** Droppable node ref, from the caller's own `useDroppable`. Ignored unless `droppable` is set. */
@@ -36,6 +40,10 @@ interface CardListProps {
   isOver?: boolean;
   /** Whether a card is being dragged anywhere on the board — gates the isOver highlight. */
   isCardBeingDragged?: boolean;
+}
+
+interface CardListProps extends CardListRenderProps, CardListDroppableProps {
+  items: Item[];
   /** Registers the list (never a label above it) as a drag region via DragCarveFrame. Omit for a list that is no region, such as Unsorted's. */
   region?: CardListRegionProps;
 }

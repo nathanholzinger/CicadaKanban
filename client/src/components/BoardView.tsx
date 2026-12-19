@@ -7,6 +7,7 @@ import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortabl
 import type { ItemType, Column } from '../types';
 import { fetchItemTypes } from '../api/itemTypes';
 import BoardColumn from './BoardColumn';
+import type { CardListRenderProps } from './CardList';
 import UnsortedBucket from './UnsortedBucket';
 import StatusColumn from './StatusColumn';
 import BoardDragRoot from './BoardDragRoot';
@@ -247,6 +248,14 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
   // How a list the user hasn't set starts: the setting as this board last loaded it, the Unsorted
   // bucket's too, so changing the setting leaves every Card drawn as it is until the board next loads.
   const attachedChildrenDefault = Boolean(board.showAttachedChildren);
+  // What every card list hands its Cards: the Backlog and Done lists, each column and Unsorted take it whole.
+  const cardProps: CardListRenderProps = {
+    itemTypes,
+    childCounts,
+    getAttachedChildren,
+    defaultExpanded: attachedChildrenDefault,
+    onCardClick: setSelectedItemId,
+  };
 
   const workphaseIds = workphases.map(w => w.id);
   const needsAttention = board.unsorted.uncovered.length > 0 || hasUnknownWorkphaseItems(workphaseIds);
@@ -317,15 +326,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                       <CardExpansionContext value={cardExpansion}>
                         <SortableContext items={board.columns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                           <BoardDragRoot ref={boardRootRef}>
-                            <StatusColumn
-                              status="backlog"
-                              items={getStatusItems('backlog')}
-                              itemTypes={itemTypes}
-                              childCounts={childCounts}
-                              getAttachedChildren={getAttachedChildren}
-                              defaultExpanded={attachedChildrenDefault}
-                              onCardClick={setSelectedItemId}
-                            />
+                            <StatusColumn status="backlog" items={getStatusItems('backlog')} {...cardProps} />
 
                             {board.columns.map(column => (
                               <BoardColumn
@@ -333,37 +334,21 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                                 column={column}
                                 getWorkphaseItems={getWorkphaseItems}
                                 getMergedColumnItems={getMergedColumnItems}
-                                childCounts={childCounts}
-                                getAttachedChildren={getAttachedChildren}
-                                defaultExpanded={attachedChildrenDefault}
-                                itemTypes={itemTypes}
+                                {...cardProps}
                                 onCreateItem={handleCreateItem}
-                                onCardClick={setSelectedItemId}
                                 onEdit={readOnly ? undefined : setEditingColumn}
                                 onDelete={readOnly ? undefined : handleDeleteColumn}
                               />
                             ))}
 
-                            <StatusColumn
-                              status="done"
-                              items={getStatusItems('done')}
-                              itemTypes={itemTypes}
-                              childCounts={childCounts}
-                              getAttachedChildren={getAttachedChildren}
-                              defaultExpanded={attachedChildrenDefault}
-                              onCardClick={setSelectedItemId}
-                            />
+                            <StatusColumn status="done" items={getStatusItems('done')} {...cardProps} />
 
                             <UnsortedBucket
                               uncoveredWorkphases={board.unsorted.uncovered.map(r => r.workphase)}
                               unknownWorkphaseItems={getUnknownWorkphaseItems(workphaseIds)}
                               getWorkphaseItems={getWorkphaseItems}
                               needsAttention={needsAttention}
-                              itemTypes={itemTypes}
-                              childCounts={childCounts}
-                              getAttachedChildren={getAttachedChildren}
-                              defaultExpanded={attachedChildrenDefault}
-                              onCardClick={setSelectedItemId}
+                              {...cardProps}
                             />
 
                             {/* Inside the board root, so the drag's regions are read under one element and

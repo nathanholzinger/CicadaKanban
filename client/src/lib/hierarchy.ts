@@ -170,24 +170,30 @@ export function getDescendantIds(id: string, nodes: readonly TreeNode[]): Readon
 }
 
 // Walks up the parentId chain from `node`, collecting ancestors in
-// root-to-immediate-parent order (excludes `node` itself). Stops without
-// throwing if a parentId points to a node absent from `nodes`, or if a
+// root-to-immediate-parent order (excludes `node` itself). `nodes` is the
+// collection, or a lookup by id for a caller that already has one. Stops
+// without throwing if a parentId points to a node absent from `nodes`, or if a
 // corrupted parentId cycle in the data would otherwise walk the same chain
 // forever — re-reaching an already-visited node means the chain has
 // looped, so it stops there instead.
-export function getAncestors<T extends TreeNode>(node: T, nodes: readonly T[]): T[] {
-  const map = new Map(nodes.map(n => [n.id, n]));
+export function getAncestors<T extends TreeNode>(node: T, nodes: readonly T[] | ((id: string) => T | undefined)): T[] {
+  const lookup = typeof nodes === 'function' ? nodes : lookupOf(nodes);
   const ancestors: T[] = [];
   const visited = new Set([node.id]);
   let current: T | undefined = node;
   while (current?.parentId && !visited.has(current.parentId)) {
-    const parent = map.get(current.parentId);
+    const parent = lookup(current.parentId);
     if (!parent) break;
     visited.add(parent.id);
     ancestors.unshift(parent);
     current = parent;
   }
   return ancestors;
+}
+
+function lookupOf<T extends TreeNode>(nodes: readonly T[]): (id: string) => T | undefined {
+  const map = new Map(nodes.map(n => [n.id, n]));
+  return id => map.get(id);
 }
 
 // The nearest ancestor (nearest first — walking `getAncestors`' own

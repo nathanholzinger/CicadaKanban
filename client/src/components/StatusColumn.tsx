@@ -6,33 +6,20 @@
 // `dragRegions.ts::offersNoPlacement`).
 
 import { useDroppable } from '@dnd-kit/core';
-import type { Item, ItemType } from '../types';
-import CardList from './CardList';
+import type { Item } from '../types';
+import CardList, { type CardListRenderProps } from './CardList';
 import { COLUMN_TITLE_BASE, COUNT_BADGE, ColumnBody, ColumnHeader } from './boardBadges';
 import { statusContainerId, statusRegionKey, type StatusList } from './workflow/dragRegions';
 import { useIsCardBeingDragged } from './workflow/DragSessionContext';
 
 const STATUS_LABEL: Record<StatusList, string> = { backlog: 'Backlog', done: 'Done' };
 
-interface StatusColumnProps {
+interface StatusColumnProps extends CardListRenderProps {
   status: StatusList;
   items: Item[];
-  itemTypes: ItemType[];
-  childCounts: Record<string, number>;
-  getAttachedChildren: (parentId: string) => Item[];
-  defaultExpanded: boolean;
-  onCardClick: (id: string) => void;
 }
 
-export default function StatusColumn({
-  status,
-  items,
-  itemTypes,
-  childCounts,
-  getAttachedChildren,
-  defaultExpanded,
-  onCardClick,
-}: StatusColumnProps) {
+export default function StatusColumn({ status, items, ...cardProps }: StatusColumnProps) {
   const isCardBeingDragged = useIsCardBeingDragged();
   const { setNodeRef, isOver } = useDroppable({ id: statusContainerId(status) });
   const label = STATUS_LABEL[status];
@@ -46,11 +33,7 @@ export default function StatusColumn({
       <ColumnBody>
         <CardList
           items={items}
-          itemTypes={itemTypes}
-          childCounts={childCounts}
-          getAttachedChildren={getAttachedChildren}
-          defaultExpanded={defaultExpanded}
-          onCardClick={onCardClick}
+          {...cardProps}
           droppable
           containerRef={setNodeRef}
           isOver={isOver}

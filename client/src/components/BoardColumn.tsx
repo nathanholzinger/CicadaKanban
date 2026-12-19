@@ -4,8 +4,8 @@ import { useDroppable } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useState } from 'react';
-import type { Column, Item, ItemType, Workphase } from '../types';
-import CardList from './CardList';
+import type { Column, Item, Workphase } from '../types';
+import CardList, { type CardListRenderProps } from './CardList';
 import ConfirmDeleteButton from './ConfirmDeleteButton';
 import { COLUMN_TITLE_BASE, COUNT_BADGE, AttentionBadge, ColumnBody, ColumnHeader } from './boardBadges';
 import WorkphaseCardList from './WorkphaseCardList';
@@ -15,16 +15,11 @@ import { useDragSession, useIsCardBeingDragged } from './workflow/DragSessionCon
 import InlineItemForm from './InlineItemForm';
 import { DragHandleIcon } from './icons';
 
-interface BoardColumnProps {
+interface BoardColumnProps extends CardListRenderProps {
   column: Column;
   getWorkphaseItems: (workphaseId: string) => Item[];
   getMergedColumnItems: (coveredWorkphaseIds: readonly string[]) => Item[];
-  childCounts: Record<string, number>;
-  getAttachedChildren: (parentId: string) => Item[];
-  defaultExpanded: boolean;
-  itemTypes: ItemType[];
   onCreateItem: (workphaseId: string, title: string, type: string | null) => void;
-  onCardClick: (id: string) => void;
   onEdit?: (column: Column) => void;
   onDelete?: (id: string) => Promise<void>;
 }
@@ -33,15 +28,12 @@ export default function BoardColumn({
   column,
   getWorkphaseItems,
   getMergedColumnItems,
-  childCounts,
-  getAttachedChildren,
-  defaultExpanded,
-  itemTypes,
   onCreateItem,
-  onCardClick,
   onEdit,
   onDelete,
+  ...cardProps
 }: BoardColumnProps) {
+  const { itemTypes } = cardProps;
   const [isAdding, setIsAdding] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const isCardBeingDragged = useIsCardBeingDragged();
@@ -144,26 +136,14 @@ export default function BoardColumn({
               columnId={column.id}
               workphase={row.workphase}
               items={getWorkphaseItems(row.workphase.id)}
-              itemTypes={itemTypes}
-              childCounts={childCounts}
-              getAttachedChildren={getAttachedChildren}
-              defaultExpanded={defaultExpanded}
+              {...cardProps}
               isCardBeingDragged={isCardBeingDragged && !column.broken}
               regionKey={column.broken ? undefined : subrowRegionKey(column.id, row.workphase.id)}
-              onCardClick={onCardClick}
             />
           ))
         ) : (
           <>
-            <CardList
-              items={mergedItems}
-              itemTypes={itemTypes}
-              childCounts={childCounts}
-              getAttachedChildren={getAttachedChildren}
-              defaultExpanded={defaultExpanded}
-              onCardClick={onCardClick}
-              region={mergedRegion}
-            />
+            <CardList items={mergedItems} {...cardProps} region={mergedRegion} />
             {/* At Board layer the carve-out's own "Move to {name}" zone
                 (above) takes this message's place, and locked there is
                 nothing carved out to say it, so it shows only with no
@@ -202,30 +182,21 @@ export default function BoardColumn({
   );
 }
 
-interface ExpandedSubRowProps {
+interface ExpandedSubRowProps extends CardListRenderProps {
   columnId: string;
   workphase: Workphase;
   items: Item[];
-  itemTypes: ItemType[];
-  childCounts: Record<string, number>;
-  getAttachedChildren: (parentId: string) => Item[];
-  defaultExpanded: boolean;
   isCardBeingDragged: boolean;
   regionKey?: string;
-  onCardClick: (id: string) => void;
 }
 
 function ExpandedSubRow({
   columnId,
   workphase,
   items,
-  itemTypes,
-  childCounts,
-  getAttachedChildren,
-  defaultExpanded,
   isCardBeingDragged,
   regionKey,
-  onCardClick,
+  ...cardProps
 }: ExpandedSubRowProps) {
   const { setNodeRef, isOver } = useDroppable({ id: subrowContainerId(columnId, workphase.id) });
 
@@ -233,11 +204,7 @@ function ExpandedSubRow({
     <WorkphaseCardList
       label={workphase.name}
       items={items}
-      itemTypes={itemTypes}
-      childCounts={childCounts}
-      getAttachedChildren={getAttachedChildren}
-      defaultExpanded={defaultExpanded}
-      onCardClick={onCardClick}
+      {...cardProps}
       droppable
       containerRef={setNodeRef}
       isOver={isOver}

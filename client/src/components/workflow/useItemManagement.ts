@@ -1,12 +1,11 @@
 // Item state atom + per-item write tracker: the tracker sequences writes so a
-// stale response can't clobber a newer one, and folds a current one in through
-// `itemWriteReconciliation.ts::completeItemWrite`. Writes of different items aren't sequenced, so every write
+// stale response can't clobber a newer one. Writes of different items aren't sequenced, so every write
 // the board sends is also numbered across items (`lib/positionedWrite.ts::positionRecord`): an answer that
 // lands after a later-sent write's leaves the positions that write set, whether a disclosed pair or its own
 // row, and the status and workphase it set (the number goes into `completeItemWrite`, which keeps that
-// record in the list state). It also counts the
-// answers it applies (`answersApplied`), which a board read compares before and after it runs
-// (`useBoardLoad.ts`).
+// record in the list state). Every answer applied, a tracked write's, an inline create's and the Sheet's,
+// lands through one fold (`foldAnswer`). The hook counts the answers it applies and the deletes
+// (`answersApplied`), which a board read compares before and after it runs (`useBoardLoad.ts`).
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Item } from '../../types';
@@ -88,6 +87,17 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     setList(s => withPlacement(s, itemId, placement));
   }, []);
 
+  // The one fold for an applied item write's answer: it asks `positionWrites` which rows a write sent after
+  // write number `sent` has already set, counts the answer, and folds it in through
+  // `itemWriteReconciliation.ts::completeItemWrite`. `recorded` is the pending placement a tracked write
+  // recorded at `begin`, and undefined for a write that recorded none. It reads only refs and the setter, so
+  // it is the same function for the life of the hook.
+  const foldAnswer = useCallback((response: ItemWriteResponse, sent: number, recorded?: Placement | null) => {
+    const newer = positionWrites.current.answer(sent, response);
+    answerCount.current++;
+    setList(s => completeItemWrite(s, response, recorded, newer, sent));
+  }, []);
+
   const writes = useMemo<ItemWriteTracker>(
     () => ({
       begin(itemId, pending) {
@@ -111,9 +121,7 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
         inFlight.current.delete(itemId);
         const recorded = recordedPlacement.current.get(itemId) ?? null;
         recordedPlacement.current.delete(itemId);
-        const newer = positionWrites.current.answer(latest.sent, response);
-        answerCount.current++;
-        setList(s => completeItemWrite(s, response, recorded, newer, latest.sent));
+        foldAnswer(response, latest.sent, recorded);
         return { applied: true, needsResync: false };
       },
       fail(itemId, seq) {
@@ -126,7 +134,7 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
         return inFlight.current.has(itemId);
       },
     }),
-    [],
+    [foldAnswer],
   );
 
   function getWorkphaseItems(workphaseId: string): Item[] {
@@ -156,31 +164,25 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     return getAttachedChildrenFrom(items, parentId, placements);
   }
 
-  // Every write path lands through completeItemWrite so a reindex the server
-  // disclosed is applied the same way whether the write came from the
-  // board, the Sheet, or an inline create.
+  // An inline create is numbered as it is sent, as a drag's write is, and records no placement.
   async function handleCreateItem(workphaseId: string, title: string, type: string | null) {
     try {
       const sent = positionWrites.current.send();
       const newItem = await createItem({ type: type ?? undefined, title, projectId, workphaseId });
-      const newer = positionWrites.current.answer(sent, newItem);
-      answerCount.current++;
-      setList(s => completeItemWrite(s, newItem, undefined, newer, sent));
+      foldAnswer(newItem, sent);
     } catch (err) {
       console.error('Failed to create item:', err);
     }
   }
 
   // The Sheet sends its own writes and passes only the answer up, so its answers are numbered as they land:
-  // each is the latest write there is, and an answer for a drag or an inline create that lands after it
-  // leaves the positions it set. That holds while the board sends nothing between a Sheet write and its
-  // answer, which the Sheet's covering the board makes so; a drag finished in the moment after the Sheet
-  // closes could still be numbered after a write that went out before it.
+  // each is the latest write there is, so no later-sent write has set a row it carries, and an answer for a
+  // drag or an inline create that lands after it leaves the positions it set. That holds while the board
+  // sends nothing between a Sheet write and its answer, which the Sheet's covering the board makes so; a drag
+  // finished in the moment after the Sheet closes could still be numbered after a write that went out before
+  // it.
   function foldSheetAnswer(response: ItemWriteResponse) {
-    const sent = positionWrites.current.send();
-    positionWrites.current.answer(sent, response);
-    answerCount.current++;
-    setList(s => completeItemWrite(s, response, undefined, undefined, sent));
+    foldAnswer(response, positionWrites.current.send());
   }
 
   function handleItemUpdated(updated: ItemWriteResponse) {

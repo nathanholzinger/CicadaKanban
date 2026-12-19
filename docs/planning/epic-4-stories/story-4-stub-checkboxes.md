@@ -240,10 +240,30 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
 
 | Symbol | Carries |
 |---|---|
+| `client/src/components/workflow/useItemManagement.ts::foldAnswer` | The answer fold (Story 1's audit): every board item write's answer is numbered, counted and folded through it. `writes.complete` passes its write's number and recorded placement, `handleCreateItem` its number, and `foldSheetAnswer` a number taken as the answer lands. D4's `checkStub` reaches it through `writes.complete`. |
+| `client/src/components/CardList.tsx::CardListRenderProps`, `BoardView.tsx`'s `cardProps` | #36: what every card list hands its Cards. `StatusColumn`, `BoardColumn` and its `ExpandedSubRow`, `CardList`, `WorkphaseCardList` and `UnsortedBucket` extend it and pass it on whole. D6's `onStubCheck` joins it. |
+| `client/src/components/CardList.tsx::CardListDroppableProps` | #36: the droppable props `CardList` and `WorkphaseCardList` share. |
+| `client/src/lib/hierarchy.ts::getAncestors` | #40: the cycle-safe ancestor walk, over a collection or a lookup by id. |
+| `client/src/lib/effectiveStatus.ts::effectiveStatusOf` | #40: folds `laterStatus` over the item's Attached chain, which `getAncestors` walks. D5's `stubCheckOf` sits beside it. |
 
 ## Results
 
+- **Phase 3, groundwork (the Coder, 2026-12-18).** Start tree `4d7fd872`, end tree in the return. Client only. No test was changed, and none was added.
+  - **The answer fold:** `useItemManagement.ts::foldAnswer` takes the answer, its write's number (`sent`) and the recorded placement. It works out `newer` from `sent` itself, as each of the three callers did. The Sheet's `newer` is now asked for, where it was left out before. It's always empty, since the Sheet's number is the latest sent, so nothing changes.
+  - **The render props:** `CardList.tsx::CardListRenderProps` and `CardListDroppableProps`, with `BoardView.tsx`'s `cardProps` spread into the Backlog and Done lists, each column and Unsorted. The hierarchy modal still takes its three props by hand, since it isn't a card list. D6 adds `onStubCheck` to it.
+  - **The walk:** `hierarchy.ts::getAncestors` takes a collection or a lookup, and its array callers are unchanged. `effectiveStatusOf` folds `laterStatus` over the item's chain from `getAncestors`, cut after the first Free ancestor.
+  - **Checks:**
+    - `npm run check` passed: server 1666 passed and 1 skipped, client 1227 passed.
+    - The E2E area run over every area (`DRAG BCU ATT TC item-sheet STAT TREE`) passed after smoke: 642 passed, 21 skipped, none failed or flaky. Every area was named because the fold reaches each write path, and `getAncestors` reaches the project tree.
+
 ## Review log
+
+- **Phase 3 (the Coder, 2026-12-18).**
+  - **`/code-review` at medium,** over the uncommitted diff: no correctness findings. One nit, left open for Nathan: `effectiveStatusOf` now looks up every ancestor to the root before cutting the chain at the first Free one, where the old loop stopped there. The result is the same, and the cost is more lookups per drawn item.
+  - **The Code Reviewer, fresh,** over `4d7fd872`→`2d7a9ce2`:
+    - **Fixes taken:** the fold's comment named client `AGENTS.md`, and the hook's header said every answer goes through the fold, though a stale answer doesn't and a delete is counted too.
+    - **Considers:** a header claim about every other ancestor walk, reworded to the file's own fact (taken). The same full-chain cost as the nit (left for Nathan). `CardListRenderProps`'s comment naming `BoardView.tsx`'s local `cardProps` (left as is).
+    - **Confirming pass** over `2d7a9ce2`→`cc1e7fcf`: no findings.
 
 ## Amendments
 
@@ -309,6 +329,13 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
   - The done look's final design is already in Board Rework (its "From Epic 4 Story 2" entry). The deferral guide sends the board's placeholder UI there.
   - Options: defer it to Board Rework, extending the done-look entry; or leave it as shipped, with no planning entry.
   - Lean: Board Rework, since the wiki ties the two looks together.
+- **`effectiveStatusOf` walks every ancestor to the root** (raised by the Coder in Phase 3, from both reviews; touches the code).
+  - #40's change builds the walk on `hierarchy.ts::getAncestors`, which walks the whole parentId chain. `effectiveStatusOf` then cuts it after the first Free ancestor. The old loop stopped at that ancestor.
+  - The result is the same in every case. The cost is a few more lookups for each item the board draws, on every render, mid-drag included. The item depth cap limits how many.
+  - Options:
+    - leave it as it is;
+    - give `getAncestors` an optional stopping rule, so the walk ends at the first Free ancestor. Its array callers keep their behavior.
+  - Lean: leave it, since the depth cap keeps the chain short. Add the stopping rule if the board's drawing is ever measured as slow.
 
 ## Living-docs handoff
 

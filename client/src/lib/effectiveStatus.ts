@@ -3,9 +3,11 @@
 // walk: the board works a Stub's out from the statuses it holds, never from the `effectiveStatus` an answer
 // carried (wiki item-attachment §12). The caller says what each item's status, parent and attachment are,
 // so the board can pass them as it draws them (`components/workflow/itemListOps.ts::effectiveStatusReader`).
-// Pure.
+// A corrupted parentId cycle in the data ends the walk where it re-reaches an item
+// (`hierarchy.ts::getAncestors`). Pure.
 
 import type { ItemStatus } from '../types';
+import { getAncestors } from './hierarchy';
 
 // The order the statuses are later in.
 const STATUS_ORDER: readonly ItemStatus[] = ['backlog', 'active', 'done'];
@@ -27,17 +29,15 @@ export interface StatusLink {
 // the chain of Attached links, the first Free ancestor included. An ancestor `linkOf` doesn't know, or one
 // already walked, ends the walk.
 export function effectiveStatusOf(id: string, linkOf: (id: string) => StatusLink | undefined): ItemStatus | undefined {
-  let link = linkOf(id);
-  if (!link) return undefined;
-  let effective = link.status;
-  const visited = new Set([id]);
-  while (link.attached && link.parentId !== null && !visited.has(link.parentId)) {
-    const parentId: string = link.parentId;
-    const parent = linkOf(parentId);
-    if (!parent) break;
-    visited.add(parentId);
-    effective = laterStatus(effective, parent.status);
-    link = parent;
-  }
-  return effective;
+  const self = linkOf(id);
+  if (!self) return undefined;
+  const nodeOf = (nodeId: string) => {
+    const link = linkOf(nodeId);
+    return link && { id: nodeId, ...link };
+  };
+  // The item, then its ancestors nearest first, cut after the first Free one: the chain of Attached links.
+  const chain = [{ id, ...self }, ...getAncestors({ id, ...self }, nodeOf).reverse()];
+  const firstFree = chain.findIndex(link => !link.attached);
+  const attachedChain = firstFree === -1 ? chain : chain.slice(0, firstFree + 1);
+  return attachedChain.reduce<ItemStatus>((effective, link) => laterStatus(effective, link.status), self.status);
 }
