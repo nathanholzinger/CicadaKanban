@@ -1,6 +1,6 @@
 # Epic 4 Story 4 — Stub Checkboxes
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-18 by the Architect · **Status:** in progress. Phases 1–5 are committed (Phase 5: `4dfa42fb`), and so are B13's fix (`7c3f7e51`) and Phase 6's Playwright tests (`2bf1522c`). Phase 6's handoff, wiki and test-plan passes are done. Triage is ruled and landed (Nathan, 2026-12-20). The coverage review is next · **Sequenced:** after Stories 1–3 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-18 by the Architect · **Status:** in progress. Phases 1–5 are committed (Phase 5: `4dfa42fb`), and so are B13's fix (`7c3f7e51`) and Phase 6's Playwright tests (`2bf1522c`). Phase 6's handoff, wiki and test-plan passes are done, and so are the coverage review (`821554cd`) and the story's audit. Triage is ruled (Nathan, 2026-12-21). The fix batches and the close continue in [Story 4's close](story-4-close.md) · **Sequenced:** after Stories 1–3 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -57,7 +57,7 @@ Each is ruled in the roadmap. Story 1's wiki passages state the server half (wik
 - **ATT-1.25 has no surface test, and this story closes it** (Story 2's plan, Triage, "Phase 7d, the weighing"; Nathan, 2026-12-09). The case stays `Open` until then.
   - **Where:** `docs/test-plans/item-attachment/att-1-free-attached-state.md`, ATT-1.25. Its only carrier is `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.25 test, which is partial: it folds a parent's status answer and reads the effective-status reader. It doesn't check that P is in the Done column, the Given before the write, or the rows as drawn.
   - **The clause no test checks:** the Then sets P's status "by a write that isn't a drag, such as its Sheet's". When Story 2 closed, the board had no such write. The Sheet writes the title, the description, the parent and the attachment, and a drag is the only status write for a Card.
-  - **The fix:** a surface test of ATT-1.25 through the non-drag status write this story adds, with each Stub row's done look read from `data-done` (`tests/helpers/boardDragSurface.ts::doneLook`). If the checkbox only sets a Stub's own status, and no write reaches a parent's, the case's wording goes to the Test Planner at grooming.
+  - **The fix:** a surface test of ATT-1.25 through the non-drag status write this story adds, with each Stub row's done look read from `data-done` (`tests/helpers/boardDragSurface.ts::expectDoneLook`). If the checkbox only sets a Stub's own status, and no write reaches a parent's, the case's wording goes to the Test Planner at grooming.
   - **Highest level touched:** the test plan, and possibly the wiki. Item-sheet's Open questions leave unsettled whether the Sheet shows or sets an item's status.
   - **Owner:** the QA Engineer for the test; the PO first, if the Sheet's status question needs ruling.
   - **Ruled** (Nathan, 2026-12-18, D3): the Sheet isn't changed, so the checkbox is the write. The Test Planner rewords ATT-1.25 around a Stub with Stubs of its own, whose checkbox is a status write to a parent that isn't a drag. The case's Card half, a Card set Done and back by such a write, goes to Story 5 (roadmap, Story 5).
@@ -234,7 +234,7 @@ Steps 1–5 of `.claude/guides/story-done-checklist.md`.
   - The PO also writes the box's current look as the rule, where item-attachment's Open questions hold it as a working placeholder (Triage).
 - **The Test Planner** applies the handoff. It sets the Planned cases `Open`, and revises DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27 for the fourth resync (Scope).
 - **The QA Engineer** writes the Playwright tests: ATT-13.1–ATT-13.8, DRAG-3.45, DRAG-3.46, DRAG-6.35–DRAG-6.38, DRAG-7.37, DRAG-7.38 and ATT-1.25's surface test.
-  - Each reads a row's done look through `tests/helpers/boardDragSurface.ts::doneLook`, and the box's state from the input's `checked` and `disabled` (D6).
+  - Each reads a row's done look through `tests/helpers/boardDragSurface.ts::expectDoneLook`, and the box's state from the input's `checked` and `disabled` (D6).
   - DRAG-6.36–DRAG-6.38 and DRAG-3.46 hold or refuse a write's answer.
   - B13's twelve variants in `tests/ui/drag-descendants-placement.spec.ts`, skipped since Phase 4, come back unskipped once Nathan and the QA Engineer settle the spec (Triage).
 
@@ -246,6 +246,8 @@ Then the coverage review.
 ### Phase 7 — Close
 
 Triage, the story's audit and its fix batches, and Nathan's sign-off (the checklist's steps 6–8). Every Inbound deferral is done, or re-routed to a destination that names it.
+
+**Continued in [Story 4's close](story-4-close.md)** (Nathan, 2026-12-21, since this plan passed 1,000 lines). It holds the close's ranked list, the fix batches, the Triage they raise, and the steps left before sign-off.
 
 ## Code map
 
@@ -1357,6 +1359,14 @@ Seven findings, two marked important and five nits. Each finding's summary, word
 - **2026-12-20 — Before the coverage review** (Nathan; recorded by the Architect).
   - **Nathan's fuller hands-on pass is done,** with no finding. Its Inbound deferral says so.
   - **ATT-1.25's Vitest carrier** has no Test Reviewer pass on record. Phase 6 now has the review's brief name it, and the Reconciler confirm that it has a verdict before counting it.
+- **2026-12-21 — Nathan ruled the coverage review's four Triage items, and moved the close to its own doc** (recorded by the Architect).
+  - **The rulings:**
+    - DRAG-6.22's reading is left with Drag Automation Hardening;
+    - DRAG-6.27's internal mapping is declined;
+    - the candidate case is deferred there;
+    - DRAG-6.38's column order is left as it is.
+  - **The audit's findings and the rest of the close** are ranked and ruled in [Story 4's close](story-4-close.md), which holds the fix batches and the remaining steps, since this plan passed 1,000 lines. The Status line and Phase 7 point there.
+  - **Two helper names corrected:** `doneLook` is `expectDoneLook` in ATT-1.25's Inbound entry and Phase 6's QA step (the audit's #33).
 
 ## Open questions
 
@@ -1443,20 +1453,27 @@ Seven findings, two marked important and five nits. Each finding's summary, word
     - the second reading: a test with a drag picked up after the click and ended before the refusal lands, in the hardening story;
     - leave it with the hardening entry, and read it there.
   - **Lean:** leave it with the hardening entry. The reviewer calls it low priority, and that entry already holds DRAG-6.22's gap.
+  - **Ruled** (Nathan, 2026-12-21): left with the hardening entry, and read there. DRAG-6.22 stays `Open`.
+  - **Landed** (Nathan, 2026-12-21): in [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md)'s "Epic 4 Story 4" section, on the forced-stop entry's DRAG-6.22 verdict.
 - **A proposed internal mapping for DRAG-6.27** (the Test Reviewer, [the coverage review](../../audits/coverage-review-story-4-stub-checkboxes.md), Proposed Internal Mappings 1; needs Nathan's approval).
   - **The test:** `client/src/components/workflow/useBoardDnd.test.ts`, "useBoardDnd: a Stub’s checkbox", "stops a drag running when its refusal lands, with the failed write’s cause, before the reload". It shows a check's refusal mid-drag reports the failed write's cause before the reload. `useForcedStop.test.ts`'s approved DRAG-6.27 tests run the window on that report.
   - **What it leaves:** no test shows the check's reload reaching the window's reload start and board draw. The reviewer says approval alone wouldn't make DRAG-6.27 `Automated` without you accepting that link.
   - **Options:** approve it, and accept the link; or decline, and leave DRAG-6.27 `Open` for the hardening story's surface run, the cause loop gaining the check.
   - **Lean:** decline. The surface run proves the clause whole, and it's the same fix the hardening entry names for DRAG-6.26's other details.
+  - **Ruled** (Nathan, 2026-12-21): declined. DRAG-6.27 stays `Open`, for the hardening story's surface run.
+  - **Landed** (Nathan, 2026-12-21): the decline is noted on the forced-stop entry's DRAG-6.27 verdict, in the same section.
 - **A candidate new case: a check on a Stub whose drop is still in flight keeps the drop's place** (the Test Reviewer, [the coverage review](../../audits/coverage-review-story-4-stub-checkboxes.md), Candidate New Cases 1; touches the test plan).
   - **The rule:** wiki board-drag-interaction §10, "The Stub's place in the list doesn't change", with the second write's sequencing. No case names a check on a Stub whose drop hasn't answered. `useBoardDnd.test.ts`'s "keeps the parent and slot of the Stub’s drop still in flight, laying the status over them" tests it, with no ID.
   - **Reachable at the surface:** drop a Stub elsewhere in its section with the answer held, then click its box.
   - **Options:** defer it to Drag Automation Hardening, for a Test Planner case and a test there; or take it into this story.
   - **Lean:** defer it. The path works and has a Vitest test; the case adds a surface proof.
+  - **Ruled** (Nathan, 2026-12-21): deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md).
+  - **Landed** (Nathan, 2026-12-21): in its "Epic 4 Story 4's close" section, as a candidate case for the Test Planner.
 - **DRAG-6.38's column test reads "the server-saved order" from the board before the drag** (the Test Reviewer, [the coverage review](../../audits/coverage-review-story-4-stub-checkboxes.md), Test Quality Concerns 2; the test is counted).
   - `tests/ui/stub-checkbox-writes.spec.ts`'s column-drag test compares the reloaded order with the one the board drew before the drag. `drag-forced-stop.spec.ts` compares it with the known `SERVER_COLUMNS`. Both observe through the app, and nothing else reorders the columns.
   - **Options:** leave it; or compare with the stored column order read through the API.
   - **Lean:** leave it, as the reviewer leans.
+  - **Ruled** (Nathan, 2026-12-21): left as it is, and dropped. The order is observed through the app, and nothing else reorders the columns.
 
 ## Living-docs handoff
 

@@ -1,0 +1,286 @@
+# Epic 4 Story 4 — the close
+
+**Type:** story plan, Story 4's second part · **Written:** 2026-12-21 by the Architect, from Phase 7 of [Story 4's plan](story-4-stub-checkboxes.md) · **Status:** approved (Nathan, 2026-12-21). Batch 7.1 is next, once the audit's range end is tagged (The steps, 1)
+
+[Story 4's plan](story-4-stub-checkboxes.md) holds everything up to the close:
+- the Goal and Scope;
+- D1–D6 and Phases 1–6;
+- the Results and Review log through the coverage review;
+- the Living-docs handoff;
+- Triage through the coverage review's items.
+
+It passed 1,000 lines, so Nathan moved the rest here (2026-12-21). This doc holds:
+- the close's ranked list;
+- fix batches 7.1–7.3, with their Results and Review log;
+- the Triage they raise;
+- the steps left before sign-off.
+
+Story 4's plan takes only rulings and status changes from here on.
+
+## The files
+
+| File | Holds | Read by |
+|---|---|---|
+| This doc | The steps, the close's list, the fix batches, their Results and Review log, and new Triage | Every session from here to sign-off |
+| [Story 4's plan](story-4-stub-checkboxes.md) | The Goal, D1–D6, the phases, the Code map of the story's own code, and the Living-docs handoff | A batch that needs a decision's reason, by section |
+| [The audit](../../audits/code-quality-audit-epic-4-story-4.md) | Findings #1–#35, by the number this doc's list cites, and the Close-out table | Each batch, for its findings' Where and Fix |
+| [The coverage review](../../audits/coverage-review-story-4-stub-checkboxes.md) | The verdicts, and the test-quality notes this list cites as CR | The QA Engineer, and the Test Reviewer's confirming pass in 7.3 |
+
+**A batch session reads:**
+- root `AGENTS.md`;
+- its persona;
+- this doc's steps and its own batch;
+- the audit's entries for its findings;
+- the code those entries name.
+
+## The steps
+
+They run in order, and each ends with a stop for Nathan.
+
+1. **Nathan tags the audit's range end,** `epic-4-story-4-audited` on `821554cd`, before any batch lands. That way the fixes fall in the next audit's range (`.claude/guides/audit-workflow.md`).
+2. **Fix batch 7.1, then 7.2, then 7.3** (Approach). Each one starts once the batch before it is committed.
+3. **After 7.1, the coverage report** (`npm run report:catalog`). 7.1 moves tests between files, so the story-done checklist asks for it. No Automation line names the file they leave. If the report finds something, the QA Engineer hands it and the move's diff to the Reconciler.
+4. **After 7.3, the full suite,** green (`npm run test:e2e`). The code has changed since the coverage review's green run (`.claude/guides/testing-strategy.md`, "Which run each stop uses").
+5. **The Auditor's Close-out:**
+   - the audit's table gets each Fix Now's ruling, from Triage below;
+   - each row's "Landed in" is filled as its batch lands.
+6. **The sign-off checks** (story-done checklist):
+   - every Triage item in this doc and in Story 4's plan has Nathan's ruling, carried out;
+   - every deferral has landed where this doc's list says;
+   - Story 4's Inbound deferrals are done, or re-routed.
+7. **Sign-off** (Nathan). Story 4's plan, this doc, the audit with its scope folder, and the coverage review go to `docs/archive/`.
+
+## The close's list
+
+Nathan's ranking and rulings, 2026-12-21. It combines:
+- the audit (**A#**, its finding numbers);
+- the coverage review (**CR**);
+- the four open Triage items in Story 4's plan (**T**), which are ruled there.
+
+**The tiers:**
+- **4:** fix now.
+- **3:** a later Epic 4 story.
+- **2:** a hardening story, or the MVP deferral list.
+- **1:** dropped.
+
+**How each tier was chosen:**
+- **4:** drift, test hygiene that can hide a failure, small duplication this story wrote, and the checkbox seams that Story 5's Quick Card checkbox will extend.
+- **3:** splits of this story's checkbox code that Story 5 should name once its second checkbox exists.
+- **2:** older drag specs' duplication, sad paths in areas ruled out of the MVP, and test-plan questions.
+- **1:** copies that agree and have no home.
+
+**Pulled forward:** a 2 or a 3 that costs little beside a batch's other work, in files or areas the batch already has, and needs no Test Reviewer, Reconciler or ruling.
+
+### 4 — Taken into the fix batches
+
+| ID | Item | Batch |
+|---|---|---|
+| A1 | `stub-checkbox.spec.ts:52-55`'s header says the box's look is open, and that nothing reads how a row is drawn | 7.3 |
+| A2 | `useBoardDnd.test.ts`'s two hand-rolled `heldMove`s, which already differ, beside `held()`; `failingColumnSave` rides along | 7.1 |
+| A3 | `KanbanCard.test.tsx::renderWithBoxes` copies `cardFrame`, and the copy has drifted | 7.1 |
+| A16 | The Stub-status render harnesses in `KanbanCard.test.tsx` and `HierarchyModal.test.tsx` | 7.1 |
+| A14 | The fixture and harness repeated in `useBoardDnd.test.ts`'s two new describes | 7.1 |
+| A6 | The re-drag fixture picks X up in column a, where a board draws it in the Done list | 7.1 |
+| CR (audit's drift merge) | The title of `useBoardDnd.test.ts:917` says "before the reload", and the test doesn't check the order | 7.1 |
+| CR (test quality 1) | The title of ATT-1.25's Vitest test says "with no reload", which a fold can't observe | 7.1 |
+| A29 | `App.pendingMove.test.tsx` silences `console.error` and never restores it | 7.1 |
+| A9 | Whether a stashed marker still counts is tested in `commitRelease` and in `usePendingGhostGuard` | 7.2 |
+| A10 | The carried item's parent at the Descendants layer is written in two files | 7.2 |
+| A11 | The reader types and `getAttachedChildren`'s type are written inline | 7.2 |
+| A12 | The Stub-row props are restated outside `CardListRenderProps` | 7.2 |
+| A4, A23 | `expectBannerSays` is written out without its visibility check, and "only this row flashes" is asserted four times | 7.3 |
+| A5 | `expectSheetClosed` and its ten looser inline copies | 7.3 |
+| A20 (this story's part) | The move path and its holds, spelled in several helpers and in `stub-checkbox-writes.spec.ts` | 7.3 |
+| A22 (part) | `stub-checkbox.spec.ts` copies the API specs' `completedAt` window and activity-since filter, and three specs keep a local status read | 7.3 |
+| A7 | Two board helpers wait on animation frames, which a frozen clock stops | 7.3 |
+| A28 | Mid-drag, two boxes share the name `Done: <title>` | 7.3 |
+| A33 | Two plans name `doneLook`, which is now `expectDoneLook` | Done with this doc (the Architect) |
+
+### Pulled forward from 2 and 3
+
+| ID | Was | Batch | Why it's cheap |
+|---|---|---|---|
+| A24 (`KanbanCard.test.tsx`'s Stub describes) | 3 | 7.1 | A3 and A16 already move `cardFrame` to a helper, the audit's precondition. No Automation line names the file. |
+| A25 (`boardDragSurface.ts`'s checkbox surface) | 3 | 7.3 | 7.3 already reworks the block. Named for the box, not the Stub, it needs no rename when Story 5's Card box joins it. No Automation line names the helper. |
+| A20 (six older calls) | 2 | 7.3 | They call `holdNextWrite` with exactly `holdMoveOf`'s arguments. They're taken back from Drag Automation Hardening's Story 3 entry. Its seventh site, `drag-target-classification.spec.ts:697-706`, stays there, since it would add DRAG-2 to 7.3's run. |
+| A21 (`pickUpRow`) | 2 | 7.3 | Its two copies are identical, in DRAG-7 specs 7.3 already runs. Taken back from the same Story 3 entry. |
+
+### 3 — A later Epic 4 story
+
+| ID | Item | Landed in |
+|---|---|---|
+| A24 (the rest) | `useBoardDnd.test.ts`'s integration describes go to a writes test file. `itemListOps.ts`'s status-reader block goes to its own module, if it grows. | The roadmap's Story 5, "Also inbound, from Story 4's code quality audit" |
+
+### 2 — Deferred
+
+| ID | Item | Landed in |
+|---|---|---|
+| T | DRAG-6.22's "the preceding drag" reads two ways for a refused check | Drag Automation Hardening, "Epic 4 Story 4" (ruled in Story 4's Triage) |
+| T | DRAG-6.27's proposed internal mapping, declined | The same section (ruled in Story 4's Triage) |
+| T | The candidate case: a check on a Stub whose drop is in flight keeps the drop's place | Drag Automation Hardening, "Epic 4 Story 4's close" (ruled in Story 4's Triage) |
+| A19 | Two specs build the hierarchy modal's checked Given separately | The same "close" section |
+| A21 (the rest) | Drag steps written out where helpers exist or would serve | The same "close" section |
+| A25 (`stub-done-look.spec.ts`) | The spec holds the done look and the carried copies | The same "close" section |
+| A15, A24 (`useProjectDragReorder.test.ts`) | The sidebar drag tests repeat a harness, a fixture and builders | The same "close" section |
+| A18, A30 | The server's project tests half-use the shared fixtures, and two fixtures don't check the read's status | API Test Hardening |
+| A8 | A failed inline create clears the form and loses the typed title | `mvp-deferrals.md`, "Findings with no story yet" (UI recovery after a server failure) |
+| A27 | Two details for whoever splits `BoardView.tsx`'s provider tower | `mvp-deferrals.md`'s provider-stack line |
+
+### 1 — Dropped
+
+| ID | Item | Why |
+|---|---|---|
+| T | DRAG-6.38's column test reads the saved order from the board before the drag | It's observed through the app, and nothing else reorders columns (ruled in Story 4's Triage) |
+| A13 | "N child / N children" written three times | Old code, and the copies agree |
+| A17 | A setup repeated in `App.pendingMove.test.tsx` | Small, with one caller each |
+| A22 (the rest) | The inline status reads, the group-order selector, the box shape and `seedDoneItem` | The copies agree |
+| A24 (`server/tests/fixtures.ts`) | Split at about 350 lines | It's 269 now |
+| A31, A32 | Held routes outside a `finally`, and Bruno's Update Item sending `parentId` | Nothing leaks, and the Bruno docs say so |
+| CR (duplication) | Scope cases also carried by new internal tests with no ID | Reported, not judged. Testing Process Revisit's subject, as Story 3 ruled |
+
+**No action:**
+- A26 (already ruled), A34 (confirmed sound) and A35 (judged not worth doing).
+- The coverage review's uncatalogued tests, which raise no candidate.
+- The audit's note for the Architect, on #3 and #4 in the Code Reviewer's diff: each is one instance, which is evidence and not a miss.
+
+## Approach and phases
+
+**The batches' order:**
+1. Client tests first, so the app-code batch is checked by the cleaner harnesses.
+2. Then app code.
+3. Then the E2E batch.
+
+**Each batch:**
+- runs the writer's review checks;
+- runs `npm run check`;
+- runs one area run naming the areas it touched;
+- stops for Nathan's review and commit.
+
+A red run, or a test that's noticeably slower, goes to Nathan. A test is never changed to make it pass. The audit's entry for each finding has its Where and its Fix.
+
+### 7.1 — Client test harnesses and titles *(Coder; client Vitest)*
+
+**The changes:**
+- **A2, A14, A6 and the `:917` title, in `useBoardDnd.test.ts`:**
+  - one file-level `heldMove()` on `held<Item>()`, with `answer` and `refuse` wrapped in `act`. Both describes use it;
+  - `failingColumnSave` on `held<void>()`;
+  - one module-level column-with-card fixture, and one harness that always wires items, placements, `previewPlacement` and writes. `:1022` uses `itemRelease`;
+  - the re-drag fixture picks X up in a Done list region (`regionEl(statusRegionKey('done'), …)`) and pops out to column a before `overP`;
+  - `:917`'s test asserts that the drag is reported stopped before the board's load starts, as its title says.
+- **A3, A16 and A24, in `KanbanCard.test.tsx` and `HierarchyModal.test.tsx`:**
+  - `CardContext` takes `onDragStart?`, and `cardFrame` passes it through;
+  - one fixture provides both status contexts from the board's readers, as `BoardView.tsx` does. `renderWithBoxes` becomes that fixture around `cardFrame`;
+  - `cardFrame` and the fixture move to `client/src/test/`;
+  - `modal()` is extended, and `childrenOf` and `sectionOf` are written once;
+  - the Stub describes (`KanbanCard.test.tsx:347-571`) move to a new `client/src/components/StubRows.test.tsx`, unchanged apart from their imports.
+- **A29:** `afterEach(() => vi.restoreAllMocks())` in `App.pendingMove.test.tsx`.
+- **The coverage review's test-quality note 1:** ATT-1.25's Vitest title (`itemWriteReconciliation.test.ts:167`) drops "with no reload".
+
+**Size and risk:**
+- Six test files, plus a fixture in `client/src/test/`. About 120 lines changed and about 225 moved, with fewer lines overall. Tests only.
+- **The harness now wires `previewPlacement` for the checkbox tests too.** If a checkbox test then changes, that goes to Nathan.
+- **A29 can bring out an error that was swallowed.** If it does, that's a finding for Nathan.
+
+**Checks:**
+- The gate and a run. No test that carries an ID changes what it asserts: `:917`'s test carries none, and ATT-1.25's changes only its title.
+- **The coverage report** (The steps, 3).
+- **The area run:** ATT, DRAG-3, DRAG-6 and DRAG-7.
+
+### 7.2 — The checkbox's seams *(Coder; app code, no behavior change)*
+
+**The changes:**
+- **A9:** `usePendingGhostGuard` gives a `pendingPriorOf(session)`, which `useBoardDnd.ts::commitRelease` reads.
+- **A10:** `descendantsProjection.ts::projectedParentId(projection, cardId)`, called from `EffectiveStatusContext.ts` and `descendantsReleasePlacement`.
+- **A11:**
+  - `StatusLinkOf`, `EffectiveStatusOf` and `StubCheckOf` go in `lib/effectiveStatus.ts`, and `itemListOps.ts` and `EffectiveStatusContext.ts` use them;
+  - `AttachedChildrenOf` goes beside `itemListOps.ts::getAttachedChildrenFrom`. Its nine inline copies share one form: readonly, unless a caller needs to mutate.
+- **A12:**
+  - `HierarchyModalProps` and `KanbanCard`'s Stub-row props extend `Pick<CardListRenderProps, …>`;
+  - `BoardView.tsx` feeds the modal from `cardProps`, so `setSelectedItemId` and `checkStub` are passed once.
+
+**Size and risk:**
+- About 12 files:
+  - `usePendingGhostGuard.ts`, `useBoardDnd.ts`, `descendantsProjection.ts`, `EffectiveStatusContext.ts`, `lib/effectiveStatus.ts` and `itemListOps.ts`;
+  - `HierarchyModal.tsx`, `KanbanCard.tsx`, `BoardView.tsx` and `CardList.tsx`;
+  - the `getAttachedChildren` sites.
+- About 60 lines, mostly types.
+- A9 and A10 are the only runtime changes, and each gives the same answer as now.
+
+**Checks:** the area run is ATT, DRAG-3 and DRAG-7, which cover the re-drag, the carried copy and the modal.
+
+### 7.3 — E2E helpers *(QA Engineer; Playwright)*
+
+**The changes:**
+- **A1:** rewrite `stub-checkbox.spec.ts`'s header, as the audit words it.
+- **A22 (part):**
+  - `expectStamp` and `entriesSince` move into `tests/helpers/seed.ts`. `tests/api/itemStatusCompletion.spec.ts`, `tests/api/itemStatusActivity.spec.ts` and `stub-checkbox.spec.ts` call them;
+  - a `fetchStatus` in `seed.ts` replaces the local status reads in `stub-checkbox.spec.ts`, `stub-done-look.spec.ts` and `drag-7-hierarchy-modal.spec.ts`.
+- **A4 and A23:**
+  - `expectBannerSays(page, 'failed-item-drop')` replaces the written-out checks at `stub-checkbox-writes.spec.ts:208, 212` and `drag-forced-stop.spec.ts:304`;
+  - `:213`'s literal becomes `sentenceFor('failed-item-drop')`;
+  - a `stopRun.ts::expectOnlyFlashing(page, row)` replaces the four copies.
+- **A5:**
+  - `expectSheetClosed`, a new `expectSheetOpen` and a new `closeSheet` go beside `itemPanel` in `tests/helpers/boardLocators.ts`;
+  - they replace the copies in `drag-7-modal-sheet.spec.ts`, `drag-7-overflow-row.spec.ts` and `drag-7-modal-checkbox.spec.ts`.
+- **A20:**
+  - a `movePath(id)` that the move helpers build from;
+  - `holdMoveOf(page, id, outcome = 'succeed')`, with `refuseMoveOf` as its alias;
+  - `stub-checkbox-writes.spec.ts:71-72, 85` use them;
+  - a `clickHeld`, the click twin of `releaseHeld`, for DRAG-6.35 and DRAG-3.45;
+  - the six older `holdNextWrite` calls in `drag-8-carried-branch.spec.ts`, `drag-layer-transitions.spec.ts` and `unsorted-filing.spec.ts` call `holdMoveOf`.
+- **A21:** one shared `pickUpRow`, on `itemRowButton`, replaces the local copies in `drag-7-hierarchy-modal.spec.ts` and `drag-7-modal-sheet.spec.ts`.
+- **A7 and A28:**
+  - `expectPressStartsNoDrag`'s frame wait and `recordRowFrames` say they need the real clock;
+  - a note where the box is looked up says the ghost row and the carried copy each draw one mid-drag.
+- **A25:** last, so the block moves in its final form.
+  - `boardDragSurface.ts:266-430` moves to its own helper file, named for the box, not the Stub (for example `tests/helpers/checkboxSurface.ts`);
+  - `expectOneMove` goes to `requestHarness.ts`, and the specs' imports follow.
+
+**Size and risk:**
+- About 17 files:
+  - ten specs and two API specs;
+  - the helpers `boardDragSurface.ts`, the new checkbox helper, `boardLocators.ts`, `stopRun.ts`, `seed.ts` and `requestHarness.ts`.
+- About 100 lines changed and about 165 moved. Tests only.
+- **`expectBannerSays` adds a visibility check.** A site whose banner isn't visible fails, and goes to Nathan.
+
+**Checks:**
+- **The Test Reviewer confirms the three banner sites,** since the visibility check is added.
+- The rest are swaps or moves that keep their assertions. They take a run, with times compared to the last green run.
+- **The area run:** ATT, STAT, DRAG-1, DRAG-3, DRAG-6, DRAG-7, DRAG-8 and BCU-5. The last three come from the specs whose `holdNextWrite` calls are swapped.
+
+## Code map
+
+*Filled in by each batch's writer: the files it changed, and what each now holds.*
+
+| File | Batch | Change |
+|---|---|---|
+
+## Results
+
+## Review log
+
+## Amendments
+
+- **2026-12-21 — Written by the Architect, and approved by Nathan.** Nathan ranked the audit's findings, the coverage review's notes and Story 4's open Triage items, and pulled the cheap 2s and 3s into the batches. Story 4's plan passed 1,000 lines, so he moved the close here. Its four open Triage items are ruled there, and the rest of the rulings are here. The deferrals have landed in:
+  - the roadmap's Story 5;
+  - Drag Automation Hardening;
+  - API Test Hardening;
+  - `mvp-deferrals.md`.
+
+## Open questions
+
+## Triage
+
+- **The audit's five Fix Now findings** (the audit; each touches the tests). The audit workflow puts each one here.
+  - #1, `stub-checkbox.spec.ts`'s header. **Ruled** (Nathan, 2026-12-21): taken into 7.3.
+  - #2, `useBoardDnd.test.ts`'s two `heldMove` copies. **Ruled** (Nathan, 2026-12-21): taken into 7.1.
+  - #3, `KanbanCard.test.tsx`'s `renderWithBoxes`. **Ruled** (Nathan, 2026-12-21): taken into 7.1.
+  - #4, `expectBannerSays` written out. **Ruled** (Nathan, 2026-12-21): taken into 7.3.
+  - #5, `expectSheetClosed`'s inline copies. **Ruled** (Nathan, 2026-12-21): taken into 7.3.
+- **#14 says a question on the harnesses' `previewPlacement` wiring is in Triage, and none is** (the Architect, checking the audit; touches the tests).
+  - `boardWithChecks` doesn't wire `previewPlacement`, and `redragIntoP` does. No Triage item in Story 4's plan names the difference.
+  - **Ruled** (Nathan, 2026-12-21): taken into 7.1. Its one harness always wires `previewPlacement`. If a checkbox test then changes, that goes to Nathan.
+
+## Living-docs handoff
+
+None expected, since the batches change no rule and no case. A batch that finds otherwise adds it here.

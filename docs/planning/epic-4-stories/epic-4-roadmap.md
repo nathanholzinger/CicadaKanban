@@ -467,7 +467,7 @@ takes the board's minimum, Story 2 narrows to what's left of the board,
 and Story 7 takes the migration's deletions.
 
 ### Story 1 — The status model ✅ (done 2026-12-06)
-[Story 1 plan](story-1-status-model.md). Phase 0's decisions, D1–D6, are ruled.
+[Story 1 plan](../../archive/story-1-status-model.md). Phase 0's decisions, D1–D6, are ruled.
 
 **Goal:** every item holds a status. Done becomes an item status, and an
 attached item's workphase plays no part while attached. Every write
@@ -510,7 +510,7 @@ answers to Q2, Q6 and Q17.
 fixed in the story.
 
 ### Story 2 — The board under the status model ✅ (done 2026-12-18)
-**Plan:** [`story-2-board-under-status-model.md`](story-2-board-under-status-model.md)
+**Plan:** [`story-2-board-under-status-model.md`](../../archive/story-2-board-under-status-model.md)
 (built and tested, and closing: the coverage review, the audit and
 their fix batches are done, and sign-off is next).
 
@@ -771,6 +771,29 @@ D3).
   **Fix:** the Test Planner places the half in this story's cases, from
   Story 4's rewording of ATT-1.25. **Level:** the test plan, then a
   surface test. **Owner:** the Test Planner, then the QA Engineer.
+
+**Also inbound,** from Story 4's code quality audit (Nathan, 2026-12-21,
+[Story 4's close](story-4-close.md), its list's 3s). This story's Quick
+Card checkbox joins Story 4's Stub checkbox in the same code, so each split
+is named once both checkboxes are there.
+- **`useBoardDnd.test.ts`'s two integration describes go to a test file of
+  their own** (#24). The checkbox's and the re-drag's describes
+  (`client/src/components/workflow/useBoardDnd.test.ts`, from "useBoardDnd:
+  a Stub's checkbox") run over the real `useItemManagement`, in a file of
+  about 1,040 lines. A Card checkbox's write tests would join them. Story
+  4's fix batch 7.1 gives them one fixture, which the zero-delay describe
+  shares, so the split needs it in a shared test module. **Fix:** a
+  `useBoardDnd.writes.test.ts`, with the Card checkbox's tests. **Level:**
+  tests. **Owner:** the Coder.
+- **`itemListOps.ts`'s status-reader block goes to its own module, if this
+  story grows it** (#24). `client/src/components/workflow/itemListOps.ts`
+  holds the board's status readers (`effectiveStatusReader`,
+  `stubCheckReader`) beside its list operations. `workflow/AGENTS.md` names
+  them there. The block is a clean seam toward a `boardEffectiveStatus.ts`.
+  Its tests are named in six test-plan files' Automation lines, so moving
+  them is a Reconciler step. **Fix:** if the Card checkbox adds a reader,
+  split the block and its tests, and the QA Engineer hands the move to the
+  Reconciler. **Level:** code. **Owner:** the Coder.
 
 **Depends on:** Stories 1–3.
 

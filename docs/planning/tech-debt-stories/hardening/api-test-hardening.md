@@ -59,6 +59,14 @@ From [Epic 4 Story 1](../../../archive/story-1-status-model.md)'s code quality a
 From [Epic 4 Story 3](../../../archive/story-3-item-ordering-and-placement.md)'s Triage (2026-12-18), raised by the Coder from fix batch 7.1's `/code-review`. Nathan deferred it here. A test-quality concern in a counted test: nothing fails today.
 - **TREE-6.16's anchor-with-no-side rows check only the 400.** In `server/tests/routes/projects.placement.test.ts`, "TREE-6.16", the rows `{anchorId: A}` and `{parentId: P, anchorId: P1}` check the status and that nothing changed, not that the message names `side`, so any 400 for those bodies passes. The rows below them, for a side that's neither value, do check the message. Only a raw API caller sends an anchor with no side: the sidebar always names one. **Fix:** add a `/\bside\b/` check to the two rows, as Story 3's batch 7.1 did for STAT-5.9 and TC-2.51. **Level:** tests. **Owner:** Coder.
 
+From [Epic 4 Story 4's close](../../epic-4-stories/story-4-close.md) (2026-12-21), its code quality audit's #18 and #30. Nathan deferred both here. Each is a test-quality concern in older code: the copies agree, and nothing fails today. Story 3's fix batch 7.1 moved the project route helpers into `fixtures.ts`, and these are what's left.
+- **The server's project tests half-use the shared fixtures.** Line numbers are at `821554cd`.
+  - **Reindex disclosures** are compared two ways, each in no order: `items.placement.test.ts:407-411` (`expectDisclosed`) and `projects.test.ts:40-43` (`byId`).
+  - **Project senders:** `postProject` (`projects.placement.test.ts:19`) and `editProject` (`projects.test.ts:45`) stay local, and `projects.test.ts` sends the create inline nine times.
+  - **A project's stored row** is read by three one-line copies: `routes/testHelpers.test.ts:15`, `routes/projects.test.ts:427` and `lib/positionResolver.test.ts:38`.
+  - **Two fixtures don't check the read's status:** `fixtures.ts::listProjects` (`:196`) and `boardsOf` (`:168-170`), where `readBoard` and `getProject` do. Only a database failure reaches it.
+  - **Fix:** add `expectReindexed`, `postProject`/`putProject` and `getProjectRow` to `server/tests/fixtures.ts`, replace the copies, and have the two reads check their status. **Level:** tests. **Owner:** Coder.
+
 ## Approach and phases
 
 To be groomed when it's scheduled.
@@ -75,6 +83,7 @@ To be groomed when it's scheduled.
 - `server/tests/routes/items.status.test.ts`, `items.crossProject.test.ts`, `items.test.ts`, `workflows.test.ts`, `server/tests/lib/statusMigration.test.ts` and `tests/api/itemReparenting.spec.ts`: Epic 4 Story 1's coverage review entries.
 - `server/tests/routes/projects.placement.test.ts`: TREE-6.16's two anchor-with-no-side rows, Epic 4 Story 3's Triage entry.
 - `server/tests/fixtures.ts` and the route tests that redeclare its helpers (`boards`, `items`, `items.crossProject`, `items.hierarchy`, `items.positioning`, `items.status`, `items.workphase`, `workflows`) and `server/tests/itemHierarchyFixtures.ts`: Epic 4 Story 1's code quality audit entry.
+- `server/tests/fixtures.ts`, `routes/projects.test.ts`, `routes/projects.placement.test.ts`, `routes/items.placement.test.ts`, `routes/testHelpers.test.ts` and `lib/positionResolver.test.ts`: Epic 4 Story 4's code quality audit entry.
 
 ## Amendments
 
@@ -86,6 +95,7 @@ To be groomed when it's scheduled.
 - **2026-12-02:** Received six entries from Epic 4 Story 1's coverage review (Nathan): a candidate case for a write that keeps a Free item's position, and five quality concerns about tests that still count (ATT-5.14, ATT-10.11, the ATT-5.11 and ATT-5.17 specs, the `flow` template's pins, STAT-9.6). No test, catalog status or Automation line changed with this deferral.
 - **2026-12-03:** Received the server tests' duplicated read, activity and write-pair helpers from Epic 4 Story 1's code quality audit (Nathan). No test changed with this deferral.
 - **2026-12-18:** Received TREE-6.16's anchor-with-no-side rows from Epic 4 Story 3's Triage (Nathan). No test, catalog status or Automation line changed with this deferral.
+- **2026-12-21:** Received the server's project-test fixtures, and two unchecked reads, from Epic 4 Story 4's code quality audit (Nathan). No test changed with this deferral.
 
 ## Open questions
 
