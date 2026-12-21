@@ -9,7 +9,7 @@ Rework how a board looks, behaves and is configured. The wiki holds the board's 
 **Out of scope:**
 - the drag's final cues and the zoom-in morph, which are [Descendants Highlight Cue](descendants-highlight-cue.md)'s;
 - the project page and the sidebar, and the system-wide UI consistency pass, which stay in `epic-8-decisions.md`'s Deferred sections;
-- Epic 4 Story 2's board work: the Backlog list's manual order, the Done list's newest-first order and its drag, and which Stubs are drawn as done. How the done look looks is this story's (Inbound deferrals, "From Epic 4 Story 2").
+- Epic 4 Story 2's board work: the Backlog list's manual order, the Done list's newest-first order and its drag, and which Stubs are drawn as done. How the done look looks is this story's, and so is the Stub's checkbox, from Epic 4 Story 4 (Inbound deferrals, "From Epic 4 Story 2").
 
 ## Inbound deferrals
 
@@ -126,7 +126,10 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
 - **A Stub's done look, and whether a Card has one.** Story 2 draws a Stub whose effective status is Done with a working placeholder: the title struck through, in a muted text color (`client/src/components/StubRows.tsx::StubBody`). Every Stub-row render draws it: a Card's section, the hierarchy modal's rows, the static rows under the modal's backdrop, the ghost and the carried copy. The overflow row and a shortCard don't. Wiki item-attachment holds the look as a placeholder under its Open questions ("How a Stub drawn as done looks (§12)"), with whether a Card has a done look of its own.
   - **Story 4's ruling bears on it:** a checked Stub keeps the strike and the muted look beside its check, and an unchecked one is plain whether it's effectively Backlog or Active ([Story 4](../epic-4-stories/story-4-stub-checkboxes.md), "What the checkbox shows").
   - **Tests read the look's hook, not the look:** `data-done` on `StubBody`'s title, set from the same condition (`workflow/AGENTS.md`'s test-surface list; `tests/helpers/boardDragSurface.ts::doneLook`). A new look shouldn't touch them.
-  - **Highest level touched:** the wiki (its Open question), then the code. **Owner:** the PO first.
+  - **The Stub's checkbox is revisited with it** (Epic 4 Story 4's Triage; Nathan, 2026-12-20). Story 4 draws the browser's own checkbox in every Stub-row render (`client/src/components/StubRows.tsx::StubCheckbox`). One that can't be changed is the browser's disabled checkbox, greyed. Nathan: it looks good for now. The wiki states that look as the rule (item-attachment §12), and this story revisits it beside the done look.
+    - **Tests read the input, not its look:** `checked`, and `disabled` for a box that can't be changed, on a real checkbox input named `Done: <title>` (`workflow/AGENTS.md`'s test-surface list). A new look should keep them.
+    - **The row's height and the press point:** the box fits the row's line, so the drag's bands and the overflow math keep their row sizes, and it sits at the row's leading edge, clear of the row's centre, where `tests/helpers/dragGesture.ts::pickUp` presses. A box of another size or place moves them. Adding this one moved the Stub's button aside, and the drag specs that press that button were off by 2px (`tests/ui/drag-descendants-placement.spec.ts`'s B13 foreign-Stub variants).
+  - **Highest level touched:** the wiki (its Open question, and the box's rule), then the code. **Owner:** the PO first.
 - **The add-workphase row has no in-flight guard, and hand-writes its button pair** (Story 2's audit #26).
   - **Where:** `client/src/components/WorkphaseManagerPanel.tsx:34-36, 47-67`.
   - **Scenario:** Enter twice, or Enter then a click, before the POST answers, creates two workphases of that name, and two reloads. A slow answer is rare on localhost.
@@ -153,3 +156,4 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
 
 - **2026-12-06:** stub written (Nathan: a story for the board's rework, holding the Backlog and Done columns' questions and the board items from `epic-8-decisions.md`).
 - **2026-12-10:** Epic 4 Story 2's done look, and its audit's #26 and #37, added to Inbound deferrals (Nathan). Out of scope now leaves the done look's look to this story.
+- **2026-12-20:** Epic 4 Story 4's checkbox look added to the done look's entry (Nathan, at Story 4's Triage). Out of scope names it with the done look.

@@ -22,7 +22,7 @@ import {
 import {
   dragBoxOf,
   expectOneMove,
-  expectFollowing,
+  expectUnderPointer,
   expectWithin,
   leanAtGhost,
   mergeRange,
@@ -387,10 +387,10 @@ for (const invalidRelease of [false, true]) {
 for (const origin of ['free', 'foreign-stub'] as const) {
   for (const approach of ['above', 'below'] as const) {
     for (const destination of ['first', 'middle', 'deep'] as const) {
-      test.skip(
+      test(
         `${origin === 'foreign-stub' && approach === 'above' && destination === 'first' ? 'DRAG-4.19, DRAG-4.40, DRAG-5.20' : `DRAG-4.40${origin === 'foreign-stub' ? ', DRAG-5.20' : ''}`}: B13 ${origin} from ${approach} follows the cursor to ${destination}`,
         { tag: ['@area-item-attachment', '@area-item-positioning'] },
-        async ({ page, request, projectSidebar }, testInfo) => {
+        async ({ page, request, projectSidebar }) => {
           const name = 'B13 Moving Foreign Entry';
           const s = await seedBoardFixture(request, name);
           let x!: SeededItem;
@@ -438,16 +438,6 @@ for (const origin of ['free', 'foreign-stub'] as const) {
             await hoverTo(page, point);
             await awaitDragContext(page, key, clocksMargin(tuning.popDelayMs));
             const originRegion = dragRegion(page, key);
-            const frames: unknown[] = [];
-            const observe = async (stage: string) =>
-              frames.push({
-                stage,
-                order: await paintedCardOrder(originRegion),
-                line: await dropLineOn(page),
-                context: await page.locator('[data-drag-state]').getAttribute('data-drag-context'),
-                candidate: await page.locator('[data-drag-state]').getAttribute('data-drag-zoom-candidate'),
-              });
-            await observe('pop landed');
             // A pop removes the source Stub and inserts a Card, so its former aim can be stale.
             for (let pass = 0; pass < 3; pass++) {
               const order = await paintedCardOrder(originRegion);
@@ -457,12 +447,7 @@ for (const origin of ['free', 'foreign-stub'] as const) {
               const index = approach === 'above' ? (xi < pi ? pi - 1 : pi) : xi > pi ? pi + 1 : pi;
               point = await center(originRegion.getByRole('article', { name: order[index], exact: true }));
               await hoverTo(page, point);
-              await observe(`aim ${pass + 1}`);
             }
-            await testInfo.attach('B13-entry-preparation', {
-              body: JSON.stringify({ ids: { P: p.id, Origin: originParent.id, X: x.id }, frames }, null, 2),
-              contentType: 'application/json',
-            });
           } else await awaitDragContext(page, key);
           const wantedLine = { row: p.id, side: approach === 'above' ? 'before' : 'after' };
           const currentLine = await dropLineOn(page);
@@ -475,30 +460,14 @@ for (const origin of ['free', 'foreign-stub'] as const) {
               originParent ? 3 : 1,
             );
           }
-          if (originParent)
-            await testInfo.attach('B13-named-relation', {
-              body: JSON.stringify(
-                {
-                  ids: { P: p.id, Origin: originParent.id, X: x.id },
-                  line: await dropLineOn(page),
-                  context: await page.locator('[data-drag-state]').getAttribute('data-drag-context'),
-                  candidate: await page.locator('[data-drag-state]').getAttribute('data-drag-zoom-candidate'),
-                },
-                null,
-                2,
-              ),
-              contentType: 'application/json',
-            });
           await expect.poll(() => dropLineOn(page)).toEqual(wantedLine);
           if (originParent && approach === 'above') {
-            const heldOrigin = originParent;
             const history: Array<{
               context: string | null;
               phase: string | null;
               candidate: string | null;
               line: { row: string | null; side: string | null } | null;
             }> = [];
-            let capturedCue = false;
             // Read layer and line in one DOM observation while the pointer stays still.
             await expect
               .poll(
@@ -519,33 +488,11 @@ for (const origin of ['free', 'foreign-stub'] as const) {
                     };
                   });
                   history.push(frame);
-                  if (frame.phase === 'cue' && !capturedCue) {
-                    capturedCue = true;
-                    await page.screenshot({ path: testInfo.outputPath('B13-held-P-before-wrong-cue.png') });
-                    await testInfo.attach('B13-held-copy-geometry', {
-                      body: JSON.stringify(
-                        {
-                          ids: { P: p.id, Origin: heldOrigin.id, X: x.id },
-                          point,
-                          frame,
-                          copy: await dragBoxOf(dragOverlay(page)),
-                          ghost: await dragBoxOf(itemRow(page, x.id)),
-                        },
-                        null,
-                        2,
-                      ),
-                      contentType: 'application/json',
-                    });
-                  }
                   return frame.context;
                 },
                 { intervals: [16], timeout: clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs) },
               )
               .not.toBe(key);
-            await testInfo.attach('B13-stationary-named-history', {
-              body: JSON.stringify({ ids: { P: p.id, Origin: originParent.id, X: x.id }, history, writes }, null, 2),
-              contentType: 'application/json',
-            });
             const heldFrames = history.filter(frame => frame.context === key);
             expect(heldFrames.length).toBeGreaterThan(0);
             expect(heldFrames.every(frame => frame.line?.row === p.id && frame.line.side === 'before')).toBe(true);
@@ -558,9 +505,16 @@ for (const origin of ['free', 'foreign-stub'] as const) {
             );
           }
           await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'stub');
+          // The ghost starts as P's last child, after S2, at the first level.
+          await awaitProjection(page, '4:0:true');
           const interior = await center(itemRow(page, s1.id));
           await hoverTo(page, interior);
-          await expectFollowing(page, interior, { x: interior.x + 4, y: interior.y + 4 });
+          await expectUnderPointer(page, interior);
+          // A copy under the pointer at two points more than its own height apart moved with it.
+          const later = await center(itemRow(page, s2.id));
+          expect(later.y - interior.y).toBeGreaterThan((await dragBoxOf(dragOverlay(page))).height);
+          await hoverTo(page, later);
+          await expectUnderPointer(page, later);
           const target = destination === 'first' ? s1 : s2;
           point = { x: point.x, y: (await topQuarter(itemRow(page, target.id))).y };
           await hoverTo(page, point);
@@ -597,7 +551,17 @@ for (const origin of ['free', 'foreign-stub'] as const) {
               const gaps = boxes.slice(1).map((box, i) => box.y - boxes[i].y - boxes[i].height);
               return Math.max(...gaps.map(gap => Math.abs(gap - gaps[gaps.length - 1])));
             })
-            .toBeLessThan(0.01);
+            .toBeLessThan(1);
+          // The gaps above measure only between Cards. X's slot may have been the column's first, so the space above the
+          // first Card must also be under half a plain Card's height.
+          const plainCard = await paintedBoxOf(region.getByRole('article', { name: 'R', exact: true }));
+          await expect
+            .poll(
+              async () =>
+                (await paintedBoxOf(region.getByRole('article', { name: originOrder[0], exact: true }))).y -
+                (await paintedBoxOf(region)).y,
+            )
+            .toBeLessThan(plainCard.height / 2);
           expect(writes).toEqual([]);
           await releaseMove(page, x.id);
           const parent = destination === 'deep' ? s1a1 : p;

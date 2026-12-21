@@ -211,6 +211,23 @@ export async function expectFollowing(page: Page, from: Point, to: Point) {
     .toBeLessThan(2);
 }
 
+// The carried copy's painted box holds `point`, so the copy is under the pointer. It counts no
+// pixels of movement: a context may hold the copy back sideways (wiki board-drag-interaction §2),
+// and a row's layout may shift where in the copy the pointer sits. It reads the painted box and
+// polls, since the copy sits under a transform and settles over frames, where
+// `overflowTree.ts::expectInside` reads layout space once.
+export async function expectUnderPointer(page: Page, point: Point) {
+  await expect
+    .poll(
+      async () => {
+        const box = await dragBoxOf(dragOverlay(page));
+        return Math.max(box.x - point.x, point.x - box.x - box.width, box.y - point.y, point.y - box.y - box.height);
+      },
+      { message: 'the rendered copy is under the pointer' },
+    )
+    .toBeLessThanOrEqual(0);
+}
+
 // The Cards in `scope` by their painted order, top to bottom. Reads each Card's `aria-label` and
 // its painted box.
 export async function paintedCardOrder(scope: Locator): Promise<string[]> {

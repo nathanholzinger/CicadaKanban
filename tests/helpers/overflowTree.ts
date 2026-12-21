@@ -106,14 +106,15 @@ export async function holdFreeAt(
   return Object.assign(aim, { at: () => last });
 }
 
-// Where a release would put the ghost in the hierarchy modal, read off what the modal paints:
-// the ghost's row at its indent among the other rows, as the user sees them. `parentId` is null
-// when the ghost sits at the first level, under the Card itself, and `prevId` and `nextId` are the
-// siblings the ghost lies between under that parent (null at either end). A spec compares this
-// with what the release wrote, so it holds the ghost's place on screen to the committed one. Throws
-// for a ghost at a level with no row one level up above it, which the modal never draws.
-export async function placementShown(modal: Locator, ghostId: string) {
-  const rows = await modal.locator('[data-item-id]').evaluateAll(
+// Where a release would put the ghost in `scope`, the hierarchy modal or a Card's Stubs section,
+// read off what it paints: the ghost's row at its indent among the other rows, as the user sees
+// them. `parentId` is null when the ghost sits at the first level, under the Card itself, and
+// `prevId` and `nextId` are the siblings the ghost lies between under that parent (null at either
+// end). A spec compares this with what the release wrote, so it holds the ghost's place on screen
+// to the committed one. Throws for a ghost at a level with no row one level up above it, which
+// the board never draws.
+export async function placementShown(scope: Locator, ghostId: string) {
+  const rows = await scope.locator('[data-item-id]').evaluateAll(
     (els, indent) =>
       els
         .map(el => ({
@@ -125,7 +126,7 @@ export async function placementShown(modal: Locator, ghostId: string) {
     { base: descendantsIndentPx(0), step: DESCENDANTS_INDENT_PX },
   );
   const at = rows.findIndex(row => row.id === ghostId);
-  if (at < 0) throw new Error(`the ghost ${ghostId} has no row in the modal`);
+  if (at < 0) throw new Error(`the ghost ${ghostId} has no row in its scope`);
   const { depth } = rows[at];
   const above = rows.slice(0, at).reverse();
   const below = rows.slice(at + 1);

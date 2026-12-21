@@ -1,6 +1,6 @@
 # Epic 4 Story 4 — Stub Checkboxes
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-18 by the Architect · **Status:** approved (Nathan, 2026-12-18), with D4–D6 and Phases 4–6 as revised against Phases 1 and 2. Phases 1 and 2 are done. Phase 3, the Coder's groundwork, is next · **Sequenced:** after Stories 1–3 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-18 by the Architect · **Status:** in progress. Phases 1–5 are committed (Phase 5: `4dfa42fb`). Triage is ruled (Nathan, 2026-12-20), apart from B13's skipped variants, which are with him and the QA Engineer. Phase 6, the handoff and verification, is next · **Sequenced:** after Stories 1–3 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -14,7 +14,7 @@ Story 1 gives an attached item a status the API can set, and a server-computed e
 - **A Card's checkbox.** A Free Quick Item's Card gets one in Story 5 (G13), which takes ATT-1.25's Card half.
 - **A parent that completes itself** when its last Stub is checked: Story 6 (G19).
 - **The done look's final design,** and whether a Card has one: [Board Rework](../tech-debt-stories/board-rework.md).
-- **The box's final look,** one that can't be changed included. The wiki holds the browser's own checkbox as a working placeholder, beside the done look (item-attachment's Open questions). Its home waits for Nathan's ruling at triage (Triage).
+- **Revisiting the box's look,** one that can't be changed included. It's the browser's own checkbox, which the wiki states as the rule at close (Phase 6). The revisit is [Board Rework](../tech-debt-stories/board-rework.md)'s, beside the done look (Triage).
 
 ## Wiki rulings carried here
 
@@ -80,6 +80,7 @@ From Story 2's code quality audit (Nathan, 2026-12-10). Each is in code this sto
   - **Why here:** the checkbox's handler has to reach `StubRows` the way `onCardClick` does today, through all six, or it becomes a seventh copy.
   - **Fix:** a `CardListRenderProps` type each extends, and one spread `cardProps` in `BoardView.tsx`, as this story's groundwork. If this story also adds a context to `BoardView.tsx`, its nine-deep provider tower (`:311-392`) is worth splitting in the same groundwork, as a `BoardContexts` component.
   - **Highest level touched:** the code. **Owner:** the Coder.
+  - **Re-routed, the tower's split** (Nathan, 2026-12-20): Phase 4 added a context without splitting the tower. The split went to [`mvp-deferrals.md`](../mvp-deferrals.md)'s "Findings with no story yet", in the second context's line (Triage).
 - **The client's effective-status walk hand-rolls `getAncestors`' cycle-safe walk** (#40).
   - **Where:** `client/src/lib/effectiveStatus.ts:29-43`, against `client/src/lib/hierarchy.ts:169-182`. `client/src/components/workflow/dragPickup.ts:25-29` states the policy it misses: build on the hierarchy walk, "rather than a bespoke parentId walk, so a corrupted parentId cycle in the data degrades the same way". It has one caller, and the two walks agree.
   - **Why here:** the checkbox's allowed choices (G11's UI half) are its first new caller.
@@ -225,10 +226,12 @@ Three changes that change no behavior, so existing tests stay green unchanged.
 Steps 1–5 of `.claude/guides/story-done-checklist.md`.
 - **The Coder** writes the living-docs handoff. The two items already known are in it.
 - **The PO** clears the built passages' markers. §10's checkbox passage replaces two sentences: "Three resyncs can land while the user is dragging" and "Each of the three resyncs shows it".
+  - The PO also writes the box's current look as the rule, where item-attachment's Open questions hold it as a working placeholder (Triage).
 - **The Test Planner** applies the handoff. It sets the Planned cases `Open`, and revises DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27 for the fourth resync (Scope).
 - **The QA Engineer** writes the Playwright tests: ATT-13.1–ATT-13.8, DRAG-3.45, DRAG-3.46, DRAG-6.35–DRAG-6.38, DRAG-7.37, DRAG-7.38 and ATT-1.25's surface test.
   - Each reads a row's done look through `tests/helpers/boardDragSurface.ts::doneLook`, and the box's state from the input's `checked` and `disabled` (D6).
   - DRAG-6.36–DRAG-6.38 and DRAG-3.46 hold or refuse a write's answer.
+  - B13's twelve variants in `tests/ui/drag-descendants-placement.spec.ts`, skipped since Phase 4, come back unskipped once Nathan and the QA Engineer settle the spec (Triage).
 
 Then the coverage review.
 
@@ -318,6 +321,28 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
   - **Checks:**
     - `npm run check` passed: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed.
     - The E2E area run (`DRAG BCU ATT STAT item-sheet`) passed after smoke: 520 passed, 32 skipped, none failed or flaky. The skips are Phase 4's 20, plus the twelve B13 variants Nathan skipped.
+- **Triage, B13's spec (the QA Engineer, 2026-12-20).** Start tree HEAD `4dfa42fb`, end tree `d357d330`. Tests only: three files, uncommitted.
+  - **The diagnosis:** a throwaway run, since reverted, unskipped B13 and widened `expectFollowing`'s limit to 20px (`tests/output/qa-s4-b13-wide.json`).
+    - All twelve variants passed, and every other assertion held.
+    - In the six foreign-stub variants, a nudge of 4px right and 4px down moved the copy 2px right and 4px down. The free-Card copy moved 4px on both.
+  - **Nathan (2026-12-20):** he checked the board by hand, and the look and feel are good. He asked for relative checks that stay green when a Stub's layout shifts by a few pixels.
+  - **The change, in `tests/ui/drag-descendants-placement.spec.ts`'s B13 loop:**
+    - All twelve variants are unskipped.
+    - **Following the cursor:** `expectFollowing`'s 4px nudge is gone. In its place, `boardDragSurface.ts::expectUnderPointer` (new) checks that the copy's painted box holds the pointer, at S1's centre and then at S2's. The test also checks that those two points lie more than the copy's height apart. `expectFollowing` stays, for its other specs.
+    - **The ghost's start:** after the zoom, `awaitProjection(page, '4:0:true')` checks the ghost starts as P's last child. That was the Test Reviewer's test gap.
+    - **The origin gap:**
+      - The even-gaps limit is 1px, where it was 0.01px.
+      - The space above the column's first Card must now be under half a plain Card's height. That was the Test Reviewer's caveat for the free-from-above variants.
+    - **Cleanup:** the diagnostic attachments, the screenshot and their bookkeeping are gone (the Test Reviewer's cost verdict).
+  - **`overflowTree.ts::placementShown`:** its header and its parameter name both of its scopes, the hierarchy modal and a Card's Stubs section.
+  - **Checks:**
+    - Prettier, ESLint and tsc are clean on the three files.
+    - The twelve variants, three times each, on `3bb50e4c`: 36 passed, none flaky (`tests/output/qa-s4-b13-followups.json`). Each run took 5.1 to 6.6s.
+    - The change after that tree is a helper comment, so it took the gate only.
+    - `npm run check` passed on `d357d330`: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed. check-docs checked 648 files with 0 hits, and check:e2e-areas 505 tests with 0 findings.
+  - **Open:**
+    - Nathan is taking DRAG-4.40's case question (Review log, the Test Reviewer's first pass) to the Test Planner. Until it's answered, the three foreign-stub-from-below variants stay.
+    - Phase 6's full suite is the first run with B13 back in beside every other spec.
 
 ## Review log
 
@@ -347,6 +372,165 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - **Fix taken:** `Placement.status`'s and `CarriedItem.status`'s docs said a ghost in a Card's section names no status. A Stub's ghost back in its own section can be its check's marker, which does, so both now name a foreign item's ghost.
     - **Consider taken:** a test header line rewrapped.
     - **Confirming pass** over `7568b672`→`e464cdca`: the fix holds. One Consider, taken: `Placement.status`'s doc also said a release there names none, beside the sentence on the status a release keeps. The clause is dropped. That's a deletion only, so no further pass.
+
+### Test Reviewer, Story 4 Triage, B13, first pass (dissect), on tree `dc13e8efd00532a56e8856d7b9294776d91d5535` against HEAD `4dfa42fb`
+
+Test Reviewer, first pass (dissection) on tree dc13e8efd00532a56e8856d7b9294776d91d5535, against HEAD 4dfa42fb
+
+Scope: the B13 loop in tests/ui/drag-descendants-placement.spec.ts (lines 387-638), 12 variants titled `DRAG-4.40[, DRAG-5.20]: B13 <free|foreign-stub> from <above|below> follows the cursor to <first|middle|deep>`. The foreign-stub/above/first variant also carries DRAG-4.19. The new helper is tests/helpers/boardDragSurface.ts::expectUnderPointer. The brief gave no reasons for the change.
+
+#### Verdicts by case
+
+**DRAG-4.40: test gap (one Given, fixable in one line). Every clause of the Then is asserted.**
+- Clause "the carried Stub follows it within P's whole box": proved by every B13 variant. `expectUnderPointer` shows the copy's painted box holds the pointer at S1's centre and again at S2's centre. `expectWithin(dragOverlay, itemRow(P))` shows it inside P's box at the final aim.
+- Clause "the rows shuffle to open the chosen gap": proved by every B13 variant. `paintedItemIds(itemRow(P))` reads the painted order: `[X, S1, S1a, S1a1, S2]` for first, `[S1, S1a, S1a1, X, S2]` for middle and deep.
+- Clause "the ghost shows the corresponding depth": proved by every B13 variant. `placementShown` reads the ghost row's painted indent and siblings: `{null, null, S1}` for first, `{null, S1, S2}` for middle, `{S1a1, null, null}` for deep.
+- Clause "above S1, depth 0 → attaches X to P before S1": proved by `B13 * follows the cursor to first`. It asserts one move `{parentId: P, isAttached: true, anchorId: S1, side: before}`, then a saved `parentId: P`, `isAttached: 1`, `workphaseId: null` and a position below S1's.
+- Clause "between S1a1 and S2, depth 0 → P's child after S1's subtree, before S2": proved by `B13 * follows the cursor to middle`. It accepts either anchor form of that one placement, which the Then leaves open, and asserts a saved position between S1's and S2's.
+- Clause "same gap, depth 3 → S1a1's first child": proved by `B13 * follows the cursor to deep`. It asserts the body `{parentId: S1a1, isAttached: true}`, and that S1a1's children are `[X]`.
+- Clause "each release lands exactly where the ghost showed": proved by every B13 variant. The test reads `placementShown` before the release, then checks the write and the saved state.
+- Clause "the ghost neither stays in the starting last gap nor stays at the first row as the cursor moves to later rows": proved. All three destinations end outside the last gap. The middle and deep variants end away from the first row, after the cursor has crossed S1 and then S2.
+- Clause "this holds after naming P from above or from below": proved by the above and below variants. `expect.poll(dropLineOn).toEqual({row: P, side: before|after})` runs before the zoom is awaited.
+- Clause "X is absent from the origin column's list while inside P, and the origin gap closes": proved by `B13 free from below …`, `B13 foreign-stub from above …` and `B13 foreign-stub from below …`. Each checks `paintedCardOrder` without X, no X article in the region, and even gaps between the cards. One caveat: in `B13 free from above follows the cursor to first|middle|deep`, X's origin slot is the column's first, above P. The even-gap check measures only the space between cards, P–R–T, so it never sees the space X left above P. In those three variants that assertion proves nothing about the origin gap. The clause is still proved for a Free Card by the free-from-below variants, so it isn't a case gap. The fix is cheap: also compare the region's top to P's top with the same baseline.
+- Clause "Given instead X is a Stub of another Card … the same placements reparent it to the selected parent in one write, and it holds no workphase": proved by the six `B13 foreign-stub …` variants. They check the pickup in Origin's Descendants, `awaitDragContext(column)` after the pop, `writes` empty before the release, exactly one move, and the saved parent with `workphaseId: null`.
+- **Test gap, Given "its ghost starting as P's last child" (check 3):** no B13 variant asserts the seed before the cursor moves. After the zoom the test checks only the Descendants context and `data-drag-overlay-form="stub"`, then hovers S1 at once. The fix is `awaitProjection(page, '4:0:true')`, or `placementShown(itemRow(P), X)` equal to `{null, S2, null}`, straight after the zoom. Every variant needs it, since all of them share the zoom.
+- Note for the Reconciler: at HEAD this loop was `test.skip`, and it is the only surface test carrying DRAG-4.40. The catalog marks DRAG-4.40 Automated, and a skipped test never counts. This change brings it back into force.
+
+**DRAG-5.20: B13 proves the clauses it carries. The rest of the Then is on tests this pass didn't dissect.**
+- Clause "Moving the cursor after the zoom places X precisely at the same Descendants layer": proved by the six `B13 foreign-stub …` variants, with the same assertions as DRAG-4.40's placements.
+- Clauses "the commit is a reparent: parentId = Q, attached, holding no workphase" and "never passes through a committed detach": proved for the moved placements by the same six variants. They check `writes` empty before the release, exactly one move, the saved `parentId` (P, the case's Q), `isAttached: 1` and `workphaseId: null`.
+- Clause "the side highlight names Q for the full zoom-in hold": proved by `DRAG-4.19, DRAG-4.40, DRAG-5.20: B13 foreign-stub from above follows the cursor to first`. Its per-frame history asserts every frame in the column names P with side before, and that it ends in P's Descendants. The other foreign-stub variants assert the line before the zoom only.
+- Not asserted by B13: "releases immediately after the zoom … last among Q's children" and "its own status as it was". B13 always moves the cursor and never reads status. These clauses rest on tests/ui/drag-5-stub-detach.spec.ts (`DRAG-5.20: B19 …` and `DRAG-5.20, DRAG-4.12: B03 …`), which were outside this brief. I haven't judged them.
+
+**DRAG-4.19: B13 proves the one clause it carries. The rest of the Then is on a test this pass didn't dissect.**
+- Clause "when the side highlight instead names B (side: before) for the full hold, X enters B's Descendants layer": proved by `DRAG-4.19, DRAG-4.40, DRAG-5.20: B13 foreign-stub from above follows the cursor to first`. P plays B: every frame of the hold names P with side before, and the last frame's context is `descendantsRegionKey(P)`.
+- Not asserted by B13: the `side: after` clause, and "whichever card the cursor is over … the card under the cursor plays no part". B13 never establishes which card is under the cursor during the hold. These rest on tests/ui/drag-zoom-cues.spec.ts `DRAG-4.19: B06 …`, which was outside this brief.
+
+**Case gap, for the Test Planner (DRAG-4.40, low priority):** the Then reads two ways on its Stub sentence. "This holds after naming P from above or from below" comes before "*Given* instead X is a Stub of another Card … the same placements". It's unclear whether both approaches are part of the Stub variant's Then, or only the placements are. The answer decides whether the three foreign-stub-from-below variants are required or an unnamed variant (see the cost verdict).
+
+#### Corrections after a red run
+
+The brief didn't present these as before-and-afters, but the diff holds two changes to assertions in a test that was skipped at HEAD. I judged each by check 5.
+- `expectFollowing(page, interior, {x+4, y+4})` became `expectUnderPointer(page, interior)`, then a hover to S2's centre and `expectUnderPointer(page, later)`. **Accepted.** The old form asked the copy to move by exactly the pointer's 4 px delta, within 2 px, on both axes. The Then asks only that the copy follows within P's whole box. Wiki board-drag-interaction §6 says the copy is "clamped, not frozen", so the copy may be held back sideways, and the old form's precision was beyond the Then. The new form still rules out a frozen copy: a one-row Stub copy can't hold both S1's centre and S2's centre, which lie rows apart. That rests on the comment's claim, "more than a Stub's height", which the test doesn't assert. Asserting `later.y - interior.y` exceeds the copy's height would make it self-evident, but this isn't a gap.
+- The origin-gap evenness tolerance went from `< 0.01` to `< 1` px. **Accepted.** The Then says only "the origin gap closes". A gap left open is about a card's height, so 1 px still tells the two apart, and the Then states no sub-pixel precision. (See the free-from-above caveat under DRAG-4.40: it's independent of this tolerance.)
+
+#### Held-off cases
+
+None in the brief.
+
+#### Proposed mappings
+
+None.
+
+#### Cost verdicts
+
+**`B13 * follows the cursor to *`, all 12 variants: Simplify.**
+- Signals:
+  - It waits out three clocks in a row in the foreign-stub variants: `popDelayMs` 1000, then `cardZoomDwellMs` 1600, then `cardPopInDelayMs` 350. That is likely more than 4 s on one worker.
+  - The setup is complicated: a re-aim loop of up to 3 passes after the pop, plus a `leanAtGhost` fallback.
+  - The gap-evenness expectation is precise.
+  - The zoom leg is repeated across the three destinations, which differ only in the last leg and the outcome.
+- What buys no clause:
+  - The diagnostic attachments `B13-entry-preparation`, `B13-named-relation`, `B13-held-copy-geometry` and `B13-stationary-named-history`.
+  - The screenshot `B13-held-P-before-wrong-cue.png`.
+  - The `frames`/`observe` bookkeeping inside the aim loop.
+  - Dropping these loses nothing. Keep the per-frame history assertion itself in the foreign-stub/above/first variant: it buys DRAG-4.19's and DRAG-5.20's "for the full hold".
+- Keep the destination × origin matrix. First, middle and deep are placements the Then names, and so is the Stub origin.
+- Possible further cut, Nathan to decide after the case gap above: if the Stub sentence doesn't carry "from above or from below", the three `B13 foreign-stub from below …` variants are an unnamed variant. Cutting them would save about three ~3-clock runs. No clause would be left unproved: free-from-below still proves the origin gap closing.
+- Option, not recommended now: "one gesture, and the matrix inside" would move the placements to client/src/components/workflow/descendantsProjection.test.ts and dragRequest.test.ts. Those files mention DRAG-4.40, but any mapping needs Nathan's approval. More to the point, "each release lands exactly where the ghost showed" and "the rows shuffle" are surface claims an internal test can't prove whole.
+
+#### Deferred
+
+None.
+
+Minor, not a verdict: `tests/helpers/overflowTree.ts::placementShown` has a header describing a read of "the hierarchy modal". B13 applies it to the Card's section (`itemRow(P)`). It reads painted indents and order either way, so the observation is sound, but the header undersells where it's used.
+
+Files read: docs/test-plans/board-drag-interaction/drag-4-attach-and-stub-placement.md, docs/test-plans/board-drag-interaction/drag-5-detach-and-overflow.md, docs/wiki/board-drag-interaction/README.md (§6, §6.1, §7, §7.1, §8), tests/ui/drag-descendants-placement.spec.ts, tests/helpers/boardDragSurface.ts, tests/helpers/dragGesture.ts, tests/helpers/overflowTree.ts, and the diff at C:/Users/natha/AppData/Local/Temp/claude/743ba354fb238307/53bf71d6-3192-4b48-b40b-8229f2a40519/scratchpad/s4-b13-tests.diff. No app source was read.
+
+**Disposition (QA Engineer):**
+- **Taken, by Nathan's ruling (2026-12-20):**
+  - the test gap on DRAG-4.40's Given;
+  - the free-from-above origin-gap caveat;
+  - the optional distance assertion beside `expectUnderPointer`;
+  - the cost verdict's diagnostic cleanup;
+  - the minor note on `placementShown`'s header.
+  All are made (Results, "Triage, B13's spec").
+- **The DRAG-4.40 case gap:** Nathan is taking it to the Test Planner. Until it's answered, the three foreign-stub-from-below variants stay.
+- **The note for the Reconciler:** no action, by Nathan's ruling. He skipped the loop himself during the story, so it wouldn't hold up development.
+- **The "one gesture, and the matrix inside" option:** not taken, as the reviewer recommends.
+
+### Code Reviewer, Story 4 Triage, B13's test change, on tree `3bb50e4c13e77b9c906a32d198fa9caa38305811` against HEAD `4dfa42fb`
+
+Review of tree 3bb50e4c13e77b9c906a32d198fa9caa38305811 against HEAD 4dfa42fb. The brief carried no reasons.
+
+**Fix:** none.
+
+**Consider (1):** `tests/helpers/boardDragSurface.ts:217`, `expectUnderPointer`. The rule is `tests/AGENTS.md`, "Never hand-roll … a read or a gesture that a helper already does", and the thing to search is each helper's module header in its area.
+- `tests/helpers/overflowTree.ts:175` already has `expectInside(locator, point)`: "The point is inside the box `locator` draws."
+- The new helper asserts the same relation, with two differences. It reads the painted box (`dragBoxOf`) where `expectInside` reads the layout-space box (`boxOf`), which subtracts transforms. And it polls where `expectInside` asserts once.
+- Both differences are needed for a carried copy, which sits under a transform and settles over frames. So the new helper is justified, but its header doesn't say why `expectInside` won't do. The next reader will either merge the two or wonder why there are two.
+- Fix, if you take it: add a clause to the header, such as "Painted box, polled, unlike `overflowTree.ts::expectInside`, which reads layout space." Alternatively, give `expectInside` a painted, polling mode.
+- Nathan can decide.
+
+**Checked and clean:**
+- **`expectUnderPointer` header:** the claim that a context may hold the copy back sideways is borne out by wiki board-drag-interaction §2, which exists and says so ("held back only sideways"). The pointer is in `wiki <page> §N` format and serves as a guard at code that would otherwise look wrong. The claim that the helper counts no pixels of movement matches the code, which only tests containment.
+- **`placementShown` header and error text:** the rewritten text matches the body. The scope is the modal or the Card's section, and the callers pass the Card row, the modal or a list. "Which the board never draws" fits both. The thrown message "no row in its scope" is accurate. Nothing else in `overflowTree.ts` still says "modal" about this function.
+- **B13 spec:**
+  - The new comment "The ghost starts as P's last child, after S2, at the first level" matches `awaitProjection(page, '4:0:true')`: gap 4 is S1, S1a, S1a1 and S2 (the `data-drag-projection` format is gap:depth:valid), and depth 0 is the first level.
+  - The comment on the two-point check matches its assertion: `later.y - interior.y` must exceed the copy's height.
+  - The comment on the first Card's space above (line 555) matches the half-height bound on `plainCard.height / 2`. For the free-Card `above` variants, X is seeded ahead of P, so "X's slot may have been the column's first" holds.
+  - The title still fits: the test now checks that the copy follows the cursor at two points and at the destination, and it names no removed behavior. The case-ID prefix is intact.
+  - Removing `test.skip` and `testInfo` left no stale comment or dangling reference. `dragBoxOf`, `dropLineOn`, `paintedCardOrder`, `history` and `writes` are all still used. `expectFollowing` remains exported and used by other specs, so dropping it from this spec's imports is right.
+- **Provenance:** none in the added comments, and no `.claude/` or `AGENTS.md` names.
+- **Readability and stale references:** nothing the diff adds nests three conditionals deep or repeats an inline type. A search for `expectFollowing`, `placementShown`, and the removed "B13-…" attachment names found no comment or doc, outside the story plan, left describing the old behavior. `docs/planning/epic-4-stories/story-4-stub-checkboxes.md` line 300 still describes the B13 failure through `expectFollowing`. That plan is not mine to edit, and it is stale only if the QA Engineer closes that note out.
+
+Tree reviewed: 3bb50e4c13e77b9c906a32d198fa9caa38305811
+
+**Disposition (QA Engineer):**
+- **The Consider** (`expectUnderPointer`'s header): taken. The header now says why `overflowTree.ts::expectInside` won't do: the helper reads the painted box and polls, where `expectInside` reads layout space once.
+- **Phase 4's Results line on `expectFollowing`:** no change. It records that phase's run. The Triage entry in Results says what replaced the check.
+
+### Code Reviewer, Story 4 Triage, B13, confirming pass, on trees `3bb50e4c13e77b9c906a32d198fa9caa38305811` to `d357d330132a33d89a386138ca285db177efe346`
+
+Confirming pass on tree d357d330132a33d89a386138ca285db177efe346, against 3bb50e4c13e77b9c906a32d198fa9caa38305811. No findings.
+
+The earlier Consider is resolved. The added sentence in the `expectUnderPointer` header (`tests/helpers/boardDragSurface.ts`, around lines 9-13) now says why `overflowTree.ts::expectInside` won't do. I checked each claim against the code:
+- "reads the painted box": `dragBoxOf` calls `paintedBoxOf(locator, { layoutSize: true })`. That is a painted-box read.
+- "polls": the helper wraps its read in `expect.poll`, so it re-reads until the check passes.
+- "reads layout space once": `expectInside` (`overflowTree.ts`, line 175) calls `boxOf` once and asserts directly. Its own header says "in layout space (`boxOf`)". `boxOf` in `dragGesture.ts` subtracts ancestor transforms, which is layout space.
+- "the copy sits under a transform and settles over frames": this matches the drag overlay, which a transform positions. A layout-space read would miss that transform, which is the reason the sentence gives.
+
+The rest of the header still matches the code: it counts no pixels of movement, and its distance-to-box check is `<= 0` for a point inside the box. The sentence adds no provenance and makes no other claim. The two trees differ only by that sentence, so the fix introduced nothing new.
+
+**Disposition (QA Engineer):** nothing to do.
+
+### Test Reviewer, Story 4 Triage, B13, confirming pass, on tree `3bb50e4c13e77b9c906a32d198fa9caa38305811` against HEAD `4dfa42fb`
+
+Test Reviewer, confirming pass on tree 3bb50e4c13e77b9c906a32d198fa9caa38305811, against HEAD 4dfa42fb
+
+Scope: the B13 loop in tests/ui/drag-descendants-placement.spec.ts (lines 387-598), 12 variants titled `DRAG-4.40[, DRAG-5.20]: B13 <free|foreign-stub> from <above|below> follows the cursor to <first|middle|deep>`. The foreign-stub/above/first variant also carries DRAG-4.19. Before judging, I compared the v2 diff with the diff from my first pass. Nothing changed beyond the five items listed below. The brief listed what Nathan took and gave no reasons for any change.
+
+#### Verdicts on the items taken
+
+**DRAG-4.40, test gap on the Given "its ghost starting as P's last child": resolved.** Every B13 variant now runs `awaitProjection(page, '4:0:true')` straight after the overlay-form check and before the cursor moves to S1. By the helper's header (tests/helpers/dragGesture.ts::awaitProjection), the gap counts P's hierarchy rows without the dragged subtree. Here those rows are S1, S1a, S1a1 and S2, so gap 4 is after S2, and depth 0 is P's own children's level. That makes X P's last child, which is the Given. This is the first of the two forms I suggested. A reported state is enough for a Given, which is a starting state and not a Then clause. It also firms up the Then clause "the ghost neither stays in the starting last gap": that start is now asserted, not assumed.
+
+**Free-from-above origin-gap caveat on "the origin gap closes": resolved.** A new poll checks that the space from the region's top to the first Card's top (`originOrder[0]`, which is P in the free variants) is under half of R's painted height. If X's slot above P were still open, that space would gain about a whole plain Card's height. So the check now sees the space the between-Card gaps couldn't. The 36 green runs show the closed baseline is below the threshold. In `B13 free from above follows the cursor to first|middle|deep`, the clause is now proved directly. The free-from-below and foreign-stub variants still prove it as before. The new check does no harm there.
+
+**Optional distance assertion beside `expectUnderPointer`: resolved.** `expect(later.y - interior.y).toBeGreaterThan((await dragBoxOf(dragOverlay(page))).height)` now runs between the two `expectUnderPointer` calls. It is measured from the copy's layout box at the first point. So "a copy under the pointer at both points moved with it" is now asserted, not just claimed in a comment. The clause "the carried Stub follows it within P's whole box" is proved by every variant: `expectUnderPointer` at S1's and S2's centres, the distance assertion between them, and `expectWithin(dragOverlay, itemRow(P))` at the final aim. The helper's header cites wiki board-drag-interaction §2 for the copy held back sideways. §2 says it is "held back only sideways", so the citation is accurate.
+
+**Cost verdict, diagnostic cleanup: resolved.** The `frames`/`observe` bookkeeping, the four attachments (`B13-entry-preparation`, `B13-named-relation`, `B13-held-copy-geometry`, `B13-stationary-named-history`), the screenshot `B13-held-P-before-wrong-cue.png`, the `capturedCue`/`heldOrigin` state and the unused `testInfo` parameter are all gone. The per-frame history assertion stays, as the verdict asked: every held frame names P with side before, and the last frame is P's Descendants. It still proves DRAG-4.19's and DRAG-5.20's "for the full hold" in `DRAG-4.19, DRAG-4.40, DRAG-5.20: B13 foreign-stub from above follows the cursor to first`. The re-aim loop and the `leanAtGhost` fallback stay. They are setup, not diagnostics, and the verdict didn't ask for them to go.
+
+**Minor note on `placementShown`'s header (tests/helpers/overflowTree.ts): resolved.** The header now names `scope` as "the hierarchy modal or a Card's Stubs section", and the thrown message says "in its scope". The read itself is unchanged.
+
+**Not judged, as the brief directs:** the DRAG-4.40 case question, which Nathan is taking to the Test Planner. The three `B13 foreign-stub from below …` variants stay until it's answered. The Reconciler note: Nathan ruled that it needs no action.
+
+#### Regressions
+
+None. Since my first pass, the changes only add assertions (the starting projection, the distance check, the top-of-region check) and remove diagnostics. No assertion I judged was removed or weakened. Every clause I judged proved on tree dc13e8efd00532a56e8856d7b9294776d91d5535 is still proved by the same tests: all DRAG-4.40 clauses, the DRAG-5.20 clauses B13 carries, and DRAG-4.19's side-before clause. The extra hover through S2's centre runs before the final aim in every variant. It only strengthens "nor stays at the first row as the cursor moves to later rows". `placementShown`, `paintedItemIds`, the write and the saved state are still read after the final aim, as before.
+
+Files read: docs/test-plans/board-drag-interaction/drag-4-attach-and-stub-placement.md (DRAG-4.40), docs/wiki/board-drag-interaction/README.md (§2, for the helper's citation), tests/ui/drag-descendants-placement.spec.ts (lines 380-598), tests/helpers/dragGesture.ts, tests/helpers/boardDragSurface.ts, tests/helpers/boardLocators.ts, and the diffs at C:/Users/natha/AppData/Local/Temp/claude/743ba354fb238307/53bf71d6-3192-4b48-b40b-8229f2a40519/scratchpad/s4-b13-tests-v2.diff and C:/Users/natha/AppData/Local/Temp/claude/743ba354fb238307/53bf71d6-3192-4b48-b40b-8229f2a40519/scratchpad/s4-b13-tests.diff. I read no app source.
+
+**Disposition (QA Engineer):** nothing to do. Every item taken is resolved, with no regression. The only change after `3bb50e4c` is a comment in `expectUnderPointer`'s header, which touches no assertion.
 
 ## Amendments
 
@@ -402,6 +586,12 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
   - **Phase 6:** names the cases to automate, the superseded §10 sentences, and the six DRAG-6 cases to revise.
   - **Also added:** the box's final look in the Goal's out-of-scope list, with its home in Triage, and the two handoff items already known.
 - **2026-12-18 — Nathan approved the revised D4–D6 and Phases 4–6.** The Status line and Phase 0's note on D4–D6 say so. Phase 3 can start.
+- **2026-12-20 — Nathan ruled Triage's six items, after Phase 5** (recorded by the Architect). Each ruling is on its item.
+  - **The box's look:** the PO writes its current look as the rule, and the revisit landed in Board Rework. The Goal's out-of-scope line, Phase 6's PO step and the handoff's superseded passages say so.
+  - **`effectiveStatusOf`'s walk:** left as it is.
+  - **B13:** with Nathan and the QA Engineer. Phase 6's QA step names the twelve skipped variants.
+  - **The double click, the uncheck under a pending parent, and the second context:** left as delivered, and deferred to hardening. Their home is still to be named. #36's unsplit provider tower is noted on the second context's item.
+- **2026-12-20 — The three hardening deferrals landed** (Nathan; the Architect wrote them). Each is one line in `mvp-deferrals.md`'s "Findings with no story yet", since no hardening story covers the board's writes or its code structure. The second context's line carries #36's provider-tower split, and #36's Inbound entry records the re-route.
 
 ## Open questions
 
@@ -412,6 +602,7 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
   - The done look's final design is already in Board Rework (its "From Epic 4 Story 2" entry). The deferral guide sends the board's placeholder UI there.
   - Options: defer it to Board Rework, extending the done-look entry; or leave it as shipped, with no planning entry.
   - Lean: Board Rework, since the wiki ties the two looks together.
+  - **Ruled** (Nathan, 2026-12-20): the box looks good for now. The PO writes its current look into the wiki as the rule, where item-attachment's Open questions hold it as a placeholder (Phase 6). Revisiting the look is deferred to Board Rework. Landed in its "From Epic 4 Story 2" entry, beside the done look.
 - **`effectiveStatusOf` walks every ancestor to the root** (raised by the Coder in Phase 3, from both reviews; touches the code).
   - #40's change builds the walk on `hierarchy.ts::getAncestors`, which walks the whole parentId chain. `effectiveStatusOf` then cuts it after the first Free ancestor. The old loop stopped at that ancestor.
   - The result is the same in every case. The cost is a few more lookups for each item the board draws, on every render, mid-drag included. The item depth cap limits how many.
@@ -419,6 +610,7 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - leave it as it is;
     - give `getAncestors` an optional stopping rule, so the walk ends at the first Free ancestor. Its array callers keep their behavior.
   - Lean: leave it, since the depth cap keeps the chain short. Add the stopping rule if the board's drawing is ever measured as slow.
+  - **Ruled** (Nathan, 2026-12-20): left as it is.
 - **Six B13 foreign-stub drag specs fail by 2px once the box is in** (raised by the Coder in Phase 4; touches the code or the tests).
   - Results, Phase 4, has the failures and the working theory: the box moves the Stub's button, the press point shifts off-centre, and the re-anchor's pickup fraction moves with it.
   - **Nathan skipped all twelve B13 variants for Phase 4's commit** (`650fb6bb`), the six free-Card ones that passed included, to take this up after Phase 5. Whichever option is taken, the twelve come back unskipped.
@@ -426,6 +618,8 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - confirm the theory, then change the code: lay the box out so the button's centre stays where the row's is, or make the re-anchor not depend on where in the row the press landed. Phase 4 continues.
     - QA weighs the spec. If the 2px is the test's limit meeting a pickup it didn't expect, the change is QA's, with Test Reviewer checks.
   - Lean: confirm first, with a targeted run of the spec on the start tree's layout, before choosing.
+  - **Nathan (2026-12-20):** he takes it up with the QA Engineer. His read: a UI test that fails when it's off by a pixel or two signals that it may be automating the look and feel too closely. The test should hold up under small layout changes that still look fine on screen. Not yet ruled.
+  - **Ruled** (Nathan, 2026-12-20): the second option. His hands-on check found the look and feel good, and a throwaway run with the follow limit widened showed the 2px was B13's only failure. QA replaced B13's pixel checks with relative ones and took the Test Reviewer's follow-ups (Results, "Triage, B13's spec"). B13's twelve variants are unskipped. He's taking DRAG-4.40's case question to the Test Planner.
 - **A double click on a box sends two writes at once, and the server may save them in either order** (raised by the Coder in Phase 4, from `/code-review`; touches the code, and possibly the wiki).
   - D4 sends each click through `sendItemMove`, as wiki board-drag-interaction §10 rules: "a second click before the answer sends a second write, sequenced as a re-drag's is". The tracker applies the later click's answer and drops the earlier one. It doesn't make the requests reach the server in the order they were sent.
   - If the second click's request is saved first, the server keeps the first click's status, and the board shows the second click's until the next reload. A re-drag has the same window today. A double click on a box is easier to make than a re-drag.
@@ -433,24 +627,33 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - leave it, as §10 rules;
     - send at most one check per Stub at a time, and send the latest click once the write in flight answers. That's a code change in `useBoardDnd.ts::checkStub`, and §10's wording would need the PO.
   - Lean: leave it for this story. Nathan's hands-on pass will show whether a double click is common enough to matter.
+  - **Ruled** (Nathan, 2026-12-20): left as delivered for this story, and deferred to hardening, to revisit. No hardening story covers the board's writes, so its home is still to be named.
+  - **Landed** (Nathan, 2026-12-20): one line in [`mvp-deferrals.md`](../mvp-deferrals.md)'s "Findings with no story yet", the deferral guide's home for an area with no hardening story.
 - **Unchecking under a parent with a write in flight sets the parent's previewed status** (raised by the Coder in Phase 4, from `/code-review`; touches the wiki).
   - D2 sets the Stub to its parent's effective status. The box reads it as the board draws it, so a parent still pending in another list counts with its preview's status (wiki item-attachment §12's "a previewed item counts with the status its preview shows").
   - If the parent's write is then refused, the board reloads, and the Stub keeps a status the parent never reached. For example, under an Active Card dropped in the Backlog list, an uncheck saves `backlog`, and the Card comes back Active. The Stub reads Active through it, so nothing shows until it's detached.
   - Options: leave it; read the parent's stored status instead; or let the box not be changed while its parent has a write in flight.
   - Lean: leave it, since the preview rule says the board reads previewed statuses, and the window is a pending write that fails.
+  - **Ruled** (Nathan, 2026-12-20): left as delivered for this story, and deferred to hardening, to revisit. Its home is still to be named, as the double click's is.
+  - **Landed** (Nathan, 2026-12-20): one line in [`mvp-deferrals.md`](../mvp-deferrals.md)'s "Findings with no story yet", as the double click's.
 - **The box's state reaches a row through a second context** (raised by the Coder in Phase 4; touches the plan).
   - D6 says "No new context, so `BoardView.tsx`'s provider tower stays as it is", for the handler, and the handler adds none. D5's check needs to reach every Stub-row render, the carried copy's included, as the effective status does.
   - `EffectiveStatusContext.ts` gained `StubCheckContext` beside `EffectiveStatusContext`, from the one store. `BoardView.tsx` provides both, so its tower is one level deeper, and its diff is mostly that re-indent.
   - **Why not one context:** its value would change from a function to an object, and existing tests provide it with a function: `KanbanCard.test.tsx`'s "a Stub drawn as done" block (ATT-1.24, DRAG-7.36's overflow row, DRAG-3.44, and the static rows), and `HierarchyModal.test.tsx`'s DRAG-7.36. Each would need its setup changed.
   - Options: leave it; or one context, with those tests' setups changed (QA checks them).
   - Lean: leave it.
+  - **Ruled** (Nathan, 2026-12-20): left as delivered for this story, and deferred to hardening, to revisit. Its home is still to be named, as the double click's is.
+  - **Found while landing it (the Architect):** #36's Inbound entry also says that if this story adds a context, `BoardView.tsx`'s provider tower is worth splitting out as a `BoardContexts` component. Phase 4 added one, and the tower, now ten deep, wasn't split. That clause is neither done nor re-routed (Phase 7). It's for Nathan, with this entry's home.
+  - **Landed** (Nathan, 2026-12-20): one line in [`mvp-deferrals.md`](../mvp-deferrals.md)'s "Findings with no story yet", as the double click's, with the provider stack's split in the same line. #36's Inbound entry says so.
 
 ## Living-docs handoff
 
-*Known since planning: the superseded passage and the six revised cases.*
+*Known since planning: the superseded passage and the six revised cases. From Triage: the box's look.*
 
 - **Planned passages now built:** board-drag-interaction §9's "The modal also closes when the board draws its Card as a Stub" (Phase 5).
-- **Passages superseded:** board-drag-interaction §10's "Three resyncs can land while the user is dragging" and "Each of the three resyncs shows it", which the checkbox's passage replaces once it's built.
+- **Passages superseded:**
+  - board-drag-interaction §10's "Three resyncs can land while the user is dragging" and "Each of the three resyncs shows it", which the checkbox's passage replaces once it's built.
+  - item-attachment's Open question "How a Stub's checkbox looks (§12)": the PO writes the look it names as the rule (Triage, Nathan, 2026-12-20).
 - **Implementation passages to place:**
 - **Test-plan cases affected:** DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27, each revised for the fourth resync (Scope).
 - **Vitest tests whose assertions or setup changed:**
