@@ -102,7 +102,7 @@ import {
 import type { ModalReading } from './modalPlacement';
 import { placementFor, placementRegion, resolvePlacementOver, type OverlayForm } from './placement';
 import { EVERY_LEVEL } from './descendantsSection';
-import type { Placement, Placements } from './itemListOps';
+import type { AttachedChildrenOf, Placement, Placements } from './itemListOps';
 import type { ItemWriteTracker } from './useItemManagement';
 import type { DragSession } from './DragSessionContext';
 import {
@@ -133,7 +133,7 @@ export interface BoardDndDeps {
   getMergedColumnItems: (coveredWorkphaseIds: readonly string[]) => Item[];
   getStatusItems: (status: StatusList) => Item[];
   /** A Descendants region's own "others" list — the parent's other attached children, placement-aware. */
-  getAttachedChildren: (parentId: string) => Item[];
+  getAttachedChildren: AttachedChildrenOf;
   /**
    * A column dropped on another column: the reorder, optimistic and saved
    * (`useColumnManagement.ts::onColumnDrop`), which calls `resync` if the save fails.
@@ -175,7 +175,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // Mirrors for the closures that run outside React's render of this hook.
   const sessionRef = useRef<DragSession | null>(null);
   const columnDragRef = useRef(false);
-  const { setGhost, restorePriorPlacement } = usePendingGhostGuard(sessionRef, deps);
+  const { setGhost, pendingPriorOf, restorePriorPlacement } = usePendingGhostGuard(sessionRef, deps);
   const regionsRef = useRef<DragRegion[]>([]);
   // The board's structural facts (elements, kinds, parent chains, scroll
   // ancestors, column facts) — resolved once per drag, again after each
@@ -771,8 +771,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
       restorePriorPlacement(session);
       return;
     }
-    const keepsPrior = placement.status === undefined && deps.writes.isPending(activeId);
-    const keptStatus = keepsPrior ? session.priorPlacement?.status : undefined;
+    const keptStatus = placement.status === undefined ? pendingPriorOf(session)?.status : undefined;
     const marker = keptStatus === undefined ? placement : { ...placement, status: keptStatus };
     await sendItemMove(moveItem, activeId, input, marker, deps.writes, resyncBoard);
   }

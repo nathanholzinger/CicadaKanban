@@ -11,6 +11,7 @@ import { DragCarveFrame } from './BandGuides';
 import { CARD_LIST_GAP_CLASS } from './cardMetrics';
 import { DROP_HIGHLIGHT_CLASS } from './boardBadges';
 import { offersNoPlacement, type StatusList } from './workflow/dragRegions';
+import type { AttachedChildrenOf } from './workflow/itemListOps';
 
 /** What makes this list a drag region (wiki board-drag-interaction §1) — a card list is one iff it's an unbroken merged column's list, an unbroken expanded column's sub-row (a broken column supplies no region in either form) or the Backlog or Done list; Unsorted's lists are drag-source only. */
 export interface CardListRegionProps {
@@ -26,7 +27,7 @@ export interface CardListRegionProps {
 export interface CardListRenderProps {
   itemTypes: ItemType[];
   childCounts: Record<string, number>;
-  getAttachedChildren: (parentId: string) => Item[];
+  getAttachedChildren: AttachedChildrenOf;
   defaultExpanded: boolean;
   onCardClick: (id: string) => void;
   /** A click on a checkbox in a Card's section of Stubs. Without it, the boxes take no input. */

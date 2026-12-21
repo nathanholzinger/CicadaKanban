@@ -2,8 +2,9 @@
 // (wiki board-drag-interaction §10): `setGhost` is the one place the ghost
 // is set; the reassert effect puts it back the instant a response landing
 // mid-drag clears it (a re-drag of an item whose earlier write is still
-// outstanding); `restorePriorPlacement` brings back the item's pre-drag
-// pending marker on a cancel or a release that writes nothing.
+// outstanding); `pendingPriorOf` is the item's pre-drag pending marker while its
+// write is in flight, which `restorePriorPlacement` brings back on a cancel or a
+// release that writes nothing, and `useBoardDnd.ts::commitRelease` reads.
 
 import { useEffect, useRef, type RefObject } from 'react';
 import type { Placement, Placements } from './itemListOps';
@@ -31,9 +32,14 @@ export function usePendingGhostGuard(sessionRef: RefObject<DragSession | null>, 
     latest.current.previewPlacement(itemId, placement);
   }
 
+  // The item's pre-drag pending marker, while the write that set it is still in flight: null once it has
+  // landed, or with none stashed.
+  function pendingPriorOf(session: DragSession): Placement | null {
+    return latest.current.writes.isPending(session.activeItem.id) ? session.priorPlacement : null;
+  }
+
   function restorePriorPlacement(ended: DragSession) {
-    const restore = latest.current.writes.isPending(ended.activeItem.id) ? ended.priorPlacement : null;
-    latest.current.previewPlacement(ended.activeItem.id, restore);
+    latest.current.previewPlacement(ended.activeItem.id, pendingPriorOf(ended));
   }
 
   useEffect(() => {
@@ -47,5 +53,5 @@ export function usePendingGhostGuard(sessionRef: RefObject<DragSession | null>, 
     // function boundary.
   }, [deps.placements, sessionRef, latest]);
 
-  return { setGhost, restorePriorPlacement };
+  return { setGhost, pendingPriorOf, restorePriorPlacement };
 }

@@ -7,7 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Item } from '../../types';
 import type { Point } from './dragRegions';
-import { renderedIsStub, type Placements } from './itemListOps';
+import { renderedIsStub, type AttachedChildrenOf, type Placements } from './itemListOps';
 
 export interface HierarchyModalState {
   /** The Card whose whole hierarchy the modal shows; null while it's closed. */
@@ -50,7 +50,7 @@ export interface HierarchyModalStore {
  */
 export function useHierarchyModalStore(
   items: readonly Item[],
-  getAttachedChildren: (parentId: string) => Item[],
+  getAttachedChildren: AttachedChildrenOf,
   placements: Placements,
 ): HierarchyModalStore {
   // The Card whose whole hierarchy the modal shows, when it's open, and where the cursor was if a

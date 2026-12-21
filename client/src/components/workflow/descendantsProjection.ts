@@ -11,7 +11,6 @@
 // cursor when the modal has just opened under it (`reseedProjection`). A foreign entry and a
 // modal reading keep their placement until the pointer moves (`holdsReading`).
 
-import type { Item } from '../../types';
 import {
   computeProjection,
   gapIndexFor,
@@ -25,7 +24,7 @@ import type { DragClassification } from '../../lib/dragTargets';
 import { isValidParent } from './dragClassification';
 import { descendantsCardIdOf } from './dragRegions';
 import { descendantsChildrenOf, hierarchyRows, overflowOwnerOf, shownLevels } from './descendantsSection';
-import type { PlacementSlot } from './itemListOps';
+import type { AttachedChildrenOf, PlacementSlot } from './itemListOps';
 import type { DescendantsProjection } from './DragSessionContext';
 import type { ModalHoldTarget } from './popSession';
 
@@ -70,7 +69,7 @@ export interface ProjectionSample {
   namedAnchor: AnchorRelation | null;
   pointerX: number | null;
   pointerY: number | null;
-  getAttachedChildren: (parentId: string) => readonly Item[];
+  getAttachedChildren: AttachedChildrenOf;
   /** How many levels the section draws (`descendantsSection.ts::shownLevels`): the tuning value, or `EVERY_LEVEL` in the hierarchy modal. */
   sectionLevels: number;
 }
@@ -223,7 +222,7 @@ export function holdsReading(state: ProjectionState, pointer: Pointer | null): b
 export function pickupSlot(
   cardId: string,
   activeId: string,
-  getAttachedChildren: (parentId: string) => readonly Item[],
+  getAttachedChildren: AttachedChildrenOf,
 ): { gap: number; depth: number } | null {
   return ownSlotOf(toRows(hierarchyRows(cardId, getAttachedChildren)), activeId);
 }
@@ -299,15 +298,22 @@ function sameOverflowBeside(
   return a.ownerId === b.ownerId && a.side === b.side;
 }
 
+// The carried item's parent at Card `cardId`'s section: the one the projection resolves to, where the
+// ghost is drawn. The resolved parent is never null for a board section, whose root is always a real Card;
+// `cardId` only stands in to keep the type honest. A release there that commits writes it
+// (`descendantsReleasePlacement`), and the board draws the carried item's status by it
+// (`EffectiveStatusContext.ts::useEffectiveStatusStore`).
+export function projectedParentId(projection: DescendantsProjection, cardId: string): string {
+  return projection.resolved.parentId ?? cardId;
+}
+
 // What a release at the section writes: the last sample's resolved parent
-// and anchor, or nothing (null) with no projection or over the cap — a
-// state that's reachable but commits nothing
+// (`projectedParentId`) and anchor, or nothing (null) with no projection or
+// over the cap — a state that's reachable but commits nothing
 // (wiki board-drag-interaction §7.2). Also nothing at the dragged Stub's own
 // gap and depth: the gap is counted among all the section's rows, drawn or
 // not, so no hidden item can sit between its neighbors and it's already there
-// (wiki board-drag-interaction §7.1). The resolved parent is never null for
-// a board section, whose root is always a real Card; `cardId` only stands in
-// to keep the type honest.
+// (wiki board-drag-interaction §7.1).
 //
 // The anchor stays an `{anchorId, side}` slot, since the item move carries
 // exactly that.
@@ -316,6 +322,5 @@ export function descendantsReleasePlacement(
   cardId: string,
 ): { parentId: string; slot: PlacementSlot } | null {
   if (!projection?.valid || projection.atOwnSlot) return null;
-  const { parentId, anchor } = projection.resolved;
-  return { parentId: parentId ?? cardId, slot: anchor ?? 'first' };
+  return { parentId: projectedParentId(projection, cardId), slot: projection.resolved.anchor ?? 'first' };
 }

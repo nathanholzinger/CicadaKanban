@@ -9,6 +9,7 @@
 
 import type { Item } from '../../types';
 import { flattenHierarchyOf, type HierarchyNode } from '../../lib/hierarchyPlacement';
+import type { AttachedChildrenOf } from './itemListOps';
 
 // A row of a Card's descendants section. `parentId` is the walk's own parent
 // — the Card or Stub the row renders under — which for a placement-previewed
@@ -23,7 +24,7 @@ export type HierarchyRow = HierarchyNode<Item>;
 // caller's view of a parent's children: ordinarily `getAttachedChildren`,
 // placement-aware, so an item previewing into the section already appears
 // at its slot.
-export function hierarchyRows(cardId: string, childrenOf: (parentId: string) => readonly Item[]): HierarchyRow[] {
+export function hierarchyRows(cardId: string, childrenOf: AttachedChildrenOf): HierarchyRow[] {
   return flattenHierarchyOf(cardId, sectionChildrenOf(childrenOf));
 }
 
@@ -32,7 +33,7 @@ export function hierarchyRows(cardId: string, childrenOf: (parentId: string) => 
 // one accessor serves both the rows and that lookup — unlike the sidebar,
 // whose collapse toggle needs the real tree separately (`fullChildrenOf`).
 export function descendantsChildrenOf(
-  getAttachedChildren: (parentId: string) => readonly Item[],
+  getAttachedChildren: AttachedChildrenOf,
 ): (parentId: string | null) => readonly string[] {
   const childrenOf = sectionChildrenOf(getAttachedChildren);
   return parentId => childrenOf(parentId).map(item => item.id);
@@ -40,9 +41,7 @@ export function descendantsChildrenOf(
 
 // The board's accessor in the library's shape. A section's root is always a
 // real Card, so the library's null root has no children here.
-function sectionChildrenOf(
-  childrenOf: (parentId: string) => readonly Item[],
-): (parentId: string | null) => readonly Item[] {
+function sectionChildrenOf(childrenOf: AttachedChildrenOf): (parentId: string | null) => readonly Item[] {
   return parentId => (parentId === null ? [] : childrenOf(parentId));
 }
 

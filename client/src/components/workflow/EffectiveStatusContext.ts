@@ -7,14 +7,12 @@
 // item has either, so nothing is drawn as done and no box is drawn.
 
 import { createContext, useContext, useMemo } from 'react';
-import type { Item, ItemStatus } from '../../types';
-import type { StubCheck } from '../../lib/effectiveStatus';
+import type { Item } from '../../types';
+import type { EffectiveStatusOf, StubCheck, StubCheckOf } from '../../lib/effectiveStatus';
 import { effectiveStatusReader, stubCheckReader, type CarriedItem, type Placements } from './itemListOps';
 import type { DragSession } from './DragSessionContext';
 import { descendantsCardIdOf } from './dragRegions';
-
-export type EffectiveStatusOf = (itemId: string) => ItemStatus | undefined;
-export type StubCheckOf = (itemId: string) => StubCheck | undefined;
+import { projectedParentId } from './descendantsProjection';
 
 export const EffectiveStatusContext = createContext<EffectiveStatusOf>(() => undefined);
 export const StubCheckContext = createContext<StubCheckOf>(() => undefined);
@@ -34,8 +32,7 @@ export function useStubCheck(itemId: string): StubCheck | undefined {
  * The store itself, for whoever provides the contexts. While a drag runs, the carried item reads by the
  * status the pickup drew it by wherever its ghost's placement names none (`itemListOps.ts::CarriedItem`).
  * While the drag is locked at a Card's Descendants layer, it reads by the parent its projection resolves
- * to, where the ghost is drawn, or the Card, as a release there takes it
- * (`descendantsProjection.ts::descendantsReleasePlacement`).
+ * to, as a release there takes it (`descendantsProjection.ts::projectedParentId`).
  */
 export function useEffectiveStatusStore(
   items: readonly Item[],
@@ -44,9 +41,11 @@ export function useEffectiveStatusStore(
 ): { statusOf: EffectiveStatusOf; checkOf: StubCheckOf } {
   const carriedId = session?.activeItem.id ?? null;
   const carriedStatus = session?.activeItem.status;
-  const carriedParentId = session?.projection
-    ? (session.projection.resolved.parentId ?? descendantsCardIdOf(session.pop.contextKey) ?? undefined)
-    : undefined;
+  // A projection is held only while the drag is locked at a Card's Descendants layer, so its context key
+  // names that Card.
+  const sectionCardId = session?.projection ? descendantsCardIdOf(session.pop.contextKey) : null;
+  const carriedParentId =
+    session?.projection && sectionCardId !== null ? projectedParentId(session.projection, sectionCardId) : undefined;
   return useMemo(() => {
     const carried: CarriedItem | null =
       carriedId === null ? null : { id: carriedId, status: carriedStatus, parentId: carriedParentId };

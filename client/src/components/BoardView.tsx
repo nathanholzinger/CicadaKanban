@@ -249,7 +249,8 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
   // How a list the user hasn't set starts: the setting as this board last loaded it, the Unsorted
   // bucket's too, so changing the setting leaves every Card drawn as it is until the board next loads.
   const attachedChildrenDefault = Boolean(board.showAttachedChildren);
-  // What every card list hands its Cards: the Backlog and Done lists, each column and Unsorted take it whole.
+  // What every card list hands its Cards: the Backlog and Done lists, each column and Unsorted take it whole,
+  // and the hierarchy modal draws its rows from it.
   const cardProps: CardListRenderProps = {
     itemTypes,
     childCounts,
@@ -363,13 +364,10 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                               {hierarchyModal.shown && (
                                 <HierarchyModal
                                   key={hierarchyModal.shown.card.id}
+                                  {...cardProps}
                                   card={hierarchyModal.shown.card}
-                                  itemTypes={itemTypes}
-                                  getAttachedChildren={getAttachedChildren}
                                   anchor={hierarchyModal.shown.anchor}
                                   onPlaced={readModalPlacement}
-                                  onCardClick={setSelectedItemId}
-                                  onStubCheck={checkStub}
                                   sheetOpen={selectedItemId !== null}
                                   onClose={hierarchyModal.state.close}
                                 />

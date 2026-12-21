@@ -16,7 +16,13 @@
 
 import type { Item, ItemStatus } from '../../types';
 import { byPositionThenCreatedAt, getDescendantIds } from '../../lib/hierarchy';
-import { effectiveStatusOf, stubCheckOf, type StatusLink, type StubCheck } from '../../lib/effectiveStatus';
+import {
+  effectiveStatusOf,
+  stubCheckOf,
+  type EffectiveStatusOf,
+  type StatusLinkOf,
+  type StubCheckOf,
+} from '../../lib/effectiveStatus';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isStub } from '../../lib/isStub';
 import type { StatusList } from './dragRegions';
@@ -211,7 +217,7 @@ function boardStatusLinks(
   items: readonly Item[],
   placements: Placements,
   carried: CarriedItem | null = null,
-): (id: string) => StatusLink | undefined {
+): StatusLinkOf {
   const byId = new Map(items.map(item => [item.id, item]));
   return id => {
     const item = byId.get(id);
@@ -228,7 +234,7 @@ export function effectiveStatusReader(
   items: readonly Item[],
   placements: Placements,
   carried: CarriedItem | null = null,
-): (itemId: string) => ItemStatus | undefined {
+): EffectiveStatusOf {
   const linkOf = boardStatusLinks(items, placements, carried);
   return itemId => effectiveStatusOf(itemId, linkOf);
 }
@@ -240,7 +246,7 @@ export function stubCheckReader(
   items: readonly Item[],
   placements: Placements,
   carried: CarriedItem | null = null,
-): (itemId: string) => StubCheck | undefined {
+): StubCheckOf {
   const linkOf = boardStatusLinks(items, placements, carried);
   return itemId => stubCheckOf(itemId, linkOf);
 }
@@ -391,6 +397,10 @@ export function getUnknownWorkphaseItemsFrom(
 ): Item[] {
   return selectBoardItems(items, { unknownTo: workflowWorkphaseIds }, filterProjectId, false, placements);
 }
+
+// A reader of a parent's Attached children, in the order the board draws them: `getAttachedChildrenFrom`
+// over the board's items and placements, ordinarily. Readonly, since no caller changes the list it's given.
+export type AttachedChildrenOf = (parentId: string) => readonly Item[];
 
 // A Card whose own placement previews it attaching
 // *into* this parent is pulled into the filtered set by that placement

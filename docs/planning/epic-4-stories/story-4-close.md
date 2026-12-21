@@ -261,6 +261,15 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 | `client/src/components/workflow/useBoardDnd.test.ts` | 7.1 | File-level `heldMove()` on `held<Item>()`, and `failingColumnSave` on `held<void>()`. `overBoardState(items, overrides)` is the one `useItemManagement` + `useBoardDnd` harness, wiring `previewPlacement` and giving `useEffectiveStatusStore`'s readers. The module-level column-with-P fixture (`mountColumnWithCardP`, `overP`, the points, `boardWithColumnA`, `pointerTo`) is shared by the zero-delay and re-drag describes. The re-drag picks X up in the Done list and pops out to column a. The refused check's test asserts the stop is reported before the load starts. |
 | `client/src/components/workflow/itemWriteReconciliation.test.ts` | 7.1 | ATT-1.25's title drops "with no reload". |
 | `client/src/App.pendingMove.test.tsx` | 7.1 | `afterEach(() => vi.restoreAllMocks())`, so a silenced `console.error` doesn't reach the next test. |
+| `client/src/components/workflow/usePendingGhostGuard.ts` | 7.2 | `pendingPriorOf(session)`, the item's pre-drag pending marker while its write is in flight. `restorePriorPlacement` restores it. |
+| `client/src/components/workflow/useBoardDnd.ts` | 7.2 | `commitRelease` keeps the status of `pendingPriorOf`'s marker, no longer testing `writes.isPending` itself. `BoardDndDeps.getAttachedChildren` is `AttachedChildrenOf`. |
+| `client/src/components/workflow/descendantsProjection.ts` | 7.2 | `projectedParentId(projection, cardId)`, the carried item's parent at a Card's section. `descendantsReleasePlacement` writes it. Its two `getAttachedChildren` types are `AttachedChildrenOf`. |
+| `client/src/components/workflow/EffectiveStatusContext.ts` | 7.2 | The carried item's parent at a Card's Descendants layer comes from `projectedParentId`. The reader types come from `lib/effectiveStatus.ts`. |
+| `client/src/lib/effectiveStatus.ts` | 7.2 | Names `StatusLinkOf`, `EffectiveStatusOf` and `StubCheckOf`. The walk and the checkbox take a `StatusLinkOf`. |
+| `client/src/components/workflow/itemListOps.ts` | 7.2 | `AttachedChildrenOf`, beside `getAttachedChildrenFrom`, readonly. The status readers return the named types. |
+| `client/src/components/workflow/descendantsSection.ts`, `dragPickup.ts`, `HierarchyModalContext.ts`, `client/src/components/CardList.tsx` | 7.2 | Their `getAttachedChildren` types are `AttachedChildrenOf`, and so are `descendantsSection.ts`'s `childrenOf` parameters. |
+| `client/src/components/HierarchyModal.tsx`, `KanbanCard.tsx` | 7.2 | Their props extend `Pick<CardListRenderProps, …>`: the modal's `itemTypes`, `getAttachedChildren`, `onCardClick` and `onStubCheck`, and the Card's same four and `defaultExpanded`, each optional. |
+| `client/src/components/BoardView.tsx` | 7.2 | The hierarchy modal takes `cardProps` whole, so `setSelectedItemId` and `checkStub` are passed once. |
 
 ## Results
 
@@ -285,6 +294,17 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
     - Prettier, ESLint and tsc are clean on the changed files.
     - `npm run check` passed on `c8210c66`: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed. check-docs checked 653 files with 0 hits.
     - **The E2E area run** (`ATT DRAG-3 DRAG-6 DRAG-7`) passed after smoke: 396 passed, 16 skipped, none failed or flaky, in about 6 minutes.
+- **7.2, the checkbox's seams (the Coder, 2026-12-21).** Start tree HEAD `0375a163` (`b7084222`), code's end tree `90fe7139`, which holds this doc's Code map rows but not these Results or the Review log. App code only, 13 files changed, uncommitted. No test changed.
+  - **What changed:** see the Code map.
+  - **The two runtime changes give the same answer as before:**
+    - **A9:** `commitRelease` keeps the prior marker's status when `pendingPriorOf` returns one, which is exactly when the write is in flight. It reads the tracker through the guard's `latest` ref, where before it read `deps.writes`. `useItemManagement.ts` memoizes the tracker once, so both are the same object.
+    - **A10:** the effective-status store now passes the section's Card to `projectedParentId` only when the context key names one. Before, a projection's resolved parent counted with any context key. A session holds a projection only while it's locked at a Descendants context: `advanceProjection` returns none for any other key, and `useBoardDnd.ts` writes `pop` and `projection` together, at pickup and at each sample. So no session reaches the case where the two differ.
+  - **A11:** the reader types name `StatusLinkOf`, `EffectiveStatusOf` and `StubCheckOf`, and the nine `getAttachedChildren` types name `AttachedChildrenOf`, all readonly, since no caller changes the list. `descendantsSection.ts`'s two `childrenOf` parameters, which every caller feeds `getAttachedChildren`, take it too.
+  - **A12:** the modal and the Card take their row props from `CardListRenderProps`. The modal is spread `cardProps` whole, so it's also handed `childCounts` and `defaultExpanded`, which it doesn't read.
+  - **Checks:**
+    - Prettier, ESLint and tsc are clean on the changed files.
+    - `npm run check` passed on `90fe7139`: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed. check-docs checked 653 files with 0 hits.
+    - **The E2E area run** (`ATT DRAG-3 DRAG-7`) passed after smoke: 347 passed, 10 skipped, none failed or flaky, over 34 spec files, in about 5 minutes.
 
 ## Review log
 
@@ -298,6 +318,15 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
   - **The Code Reviewer, fresh,** over `aa9ce0a9`→`17edd4bd`:
     - **Consider, taken:** `App.pendingMove.test.tsx`'s comment on the restore read as if the test restored the console itself. It's reworded.
   - **Confirming pass** over `17edd4bd`→`c8210c66`: no findings.
+- **7.2 (the Coder, 2026-12-21).**
+  - **`/code-review` at medium,** over the uncommitted diff (tree `41472880`). Two nits:
+    - **Taken:** `AttachedChildrenOf` sat between `getAttachedChildrenFrom` and its comment. It's above the comment now.
+    - **Left:** the effective-status store no longer reads a projection's resolved parent when the context key names no Card. A session never holds a projection there (Results above), and the code says so.
+  - **The Code Reviewer, fresh,** over `b7084222`→`d5610a15`. No Fix items, and three Consider items, all taken:
+    - `descendantsSection.ts`'s two `childrenOf` parameters still spelled the type inline;
+    - `projectedParentId`'s comment said a release writes the parent, where only a release that commits does;
+    - `cardProps`' comment didn't name the hierarchy modal among the components that take it.
+  - **Confirming pass** over `d5610a15`→`90fe7139`: no findings.
 
 ## Amendments
 

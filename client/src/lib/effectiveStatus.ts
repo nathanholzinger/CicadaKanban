@@ -24,11 +24,17 @@ export interface StatusLink {
   attached: boolean;
 }
 
+// What the walk reads each item's link through: undefined for an id the caller doesn't know.
+export type StatusLinkOf = (id: string) => StatusLink | undefined;
+
+// A reader of each item's effective status, undefined for an id the reader doesn't know.
+export type EffectiveStatusOf = (itemId: string) => ItemStatus | undefined;
+
 // The effective status of item `id`, or undefined when `linkOf` doesn't know it. A Free item reads its own
 // status: its parent's never changes it. An Attached item reads the later of its own and each ancestor's up
 // the chain of Attached links, the first Free ancestor included. An ancestor `linkOf` doesn't know, or one
 // already walked, ends the walk.
-export function effectiveStatusOf(id: string, linkOf: (id: string) => StatusLink | undefined): ItemStatus | undefined {
+export function effectiveStatusOf(id: string, linkOf: StatusLinkOf): ItemStatus | undefined {
   const self = linkOf(id);
   if (!self) return undefined;
   const nodeOf = (nodeId: string) => {
@@ -52,10 +58,13 @@ export interface StubCheck {
   sets: ItemStatus;
 }
 
+// A reader of each Stub's checkbox, undefined for an id that has none.
+export type StubCheckOf = (itemId: string) => StubCheck | undefined;
+
 // The checkbox of Stub `id`, through the same `linkOf` its effective status reads, so the box and the done
 // look agree on the parent. Undefined when `linkOf` doesn't know the item or its parent, or the item isn't
 // Attached or names no parent.
-export function stubCheckOf(id: string, linkOf: (id: string) => StatusLink | undefined): StubCheck | undefined {
+export function stubCheckOf(id: string, linkOf: StatusLinkOf): StubCheck | undefined {
   const self = linkOf(id);
   if (!self?.attached || self.parentId === null) return undefined;
   const parentStatus = effectiveStatusOf(self.parentId, linkOf);

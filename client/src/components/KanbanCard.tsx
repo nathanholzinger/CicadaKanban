@@ -45,7 +45,8 @@ import {
   ZoomCue,
   useItemRow,
 } from './dragChrome';
-import { SectionRows, StubBody, StubCheckbox, type StubCheckHandler } from './StubRows';
+import { SectionRows, StubBody, StubCheckbox } from './StubRows';
+import type { CardListRenderProps } from './CardList';
 
 const CARD_BASE =
   'hover:bg-zinc-750 relative cursor-grab rounded-lg border border-zinc-700/50 bg-zinc-800 p-3 transition-colors duration-150 hover:border-zinc-600 active:cursor-grabbing';
@@ -111,12 +112,13 @@ function ShortCard({ item, itemTypes }: { item: Item; itemTypes: ItemType[] }) {
   );
 }
 
-interface KanbanCardProps {
+// What every card list hands its Cards (`CardList.tsx::CardListRenderProps`), each optional: a drag copy
+// draws a Card without them.
+interface KanbanCardProps extends Partial<
+  Pick<CardListRenderProps, 'itemTypes' | 'getAttachedChildren' | 'defaultExpanded' | 'onCardClick' | 'onStubCheck'>
+> {
   item: Item;
-  itemTypes?: ItemType[];
   childCount?: number;
-  getAttachedChildren?: (parentId: string) => Item[];
-  defaultExpanded?: boolean;
   isOverlay?: boolean;
   /** isOverlay only — which drag copy to draw (placement.ts::overlayFormFor). Ignored (shortCard) when isOverlay is false. */
   overlayForm?: OverlayForm;
@@ -126,9 +128,6 @@ interface KanbanCardProps {
   overlayProjection?: DescendantsProjection | null;
   /** isOverlay only, in either form — what the carried item's branch counts, for the second line (null: none to say). The in-list ghost shows none. */
   overlayBranch?: Pick<CarriedBranch, 'children' | 'descendants'> | null;
-  onCardClick?: (id: string) => void;
-  /** A click on a checkbox in the Card's section of Stubs. */
-  onStubCheck?: StubCheckHandler;
 }
 
 export default function KanbanCard({

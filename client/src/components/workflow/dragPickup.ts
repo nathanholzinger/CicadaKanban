@@ -15,6 +15,7 @@ import {
   renderedIsStub,
   renderedParentId,
   withPendingParents,
+  type AttachedChildrenOf,
   type Placements,
 } from './itemListOps';
 import type { DragSession } from './DragSessionContext';
@@ -52,7 +53,7 @@ export function dragStartFor(
   items: readonly Item[],
   placements: Placements,
   itemDepthCap: number,
-  getAttachedChildren: (parentId: string) => Item[],
+  getAttachedChildren: AttachedChildrenOf,
 ): DragStart | null {
   const stored = items.find(i => i.id === activeId);
   if (!stored) return null;
