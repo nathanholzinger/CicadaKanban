@@ -1,7 +1,6 @@
 import { dragOverlay, dragRegion } from '../helpers/boardLocators';
 import {
   dragBoxOf,
-  expectOneMove,
   expectWithin,
   leanAtGhost,
   mergeRange,
@@ -13,7 +12,7 @@ import {
   seedDetachBoard,
   setSectionExpanded,
 } from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn, placementShown } from '../helpers/overflowTree';
 import { stableCenter, columnKeyOf, settleOnBandOf } from '../helpers/boardDragScenario';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';

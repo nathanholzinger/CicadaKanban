@@ -1,7 +1,7 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { STOP_FLASH_MS } from '../../client/src/components/workflow/forcedStop';
 import { atFraction, dragMachine, hoverTo, paintedBoxOf, pickUp } from './dragGesture';
-import { column, dragOverlay, loadingBoard, stopBanner } from './boardLocators';
+import { column, dragOverlay, flashingRows, loadingBoard, stopBanner } from './boardLocators';
 import type { ForcedStopCause, HeldCause } from './forcedStopCause';
 import { holdNextRead } from './requestHarness';
 
@@ -41,6 +41,13 @@ export async function expectDragOver(page: Page) {
 export async function expectBannerSays(page: Page, cause: ForcedStopCause) {
   await expect(stopBanner(page)).toBeVisible();
   await expect(stopBanner(page)).toHaveText(sentenceFor(cause));
+}
+
+// `row` is the one row drawn with the stopped-item flash. Reads the app's `data-stop-flash` attribute
+// (`boardLocators.ts::flashingRows`).
+export async function expectOnlyFlashing(page: Page, row: Locator) {
+  await expect(row).toHaveAttribute('data-stop-flash', 'true');
+  await expect(flashingRows(page)).toHaveCount(1);
 }
 
 // A page-side record of the banner's elements, which the reload that swaps the board out from under

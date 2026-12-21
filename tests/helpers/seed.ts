@@ -406,6 +406,41 @@ export async function fetchItem(request: APIRequestContext, id: string) {
   return checkedJson(await request.get(`${API}/items/${id}`), `GET /items/${id}`);
 }
 
+// Item `id`'s own status, `backlog`, `active` or `done`, from its read.
+export async function fetchStatus(request: APIRequestContext, id: string): Promise<string> {
+  return (await fetchItem(request, id)).status;
+}
+
+// An entry in an item's activity, as the item read returns it.
+export interface ActivityEntry {
+  id: string;
+  type: string;
+  content: string;
+}
+
+// The entries item `id`'s activity gained since `known`, in the order the API lists them.
+export async function entriesSince(
+  request: APIRequestContext,
+  id: string,
+  known: readonly ActivityEntry[],
+): Promise<ActivityEntry[]> {
+  const seen = new Set(known.map(entry => entry.id));
+  return ((await fetchItem(request, id)).activity as ActivityEntry[]).filter(entry => !seen.has(entry.id));
+}
+
+// The server stamps `completedAt` by its own clock, and the two processes' readings can differ by a millisecond, so
+// each side of a write's window is widened by STAMP_SKEW_MS. That margin is wider than the skew: it tells the time of
+// the write from a stored or a much older stamp, but not from one taken a few tens of milliseconds earlier.
+const STAMP_SKEW_MS = 50;
+
+// `completedAt` is a stamp from within the write that `window` brackets: `before` and `after` are this clock's
+// readings, in ms, either side of the write.
+export function expectStamp(completedAt: unknown, window: { before: number; after: number }) {
+  expect(completedAt).toEqual(expect.any(Number));
+  expect(completedAt as number).toBeGreaterThanOrEqual(window.before - STAMP_SKEW_MS);
+  expect(completedAt as number).toBeLessThanOrEqual(window.after + STAMP_SKEW_MS);
+}
+
 export async function fetchItemTypes(request: APIRequestContext): Promise<Array<{ id: string; name: string }>> {
   return checkedJson(await request.get(`${API}/item-types`), 'GET /item-types');
 }

@@ -3,9 +3,10 @@ import { test, expect } from '../fixtures';
 import { fetchItem, moveItem, seedItem, type SeededItem } from '../helpers/seed';
 import {
   article,
+  closeSheet,
   column,
+  expectSheetClosed,
   hierarchyModal,
-  itemPanel,
   itemRow,
   itemRowButton,
   overflowRow,
@@ -13,6 +14,7 @@ import {
   stubBox,
 } from '../helpers/boardLocators';
 import { boardReload, paintedBoxOf, seedDragTuning, NO_POP } from '../helpers/dragGesture';
+import { refuseMoveOf } from '../helpers/boardDragSurface';
 import {
   checkAndAnswer,
   CHECKED_BOX,
@@ -20,19 +22,16 @@ import {
   expectBox,
   expectChecks,
   expectDrawnDone,
-  expectOneMove,
   expectPressStartsNoDrag,
-  expectSheetClosed,
   LOCKED_BOX,
-  refuseMoveOf,
-} from '../helpers/boardDragSurface';
+} from '../helpers/checkboxSurface';
 import { modalState, seedGivenTree } from '../helpers/overflowTree';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { resetAndSeedDb } from '../helpers/db';
 
 // A Stub's box in the hierarchy modal (wiki board-drag-interaction §9, wiki item-attachment §12), and the modal's
 // close when its Card is drawn as a Stub. A box is read by its checked and disabled states
-// (`boardDragSurface.ts::expectBox`) and a row's done look by its attribute, never by how either is drawn.
+// (`checkboxSurface.ts::expectBox`) and a row's done look by its attribute, never by how either is drawn.
 
 // The trees are seeded beside what other tests left, so each starts from the seeded database.
 test.beforeEach(async () => {
@@ -167,7 +166,7 @@ for (const given of ['the modal open', 'R1’s Sheet open above the modal'] as c
     await expect(hierarchyModal(page, 'P')).toHaveCount(0);
     if (withSheet) {
       await expect(sheetHeading(page, 'R1')).toBeVisible();
-      await itemPanel(page).getByRole('button', { name: 'Close panel' }).click();
+      await closeSheet(page);
       await expectSheetClosed(page);
       await expect(hierarchyModal(page, 'P')).toHaveCount(0);
     }

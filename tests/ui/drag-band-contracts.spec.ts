@@ -38,15 +38,8 @@ import {
   columnKeyOf,
   gapBeside,
 } from '../helpers/boardDragScenario';
-import {
-  dragBoxOf,
-  expectOneMove,
-  mergeRange,
-  paintedCardOrder,
-  releaseMove,
-  seedBoardFixture,
-} from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { dragBoxOf, mergeRange, paintedCardOrder, releaseMove, seedBoardFixture } from '../helpers/boardDragSurface';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import {
   columnRegionKey,
   descendantsRegionKey,

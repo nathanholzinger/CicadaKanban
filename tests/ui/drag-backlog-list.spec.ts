@@ -30,7 +30,6 @@ import {
 } from '../helpers/boardDragScenario';
 import {
   dragBoxOf,
-  expectOneMove,
   leanAtGhost,
   mergeRange,
   paintedCardOrder,
@@ -40,7 +39,7 @@ import {
   paintedItemIds,
 } from '../helpers/boardDragSurface';
 import { dropLineOn } from '../helpers/overflowTree';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import {
   columnRegionKey,
   statusRegionKey,

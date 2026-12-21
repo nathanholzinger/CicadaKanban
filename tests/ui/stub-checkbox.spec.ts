@@ -1,6 +1,16 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { fetchItem, moveItem, seedDoneItem, seedItem, type SeededItem } from '../helpers/seed';
+import {
+  entriesSince,
+  expectStamp,
+  fetchItem,
+  fetchStatus,
+  moveItem,
+  seedDoneItem,
+  seedItem,
+  type ActivityEntry,
+  type SeededItem,
+} from '../helpers/seed';
 import {
   article,
   column,
@@ -12,6 +22,7 @@ import {
   stubBox,
   stubBoxOf,
   titlesIn,
+  expectSheetClosed,
 } from '../helpers/boardLocators';
 import {
   awaitDragContext,
@@ -27,6 +38,7 @@ import {
   seedDragTuning,
   POP_OUT_ONLY_NO_SNAP,
 } from '../helpers/dragGesture';
+import { paintedItemIds, pickUpTargetCard, releaseMove, seedBoardFixture } from '../helpers/boardDragSurface';
 import {
   checkAndAnswer,
   CHECKED_BOX,
@@ -34,15 +46,10 @@ import {
   expectChecks,
   expectDoneLook,
   expectPressStartsNoDrag,
-  expectSheetClosed,
   LOCKED_BOX,
   PAST_ACTIVATION,
-  paintedItemIds,
-  pickUpTargetCard,
   PLAIN_BOX,
-  releaseMove,
-  seedBoardFixture,
-} from '../helpers/boardDragSurface';
+} from '../helpers/checkboxSurface';
 import { gapBeside } from '../helpers/boardDragScenario';
 import { settledLoads, watchBoardLoads } from '../helpers/requestHarness';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
@@ -50,9 +57,9 @@ import type { ProjectSidebarPage } from '../pages/ProjectSidebarPage';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 
 // A Stub's checkbox (wiki item-attachment §12): what it shows, what a click on it sets, the box that can't be
-// changed, and the box as a control. The box's look is open, so these read its checked and disabled states
-// (`boardDragSurface.ts::expectBox`) and a row's done look by its attribute (`expectDoneLook`), never how either is
-// drawn. A stored status is read through the API.
+// changed, and the box as a control. These read its checked and disabled states (`checkboxSurface.ts::expectBox`) and
+// a row's done look by its attribute (`expectDoneLook`). `drawnAs` compares two rows' computed title styles for
+// equality, never a particular look. A stored status is read through the API.
 
 test.use({ viewport: BOARD_VIEWPORT });
 
@@ -90,9 +97,6 @@ async function seedCheckboxBoard(request: APIRequestContext, name: string) {
 }
 type CheckboxBoard = Awaited<ReturnType<typeof seedCheckboxBoard>>;
 
-const ownStatus = async (request: APIRequestContext, item: { id: string }) =>
-  (await fetchItem(request, item.id)).status;
-
 // Given: every item's own status is as seeded (`seedCheckboxBoard`), each Card is in its column with its list
 // expanded, and the board has drawn.
 async function openCheckboxBoard(
@@ -102,7 +106,7 @@ async function openCheckboxBoard(
   projectSidebar: ProjectSidebarPage,
   name: string,
 ) {
-  expect(await Promise.all(b.all.map(item => ownStatus(request, item)))).toEqual([
+  expect(await Promise.all(b.all.map(item => fetchStatus(request, item.id)))).toEqual([
     'active',
     'active',
     'backlog',
@@ -161,8 +165,6 @@ function expectSameBoxes(before: Record<string, Rect>, after: Record<string, Rec
       expect(Math.abs(after[id][axis] - before[id][axis]), `${title}'s ${axis} is as before`).toBeLessThanOrEqual(1);
   }
 }
-// An item's activity entry, as the item read returns it.
-type ActivityEntry = { id: string; content: string };
 
 test('ATT-1.25: C set Done and back by its box draws C1 and C2 by it once each answer lands, with no reload', async ({
   page,
@@ -180,7 +182,7 @@ test('ATT-1.25: C set Done and back by its box draws C1 and C2 by it once each a
 
   // Given: P Active in Todo, C's own status active, C1's backlog and C2's done; C1 drawn plain and C2 as done.
   expect(await fetchItem(request, p.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id });
-  expect([storedC1.status, storedC2.status, await ownStatus(request, c)]).toEqual(['backlog', 'done', 'active']);
+  expect([storedC1.status, storedC2.status, await fetchStatus(request, c.id)]).toEqual(['backlog', 'done', 'active']);
   await projectSidebar.openBoard(name);
   await expect(article(column(page, 'Todo'), 'P')).toBeVisible();
   await expectDoneLook(itemRow(page, p.id), [c, c1, c2], { C: false, C1: false, C2: true });
@@ -188,11 +190,11 @@ test('ATT-1.25: C set Done and back by its box draws C1 and C2 by it once each a
 
   await checkAndAnswer(page, stubBoxOf(page, c), c.id);
   await expectDoneLook(itemRow(page, p.id), [c, c1, c2], { C: true, C1: true, C2: true });
-  expect(await ownStatus(request, c)).toBe('done');
+  expect(await fetchStatus(request, c.id)).toBe('done');
 
   await checkAndAnswer(page, stubBoxOf(page, c), c.id);
   await expectDoneLook(itemRow(page, p.id), [c, c1, c2], { C: false, C1: false, C2: true });
-  expect(await ownStatus(request, c)).toBe('active');
+  expect(await fetchStatus(request, c.id)).toBe('active');
 
   expect(await settledLoads(page, loads), 'no board reload after the writes or their answers').toEqual([]);
   expect(await fetchItem(request, c1.id)).toEqual(storedC1);
@@ -251,10 +253,10 @@ test('ATT-13.2: under Active A, a click checks S and T to done, and a second unc
   const b = await seedCheckboxBoard(request, name);
   await openCheckboxBoard(page, request, b, projectSidebar, name);
   const others = [b.a, b.s1, b.s1a, b.s2, b.u];
-  const othersBefore = await Promise.all(others.map(item => ownStatus(request, item)));
+  const othersBefore = await Promise.all(others.map(item => fetchStatus(request, item.id)));
   // No click changes another item's stored status: checked after each one.
   const expectOthersKept = async () =>
-    expect(await Promise.all(others.map(item => ownStatus(request, item)))).toEqual(othersBefore);
+    expect(await Promise.all(others.map(item => fetchStatus(request, item.id)))).toEqual(othersBefore);
   const card = itemRow(page, b.a.id);
 
   await checkAndAnswer(page, stubBoxOf(page, b.s), b.s.id);
@@ -263,16 +265,16 @@ test('ATT-13.2: under Active A, a click checks S and T to done, and a second unc
   await expectOthersKept();
 
   await checkAndAnswer(page, stubBoxOf(page, b.s), b.s.id);
-  expect(await ownStatus(request, b.s)).toBe('active');
+  expect(await fetchStatus(request, b.s.id)).toBe('active');
   await expectChecks(card, [b.s], { S: PLAIN_BOX });
   await expectOthersKept();
 
   // T's own backlog goes to done, and back to A's active, not the backlog it held.
   await checkAndAnswer(page, stubBoxOf(page, b.t), b.t.id);
-  expect(await ownStatus(request, b.t)).toBe('done');
+  expect(await fetchStatus(request, b.t.id)).toBe('done');
   await expectOthersKept();
   await checkAndAnswer(page, stubBoxOf(page, b.t), b.t.id);
-  expect(await ownStatus(request, b.t)).toBe('active');
+  expect(await fetchStatus(request, b.t.id)).toBe('active');
   await expectChecks(card, [b.t], { T: PLAIN_BOX });
   await expectOthersKept();
 });
@@ -288,19 +290,19 @@ test('ATT-13.3: under Backlog K, unchecking K2 and K3 sets their own status to b
   const card = itemRow(page, b.k.id);
 
   await checkAndAnswer(page, stubBoxOf(page, b.k2), b.k2.id);
-  expect(await ownStatus(request, b.k2)).toBe('backlog');
+  expect(await fetchStatus(request, b.k2.id)).toBe('backlog');
   await expectChecks(card, [b.k2], { K2: PLAIN_BOX });
   expect(await drawnAs(page, b.k2)).toEqual(await drawnAs(page, b.k1));
   expect(await drawnAs(page, b.k2)).toEqual(await drawnAs(page, b.k3));
 
   // K3's own active goes to done, and back to K's backlog, not the active it held.
   await checkAndAnswer(page, stubBoxOf(page, b.k3), b.k3.id);
-  expect(await ownStatus(request, b.k3)).toBe('done');
+  expect(await fetchStatus(request, b.k3.id)).toBe('done');
   await checkAndAnswer(page, stubBoxOf(page, b.k3), b.k3.id);
-  expect(await ownStatus(request, b.k3)).toBe('backlog');
+  expect(await fetchStatus(request, b.k3.id)).toBe('backlog');
 
   await expect(article(column(page, 'Backlog'), 'K')).toBeVisible();
-  expect(await ownStatus(request, b.k)).toBe('backlog');
+  expect(await fetchStatus(request, b.k.id)).toBe('backlog');
 });
 
 test('ATT-13.4: checking and unchecking T leaves it where it is, and no row on the board moves', async ({
@@ -348,29 +350,21 @@ test('ATT-13.5: a check sets S’s completedAt and an uncheck clears it, each wi
     updatedAt,
     activity,
   });
-  const entriesOf = async () => (await fetchItem(request, b.s.id)).activity as ActivityEntry[];
-  const known = await entriesOf();
+  const known = (await fetchItem(request, b.s.id)).activity as ActivityEntry[];
   expect((await fetchItem(request, b.s.id)).completedAt).toBeNull();
 
-  // The server stamps by its own clock, which runs apart from this one, so 50 ms of skew is allowed on either side.
-  const SKEW_MS = 50;
+  // The stamp is read against the click's window (`seed.ts::expectStamp`).
   const before = Date.now();
   await checkAndAnswer(page, stubBoxOf(page, b.s), b.s.id);
   const after = Date.now();
-  const checked = await fetchItem(request, b.s.id);
-  expect(checked.completedAt).toEqual(expect.any(Number));
-  expect(checked.completedAt).toBeGreaterThanOrEqual(before - SKEW_MS);
-  expect(checked.completedAt).toBeLessThanOrEqual(after + SKEW_MS);
-  const toDone = (checked.activity as ActivityEntry[]).filter(entry => !known.some(seen => seen.id === entry.id));
+  expectStamp((await fetchItem(request, b.s.id)).completedAt, { before, after });
+  const toDone = await entriesSince(request, b.s.id, known);
   expect(toDone).toHaveLength(1);
   expect(toDone[0].content).toMatch(/active.*done/);
 
   await checkAndAnswer(page, stubBoxOf(page, b.s), b.s.id);
-  const unchecked = await fetchItem(request, b.s.id);
-  expect(unchecked.completedAt).toBeNull();
-  const toActive = (unchecked.activity as ActivityEntry[]).filter(
-    entry => !known.some(seen => seen.id === entry.id) && !toDone.some(seen => seen.id === entry.id),
-  );
+  expect((await fetchItem(request, b.s.id)).completedAt).toBeNull();
+  const toActive = await entriesSince(request, b.s.id, [...known, ...toDone]);
   expect(toActive).toHaveLength(1);
   expect(toActive[0].content).toMatch(/done.*active/);
 
@@ -388,7 +382,7 @@ test('ATT-13.6: checking S checks S1, S1a and S2 so their boxes can’t be chang
   await openCheckboxBoard(page, request, b, projectSidebar, name);
   const card = itemRow(page, b.a.id);
   const below = [b.s1, b.s1a, b.s2];
-  const storedBelow = await Promise.all(below.map(item => ownStatus(request, item)));
+  const storedBelow = await Promise.all(below.map(item => fetchStatus(request, item.id)));
 
   await checkAndAnswer(page, stubBoxOf(page, b.s), b.s.id);
   await expectChecks(card, below, { S1: LOCKED_BOX, S1a: LOCKED_BOX, S2: LOCKED_BOX });
@@ -399,13 +393,13 @@ test('ATT-13.6: checking S checks S1, S1a and S2 so their boxes can’t be chang
     below.map(item => stubBoxOf(page, item)),
   );
   await expectChecks(card, below, { S1: LOCKED_BOX, S1a: LOCKED_BOX, S2: LOCKED_BOX });
-  expect(await Promise.all(below.map(item => ownStatus(request, item)))).toEqual(storedBelow);
+  expect(await Promise.all(below.map(item => fetchStatus(request, item.id)))).toEqual(storedBelow);
 
   // Unchecked, S1 and S1a read Active again, and S2 Done by its own status. Each box can be changed.
   await checkAndAnswer(page, stubBoxOf(page, b.s), b.s.id);
   await expectChecks(card, below, { S1: PLAIN_BOX, S1a: PLAIN_BOX, S2: CHECKED_BOX });
   await checkAndAnswer(page, stubBoxOf(page, b.s1), b.s1.id);
-  expect(await ownStatus(request, b.s1)).toBe('done');
+  expect(await fetchStatus(request, b.s1.id)).toBe('done');
 });
 
 test('ATT-13.7: under Done D every box is checked and can’t be changed, until D is dropped Active in a workphase column', async ({
@@ -421,13 +415,13 @@ test('ATT-13.7: under Done D every box is checked and can’t be changed, until 
   const card = () => itemRow(page, b.d.id);
   const allLocked = { D1: LOCKED_BOX, D1a: LOCKED_BOX, D2: LOCKED_BOX, D3: LOCKED_BOX };
   await expectChecks(card(), rows, allLocked);
-  const stored = await Promise.all([b.d, ...rows].map(item => ownStatus(request, item)));
+  const stored = await Promise.all([b.d, ...rows].map(item => fetchStatus(request, item.id)));
 
   await clickLockedBoxes(
     page,
     rows.map(item => stubBoxOf(page, item)),
   );
-  expect(await Promise.all([b.d, ...rows].map(item => ownStatus(request, item)))).toEqual(stored);
+  expect(await Promise.all([b.d, ...rows].map(item => fetchStatus(request, item.id)))).toEqual(stored);
   await expectChecks(card(), rows, allLocked);
 
   // D is carried out of the Done column and dropped in In Progress's middle band, where it ends Active.
@@ -443,7 +437,7 @@ test('ATT-13.7: under Done D every box is checked and can’t be changed, until 
 
   await expectChecks(card(), rows, { D1: PLAIN_BOX, D1a: PLAIN_BOX, D2: PLAIN_BOX, D3: CHECKED_BOX });
   await checkAndAnswer(page, stubBoxOf(page, b.d2), b.d2.id);
-  expect(await ownStatus(request, b.d2)).toBe('done');
+  expect(await fetchStatus(request, b.d2.id)).toBe('done');
 });
 
 test('ATT-13.8: a press on S’s box starts no drag and a click opens no Sheet, where the rest of S’s row does both', async ({
@@ -475,7 +469,7 @@ test('ATT-13.8: a press on S’s box starts no drag and a click opens no Sheet, 
   // A click on the box opens neither S's Sheet nor A's, and sets S's status.
   await checkAndAnswer(page, stubBoxOf(page, b.s), b.s.id);
   await expectSheetClosed(page);
-  expect(await ownStatus(request, b.s)).toBe('done');
+  expect(await fetchStatus(request, b.s.id)).toBe('done');
 
   // The same press on the rest of S's row starts S's drag, at A's Descendants layer. `pickUp`'s own short move starts
   // it; the press is then moved as far as the box's was.

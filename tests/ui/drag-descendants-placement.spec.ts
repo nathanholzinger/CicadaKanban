@@ -21,7 +21,6 @@ import {
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
-  expectOneMove,
   expectUnderPointer,
   expectWithin,
   leanAtGhost,
@@ -32,7 +31,7 @@ import {
   seedBoardFixture,
   setSectionExpanded,
 } from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn, placementShown } from '../helpers/overflowTree';
 import {
   columnRegionKey,

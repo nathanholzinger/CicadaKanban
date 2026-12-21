@@ -54,6 +54,7 @@ import {
   dragReviewTowardFirst,
   expectBannerSays,
   expectDragOver,
+  expectOnlyFlashing,
   FLASH_MS,
   landStop,
   recordStopCue,
@@ -298,10 +299,9 @@ async function stopRun(page: Page, cue: StopCueRecord, scene: StopScene, cause: 
   read.release();
   await scene.expectServerState(cause);
   await expectDragOver(page);
-  await expect(flashingRows(page)).toHaveCount(1);
-  await expect(scene.xRow()).toHaveAttribute('data-stop-flash', 'true');
+  await expectOnlyFlashing(page, scene.xRow());
   await expect(scene.bystanderRow()).not.toHaveAttribute('data-stop-flash', 'true');
-  await expect(stopBanner(page)).toHaveText(sentenceFor(cause));
+  await expectBannerSays(page, cause);
   expect(await cue.added()).toEqual([sentenceFor(cause)]);
   expect(await cue.removed()).toBe(0);
   expect(await cue.changed()).toEqual([]);
@@ -366,8 +366,7 @@ test('DRAG-6.15, DRAG-6.20: the flash is at the reloaded place of the stopped it
 
   // X is drawn in Review and flashes there, and nothing else does, in Todo or beside it.
   await expect(scene.xInReview()).toBeVisible();
-  await expect(scene.xInReview()).toHaveAttribute('data-stop-flash', 'true');
-  await expect(flashingRows(page)).toHaveCount(1);
+  await expectOnlyFlashing(page, scene.xInReview());
   await expect(article(column(page, 'Todo'), 'Item X')).toHaveCount(0);
   await expect(scene.bystanderRow()).not.toHaveAttribute('data-stop-flash', 'true');
   await expectBannerSays(page, cause);
@@ -620,8 +619,7 @@ for (const place of HIDDEN_PLACES) {
     await advance(page, opened);
     await scene.reveal();
     await expect(scene.xRevealed()).toBeVisible();
-    await expect(scene.xRevealed()).toHaveAttribute('data-stop-flash', 'true');
-    await expect(flashingRows(page)).toHaveCount(1);
+    await expectOnlyFlashing(page, scene.xRevealed());
     await advance(page, FLASH_MS - opened - 1);
     await expect(scene.xRevealed()).toHaveAttribute('data-stop-flash', 'true');
     await advance(page, 1);

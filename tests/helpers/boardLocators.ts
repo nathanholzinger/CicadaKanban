@@ -1,11 +1,12 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
   CARD_LIST_REGION_SELECTOR,
   DRAG_OVERLAY_ATTR,
   DRAG_REGION_ATTR,
 } from '../../client/src/components/workflow/dragRegions';
 
-// The board's own card and column locators, spelled once for the specs to share.
+// The board's own card and column locators, spelled once for the specs to share, and beside the item Sheet's panel, its
+// open and closed checks and its close.
 
 // `scope` is a `Locator` (rather than always the whole `page`) so a caller
 // can disambiguate a Card that also matches on a floating DragOverlay copy
@@ -30,6 +31,16 @@ export function itemPanel(page: Page): Locator {
   return page.getByRole('complementary', { name: 'Item details', exact: true });
 }
 
+// The item Sheet is open: its panel is slid into view. Reads the panel's slide class, matched as a whole word.
+export const expectSheetOpen = (page: Page) => expect(itemPanel(page)).toHaveClass(/(^|\s)translate-x-0(\s|$)/);
+
+// The item Sheet is closed: its panel stays in the page, slid out of view. Reads the panel's slide class, matched as a
+// whole word.
+export const expectSheetClosed = (page: Page) => expect(itemPanel(page)).toHaveClass(/(^|\s)translate-x-full(\s|$)/);
+
+// Closes the open Sheet by its X. The caller asserts the close (`expectSheetClosed`).
+export const closeSheet = (page: Page) => itemPanel(page).getByRole('button', { name: 'Close panel' }).click();
+
 // The live sortable Card and Stub rows' identifying attribute. It excludes the
 // carried overlay copy and a Card's static Stub rows. `scope` is the whole page, or a
 // `Locator` such as the hierarchy modal, to find the row only there.
@@ -43,7 +54,8 @@ export function itemRowButton(scope: Page | Locator, id: string, title: string):
 
 // A Stub's checkbox (`StubRows.tsx::StubCheckbox`), by the accessible name that names the Stub's title. Every
 // Stub-row render on the board draws one, so `scope` picks the render: a row (`itemRow`), the hierarchy modal, or the
-// carried copy (`dragOverlay`).
+// carried copy (`dragOverlay`). Mid-drag, the carried Stub's ghost row and its carried copy each draw one by the same
+// name, so a lookup on the whole page finds two.
 export function stubBox(scope: Page | Locator, title: string): Locator {
   return scope.getByRole('checkbox', { name: `Done: ${title}`, exact: true });
 }

@@ -31,7 +31,6 @@ import {
 import {
   dragBoxOf,
   releaseMove,
-  expectOneMove,
   expectFollowing,
   expectWithin,
   leanAtGhost,
@@ -40,7 +39,7 @@ import {
   paintedItemIds,
   seedBoardFixture,
 } from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import {
   descendantsRegionKey,

@@ -270,6 +270,21 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 | `client/src/components/workflow/descendantsSection.ts`, `dragPickup.ts`, `HierarchyModalContext.ts`, `client/src/components/CardList.tsx` | 7.2 | Their `getAttachedChildren` types are `AttachedChildrenOf`, and so are `descendantsSection.ts`'s `childrenOf` parameters. |
 | `client/src/components/HierarchyModal.tsx`, `KanbanCard.tsx` | 7.2 | Their props extend `Pick<CardListRenderProps, …>`: the modal's `itemTypes`, `getAttachedChildren`, `onCardClick` and `onStubCheck`, and the Card's same four and `defaultExpanded`, each optional. |
 | `client/src/components/BoardView.tsx` | 7.2 | The hierarchy modal takes `cardProps` whole, so `setSelectedItemId` and `checkStub` are passed once. |
+| `tests/helpers/checkboxSurface.ts` (new) | 7.3 | `boardDragSurface.ts`'s checkbox block: `expectDoneLook`, `expectDrawnDone`, the box states and `expectBox`, `expectChecks`, `checkAndAnswer`, `PAST_ACTIVATION` and `expectPressStartsNoDrag`, `clickLockedBoxes`, and `recordRowFrames`. New: `clickHeld(page, box, id, whilePending, { heldAt, scope })`, the click twin of `releaseHeld`, with the answer held (the default) or the request (`heldAt: 'request'`), and its hold disposed in a `finally`. `expectPressStartsNoDrag` and `recordRowFrames` say they need the real clock. |
+| `tests/helpers/boardDragSurface.ts` | 7.3 | Drag fixtures and observations, and the move holds. `holdMoveOf(page, id, outcome = 'succeed')`, with `refuseMoveOf` its alias beside it. `pickUpRow(page, scope, id, title)`, on `itemRowButton`. The move helpers build from `movePath`. |
+| `tests/helpers/requestHarness.ts` | 7.3 | `movePath(id)`, the move's path. `expectOneMove`, from `boardDragSurface.ts`, builds on it. |
+| `tests/helpers/boardLocators.ts` | 7.3 | `expectSheetOpen` and `expectSheetClosed`, each matching the panel's slide class as a whole word, and `closeSheet`, beside `itemPanel`. `stubBox` notes that mid-drag the ghost row and the carried copy each draw a box by the same name. |
+| `tests/helpers/stopRun.ts` | 7.3 | `expectOnlyFlashing(page, row)`: `row` flashes, and it's the one row that does. |
+| `tests/helpers/seed.ts` | 7.3 | `fetchStatus`, `ActivityEntry`, `entriesSince`, and `expectStamp` with its clock margin, from the two API specs and `stub-checkbox.spec.ts`. |
+| `tests/ui/stub-checkbox.spec.ts` | 7.3 | The header no longer says the box's look is open, and says what `drawnAs` compares. Status reads go through `fetchStatus`, and ATT-13.5 reads its stamp and entries through `expectStamp` and `entriesSince`. |
+| `tests/ui/stub-checkbox-writes.spec.ts` | 7.3 | DRAG-6.35 runs on `clickHeld` with the request held. DRAG-6.38's banner checks are `expectBannerSays`, its cue sentence `sentenceFor`, and its flash `expectOnlyFlashing`. `movesOf` builds on `movePath`. |
+| `tests/ui/stub-done-look.spec.ts` | 7.3 | DRAG-3.45 runs on `clickHeld`. ATT-1.24's status reads go through `fetchStatus`. The header says only how the done look is drawn is open (Triage). |
+| `tests/ui/drag-forced-stop.spec.ts` | 7.3 | `stopRun`'s banner check on the reloaded board is `expectBannerSays`, and the three "only X flashes" pairs are `expectOnlyFlashing`. |
+| `tests/ui/drag-7-modal-sheet.spec.ts`, `drag-7-overflow-row.spec.ts`, `drag-7-modal-checkbox.spec.ts` | 7.3 | The Sheet's open and closed checks are `expectSheetOpen` and `expectSheetClosed`, and the X's three clicks are `closeSheet`. `drag-7-modal-sheet.spec.ts` uses the shared `pickUpRow`. |
+| `tests/ui/drag-7-hierarchy-modal.spec.ts` | 7.3 | The shared `pickUpRow`, and `fetchStatus` for the rows' own statuses. |
+| `tests/ui/drag-8-carried-branch.spec.ts`, `drag-layer-transitions.spec.ts`, `unsorted-filing.spec.ts` | 7.3 | The six `holdNextWrite` calls with `holdMoveOf`'s arguments call `holdMoveOf`. |
+| `tests/api/itemStatusCompletion.spec.ts`, `itemStatusActivity.spec.ts` | 7.3 | They call `seed.ts`'s `expectStamp` and `entriesSince`. |
+| Thirteen specs that use `expectOneMove`, and five that use the checkbox helpers | 7.3 | Imports only: from `requestHarness.ts` and `checkboxSurface.ts`. |
 
 ## Results
 
@@ -305,6 +320,39 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
     - Prettier, ESLint and tsc are clean on the changed files.
     - `npm run check` passed on `90fe7139`: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed. check-docs checked 653 files with 0 hits.
     - **The E2E area run** (`ATT DRAG-3 DRAG-7`) passed after smoke: 347 passed, 10 skipped, none failed or flaky, over 34 spec files, in about 5 minutes.
+- **Step 3, the coverage report after 7.1 (the QA Engineer, 2026-12-21),** on HEAD `0d58e216`. Every finding is "none", and the totals are unchanged: 582 `Automated`, 35 `Open`, 11 `Manual` and 5 `Planned`, of 633. The moved tests' cases (DRAG-3.44, DRAG-7.36 and ATT-1.24) list `StubRows.test.tsx`. Nothing goes to the Reconciler. Report: `tests/output/qa-s4c-step3-catalog-report.md`.
+- **7.3, E2E helpers (the QA Engineer, 2026-12-21).** Start tree HEAD `0d58e216` (`3001b370`, with the untracked audit scope folder). Code's end tree `25310b22`, which holds this doc's Code map rows but not these Results, the Review log or the Triage item. Playwright code only, uncommitted: 30 files changed and one new, `tests/helpers/checkboxSurface.ts`.
+  - **What changed:** see the Code map. Every item in 7.3's list is done.
+  - **More files than the plan's estimate of about 17:**
+    - `expectOneMove` moved to `requestHarness.ts`, and 13 specs import it, so each one's import changed. Five specs' imports of the checkbox helpers changed too.
+    - The import-only specs are in areas outside 7.3's area list, among them DRAG-2, DRAG-4 and DRAG-5. So the run is the full suite rather than the area run.
+  - **`clickHeld` takes `heldAt`.** DRAG-3.45 holds the click's answer once the server has saved it, as `releaseHeld` does. DRAG-6.35 holds the request before the server sees it, since its Then reads the server's status while the move is held. One helper covers both.
+  - **What the tests assert:**
+    - **The three banner sites add a visibility check** (`expectBannerSays`). These are DRAG-6.38's two, in both variants, and `drag-forced-stop.spec.ts::stopRun`'s on the reloaded board, for its five running tests. Each banner was visible, so no site failed. The Test Reviewer confirmed them (Review log).
+    - **The Sheet's checks match the class as a whole word,** where 12 copies matched a substring. The two forms agreed, since the panel's classes are `translate-x-0` or `translate-x-full`.
+    - **Two checks run in a new order, both while the same state holds:**
+      - DRAG-6.35 checks S's pending mark first and then the rows. `clickHeld` checks the mark before `whilePending` runs.
+      - `expectOnlyFlashing` checks the row's flash and then the count.
+    - **ATT-13.5 reads its entries through `entriesSince`,** which reads the item again after each write. It reads the same state, since no write comes between.
+    - No other assertion, Given or expected value changed.
+  - **Each change's check** (`.claude/guides/test-coverage-workflow.md`, "Which check a test change needs"):
+    - **The banner sites:** what a test asserts, so the Test Reviewer now and the coverage review at the next close.
+    - **The helper swaps:** `clickHeld`, `expectOnlyFlashing`, the Sheet checks and `closeSheet`, `pickUpRow`, `holdMoveOf`, `fetchStatus`, `expectStamp` and `entriesSince`. These take a run, with each test's time compared to its last green run.
+    - **The moves and import changes:** a run. No Automation line names a helper, and no test moved file, so the Reconciler has nothing to write.
+    - **The comments (A1, A7, A28 and `stub-done-look.spec.ts`'s header, from Triage):** the gate.
+  - **Planning docs that name a helper that moved** (for their owners): `tech-debt-stories/board-rework.md`'s done-look entry names `tests/helpers/boardDragSurface.ts::expectDoneLook`, which is now in `checkboxSurface.ts`. No test plan, wiki page or `AGENTS.md` names a moved helper.
+  - **Checks:**
+    - Prettier, ESLint and tsc are clean on the changed files.
+    - **`npm run check`** passed on `db04a916`, the same code as `25310b22`: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed. check-docs checked 654 files with 0 hits, then again with the Code map rows in.
+    - **The full E2E suite** (`npm run test:e2e`, 4 workers) on `25310b22`: 690 passed, 21 skipped, none failed or flaky, in 7.9 minutes. The tree was unchanged after the run. Report: `tests/output/qa-s4c-73-full.json`.
+    - **The times,** against the last green full run (`tests/output/qa-s4-close-full.json`, tree `165f5531`, 7.6 minutes):
+      - no test in the suite is slower by more than 30% and 1.5 seconds;
+      - none was retried;
+      - the 160 running tests in the changed specs took 451 seconds together, against 435.
+      - DRAG-6.38's column variant, retitled after that run, took 2.1 seconds against 1.9.
+  - **`stub-done-look.spec.ts`'s header** (Triage, ruled into 7.3): its second sentence now says only how the done look is drawn is open. Comment only, so the gate checks it. `npm run check` passed on `fb289843`, with it in: the same counts as below, and check-docs checked 654 files with 0 hits.
+  - **Step 4, the full suite after 7.3:** the run is on 7.3's code, and the header change after it is a comment. It holds for step 4 if the code is committed as it stands.
+  - **Next:** Nathan's review and commit, and the Triage item below.
 
 ## Review log
 
@@ -327,6 +375,57 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
     - `projectedParentId`'s comment said a release writes the parent, where only a release that commits does;
     - `cardProps`' comment didn't name the hierarchy modal among the components that take it.
   - **Confirming pass** over `d5610a15`→`90fe7139`: no findings.
+- **7.3 (the QA Engineer, 2026-12-21).**
+  - **`/code-review` at medium,** over the uncommitted diff (tree `83527a1b`). One important finding and four nits:
+    - **Important, taken in part:** `clickHeld` didn't dispose its hold if a step inside failed, where DRAG-3.45's block had a `finally`. `clickHeld` now disposes in a `finally`. The finding also named `boardDragSurface.ts::releaseHeld`, which is left as it was, since the close's list drops A31, holds outside a `finally`.
+    - **Left:** some specs still spell the move path, a held move or a move's answer by hand: `drag-target-classification.spec.ts`, `board-read-order.spec.ts` and `drag-preview-reconciliation.spec.ts`, and a few lines in `drag-8-carried-branch.spec.ts`, `drag-locked-contexts.spec.ts` and `unsorted-filing.spec.ts`. They're outside 7.3's list. `drag-target-classification.spec.ts:697-706` stays with Drag Automation Hardening.
+    - **Left:** inline `(await fetchItem(...)).status` reads remain. The close's list drops them (A22, the rest).
+    - **Left:** `itemStatusActivity.spec.ts::activityOf` and ATT-13.5's read of the known entries stay local. 7.3 moves `entriesSince` only.
+    - **Taken:** the stamp comment left between `timed` and STAT-8.1 in `itemStatusCompletion.spec.ts` is now part of `timed`'s.
+  - **The Code Reviewer, fresh,** over `3001b370`→`83527a1b`. No Fix items, and two Consider items, both taken:
+    - `clickHeld`'s hold wasn't disposed on a failure (as above);
+    - `boardLocators.ts`'s header didn't name `closeSheet`.
+  - **Confirming pass** over `83527a1b`→`db04a916`: no findings. It noted that a passing `clickHeld` disposes twice, once in `answerHeldMove` and once in the `finally`, as DRAG-3.45's old block did. The run passes with it.
+  - **The Test Reviewer, fresh, a confirming pass on the three banner sites,** on tree `db04a916`. The brief named both variants of DRAG-6.38's test and `drag-forced-stop.spec.ts::stopRun`'s five callers, with each site's before and after. The reply, word for word:
+
+    > Confirming pass on tree db04a9163bd4f7838f9a24eb615210931858477b (Epic 4 Story 4, fix batch 7.3). I read the Thens of DRAG-6.15, 6.16, 6.20, 6.25, 6.26 and 6.38 first (docs/test-plans/board-drag-interaction/drag-6-preview-reconciliation.md). Then I read the two specs at the changed sites and the helpers they call: tests/helpers/stopRun.ts (`expectBannerSays`, `expectOnlyFlashing`, `sentenceFor`, `WRITE_FAILED_SENTENCE`) and `stopBanner` and `flashingRows` in tests/helpers/boardLocators.ts. The brief carried no reasons for the change.
+    >
+    > ## The helpers, judged once
+    >
+    > - `expectBannerSays(page, cause)` first asserts `stopBanner(page)` (`[data-forced-stop]`) is visible, then asserts its text is `sentenceFor(cause)`. `sentenceFor` gives `REFRESH_SENTENCE` for `'stale-reindex'` and `WRITE_FAILED_SENTENCE` for `'failed-item-drop'` and `'failed-column-reorder'`. Both sentences are spelled in the test file, typographic apostrophe included, and match DRAG-6.16's two sentences and its mapping (an item move, column save or Stub checkbox write that failed gives the first, a stale response gives the second). The text check is the same one the old `toHaveText` made. The visibility check is new and only adds strength. Both are Playwright locator assertions, which are strict, so a second banner still fails the check as it did before.
+    > - `expectOnlyFlashing(page, row)` asserts `row` has `data-stop-flash="true"` and that `flashingRows(page)` counts 1. These are the same two auto-retrying assertions as before, in the opposite order. Neither the old order nor the new one checks them in one instant. The pair still pins "the drawn row for X has the stopped-item flash state and no row of another item receives it" exactly as before.
+    >
+    > ## Does the visibility check fit the Thens?
+    >
+    > Yes. Every case here describes the banner as something seen, not just something in the DOM:
+    > - DRAG-6.16: "a banner appears … visible over 'Loading board…' and remains on the reloaded board".
+    > - DRAG-6.26: "the banner appears over loading and the reloaded board".
+    > - DRAG-6.38: "A banner … reads … over 'Loading board…' and on the reloaded board".
+    >
+    > The old text-only check would also have passed on a banner that was in the DOM but hidden. The new check closes that gap.
+    >
+    > ## Site 1: tests/ui/stub-checkbox-writes.spec.ts, "${'DRAG-6.25, DRAG-6.26, DRAG-6.38' | 'DRAG-6.38'}: a refused check that lands during ${an item drag | a column drag} stops it, with the failed write's banner"
+    >
+    > - **DRAG-6.38, the banner's sentence over "Loading board…":** still proved. At :215, `expectBannerSays(page, 'failed-item-drop')` runs while the reload's read is held. `landStop` has already asserted that "Loading board…" is visible. The cause gives `WRITE_FAILED_SENTENCE`, the sentence DRAG-6.38 names. Both variants.
+    > - **DRAG-6.38, and DRAG-6.26 in the column variant, the same banner on the reloaded board:** still proved. :219 makes the same check after `read.release()`, once X is visible in In Progress.
+    > - **DRAG-6.16 and 6.26, drawn once and not swapped for the other cause's sentence:** still proved. At :220, `cue.added()` is `[sentenceFor('failed-item-drop')]`, which is the same value as the old `[WRITE_FAILED_SENTENCE]`. No regression.
+    > - **DRAG-6.38, item variant, "X gets the stopped-item flash":** still proved. At :226, `expectOnlyFlashing(page, itemRow(page, x.id))` asserts X's row flashes and is the only flashing row.
+    > - **DRAG-6.26 and 6.38, column variant, no flash:** unchanged (:230–231).
+    > - Nothing else in the test changed, so no regression.
+    >
+    > ## Site 2: tests/ui/drag-forced-stop.spec.ts, shared `stopRun` (:289)
+    >
+    > It's called by "DRAG-6.15, DRAG-6.16, DRAG-6.20: ${cause} stops an item drag in a column" for each of the three causes, and by the stale-response variants for a Stub's drag in a Card's descendants section and a row's drag in the hierarchy modal.
+    >
+    > - **DRAG-6.16, the cause's sentence remains on the reloaded board:** still proved. At :304, `expectBannerSays(page, cause)` runs after the release and `scene.expectServerState(cause)`. For each cause it checks visibility and DRAG-6.16's sentence for that cause.
+    > - **DRAG-6.16, visible over "Loading board…":** proved at :296 by the same helper, while the read is held. Your brief lists only :304, but :296 calls `expectBannerSays` in the current tree too. Whether or not it changed in this batch, it makes the same check, and that check fits the Then.
+    > - **DRAG-6.16, not cleared, redrawn or replaced across the reload:** unchanged (:305–307: `added`, `removed`, `changed`).
+    > - **DRAG-6.20, X's drawn row flashes and no other row does:** still proved. At :302, `expectOnlyFlashing(page, scene.xRow())` asserts the same two things as before. The bystander check at :303 is unchanged.
+    > - No regression in any caller.
+    >
+    > ## Regressions
+    >
+    > None. Every clause that earlier passes found proved at these sites is still asserted, and the banner clauses are now asserted more strongly.
 
 ## Amendments
 
@@ -349,6 +448,15 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 - **#14 says a question on the harnesses' `previewPlacement` wiring is in Triage, and none is** (the Architect, checking the audit; touches the tests).
   - `boardWithChecks` doesn't wire `previewPlacement`, and `redragIntoP` does. No Triage item in Story 4's plan names the difference.
   - **Ruled** (Nathan, 2026-12-21): taken into 7.1. Its one harness always wires `previewPlacement`. If a checkbox test then changes, that goes to Nathan.
+- **`stub-done-look.spec.ts`'s header still says the box's look is open** (the QA Engineer, 7.3; touches the tests).
+  - Its second sentence says "The done look and the box's look are open". The box's look is now a rule: wiki item-attachment §12 names the browser's own checkbox, and the disabled one greyed. The done look's look is still open (§12, Open questions).
+  - It's A1's drift in another file, and the audit didn't list it. 7.3 changed only that header's helper path.
+  - **The options:**
+    - take it into 7.3: a comment-only rewrite saying only the done look is open, checked by the gate;
+    - defer it to the next audit;
+    - leave it as it is.
+  - **My lean:** take it into 7.3. It's one sentence in a file 7.3 already changes.
+  - **Ruled** (Nathan, 2026-12-21): taken into 7.3. Done (Results, 7.3).
 
 ## Living-docs handoff
 

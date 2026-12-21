@@ -8,6 +8,7 @@ import {
   deleteItem,
   fetchDefaultBoard,
   fetchItem,
+  fetchStatus,
   moveItem,
   pickWorkphases,
   seedItem,
@@ -27,7 +28,6 @@ import {
   hoverTo,
   moveOnce,
   paintedBoxOf,
-  pickUp,
   release,
   seedDragTuning,
   tabBy,
@@ -36,14 +36,8 @@ import {
   POP_OUT_ONLY,
   CARD_ZOOM,
 } from '../helpers/dragGesture';
-import {
-  expectDoneLook,
-  dragBoxOf,
-  leanAtGhost,
-  mergeRange,
-  releaseMove,
-  withinExcess,
-} from '../helpers/boardDragSurface';
+import { dragBoxOf, leanAtGhost, mergeRange, pickUpRow, releaseMove, withinExcess } from '../helpers/boardDragSurface';
+import { expectDoneLook } from '../helpers/checkboxSurface';
 import {
   article,
   column,
@@ -93,10 +87,6 @@ test.use({ viewport: { ...BOARD_VIEWPORT, height: 720 } });
 test.beforeEach(async () => {
   await resetAndSeedDb();
 });
-
-// Picks a row of the modal up by its title.
-const pickUpRow = (page: Page, modal: Locator, id: string, title: string) =>
-  pickUp(page, itemRow(modal, id).getByRole('button', { name: title, exact: true }));
 
 // Picks `row` up in the open modal, pulls it out to P's own box, which closes the modal and leaves
 // the drag in the column, and zooms it back into P's section from there (P named for the dwell
@@ -184,8 +174,7 @@ for (const pDone of [false, true]) {
       await seedDragTuning(page, NO_POP);
       // Given: P's status, and each row's own.
       expect((await fetchItem(request, p.id)).status).toBe(pDone ? 'done' : 'active');
-      const own = async (row: { id: string }) => (await fetchItem(request, row.id)).status;
-      expect(await Promise.all([a, q, r, t, r1, r2, r1a, b].map(own))).toEqual([
+      expect(await Promise.all([a, q, r, t, r1, r2, r1a, b].map(row => fetchStatus(request, row.id)))).toEqual([
         'active',
         'active',
         'done',

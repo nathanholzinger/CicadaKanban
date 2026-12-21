@@ -22,7 +22,6 @@ import {
 import {
   dragBoxOf,
   expectFollowing,
-  expectOneMove,
   expectWithin,
   leanAtGhost,
   paintedCardOrder,
@@ -32,8 +31,9 @@ import {
   seedBoardFixture,
   setSectionExpanded,
   answerHeldMove,
+  holdMoveOf,
 } from '../helpers/boardDragSurface';
-import { holdNextWrite, settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import {
   columnRegionKey,
@@ -301,7 +301,7 @@ for (const detach of [false, true]) {
         detach ? { title: 'P', parentId: q.id } : { title: 'P', projectId: s.project.id, workphaseId: s.todo.id },
       );
       const x = await seedItem(request, { title: 'X', parentId: p.id });
-      const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${p.id}/move`, outcome: 'succeed' });
+      const held = await holdMoveOf(page, p.id);
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
         popDelayMs: detach ? 200 : NO_POP.popDelayMs,

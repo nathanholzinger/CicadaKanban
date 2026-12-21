@@ -1,6 +1,6 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { fetchItem, moveItem, seedItem, type SeededItem } from '../helpers/seed';
+import { fetchItem, fetchStatus, moveItem, seedItem, type SeededItem } from '../helpers/seed';
 import {
   article,
   column,
@@ -30,6 +30,14 @@ import {
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
+  seedBoardFixture,
+  releaseHeld,
+  pickUpTargetCard,
+  answerHeldMove,
+  holdMoveOf,
+} from '../helpers/boardDragSurface';
+import {
+  clickHeld,
   expectBox,
   CHECKED_BOX,
   LOCKED_BOX,
@@ -37,13 +45,8 @@ import {
   type BoxState,
   expectDoneLook,
   expectDrawnDone,
-  seedBoardFixture,
   recordRowFrames,
-  releaseHeld,
-  pickUpTargetCard,
-  answerHeldMove,
-  holdMoveOf,
-} from '../helpers/boardDragSurface';
+} from '../helpers/checkboxSurface';
 import type { WriteHold } from '../helpers/requestHarness';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 import { columnKeyOf, emptyBodyPoint, gapBeside, settleOnBandOf } from '../helpers/boardDragScenario';
@@ -54,9 +57,9 @@ import { SHORT_CARD_HEIGHT_PX, STUB_ROW_HEIGHT_PX } from '../../client/src/compo
 import type { ProjectSidebarPage } from '../pages/ProjectSidebarPage';
 
 // A Stub drawn as done by its effective status (wiki item-attachment §12), and the box a drag's Stub-row copies draw
-// beside it. The done look and the box's look are open, so these read which rows carry the look, never how it's
-// drawn: through `boardDragSurface.ts::expectDoneLook`, and for a drag's ghost and carried copy through
-// `expectDrawnDone`, which reads the same attribute. A box is read by its checked and disabled states (`expectBox`).
+// beside it. How the done look is drawn is open, so these read which rows carry the look, never how it's drawn:
+// through `checkboxSurface.ts::expectDoneLook`, and for a drag's ghost and carried copy through `expectDrawnDone`,
+// which reads the same attribute. A box is read by its checked and disabled states (`expectBox`).
 
 test.use({ viewport: BOARD_VIEWPORT });
 
@@ -82,8 +85,7 @@ test('ATT-1.24: Stubs whose effective status is Done are drawn as done, and Back
   await moveItem(request, d.id, { status: 'done' });
 
   // Given: each row's own status, and each Card in its column.
-  const own = async (row: { id: string }) => (await fetchItem(request, row.id)).status;
-  expect(await Promise.all([a, s1, s2, s1a, k, k1, k2, d, d1, d2].map(own))).toEqual([
+  expect(await Promise.all([a, s1, s2, s1a, k, k1, k2, d, d1, d2].map(row => fetchStatus(request, row.id)))).toEqual([
     'active',
     'done',
     'active',
@@ -425,12 +427,7 @@ test("DRAG-3.45: V's box clicked, and V picked up and carried within A's section
   const expectCheckedCopies = () => expectCopyBoxes(page, c.v, itemRow(page, c.a.id), CHECKED_BOX);
 
   // The check reaches the server, and its answer is held, so V is pending through the drag.
-  const held = await holdMoveOf(page, c.v.id);
-  try {
-    await stubBoxOf(page, c.v).click();
-    await held.arrived();
-    await expect(itemRow(page, c.v.id)).toHaveAttribute('data-pending', 'true');
-
+  await clickHeld(page, stubBoxOf(page, c.v), c.v.id, async () => {
     const start = await pickUpStub(page, c.v, c.a);
     await expectCheckedCopies();
     // Along V's own row, so the drag stays at A's section.
@@ -438,12 +435,7 @@ test("DRAG-3.45: V's box clicked, and V picked up and carried within A's section
     await awaitDragContext(page, descendantsRegionKey(c.a.id));
     await expectCheckedCopies();
     await cancel(page);
-
-    await answerHeldMove(page, held, c.v.id);
-    await expect(itemRow(page, c.v.id)).not.toHaveAttribute('data-pending');
-  } finally {
-    await held.dispose();
-  }
+  });
   expect((await fetchItem(request, c.v.id)).status).toBe('done');
 });
 

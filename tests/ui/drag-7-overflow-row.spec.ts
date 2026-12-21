@@ -27,7 +27,16 @@ import {
   NO_POP,
   CARD_ZOOM,
 } from '../helpers/dragGesture';
-import { article, dragOverlay, hierarchyModal, itemPanel, itemRow, overflowRow } from '../helpers/boardLocators';
+import {
+  article,
+  dragOverlay,
+  expectSheetClosed,
+  expectSheetOpen,
+  hierarchyModal,
+  itemPanel,
+  itemRow,
+  overflowRow,
+} from '../helpers/boardLocators';
 import { dropLineOn, holdAt, sectionRows, seedGivenTree, seedOverflowTree } from '../helpers/overflowTree';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
@@ -317,7 +326,7 @@ test(
     // A click opens the modal, and P's Sheet stays shut.
     await overflowRow(page, r.id).click();
     await expect(modal).toBeVisible();
-    await expect(itemPanel(page)).toHaveClass(/translate-x-full/);
+    await expectSheetClosed(page);
     await page.keyboard.press('Escape');
     await expect(modal).toHaveCount(0);
 
@@ -352,11 +361,11 @@ test(
 
     // A click there opens P's Sheet, and the modal stays shut.
     await page.mouse.click(indent.x, indent.y);
-    await expect(itemPanel(page)).toHaveClass(/translate-x-0/);
+    await expectSheetOpen(page);
     await expect(itemPanel(page).getByRole('heading', { name: 'P', exact: true })).toBeVisible();
     await expect(modal).toHaveCount(0);
     await page.mouse.click(8, 8);
-    await expect(itemPanel(page)).toHaveClass(/translate-x-full/);
+    await expectSheetClosed(page);
 
     // A press that moves past the distance that starts a drag carries P.
     const start = await pickUpAt(page, indent);

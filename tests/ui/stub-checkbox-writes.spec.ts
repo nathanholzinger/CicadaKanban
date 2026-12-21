@@ -5,34 +5,38 @@ import { article, column, dragOverlay, flashingRows, itemRow, stopBanner, stubBo
 import { atFraction, boardReload, dragMachine, hoverTo, seedDragTuning, NO_POP } from '../helpers/dragGesture';
 import {
   answerHeldMove,
-  CHECKED_BOX,
-  expectChecks,
-  expectOneMove,
   holdMoveOf,
-  LOCKED_BOX,
   paintedItemIds,
   pickUpTargetCard,
-  PLAIN_BOX,
-  recordRowFrames,
   refuseMoveOf,
   seedBoardFixture,
-  type BoxState,
 } from '../helpers/boardDragSurface';
+import {
+  CHECKED_BOX,
+  clickHeld,
+  expectChecks,
+  LOCKED_BOX,
+  PLAIN_BOX,
+  recordRowFrames,
+  type BoxState,
+} from '../helpers/checkboxSurface';
 import { holdForcedStopCause } from '../helpers/forcedStopCause';
 import {
   columnNames,
   dragReviewTowardFirst,
+  expectBannerSays,
   expectDragOver,
+  expectOnlyFlashing,
   landStop,
   recordStopCue,
-  WRITE_FAILED_SENTENCE,
+  sentenceFor,
 } from '../helpers/stopRun';
-import { holdNextDeferredWrite, settledWrites, watchWrites, type RecordedWrite } from '../helpers/requestHarness';
+import { expectOneMove, movePath, settledWrites, watchWrites, type RecordedWrite } from '../helpers/requestHarness';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // A click on a Stub's box as a board write (wiki board-drag-interaction §10): its preview from the click, a second
 // click before the answer, and a refusal, with no drag running and landing mid-drag. Each holds or refuses the
-// click's write, and reads the box by its checked and disabled states (`boardDragSurface.ts::expectBox`), a row's
+// click's write, and reads the box by its checked and disabled states (`checkboxSurface.ts::expectBox`), a row's
 // done look by its attribute, and its pending mark by `data-pending`.
 
 test.use({ viewport: BOARD_VIEWPORT });
@@ -61,7 +65,7 @@ async function expectGiven(page: Page, request: APIRequestContext, b: PreviewBoa
 }
 
 // Each of `expected`'s rows of A's list, by title: its box, and its row drawn as done exactly when its box is checked
-// (`boardDragSurface.ts::expectChecks`).
+// (`checkboxSurface.ts::expectChecks`).
 function expectRows(page: Page, b: PreviewBoard, expected: Readonly<Record<string, BoxState>>) {
   const rows = [b.s, b.s1, b.t].filter(row => row.title in expected);
   return expectChecks(itemRow(page, b.a.id), rows, expected);
@@ -69,7 +73,7 @@ function expectRows(page: Page, b: PreviewBoard, expected: Readonly<Record<strin
 
 // The moves the page sent for item `id`, in the order sent. Reads the requests `watchWrites` recorded.
 const movesOf = (writes: readonly RecordedWrite[], id: string) =>
-  writes.filter(write => write.method === 'PATCH' && write.url.endsWith(`/api/items/${id}/move`));
+  writes.filter(write => write.method === 'PATCH' && write.url.endsWith(movePath(id)));
 
 test('DRAG-6.35: a click on S’s box is drawn from the click, before the request reaches the server, and S keeps its place', async ({
   page,
@@ -81,18 +85,21 @@ test('DRAG-6.35: a click on S’s box is drawn from the click, before the reques
   await projectSidebar.openBoard(name);
   await expectGiven(page, request, b);
 
-  // The request is held before the server sees it: the server still has S active, so what's drawn is the click's.
-  const held = await holdNextDeferredWrite(page, 'PATCH', `**/api/items/${b.s.id}/move`);
-  await stubBoxOf(page, b.s).click();
-  await held.arrived();
-  await expectRows(page, b, { S: CHECKED_BOX, S1: LOCKED_BOX, T: PLAIN_BOX });
-  expect(await paintedItemIds(itemRow(page, b.a.id))).toEqual([b.s.id, b.s1.id, b.t.id]);
-  await expect(itemRow(page, b.s.id)).toHaveAttribute('data-pending', 'true');
-  expect((await fetchItem(request, b.s.id)).status).toBe('active');
+  // The request is held before the server sees it, with S marked pending: the server still has S active, so what's
+  // drawn is the click's.
+  await clickHeld(
+    page,
+    stubBoxOf(page, b.s),
+    b.s.id,
+    async () => {
+      await expectRows(page, b, { S: CHECKED_BOX, S1: LOCKED_BOX, T: PLAIN_BOX });
+      expect(await paintedItemIds(itemRow(page, b.a.id))).toEqual([b.s.id, b.s1.id, b.t.id]);
+      expect((await fetchItem(request, b.s.id)).status).toBe('active');
+    },
+    { heldAt: 'request' },
+  );
 
-  // Once the answer is applied, S's mark clears, and the board draws the same boxes, looks and order.
-  await answerHeldMove(page, held, b.s.id);
-  await expect(itemRow(page, b.s.id)).not.toHaveAttribute('data-pending');
+  // Once the answer is applied, S's mark has cleared, and the board draws the same boxes, looks and order.
   await expectRows(page, b, { S: CHECKED_BOX, S1: LOCKED_BOX, T: PLAIN_BOX });
   expect(await paintedItemIds(itemRow(page, b.a.id))).toEqual([b.s.id, b.s1.id, b.t.id]);
 });
@@ -205,19 +212,18 @@ for (const drag of ['an item drag', 'a column drag'] as const) {
 
     // The drag ends at once, and the banner says the write failed, over "Loading board…" and on the reloaded board.
     await expectDragOver(page);
-    await expect(stopBanner(page)).toHaveText(WRITE_FAILED_SENTENCE);
+    await expectBannerSays(page, 'failed-item-drop');
     read.release();
     await expect(article(column(page, 'In Progress'), 'X')).toBeVisible();
     await expectDragOver(page);
-    await expect(stopBanner(page)).toHaveText(WRITE_FAILED_SENTENCE);
-    expect(await cue.added()).toEqual([WRITE_FAILED_SENTENCE]);
+    await expectBannerSays(page, 'failed-item-drop');
+    expect(await cue.added()).toEqual([sentenceFor('failed-item-drop')]);
     await expectRows(page, b, { S: PLAIN_BOX, S1: PLAIN_BOX, T: PLAIN_BOX });
     expect((await fetchItem(request, x.id)).workphaseId).toBe(b.doing.id);
 
     if (drag === 'an item drag') {
       // X, where the reloaded board has it, is the one row with the stopped-item flash.
-      await expect(flashingRows(page)).toHaveCount(1);
-      await expect(itemRow(page, x.id)).toHaveAttribute('data-stop-flash', 'true');
+      await expectOnlyFlashing(page, itemRow(page, x.id));
     } else {
       // The server's column order, and no flash.
       expect(await columnNames(page)).toEqual(columnsBefore);

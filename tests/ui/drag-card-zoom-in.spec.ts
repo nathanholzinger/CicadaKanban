@@ -14,15 +14,8 @@ import {
   NO_POP,
   CARD_ZOOM,
 } from '../helpers/dragGesture';
-import {
-  dragBoxOf,
-  expectOneMove,
-  mergeRange,
-  paintedItemIds,
-  releaseMove,
-  seedBoardFixture,
-} from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { dragBoxOf, mergeRange, paintedItemIds, releaseMove, seedBoardFixture } from '../helpers/boardDragSurface';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';

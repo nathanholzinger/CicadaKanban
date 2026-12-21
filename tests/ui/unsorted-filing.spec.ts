@@ -21,7 +21,8 @@ import {
   seedDragTuning,
   NO_POP,
 } from '../helpers/dragGesture';
-import { holdNextWrite, settledWrites, watchBoardLoads, watchWrites } from '../helpers/requestHarness';
+import { holdMoveOf } from '../helpers/boardDragSurface';
+import { settledWrites, watchBoardLoads, watchWrites } from '../helpers/requestHarness';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 test.use({ viewport: BOARD_VIEWPORT });
@@ -74,7 +75,7 @@ for (const detached of [false, true]) {
         if (frame === page.mainFrame()) navigations.push(frame.url());
       });
       const writes = watchWrites(page);
-      const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${p.id}/move`, outcome: 'succeed' });
+      const held = await holdMoveOf(page, p.id);
       await pickUp(page, article(unsorted, 'P'));
       await awaitDragState(page, 'popped-out');
       await awaitDragContext(page, null);

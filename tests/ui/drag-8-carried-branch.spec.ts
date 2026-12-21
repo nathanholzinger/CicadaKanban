@@ -8,6 +8,7 @@ import {
   paintedItemIds,
   dragBoxOf,
   answerHeldMove,
+  holdMoveOf,
   pickUpTargetCard,
 } from '../helpers/boardDragSurface';
 import { carveZone } from '../helpers/boardDragScenario';
@@ -43,7 +44,7 @@ import {
   CARD_ZOOM,
 } from '../helpers/dragGesture';
 import { dropLineOn, placementShown, pointOutsideModal, rowIds } from '../helpers/overflowTree';
-import { holdNextWrite, settledWrites, successfulWrite, watchWrites, type WriteHold } from '../helpers/requestHarness';
+import { settledWrites, successfulWrite, watchWrites, type WriteHold } from '../helpers/requestHarness';
 import { holdForcedStopCause } from '../helpers/forcedStopCause';
 import {
   DESCENDANTS_INDENT_PX,
@@ -258,7 +259,7 @@ test(
 
 // Holds a real earlier attach answer while the screen already previews X as P's last child.
 async function preparePendingX(page: Page, s: Scenario, tuning: Tuning) {
-  const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${s.x.id}/move`, outcome: 'succeed' });
+  const held = await holdMoveOf(page, s.x.id);
   await begin(page, s);
   await zoomHolding(page, s, tuning, s.p);
   await release(page);
@@ -329,8 +330,8 @@ test(
     await expectGiven(request, page, s);
     const b = s.branch.find(row => row.title === 'B')!;
     const b1 = s.branch.find(row => row.title === 'B1')!;
-    const attach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${c.id}/move`, outcome: 'succeed' });
-    const detach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${b.id}/move`, outcome: 'succeed' });
+    const attach = await holdMoveOf(page, c.id);
+    const detach = await holdMoveOf(page, b.id);
     try {
       await pickUpTargetCard(page, c);
       await zoomHolding(page, s, tuning, s.x);
@@ -637,7 +638,7 @@ test(
     const s = await seedCase(request, { origin: 'card' });
     const tuning = await openCase(page, projectSidebar, s);
     await expectGiven(request, page, s);
-    const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${s.x.id}/move`, outcome: 'succeed' });
+    const held = await holdMoveOf(page, s.x.id);
     const writes = watchWrites(page);
     try {
       await begin(page, s);

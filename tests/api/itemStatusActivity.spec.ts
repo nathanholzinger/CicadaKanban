@@ -1,6 +1,6 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
-import { seedItem, fetchItem } from '../helpers/seed';
+import { entriesSince, fetchItem, seedItem, type ActivityEntry } from '../helpers/seed';
 import { createItemRaw, moveItemRaw, seedStatusSetup } from '../helpers/itemStatusSetup';
 
 // What a status change, a workphase change and a create leave in an item's activity (wiki item-status §7.1). The words
@@ -12,18 +12,7 @@ test.beforeAll(async () => {
   await resetAndSeedDb();
 });
 
-interface Entry {
-  id: string;
-  type: string;
-  content: string;
-}
-
-// The entries an item's activity gained since `known`, in the order the API lists them.
-async function entriesSince(request: APIRequestContext, id: string, known: Entry[]): Promise<Entry[]> {
-  const seen = new Set(known.map(entry => entry.id));
-  return ((await fetchItem(request, id)).activity as Entry[]).filter(entry => !seen.has(entry.id));
-}
-const activityOf = async (request: APIRequestContext, id: string): Promise<Entry[]> =>
+const activityOf = async (request: APIRequestContext, id: string): Promise<ActivityEntry[]> =>
   (await fetchItem(request, id)).activity;
 
 test('STAT-9.1: a write that changes an item status records an entry naming the status it left and the one it entered', async ({

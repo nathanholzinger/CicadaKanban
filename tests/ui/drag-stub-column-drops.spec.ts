@@ -12,8 +12,8 @@ import {
   NO_POP,
 } from '../helpers/dragGesture';
 import { columnKeyOf, settleOnBandOf, gapBeside } from '../helpers/boardDragScenario';
-import { expectOneMove, mergeRange, popOutToColumn, releaseMove, seedDetachBoard } from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { mergeRange, popOutToColumn, releaseMove, seedDetachBoard } from '../helpers/boardDragSurface';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { columnRegionKey, subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 

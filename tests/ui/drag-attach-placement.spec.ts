@@ -21,7 +21,6 @@ import {
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
-  expectOneMove,
   leanAtGhost,
   mergeRange,
   paintedCardOrder,
@@ -29,7 +28,7 @@ import {
   releaseMove,
   seedBoardFixture,
 } from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn, placementShown } from '../helpers/overflowTree';
 import { descendantsRegionKey, statusRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';

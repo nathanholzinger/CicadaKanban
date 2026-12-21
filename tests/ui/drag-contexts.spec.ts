@@ -35,11 +35,10 @@ import {
   leanAtGhost,
   paintedCardOrder,
   expectFollowing,
-  expectOneMove,
   expectWithin,
   dragBoxOf,
 } from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import { descendantsRegionKey, subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';

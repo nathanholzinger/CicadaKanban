@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
-import { awaitClockPast, fetchItem, moveItem, seedDoneItem, seedItem, updateItem } from '../helpers/seed';
+import { awaitClockPast, expectStamp, fetchItem, moveItem, seedDoneItem, seedItem, updateItem } from '../helpers/seed';
 import {
   createItemRaw,
   editItemRaw,
@@ -17,22 +17,13 @@ test.beforeAll(async () => {
   await resetAndSeedDb();
 });
 
-// Sends a write and returns its answer with the times, in ms, either side of it.
+// Sends a write and returns its answer with the times, in ms, either side of it: the window `seed.ts::expectStamp`
+// reads a stamp against, with a margin for the two clocks. The Then names no precision.
 async function timed<T>(send: () => Promise<T>) {
   const before = Date.now();
   const answer = await send();
   return { answer, before, after: Date.now() };
 }
-
-// The server reads its own clock, and the two processes' readings can differ by a millisecond, so each side of the
-// window is widened by CLOCK_SKEW_MS. That margin is wider than the skew: it tells the time of the write from a
-// stored or a much older stamp, but not from one taken a few tens of milliseconds earlier. The Then names no precision.
-const CLOCK_SKEW_MS = 50;
-const expectStamp = (completedAt: unknown, window: { before: number; after: number }) => {
-  expect(completedAt).toEqual(expect.any(Number));
-  expect(completedAt as number).toBeGreaterThanOrEqual(window.before - CLOCK_SKEW_MS);
-  expect(completedAt as number).toBeLessThanOrEqual(window.after + CLOCK_SKEW_MS);
-};
 
 test('STAT-8.1: a write that makes an item Done sets its completedAt', async ({ request }) => {
   const setup = await seedStatusSetup(request, 'STAT-8.1');
