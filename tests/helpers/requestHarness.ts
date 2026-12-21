@@ -59,6 +59,12 @@ export async function settledWrites(page: Page, writes: readonly RecordedWrite[]
   return writes;
 }
 
+// The same quiet interval, for a no-reload assertion on the board loads `watchBoardLoads` recorded.
+export async function settledLoads(page: Page, loads: readonly string[]): Promise<readonly string[]> {
+  await page.waitForTimeout(WRITE_GRACE_MS);
+  return loads;
+}
+
 // The server saves each move immediately; only its answer to the page is delayed.
 export async function delayMoveResponses(page: Page, ms: (n: number) => number) {
   let n = 0;

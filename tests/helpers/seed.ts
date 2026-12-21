@@ -214,8 +214,8 @@ export async function awaitClockPast(stamp: number) {
   await expect.poll(() => Date.now()).toBeGreaterThan(stamp);
 }
 
-// A Free item that is Done: created, then given the status by a move, as a user completes one. Returns the
-// answer to the move, which carries its `completedAt`.
+// An item that is Done, Free or attached: created, then given the status by a move, as a user completes one.
+// Returns the answer to the move, which carries its `completedAt`.
 export async function seedDoneItem(
   request: APIRequestContext,
   data: Record<string, unknown>,

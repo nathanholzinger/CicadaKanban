@@ -433,6 +433,23 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
   - **Who uses it:** DRAG-4.36's test (`:115`) and DRAG-4.42/4.38's (`:217`). An attach that set the parent's `updatedAt` would fail both.
   - **First:** ask the Test Reviewer whether either case's Then reaches the parent's `updatedAt`. If neither does, the helper leaves it out.
 
+### Epic 4 Story 4 — a box press let go on its Card, and a refused check in the modal
+
+**Deferred by Nathan, 2026-12-20,** from [Story 4](../../epic-4-stories/story-4-stub-checkboxes.md)'s Triage, both raised in its Phase 6. No test changed with this deferral.
+
+- **A press on a Stub's box, let go elsewhere on its Card, opens the Card's Sheet.**
+  - **Where:** the box's wrapper, `client/src/components/StubRows.tsx:78-79`, stops a press and a click from reaching the Card's root. A press that starts on the box and is let go on another of the Card's rows ends in a click on the nearest element that had both the press and the release: the Card's root (`KanbanCard.tsx`), whose click opens its Sheet. Anywhere else on a Card, a press moved that far starts a drag, and the drag swallows the click.
+  - **The scenario:** press on `S`'s box, move about 80 px down inside Card `A`, and let go over another of `A`'s rows. No drag starts, and `A`'s Sheet opens. Let go outside `A`'s Card, nothing opens.
+  - **The clause no rule covers:** wiki item-attachment §12 says a press on the box starts no drag, and a click on it opens no Sheet. Neither says what a press let go elsewhere does. ATT-13.8's Then covers only the held press. Its test, `tests/ui/stub-checkbox.spec.ts`, "ATT-13.8: a press on S’s box starts no drag and a click opens no Sheet, where the rest of S’s row does both", lets the press go below `A`'s Card, with a comment saying why.
+  - **Why it waited:** it takes a deliberate press, slide and release on a 12 px box. The Sheet that opens is the Card's own, and opening it writes nothing.
+  - **The fix, if it's ruled in:** the PO rules that a press that starts on the box opens no Sheet wherever it's let go. The Coder keeps the Card's root from taking the click that ends such a press. The Test Planner adds the release to ATT-13.8's Then, and the QA Engineer lets the test's press go on `A`'s Card.
+  - **Level:** the wiki. **Owner:** a question for the PO first.
+- **DRAG-7.38's tests can't tell the modal's close from one the refused check's resync might cause by itself** (raised by the Test Reviewer).
+  - **Where:** `tests/ui/drag-7-modal-checkbox.spec.ts`, both "DRAG-7.38: with …, the modal closes once a reload draws P as a Stub of Z" tests. They reach the reload through `B`'s box, checked in the modal with its write refused and held (`refuseMoveOf`, `:149`). `P` is attached to `Z` through the API while the refusal is held, and the refusal's resync reloads the board.
+  - **The clause no test checks:** that a refused box check in the modal, with `P` still a Card with attached descendants, leaves the modal open. A refusal that closed the modal by itself would pass DRAG-7.38's tests too. DRAG-7.23 holds the modal open after a release in the modal whose write failed, not after a box check.
+  - **The fix:** the Test Planner adds a DRAG-7.23 variant, a refused box check in the modal with the modal left open. The QA Engineer automates it on DRAG-7.38's board, with `B`'s check refused and `P` left as it is: one short test. DRAG-7.38 proves its case as written.
+  - **Level:** the test plan. **Owner:** the Test Planner, then the QA Engineer.
+
 ## Work, in batches
 
 Planned at grooming.
@@ -527,3 +544,4 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
 - **2026-12-10 — Five of them taken back into Story 2's close, and three E2E repeats added from its audit (Nathan).** The Story 2 section keeps the one left, and a new section holds the repeats.
 - **2026-12-14 — The last of Story 2's surface tests dropped (Nathan).** DRAG-4.41's full copy of a column's stages and resets was to go once DRAG-4.41 was `Automated`, and Story 2's fix batches automated it. Its section went with it.
 - **2026-12-17 — Three entries from Epic 4 Story 3's close (Nathan).** The catalog's new section holds them. The 4g entry's missing `// Skipped:` comment went back to Story 3's fix batch 7.5. No test changed with this deferral.
+- **2026-12-20 — Two entries from Epic 4 Story 4's Triage (Nathan).** The catalog's new section holds them. No test changed with this deferral.

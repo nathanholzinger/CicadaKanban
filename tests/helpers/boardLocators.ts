@@ -41,6 +41,23 @@ export function itemRowButton(scope: Page | Locator, id: string, title: string):
   return itemRow(scope, id).getByRole('button', { name: title, exact: true });
 }
 
+// A Stub's checkbox (`StubRows.tsx::StubCheckbox`), by the accessible name that names the Stub's title. Every
+// Stub-row render on the board draws one, so `scope` picks the render: a row (`itemRow`), the hierarchy modal, or the
+// carried copy (`dragOverlay`).
+export function stubBox(scope: Page | Locator, title: string): Locator {
+  return scope.getByRole('checkbox', { name: `Done: ${title}`, exact: true });
+}
+
+// Stub `item`'s box in its live row.
+export function stubBoxOf(scope: Page | Locator, item: { id: string; title: string }): Locator {
+  return stubBox(itemRow(scope, item.id), item.title);
+}
+
+// The heading the item Sheet shows for the item titled `title`.
+export function sheetHeading(page: Page, title: string): Locator {
+  return itemPanel(page).getByRole('heading', { name: title, exact: true });
+}
+
 // An exact region key, or the first column/sub-row region in a column group.
 // The unkeyed form excludes Cards' Descendants regions, which share the attribute.
 export function dragRegion(scope: Page | Locator, key?: string): Locator {

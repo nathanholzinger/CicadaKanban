@@ -26,7 +26,6 @@ import {
   center,
   hoverTo,
   NO_POP,
-  paintedBoxOf,
   pickUp,
   POP_OUT_ONLY,
   release,
@@ -51,6 +50,8 @@ import {
 import { holdForcedStopCause, type ForcedStopCause, type HeldCause } from '../helpers/forcedStopCause';
 import {
   advance,
+  columnNames,
+  dragReviewTowardFirst,
   expectBannerSays,
   expectDragOver,
   FLASH_MS,
@@ -652,33 +653,6 @@ for (const place of HIDDEN_PLACES) {
     await earlier.dispose();
   });
 }
-
-// The column the stop interrupts: Review's handle is carried toward the first column slot, which is where the
-// column drag is when the stop lands. The Backlog list, which is no column, always stands before it.
-async function dragReviewTowardFirst(page: Page) {
-  await pickUp(page, column(page, 'Review').getByTitle('Drag to reorder'));
-  // The first column as the board draws it now, after the Backlog list, which a column reorder still in flight
-  // may have changed.
-  await hoverTo(page, await atFraction(page.locator('main [role="group"]').nth(1), 0.1));
-  // The columns slide by transform, so the painted order is read: Review is over the first column slot.
-  await expect.poll(async () => (await paintedColumnNames(page))[1]).toBe('Review');
-}
-
-// The columns' names by their painted place, left to right. Reads the screen.
-async function paintedColumnNames(page: Page): Promise<string[]> {
-  const groups = page.locator('main [role="group"]');
-  const placed = await Promise.all(
-    Array.from({ length: await groups.count() }, async (_, i) => ({
-      name: (await groups.nth(i).getAttribute('aria-label')) ?? '',
-      x: (await paintedBoxOf(groups.nth(i))).x,
-    })),
-  );
-  return placed.sort((a, b) => a.x - b.x).map(c => c.name);
-}
-
-// The columns' names in the order the board draws them. Reads the screen.
-const columnNames = (page: Page) =>
-  page.locator('main [role="group"]').evaluateAll(els => els.map(el => el.getAttribute('aria-label')));
 
 // The board's own Backlog and Done lists bracket its columns.
 const SERVER_COLUMNS = ['Backlog', 'Todo', 'In Progress', 'Review', 'Shipped', 'Done'];

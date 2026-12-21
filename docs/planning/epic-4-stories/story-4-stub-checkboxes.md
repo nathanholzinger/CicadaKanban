@@ -340,9 +340,68 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - The twelve variants, three times each, on `3bb50e4c`: 36 passed, none flaky (`tests/output/qa-s4-b13-followups.json`). Each run took 5.1 to 6.6s.
     - The change after that tree is a helper comment, so it took the gate only.
     - `npm run check` passed on `d357d330`: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed. check-docs checked 648 files with 0 hits, and check:e2e-areas 505 tests with 0 findings.
-  - **Open:**
-    - Nathan is taking DRAG-4.40's case question (Review log, the Test Reviewer's first pass) to the Test Planner. Until it's answered, the three foreign-stub-from-below variants stay.
-    - Phase 6's full suite is the first run with B13 back in beside every other spec.
+  - **DRAG-4.40's case question** (Review log, the Test Reviewer's first pass) is settled (Nathan and the Test Planner, 2026-12-20). The tests assert more than the case requires, and nothing it contradicts, so neither the case nor the tests change. The three foreign-stub-from-below variants stay.
+  - Committed in `7c3f7e51`. Phase 6's full suite is the first run with B13 back in beside every other spec.
+- **Phase 6, the Playwright tests: the weighing (the QA Engineer, 2026-12-20).** Start tree HEAD `7c3f7e51`. Nathan opened the step. The cases are still `Planned` (the Test Planner's Phase 6 step hasn't run), which doesn't hold the tests up: a stamp on a `Planned` case is allowed.
+  - **What proves each case.** Every case is proved at the surface. None is held off, and none is recommended `Manual`.
+    - **ATT-13.1–ATT-13.8 and ATT-1.25:** clicks on the boxes, the rows read from `data-done` and each box's `checked` and `disabled`, and the stored rows read through the API. ATT-13.7 has one ordinary Card drag, `D` from the Done column into a workphase column. ATT-13.8 presses and moves 60 px off the box, as DRAG-7.22's test does for the overflow row. No signal.
+    - **DRAG-6.35–DRAG-6.37:** a click with the answer held or refused (`requestHarness.ts::holdNextWrite`). The holds are let go by the test, so nothing races. No signal.
+      - DRAG-6.35's "before the request leaves the client": a test sees the request only once the page has sent it. It reads the box while the request is held before the server, the earliest a test can see. The clause still holds, since an answer that hasn't come can't have drawn the box.
+      - DRAG-6.36's "saved in the order sent": write 1 is held only after the server has saved it, before the second click. Its "never drawn checked from write 2's answer on" is read by an observer in the page, which records any checked frame until write 1's late answer has landed.
+    - **DRAG-6.38:** a refused check held while a drag runs, then let go: an item drag, and a column drag. `forcedStopCause.ts::holdForcedStopCause` gains the check as a cause. The DRAG-6 loops that read the cause list (`CAUSES`) don't get it: those cases name three resyncs until the Test Planner revises them at close. No signal.
+    - **DRAG-7.37:** the overflow tree, with `R` set Done, and the modal opened by a click. No signal.
+    - **DRAG-7.38:** see the question below.
+    - **DRAG-3.45 and DRAG-3.46:** drags. Both show signals, below.
+  - **Signals, and my recommendation for each:**
+    - **DRAG-3.45 waits out more than two of the app's clocks in a row, and will run past 4 s.** `S`'s leg pops out of `P` to the Done column, out to Board, into `A`'s column, and zooms into `A`: four clocks back to back. `T`'s leg is the same, and `V`'s pops out of `A` and zooms into `P`.
+      1. Each wait buys a clause: the Then reads both copies at each of those layers.
+      2. A cheaper test would miss the failure. The Vitest tests show which parent the carried item's box reads by (`itemListOps.test.ts`), but not that the ghost and the carried copy draw what that read gives, at each layer.
+      3. The precision is the Then's: whether each copy's box is checked and can be changed. No pixel, offset or timing is asserted.
+      - **I recommend keeping it,** with short seeded clocks, and one test per leg (`S`, `T`, `V`, and the pending `V`), so a failure names its leg. B13's journeys of the same length run 5–7 s and held 36 of 36.
+    - **DRAG-3.46 will run past 4 s:** a pop out to the Done column, then a pickup and a zoom into `A`, with the first answer held throughout. The hold is the test's own, so nothing races. **I recommend keeping it.**
+    - **Nathan's ruling (2026-12-20):** "ok, as you recommend". Both are kept as full drag tests, five in all: one per leg of DRAG-3.45, and one for DRAG-3.46. My estimate given with the question: about 20 s added in all, 4–6 s for each long leg and 2–3 s for the pending `V`.
+  - **A question on DRAG-7.38, not blocking: what reloads the board.** The case says "the board reloads", and names no cause. Nothing the board does by itself reloads it; a resync after a refused write does. My lean is to attach `P` to `Z` through the API, then click `B`'s box in the modal with the write refused (DRAG-6.37's silent resync). The refused check is set off only to cause the reload, and it saves nothing. With `R1`'s Sheet open, the click needs a box the Sheet doesn't cover. If clicking outside the Sheet closes it, the second Given can't be reached this way, and I'll bring it back to you. (Answered below, in Progress.)
+  - **The files I expect to change.** New specs: `tests/ui/stub-checkbox.spec.ts` (ATT-13, ATT-1.25), `tests/ui/stub-checkbox-writes.spec.ts` (DRAG-6.35–DRAG-6.38), `tests/ui/stub-checkbox-drag.spec.ts` (DRAG-3.45, DRAG-3.46) and `tests/ui/drag-7-modal-checkbox.spec.ts` (DRAG-7.37, DRAG-7.38). Helpers: `tests/helpers/boardLocators.ts` (the box's locator) and `tests/helpers/forcedStopCause.ts`. Changes to shared helpers get `/code-review` as well as the Code Reviewer.
+  - **The order:** ATT-13 and ATT-1.25, then DRAG-6.35–DRAG-6.38, then DRAG-7.37 and DRAG-7.38, then DRAG-3.45 and DRAG-3.46. This packet is rewritten after each group.
+  - **Progress:**
+    - **ATT-13.1–ATT-13.8 and ATT-1.25: authored,** in `tests/ui/stub-checkbox.spec.ts`, one test each. New helpers: `boardLocators.ts::stubBox`, and `boardDragSurface.ts::expectBox` and `checkAndAnswer`.
+      - The file, three times each: 27 passed, none flaky, 1.0–2.8 s a test (`tests/output/qa-s4-att13-repeat.json`).
+      - **A correction after the first red run:** ATT-13.8 let its press go where it had moved it, inside `A`'s Card, and `A`'s Sheet opened, which blocked the next click. It now lets the press go below `A`'s Card, and checks that no Sheet is open. That's Triage's new item, "A press on a box let go elsewhere on its Card opens the Card's Sheet".
+      - The Test Reviewer hasn't seen them yet. One dissecting pass will take every group's tests once they're all written.
+    - **DRAG-6.35–DRAG-6.38: authored,** in `tests/ui/stub-checkbox-writes.spec.ts`: one test each for DRAG-6.35 and DRAG-6.37; two for DRAG-6.36, one per order the answers arrive in; two for DRAG-6.38, an item drag and a column drag.
+      - `forcedStopCause.ts` is unchanged after all: a refused check is held the way a refused drop is, as the next item move refused, so DRAG-6.38 uses `holdForcedStopCause(page, 'failed-item-drop')`.
+      - The column drag is a local copy of `drag-forced-stop.spec.ts`'s `dragReviewTowardFirst`, since that spec isn't in this step's files.
+      - The file, three times each: 18 passed, none flaky, 0.9–2.1 s a test (`tests/output/qa-s4-drag6-repeat.json`). No red run.
+    - **DRAG-7.37 and DRAG-7.38: authored,** in `tests/ui/drag-7-modal-checkbox.spec.ts`: one test for DRAG-7.37, and two for DRAG-7.38, one per Given.
+      - **DRAG-7.38's reload:** B's box is clicked in the modal with its write refused and held, and the held refusal lands once `P` is attached to `Z` through the API. With `R1`'s Sheet open, the Sheet's backdrop covers the modal, so B's box is clicked before the Sheet is opened. The answer to the weighing's question: both Givens are reached, and none goes back to Nathan.
+      - **Corrections after red runs,** none to an assertion:
+        - the second variant reused the first's project name, and the spec seeded beside what earlier runs left. Each test now starts from the reset database (`resetAndSeedDb`), and each variant has its own project name;
+        - the Sheet's backdrop blocked the click on B's box, so the click moved before the Sheet opens, as above;
+        - DRAG-7.37's press no longer moves back onto `T`'s box before it's let go, which would have ended as a click on the box after the case's last clause.
+      - The file, three times each: 9 passed, none flaky, 1.2–3.3 s a test (`tests/output/qa-s4-drag7-repeat.json`).
+    - **DRAG-3.45 and DRAG-3.46: authored,** five tests, as Nathan ruled: one per leg of DRAG-3.45 (`S`, `T`, `V`, and the pending `V`), and one for DRAG-3.46.
+      - **In `tests/ui/stub-done-look.spec.ts`, not the new `stub-checkbox-drag.spec.ts` named above.** DRAG-3.45 has DRAG-3.44's Given and journeys, and DRAG-3.46 is a done-look case, so both use that file's carry helpers (`seedCarriedStubs`, `pickUpStub`, `zoomInto`, `expectCopies`, `CARRY`) where they are, with none copied. DRAG-3.44's hop out to the Done list became the file's `popOutToDoneList`, which DRAG-3.45 shares, and `pickUpStub` now returns its start point. DRAG-3.44's assertions are unchanged.
+      - **A helper moved:** DRAG-6.36's frame recorder is now `boardDragSurface.ts::recordRowFrames`, which DRAG-3.46 also uses, with an optional Card whose section the row must be in. Its `seen` now counts frames that found the row, where it counted frames that found the row's box.
+      - **A correction after the first red run, to the gesture only:** DRAG-3.46's re-drag never popped into Todo, so the zoom into `A` never started.
+        - **Before:** from Board layer, the cursor went straight to `A`'s title (`zoomInto`).
+        - **After:** it rests on Todo's middle band until the drag is in Todo, then goes on to `A`'s title.
+        - **Why:** at Board layer `F`'s ghost, a full Card, is drawn above `A`, so `A`'s title lies in Todo's top band, where a drag doesn't pop in. DRAG-3.44 gets through the same step because its carried copy is a short one.
+      - The file and `stub-checkbox-writes.spec.ts`, three times each: 60 passed, none flaky (`tests/output/qa-s4-drag3-repeat.json`). The five new tests run 1.6–6.1 s each, about 20 s in all, as estimated. DRAG-3.44 and DRAG-6.36 pass after the moves.
+    - **Every group is authored.**
+    - **The first review round** (Review log, tree `d56c7ed4`):
+      - The Test Reviewer found that all 22 tests prove their cases. It proposed Simplify for the DRAG-3.45 carry tests, which repeat DRAG-3.44's journeys.
+      - **Nathan ruled (2026-12-20), "Merge into DRAG-3.44".** DRAG-3.44's S, T and V tests now read both copies' boxes at each stop and carry both IDs, and the three separate DRAG-3.45 carry tests are gone. DRAG-3.45 is carried by those three tests and the pending-`V` test. That saves about 13 s: the two tests still new, the pending `V` and DRAG-3.46, add about 8 s.
+      - The Test Reviewer's notes, the Code Reviewer's findings and `/code-review`'s nits were taken as the Review log's dispositions say. That touched two more specs, whose helpers moved: `drag-forced-stop.spec.ts` (the column drag, now in `stopRun.ts`) and `drag-7-modal-sheet.spec.ts` (`sheetHeading`, now in `boardLocators.ts`).
+      - The four Story 4 spec files, three times each: 87 passed, none flaky (`tests/output/qa-s4-review-repeat.json`). Every touched spec once: 74 passed, with 4 skipped, which are the skips already at HEAD (`tests/output/qa-s4-review-fixes.json`).
+    - **Second review round, on tree `efc9f5cf`.** The Test Reviewer found that both cases are proved by the merged DRAG-3.44 / DRAG-3.45 tests, at cost Keep, and confirmed 12 of round 1's 13 changes. It found one regression: ATT-13.6's and ATT-13.7's single Sheet-closed check after all the clicks. The Code Reviewer's second pass found Fix 1–3 and Consider 4–12. Each was taken or not as the Review log's dispositions say. That touched two more shared helpers, `requestHarness.ts` (`settledLoads`) and `seed.ts` (`seedDoneItem`'s comment).
+      - The four Story 4 spec files and `drag-forced-stop.spec.ts` (for `stopRun.ts`), once: 62 passed, with 4 skipped, the skips already at HEAD (`tests/output/qa-s4-round2.json`). The four Story 4 spec files, three times each: 87 passed, none flaky (`tests/output/qa-s4-round2-repeat.json`).
+    - **Round-2 confirming passes, on tree `742ac20c`.** The Test Reviewer confirmed all 11 changes, with no regression. The Code Reviewer found every taken finding resolved, with one new comment-only Consider, taken. `/code-review` on the five shared helpers found 7 points; 1, 5 and 7 were taken in code, 2 and 3 as comments, and 4 and 6 not taken, as the Review log says.
+    - **After the confirming passes,** `/code-review`'s taken points changed `checkAndAnswer` (an optional scope, which DRAG-7.37 passes), `expectChecks` (its expected entries checked first) and `expectSheetClosed` (the class matched on its own), and two comments. No reviewer has seen these; the area run below runs every test that calls them.
+  - **Checks, on the final tree** (its id is in the stop report, since this line changes it):
+    - Prettier, ESLint and tsc are clean on every touched file. check-docs: 651 files, 0 hits.
+    - `npm run check` passed: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed (`tests/output/qa-s4-check.log`).
+    - The E2E area run (`DRAG ATT BCU`) passed after smoke: 498 passed, 20 skipped, none failed or flaky (`tests/output/qa-s4-area.json`, the area phase's report). The 20 skips are Phase 4's, which are still at HEAD; Phase 5's area run had these 20 plus the twelve B13 variants, which Triage unskipped.
+  - **Every Phase 6 test is written and reviewed.** Uncommitted, for Nathan to commit. The catalog's Automation lines are the Reconciler's, at the close.
 
 ## Review log
 
@@ -532,6 +591,684 @@ Files read: docs/test-plans/board-drag-interaction/drag-4-attach-and-stub-placem
 
 **Disposition (QA Engineer):** nothing to do. Every item taken is resolved, with no regression. The only change after `3bb50e4c` is a comment in `expectUnderPointer`'s header, which touches no assertion.
 
+### Test Reviewer, Story 4 Phase 6, first pass (dissect), on tree `d56c7ed4408e1175fa39156014d7c042138f8c97` against HEAD `7c3f7e51`
+
+Tree d56c7ed4408e1175fa39156014d7c042138f8c97. First pass, dissection. Story 4, Stub checkboxes, Phase 6.
+
+All 22 tests prove their cases. No test gap, case gap or rule gap is open. Nine tests carry notes, each with a small fix the QA Engineer may take or leave. Most notes concern a check that samples too narrowly or a missing Given assertion. One cost verdict is proposed: Simplify, for the three DRAG-3.45 carry tests.
+
+**The brief carried reasons.** Corrections 1, 3, 4 and 5 each give a "Why", and the DRAG-7.38 point argues how the reload is reached. I judged each correction from its before-and-after and the Then alone. None of the verdicts below rests on the reasons given.
+
+#### Verdicts
+
+##### tests/ui/stub-checkbox.spec.ts
+
+**ATT-1.25**, "ATT-1.25: C set Done and back by its box draws C1 and C2 by it once each answer lands, with no reload". **Proves the case.**
+- The Given is asserted through the API and the done look before the first click.
+- After C's first answer (`checkAndAnswer`), C1 and C2 are drawn as done. After the second, C1 is plain and C2 is still done (`expectDoneLook`).
+- `watchBoardLoads` records no board read across both writes and their answers.
+- C1's and C2's whole stored rows equal the rows read before the writes. That covers status, `updatedAt` and activity, so a change one write made and the other undid would also show.
+
+**ATT-13.1**, "ATT-13.1: every Stub row has a box, checked when it reads Done, and a Backlog row and an Active one are drawn the same". **Proves the case, with a note.**
+- Every row in A's, K's and D's lists has exactly one checkbox.
+- U, S2, K2, D1, D1a, D2 and D3 are checked with the done look. S, T, S1, S1a, K1 and K3 are unchecked with none (`expectChecks`).
+- "A row that reads Backlog and one that reads Active are drawn the same" is asserted twice: K1 against K3, and K1 against S, by box state and the title's color, decoration and opacity (`drawnAs`).
+- The `canChange` values it also asserts agree with wiki item-attachment §12.
+- Note: the comment at line 240 says "T reads Active … as S does", but line 242 compares S1a with S1, which both read Active. The clause is still covered by the K1 pairs. The comment should name S1a and S1. That fix is gate-only.
+
+**ATT-13.2**, "ATT-13.2: under Active A, a click checks S and T to done, and a second unchecks them to active". **Proves the case, with a note.**
+- After S's first click, S's `status` and `effectiveStatus` are `done`, and its box is checked with the done look.
+- After the second click, S's status is `active`, which is A's status as asserted in the Given. Its box is unchecked with no done look.
+- T goes from `backlog` to `done`, then to `active`. The Given asserted T's `backlog`.
+- Note on "No click changes another item's stored status" (line 273): it's checked once, after the fourth click, and by status alone. A change one click makes and a later click undoes would pass. Checking after each click, or comparing `updatedAt` as the ATT-13.5 test does, would close that.
+
+**ATT-13.3**, "ATT-13.3: under Backlog K, unchecking K2 and K3 sets their own status to backlog, and K stays in Backlog". **Proves the case.**
+- K2's click sets its status to `backlog`. Its box is unchecked with no done look, and `drawnAs` shows it drawn as K1 and K3 are.
+- K3 goes from `active` to `done`, then to `backlog`.
+- K stays in the Backlog column with stored status `backlog`.
+
+**ATT-13.4**, "ATT-13.4: checking and unchecking T leaves it where it is, and no row on the board moves". **Proves the case.**
+After each click:
+- A's list reads S, S1, S1a, S2, T, U by painted order.
+- T is checked with the done look after the first click, and unchecked after the second.
+- T's `parentId`, `isAttached`, `position`, `positionScope` and `workphaseId` equal what was stored. The Given asserted `attached-siblings` and no workphase.
+- Todo's Card order is unchanged.
+- Every other row's layout box on the board is within 1 px of where it was.
+
+**ATT-13.5**, "ATT-13.5: a check sets S’s completedAt and an uncheck clears it, each with an activity entry, and S’s descendants are untouched". **Proves the case.**
+- The Given (`completedAt` null) is asserted before the click.
+- After the check, `completedAt` falls between the click and the answer, within a 50 ms skew allowance. There is exactly one new entry, matching active then done.
+- After the uncheck, `completedAt` is null, with exactly one more entry, matching done then active.
+- S1's, S1a's and S2's `status`, `completedAt`, `updatedAt` and activity are as before.
+
+**ATT-13.6**, "ATT-13.6: checking S checks S1, S1a and S2 so their boxes can’t be changed, until S is unchecked". **Proves the case.**
+- After S's check, S1, S1a and S2 are checked with the done look.
+- A real click on each box that can't be changed (`force`) sends no write (`settledWrites`), opens no Sheet, and leaves each checked. Their stored statuses are also unchanged.
+- After S's uncheck, S1 and S1a are unchecked with no done look, S2 is still checked, and all three can be changed.
+- S1's click then sets S1 to `done`.
+
+**ATT-13.7**, "ATT-13.7: under Done D every box is checked and can’t be changed, until D is dropped Active in a workphase column". **Proves the case.**
+- D1, D1a, D2 and D3 are checked.
+- A click on each sends no write at all and opens no Sheet. D's and its Stubs' stored statuses are unchanged, and each box is still checked with the done look.
+- D is dropped in In Progress's middle band and ends `active` with that workphase.
+- D3 stays checked. D1, D1a and D2 are unchecked with no done look. All four can be changed.
+- D2's click sets it to `done`.
+
+**ATT-13.8**, "ATT-13.8: a press on S’s box starts no drag and a click opens no Sheet, where the rest of S’s row does both". **Proves the case, with notes.**
+- While the press on S's box is held, past `pickUp`'s activation and a further 60/80 px, there is no drag machine and no carried copy.
+- A click on the box opens no Sheet, and sets S to `done`.
+- A press on the rest of S's row starts S's drag at A's Descendants layer, with a Stub-form copy holding S's box.
+- A click on the rest of the row opens S's Sheet and not A's.
+- Note on the When, line 492: the row press moves to `start + 60/80`, where `start` is the box's pickup point, not the row's. So it doesn't move "the same distance". If the box sits left of the title, the row's travel is shorter, and the contrast still holds. Taking the row's own `pickUp` point and offsetting from it would make the When literal.
+- Note on "no row moves", lines 476–477: this is read as painted order and Todo's Card order. A row shifting without reordering would pass. The ATT-13.4 test's `boardBoxes` and `expectSameBoxes` would pin it.
+
+##### tests/ui/stub-checkbox-writes.spec.ts
+
+**DRAG-6.35**, "DRAG-6.35: a click on S’s box is drawn from the click, before the request reaches the server, and S keeps its place". **Proves the case, with a note.**
+- The Given is asserted.
+- With the request held short of the server (`holdNextDeferredWrite`), and the server still holding S as `active`:
+  - S is checked with the done look;
+  - S1 is checked, can't be changed, and has the done look;
+  - A's list reads S, S1, T;
+  - S carries `data-pending`.
+- After the answer, the pending mark clears, and the boxes, looks and order are the same.
+- Note: the Then says "before the request leaves the client". The test reads that as "before the request reaches the server". That shows the preview doesn't wait on the server or its answer. It can't tell a preview drawn just before the send from one drawn just after, and no surface read can. DRAG-6.1 uses the same words and pins the literal moment in `client/src/components/workflow/itemWriteReconciliation.test.ts`. If Nathan wants it literal here, that is the layer to do it in.
+
+**DRAG-6.36**, "DRAG-6.36: a second click before the answer sends a second write, and with the answers in the order sent S ends unchecked". **Proves the case.**
+- Two writes are sent in order, `{status: done}` then `{status: active}`. Each was saved before the next click.
+- S is unchecked and plain from the second click.
+- A recorder runs from before write 2's answer is released until after S's pending mark clears. It finds S's row, and no frame shows S checked or done.
+- S ends plain, with stored status `active`, and only two writes were sent.
+
+**DRAG-6.36**, "DRAG-6.36: a second click before the answer sends a second write, and with the answers write 2’s first S ends unchecked". **Proves the case, with a note.**
+- Every clause is asserted as in the other variant. Here the recorder runs while write 1's late answer is applied, which is the clause's main risk.
+- Note, lines 142–145: the recorder starts only after write 2's answer has reached the page. The frames between that answer and the first sample aren't watched, and the Then says "from write 2's answer on". Starting the recorder before `answer(early)` in this variant closes that window.
+- The `recordRowFrames` change to count frames that found the row is sound here: `seen > 0` checks only that the selector matched.
+
+**DRAG-6.37**, "DRAG-6.37: a refused check with no drag running resyncs the board silently, and keeps nothing from the preview". **Proves the case.**
+- The board read is awaited after the refusal lands.
+- S is unchecked and plain, and S1 is unchecked, can be changed, and is plain. S's stored status is `active`.
+- No banner and no flashing row are present. `recordStopCue`, installed before the page loaded, shows none was ever added.
+
+**DRAG-6.38**, "DRAG-6.38: a refused check that lands during an item drag stops it, with the failed write’s banner". **Proves the case, with a note.**
+- The drag is over, with no machine, copy or ghost, both over "Loading board…" and on the reloaded board.
+- The banner reads `WRITE_FAILED_SENTENCE` at both moments and was added once.
+- X is in In Progress on screen and on the server.
+- X is the only row with `data-stop-flash`.
+- The only write is S's check, before and after the pointer is let go.
+- Note, lines 235–240: the Given "the user starts dragging X" is never asserted before the refusal lands. The banner and X's flash show afterward that the drag was live, but only through the app's own rule. An `awaitDragContext` or a `dragMachine` count of 1 inside `pickUpX` would assert it first. The column variant already does this.
+
+**DRAG-6.38**, "DRAG-6.38: a refused check that lands during a column drag stops it, with the failed write’s banner". **Proves the case.**
+- The Given is asserted: Review is painted at slot 1 before the refusal lands.
+- The drag ends at once, and the column order equals the order before.
+- No reorder is sent, before or after the pointer is let go.
+- The same banner shows, over the load and after it.
+- No row flashes, and none was ever flashed.
+
+##### tests/ui/drag-7-modal-checkbox.spec.ts
+
+**DRAG-7.37**, "DRAG-7.37: the modal’s rows carry each Stub’s box, and a click on one leaves the modal as it is". **Proves the case.**
+- The Given is asserted through the API, and the modal is opened by a click.
+- The modal holds 8 checkboxes, one per row. R, R1, R1a and R2 are checked, R1, R1a and R2 can't be changed, and A, Q, T and B are unchecked.
+- R's overflow row in P's section has no box.
+- B's click sets its stored status to `done`. B is checked with the done look in the modal, and checked with the done look in P's section.
+- No Sheet opens, the modal's box equals its earlier one, and `modalState` is unchanged.
+- R1's click sends no write and opens no Sheet, and the modal is as it was.
+- While a press on T's box is held past 100 px, there is no drag machine and no copy.
+- The draft fix (B's section row asserted "checked" only) matches the Then. "Can't be changed" would have contradicted §12, since P is Active.
+
+**DRAG-7.38**, "DRAG-7.38: with the modal open, the modal closes once a reload draws P as a Stub of Z". **Proves the case, with a note.**
+- After the reload, P is drawn as a Stub row in Z's Card, P's Card is gone, and the modal is gone.
+- The only write is the refused check, so closing wrote nothing. P is stored attached to Z.
+- On the brief's point: the Then names no cause for the reload, and wiki board-drag-interaction §9 holds its reload rules "whatever caused the reload". A refused check's resync is a board reload, so the Given and When hold.
+- Note, lines 156–159: the test can't tell a close caused by P's being drawn as a Stub from a close the refused check's resync might cause on its own. No test here shows a refused check in the modal leaving the modal open. That would be a variant of DRAG-7.23, not a gap in this case. The QA Engineer may put it in Triage.
+
+**DRAG-7.38**, "DRAG-7.38: with R1’s Sheet open above the modal, the modal closes once a reload draws P as a Stub of Z". **Proves the case.**
+- The Given is asserted: R1's Sheet heading is visible with the modal still open when the reload lands.
+- After the reload, P is a Stub in Z's Card. The modal is gone while R1's Sheet is still open.
+- The Sheet closes by its button, and the board shows no modal.
+- Closing wrote nothing.
+- The note on the other variant applies here too.
+
+##### tests/ui/stub-done-look.spec.ts
+
+**DRAG-3.45**, "DRAG-3.45: S, own status active, carried out of Done Card P's section, through the Done list and Board into Active Card A's section, has both copies draw a checked box that can't be changed in P's section, no box as shortCards in the Done list, and an unchecked box that can be changed in A's section". **Proves the case.**
+- At pickup, both copies are Stub rows in P's section, checked and can't be changed.
+- In the Done list, both are shortCards with no box.
+- After the zoom into A, both are Stub rows, unchecked and can be changed.
+- The ghost's box and the copy's box are each asserted against the same expected value, so they are drawn alike.
+
+**DRAG-3.45**, "DRAG-3.45: T, own status done, … and a checked box that can be changed in A's section". **Proves the case.**
+- After the zoom into A, both copies are checked and can be changed.
+- It also asserts the copies in P's section and in the Done list, which agrees with the first leg.
+
+**DRAG-3.45**, "DRAG-3.45: V, own status active, carried out of Active Card A's section into Done Card P's, …". **Proves the case.**
+- In A's section, both copies are unchecked and can be changed.
+- From the zoom into P, both are checked and can't be changed.
+
+**DRAG-3.45**, "DRAG-3.45: V's box clicked, and V picked up and carried within A's section before that write's answer lands, …". **Proves the case.**
+- The Given is asserted: V carries `data-pending` with its answer held.
+- At pickup, and again after a move along V's row with the drag still in A's section, both copies are Stub rows with the done look and checked boxes.
+
+**DRAG-3.46**, "DRAG-3.46: F released on the Done column and, before that answer lands, picked up again and zoomed into Active Card A’s section, …". **Proves the case, with a note.**
+- The Given is asserted.
+- The drop writes `{status: done}`, and F is pending in the Done list.
+- After the re-drag's zoom into A, both copies are Stub rows with the done look.
+- F is drawn as done in A's section after the release, after the stale drop answer, and after the re-drag's answer.
+- A frame recorder runs from just before the release: every frame that found F's row in A's section drew it as done.
+- On the server, F is attached to A with status `done`.
+- Note, `stub-done-look.spec.ts` line 590 and `boardDragSurface.ts` line 328: frames where F's row isn't in A's section aren't counted, so a transient redraw of F elsewhere passes. One example is the stale drop answer briefly putting F back in the Done list. The snapshots on either side would catch such a state only if it lasted. Having `recordRowFrames` also count every frame, and asserting `seen` equals that count from the release on, would pin "as an attached Stub of A, from the release".
+- The `seen` change itself makes this check stricter than before, not weaker.
+
+#### Corrections after a red run
+1. **ATT-13.8, release point moved below A's Card, and a no-Sheet check added. Accepted.** The Then's press clause ends at "while the press is held". The release point is open, and the added check doesn't contradict anything.
+2. **DRAG-7.38 (both variants) and DRAG-7.37, a project name per variant and `beforeEach(resetAndSeedDb)`. Accepted.** This is setup only, and no assertion changed.
+3. **DRAG-7.38 with R1's Sheet open, B's box clicked before the Sheet opens. Accepted.** The Given holds when the reload lands, and the test asserts it: the Sheet heading is visible with the modal open.
+4. **DRAG-7.37, the press on T's box now let go where it moved. Accepted.** The last clause is asserted before the release, and the release is outside the Then.
+5. **DRAG-3.46, the re-drag rests on Todo's middle band (`settleOnBandOf`) before the zoom. Accepted.** This changes the gesture's aim. `zoomInto` still waits for A's Descendants layer, and no assertion changed.
+
+#### Held-off cases
+None in the brief.
+
+#### Proposed mappings
+None. No test here covers a case whose ID it doesn't carry.
+
+#### Cost verdicts
+- **DRAG-3.45, the S, T and V carry tests (all three titles above): Simplify.**
+  - Signals: each waits out more than two clocks in a row (pop-out, pop-out, pop-in, then the zoom's dwell and cue). Each repeats the exact gesture of a settled DRAG-3.44 test (`stub-done-look.spec.ts` lines 344–387), and they differ only in what is read at each stop.
+  - The three questions: every wait buys a clause, so the gesture is needed. A cheaper layer wouldn't show the copies' boxes. The precision is the Then's.
+  - So the cost is the duplicate run. Simpler form: read `expectCopyBoxes` at DRAG-3.44's stops, so one run carries both IDs, and drop these three. Every DRAG-3.45 clause stays proved.
+  - The trade: the DRAG-3.44 tests would change by the table's last row and be dissected again. Nathan decides, with the QA Engineer's recommendation. If he keeps them, these tests prove the case as they stand.
+- **DRAG-3.46: Keep.** It waits out several clocks and had one correction to its aim. Each step buys a clause: the drop on Done, the re-drag before the answer, and the zoom into A. A pending preview feeding a drag's copies is only seen whole at the surface.
+- **DRAG-6.36, DRAG-6.38 and DRAG-7.38 variants: Keep.** Each pair differs by what the Then itself names (the answer order, the drag kind, the Given). Neither DRAG-6 pair waits on a clock: the answers they race are held.
+
+#### Deferred
+None.
+
+Files judged:
+- c:\Users\natha\Dev\KanbanApp\tests\ui\stub-checkbox.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\stub-checkbox-writes.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\drag-7-modal-checkbox.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\ui\stub-done-look.spec.ts
+- c:\Users\natha\Dev\KanbanApp\tests\helpers\boardDragSurface.ts
+- c:\Users\natha\Dev\KanbanApp\tests\helpers\boardLocators.ts
+
+**Disposition (QA Engineer):**
+- **The cost verdict, Simplify for the DRAG-3.45 carry tests:** taken, by Nathan's ruling (2026-12-20), "Merge into DRAG-3.44". DRAG-3.44's S, T and V tests now read both copies' boxes at each stop, and carry both IDs. The three separate DRAG-3.45 carry tests are gone, and the pending-`V` test stays.
+- **Taken:**
+  - ATT-13.1's comment now names the three pairs compared.
+  - ATT-13.2 checks the other items' stored statuses after each click. They're compared by status, the case's word, and not by `updatedAt`.
+  - ATT-13.8's row press offsets from its own pickup point. While the box press is held, every row's painted box is checked as unmoved.
+  - DRAG-6.36's recorder starts just before write 2's answer is let through, in both orders.
+  - DRAG-6.38's item drag is asserted live before the refusal lands.
+  - DRAG-3.46's recorder counts every frame. From just before the release, every frame must find F's row in A's section, drawn as done.
+- **DRAG-7.38's note:** in Triage, "DRAG-7.38's tests can't tell the modal's close from a close the refused check's resync might cause by itself". My lean there is a DRAG-7.23 variant.
+- **DRAG-6.35's note:** no change. As the reviewer says, no surface read can tell a preview drawn just before the send from one drawn just after. DRAG-6.1 pins that moment in Vitest, and Nathan can ask for the same here.
+  - **Ruled** (Nathan, 2026-12-20): no change.
+- **The red-run corrections:** all five accepted. Nothing to do.
+
+### Code Reviewer, Story 4 Phase 6, the new tests, on tree `d56c7ed4408e1175fa39156014d7c042138f8c97` against HEAD `7c3f7e51`
+
+Review of the uncommitted test changes against HEAD 7c3f7e51 (tree d56c7ed4408e1175fa39156014d7c042138f8c97). The working tree is uncommitted, so it has no tree id.
+
+I have no shell, so I couldn't run `git diff` or see the HEAD side of the three modified files. I read the current files whole and judged which code is new by subject (`stubBox`, `expectBox`, `checkAndAnswer`, `recordRowFrames`, the DRAG-3.45 tests). If a finding in a modified file turns out to be old code, drop it.
+
+Your brief carried no reasons, so it was in form.
+
+Paths are relative to `c:\Users\natha\Dev\KanbanApp\tests\`.
+
+#### Fix
+
+1. **`ui/stub-checkbox.spec.ts:478-479`, `code-comments.md` rule (a).** The comment cites the plan: `(Triage, "A press on a box let go elsewhere on its Card opens the Card's Sheet")`. Replace the pointer with the reason in the present tense. For example: "a press on the box that's let go inside A's Card ends in a click on the Card, which opens its Sheet." I couldn't tell whether `check:docs` catches this.
+
+2. **`ui/stub-checkbox-writes.spec.ts:143-148`, comment-truth.** The comment says "From write 2's answer on, S is never drawn checked: a recorder samples it on every frame until the last answer has been applied." But the recorder starts after write 2's answer has landed in both orders:
+   - "in the order sent": `recordRowFrames` runs at line 148, after `await answer(late)`, and late is write 2.
+   - "write 2's first": it starts at line 145, after `await answer(early)`, and early is write 2.
+
+   So in the sent order it samples nothing between the answers. In the other order it misses the frames of write 2's own answer. Start the recorder before write 2's answer is released, and keep it until after the last answer. Use `const sent = order === 'in the order sent'` instead of the three repeated ternaries. This also drops the `recorder!` non-null assertion.
+
+3. **`ui/stub-checkbox-writes.spec.ts:190-212`, `tests/AGENTS.md` ("Never hand-roll… that a helper already does") and duplication.** `dragReviewTowardFirst`, `paintedColumnNames` and `columnNames` are copies of `ui/drag-forced-stop.spec.ts:656-681`. The copies lose that file's comments explaining the `.nth(1)` and why the painted order is read. Move the three into a shared helper such as `helpers/stopRun.ts`, and import them in both specs.
+
+4. **`ui/stub-checkbox-writes.spec.ts:265-269` and `ui/drag-7-modal-checkbox.spec.ts:172-174`.** Both hand-roll what `boardDragSurface.ts::expectOneMove` already does (used in about 15 specs). The first maps URLs to strings. The second matches a regexp built per test. Use `expectOneMove(await settledWrites(page, writes), id, { status: 'done' })`.
+
+5. **`ui/drag-7-modal-checkbox.spec.ts:150`.** `itemRow(modal, id).getByRole('button', { name: 'R1', exact: true })` is `boardLocators.ts::itemRowButton(modal, tree.r1.id, 'R1')`.
+
+6. **`ui/drag-7-modal-checkbox.spec.ts:142-146`, `code-readability.md` (inline object argument).** The `holdNextWrite` call is spread one argument per line. Name the object in a `const`. Better, add a `refuseNextMove(page, id)` helper beside `boardDragSurface.ts::holdMoveOf`. `stub-checkbox-writes.spec.ts:172` writes the same `{ method: 'PATCH', url: '**/api/items/${id}/move', outcome: 'refuse' }`.
+
+7. **Repeated inline shapes, `code-readability.md` ("a shape the diff writes twice").**
+   - `{ checked: boolean; canChange: boolean }` is written inline in `helpers/boardDragSurface.ts::expectBox`, in `stub-checkbox.spec.ts::expectChecks` (line 131) and in `stub-checkbox-writes.spec.ts::expectRows` (line 66). `stub-done-look.spec.ts:390` names it `Box`. Export one named type from `boardDragSurface.ts` (for example `BoxState`) and reuse it.
+   - `{ id: string; content: string }[]` is written 3 times at `stub-checkbox.spec.ts:349, 362, 371`. Name it.
+
+8. **`ui/stub-checkbox.spec.ts:87-93`.** The `name` parameter of `openCheckboxBoard` is never used. Every caller also passes `() => projectSidebar.openBoard(name)` as `open`, so the callback buys nothing. Take `projectSidebar` and `name` and call `openBoard` inside, or drop `name`.
+
+9. **`ui/stub-checkbox.spec.ts:240`, comment-truth.** The comment says "T reads Active, its own Backlog under Active A, as S does: each pair alike." The code compares S1a with S1 (line 242) and K1 with S (line 243). It never compares T, and the K1/S pair isn't described. Make the comment name the three pairs that are asserted.
+
+10. **`ui/stub-checkbox.spec.ts:152-155`, `dragGesture.ts::boxOf` vs `paintedBoxOf`.** `boardBoxes` is documented as "for telling that no row moved", but `boxOf` returns layout space with every transform subtracted. The `paintedBoxOf` doc says it's the one for "asserting where something is drawn". A row shifted by a transform would pass. Use `paintedBoxOf`. `drag-7-modal-checkbox.spec.ts:88, 101, 110` has the same issue with the modal's placement. Only if the modal carries a transform: it may be centered by `translate`, which `boxOf` would subtract.
+
+11. **Negative checks that can pass before the effect lands.**
+    - `stub-checkbox.spec.ts:400-401` and `:435-436` run `await sheetClosed(page)` right after a forced click and before `settledWrites`.
+    - `:482-483` does the same right after `page.mouse.up()`.
+
+    A Sheet opening a frame late would pass. `drag-7-modal-checkbox.spec.ts:105-108` has the right order: click, `settledWrites`, then the Sheet check. Do the same in these three places. At 482, use `release(page)`, which already waits for the post-drag click guard, in place of `page.mouse.up()`.
+
+#### Consider
+
+12. **Helpers duplicated across the new specs.**
+    - `sheetHeading` is now in three files: `stub-checkbox.spec.ts:167`, `drag-7-modal-checkbox.spec.ts:29`, and the existing `drag-7-modal-sheet.spec.ts:35`.
+    - The `translate-x-full` closed check is also inline in several specs.
+    - `boxOfStub` (`stub-checkbox.spec.ts:123`) and `sBox` (`stub-checkbox-writes.spec.ts:78`) are the same function with the same comment. `stub-done-look.spec.ts:401, 464, 471` inline it.
+    - Move `sheetHeading`, a `sheetClosed` and a `stubBoxOf(page, item)` into `boardLocators.ts` next to `itemPanel` and `stubBox`.
+
+13. **`PLAIN`, `CHECKED` and `LOCKED`.**
+    - Defined in `stub-done-look.spec.ts:391-393` and again in `stub-checkbox-writes.spec.ts:57-59`.
+    - `stub-checkbox.spec.ts` builds its own `checked`, `unchecked`, `underDone`, `locked` and `free` locals.
+    - Export one set from `boardDragSurface.ts` next to `expectBox`.
+
+14. **The "press moves past the drag threshold and starts none" gesture** is written twice. It is `pickUp`, `hoverTo(+60, +80)`, then `dragMachine` and `dragOverlay` at count 0.
+    - Locations: `stub-checkbox.spec.ts:472-476` and `drag-7-modal-checkbox.spec.ts:114-118`.
+    - Make it one helper, which also gives the 60/80 offsets a name.
+
+15. **`ui/stub-checkbox.spec.ts:491-492`.** The second press returns its own start, but the `hoverTo` target reuses the first press's `start` (the box's centre), not the new one. The comment calls it "the same press". Use the new return value, `rowStart.x + 60` and `rowStart.y + 80`.
+
+16. **`ui/stub-checkbox.spec.ts:353`.** The comment says the clocks "can differ by a millisecond", but `SKEW_MS` is 50.
+
+17. **`ui/stub-checkbox.spec.ts:94 and 310`.** The same 16-item list is written twice. Return `all` from `seedCheckboxBoard`.
+
+18. **`ui/drag-7-modal-checkbox.spec.ts:136`.** `tree as CheckedTree` casts a tree from `seedGivenTree`, and `CheckedTree` is that same type. The cast is redundant and the name misleads. Type `openModal`'s parameter by what it reads (`{ r: SeededItem }`).
+
+19. **`ui/drag-7-modal-checkbox.spec.ts:98`.** `cardP.getByText('B', { exact: true }).locator('xpath=..')` walks up to the static row's parent, which has no `data-item-id`. It couples the test to the markup depth and has no comment saying why. Add a one-line comment, or a helper for static rows.
+
+20. **Holds not disposed on failure.** Most hold-and-dispose pairs sit at the end, outside `try`/`finally`: `stub-checkbox-writes.spec.ts:110, 156-157, 187`, and `drag-7-modal-checkbox.spec.ts:176`. The new V test in `stub-done-look.spec.ts:469-487` does use `try`/`finally`. The page closes with the test, so the cost is small, but a failed assertion leaves the held handler waiting.
+    - `read` from `landStop` at `stub-checkbox-writes.spec.ts:235` is never disposed. `drag-forced-stop.spec.ts:694` doesn't dispose it either, so this follows precedent.
+    - `answer` (137-141) repeats `boardDragSurface.ts::answerHeldMove`, which also disposes. `typeof first` should be `WriteHold`.
+
+21. **`ui/stub-checkbox-writes.spec.ts:27-30`, header.** "Each holds or refuses the click's answer" isn't true of DRAG-6.35. That test holds the request before the server sees it (`holdNextDeferredWrite`). Say "holds or refuses the click's write".
+
+Helper comments in `helpers/boardDragSurface.ts` (`expectBox`, `checkAndAnswer`, `recordRowFrames`, `RowFrames`) and `helpers/boardLocators.ts::stubBox` match their code. In `recordRowFrames`, the selector, the 10-frame wait in `stop`, and the checked and done counts all match the comment.
+
+Tree reviewed: HEAD d56c7ed4408e1175fa39156014d7c042138f8c97, plus the uncommitted working tree.
+
+**Disposition (QA Engineer):**
+- **Fix 1–11:** all taken.
+  - The refusal hold is `boardDragSurface.ts::refuseMoveOf`.
+  - The box states are `BoxState`, `PLAIN_BOX`, `CHECKED_BOX` and `LOCKED_BOX`, beside `expectBox`.
+  - The column drag and its two reads are in `stopRun.ts`, and `drag-forced-stop.spec.ts` imports them.
+  - The modal's placement is read by `paintedBoxOf`.
+- **Consider 12–19 and 21:** all taken.
+  - `stubBoxOf` and `sheetHeading` are in `boardLocators.ts`, and `drag-7-modal-sheet.spec.ts` uses the shared `sheetHeading`.
+  - The Sheet-closed check is `boardDragSurface.ts::expectSheetClosed`, since `boardLocators.ts` holds locators only. The other specs' inline `translate-x-full` checks are outside this change, so they're left alone.
+  - The press that starts no drag is `boardDragSurface.ts::expectPressStartsNoDrag`, with the offset named `PAST_ACTIVATION`.
+- **Consider 20:** in part.
+  - Taken: DRAG-6.36 lets its answers through with `answerHeldMove`, which disposes each hold.
+  - Not taken: the `try`/`finally` around the other holds, and disposing `landStop`'s read. The page closes with the test, and both follow the suite's precedent.
+
+### `/code-review` at medium, the shared helpers `tests/helpers/boardDragSurface.ts` and `tests/helpers/boardLocators.ts`, on tree `d56c7ed4408e1175fa39156014d7c042138f8c97`
+
+Six findings, all nits. Each finding's summary, word for word:
+1. `boardDragSurface.ts:323`: "If an item's row holds other Stub rows, `recordRowFrames` can count a child's box or done mark as the item's own. The in-page sampler runs `row.querySelector('input[type=\"checkbox\"]')` and `row.querySelector('[data-done]')`, which return the first match anywhere under the row. Called on a Card's id, or with `withinId` pointing at a wrapper that holds several rows, the first checkbox found can belong to a child. Fix: match the row's own box by its accessible name (`input[aria-label=\"Done: <title>\"]`), as `stubBox` does, or limit the match to the row's own content."
+2. `boardDragSurface.ts:321`: "A second `recordRowFrames` call in the same page leaves the first sampler running forever, and the first recorder's `stop` returns the second one's counts. Each call replaces `window.__rowFrames` with a new log, but the old `sample` loop keeps its own log, whose `running` is never set to false, and both `stop` closures read whatever `window.__rowFrames` is at that moment. Fix: give each recorder its own key (or return a handle), and stop any earlier log before replacing it."
+3. `boardDragSurface.ts:340`: "If the page reloads or navigates between start and `stop`, `stop` crashes with an unclear TypeError. It reads `window.__rowFrames` without checking it, and after a navigation that property is undefined, so `log.running = false` throws. Fix: check for the log, and throw a clear error saying the recorder was lost to a navigation."
+4. `boardDragSurface.ts:304`: "`checkAndAnswer`'s final pending check can pass without testing anything. It uses `expect(itemRow(page, id)).not.toHaveAttribute('data-pending')` with no check that the row exists. If the row isn't in the DOM (section collapsed, modal closed, wrong id), the negated assertion passes. Fix: assert `toHaveCount(1)` (or `toBeVisible`) on the row before the negated attribute check."
+5. `boardDragSurface.ts:338`: "The window-log shape is written twice inline, once in each `page.evaluate`, as `{ __rowFrames: typeof log }` and `{ __rowFrames: RowFrames & { running: boolean } }`. Fix: name one type, such as `RowFramesLog = RowFrames & { running: boolean }`, and use it in both casts."
+6. `boardLocators.ts:44`: "The `stubBox` comment says 'Every Stub-row render draws one', which isn't always true. `StubRows.tsx::StubCheckbox` returns null when `useStubCheck` gives nothing, for example outside the provider. So `stubBox` can resolve to no element even in a Stub-row render. Fix: say the box is drawn wherever the Stub's check is known, or name the case where it's missing."
+
+**Disposition (QA Engineer):**
+- **Taken: 2, 4, 5 and 6.**
+  - Starting a recorder ends the one before it.
+  - `checkAndAnswer` checks that the row is drawn once.
+  - The log's type is named once, as `RowFramesLog`.
+  - `stubBox`'s comment says every Stub-row render on the board.
+- **Nit 1, taken as a comment.** The header now says `id`'s row holds no other item's row, which `expectDoneLook` checks for a Stub row. Every caller passes a Stub row.
+- **Nit 3, not taken.** No test reloads the page while recording.
+
+### Test Reviewer, Story 4 Phase 6, dissection of the merged DRAG-3.44 / DRAG-3.45 tests and confirming pass, on tree `efc9f5cf750f150cad2d460f50f8779a6692df9d` against HEAD `7c3f7e51`
+
+The brief gave no reasons for any change. That Nathan took the earlier Simplify verdict is context, not an argument for a verdict.
+
+One limit on A: my tools can't read git history, and the brief gave no before-and-after for DRAG-3.44's three tests. So I judged "no weaker" from three things: the current code, what `expectCopyBoxes` passes to `expectCopies`, and the plan's Results record of the earlier form (it called `expectCopies` at each stop).
+
+#### A. Dissection: the merged DRAG-3.44 / DRAG-3.45 tests (tests/ui/stub-done-look.spec.ts)
+
+##### Verdicts by test
+
+**`DRAG-3.44, DRAG-3.45: S, own status active, carried out of Done Card P's section, …`: proves the case's clauses for S.**
+- **DRAG-3.44, S picked up:** `expectCopyBoxes(…, itemRow(P), LOCKED_BOX)` runs `expectCopies(…, 'stub', true)`. Both copies are Stub rows, the ghost is in P's section and drawn once, and both are drawn as done.
+- **DRAG-3.45, S picked up:** the same call then runs `expectBox` on the ghost's box and the carried copy's: both checked and disabled, so they can't be changed.
+- **DRAG-3.44, popped out to the Done column (`popOutToDoneList`):** `expectCopyBoxes(…, column('Done'), null)` runs `expectCopies(…, 'short-card', false)`. The ghost is an article at shortCard height, the copy's form is `short-card`, and neither has a done look.
+- **DRAG-3.45, the Done column:** neither copy has a box (`toHaveCount(0)` on each).
+- **DRAG-3.44, out to Board, into Todo and zoomed into A:** this reaches the case's stop. `awaitDragContext(null)`, then `zoomInto(A, todoKey)`. `expectCopyBoxes(…, itemRow(A), PLAIN_BOX)` asserts Stub rows in A's section, neither drawn as done.
+- **DRAG-3.45, the same stop:** both boxes unchecked and enabled.
+
+**`DRAG-3.44, DRAG-3.45: T, own status done, …`: proves the case's clauses for T.**
+- **DRAG-3.44 and DRAG-3.45, "T carried into A's section the same way":** `expectCopyBoxes(…, itemRow(A), CHECKED_BOX)`. Both copies are Stub rows drawn as done, with boxes checked and enabled.
+- T's stops in P's section and in the Done list are variants the Then doesn't name, and they do no harm.
+
+**`DRAG-3.44, DRAG-3.45: V, own status active, carried out of Active Card A's section into Done Card P's, …`: proves the case's clauses for V.**
+- **DRAG-3.44 and DRAG-3.45, A's section:** `PLAIN_BOX` gives no done look on either copy, and both boxes are unchecked and enabled.
+- **DRAG-3.44 and DRAG-3.45, from the zoom into P:** after `zoomInto(P, statusRegionKey('done'))`, `LOCKED_BOX` gives both copies drawn as done, with boxes checked and disabled.
+
+**Both cases' "at every point the ghost and the carried copy are drawn alike":** proved at each stop the Then names, by all three tests. Each copy's done look and box are asserted to the same expected value, separately.
+
+**Given (both cases):** `seedCarriedStubs` asserts it before any When:
+- the saved rows: P Done with no workphase, A Active in Todo, and S, T and V attached to the right parents with own statuses active, done and active;
+- the board: P in Done, A in Todo, S and T drawn as done, V plain.
+
+**DRAG-3.44 is no weaker.** `expectCopyBoxes` derives the form from whether a box is expected, and the done flag from `box?.checked`. At every stop that gives exactly DRAG-3.44's expected values:
+
+| Stop | Form | Drawn as done |
+|---|---|---|
+| P's section | stub | true |
+| Done list | short-card | false |
+| S in A's section | stub | false |
+| T in A's section | stub | true |
+| V in A's section | stub | false |
+| V in P's section | stub | true |
+
+Each stop still runs the full `expectCopies`: overlay form, ghost drawn once and in its scope, ghost form, ghost height, and both copies' done look. The box reads are only added.
+
+**`popOutToDoneList`:** it's gesture only. It hovers the Done list's empty body, waits out `popDelayMs` for `statusRegionKey('done')`, then confirms the context. It sets up the stop, and asserts no clause by itself.
+
+##### Verdicts by case
+
+**DRAG-3.44: proves the case.**
+- Every clause is asserted by the S, T and V tests, as above.
+
+**DRAG-3.45: proves the case.**
+- **First Given:** every clause is proved by the three merged tests, as above.
+- **Second Given** (V's box clicked, then V carried within A's section before the answer): proved by the unchanged `DRAG-3.45: V's box clicked, and V picked up and carried within A's section before that write's answer lands, …`.
+  - Its Given: the click, `held.arrived()`, and `data-pending` on V.
+  - "From the pickup both copies draw a checked box, beside the done look": `expectCheckedCopies` straight after `pickUpStub`, and again after a move along V's row with the context still A's Descendants. It runs `expectCopies(…, 'stub', true)` and `toBeChecked` on the ghost's box and the carried copy's.
+- The case's Automation line is still "—". That's the Reconciler's, at the close.
+
+##### Corrections after a red run
+
+None in the brief.
+
+##### Held-off cases
+
+None in the brief.
+
+##### Proposed mappings
+
+None. The three merged tests carry both IDs.
+
+##### Cost verdicts
+
+**The three merged tests: Keep.**
+- The signal: S's and T's legs wait out four clocks in a row (pop to the Done list, pop to Board, pop into Todo, then the zoom's dwell and cue), and V's leg two pops and the zoom.
+- Nathan has already ruled these stay full drag tests. The merge now proves DRAG-3.44 and DRAG-3.45 in three gestures where it took six.
+- No simpler layer proves "both copies, as drawn, at the ghost's place" whole.
+
+##### Deferred
+
+None.
+
+#### B. Confirming pass
+
+1. **DRAG-3.46, `recordRowFrames` counts:** confirmed.
+   - `frames > 0`, `seen === frames` and `done === frames` say that every sampled frame found F's row inside A's row and drew it as done. That runs from just before the release until both answers land and the pending mark clears.
+   - The old `seen > 0` with `done === seen` allowed frames where the row wasn't in A's section at all. The new form is stricter, and matches "from the release and after both answers land".
+2. **DRAG-6.36, both orders, the recorder starts just before write 2's held answer is let through:** confirmed.
+   - In the order sent, write 1's answer is applied and S checked plain first. In the other order, S is plain under write 2's preview (`expectRows(… PLAIN_BOX)` after the clicks). So the recorder starts on a plain S, and `checked: 0, done: 0` now covers write 2's answer from the moment it's let through. It no longer starts after it.
+   - `answerHeldMove` lets the hold through, waits for the page to receive the answer, and disposes the hold, as the local `answer` did.
+   - This is stronger for "from write 2's answer on, S is never drawn checked".
+3. **DRAG-6.38, item-drag variant, the drag checked as live:** confirmed. Inside the callback passed to `landStop` (its `pickUpX`), `dragMachine` count 1 and `dragOverlay` count 1 are asserted. `landStop` calls `cause.land()` only after that callback returns, so the Given "the user starts dragging X before the refusal lands" is now asserted, not assumed.
+4. **DRAG-6.38, both variants, `expectOneMove(writes, S, { status: 'done' })` before and after the pointer is let go:** confirmed.
+   - It asserts the recorded writes equal exactly one PATCH to S's move with that body. That covers "nothing is written for X, releasing the pointer afterwards included" and "sends no reorder request", and it also pins the body, which the URL check didn't.
+   - `stopRun.ts::dragReviewTowardFirst` exists there, `drag-forced-stop.spec.ts` imports and calls it, and the writes spec has no local copy left.
+5. **DRAG-6.37 and DRAG-7.38, `refuseMoveOf`:** confirmed. It's `holdNextWrite(page, { method: 'PATCH', url: '**/api/items/${id}/move', outcome: 'refuse' })`, the same hold. (DRAG-6.38 still uses `holdForcedStopCause`, which the brief didn't list as changed.)
+6. **DRAG-7.38, `expectOneMove(…, B, { status: 'done' })`:** confirmed. It's stricter than a URL match: exactly one write, B's move, with the check's body. "Closing either writes nothing" still holds.
+7. **DRAG-7.37, `paintedBoxOf` for the modal's place, and `expectPressStartsNoDrag` on T's box:** confirmed.
+   - The painted box, compared with `toEqual`, catches a move by transform as well as by layout, so "stays open at the same place" is no weaker.
+   - The press is the same `pickUp` and 60/80 px move (`PAST_ACTIVATION`), held, with `dragMachine` and `dragOverlay` both at count 0. `modalState` is compared before the pointer is let go. "While the press is held, no drag starts" holds.
+8. **ATT-13.2, other items' stored statuses after each click:** confirmed. It's stronger. "No click changes another item's stored status" is now asserted per click for A, S1, S1a, S2 and U.
+9. **ATT-13.6 and ATT-13.7, all clicks, then `settledWrites`, then one Sheet-closed check:** rejected. This is a regression on "opens no Sheet" for every click but the last. Details under Regressions.
+10. **ATT-13.8:** confirmed.
+    - `expectPressStartsNoDrag` asserts no drag machine and no carried copy while the press is held: "no drag starts, not of S, and not of A" and "no carried copy shows".
+    - Also while it's held, the painted order, the Todo titles and every row's painted box within 1 px now assert "no row moves". That wasn't asserted in this form before. A row that moved would shift by about a row's height, so 1 px tells the two apart.
+    - `release(page)` after moving below A, then `expectSheetClosed`, is a change to how the press ends, which the Then leaves open.
+    - The row press now offsets from its own pickup point (`rowStart`), so it moves "the same distance" as the box press. That's a correction to aim, and every clause still holds.
+11. **ATT-13.4, `boardBoxes` reads `paintedBoxOf`:** confirmed. A row moved by a transform now reads as moved, so "no other row on the board moves" is stricter.
+12. **ATT-13.1, the comment:** confirmed. It names the three pairs the three `drawnAs` comparisons make (K1 and K3, S1a and S1, K1 and S), and each matches the Then's readings: K1 Backlog, the others Active. No code changed.
+13. **Shared helpers:** confirmed.
+    - The constants, `PLAIN_BOX`, `CHECKED_BOX` and `LOCKED_BOX`, are `{checked, canChange}` pairs that `expectBox` reads as checked and enabled states.
+    - `stubBoxOf` is `stubBox(itemRow(scope, id), title)`.
+    - `sheetHeading` and `expectSheetClosed` read the same panel and class as before.
+    - `checkAndAnswer` now asserts the row is drawn once before its pending mark clears, which only adds a check.
+    - `recordRowFrames` marks the earlier log not running when a new one starts.
+    - `openCheckboxBoard` still asserts every stored status before opening, then each Card's column and each list's painted order.
+
+##### Regressions
+
+**ATT-13.6, clause "a click on S1's, S1a's or S2's box … opens no Sheet"; ATT-13.7, clause "each click … opens no Sheet". Tests: `tests/ui/stub-checkbox.spec.ts`, `ATT-13.6: checking S checks S1, S1a and S2 so their boxes can't be changed, until S is unchecked`, and `ATT-13.7: under Done D every box is checked and can't be changed, until D is dropped Active in a workphase column`.**
+- **What changed:** the Sheet-closed check now runs once, after all the forced clicks.
+- **Why that loses the clause:** a click on the Sheet's backdrop closes the Sheet, as `tests/ui/drag-7-modal-sheet.spec.ts`'s DRAG-7.32 "by its backdrop" variant shows with `page.mouse.click(5, 200)`.
+  - A forced click goes to whatever is drawn on top at the box's centre. If the click on S1's box opened a Sheet, the click on S1a's box would land on that Sheet's backdrop and close it, and the single check at the end would pass.
+  - Closing writes nothing, so `settledWrites` doesn't catch it either.
+  - The later box, done-look and stored-status reads don't depend on whether a Sheet is open.
+- **What's still asserted:** only the last click in each loop, S2's in ATT-13.6 and D3's in ATT-13.7.
+- **Possible exception in ATT-13.7:** D's rows in the Done column could lie under the Sheet's panel rather than its backdrop, and the test doesn't establish where they lie.
+- **The fix:** assert `expectSheetClosed(page)` after each click inside the loop. Keep `settledWrites` and the final check after it, as now.
+
+No other regression. Every other clause my dissection at d56c7ed4 found proved is still asserted by the same tests.
+
+**Disposition (QA Engineer):**
+- **A, the merged tests:** nothing to do. Both cases proved, cost Keep.
+- **B, items 1–8 and 10–13:** confirmed, nothing to do.
+- **B, item 9, the regression:** fixed as the reviewer says. ATT-13.6 and ATT-13.7 now check the Sheet is closed after each forced click, and still check that no write was sent and the Sheet is closed after the last one. The clicks run in `boardDragSurface.ts::clickLockedBoxes`, the Code Reviewer's Consider 5 below, whose comment says why each click is read.
+
+### Code Reviewer, Story 4 Phase 6, second pass, on tree `efc9f5cf750f150cad2d460f50f8779a6692df9d` against HEAD `7c3f7e51`
+
+Review of the uncommitted test changes against HEAD 7c3f7e51 (tree efc9f5cf750f150cad2d460f50f8779a6692df9d).
+
+**Limits of this review.**
+- The brief had no diff file and I have no shell, so I read every file whole.
+- For the modified files (`boardDragSurface.ts`, `boardLocators.ts`, `stopRun.ts`, `stub-done-look.spec.ts`, `drag-forced-stop.spec.ts`, `drag-7-modal-sheet.spec.ts`) I can't tell which lines are new. Findings in code that may predate this change are marked.
+- I checked unused imports in all nine files and found none.
+- The brief carried no reasons, only the file list.
+
+#### Fix
+
+**1. `tests/ui/stub-checkbox.spec.ts:67-71` (`doneStub`) and `:192` hand-roll `seed.ts::seedDoneItem`.**
+- Rule: `tests/AGENTS.md`, "Never hand-roll setup … that a helper already does".
+- `doneStub` is `seedItem(...)` followed by `moveItem(..., {status:'done'})`. `seedDoneItem` (`tests/helpers/seed.ts:217`) already does exactly that and returns the move's answer.
+- Line 192 (`c2` in ATT-1.25) is the same pair.
+- Fix: call `seedDoneItem(request, {title, parentId, status:'active'})`. Its comment says "A Free item", so widen it to "an item".
+- The other `seedItem` then `moveItem(done)` pairs can't use it. In `stub-done-look.spec.ts` (74, 82, 154, 197, 333-334, 461) and in the `d` Card at `stub-checkbox.spec.ts:88`, the item is completed after its children are made.
+
+**2. The same box-and-look assertion is written twice, with a near-copy in a third spec.**
+- Rule: duplicated logic across these files.
+- `stub-checkbox.spec.ts:136-144` (`expectChecks`) and `stub-checkbox-writes.spec.ts:72-80` (`expectRows`) both do two things. They call `expectBox(stubBoxOf(page,row), expected[row.title], row.title)` per row. Then they call `expectDoneLook(scope, rows, Object.fromEntries(rows.map(r => [r.title, expected[r.title].checked])))`.
+- `drag-7-modal-checkbox.spec.ts:94-97, 104-105` is the same pair with `stubBox(modal, …)`.
+- Fix: put one `expectChecks(scope, rows, expected)` in `boardDragSurface.ts`, next to `expectBox` and `expectDoneLook`. It can locate each box with `stubBoxOf(scope, row)`, since `itemRow(scope, id)` works inside a Card row or the modal. Then `expectRows` shrinks to a `rows` filter plus one call.
+
+**3. `tests/helpers/stopRun.ts:8`: the header is now stale.**
+- Rule: `comment-truth`, a header against what its file holds.
+- It says "The forced-stop cases' shared observations (DRAG-6.15 to DRAG-6.28)". The file now also serves DRAG-6.38 in `stub-checkbox-writes.spec.ts` (`landStop`, `columnNames`, `dragReviewTowardFirst`, `expectDragOver`, `recordStopCue`).
+- Fix: drop the range, or widen it to the stops DRAG-6.38 belongs to.
+
+#### Consider
+
+**4. `drag-7-modal-sheet.spec.ts` hand-rolls two helpers that now exist (may predate this change).**
+- `itemRow(modal, id).getByRole('button', {name, exact:true})` is `boardLocators.ts::itemRowButton`. It appears at lines 41, 59, 185, 243, 293, 323 and 369.
+- `expect(sheet).toHaveClass(/translate-x-full/)` is `boardDragSurface.ts::expectSheetClosed`. It appears at lines 126, 134, 143, 201, 250, 302, 342 and 383.
+- `drag-7-modal-checkbox.spec.ts` uses both helpers.
+
+**5. The "click on a box that can't be changed" block is repeated three times.**
+- Locations: `stub-checkbox.spec.ts:411-417` (ATT-13.6), `:441-446` (ATT-13.7), and `drag-7-modal-checkbox.spec.ts:116-122`.
+- Each does `watchWrites`, a `{force:true}` click, `settledWrites` equal to `[]`, then `expectSheetClosed`.
+- A helper such as `expectLockedClickInert(page, box)` would fit next to `expectSheetClosed`.
+
+**6. `stub-done-look.spec.ts:424-428` (`expectCheckedCopies`) hand-rolls part of `expectCopyBoxes`.**
+- It calls `expectCopies(..., 'stub', true)` and then `toBeChecked` on the ghost box and the carried copy's box.
+- `expectCopyBoxes(page, c.v, itemRow(page, c.a.id), CHECKED_BOX)` does the same and also asserts enabled/disabled.
+- If the box's enabled state is unspecified while the write is pending, say so in a comment. Otherwise use the helper.
+
+**7. Two negative or immediate checks can pass before the thing they guard against has happened.**
+- `boardDragSurface.ts:326-327` (`expectPressStartsNoDrag`): `toHaveCount(0)` on `dragMachine` and `dragOverlay` passes at once, so a drag that starts a frame late is missed.
+- `stub-checkbox.spec.ts:212`: `expect(loads).toEqual([])` is read right after `checkAndAnswer`, so a reload triggered by the answer could land after it. `settledWrites` is for writes only, so a quiet-interval wait for reads would need a small variant.
+
+**8. Hold and route disposal is inconsistent with the sibling specs.**
+- `stub-done-look.spec.ts` (ATT-1.26, DRAG-3.45, DRAG-3.46) disposes holds in `try/finally`.
+- These dispose only on the success path: `stub-checkbox-writes.spec.ts` DRAG-6.35 (`held.dispose()` at 112), DRAG-6.37 (187), DRAG-6.38 (`refusal.dispose()` at 247), and `drag-7-modal-checkbox.spec.ts` DRAG-7.38 (`refused.dispose()` at 178).
+- DRAG-6.36 disposes through `answerHeldMove` only.
+- This is harmless at test end, since the page closes. The same applies to `read` in `landStop`, which is only released, as in `drag-forced-stop.spec.ts`.
+- DRAG-6.35 repeats `answerHeldMove` (`successfulWrite`, release, await, dispose) inline at lines 106-112. `answerHeldMove` takes `WriteHold` and `holdNextDeferredWrite`'s return type differs only in `arrived`. Typing its parameter as `Pick<WriteHold, 'release' | 'dispose'>` would let DRAG-6.35 call it.
+
+**9. The move path is built six times in `boardDragSurface.ts`.**
+- `/api/items/${id}/move` appears at lines 112, 117, 124, 305, 315 and 389.
+- `stub-checkbox-writes.spec.ts:84` adds a seventh, in `movesOf`.
+- A `moveUrl(id)` helper would keep them together.
+
+**10. `stopRun.ts` column helpers (may predate this change).**
+- `columnNames` (line 150) and `paintedColumnNames` (line 138) are documented as "the columns' names". They read `main [role="group"]`, which includes the Backlog and Done lists. `SERVER_COLUMNS` at `drag-forced-stop.spec.ts:658` lists them.
+- Say "the board's groups", or the comments mislead the next reader.
+- The selector `main [role="group"]` is spelled three times in the file (133, 140, 152).
+- `paintedColumnNames` is a third copy of the "sort by painted box" shape, next to `paintedCardOrder` and `paintedItemIds`.
+- `board-status-lists.spec.ts:36` and `boards-layer.spec.ts:358, 381` hand-roll the same group read.
+
+**11. Comments that point at a test-plan file instead of stating the fact.**
+- `stub-checkbox.spec.ts:59` ("The ATT-13 file's board … is the file's"), `:98` ("the file's"), and `drag-7-modal-checkbox.spec.ts:41` ("the DRAG-7 file's tree").
+- Rule: `code-comments` (a), a pointer by file name. The reader can't tell what "the file's" statuses are without opening the plan.
+- State the statuses, or drop the pointer. The case IDs themselves are fine.
+
+**12. Smaller points.**
+- `stub-checkbox-writes.spec.ts:199`: `b.x!` exists because `seedPreviewBoard`'s `x` is `SeededItem | null`. A second function or an overload would avoid the assertion.
+- `drag-7-modal-checkbox.spec.ts:153, 169`: `given === 'R1’s Sheet open above the modal'` is compared twice, with a third literal at 137. Name one boolean, such as `withSheet`.
+- `stub-checkbox.spec.ts:176`: `type Rect` is declared after its uses at 163 and 170. Declare it before them.
+- `stub-checkbox.spec.ts:95-96` (`ownStatus`) and `stub-done-look.spec.ts:85` (`own`) are the same read. A shared `seed.ts` helper would remove one.
+- Parameter order differs: `openCheckboxBoard(page, request, …)` against `seedCarriedStubs(request, page, …)`.
+- `boardDragSurface.ts:347`: the `recordRowFrames` header has one line about 145 characters long. Prettier doesn't rewrap comments, so reflow it by hand.
+- `stub-checkbox.spec.ts:497`: `pickUp` already moves the press 10 px past activation, so the extra `hoverTo` by `PAST_ACTIVATION` only moves the drag. Say that in the comment if it's intended.
+
+I checked the other comments against their code and found no other mismatches.
+
+Reviewed: efc9f5cf750f150cad2d460f50f8779a6692df9d (HEAD) plus the uncommitted working tree, which has no tree id of its own.
+
+**Disposition (QA Engineer):**
+- **Fix 1:** taken. `doneStub` and ATT-1.25's C2 call `seedDoneItem`, and its comment says "An item that is Done, Free or attached".
+- **Fix 2:** taken. `boardDragSurface.ts::expectChecks(scope, rows, expected)` replaces `stub-checkbox.spec.ts`'s local copy, `expectRows` is a filter and one call, and DRAG-7.37 reads B with it. DRAG-7.37's first read of every modal row stays box only, as it was: the case reads the boxes there, and the modal's rows aren't checked to be flat, which `expectDoneLook` needs.
+- **Fix 3:** taken. The header names the forced-stop cases and DRAG-6.38's refused check.
+- **Consider 4:** not taken. Those lines are in a committed spec this change touches only for `sheetHeading`.
+- **Consider 5:** taken, as `boardDragSurface.ts::clickLockedBoxes(page, boxes)`. It checks that the Sheet is closed after each click, which the Test Reviewer's regression on this tree asks for, then that no write was sent. ATT-13.6, ATT-13.7 and DRAG-7.37 call it.
+- **Consider 6:** taken. `expectCheckedCopies` is `expectCopyBoxes(…, CHECKED_BOX)`. The case's title says a copy draws the box as a row where the ghost is would draw it. V reads Done by its own status, under an Active A, so its box can be changed, as DRAG-6.35's pending S is.
+- **Consider 7:** both taken.
+  - `expectPressStartsNoDrag` lets two frames pass before its reads.
+  - ATT-1.25 reads the loads after a quiet interval, `requestHarness.ts::settledLoads`.
+- **Consider 8:** in part.
+  - Taken: `answerHeldMove` takes `Pick<WriteHold, 'release' | 'dispose'>`, and DRAG-6.35 calls it.
+  - Not taken: the `try`/`finally` ruling stays as it was in round 1.
+- **Consider 9:** not taken. Each use spells the API's own path once, beside a glob or a match that differs from the others.
+- **Consider 10:** in part.
+  - Taken: the comments say the board's groups, and the selector is `BOARD_GROUPS`.
+  - Not taken: the shared sort and the other specs' group reads. Those specs are outside this change.
+- **Consider 11:** taken. The ATT-13 board's comment states the own statuses, the Given's comment points at `seedCheckboxBoard`, and DRAG-7.37's points at `overflowTree.ts::seedGivenTree`.
+- **Consider 12:** in part.
+  - Taken: `withSheet`, `type Rect` before its uses, the reflowed `recordRowFrames` header, and a comment on the row press's move.
+  - Not taken: `b.x!`, the shared own-status read, and the parameter order. Each is a nit that crosses files for no change in what's asserted.
+
+### Test Reviewer, Story 4 Phase 6, round 2 confirming pass, on tree `742ac20ce13b53f4cb4022b11bf48713f7c3f0c8` against HEAD `7c3f7e51`
+
+Confirming pass, Story 4 Phase 6, round 2, tree 742ac20ce13b53f4cb4022b11bf48713f7c3f0c8, changes since efc9f5cf.
+
+Note on the brief: item 6 included a reason for the "enabled" assertion. I judged that item from the before-and-after and the Then alone, without using the reason.
+
+1. **ATT-13.6 and ATT-13.7, the forced clicks on locked boxes (`boardDragSurface.ts::clickLockedBoxes`), in tests/ui/stub-checkbox.spec.ts, "ATT-13.6: checking S checks S1, S1a and S2 so their boxes can't be changed, until S is unchecked" and "ATT-13.7: under Done D every box is checked and can't be changed, until D is dropped Active in a workphase column".** Confirmed. This fixes the round-2 regression.
+   - "Opens no Sheet": the Sheet is now read after each forced click, before the next one. A Sheet opened by one click can no longer be closed by the next click landing on its backdrop.
+   - "Sends no write": all clicks stay under one `watchWrites`, and the list is read as `[]` after the 300 ms quiet interval.
+   - The last read of the Sheet comes after that interval, so a late opening from the last click is caught too.
+   - "Leaves the box checked" (ATT-13.6) and "no item's stored status changes; each box still checked, its row drawn as done" (ATT-13.7) are asserted by the unchanged `expectChecks` and stored-status reads that follow.
+   - One small window remains: a Sheet that opened after its own read but before the next click would still meet the next click's backdrop. That window is much narrower than in either earlier version, so it isn't a regression.
+
+2. **DRAG-7.37, the click on R1's box, in tests/ui/drag-7-modal-checkbox.spec.ts, "DRAG-7.37: the modal's rows carry each Stub's box, and a click on one leaves the modal as it is".** Confirmed. With one box, `clickLockedBoxes` does the same steps as before (forced click, writes read as `[]` after the quiet interval, Sheet closed), plus one extra Sheet read straight after the click. "No write is sent, no Sheet opens, and the modal stays as it is" is still proved, together with the unchanged LOCKED_BOX, painted-box and `modalState` reads.
+
+3. **DRAG-7.37, B after its click, same test.** Confirmed. "B is checked and drawn as done in the modal": the box is now found inside B's own row in the modal, `stubBox(itemRow(modal, b.id), 'B')`, rather than anywhere in the modal by name. That's stricter, because B's row must exist in the modal, which `expectDoneLook(modal, [tree.b], …)` already required. The checks still assert one box, checked and enabled, then the same done-look read. The reads of P's section are unchanged.
+
+4. **`expectChecks`, now shared and scoped, used throughout tests/ui/stub-checkbox.spec.ts (ATT-13.1, 13.2, 13.3, 13.4, 13.6, 13.7).** Confirmed. Each box is now found as `stubBoxOf(scope, row)`, inside the caller's Card row, where before it was found anywhere on the page. That's the same box or a stricter match, since a row outside the scope now fails `toHaveCount(1)`. The callers pass A's, K's or D's Card row as before, and every row asserted is in that Card's section. The done-look step is unchanged.
+
+5. **`expectRows`, in tests/ui/stub-checkbox-writes.spec.ts (DRAG-6.35 to 6.38).** Confirmed. Same as item 4: the boxes are now found inside A's Card row, and S, S1 and T are all in A's section. The title filter is unchanged.
+
+6. **DRAG-3.45, the pending-V test's `expectCheckedCopies`, in tests/ui/stub-done-look.spec.ts, "DRAG-3.45: V's box clicked, and V picked up and carried within A's section before that write's answer lands, has both copies draw a checked box and the done look from the pickup".** Confirmed, and stronger than before.
+   - `expectCopies` (form, ghost scope, done look on both copies) is unchanged.
+   - Each copy's box is now asserted as drawn once, checked and enabled.
+   - My own reading of "enabled": the pending paragraph names only "checked", but the closing paragraph says the case asserts, at every point, whether each copy's box can be changed. The title says each copy draws the box as a row where the ghost is would draw it.
+   - Where the ghost is, V reads Done by its previewed own status under Active A. That is the same situation as T's bullet, where a checked box can be changed.
+   - So asserting "can be changed" is within the Then. No clause is weakened.
+
+7. **`expectPressStartsNoDrag`, used by ATT-13.8 ("ATT-13.8: a press on S's box starts no drag and a click opens no Sheet, where the rest of S's row does both") and DRAG-7.37 (T's box).** Confirmed, and stronger than before. Waiting two animation frames before reading `dragMachine` and `dragOverlay` as 0 means a drag the move set off has had time to draw. Before, a zero count read straight after the hover could pass before a drag rendered. "While the press is held, no drag starts" is still proved, and better.
+
+8. **ATT-1.25, the no-reload check, in tests/ui/stub-checkbox.spec.ts, "ATT-1.25: C set Done and back by its box draws C1 and C2 by it once each answer lands, with no reload".** Confirmed, and stronger than before. `settledLoads` waits the same 300 ms quiet interval before the loads are read as `[]`, so a reload set off late by the second answer is now caught. The watch still starts before the first write, so "no board reload between the write and that moment" covers both writes.
+
+9. **DRAG-6.35, letting the held request through (`answerHeldMove`), in tests/ui/stub-checkbox-writes.spec.ts, "DRAG-6.35: a click on S's box is drawn from the click, before the request reaches the server, and S keeps its place".** Confirmed.
+   - Same steps in the same order: wait for the response, release, await the answer.
+   - `dispose` now runs straight after the answer rather than later. That only lifts the page route and changes nothing the page draws.
+   - "Pending until the answer is applied, and then not" and "the same boxes, looks and order" are asserted by the unchanged reads after it.
+   - The hold is still `holdNextDeferredWrite`, so the earlier reads still come before the server sees the request.
+
+10. **Seeding through `seed.ts::seedDoneItem` (U, S2, K2, D3 and C2), in tests/ui/stub-checkbox.spec.ts.** Confirmed.
+    - It is still a create followed by a PATCH move to done, and now the move is checked: a refused move fails the setup where before it might not have.
+    - The returned move answer is used for id and title, and the green runs show both are present.
+    - `openCheckboxBoard` still asserts all 16 stored statuses in the order of the Given, and ATT-1.25's Given still asserts C, C1 and C2's statuses, before the board opens.
+    - D3 is still made before D is completed, so it keeps its own status.
+
+11. **Comments and names only.** Confirmed, with no assertion changed as far as I could tell. I read only the after state of these. The ATT-13 seed comment's own statuses (Backlog: T, S1a, K1, D1; Done: U, S2, K2, D3; Active: the rest) match the seeding and the 16-status Given assertion. `BOARD_GROUPS` is `'main [role="group"]'`, used by `dragReviewTowardFirst`, `paintedColumnNames` and `columnNames`. The other comments, the `withSheet` rename and the move of `type Rect` read as stated.
+
+Regressions: none.
+
+**Disposition (QA Engineer):** nothing to do. On its note about the brief: item 6's reason shouldn't have been there, and the reviewer judged without it. Item 1's remaining window, a Sheet that opens after its own read, would need the app to open a Sheet some time after the click, so I've left it.
+
+### Code Reviewer, Story 4 Phase 6, round 2 confirming pass, on tree `742ac20ce13b53f4cb4022b11bf48713f7c3f0c8` against HEAD `7c3f7e51`
+
+Confirming pass on tree 742ac20ce13b53f4cb4022b11bf48713f7c3f0c8 (over HEAD 7c3f7e51), covering the changes since efc9f5cf. I read the changed files directly. No diff file was in the brief, and it carried no reasons.
+
+**Verdict on each earlier finding that was taken**
+- **Fix 1 (`seedDoneItem` for `doneStub` and ATT-1.25's C2): resolved.** Both calls now use `seedDoneItem(request, {…, status:'active'})`. `moveItem` is still used in the spec, at line 86. The `seed.ts` comment, "An item that is Done, Free or attached: created, then given the status by a move", matches the code. The `seedCheckboxBoard` header ("created, then completed by a move") still holds.
+- **Fix 2 (`expectChecks` shared): resolved.**
+  - `boardDragSurface.ts::expectChecks` has an accurate comment, and it locates each box with `stubBoxOf(scope, row)`.
+  - `expectRows` is now a filter plus one call, and its comment points at the helper.
+  - DRAG-7.37's B read uses `expectChecks`. B is a leaf, so the flat-row check in `expectDoneLook` is safe. The first loop over every modal row stays on `expectBox` with `stubBox`, as you said.
+  - There are no other local copies.
+- **Fix 3 (`stopRun.ts` header): resolved.** DRAG-6.15 to DRAG-6.28 are the forced-stop cases in the test plan, and DRAG-6.38 is the refused box check that lands mid-drag. `stub-checkbox-writes.spec.ts` imports from `stopRun` for DRAG-6.38.
+- **Consider 5 (`clickLockedBoxes`): resolved.** The comment matches the code: a forced click, `expectSheetClosed` per box, then `settledWrites` equal to `[]`. ATT-13.6, ATT-13.7 and DRAG-7.37 call it, and their comments agree with what it does.
+- **Consider 6 (`expectCopyBoxes` in `stub-done-look`): resolved.** The new comment matches `CHECKED_BOX` and what `expectCopyBoxes` asserts.
+- **Consider 7 (frame wait and `settledLoads`): resolved.** The `expectPressStartsNoDrag` comment ("Two frames pass before the reads") matches the double `requestAnimationFrame`. The `settledLoads` comment is accurate, and ATT-1.25 uses it.
+- **Consider 8 (`answerHeldMove` parameter), partly taken: resolved as far as taken.**
+  - `Pick<WriteHold, 'release' | 'dispose'>` fits both hold kinds. `holdNextWrite` is typed as `WriteHold`, and `holdNextDeferredWrite` returns `release` and `dispose` too.
+  - The comment names both holds.
+  - The try/finally point is not taken, as you said.
+- **Consider 10 (`BOARD_GROUPS`), partly taken: resolved except for the one Consider below.** The constant is used at all three places, and the comments on `paintedColumnNames` and `columnNames` say "the board's groups".
+- **Consider 11 (statuses or seeding function named in comments): resolved.** The Given comments I checked were accurate: ATT-1.25, DRAG-7.37 and `seedCheckedTree`.
+- **Consider 12 (`withSheet`, `type Rect`, the `recordRowFrames` header, ATT-13.8's press-move comment), partly taken: resolved as far as taken.** The ATT-13.8 comment is true: `pickUp`'s own short move starts the drag, and the press is then moved by `PAST_ACTIVATION`.
+
+**New Fix:** none.
+
+**New Consider**
+- `/c:/Users/natha/Dev/KanbanApp/tests/helpers/stopRun.ts` line 127: the `BOARD_GROUPS` comment says "its columns, and the Backlog and Done lists". The selector `main [role="group"]` also matches `UnsortedBucket.tsx`, which sets `role="group"`, so the comment is incomplete wherever an Unsorted bucket is drawn. These specs' boards don't seem to draw one, so nothing breaks. Either add "and Unsorted, where drawn" or leave it. This is a comment-truth point only.
+
+Tree reviewed: 742ac20ce13b53f4cb4022b11bf48713f7c3f0c8.
+
+**Disposition (QA Engineer):** the new Consider is taken. `BOARD_GROUPS`'s comment adds "an Unsorted bucket where one is drawn".
+
+### `/code-review` at medium, the shared helpers `boardDragSurface.ts`, `boardLocators.ts`, `stopRun.ts`, `requestHarness.ts` and `seed.ts`, on tree `742ac20ce13b53f4cb4022b11bf48713f7c3f0c8`
+
+Seven findings, two marked important and five nits. Each finding's summary, word for word:
+1. `boardDragSurface.ts:325`, important: "`checkAndAnswer` finds the Stub's row on the whole page (`itemRow(page, id)`), not in the scope the box came from. The hierarchy modal draws its own rows with `data-item-id` (`HierarchyModal.tsx` queries them), so when the modal is open the id can match twice and `toHaveCount(1)` fails, or the pending check reads the wrong copy. Fix: take the scope (or derive the row from `box`) and read `itemRow(scope, id)`."
+2. `boardDragSurface.ts:382`, important: "`recordRowFrames` samples `document.querySelector(selector)`, which returns the first match in DOM order. The live board row and the hierarchy modal's row both carry `data-item-id`, so with the modal open the recorder may sample a different render than the one the spec means, and the comment's claim that the box it finds is the row's own doesn't hold. Fix: accept a scope selector (such as the modal's root) or assert in the page that exactly one element matches."
+3. `boardDragSurface.ts:130`, nit: "`answerHeldMove` now accepts any hold with `release`/`dispose`, but it always waits on `successfulWrite`, which asserts `response.ok()`. A hold from `refuseMoveOf` (`holdNextWrite` with outcome `refuse`) has that same shape and type-checks, yet it fails with a misleading 'succeeds (400)' error. Fix: type the parameter so a refusal hold can't be passed, or say in the comment that it only applies to succeeding holds."
+4. `stopRun.ts:136`, nit: "`dragReviewTowardFirst` aims at `main [role=\"group\"]` nth(1), assuming Backlog is always group 0. Every `role=\"group\"` in `main` counts, including any other group a Card or a section adds now or later, so the target slot moves without warning. `columnNames` returns `(string|null)[]`, and `paintedColumnNames` returns '' for a group with no label. Fix: select the column groups by a dedicated attribute, or use `column(page, <first column name>)`."
+5. `boardDragSurface.ts:316`, nit: "`expectChecks` runs `expectBox` on `expected[row.title]` before `expectDoneLook` checks that `expected` has exactly one entry per row. A missing title throws a bare TypeError (destructuring undefined) instead of the clear 'one expected look for each row' message. Fix: check the keys first, as `expectDoneLook` does, before the box loop."
+6. `boardDragSurface.ts:400`, nit: "`recordRowFrames().stop` reads `window.__rowFrames` without a guard. If the page navigated or reloaded after recording started, `log` is undefined and `log.running` throws inside the page, so the real cause is hidden. Fix: reject with a clear error (for example 'no recorder running; the page reloaded?') when `__rowFrames` is missing."
+7. `boardDragSurface.ts:353`, nit: "`expectSheetClosed` decides the Sheet is closed from a Tailwind class (`/translate-x-full/`). The regex also matches `-translate-x-full` and variant-prefixed classes such as `md:translate-x-full`, and it reads the look, which the neighbouring helpers avoid (`expectBox` reads input state, `expectDrawnDone` reads `data-done`). Fix: anchor the regex on a class boundary (`/(^|\\s)translate-x-full(\\s|$)/`), or read a state attribute or visibility instead."
+
+**Disposition (QA Engineer):**
+- **1, taken.** It isn't a failure today: while the modal is open, P's section rows are static and carry no item id, so B's id matches once. `checkAndAnswer` now takes an optional scope, and DRAG-7.37 passes the modal.
+- **2, taken as a comment.** Both callers, DRAG-3.46 and DRAG-6.36, record with no modal open, and DRAG-3.46 scopes to A's row. The header now says the first row in the page's order is read, so call it where the row is drawn once, with no modal open.
+- **3, taken as a comment.** The header says `held` is a hold on a move that succeeds, and that a refusal's hold fails the wait.
+- **4, not taken.** It's the code moved from `drag-forced-stop.spec.ts` unchanged, and `BOARD_GROUPS` now names what the selector matches.
+- **5, taken.** `expectChecks` checks one expected box per row, by title, before the box loop.
+- **6, not taken,** as round 1's Nit 3: no test reloads the page while recording.
+- **7, taken.** The class is matched on its own, `/(^|\s)translate-x-full(\s|$)/`. Reading the class stays: the panel stays in the page, and its slide is the closed state the app gives it.
+
 ## Amendments
 
 - **2026-11-29:** stub written. The wiki rulings above were left out of Story 1's Phase 1 (Nathan: write Story 1's slice only).
@@ -592,6 +1329,7 @@ Files read: docs/test-plans/board-drag-interaction/drag-4-attach-and-stub-placem
   - **B13:** with Nathan and the QA Engineer. Phase 6's QA step names the twelve skipped variants.
   - **The double click, the uncheck under a pending parent, and the second context:** left as delivered, and deferred to hardening. Their home is still to be named. #36's unsplit provider tower is noted on the second context's item.
 - **2026-12-20 — The three hardening deferrals landed** (Nathan; the Architect wrote them). Each is one line in `mvp-deferrals.md`'s "Findings with no story yet", since no hardening story covers the board's writes or its code structure. The second context's line carries #36's provider-tower split, and #36's Inbound entry records the re-route.
+- **2026-12-20 — Nathan ruled Phase 6's two Triage items, and DRAG-6.35's note** (recorded by the QA Engineer). The box press let go on its Card, and DRAG-7.38's resync question, are deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md), in its "Epic 4 Story 4" section. DRAG-6.35's note takes no change.
 
 ## Open questions
 
@@ -645,6 +1383,26 @@ Files read: docs/test-plans/board-drag-interaction/drag-4-attach-and-stub-placem
   - **Ruled** (Nathan, 2026-12-20): left as delivered for this story, and deferred to hardening, to revisit. Its home is still to be named, as the double click's is.
   - **Found while landing it (the Architect):** #36's Inbound entry also says that if this story adds a context, `BoardView.tsx`'s provider tower is worth splitting out as a `BoardContexts` component. Phase 4 added one, and the tower, now ten deep, wasn't split. That clause is neither done nor re-routed (Phase 7). It's for Nathan, with this entry's home.
   - **Landed** (Nathan, 2026-12-20): one line in [`mvp-deferrals.md`](../mvp-deferrals.md)'s "Findings with no story yet", as the double click's, with the provider stack's split in the same line. #36's Inbound entry says so.
+- **A press on a box let go elsewhere on its Card opens the Card's Sheet** (raised by the QA Engineer in Phase 6, writing ATT-13.8; touches the wiki, and possibly the code).
+  - **What happens:** press on `S`'s box, move about 80 px down, still inside Card `A`, and let go over another of `A`'s rows. No drag starts, as ATT-13.8 asks. But on the release, `A`'s Sheet opens. A press let go outside `A`'s Card opens nothing.
+  - **Why, as far as the surface shows:** the browser sends the click to the nearest element holding both the press and the release. Here that's inside `A`'s Card, outside the box's wrapper, so the Card's own click handler opens its Sheet. A press anywhere else on a Card that moves this far starts a drag instead, and the drag swallows the click.
+  - **What the rules say:** wiki item-attachment §12 says a press on the box starts no drag, and a click on it opens no Sheet. Neither covers a press let go somewhere else. ATT-13.8's Then covers only what happens while the press is held, so its test passes. It lets the press go outside the Card, with a comment saying why.
+  - **Options:**
+    - leave it as shipped, with no rule;
+    - defer it to Board Rework or hardening, as a finding;
+    - the PO rules that a press that starts on the box opens no Sheet wherever it's let go. Then the Coder fixes it, and the Test Planner adds the release to ATT-13.8's Then.
+  - **Lean:** defer it. It takes a deliberate press, slide and release on a 12 px box. The Sheet that opens is the Card's own, and opening it writes nothing.
+  - **Ruled** (Nathan, 2026-12-20): deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md).
+  - **Landed** (Nathan, 2026-12-20): in its "Epic 4 Story 4" section, written by the QA Engineer. ATT-13.8's test stays as it is.
+- **DRAG-7.38's tests can't tell the modal's close from a close the refused check's resync might cause by itself** (raised by the Test Reviewer in Phase 6, the first pass on the new tests; touches the test plan).
+  - **What it is:** both DRAG-7.38 tests reach the reload through a refused check in the modal, and the resync it sets off reloads the board. The modal closing then shows P is drawn as a Stub only if a refused check in the modal leaves the modal open by itself. No test shows that.
+  - **The reviewer's reading:** that would be a variant of DRAG-7.23, not a gap in DRAG-7.38, whose Then holds as written.
+  - **Options:**
+    - leave it: DRAG-7.38 proves its case;
+    - the Test Planner adds a DRAG-7.23 variant, a refused check in the modal with the modal left open, and the QA Engineer automates it.
+  - **Lean:** the variant. It's one short test on DRAG-7.38's board, and it makes DRAG-7.38's close mean what it says.
+  - **Ruled** (Nathan, 2026-12-20): deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md), as the variant to add there. DRAG-7.38's tests stay as they are.
+  - **Landed** (Nathan, 2026-12-20): in the same section, written by the QA Engineer.
 
 ## Living-docs handoff
 

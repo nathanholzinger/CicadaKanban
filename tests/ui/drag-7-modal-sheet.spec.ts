@@ -16,7 +16,15 @@ import {
   topQuarter,
   NO_POP,
 } from '../helpers/dragGesture';
-import { article, hierarchyModal, itemPanel, itemRow, overflowRow, dragRegion } from '../helpers/boardLocators';
+import {
+  article,
+  hierarchyModal,
+  itemPanel,
+  itemRow,
+  overflowRow,
+  dragRegion,
+  sheetHeading,
+} from '../helpers/boardLocators';
 import { expectInside, modalState, sectionRows, seedOverflowTree } from '../helpers/overflowTree';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 
@@ -31,8 +39,6 @@ test.beforeEach(async () => {
 // Picks a row of the modal up by its title.
 const pickUpRow = (page: Page, modal: Locator, id: string, title: string) =>
   pickUp(page, itemRow(modal, id).getByRole('button', { name: title, exact: true }));
-
-const sheetHeading = (page: Page, title: string) => itemPanel(page).getByRole('heading', { name: title, exact: true });
 
 test(
   'DRAG-7.28: a click on a row in the modal opens that item’s Sheet above it',
