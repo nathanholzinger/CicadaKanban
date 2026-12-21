@@ -1,18 +1,15 @@
 import type { ReactNode } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { fireEvent, render, within } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import KanbanCard from './KanbanCard';
-import { HierarchyModalContext } from './workflow/HierarchyModalContext';
 import { CardExpansionContext, useCardExpansionStore } from './workflow/CardExpansionContext';
 import { DragSessionContext, type DescendantsProjection, type DragSession } from './workflow/DragSessionContext';
 import { classifyDragTargets } from './workflow/dragClassification';
 import { DRAG_CARD_ATTR, DRAG_REGION_ATTR, descendantsRegionKey } from './workflow/dragRegions';
-import { DragTuningContext } from './workflow/DragTuningContext';
-import { DEFAULT_DRAG_TUNING } from './workflow/dragTuning';
-import { EffectiveStatusContext, StubCheckContext } from './workflow/EffectiveStatusContext';
-import { NO_PLACEMENTS, effectiveStatusReader, getAttachedChildrenFrom, stubCheckReader } from './workflow/itemListOps';
+import { getAttachedChildrenFrom } from './workflow/itemListOps';
 import { startPopSession } from './workflow/popSession';
+import { cardFrame, type CardContext, type CardProps } from '../test/cardFrame';
 import { freeOrigin, makeDragSession, stubOrigin } from '../test/dragFixtures';
 import { makeItem } from '../test/itemFixture';
 import { SHORT_CARD_HEIGHT_PX, descendantsIndentPx } from './cardMetrics';
@@ -31,23 +28,9 @@ function lockedAtP(): DragSession {
   });
 }
 
-type CardProps = Partial<Parameters<typeof KanbanCard>[0]>;
-type CardContext = { session?: DragSession | null; modalCardId?: string | null };
-
-function cardFrame(props: CardProps, { session = null, modalCardId = null }: CardContext = {}) {
-  return (
-    <DndContext>
-      <DragSessionContext value={session}>
-        <HierarchyModalContext value={{ openCardId: modalCardId, open: () => {}, close: () => {} }}>
-          <KanbanCard item={CARD} {...props} />
-        </HierarchyModalContext>
-      </DragSessionContext>
-    </DndContext>
-  );
-}
-
-function renderCard(props: CardProps = {}, context: CardContext = {}) {
-  return render(cardFrame(props, context));
+// The Card P, unless `props` names another item.
+function renderCard(props: Partial<CardProps> = {}, context: CardContext = {}) {
+  return render(cardFrame({ item: CARD, ...props }, context));
 }
 
 // What `BoardView` is to the Cards: the one holder of which lists the user has set, through the same
@@ -245,7 +228,7 @@ describe('a zoomed Card retaining its expansion after attachment', () => {
 describe('a Card’s list of Stubs, as the user set it', () => {
   const shown = (container: HTMLElement) => container.querySelector('[data-item-id="c"]') !== null;
   // `instance` names the Card's instance: a new one is a Card drawn again, under the same store.
-  const frame = (props: CardProps, instance = 'first') => (
+  const frame = (props: Partial<CardProps>, instance = 'first') => (
     <BoardStore>
       <DndContext>
         <KanbanCard key={instance} item={CARD} childCount={1} getAttachedChildren={attachedChildren} {...props} />
@@ -338,242 +321,16 @@ describe('a Card whose section holds the branch of a carried item', () => {
     const { container, rerender } = renderCard(props, { session: carrying('free') });
     expect(rowIds(container)).toEqual(['p', 'a', 'd', 'c']);
 
-    rerender(cardFrame(props));
+    rerender(cardFrame({ item: CARD, ...props }));
 
     expect(rowIds(container)).toEqual(['p', 'a', 'd', 'd1', 'd1a', 'c']);
-  });
-});
-
-// A Stub is drawn as done by the effective status the board works out (wiki item-attachment §12): A is Active,
-// with S1 (own Done), S1a under S1, and S2 (own Active); K is Backlog, with K2 (own Backlog).
-describe('a Stub drawn as done', () => {
-  const ITEMS = [
-    makeItem('A'),
-    makeItem('S1', { parentId: 'A', position: 1, status: 'done' }),
-    makeItem('S1a', { parentId: 'S1' }),
-    makeItem('S2', { parentId: 'A', position: 2 }),
-    makeItem('K', { status: 'backlog', workphaseId: null }),
-    makeItem('K2', { parentId: 'K', status: 'backlog' }),
-  ];
-  const [A, S1, , S2, K] = ITEMS;
-  const childrenOf = (parentId: string) => getAttachedChildrenFrom(ITEMS, parentId);
-  const sectionOf = (item: typeof A) => ({
-    item,
-    childCount: childrenOf(item.id).length,
-    getAttachedChildren: childrenOf,
-  });
-  const renderDrawn = (
-    props: CardProps,
-    context: CardContext = {},
-    sectionLevels = DEFAULT_DRAG_TUNING.sectionLevels,
-  ) =>
-    render(
-      <EffectiveStatusContext value={effectiveStatusReader(ITEMS, NO_PLACEMENTS)}>
-        <DragTuningContext value={{ ...DEFAULT_DRAG_TUNING, sectionLevels }}>
-          {cardFrame(props, context)}
-        </DragTuningContext>
-      </EffectiveStatusContext>,
-    );
-
-  it('ATT-1.24: draws a Stub whose effective status is Done as done in its Card’s section, and a Backlog Stub as an Active one', () => {
-    const active = renderDrawn(sectionOf(A));
-    expect(active.getByText('Item S1')).toHaveAttribute('data-done', 'true');
-    expect(active.getByText('Item S1a')).toHaveAttribute('data-done', 'true');
-    const activeTitle = active.getByText('Item S2');
-    expect(activeTitle).not.toHaveAttribute('data-done');
-    const activeLook = activeTitle.className;
-    active.unmount();
-
-    const backlog = renderDrawn(sectionOf(K));
-    const backlogTitle = backlog.getByText('Item K2');
-    expect(backlogTitle).not.toHaveAttribute('data-done');
-    expect(backlogTitle.className).toBe(activeLook);
-  });
-
-  it('draws it as done in the static rows under the hierarchy modal’s backdrop too', () => {
-    const { getByText } = renderDrawn(sectionOf(A), { modalCardId: 'A' });
-
-    expect(getByText('Item S1')).toHaveAttribute('data-done', 'true');
-    expect(getByText('Item S2')).not.toHaveAttribute('data-done');
-  });
-
-  it('DRAG-7.36: an overflow row draws no done look, though the children it stands for are done', () => {
-    const { getByText, getByTitle } = renderDrawn(sectionOf(A), {}, 1);
-
-    expect(getByText('Item S1')).toHaveAttribute('data-done', 'true');
-    const overflow = getByTitle('Show the whole hierarchy');
-    expect(overflow).not.toHaveAttribute('data-done');
-    expect(overflow.querySelector('[data-done]')).toBeNull();
-  });
-
-  it('DRAG-3.44: draws the carried copy in its Stub form by the item’s effective status, and no done look as a shortCard', () => {
-    const copy = (item: typeof A, form: 'stub' | 'short-card') => {
-      const rendered = renderDrawn({ item, isOverlay: true, overlayForm: form });
-      const done = rendered.getByText(item.title).getAttribute('data-done');
-      rendered.unmount();
-      return done;
-    };
-
-    expect(copy(S1, 'stub')).toBe('true');
-    expect(copy(S2, 'stub')).toBeNull();
-    expect(copy(S1, 'short-card')).toBeNull();
-  });
-});
-
-// Card A is Active, with Stub S, Active, and U, Done, and S1, Backlog, under S. Card D is Done, with Stub D1,
-// Backlog. The statuses and the boxes are read from the board's readers, as `BoardView` provides them.
-describe('a Stub’s checkbox', () => {
-  const ITEMS = [
-    makeItem('A'),
-    makeItem('S', { parentId: 'A', position: 1 }),
-    makeItem('S1', { parentId: 'S', status: 'backlog', position: 1 }),
-    makeItem('U', { parentId: 'A', position: 2, status: 'done' }),
-    makeItem('D', { status: 'done', workphaseId: null }),
-    makeItem('D1', { parentId: 'D', status: 'backlog' }),
-  ];
-  const [A, S, , U, D] = ITEMS;
-  const childrenOf = (parentId: string) => getAttachedChildrenFrom(ITEMS, parentId);
-  const sectionOf = (item: typeof A) => ({
-    item,
-    childCount: childrenOf(item.id).length,
-    getAttachedChildren: childrenOf,
-  });
-  const box = (rendered: ReturnType<typeof render>, title: string) =>
-    rendered.getByRole('checkbox', { name: `Done: ${title}` });
-
-  function renderWithBoxes(props: CardProps, context: CardContext = {}, onDragStart = vi.fn()) {
-    const { session = null, modalCardId = null } = context;
-    return render(
-      <EffectiveStatusContext value={effectiveStatusReader(ITEMS, NO_PLACEMENTS)}>
-        <StubCheckContext value={stubCheckReader(ITEMS, NO_PLACEMENTS)}>
-          <DndContext onDragStart={onDragStart}>
-            <DragSessionContext value={session}>
-              <HierarchyModalContext value={{ openCardId: modalCardId, open: () => {}, close: () => {} }}>
-                <KanbanCard item={A} {...props} />
-              </HierarchyModalContext>
-            </DragSessionContext>
-          </DndContext>
-        </StubCheckContext>
-      </EffectiveStatusContext>,
-    );
-  }
-
-  it('is drawn in each row of a Card’s section, checked when the Stub is drawn as done, beside the done look', () => {
-    const rendered = renderWithBoxes(sectionOf(A));
-
-    expect(box(rendered, 'Item S')).not.toBeChecked();
-    expect(box(rendered, 'Item S1')).not.toBeChecked();
-    expect(box(rendered, 'Item U')).toBeChecked();
-    expect(rendered.getByText('Item U')).toHaveAttribute('data-done', 'true');
-    for (const title of ['Item S', 'Item S1', 'Item U']) expect(box(rendered, title)).toBeEnabled();
-  });
-
-  it('is checked and disabled under a Card whose effective status is Done', () => {
-    const rendered = renderWithBoxes(sectionOf(D));
-
-    expect(box(rendered, 'Item D1')).toBeChecked();
-    expect(box(rendered, 'Item D1')).toBeDisabled();
-  });
-
-  it('sets what the click sets, through the handler, and opens no Sheet', () => {
-    const onStubCheck = vi.fn();
-    const onCardClick = vi.fn();
-    const rendered = renderWithBoxes({ ...sectionOf(A), onStubCheck, onCardClick });
-
-    fireEvent.click(box(rendered, 'Item S'));
-    fireEvent.click(box(rendered, 'Item U'));
-
-    expect(onStubCheck.mock.calls).toEqual([
-      ['S', 'done'],
-      ['U', 'active'],
-    ]);
-    expect(onCardClick).not.toHaveBeenCalled();
-  });
-
-  it('writes nothing and opens no Sheet when it can’t be changed', () => {
-    const onStubCheck = vi.fn();
-    const onCardClick = vi.fn();
-    const rendered = renderWithBoxes({ ...sectionOf(D), item: D, onStubCheck, onCardClick });
-
-    fireEvent.click(box(rendered, 'Item D1'));
-
-    expect(onStubCheck).not.toHaveBeenCalled();
-    expect(onCardClick).not.toHaveBeenCalled();
-    expect(box(rendered, 'Item D1')).toBeChecked();
-  });
-
-  it('starts no drag on a press, of the Stub or of its Card, a box that can’t be changed included', () => {
-    const press = (element: Element) => fireEvent.pointerDown(element, { isPrimary: true, button: 0 });
-    const onDragStart = vi.fn();
-    const active = renderWithBoxes({ ...sectionOf(A), onStubCheck: vi.fn() }, {}, onDragStart);
-    press(box(active, 'Item S'));
-    expect(onDragStart).not.toHaveBeenCalled();
-    active.unmount();
-
-    const done = renderWithBoxes({ ...sectionOf(D), item: D, onStubCheck: vi.fn() }, {}, onDragStart);
-    press(box(done, 'Item D1'));
-    expect(onDragStart).not.toHaveBeenCalled();
-
-    // A press on the rest of the row starts the Stub's drag.
-    press(done.getByText('Item D1'));
-    expect(onDragStart).toHaveBeenCalledOnce();
-    expect(onDragStart.mock.calls[0][0].active.id).toBe('D1');
-  });
-
-  it('takes no input on the dragged row, the ghost, which is drawn read-only', () => {
-    const onStubCheck = vi.fn();
-    const rendered = renderWithBoxes({ ...sectionOf(A), onStubCheck });
-    fireEvent.pointerDown(rendered.getByText('Item S'), { isPrimary: true, button: 0 });
-
-    const ghostBox = box(rendered, 'Item S');
-    expect(ghostBox).toHaveAttribute('readonly');
-    expect(ghostBox).toHaveAttribute('tabindex', '-1');
-    expect(ghostBox).toBeEnabled();
-    expect(box(rendered, 'Item U')).not.toHaveAttribute('readonly');
-  });
-
-  it('is drawn read-only in the static rows under the hierarchy modal’s backdrop, and in the carried copy’s Stub form', () => {
-    const backdrop = renderWithBoxes({ ...sectionOf(A), onStubCheck: vi.fn() }, { modalCardId: 'A' });
-    expect(box(backdrop, 'Item U')).toBeChecked();
-    expect(box(backdrop, 'Item S')).toHaveAttribute('readonly');
-    expect(box(backdrop, 'Item S')).toBeEnabled();
-    backdrop.unmount();
-
-    const copy = renderWithBoxes({ item: U, isOverlay: true, overlayForm: 'stub' });
-    expect(box(copy, 'Item U')).toBeChecked();
-    expect(box(copy, 'Item U')).toHaveAttribute('readonly');
-    expect(box(copy, 'Item U')).toHaveAttribute('tabindex', '-1');
-    copy.unmount();
-
-    const doneCopy = renderWithBoxes({ item: ITEMS[5], isOverlay: true, overlayForm: 'stub' });
-    expect(box(doneCopy, 'Item D1')).toBeDisabled();
-  });
-
-  it('is not drawn on a shortCard copy, or on an overflow row', () => {
-    const shortCard = renderWithBoxes({ item: S, isOverlay: true, overlayForm: 'short-card' });
-    expect(shortCard.queryByRole('checkbox')).toBeNull();
-    shortCard.unmount();
-
-    const cut = render(
-      <StubCheckContext value={stubCheckReader(ITEMS, NO_PLACEMENTS)}>
-        <DragTuningContext value={{ ...DEFAULT_DRAG_TUNING, sectionLevels: 1 }}>
-          {cardFrame(sectionOf(A))}
-        </DragTuningContext>
-      </StubCheckContext>,
-    );
-    const overflow = cut.getByTitle('Show the whole hierarchy');
-    expect(overflow.closest('[data-overflow-row]')?.querySelector('input')).toBeNull();
-    expect(cut.getAllByRole('checkbox').map(el => el.getAttribute('aria-label'))).toEqual([
-      'Done: Item S',
-      'Done: Item U',
-    ]);
   });
 });
 
 // The carried copy is as wide as dnd-kit holds it, the row it was picked up from, unless the drag gives it
 // a width: a row's for the Stub form, a Card's for a Stub's drag drawn as a shortCard.
 describe('the carried copy’s width', () => {
-  const copy = (props: CardProps) =>
+  const copy = (props: Partial<CardProps>) =>
     renderCard({ item: CARRIED, isOverlay: true, ...props }).getByRole('article', { name: CARRIED.title });
 
   it.each(['stub', 'short-card'] as const)('is the width the drag gives its %s form', form => {
@@ -597,7 +354,8 @@ describe('the carried copy’s width', () => {
 describe('the carried copy of an item with a branch', () => {
   const BRANCH = { children: 2, descendants: 5 };
   const LINE = '+ 2 children, 5 total descendants';
-  const overlay = (props: CardProps) => renderCard({ item: CARRIED, isOverlay: true, overlayBranch: BRANCH, ...props });
+  const overlay = (props: Partial<CardProps>) =>
+    renderCard({ item: CARRIED, isOverlay: true, overlayBranch: BRANCH, ...props });
 
   it.each(['stub', 'short-card'] as const)(
     'DRAG-3.19, DRAG-3.22, DRAG-8.8, DRAG-8.9: says the branch’s counts in its %s form',

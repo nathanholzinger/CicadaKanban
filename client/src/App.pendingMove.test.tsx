@@ -2,7 +2,7 @@
 // answer lands, and gone back if it is refused. The sidebar is a stand-in that lists the tree it is
 // given and releases moves, since what is under test is the tree `App.tsx` hands it.
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Project } from './types';
@@ -96,6 +96,9 @@ beforeEach(() => {
   vi.mocked(fetchProjectDepthCap).mockResolvedValue(5);
   vi.mocked(fetchWorkflows).mockResolvedValue([]);
 });
+
+// A test silences `console.error` for a write it refuses: restored here, so the next test has the real console.
+afterEach(() => vi.restoreAllMocks());
 
 async function openApp(atRest = AT_REST) {
   render(<App />);

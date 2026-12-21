@@ -254,10 +254,50 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 
 | File | Batch | Change |
 |---|---|---|
+| `client/src/test/cardFrame.tsx` (new) | 7.1 | `cardFrame`, a Card in the contexts a Card reads, with `CardContext`'s `onDragStart` passed to dnd-kit. `withBoardStatuses`, the board's two status providers over a list of items, from its readers. |
+| `client/src/components/StubRows.test.tsx` (new) | 7.1 | `KanbanCard.test.tsx`'s two Stub describes, "a Stub drawn as done" and "a Stub's checkbox". They draw through one `sectionsOver(items)`, which gives `sectionOf` and a render inside `withBoardStatuses`. |
+| `client/src/components/KanbanCard.test.tsx` | 7.1 | The Stub describes are gone. `renderCard` draws `cardFrame` with the Card P unless a test names another item. |
+| `client/src/components/HierarchyModal.test.tsx` | 7.1 | `modal()` takes `items` and `onStubCheck`. With `items` it draws the first item's modal inside `withBoardStatuses`, which DRAG-7.36's test and the checkbox test use. Without, it draws P's modal as before. |
+| `client/src/components/workflow/useBoardDnd.test.ts` | 7.1 | File-level `heldMove()` on `held<Item>()`, and `failingColumnSave` on `held<void>()`. `overBoardState(items, overrides)` is the one `useItemManagement` + `useBoardDnd` harness, wiring `previewPlacement` and giving `useEffectiveStatusStore`'s readers. The module-level column-with-P fixture (`mountColumnWithCardP`, `overP`, the points, `boardWithColumnA`, `pointerTo`) is shared by the zero-delay and re-drag describes. The re-drag picks X up in the Done list and pops out to column a. The refused check's test asserts the stop is reported before the load starts. |
+| `client/src/components/workflow/itemWriteReconciliation.test.ts` | 7.1 | ATT-1.25's title drops "with no reload". |
+| `client/src/App.pendingMove.test.tsx` | 7.1 | `afterEach(() => vi.restoreAllMocks())`, so a silenced `console.error` doesn't reach the next test. |
 
 ## Results
 
+- **7.1, client test harnesses and titles (the Coder, 2026-12-21).** Start tree HEAD `24b25858` (`aa9ce0a9`), end tree `c8210c66`. Tests only: five files changed and two new, uncommitted.
+  - **What changed:** see the Code map.
+  - **What moved:** the Stub describes, from `KanbanCard.test.tsx` to `StubRows.test.tsx`.
+  - **Setup changes:**
+    - **The moved describes:** they draw through the shared fixture, so each render is inside both status providers and `DragTuningContext`. Before, "a Stub drawn as done" had the effective-status provider alone, so it now draws boxes too. The overflow-row case had the box's provider alone. No assertion changed.
+    - **The hierarchy modal's tests:** DRAG-7.36's test and the checkbox test draw through `modal()` with their own trees. The modal's other tests (DRAG-7.15, 7.25, 7.28 and 7.32) render as before, with no status providers.
+    - **The checkbox describe** now runs on the harness that wires `previewPlacement`. None of its tests changed.
+  - **Titles:** every test title is unchanged except ATT-1.25's, which drops "with no reload" (126 before, 126 after).
+  - **What the tests assert:**
+    - **`:917`'s test** now asserts the order its title states. Swapping `resyncBoard`'s report and load, since reverted, failed it.
+    - **The re-drag fixture** asserts the drag starts in the Done list and is in column a before P.
+    - No other assertion changed.
+  - **A29:** the restore brought out no swallowed error. `App.pendingMove.test.tsx` passes as before.
+  - **Planning docs that still name `KanbanCard.test.tsx` for a moved test** (for their owners):
+    - `mvp-deferrals.md`'s provider-stack line names its "a Stub drawn as done" block. Both of that block's providers now come from `test/cardFrame.tsx::withBoardStatuses`, so the one-context change the line describes would change that fixture's setup.
+    - `testing-process-revisit.md` names it for DRAG-7.36 and ATT-1.24.
+    - No test plan's Automation line names it.
+  - **Checks:**
+    - Prettier, ESLint and tsc are clean on the changed files.
+    - `npm run check` passed on `c8210c66`: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed. check-docs checked 653 files with 0 hits.
+    - **The E2E area run** (`ATT DRAG-3 DRAG-6 DRAG-7`) passed after smoke: 396 passed, 16 skipped, none failed or flaky, in about 6 minutes.
+
 ## Review log
+
+- **7.1 (the Coder, 2026-12-21).**
+  - **`/code-review` at medium,** over the uncommitted diff (tree `1827f7cb`). Five nits:
+    - **Taken:** `overBoardState` took overrides for the four deps it wires itself, and dropped them. They're typed out now.
+    - **Taken:** `heldMove` creates its promise up front, so refusing a move never sent was an unhandled rejection. Its promise now has a no-op catch.
+    - **Taken:** `modal()` put every modal test inside the status providers. It does so now only for a test that names its items.
+    - **Left:** the moved describes' providers changed (Results above). That's what A16 asks for.
+    - **Left:** the shared `overP` event object. Nothing writes to it.
+  - **The Code Reviewer, fresh,** over `aa9ce0a9`→`17edd4bd`:
+    - **Consider, taken:** `App.pendingMove.test.tsx`'s comment on the restore read as if the test restored the console itself. It's reworded.
+  - **Confirming pass** over `17edd4bd`→`c8210c66`: no findings.
 
 ## Amendments
 

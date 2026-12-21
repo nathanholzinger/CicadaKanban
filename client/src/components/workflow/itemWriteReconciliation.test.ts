@@ -164,7 +164,7 @@ describe('completeItemWrite: the effective status the Stubs are drawn by', () =>
     return Object.fromEntries(ids.map(id => [id, read(id)]));
   };
 
-  it('ATT-1.25: a parent’s status write shows on its Stubs when its answer lands, with no reload', () => {
+  it('ATT-1.25: a parent’s status write shows on its Stubs when its answer lands', () => {
     // P is Active, with Stub C, own Active, and C1, own Backlog, and C2, own Done, under C.
     const start = {
       ...EMPTY_ITEM_LIST_STATE,
