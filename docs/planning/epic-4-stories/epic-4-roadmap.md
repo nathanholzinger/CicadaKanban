@@ -795,6 +795,27 @@ is named once both checkboxes are there.
   split the block and its tests, and the QA Engineer hands the move to the
   Reconciler. **Level:** code. **Owner:** the Coder.
 
+**Also inbound,** from Story 4's close (Nathan, 2026-12-21, [Story 4's
+close](story-4-close.md), Triage). The Auditor found three tests that may
+not prove what they say. No plan covers their code, so this story's
+coverage review takes them up by name. Each was checked at `2726daac`.
+- **`server/tests/routes/items.test.ts:527-532`,** "returns 400 when moving
+  to a non-existent workphaseId". Its project has no workflow, so the 400
+  may come from the no-workflow refusal and not the unknown id. It carries
+  no case ID.
+- **DRAG-6.36, `tests/ui/stub-checkbox-writes.spec.ts:145`.** Its frame
+  recorder checks only that it found S's row in some frame (`seen > 0`),
+  so a frame without the row passes "S is never drawn checked". DRAG-3.46's
+  recorder checks `seen === frames`.
+- **`client/src/lib/hierarchy.test.ts:258`,** titled with TREE-4.12. It
+  checks that the nodes and moves it's given aren't changed, and that a
+  node that's gone is skipped. Whether the second half is TREE-4.12's, a
+  drawn move that keeps the client's positions, is open.
+
+**Fix:** the QA Engineer names the three in the coverage review's brief.
+The Test Reviewer judges each one, and a test it finds short goes to this
+story's Triage. **Level:** tests. **Owner:** the QA Engineer.
+
 **Depends on:** Stories 1–3.
 
 ### Story 6 — A Quick Item that completes itself

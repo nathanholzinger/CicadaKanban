@@ -1,6 +1,6 @@
 # Epic 4 Story 4 — the close
 
-**Type:** story plan, Story 4's second part · **Written:** 2026-12-21 by the Architect, from Phase 7 of [Story 4's plan](story-4-stub-checkboxes.md) · **Status:** approved (Nathan, 2026-12-21). Batch 7.1 is next, once the audit's range end is tagged (The steps, 1)
+**Type:** story plan, Story 4's second part · **Written:** 2026-12-21 by the Architect, from Phase 7 of [Story 4's plan](story-4-stub-checkboxes.md) · **Status:** approved (Nathan, 2026-12-21). Steps 1–4 are done: the range end is tagged, and batches 7.1–7.3 are committed (`0375a163`, `0d58e216`, `2726daac`), with the coverage report and the full suite green. Triage is ruled. The Auditor's Close-out (step 5) is in progress
 
 [Story 4's plan](story-4-stub-checkboxes.md) holds everything up to the close:
 - the Goal and Scope;
@@ -48,7 +48,7 @@ They run in order, and each ends with a stop for Nathan.
    - every Triage item in this doc and in Story 4's plan has Nathan's ruling, carried out;
    - every deferral has landed where this doc's list says;
    - Story 4's Inbound deferrals are done, or re-routed.
-7. **Sign-off** (Nathan). Story 4's plan, this doc, the audit with its scope folder, and the coverage review go to `docs/archive/`.
+7. **Sign-off** (Nathan). Story 4's plan, this doc, the audit and the coverage review go to `docs/archive/`. The audit's scope folder is deleted, not archived, since the tags rebuild it (`.claude/guides/audit-workflow.md`).
 
 ## The close's list
 
@@ -110,6 +110,7 @@ Nathan's ranking and rulings, 2026-12-21. It combines:
 | ID | Item | Landed in |
 |---|---|---|
 | A24 (the rest) | `useBoardDnd.test.ts`'s integration describes go to a writes test file. `itemListOps.ts`'s status-reader block goes to its own module, if it grows. | The roadmap's Story 5, "Also inbound, from Story 4's code quality audit" |
+| T (the Auditor's, at Close-out) | Three tests that may not prove what they say, for the next close's coverage review | The roadmap's Story 5, "Also inbound, from Story 4's close" |
 
 ### 2 — Deferred
 
@@ -122,6 +123,7 @@ Nathan's ranking and rulings, 2026-12-21. It combines:
 | A21 (the rest) | Drag steps written out where helpers exist or would serve | The same "close" section |
 | A25 (`stub-done-look.spec.ts`) | The spec holds the done look and the carried copies | The same "close" section |
 | A15, A24 (`useProjectDragReorder.test.ts`) | The sidebar drag tests repeat a harness, a fixture and builders | The same "close" section |
+| T (7.3's Code Reviewer) | Older specs still spell the move path and its holds by hand, now that `movePath` exists | Drag Automation Hardening, Story 3's inline-helpers entry |
 | A18, A30 | The server's project tests half-use the shared fixtures, and two fixtures don't check the read's status | API Test Hardening |
 | A8 | A failed inline create clears the form and loses the typed title | `mvp-deferrals.md`, "Findings with no story yet" (UI recovery after a server failure) |
 | A27 | Two details for whoever splits `BoardView.tsx`'s provider tower | `mvp-deferrals.md`'s provider-stack line |
@@ -434,6 +436,7 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
   - Drag Automation Hardening;
   - API Test Hardening;
   - `mvp-deferrals.md`.
+- **2026-12-21 — Two Triage items from the sign-off checks ruled (Nathan).** The Auditor's three tests went to Story 5's coverage review, and the hand-written move paths to Drag Automation Hardening. Each is a row in the list's 3s or 2s.
 
 ## Open questions
 
@@ -457,6 +460,31 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
     - leave it as it is.
   - **My lean:** take it into 7.3. It's one sentence in a file 7.3 already changes.
   - **Ruled** (Nathan, 2026-12-21): taken into 7.3. Done (Results, 7.3).
+- **Three tests that may not prove what they say, for the QA Engineer** (the Auditor, from the audit's pass notes; touches the tests). No plan and not the coverage review takes them up. Each was checked against the code at `2726daac`:
+  - **`server/tests/routes/items.test.ts:527-532`,** "returns 400 when moving to a non-existent workphaseId". Its project has no workflow, so the 400 may come from the no-workflow refusal and not the unknown id. The test carries no case ID.
+  - **DRAG-6.36, `tests/ui/stub-checkbox-writes.spec.ts:145`.** The recorder checks only that it found S's row in some frame (`seen > 0`), so a frame without the row passes "S is never drawn checked". DRAG-3.46's recorder now checks `seen === frames` (the coverage review's confirming pass). That review judged DRAG-6.36 proves its case, but didn't take up this check.
+  - **`client/src/lib/hierarchy.test.ts:258`,** titled with TREE-4.12. It checks that the nodes and moves it's given aren't changed, and that a node that's gone is skipped. Whether the second half is TREE-4.12's, a drawn move that keeps the client's positions, is open.
+  - **The options:**
+    - the Test Reviewer looks at them in the next close's coverage review;
+    - the QA Engineer puts them to the Test Reviewer before sign-off;
+    - drop them.
+  - **My lean:** the next close's coverage review. None blocks sign-off, and each is a test-quality question, not a defect.
+  - **Ruled** (Nathan, 2026-12-21): deferred to the next close's coverage review, Story 5's.
+  - **Landed** (Nathan, 2026-12-21): in the [roadmap](epic-4-roadmap.md)'s Story 5 entry, "Also inbound, from Story 4's close", for its coverage review to take up by name.
+- **Older specs still spell the move path and its holds by hand, now that `movePath` exists** (the Code Reviewer, in 7.3's `/code-review`; the QA Engineer left it as outside 7.3's list; raised here by the Architect at the sign-off checks; touches the tests).
+  - **The sites that Drag Automation Hardening's Story 3 inline-helpers entry doesn't name** (checked at `2726daac`):
+    - `board-read-order.spec.ts:73, 82, 142`;
+    - `drag-preview-reconciliation.spec.ts:120, 168, 175, 213, 216, 262, 275, 284`;
+    - `drag-locked-contexts.spec.ts:300`;
+    - `unsorted-filing.spec.ts:117`;
+    - `drag-target-classification.spec.ts:189, 408, 424, 919, 948`.
+  - The entry already names the reviewer's other sites: `drag-8-carried-branch.spec.ts`'s let-throughs, and `drag-target-classification.spec.ts:697-751`.
+  - **The options:**
+    - defer it to Drag Automation Hardening, as one more bullet in that entry, whose fix is the same: call the helpers;
+    - drop it, since the copies agree.
+  - **My lean:** defer it. The entry is its home, and every spec it touches already takes that story's drag area runs.
+  - **Ruled** (Nathan, 2026-12-21): deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md).
+  - **Landed** (Nathan, 2026-12-21): in its Story 3 inline-helpers entry ("Drag helpers still written out inline"), as one more bullet.
 
 ## Living-docs handoff
 

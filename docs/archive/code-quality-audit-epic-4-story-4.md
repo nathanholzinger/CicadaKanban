@@ -35,7 +35,7 @@
 - **Merged into the coverage review:**
   - The drift pass's finding on `client/src/components/workflow/useBoardDnd.test.ts:917` goes into Proposed Internal Mappings 1 (DRAG-6.27). The title says the drag stops "before the reload", but the test checks only that both happen, not their order.
   - That entry describes the test as covering the report "before the reload". The order is real in the code: `useBoardDnd.ts::resyncBoard` cancels, reports and then loads.
-  - The QA Engineer's note is in the plan's Triage.
+  - The QA Engineer's notes are in the Triage of [the close's plan](../planning/epic-4-stories/story-4-close.md): the harnesses' `previewPlacement` wiring (#14), and three tests that may not prove what they say (`server/tests/routes/items.test.ts:527-532`, DRAG-6.36's `seen > 0`, and `client/src/lib/hierarchy.test.ts:258`'s TREE-4.12).
 
 **What the merge step found:**
 - **Each Inbound deferral is done, or re-routed to a destination that names it:**
@@ -308,8 +308,8 @@ None.
 
 | # | Finding | Ruling | Landed in |
 |---|---|---|---|
-| 1 | `stub-checkbox.spec.ts`'s header | | |
-| 2 | `useBoardDnd.test.ts`'s two `heldMove` copies | | |
-| 3 | `KanbanCard.test.tsx`'s `renderWithBoxes` | | |
-| 4 | `expectBannerSays` written out | | |
-| 5 | `expectSheetClosed`'s inline copies | | |
+| 1 | `stub-checkbox.spec.ts`'s header | Taken (Nathan, 2026-12-21). Fixed: the header's second sentence names `expectBox`, `expectDoneLook` and what `drawnAs` compares, and no longer calls the box's look open | Batch 7.3 (`2726daac`), [the close's plan](../planning/epic-4-stories/story-4-close.md) |
+| 2 | `useBoardDnd.test.ts`'s two `heldMove` copies | Taken (Nathan, 2026-12-21). Fixed: one file-level `heldMove()` on `held<Item>()`, which every caller uses, and `failingColumnSave` on `held<void>()` | Batch 7.1 (`0375a163`), the close's plan |
+| 3 | `KanbanCard.test.tsx`'s `renderWithBoxes` | Taken (Nathan, 2026-12-21). Fixed: `cardFrame` and `withBoardStatuses` live in `client/src/test/cardFrame.tsx`, and the moved Stub tests (`StubRows.test.tsx`) draw `cardFrame` inside it | Batch 7.1 (`0375a163`), the close's plan |
+| 4 | `expectBannerSays` written out | Taken (Nathan, 2026-12-21). Fixed: both sites in `stub-checkbox-writes.spec.ts` and `drag-forced-stop.spec.ts::stopRun` call `expectBannerSays`. No spec writes the banner's text check out | Batch 7.3 (`2726daac`), the close's plan |
+| 5 | `expectSheetClosed`'s inline copies | Taken (Nathan, 2026-12-21). Fixed: `expectSheetOpen`, `expectSheetClosed` and `closeSheet` are in `boardLocators.ts`, and no spec matches `translate-x` inline | Batch 7.3 (`2726daac`), the close's plan |

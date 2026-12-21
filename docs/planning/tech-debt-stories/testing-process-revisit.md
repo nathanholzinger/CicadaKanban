@@ -227,8 +227,8 @@ Deferred out of [Epic 4 Story 2](../epic-4-stories/story-2-board-under-status-mo
   - DRAG-3.42: `client/src/components/workflow/dragBands.test.ts` and `client/src/components/StatusColumn.test.tsx`;
   - DRAG-3.43: `client/src/components/StatusColumn.test.tsx`;
   - DRAG-4.42: `client/src/components/workflow/dragCollision.test.ts` and `client/src/components/workflow/popSession.test.ts`;
-  - DRAG-7.36: `client/src/components/HierarchyModal.test.tsx` and `client/src/components/KanbanCard.test.tsx`;
-  - ATT-1.24: `client/src/components/KanbanCard.test.tsx` and `client/src/components/workflow/itemListOps.test.ts`;
+  - DRAG-7.36: `client/src/components/HierarchyModal.test.tsx` and `client/src/components/StubRows.test.tsx`;
+  - ATT-1.24: `client/src/components/StubRows.test.tsx` and `client/src/components/workflow/itemListOps.test.ts`;
   - TC-6.21: `client/src/components/workflow/itemListOps.test.ts`.
 - **The rule to revisit:** `.claude/guides/testing-strategy.md`'s server-contracts row says "a case ID in a corpus is a supplementary claim." That allows the kind of mapping the direction removes.
 - **Related:** "Catalog tests and code-coverage tests" above, on which tests carry the catalog's cases at all.
@@ -317,3 +317,4 @@ To be groomed when it's scheduled. A likely order:
 ## Amendments
 
 - **2026-12-10:** Epic 4 Story 2's coverage review's list of supplementary case IDs added to "Supplementary case IDs that close no gap" (Nathan).
+- **2026-12-21:** the list names `StubRows.test.tsx` for DRAG-7.36's and ATT-1.24's tests, which Epic 4 Story 4's close moved there from `KanbanCard.test.tsx` (fix batch 7.1).

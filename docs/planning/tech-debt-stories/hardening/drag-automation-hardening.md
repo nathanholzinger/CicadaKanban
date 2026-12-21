@@ -427,6 +427,9 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
   - **`pickUpTargetCard`'s locator:**
     - `drag-8-carried-branch.spec.ts:851, 1046`;
     - `drag-target-classification.spec.ts:510`.
+  - **The move's path and its holds, written out where `requestHarness.ts::movePath` or `boardDragSurface.ts::holdMoveOf` would serve** (Epic 4 Story 4's close; Nathan, 2026-12-21). 7.3 added `movePath`, and its Code Reviewer listed these. Checked at `2726daac`:
+    - the path written out: `board-read-order.spec.ts:73, 82, 142`, `drag-preview-reconciliation.spec.ts:216, 275, 284`, `drag-locked-contexts.spec.ts:300`, `unsorted-filing.spec.ts:117` and `drag-target-classification.spec.ts:189, 408, 424, 919, 948`;
+    - holds of any item's move through `boardDragScenario.ts::ANSWER`, which `holdMoveOf` would name by id: `drag-preview-reconciliation.spec.ts:120, 168, 175, 213, 262`.
   - **Fix:** call the helpers; one shared `pickUpRow` on `itemRowButton`; and a `cardTitle(page, card)` locator for the conditional pickups. Every spec this touches takes its drag area run.
   - **Taken back in part** (Nathan, 2026-12-21) into [Epic 4 Story 4's close](../../epic-4-stories/story-4-close.md)'s fix batch 7.3:
     - `holdMoveOf`'s exact call, except `drag-target-classification.spec.ts:697-706`, which would add DRAG-2 to that batch's run;
@@ -555,6 +558,7 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4d.md) has the 
    - the stop matrix runs five of nine cells, so a fault specific to one pair, such as the section's or the modal's teardown under a failed column reorder, would go unseen. The Reconciler doesn't read it as a gap;
    - DRAG-6.8's no-write release is the Board-layer "nowhere" only, where its When also cites DRAG-3.12's middle-band set-down in the item's own region;
    - on the reloaded board the stop run reads the banner's text and not its visibility, so "remains" rests on DRAG-6.18's and DRAG-6.19's tests, which don't carry DRAG-6.16. If 4j adds a top-edge read, `expectBannerSays` could run there too;
+     - **Done in part** (Epic 4 Story 4's close, fix batch 7.3, 2026-12-21): on the reloaded board the stop run now calls `expectBannerSays`, which checks the banner is visible as well as its text (`tests/ui/drag-forced-stop.spec.ts::stopRun`), so "remains" is checked in DRAG-6.16's own test. The top-edge read is still open (DRAG-6.16's top-edge clause, above);
    - DRAG-6.9's Given, the ghost at the drag's placement, isn't read before the answer. It can't pass wrongly, and the reviewer's hardening note stands;
    - `ForcedStopCue.test.tsx`'s "DRAG-6.19: times its fade to the cue time" pins the banner's animation duration to `cueMs`. The fade's painting is DRAG-6.30's, which DRAG-6.19's Then sets aside, so the ID claims more than the test shows of DRAG-6.19. It is a Vitest note, for the Coder.
 4. **DRAG-6.23's Mid variant** could start from the skipped DRAG-6.24 drop-line test's setup, which reads `F` as `data-drop-tier="anchor"` and `data-pending="true"` during `Z`'s drag.
@@ -624,3 +628,5 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
   - **A new section** holds a candidate case and four entries from Story 4's audit.
   - **Taken back:** Story 3's inline-helpers entry gives its `holdMoveOf` sites, all but one, and its `pickUpRow` to Story 4's fix batch 7.3.
   - No test changed with these deferrals.
+- **2026-12-21 — One more bullet from Epic 4 Story 4's close (Nathan; written by the Architect).** Story 3's inline-helpers entry gains the move's path and its holds, written out where 7.3's `movePath` or `holdMoveOf` would serve. No test changed with this deferral.
+- **2026-12-21 — Batch 4d Stop 5's banner note marked done in part (Nathan; written by the Architect).** Story 4's fix batch 7.3 made the stop run check the banner's visibility on the reloaded board. The top-edge read stays open.
