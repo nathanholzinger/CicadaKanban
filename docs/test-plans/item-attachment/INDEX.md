@@ -20,4 +20,4 @@ The page is gesture-agnostic, so each case holds whichever write makes the chang
 | [ATT-10 — Creating an item](att-10-creating-an-item.md) | What a create names, the attachment default, an optional workphase, and the Sheet's add-child control at the cap boundary and after a reparent changes its depth |
 | [ATT-11 — Deleting an item deletes its subtree](att-11-deleting-an-item.md) | What a delete removes, attached and detached, and what the board stops showing |
 | [ATT-12 — API requests and item-owned resources](att-12-api-requests-and-owners.md) | Shared body and field checks across API writes, refusal order, and the targets, owners and label links of an item's attachments and labels |
-| [ATT-13 — A Stub's checkbox](att-13-a-stubs-checkbox.md) | What a Stub's box shows, what checking and unchecking set, a box that can't be changed, and the box as a control |
+| [ATT-13 — A Stub's checkbox](att-13-a-stubs-checkbox.md) | What a Stub's box shows, what checking and unchecking set, a box that can't be changed, the box as a control, and its shared Manual look |

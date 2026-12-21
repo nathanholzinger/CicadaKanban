@@ -433,9 +433,9 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
   - **Who uses it:** DRAG-4.36's test (`:115`) and DRAG-4.42/4.38's (`:217`). An attach that set the parent's `updatedAt` would fail both.
   - **First:** ask the Test Reviewer whether either case's Then reaches the parent's `updatedAt`. If neither does, the helper leaves it out.
 
-### Epic 4 Story 4 — a box press let go on its Card, and a refused check in the modal
+### Epic 4 Story 4 — a box press let go on its Card, and the refused check
 
-**Deferred by Nathan, 2026-12-20,** from [Story 4](../../epic-4-stories/story-4-stub-checkboxes.md)'s Triage, both raised in its Phase 6. No test changed with this deferral.
+**Deferred by Nathan, 2026-12-20,** from [Story 4](../../epic-4-stories/story-4-stub-checkboxes.md): the first two from its Triage, raised in its Phase 6, and the third from its close. No test changed with these deferrals.
 
 - **A press on a Stub's box, let go elsewhere on its Card, opens the Card's Sheet.**
   - **Where:** the box's wrapper, `client/src/components/StubRows.tsx:78-79`, stops a press and a click from reaching the Card's root. A press that starts on the box and is let go on another of the Card's rows ends in a click on the nearest element that had both the press and the release: the Card's root (`KanbanCard.tsx`), whose click opens its Sheet. Anywhere else on a Card, a press moved that far starts a drag, and the drag swallows the click.
@@ -449,6 +449,22 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
   - **The clause no test checks:** that a refused box check in the modal, with `P` still a Card with attached descendants, leaves the modal open. A refusal that closed the modal by itself would pass DRAG-7.38's tests too. DRAG-7.23 holds the modal open after a release in the modal whose write failed, not after a box check.
   - **The fix:** the Test Planner adds a DRAG-7.23 variant, a refused box check in the modal with the modal left open. The QA Engineer automates it on DRAG-7.38's board, with `B`'s check refused and `P` left as it is: one short test. DRAG-7.38 proves its case as written.
   - **Level:** the test plan. **Owner:** the Test Planner, then the QA Engineer.
+- **The forced-stop cases don't run their shared details with the fourth resync, a refused Stub-checkbox write** (raised by the Test Planner at Story 4's close; deferred by Nathan, 2026-12-20).
+  - **The cases:** wiki board-drag-interaction §10 names four resyncs that can stop a drag. The fourth is a refused write from a Stub's box, clicked just before the drag. DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27 were revised for it, and now name it beside the other three.
+  - **Where:** the tests that loop over the stop causes, in `tests/ui/drag-forced-stop.spec.ts`, run the first three causes only. Story 4's QA Engineer left the refused check out of that cause list until the cases were revised. The refused check's own cases, DRAG-6.37 (no drag running) and DRAG-6.38 (an item drag and a column drag stopped), are tested in `tests/ui/stub-checkbox-writes.spec.ts`.
+  - **The clauses no test checks with the refused check as the cause:**
+    - DRAG-6.26: a click leaves the banner up, the next drag clears it, and it lasts its lifetime `T`, after a column drag stops;
+    - DRAG-6.27: the stopped item's flash window, from the reloaded board's drawing;
+    - DRAG-6.15 and DRAG-6.16: an item drag stopped in a Card's section and in the hierarchy modal. These cases were already `Open`, with their other gaps above;
+    - DRAG-6.22 and DRAG-6.25: perhaps none. DRAG-6.37's Then matches DRAG-6.22's new bullet, and DRAG-6.38's column variant matches DRAG-6.25's new cause. The Test Reviewer judges whether those tests can carry the two IDs.
+  - **The catalog meanwhile:** DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27 were `Automated` before the revision. The Reconciler sets each from the coverage review's verdict, so one may now be `Open`, routed here.
+  - **The coverage review's verdicts** ([Story 4's](../../../audits/coverage-review-story-4-stub-checkboxes.md), 2026-12-20, on tree `165f5531`):
+    - DRAG-6.25 and DRAG-6.26 stay `Automated`: DRAG-6.38's column-drag test proves the refused check's part, and carries both IDs. The review reads DRAG-6.26's click, next-drag and lifetime sentences as the banner's whatever its cause, so one cause samples them.
+    - DRAG-6.22 is `Open`: no test runs the check with a drag picked up after the click and released or cancelled before the refusal lands. The clause may not bind a check, which no drag makes; that reading is a Story 4 Triage item for the Test Planner. Under it, DRAG-6.37's test stamped DRAG-6.22 proves the case.
+    - DRAG-6.27 is `Open`: no test runs the flash window for an item drag stopped by a refused check. DRAG-6.38's item-drag test reads only the flash on the reloaded board.
+    - DRAG-6.15 and DRAG-6.16 stay `Open`, with the section and modal drags above.
+  - **The fix:** add the refused check to the cause loops, or stamp DRAG-6.37's and DRAG-6.38's tests where the Test Reviewer finds they prove the clause.
+  - **Level:** the code's tests. **Owner:** the QA Engineer, with the Test Reviewer.
 
 ## Work, in batches
 
@@ -545,3 +561,4 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
 - **2026-12-14 — The last of Story 2's surface tests dropped (Nathan).** DRAG-4.41's full copy of a column's stages and resets was to go once DRAG-4.41 was `Automated`, and Story 2's fix batches automated it. Its section went with it.
 - **2026-12-17 — Three entries from Epic 4 Story 3's close (Nathan).** The catalog's new section holds them. The 4g entry's missing `// Skipped:` comment went back to Story 3's fix batch 7.5. No test changed with this deferral.
 - **2026-12-20 — Two entries from Epic 4 Story 4's Triage (Nathan).** The catalog's new section holds them. No test changed with this deferral.
+- **2026-12-20 — A third entry from Epic 4 Story 4's close (Nathan; written by the Test Planner).** The forced-stop cases' shared details with the refused check as the cause, in the same section. No test changed with this deferral.

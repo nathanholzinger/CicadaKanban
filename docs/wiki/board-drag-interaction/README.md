@@ -658,7 +658,7 @@ from a Done Card into an Active Card's section loses the look as the
 drag zooms into that Card, unless its own status is Done. A shortCard
 copy draws no done look, since a Card has none.
 
-**Planned:** **Both Stub-row copies draw the Stub's checkbox** as a row
+**Both Stub-row copies draw the Stub's checkbox** as a row
 where the ghost is would draw it
 ([`../item-attachment/`](../item-attachment/) §12): checked whenever the
 copy is drawn as done, and one that can't be changed under a parent that
@@ -1114,7 +1114,7 @@ open, and closing the Sheet then returns to the board. **Why:** the
 hold keeps a gesture from closing a modal the user is still using, and
 an empty modal isn't one.
 
-**Planned:** **The modal also closes when the board draws its Card as a
+**The modal also closes when the board draws its Card as a
 Stub,** such as once a Sheet gives the Card's item a parent and attaches
 it: the item has no Card any more, so the modal has no root to show. It's
 the close above, at once, with the Sheet still open.
@@ -1132,7 +1132,7 @@ The modal's rows draw a Stub as done as a Card's section
 does ([`../item-attachment/`](../item-attachment/) §12). The overflow row
 is a control, not an item, so it draws no done look.
 
-**Planned:** **The modal's rows carry each Stub's checkbox,** as a Card's
+**The modal's rows carry each Stub's checkbox,** as a Card's
 section does ([`../item-attachment/`](../item-attachment/) §12). A click
 on a row's box sets its status and opens no Sheet, so the modal stays as
 it is, and a press on it starts no drag. The overflow row draws no box,
@@ -1203,11 +1203,12 @@ unreachable — an invalid target shouldn't have been poppable — so a
 rejection arriving at all means the two enforcement points have drifted.
 
 **A reload that lands mid-drag stops the drag,** an item's or a
-column's. Three resyncs can land while the user is dragging: the two
-above, a failed drop's and a stale response's, and a failed column
+column's. Four resyncs can land while the user is dragging: the two
+above, a failed drop's and a stale response's; a failed column
 reorder's, from a column drag released just before, which reloads the
 board as a failed drop does
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §7). The
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §7); and a
+refused Stub-checkbox write's, from a click just before (below). The
 other reloads of the board, such as the workphase and column editors'
 and a board switch, need a click, which a held drag can't make, so none
 lands mid-drag. The drag ends at once and nothing is written. The item
@@ -1225,7 +1226,7 @@ had closed, or close one they had open
 ([`../item-attachment/`](../item-attachment/) §12).
 
 **A drag the board stops shows a cue that says so,** so the drag's end
-doesn't read as a slip of the user's hand. Each of the three resyncs
+doesn't read as a slip of the user's hand. Each of the four resyncs
 shows it, on an item's drag or a column's.
 - **It's a banner along the window's top edge,** over the board and over
   the "Loading board…" that replaces it, and it stays up across the
@@ -1290,7 +1291,7 @@ done list reads newest completion first
 ([`../item-positioning/`](../item-positioning/) §6), so it orders a
 missing `completedAt` first, matching the server's stamp on the write.
 
-**Planned:** **A click on a Stub's checkbox is previewed, reconciled and
+**A click on a Stub's checkbox is previewed, reconciled and
 failed as a drop is.**
 - **The preview shows from the click,** before the request is sent: the
   box, the Stub's done look, and the boxes and done looks of its Attached
@@ -1302,10 +1303,7 @@ failed as a drop is.**
   a re-drag's is, so the first answer can't be applied last.
 - **A refused write resyncs the board,** as a failed drop does. With no
   drag running, that's silent. The answer can land after a drag has
-  started, so this is a fourth resync that can land mid-drag, beside the
-  three above: the drag stops, with the failed write's cue. Replaces this
-  section's "Three resyncs can land while the user is dragging" and "Each
-  of the three resyncs shows it".
+  started, and then the drag stops, with the failed write's cue (above).
 
 ---
 

@@ -23,22 +23,22 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 | DRAG-6.19 | The cue expires at its configured lifetime without restarting on reload | P1 | Automated |
 | DRAG-6.20 | The stopped-item flash targets the row the reloaded board draws | P1 | Automated |
 | DRAG-6.21 | A hidden stopped item is not revealed for its flash | P1 | Automated |
-| DRAG-6.22 | Cancels, no-write releases and resyncs without a live drag show no stop cue | P1 | Automated |
+| DRAG-6.22 | Cancels, no-write releases and resyncs without a live drag show no stop cue | P1 | Open |
 | DRAG-6.23 | Pending state is independent of the row's tier and ghost state | P1 | Open |
 | DRAG-6.24 | Pending state belongs to each row independently and never to the drop line | P1 | Open |
 | DRAG-6.25 | A reload stops a column drag without saving its interrupted reorder | P1 | Automated |
 | DRAG-6.26 | A stopped column drag shows a cause-specific banner and no flash | P1 | Automated |
-| DRAG-6.27 | The flash window starts with the reloaded board and ends independently of the banner | P1 | Automated |
+| DRAG-6.27 | The flash window starts with the reloaded board and ends independently of the banner | P1 | Open |
 | DRAG-6.28 | A stopped item brought into view flashes only for the window's remaining time | P1 | Automated |
 | DRAG-6.29 | Answers for different items preserve positions set by the later write | P0 | Automated |
 | DRAG-6.30 | The forced-stop banner fades and its active item flash has two amber pulses | P1 | Manual |
 | DRAG-6.31 | A pending row pulses from its own configured strength without pulsing nested rows or the line | P1 | Manual |
 | DRAG-6.33 | A done list previews an incoming item first, as the newest completion | P1 | Automated |
 | DRAG-6.34 | The Backlog column previews an incoming item by its band: first, last, at its kept position, or last with none | P1 | Automated |
-| DRAG-6.35 | A click on a Stub's box is previewed from the click, before the request is sent, and the Stub keeps its place | P1 | Planned |
-| DRAG-6.36 | A second click before the answer sends a second write, and the first answer can't be applied last | P0 | Planned |
-| DRAG-6.37 | A refused check resyncs the board, silently when no drag is running | P0 | Planned |
-| DRAG-6.38 | A refused check whose answer lands mid-drag stops the drag, with the failed write's cue | P1 | Planned |
+| DRAG-6.35 | A click on a Stub's box is previewed from the click, before the request is sent, and the Stub keeps its place | P1 | Automated |
+| DRAG-6.36 | A second click before the answer sends a second write, and the first answer can't be applied last | P0 | Automated |
+| DRAG-6.37 | A refused check resyncs the board, silently when no drag is running | P0 | Automated |
+| DRAG-6.38 | A refused check whose answer lands mid-drag stops the drag, with the failed write's cue | P1 | Automated |
 
 ---
 
@@ -134,7 +134,7 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 
 **Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §10, wiki boards-columns-unsorted §7
 
-*Given* the user is dragging item `X`, *when* the board reloads from the server mid-drag because another item's earlier drop failed ([DRAG-6.6](drag-6-preview-reconciliation.md)), because a stale response carries reindex pairs ([DRAG-6.7](drag-6-preview-reconciliation.md)), or because a column reorder released just before this pickup failed, *then* the drag ends at once: no carried copy or ghost is left, and `X` renders wherever the reloaded board has it, which is where the server has it. Nothing is written for `X`, and releasing the pointer afterwards sends no request. This holds in a column/sub-row, a Card's descendants section, and the hierarchy modal. These are the three resyncs that can land while an item drag is held; reloads requiring a click, such as a board switch or a workphase or column edit, are not additional mid-drag scenarios. A column drag stopped by the same resyncs is [DRAG-6.25](drag-6-preview-reconciliation.md)'s.
+*Given* the user is dragging item `X`, *when* the board reloads from the server mid-drag because another item's earlier drop failed ([DRAG-6.6](drag-6-preview-reconciliation.md)), because a stale response carries reindex pairs ([DRAG-6.7](drag-6-preview-reconciliation.md)), because a column reorder released just before this pickup failed, or because a Stub's checkbox write, clicked just before this pickup, is refused ([DRAG-6.38](drag-6-preview-reconciliation.md)), *then* the drag ends at once: no carried copy or ghost is left, and `X` renders wherever the reloaded board has it, which is where the server has it. Nothing is written for `X`, and releasing the pointer afterwards sends no request. This holds in a column/sub-row, a Card's descendants section, and the hierarchy modal. These are the four resyncs that can land while an item drag is held; reloads requiring a click, such as a board switch or a workphase or column edit, are not additional mid-drag scenarios. A column drag stopped by the same resyncs is [DRAG-6.25](drag-6-preview-reconciliation.md)'s.
 
 **Automation test:** —
 
@@ -142,9 +142,9 @@ The generic client rules (the ordinal preview, pending isn't `null`, the reconci
 
 **Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §10
 
-*Given* item `X` is being dragged when any of the three resyncs in [DRAG-6.15](drag-6-preview-reconciliation.md) stops it, *when* the stop occurs, *then* a banner appears along the window's top edge with the explanation for its cause:
+*Given* item `X` is being dragged when any of the four resyncs in [DRAG-6.15](drag-6-preview-reconciliation.md) stops it, *when* the stop occurs, *then* a banner appears along the window's top edge with the explanation for its cause:
 
-- after an earlier item move or column save failed: “Your last move didn’t save, so the board reloaded. Nothing moved.”;
+- after an earlier item move, column save or Stub checkbox write failed: “Your last move didn’t save, so the board reloaded. Nothing moved.”;
 - after a stale response carrying reindex pairs triggers a refresh: “The board refreshed, which stopped your drag. Nothing moved.”
 
 The same cause-specific explanation is visible over “Loading board…” and remains on the reloaded board, without being cleared or replaced by the other cause's explanation during either transition. This holds for an item dragged in a column/sub-row, in a Card's descendants section, or in the hierarchy modal. The cause is the write or response that forced the resync, not a failure of the interrupted drag to save: that drag writes nothing ([DRAG-6.15](drag-6-preview-reconciliation.md)).
@@ -189,17 +189,17 @@ The state's window is [DRAG-6.27](drag-6-preview-reconciliation.md)'s; its two p
 
 ## DRAG-6.22 — Cancels, no-write releases and resyncs without a live drag show no stop cue
 
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §10
 
 *Given* no forced-stop cue is showing, *when* any of the following happens, *then* no forced-stop banner appears, and no item receives the forced-stop flash:
 
 - the user ends an item drag with Escape or another cancel;
 - the user releases where the drag writes nothing, such as nowhere or a Stub's original gap and depth;
-- an earlier failed item drop, failed column reorder or stale response resyncs the board with no drag running, including when the preceding drag has already been released or cancelled.
+- an earlier failed item drop, failed column reorder, refused Stub checkbox write ([DRAG-6.37](drag-6-preview-reconciliation.md)) or stale response resyncs the board with no drag running, including when the preceding drag has already been released or cancelled.
 
 An item drag interrupted by an earlier failed column save is different: it shows the failed-write explanation in [DRAG-6.16](drag-6-preview-reconciliation.md).
 
-**Automation test:** `tests/ui/drag-forced-stop.spec.ts`
+**Automation test:** —
 
 ## DRAG-6.23 — Pending state is independent of the row's tier and ghost state
 
@@ -225,29 +225,29 @@ The painted pulses, their independent strengths and the unpulsed line are [DRAG-
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10, wiki boards-columns-unsorted §7
 
-*Given* a board whose server-saved column order is `A, C, E`, with `E` currently being dragged toward the first slot, *when* a reload lands because an earlier item drop failed, a stale response carries reindex pairs, or a column reorder released just before this drag failed, *then* the column drag ends at once and the board shows the server-saved order `A, C, E`. The interrupted drag sends no reorder request, including when the pointer is subsequently released. No item is moved by ending this drag. Its banner and lack of a flash are [DRAG-6.26](drag-6-preview-reconciliation.md)'s.
+*Given* a board whose server-saved column order is `A, C, E`, with `E` currently being dragged toward the first slot, *when* a reload lands because an earlier item drop failed, a stale response carries reindex pairs, a column reorder released just before this drag failed, or a Stub's checkbox write clicked just before this drag is refused ([DRAG-6.38](drag-6-preview-reconciliation.md)), *then* the column drag ends at once and the board shows the server-saved order `A, C, E`. The interrupted drag sends no reorder request, including when the pointer is subsequently released. No item is moved by ending this drag. Its banner and lack of a flash are [DRAG-6.26](drag-6-preview-reconciliation.md)'s.
 
-**Automation test:** `tests/ui/drag-forced-stop.spec.ts`
+**Automation test:** `tests/ui/drag-forced-stop.spec.ts`, `tests/ui/stub-checkbox-writes.spec.ts`
 
 ## DRAG-6.26 — A stopped column drag shows a cause-specific banner and no flash
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10
 
-*Given* a column is being dragged when any of the three resyncs in [DRAG-6.25](drag-6-preview-reconciliation.md) stops it, *when* the stop occurs, *then* the banner appears over loading and the reloaded board. An earlier failed item drop or column reorder says “Your last move didn’t save, so the board reloaded. Nothing moved.”; a stale response's refresh says “The board refreshed, which stopped your drag. Nothing moved.” A click leaves it present; the next drag clears it. Otherwise it remains until configured lifetime `T` expires, without restarting when the reload finishes. Neither the stopped column nor any item receives stopped-item flash state.
+*Given* a column is being dragged when any of the four resyncs in [DRAG-6.25](drag-6-preview-reconciliation.md) stops it, *when* the stop occurs, *then* the banner appears over loading and the reloaded board. An earlier failed item drop, column reorder or Stub checkbox write says “Your last move didn’t save, so the board reloaded. Nothing moved.”; a stale response's refresh says “The board refreshed, which stopped your drag. Nothing moved.” A click leaves it present; the next drag clears it. Otherwise it remains until configured lifetime `T` expires, without restarting when the reload finishes. Neither the stopped column nor any item receives stopped-item flash state.
 
 The banner's full-strength appearance and final-quarter fade are checked in [DRAG-6.30](drag-6-preview-reconciliation.md).
 
-**Automation test:** `tests/ui/drag-forced-stop.spec.ts`
+**Automation test:** `tests/ui/drag-forced-stop.spec.ts`, `tests/ui/stub-checkbox-writes.spec.ts`
 
 ## DRAG-6.27 — The flash window starts with the reloaded board and ends independently of the banner
 
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §10
 
-*Given* a live item drag stopped by any of the three resyncs in [DRAG-6.15](drag-6-preview-reconciliation.md), with flash-window length `F`, *when* its reload takes longer than `F`, *then* loading spends none of the window. When the reloaded board first draws the stopped item at time `t0`, its stopped-item flash state has the full window until `t0 + F`. At `t0 + F` that state ends even if the banner remains. The target row is [DRAG-6.20](drag-6-preview-reconciliation.md)'s; the painted pulses are [DRAG-6.30](drag-6-preview-reconciliation.md)'s.
+*Given* a live item drag stopped by any of the four resyncs in [DRAG-6.15](drag-6-preview-reconciliation.md), with flash-window length `F`, *when* its reload takes longer than `F`, *then* loading spends none of the window. When the reloaded board first draws the stopped item at time `t0`, its stopped-item flash state has the full window until `t0 + F`. At `t0 + F` that state ends even if the banner remains. The target row is [DRAG-6.20](drag-6-preview-reconciliation.md)'s; the painted pulses are [DRAG-6.30](drag-6-preview-reconciliation.md)'s.
 
 *Starting again, when* a new drag starts or another reload starts before `t0 + F`, *then* the flash ends at that start. The other reload, with no new stop behind it, draws no flash, even if it draws the same item or finishes before `t0 + F`. Ending the new drag, redrawing the row or keeping the banner visible does not replay the old flash. The window is measured from the board drawing, even when the stopped item is hidden ([DRAG-6.28](drag-6-preview-reconciliation.md)), and is not the banner's lifetime.
 
-**Automation test:** `tests/ui/drag-forced-stop.spec.ts`, `client/src/components/workflow/useForcedStop.test.ts`
+**Automation test:** —
 
 ## DRAG-6.28 — A stopped item brought into view flashes only for the window's remaining time
 
@@ -312,32 +312,32 @@ A pending Card pulses only its own content. A Stub without pending state keeps i
 
 ## DRAG-6.35 — A click on a Stub's box is previewed from the click, before the request is sent, and the Stub keeps its place
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10, wiki item-attachment §12
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10, wiki item-attachment §12
 
 *Given* Card `A`, Active in a workphase column, with attached Stubs `S`, then `T`, and `S1` attached to `S`, each with own status `active`, *when* `S`'s box is clicked, *then*, before the request leaves the client, `S`'s box is checked and `S` is drawn as done, and `S1`'s box is checked, can't be changed, and `S1` is drawn as done. `A`'s list still reads `S`, `S1`, `T`. `S` carries the pending marker until its answer is applied, and then doesn't. Once the answer is applied, the board draws the same boxes, looks and order.
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-checkbox-writes.spec.ts`
 
 ## DRAG-6.36 — A second click before the answer sends a second write, and the first answer can't be applied last
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10
 
 *Given* `S` of [DRAG-6.35](drag-6-preview-reconciliation.md), *when* its box is clicked (write 1, setting `done`), and clicked again before write 1's answer lands (write 2, setting `active`), *then* two writes are sent, in that order, and from the second click `S`'s box is unchecked and `S` is drawn plain. *When* both are saved in the order sent and their answers arrive in either order, write 2's before write 1's included, *then* `S` ends unchecked and plain, with own status `active` on the server, and write 1's answer, if it arrives later, isn't applied over write 2's: from write 2's answer on, `S` is never drawn checked.
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-checkbox-writes.spec.ts`
 
 ## DRAG-6.37 — A refused check resyncs the board, silently when no drag is running
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10
 
 *Given* `S` of [DRAG-6.35](drag-6-preview-reconciliation.md), with no drag running, *when* `S`'s box is clicked and the server refuses the write, *then* the board resyncs from the server, and nothing from the preview is kept: `S`'s box is unchecked and `S` is drawn plain, and `S1`'s box is unchecked and can be changed, as stored. No forced-stop banner shows, and no item flashes ([DRAG-6.22](drag-6-preview-reconciliation.md)).
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-checkbox-writes.spec.ts`
 
 ## DRAG-6.38 — A refused check whose answer lands mid-drag stops the drag, with the failed write's cue
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §10
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §10
 
 *Given* a Stub's box clicked, and before the server's refusal lands the user starts dragging item `X`, *when* the refusal lands, *then* the drag ends at once: no carried copy or ghost is left, `X` renders wherever the reloaded board has it, and nothing is written for `X`, releasing the pointer afterwards included. A banner along the window's top edge reads “Your last move didn’t save, so the board reloaded. Nothing moved.”, over “Loading board…” and on the reloaded board, and `X` gets the stopped-item flash ([DRAG-6.20](drag-6-preview-reconciliation.md)). *Given* instead a column drag running when the refusal lands, *then* it ends at once, showing the server-saved column order, sends no reorder request, and shows the same banner, with no flash ([DRAG-6.26](drag-6-preview-reconciliation.md)).
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-checkbox-writes.spec.ts`

@@ -17,7 +17,7 @@
 | ATT-1.22 | A detached child is not affected by its parent moving or changing status | P0 | Automated |
 | ATT-1.23 | The state consequences always move together | P0 | Automated |
 | ATT-1.24 | A Stub whose effective status is Done is drawn as done, and a Backlog or Active one is drawn plain | P1 | Automated |
-| ATT-1.25 | A parent's status write shows on its Stubs when its answer lands, with no reload | P1 | Open |
+| ATT-1.25 | A parent's status write shows on its Stubs when its answer lands, with no reload | P1 | Automated |
 | ATT-1.26 | An older answer for a Stub can't undo the look a later parent status write gives it | P0 | Automated |
 | ATT-1.27 | Before an answer, a previewed item counts with the status its preview shows | P1 | Automated |
 
@@ -148,11 +148,11 @@ No read shows one consequence flipped and another not.
 
 ## ATT-1.25 — A parent's status write shows on its Stubs when its answer lands, with no reload
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki item-status §5
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-attachment §12, wiki item-status §5
 
 *Given* Card `P`, Active in a workphase column, with attached Stub `C`, whose own status is `active`, and `C1`, `backlog`, and `C2`, `done`, both attached to `C`, *when* `C` is set to `done` by its checkbox, a write that isn't a drag ([ATT-13.2](att-13-a-stubs-checkbox.md)), *then* once `C`'s answer lands, `C1` and `C2` are drawn as done, `C1` through `C` and `C2` by its own status, with no board reload between the write and that moment. *When* `C` is then set to `active` the same way, *then* once its answer lands `C1` is drawn plain again, and `C2` is still drawn as done. Neither write changes `C1` or `C2` on the server ([ATT-1.21](att-1-free-attached-state.md)).
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-checkbox.spec.ts`
 
 ## ATT-1.26 — An older answer for a Stub can't undo the look a later parent status write gives it
 

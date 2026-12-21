@@ -48,8 +48,8 @@ So the section's rows are `A` … `Q`, `R`, `R`'s overflow row, `T` and `B`, and
 | DRAG-7.34 | An edit in the Sheet appears in the open modal | P1 | Automated |
 | DRAG-7.35 | An empty hierarchy modal closes immediately while its Sheet stays open | P2 | Automated |
 | DRAG-7.36 | The hierarchy modal draws a Stub as done as a Card's section does, and the overflow row draws no done look | P1 | Automated |
-| DRAG-7.37 | The modal's rows carry each Stub's box as a Card's section does, and a click on one leaves the modal as it is | P1 | Planned |
-| DRAG-7.38 | The modal closes when the board draws its Card as a Stub | P2 | Planned |
+| DRAG-7.37 | The modal's rows carry each Stub's box as a Card's section does, and a click on one leaves the modal as it is | P1 | Automated |
+| DRAG-7.38 | The modal closes when the board draws its Card as a Stub | P2 | Automated |
 
 ---
 
@@ -381,16 +381,16 @@ After each, the same modal remains at its prior place, with the same list order,
 
 ## DRAG-7.37 — The modal's rows carry each Stub's box as a Card's section does, and a click on one leaves the modal as it is
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §9, wiki item-attachment §12
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §9, wiki item-attachment §12
 
-*Given* the tree, with `P` Active and every row's own status `active` except `R`'s, which is `done`, and the modal open by a click, with no drag running, *then* every row in the modal has a box: `R`, `R1`, `R1a` and `R2` are checked, and `R1`'s, `R1a`'s and `R2`'s can't be changed, since `R` is Done, while `A` … `Q`, `T` and `B` are unchecked. In `P`'s section, `R`'s overflow row draws no box. *When* `B`'s box in the modal is clicked, *then* `B`'s own status is `done`, `B` is checked and drawn as done in the modal and in `P`'s section, no Sheet opens, and the modal stays open at the same place, with the same hierarchy. *When* `R1`'s box is clicked, *then* no write is sent, no Sheet opens, and the modal stays as it is. *When* a press on `T`'s box moves well past the distance that starts a drag anywhere else, *then*, while the press is held, no drag starts. How a box looks, one that can't be changed included, is open.
+*Given* the tree, with `P` Active and every row's own status `active` except `R`'s, which is `done`, and the modal open by a click, with no drag running, *then* every row in the modal has a box: `R`, `R1`, `R1a` and `R2` are checked, and `R1`'s, `R1a`'s and `R2`'s can't be changed, since `R` is Done, while `A` … `Q`, `T` and `B` are unchecked. In `P`'s section, `R`'s overflow row draws no box. *When* `B`'s box in the modal is clicked, *then* `B`'s own status is `done`, `B` is checked and drawn as done in the modal and in `P`'s section, no Sheet opens, and the modal stays open at the same place, with the same hierarchy. *When* `R1`'s box is clicked, *then* no write is sent, no Sheet opens, and the modal stays as it is. *When* a press on `T`'s box moves well past the distance that starts a drag anywhere else, *then*, while the press is held, no drag starts. How a box looks, one that can't be changed included, is [ATT-13.9](../item-attachment/att-13-a-stubs-checkbox.md)'s.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-7-modal-checkbox.spec.ts`
 
 ## DRAG-7.38 — The modal closes when the board draws its Card as a Stub
 
-**Priority:** P2 · **Status:** Planned · **Rule:** wiki board-drag-interaction §9
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §9
 
 *Given* the modal open, with no drag running, *when* the board reloads and `P` is now attached to Free item `Z`, so the board draws `P` as a Stub in `Z`'s Card, *then* the modal closes. *Given* instead `R1`'s Sheet open above the modal ([DRAG-7.28](drag-7-overflow-and-hierarchy-modal.md)), *when* the same happens, *then* the modal closes as soon as the board draws `P` as a Stub, without waiting for the Sheet to close. `R1`'s Sheet stays open and available, and closing it returns to the board, with no modal. Closing either writes nothing.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-7-modal-checkbox.spec.ts`

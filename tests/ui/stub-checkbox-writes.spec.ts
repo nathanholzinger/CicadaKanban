@@ -173,7 +173,7 @@ test('DRAG-6.37: a refused check with no drag running resyncs the board silently
 });
 
 for (const drag of ['an item drag', 'a column drag'] as const) {
-  test(`DRAG-6.38: a refused check that lands during ${drag} stops it, with the failed write’s banner`, async ({
+  test(`${drag === 'a column drag' ? 'DRAG-6.25, DRAG-6.26, DRAG-6.38' : 'DRAG-6.38'}: a refused check that lands during ${drag} stops it, with the failed write’s banner`, async ({
     page,
     request,
     projectSidebar,

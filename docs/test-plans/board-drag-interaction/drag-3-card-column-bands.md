@@ -38,8 +38,8 @@
 | DRAG-3.42 | The Backlog column with cards is carved and reserved as a positional region, and the Done column's one zone is reserved at the top | P2 | Automated |
 | DRAG-3.43 | The Backlog column's zones read "Move Top" and "Move Bottom", or "Move to Backlog" when it's empty | P2 | Automated |
 | DRAG-3.44 | Both Stub-row copies are drawn as done whenever the item would read Done where the ghost is | P1 | Automated |
-| DRAG-3.45 | Both Stub-row copies draw the Stub's box as a row where the ghost is would draw it | P1 | Planned |
-| DRAG-3.46 | A re-drag before a write's answer draws the Stub-row copies by the status that write previews | P2 | Open |
+| DRAG-3.45 | Both Stub-row copies draw the Stub's box as a row where the ghost is would draw it | P1 | Automated |
+| DRAG-3.46 | A re-drag before a write's answer draws the Stub-row copies by the status that write previews | P2 | Automated |
 
 ---
 
@@ -334,7 +334,7 @@ At every point the ghost and the carried copy are drawn alike. The done look its
 
 ## DRAG-3.45 — Both Stub-row copies draw the Stub's box as a row where the ghost is would draw it
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12
 
 *Given* Card `P` in the Done column with attached Stubs `S`, whose own status is `active`, and `T`, whose own status is `done`, and Card `A`, Active in a workphase column, with attached Stub `V`, whose own status is `active`:
 
@@ -346,14 +346,14 @@ At every point the ghost and the carried copy are drawn alike. The done look its
 
 *Given* instead `V`'s box is clicked, and before that write's answer lands `V` is picked up and carried within `A`'s section, *then* from the pickup both copies draw a checked box, beside the done look: at the ghost `V` reads Done, by the status its pending write previews.
 
-At every point the ghost's box and the carried copy's are drawn alike. How a box looks, one that can't be changed included, is open; the case asserts whether each copy's box is checked and whether it's drawn as one that can be changed.
+At every point the ghost's box and the carried copy's are drawn alike. How a box looks, one that can't be changed included, is [ATT-13.9](../item-attachment/att-13-a-stubs-checkbox.md)'s; the case asserts whether each copy's box is checked and whether it's drawn as one that can be changed.
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-done-look.spec.ts`
 
 ## DRAG-3.46 — A re-drag before a write's answer draws the Stub-row copies by the status that write previews
 
-**Priority:** P2 · **Status:** Open · **Rule:** wiki board-drag-interaction §5a, wiki board-drag-interaction §10, wiki item-attachment §12, wiki item-status §4.5
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5a, wiki board-drag-interaction §10, wiki item-attachment §12, wiki item-status §4.5
 
 *Given* Free Card `F`, whose own status is `active`, in a workphase column, and Card `A`, Active in a workphase column, *when* `F` is released on the Done column and, before that write's answer lands, picked up again and zoomed into `A`'s section, *then* from the zoom its ghost and its carried copy are Stub rows drawn as done: at the ghost `F` would read Done, by the status its pending write previews. *When* it's released there, *then* `F` is drawn as done as an attached Stub of `A`, from the release and after both answers land, and on the server `F` is attached to `A` with own status `done`. The done look itself is open; the case asserts which rows carry it.
 
-**Automation test:** —
+**Automation test:** `tests/ui/stub-done-look.spec.ts`

@@ -1,6 +1,6 @@
 # Epic 4 Story 4 — Stub Checkboxes
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-18 by the Architect · **Status:** in progress. Phases 1–5 are committed (Phase 5: `4dfa42fb`). Triage is ruled (Nathan, 2026-12-20), apart from B13's skipped variants, which are with him and the QA Engineer. Phase 6, the handoff and verification, is next · **Sequenced:** after Stories 1–3 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-18 by the Architect · **Status:** in progress. Phases 1–5 are committed (Phase 5: `4dfa42fb`), and so are B13's fix (`7c3f7e51`) and Phase 6's Playwright tests (`2bf1522c`). Phase 6's handoff, wiki and test-plan passes are done. Triage is ruled and landed (Nathan, 2026-12-20). The coverage review is next · **Sequenced:** after Stories 1–3 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -47,6 +47,10 @@ Each is ruled in the roadmap. Story 1's wiki passages state the server half (wik
   - **New, `Open`:** DRAG-3.46, #22's pending window after a drop. Its rules are live today.
   - **Reworded, still `Open`:** ATT-1.25, around a Stub with Stubs of its own, set Done and back by its box (D3).
   - **Revised at close,** once §10's fourth resync is built: DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27. Each names "the three resyncs" or lists them, and gains the refused check.
+  - **At close** *(the Test Planner, 2026-12-20)*:
+    - every `Planned` case above is now `Open`;
+    - the six DRAG-6 cases are revised: each names four resyncs, or lists the refused check among them, pointing to DRAG-6.37 or DRAG-6.38;
+    - **new, `Manual`:** ATT-13.9, the box's look, which the PO's close made a rule (the browser's own checkbox, and its disabled checkbox, greyed, where it can't be changed). ATT-13.1, ATT-13.6, ATT-13.7, DRAG-3.45 and DRAG-7.37, which said the look was open, now point to it.
 
 ## Inbound deferrals
 
@@ -61,6 +65,7 @@ Each is ruled in the roadmap. Story 1's wiki passages state the server half (wik
   - **What it covers:** reordering the Backlog list and dropping into it from a column; completing a few items and reading the Done list's order; dragging within the Done list; and setting a Card with Stubs to Done and back. With the checkbox, it adds checking and unchecking Stubs.
   - **When:** in this story's own hands-on step, once the checkbox is built. A finding goes to this story's Triage.
   - **Owner:** Nathan.
+  - **Done** (Nathan, 2026-12-20): everything looks good. No finding, so nothing went to Triage.
 
 From Story 2's code quality audit (Nathan, 2026-12-10). Each is in code this story reworks for the checkbox, so doing it first would mean doing it twice.
 
@@ -234,6 +239,9 @@ Steps 1–5 of `.claude/guides/story-done-checklist.md`.
   - B13's twelve variants in `tests/ui/drag-descendants-placement.spec.ts`, skipped since Phase 4, come back unskipped once Nathan and the QA Engineer settle the spec (Triage).
 
 Then the coverage review.
+- **ATT-1.25's Vitest carrier needs a verdict** (Nathan, 2026-12-20). `itemWriteReconciliation.test.ts`'s ATT-1.25 test was rewritten in Phase 4, and the Review log has no Test Reviewer pass on it. Its Playwright test was reviewed in Phase 6.
+  - The QA Engineer's brief for the review names it.
+  - The Reconciler confirms that the review gave it a verdict before counting it toward ATT-1.25's status or its Automation line.
 
 ### Phase 7 — Close
 
@@ -402,6 +410,16 @@ Triage, the story's audit and its fix batches, and Nathan's sign-off (the checkl
     - `npm run check` passed: server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed (`tests/output/qa-s4-check.log`).
     - The E2E area run (`DRAG ATT BCU`) passed after smoke: 498 passed, 20 skipped, none failed or flaky (`tests/output/qa-s4-area.json`, the area phase's report). The 20 skips are Phase 4's, which are still at HEAD; Phase 5's area run had these 20 plus the twelve B13 variants, which Triage unskipped.
   - **Every Phase 6 test is written and reviewed.** Uncommitted, for Nathan to commit. The catalog's Automation lines are the Reconciler's, at the close.
+- **The coverage review (the QA Engineer, 2026-12-20).** After the PO's and the Test Planner's close passes.
+  - **The green run, on tree `165f5531`:** the full suite, 690 passed and 21 skipped, none failed or flaky, in 7.6 min (`tests/output/qa-s4-close-full.json`). `npm run check` on the same tree passed: server 1666 passed and 1 skipped, client 1255, scripts 409 (`tests/output/qa-s4-close-check.log`). The coverage report on it found nothing (`tests/output/qa-s4-close-catalog-report.md`).
+  - **The review,** by a fresh Test Reviewer over the range from `c4986fe8`, saved by the Reconciler as [the coverage review](../../audits/coverage-review-story-4-stub-checkboxes.md).
+    - **`Automated`, from `Open`:** ATT-13.1–ATT-13.8, ATT-1.25, DRAG-3.45, DRAG-3.46, DRAG-6.35–DRAG-6.38, DRAG-7.37 and DRAG-7.38. ATT-1.25's line names its surface spec only: its Vitest test covers part of the case and isn't mapped beside a surface test that covers all of it.
+    - **`Open`, from `Automated`:** DRAG-6.22 and DRAG-6.27, each short a clause for the refused check. They're routed to Drag Automation Hardening, as Triage's ruling on the forced-stop cases says.
+    - **Stays `Automated`, stamped:** DRAG-6.25 and DRAG-6.26, on DRAG-6.38's column-drag test, whose title now opens with a conditional (`stub-checkbox-writes.spec.ts:176`). The Reconciler wrote the stamp. Prettier, ESLint and tsc are clean on it.
+    - DRAG-3.44, DRAG-4.19, DRAG-4.40 and DRAG-5.20 stay `Automated`; DRAG-6.15 and DRAG-6.16 stay `Open`; ATT-13.9 is the Test Planner's `Manual`.
+    - Every open verdict in the Review log is answered in the review's Review Log Answers.
+  - **After the writes:** the coverage report finds nothing, with 582 `Automated`, 35 `Open`, 11 `Manual` and 5 `Planned` of 633 (`tests/output/qa-s4-close-catalog-report-after.md`). `npm run check:docs`: 651 files, 0 hits.
+  - **For Triage:** DRAG-6.22's reading, the DRAG-6.27 internal mapping, a candidate new case, and a test-quality note on DRAG-6.38's column test. The review proposes no `Manual` case and no reopening.
 
 ## Review log
 
@@ -1330,6 +1348,15 @@ Seven findings, two marked important and five nits. Each finding's summary, word
   - **The double click, the uncheck under a pending parent, and the second context:** left as delivered, and deferred to hardening. Their home is still to be named. #36's unsplit provider tower is noted on the second context's item.
 - **2026-12-20 — The three hardening deferrals landed** (Nathan; the Architect wrote them). Each is one line in `mvp-deferrals.md`'s "Findings with no story yet", since no hardening story covers the board's writes or its code structure. The second context's line carries #36's provider-tower split, and #36's Inbound entry records the re-route.
 - **2026-12-20 — Nathan ruled Phase 6's two Triage items, and DRAG-6.35's note** (recorded by the QA Engineer). The box press let go on its Card, and DRAG-7.38's resync question, are deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md), in its "Epic 4 Story 4" section. DRAG-6.35's note takes no change.
+- **2026-12-20 — The coverage review** (the QA Engineer; the Reconciler saved and applied it). Results has the run and the writes, and Triage its four new items.
+- **2026-12-20 — Phase 6, the Test Planner's pass.** The handoff is applied, and Scope's "At close" lists the changes.
+  - **The four Automated DRAG-6 cases the fourth resync revises,** DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27, keep their status here. Moving a case from `Automated` is the Reconciler's, from the coverage review. Their Thens now name the refused check, and the QA Engineer's Phase 6 notes say their cause loops don't run it yet. DRAG-6.15 and DRAG-6.16 stay `Open`, routed to Drag Automation Hardening as before. The refused check's runs through all six are deferred there too (Triage).
+  - **ATT-13.9 is `Manual` from the start:** how a box is painted is a look (`docs/test-plans/README.md`, "Which tests count"). Nathan's hands-on check found the box good (Triage).
+  - **DRAG-4.40 isn't changed** (Results, "Triage, B13's spec").
+  - **No check-backs.** Each revision is in the wiki's words: §10's four resyncs, and §12's look.
+- **2026-12-20 — Before the coverage review** (Nathan; recorded by the Architect).
+  - **Nathan's fuller hands-on pass is done,** with no finding. Its Inbound deferral says so.
+  - **ATT-1.25's Vitest carrier** has no Test Reviewer pass on record. Phase 6 now has the review's brief name it, and the Reconciler confirm that it has a verdict before counting it.
 
 ## Open questions
 
@@ -1403,18 +1430,55 @@ Seven findings, two marked important and five nits. Each finding's summary, word
   - **Lean:** the variant. It's one short test on DRAG-7.38's board, and it makes DRAG-7.38's close mean what it says.
   - **Ruled** (Nathan, 2026-12-20): deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md), as the variant to add there. DRAG-7.38's tests stay as they are.
   - **Landed** (Nathan, 2026-12-20): in the same section, written by the QA Engineer.
+- **The forced-stop cases don't run their shared details with the refused check as the cause** (raised by the Test Planner at close; touches the tests).
+  - DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27 now name the refused check as the fourth resync (Scope, "At close"). Their tests' cause loops run the first three only (Results, Phase 6, DRAG-6.38).
+  - The refused check's own cases, DRAG-6.37 and DRAG-6.38, are tested. Not yet run with it: DRAG-6.26's click, next-drag and lifetime details, DRAG-6.27's flash window, and DRAG-6.15's and DRAG-6.16's section and modal drags. DRAG-6.22 and DRAG-6.25 may be carried by DRAG-6.37's and DRAG-6.38's tests.
+  - **Ruled** (Nathan, 2026-12-20): deferred to [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md).
+  - **Landed** (Nathan, 2026-12-20): in its "Epic 4 Story 4" section, written by the Test Planner. Whichever of the four `Automated` cases the coverage review finds short goes `Open`, routed there.
+- **DRAG-6.22's "the preceding drag" reads two ways for a refused check** (raised by the Test Reviewer in [the coverage review](../../audits/coverage-review-story-4-stub-checkboxes.md), Gaps 1; touches the test plan).
+  - **What it is:** DRAG-6.22 now lists the refused check, "including when the preceding drag has already been released or cancelled". A check isn't made by a drag. The clause may mean only the drag whose write failed, which a check has none of, or any drag ended before the resync lands, which is how the suite runs it for the other three causes.
+  - **Where it stands:** DRAG-6.22 goes `Open`, routed to Drag Automation Hardening's "Epic 4 Story 4" section. DRAG-6.37's test, "DRAG-6.37: a refused check with no drag running resyncs the board silently, and keeps nothing from the preview", proves the bullet's base.
+  - **Options:**
+    - the Test Planner rules the first reading. Then DRAG-6.37's test, stamped DRAG-6.22, proves the case, and the Reconciler writes it `Automated` from the reviewer's verdict;
+    - the second reading: a test with a drag picked up after the click and ended before the refusal lands, in the hardening story;
+    - leave it with the hardening entry, and read it there.
+  - **Lean:** leave it with the hardening entry. The reviewer calls it low priority, and that entry already holds DRAG-6.22's gap.
+- **A proposed internal mapping for DRAG-6.27** (the Test Reviewer, [the coverage review](../../audits/coverage-review-story-4-stub-checkboxes.md), Proposed Internal Mappings 1; needs Nathan's approval).
+  - **The test:** `client/src/components/workflow/useBoardDnd.test.ts`, "useBoardDnd: a Stub’s checkbox", "stops a drag running when its refusal lands, with the failed write’s cause, before the reload". It shows a check's refusal mid-drag reports the failed write's cause before the reload. `useForcedStop.test.ts`'s approved DRAG-6.27 tests run the window on that report.
+  - **What it leaves:** no test shows the check's reload reaching the window's reload start and board draw. The reviewer says approval alone wouldn't make DRAG-6.27 `Automated` without you accepting that link.
+  - **Options:** approve it, and accept the link; or decline, and leave DRAG-6.27 `Open` for the hardening story's surface run, the cause loop gaining the check.
+  - **Lean:** decline. The surface run proves the clause whole, and it's the same fix the hardening entry names for DRAG-6.26's other details.
+- **A candidate new case: a check on a Stub whose drop is still in flight keeps the drop's place** (the Test Reviewer, [the coverage review](../../audits/coverage-review-story-4-stub-checkboxes.md), Candidate New Cases 1; touches the test plan).
+  - **The rule:** wiki board-drag-interaction §10, "The Stub's place in the list doesn't change", with the second write's sequencing. No case names a check on a Stub whose drop hasn't answered. `useBoardDnd.test.ts`'s "keeps the parent and slot of the Stub’s drop still in flight, laying the status over them" tests it, with no ID.
+  - **Reachable at the surface:** drop a Stub elsewhere in its section with the answer held, then click its box.
+  - **Options:** defer it to Drag Automation Hardening, for a Test Planner case and a test there; or take it into this story.
+  - **Lean:** defer it. The path works and has a Vitest test; the case adds a surface proof.
+- **DRAG-6.38's column test reads "the server-saved order" from the board before the drag** (the Test Reviewer, [the coverage review](../../audits/coverage-review-story-4-stub-checkboxes.md), Test Quality Concerns 2; the test is counted).
+  - `tests/ui/stub-checkbox-writes.spec.ts`'s column-drag test compares the reloaded order with the one the board drew before the drag. `drag-forced-stop.spec.ts` compares it with the known `SERVER_COLUMNS`. Both observe through the app, and nothing else reorders the columns.
+  - **Options:** leave it; or compare with the stored column order read through the API.
+  - **Lean:** leave it, as the reviewer leans.
 
 ## Living-docs handoff
 
 *Known since planning: the superseded passage and the six revised cases. From Triage: the box's look.*
 
-- **Planned passages now built:** board-drag-interaction §9's "The modal also closes when the board draws its Card as a Stub" (Phase 5).
+- **Planned passages now built:** each was checked against the code on 2026-12-20.
+  - item-attachment §12: "A Stub row carries a checkbox that sets the Stub's own status", "Checking the box sets the Stub's own status to Done", "Under a parent whose effective status is Done, a Stub's box is checked and can't be changed" and "The box is a control, not part of the drag" (Phase 4).
+  - item-status §4.6: "The board never offers an Attached item a status earlier than its parent's effective status" (Phase 4).
+  - board-drag-interaction §5a: "Both Stub-row copies draw the Stub's checkbox" (Phase 4, and Phase 5 for a re-drag's copies).
+  - board-drag-interaction §9: "The modal's rows carry each Stub's checkbox" (Phase 4), and "The modal also closes when the board draws its Card as a Stub" (Phase 5).
+  - board-drag-interaction §10: "A click on a Stub's checkbox is previewed, reconciled and failed as a drop is" (Phase 4).
 - **Passages superseded:**
-  - board-drag-interaction §10's "Three resyncs can land while the user is dragging" and "Each of the three resyncs shows it", which the checkbox's passage replaces once it's built.
+  - board-drag-interaction §10's "Three resyncs can land while the user is dragging" and "Each of the three resyncs shows it", which the checkbox's passage replaces now that it's built.
   - item-attachment's Open question "How a Stub's checkbox looks (§12)": the PO writes the look it names as the rule (Triage, Nathan, 2026-12-20).
-- **Implementation passages to place:**
+- **Implementation passages to place:** none.
 - **Test-plan cases affected:** DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27, each revised for the fourth resync (Scope).
 - **Vitest tests whose assertions or setup changed:**
   - `itemWriteReconciliation.test.ts`'s ATT-1.25 test, rewritten to the reworded Given: `C`'s checkbox writes, with `C1` and `C2` under it, where it set Card `P`'s status (Phase 4).
   - `HierarchyModalContext.test.ts`'s `storeOver` helper passes `NO_PLACEMENTS` for the store's new parameter. Its four tests carry no ID (Phase 5).
+  - `useBoardDnd.test.ts`'s `ZERO_CLOCKS`, moved unchanged from a describe to the file's top so the new re-drag describe shares it (Phase 5).
+  - No other existing Vitest test changed. The story's other test changes are new tests, and the imports and contexts they need.
 - **Wiki sections added, changed, moved or removed** (PO, at close):
+  - **Markers cleared** (Nathan, 2026-12-20: Story 4's development is complete, so every Story 4 passage is built, not only the §9 close listed above): item-attachment §12's four checkbox passages, item-status §4.6's G11 passage, and board-drag-interaction §5a's copies passage, §9's close and rows passages, and §10's checkbox passage. No section was added, moved or removed.
+  - **Changed, board-drag-interaction §10:** the two superseded sentences now read "Four resyncs can land while the user is dragging", naming a refused Stub-checkbox write's as the fourth, and "Each of the four resyncs shows it". The checkbox passage's replacement note is gone.
+  - **Changed, item-attachment §12:** the box is the browser's own checkbox, and one that can't be changed is the browser's disabled checkbox, greyed (Triage). Its Open question, "How a Stub's checkbox looks (§12)", is removed. The done look's Open question stays.
