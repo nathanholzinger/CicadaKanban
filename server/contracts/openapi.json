@@ -1371,6 +1371,7 @@
           "isAttached": { "type": "boolean" },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
           "anchorId": {
             "description": "The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order.",
             "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
@@ -1407,6 +1408,12 @@
                 "additionalProperties": {}
               },
               { "type": "object", "properties": { "status": {} }, "required": ["status"], "additionalProperties": {} },
+              {
+                "type": "object",
+                "properties": { "trackingMode": {} },
+                "required": ["trackingMode"],
+                "additionalProperties": {}
+              },
               {
                 "type": "object",
                 "properties": {
@@ -1483,6 +1490,10 @@
             "description": "A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused.",
             "type": "boolean"
           },
+          "trackingMode": {
+            "description": "quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4).",
+            "$ref": "#/components/schemas/TrackingMode"
+          },
           "anchorId": {
             "description": "The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order.",
             "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
@@ -1509,7 +1520,8 @@
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "isAttached": { "type": "boolean" },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
-          "status": { "$ref": "#/components/schemas/ItemStatus" }
+          "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" }
         },
         "additionalProperties": {}
       },
@@ -1532,6 +1544,7 @@
         "additionalProperties": false
       },
       "ItemStatus": { "type": "string", "enum": ["backlog", "active", "done"] },
+      "TrackingMode": { "type": "string", "enum": ["quick", "workflow"] },
       "Item": {
         "type": "object",
         "properties": {
@@ -1545,6 +1558,7 @@
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
           "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
@@ -1569,6 +1583,7 @@
           "position",
           "isAttached",
           "status",
+          "trackingMode",
           "effectiveStatus",
           "assigneeType",
           "agentId",
@@ -1592,6 +1607,7 @@
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
           "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
@@ -1617,6 +1633,7 @@
           "position",
           "isAttached",
           "status",
+          "trackingMode",
           "effectiveStatus",
           "assigneeType",
           "agentId",
@@ -1641,6 +1658,7 @@
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
           "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
@@ -1669,6 +1687,7 @@
           "position",
           "isAttached",
           "status",
+          "trackingMode",
           "effectiveStatus",
           "assigneeType",
           "agentId",
@@ -1696,6 +1715,7 @@
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
           "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
@@ -1721,6 +1741,7 @@
           "position",
           "isAttached",
           "status",
+          "trackingMode",
           "effectiveStatus",
           "assigneeType",
           "agentId",
@@ -2205,9 +2226,10 @@
         "properties": {
           "uncovered": { "type": "array", "items": { "$ref": "#/components/schemas/ColumnSubRow" } },
           "invalidItems": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "noWorkphaseItems": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
           "needsAttention": { "type": "boolean" }
         },
-        "required": ["uncovered", "invalidItems", "needsAttention"],
+        "required": ["uncovered", "invalidItems", "noWorkphaseItems", "needsAttention"],
         "additionalProperties": false
       },
       "BoardDetail": {

@@ -464,8 +464,10 @@ describe('POST /api/workflows', () => {
     const [board2] = await boardsOf(d.workflow.id);
     expect(itemIdsOn(await readBoard(board1.id))).toEqual(new Set([ip.id, ic.id, ie.id]));
 
-    // C used P's workflow, and is given one of its own.
-    const res = await request(app).post('/api/workflows').send({ name: 'W3', projectId: c.id });
+    // C used P's workflow, and is given one of its own, with a workphase: in a workflow with none, an Active
+    // item is in Unsorted's list for an empty workflow instead (wiki boards-columns-unsorted §10).
+    const { id: templateId } = await findTemplateByName('quick');
+    const res = await request(app).post('/api/workflows').send({ name: 'W3', projectId: c.id, templateId });
     expect(res.status).toBe(201);
     const [board3] = await boardsOf(res.body.id);
 

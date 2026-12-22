@@ -30,11 +30,12 @@ const boardOf = (
   id: string,
   columns: Array<{ id: string; rows: Array<{ workphase: Workphase; items: Item[] }> }>,
   lists: Partial<Pick<BoardWithDetails, 'backlog' | 'done' | 'attached'>> = {},
+  noWorkphaseItems: Item[] = [],
 ) =>
   ({
     id,
     columns: columns.map(c => ({ id: c.id, subRows: c.rows })),
-    unsorted: { uncovered: [], invalidItems: [], needsAttention: false },
+    unsorted: { uncovered: [], invalidItems: [], noWorkphaseItems, needsAttention: noWorkphaseItems.length > 0 },
     backlog: [],
     done: [],
     attached: [],
@@ -110,6 +111,17 @@ describe('what a load hands the item state', () => {
     await waitFor(() => expect(replaceItems).toHaveBeenCalledOnce());
 
     expect(replaceItems.mock.calls[0][0].map(item => item.id)).toEqual(['X1', 'BL', 'DN', 'AT']);
+  });
+
+  it('collects the Active items of a workflow with no workphase', async () => {
+    const quick = makeItem('Q', { workphaseId: null, trackingMode: 'quick' });
+    const workflow = makeItem('W', { workphaseId: null });
+    vi.mocked(fetchBoard).mockResolvedValueOnce(boardOf('A', [], {}, [quick, workflow]));
+    const { replaceItems } = mountLoader('A');
+
+    await waitFor(() => expect(replaceItems).toHaveBeenCalledOnce());
+
+    expect(replaceItems.mock.calls[0][0].map(item => item.id)).toEqual(['Q', 'W']);
   });
 
   it('derives the workflow’s workphases from the board’s own rows, whatever the lists hold', async () => {

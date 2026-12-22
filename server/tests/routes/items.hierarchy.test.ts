@@ -435,23 +435,24 @@ describe('PATCH /items/:id/move — attach / reparent / detach with placement', 
     });
   });
 
-  // Skipped: red at the detach. The child keeps the sibling position it held (1), where the case expects null, because
-  // nothing drops a stored position when an item ends in no order.
-  it.skip('ATT-7.9, TC-2.41: a child detached in a project that uses no workflow takes no position, whatever its status', async () => {
+  it('ATT-7.9, TC-2.41: a child detached in a project that uses no workflow takes no position, whatever its status', async () => {
     const noWorkflow = await createProject({ name: 'No workflow' });
     const q = await createItem({ projectId: noWorkflow.id, status: 'active', title: 'Q' });
-    const child = await createItem({ projectId: noWorkflow.id, parentId: q.id, title: 'Child', status: 'active' });
-    expect(child).toMatchObject({ isAttached: 1, status: 'active', positionScope: 'attached-siblings' });
+    for (const status of ['backlog', 'active', 'done'] as const) {
+      const child = await createItem({ projectId: noWorkflow.id, parentId: q.id, title: `Child ${status}`, status });
+      expect(child, status).toMatchObject({ isAttached: 1, status, positionScope: 'attached-siblings' });
+      expect(child.position, status).not.toBeNull();
 
-    const detached = await move(child.id, { isAttached: false });
-    expect(detached.status).toBe(200);
-    expect(detached.body).toMatchObject({
-      parentId: q.id,
-      isAttached: 0,
-      status: 'active',
-      position: null,
-      positionScope: 'none',
-    });
+      const detached = await move(child.id, { isAttached: false });
+      expect(detached.status, status).toBe(200);
+      expect(detached.body, status).toMatchObject({
+        parentId: q.id,
+        isAttached: 0,
+        status,
+        position: null,
+        positionScope: 'none',
+      });
+    }
   });
 
   it('TC-2.20: attaching into an empty Stub list takes the append fallback — bootstrap 1.0', async () => {

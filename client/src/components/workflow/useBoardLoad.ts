@@ -81,12 +81,14 @@ export function useBoardLoad({
       ].sort((a, b) => a.position - b.position);
       setWorkphases(allWorkphases);
 
-      // Each item the board shows is in exactly one of the response's `columns`, `unsorted`, `backlog`, `done`
-      // and `attached`, and the load collects them all: it builds no regions.
+      // Each item the board shows is in exactly one of the response's `columns`, `unsorted` (its uncovered rows,
+      // `invalidItems` and `noWorkphaseItems`), `backlog`, `done` and `attached`, and the load collects them all:
+      // it builds no regions.
       const allItems = [
         ...data.columns.flatMap(c => c.subRows.flatMap(r => r.items)),
         ...data.unsorted.uncovered.flatMap(r => r.items),
         ...data.unsorted.invalidItems,
+        ...data.unsorted.noWorkphaseItems,
         ...data.backlog,
         ...data.done,
         ...data.attached,

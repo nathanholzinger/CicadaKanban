@@ -1,8 +1,8 @@
 // logHierarchyWrite — the activity entries and the notification a hierarchy write leaves
 // (`itemHierarchy.ts::applyHierarchyRequest`, behind PUT /items/:id and PATCH /items/:id/move);
-// logWorkphaseChange — the entry for a change in the workphase an item holds, which a detached descendant's
-// arrival in a workflow leaves as well; logCreatedUnderParent — the hierarchy entry a create under a
-// parent logs (POST /items).
+// logWorkphaseChange — the entry for a change in the workphase an item holds, which a moved item's detached
+// descendant leaves as well when it arrives in a workflow or leaves for none; logCreatedUnderParent — the
+// hierarchy entry a create under a parent logs (POST /items).
 //
 // Every exported function takes the writer's own transaction, so the records commit with the write.
 
@@ -10,7 +10,7 @@ import { randomUUID } from 'crypto';
 import { eq } from 'drizzle-orm';
 import type { Tx } from '../db/index.js';
 import { notifications, workphases } from '../db/schema.js';
-import type { ItemStatus } from '../domain/itemStatus.js';
+import type { ItemStatus, TrackingMode } from '../domain/itemStatus.js';
 import { logActivity } from './activityLog.js';
 
 type ParentTitle = { title: string } | undefined;
@@ -58,15 +58,27 @@ function hierarchyChangeContent(
   return `Detached from ${newName}`;
 }
 
-// The records of one applied hierarchy write (wiki item-attachment §11a, plus the status and workphase
-// entries of wiki item-status §7.1): a hierarchy entry when the parent or the attachment changed, a status
-// entry when the status did, and a workphase entry when the held workphase did, which also notifies when the
-// workphase it arrives in asks for one. `item` is the row before the write, `heldWorkphaseId` the workphase
-// it held then as far as anything reads it, and `changed` says what the write changed.
+// The label a Tracking entry gives a saved choice (wiki item-status §2.2).
+const TRACKING_LABELS: Record<TrackingMode, string> = { quick: 'Quick', workflow: 'Workflow' };
+
+// The records of one applied hierarchy write (wiki item-attachment §11a, plus the Tracking, status and
+// workphase entries of wiki item-status §7.1): a hierarchy entry when the parent or the attachment changed, a
+// Tracking entry when the saved choice did, a status entry when the status did, and a workphase entry when
+// the held workphase did, which also notifies when the workphase it arrives in asks for one. They're logged
+// in that order, and the activity read keeps it, so the Tracking entry precedes the status and workphase
+// entries it decides. `item` is the row before the write, `heldWorkphaseId` the workphase it held then as
+// far as anything reads it, and `changed` says what the write changed.
 export function logHierarchyWrite(
   tx: Tx,
   write: {
-    item: { id: string; title: string; parentId: string | null; projectId: string | null; status: ItemStatus };
+    item: {
+      id: string;
+      title: string;
+      parentId: string | null;
+      projectId: string | null;
+      status: ItemStatus;
+      trackingMode: TrackingMode;
+    };
     wasAttached: boolean;
     heldWorkphaseId: string | null;
     resulting: {
@@ -74,9 +86,10 @@ export function logHierarchyWrite(
       isAttachedWithParent: boolean;
       projectId: string | null;
       status: ItemStatus;
+      trackingMode: TrackingMode;
       workphaseId: string | null;
     };
-    changed: { parent: boolean; project: boolean; status: boolean; workphase: boolean };
+    changed: { parent: boolean; project: boolean; tracking: boolean; status: boolean; workphase: boolean };
     oldParent: ParentTitle;
     newParent: ParentTitle;
     now: number;
@@ -96,6 +109,15 @@ export function logHierarchyWrite(
       'hierarchy_change',
       hierarchyChangeContent(item, wasAttached, resulting, oldParent, newParent),
       metadata,
+      tx,
+    );
+  }
+  if (changed.tracking) {
+    logActivity(
+      item.id,
+      'tracking_change',
+      `Tracking changed from ${TRACKING_LABELS[item.trackingMode]} to ${TRACKING_LABELS[resulting.trackingMode]}`,
+      { fromTrackingMode: item.trackingMode, toTrackingMode: resulting.trackingMode },
       tx,
     );
   }

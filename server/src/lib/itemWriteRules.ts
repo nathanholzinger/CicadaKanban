@@ -1,13 +1,15 @@
-// The rules a create and a move share, so the two can't decide or refuse differently: the status and the
-// workphase a write leaves (`statusFor`, `workphaseFor`, `firstWorkphaseFor`), its `completedAt`
-// (`completedAtFor`), and the refusals of a named workphase and a placement (`namedWorkphaseRefusal`,
-// `placementRefusal`, and the two messages a create and a move both return). `itemCreate.ts` and the
-// hierarchy primitive (`itemHierarchy.ts`) apply them, and neither imports the other.
+// The rules a create and a move share, so the two can't decide or refuse differently: the status, the
+// Tracking choice and the workphase a write leaves (`statusFor`, `trackingModeFor`, `workphaseFor`,
+// `firstWorkphaseFor`), its `completedAt` (`completedAtFor`), how an item is tracked in effect
+// (`trackingInEffect`), and the refusals of a named workphase, a named Tracking choice and a placement
+// (`namedWorkphaseRefusal`, `trackingRefusal`, `placementRefusal`, and the two messages a create and a move
+// both return). `itemCreate.ts` and the hierarchy primitive (`itemHierarchy.ts`) apply them, and neither
+// imports the other. The board reads `trackingInEffect` too (`boardContents.ts`).
 
 import { eq, type SQL } from 'drizzle-orm';
 import { db, type Tx } from '../db/index.js';
 import { items } from '../db/schema.js';
-import type { ItemStatus } from '../domain/itemStatus.js';
+import type { ItemStatus, TrackingMode } from '../domain/itemStatus.js';
 import type { Placement } from '../domain/positioning.js';
 import { isAttachedChild } from './attachedChild.js';
 import { anchorRefusal, type AnchorRefusal } from './positionResolver.js';
@@ -16,6 +18,10 @@ import { effectiveWorkflowIdForProject, firstWorkphaseOf, workflowIdForWorkphase
 const ATTACHED_WORKPHASE_ERROR = 'an attached item holds no workphase; omit workphaseId or send null';
 const WORKPHASE_STATUS_ERROR =
   'a workphase applies only to an Active item: omit status or send active, or omit workphaseId';
+const WORKPHASE_TRACKING_ERROR =
+  'a workphase applies only to an item tracked by Workflow: omit trackingMode or send workflow, or omit workphaseId';
+const NO_WORKFLOW_TRACKING_ERROR =
+  'this item has no workflow with a workphase to be tracked by: its project uses no workflow, its workflow has no workphase, or it has no project; omit trackingMode or send quick';
 const NO_WORKFLOW_ERROR =
   'this item has no workflow to take a workphase from: its project uses none, or it has no project; omit workphaseId or send null';
 // A bogus workphaseId would otherwise surface as an opaque FK-violation 500.
@@ -46,24 +52,49 @@ export function statusFor(
   return named ?? (after.namesWorkphase && !after.endsAttached ? 'active' : otherwise);
 }
 
-// The workphase a write leaves an item in. One is held only while the item is Free and Active
-// (wiki item-status §2.1), so an item that ends Attached, or not Active, holds none. Otherwise a named
-// workphase, or null, is the write's own word (wiki item-status §4.3). `unnamed` gives the rest, and runs only for a
-// Free Active item the write names no workphase for: the first workphase for a create, and for a move
-// the one it keeps, or the one a detach is filed in (wiki item-attachment §2a).
+// The Tracking choice a write leaves an item saved as: the one it names; else Workflow when it names a
+// workphase for an item that ends Free, since only an item tracked by Workflow holds one; else `otherwise`,
+// the item's own for a move and the default for a create (wiki item-status §4.7). `workphaseId: null` names
+// no workphase, so it changes no choice.
+export function trackingModeFor(
+  named: TrackingMode | undefined,
+  after: { namesWorkphase: boolean; endsAttached: boolean },
+  otherwise: TrackingMode,
+): TrackingMode {
+  return named ?? (after.namesWorkphase && !after.endsAttached ? 'workflow' : otherwise);
+}
+
+// How an item is tracked in effect (wiki item-status §2.3): an Attached item by Quick, whatever it's saved
+// as, and a Free item by its saved choice, except by Quick when its project uses no workflow with a
+// workphase, or it has no project. Never stored: `trackingMode` holds the saved choice.
+export function trackingInEffect(
+  item: { endsAttached: boolean; trackingMode: TrackingMode },
+  workflowHasWorkphase: boolean,
+): TrackingMode {
+  return item.endsAttached || !workflowHasWorkphase ? 'quick' : item.trackingMode;
+}
+
+// The workphase a write leaves an item in. One is held only while the item is Free and Active and tracked
+// by Workflow (wiki item-status §2.1), so an item that ends Attached, or not Active, holds none. Otherwise a
+// named workphase, or null, is the write's own word (wiki item-status §4.3), and one saved as Quick holds
+// none (wiki item-status §4.7). `unnamed` gives the rest, and runs only for a Free Active item saved as
+// Workflow that the write names no workphase for: the first workphase for a create, or none when its
+// workflow has none, and for a move the one it keeps, or the one a detach or a change of tracking files it
+// in (wiki item-attachment §2a).
 export function workphaseFor(
-  after: { endsAttached: boolean; status: ItemStatus },
+  after: { endsAttached: boolean; status: ItemStatus; trackingMode: TrackingMode },
   named: string | null | undefined,
   unnamed: () => string | null,
 ): string | null {
   if (after.endsAttached || after.status !== 'active') return null;
   if (named !== undefined) return named;
+  if (after.trackingMode === 'quick') return null;
   return unnamed();
 }
 
-// Where a Free item entering Active with no workphase named is filed: the first workphase of its
-// project's workflow, or none when it's tracked by Quick, that is when the workflow has no workphase,
-// the project uses none, or the item has no project (wiki item-status §4.3).
+// The first workphase of a workflow, where an item saved as Workflow that enters Active with no workphase
+// named is filed: none when there's none to take, which is when the workflow has no workphase, the project
+// uses none, or the item has no project (wiki item-status §4.3).
 export function firstWorkphaseFor(workflowId: string | null, tx?: Tx): string | null {
   return workflowId ? (firstWorkphaseOf(workflowId, tx)?.id ?? null) : null;
 }
@@ -81,22 +112,39 @@ export function completedAtFor(
 
 // Why a workphase named for an item is refused, or null when it isn't: the one set of checks a create
 // and a move both make, in this order, so the same inputs get the same message. `endsAttached` and
-// `projectId` are the item's after the write; `status` is the one the request names, if any.
+// `projectId` are the item's after the write; `named` holds the status and the Tracking choice the request
+// names, if any.
 //   - an item that ends Attached holds no workphase (wiki item-attachment §2a);
 //   - a workphase and a status that isn't Active contradict each other (wiki api-standards §2.3a);
+//   - so do a workphase and Quick, since only an item tracked by Workflow holds one (wiki item-status §3.4);
 //   - a Free item's workphase belongs to the workflow its project uses (wiki item-attachment §2a), and
 //     an item with no project, or whose project uses no workflow, has none to take one from.
 export function namedWorkphaseRefusal(
   workphaseId: string,
   after: { endsAttached: boolean; projectId: string | null },
-  status: ItemStatus | undefined,
+  named: { status: ItemStatus | undefined; trackingMode: TrackingMode | undefined },
 ): string | null {
   if (after.endsAttached) return ATTACHED_WORKPHASE_ERROR;
-  if (status === 'backlog' || status === 'done') return WORKPHASE_STATUS_ERROR;
+  if (named.status === 'backlog' || named.status === 'done') return WORKPHASE_STATUS_ERROR;
+  if (named.trackingMode === 'quick') return WORKPHASE_TRACKING_ERROR;
   const workflowId = effectiveWorkflowIdForProject(after.projectId);
   if (!workflowId) return NO_WORKFLOW_ERROR;
   if (workflowIdForWorkphase(workphaseId) === workflowId) return null;
   return "workphaseId belongs to a workflow this item's project does not use; name a workphase of that workflow";
+}
+
+// Why a Tracking choice named for an item is refused, or null when it isn't: Workflow, for an item that
+// after the write has no project, or whose project uses no workflow with a workphase, since Workflow can't
+// track it there (wiki item-status §3.4). It holds for an Attached item too. A write that names no choice is
+// never refused for this.
+export function trackingRefusal(
+  named: TrackingMode | undefined,
+  after: { projectId: string | null },
+  tx?: Tx,
+): string | null {
+  if (named !== 'workflow') return null;
+  const workflowId = effectiveWorkflowIdForProject(after.projectId, tx);
+  return firstWorkphaseFor(workflowId, tx) === null ? NO_WORKFLOW_TRACKING_ERROR : null;
 }
 
 // Why a placement can't place an item, or null when it can: the check a create and a move share, made

@@ -1,4 +1,5 @@
-// Migrations 0012 (`drizzle/0012_item_status.sql`) and 0013 (`drizzle/0013_done_items_hold_no_position.sql`): a
+// Migrations 0012 (`drizzle/0012_item_status.sql`), 0013 (`drizzle/0013_done_items_hold_no_position.sql`), 0014
+// (`drizzle/0014_item_tracking_mode.sql`) and 0015 (`drizzle/0015_free_items_outside_workflows_hold_no_place.sql`): a
 // database is migrated part way by drizzle's migrator, seeded with each case a migration names, then migrated on by
 // the same migrator. Each test runs on a database of its own, never the shared test one.
 
@@ -416,5 +417,91 @@ describe('migration 0013: a Free Done item holds no position', () => {
     });
     // Only the position moved: the completion time, the workphase and the update time stay.
     expect(itemRow('done')).toMatchObject({ completedAt: 500, workphaseId: 'done1', updatedAt: 900 });
+  });
+});
+
+describe('migrations 0014 and 0015: a saved Tracking choice, and a Free item outside every workflow holds no place', () => {
+  const placeAndTracking = (ids: string[]) =>
+    Object.fromEntries(
+      ids.map(id => [
+        id,
+        sqlite
+          .prepare(
+            `SELECT workphase_id AS workphaseId, position, tracking_mode AS trackingMode, updated_at AS updatedAt
+             FROM items WHERE id = ?`,
+          )
+          .get(id),
+      ]),
+    );
+
+  it('saves every row as Workflow, and clears the workphase and position of each Free row no workflow orders', () => {
+    migrateWith(foldersUpTo(13));
+    // P1 owns W1, and P1c inherits it; P0 uses no workflow, nor does its child P0c.
+    addProject('P1');
+    addProject('P1c', 'P1');
+    addProject('P0');
+    addProject('P0c', 'P0');
+    addWorkflow('W1', 'P1');
+    addPhase('todo1', 'W1', 1);
+    // In a workflow, own or inherited: kept.
+    addItem({ id: 'inOwn', project_id: 'P1', status: 'active', workphase_id: 'todo1', position: 1, updated_at: 5 });
+    addItem({ id: 'inInherited', project_id: 'P1c', status: 'backlog', position: 2, updated_at: 5 });
+    // In no workflow: a top-level Active row holding W1's workphase, a Backlog row, a child that isn't attached, a
+    // row in the child project, a parentless row holding the attachment flag (Free, as no parent attaches it), and a
+    // row with no project.
+    addItem({ id: 'active0', project_id: 'P0', status: 'active', workphase_id: 'todo1', position: 3, updated_at: 5 });
+    addItem({ id: 'backlog0', project_id: 'P0', status: 'backlog', position: 4, updated_at: 5 });
+    addItem({ id: 'free0', parent_id: 'active0', project_id: 'P0', status: 'active', position: 5, updated_at: 5 });
+    addItem({ id: 'child0', project_id: 'P0c', status: 'active', workphase_id: 'todo1', updated_at: 5 });
+    addItem({ id: 'flagged0', project_id: 'P0', status: 'backlog', position: 6, is_attached: 1, updated_at: 5 });
+    addItem({ id: 'noProject', status: 'active', position: 7, updated_at: 5 });
+    // An Attached child keeps its place among its siblings, in no workflow as in one.
+    addItem({ id: 'stub0', parent_id: 'active0', project_id: 'P0', status: 'active', position: 1, is_attached: 1 });
+    // Already holding neither: nothing to clear.
+    addItem({ id: 'done0', project_id: 'P0', status: 'done', completed_at: 9, updated_at: 5 });
+
+    migrateWith(foldersUpTo(15));
+
+    const workflow = (workphaseId: string | null, position: number | null) => ({
+      workphaseId,
+      position,
+      trackingMode: 'workflow',
+    });
+    expect(
+      placeAndTracking([
+        'inOwn',
+        'inInherited',
+        'active0',
+        'backlog0',
+        'free0',
+        'child0',
+        'flagged0',
+        'noProject',
+        'stub0',
+        'done0',
+      ]),
+    ).toMatchObject({
+      inOwn: workflow('todo1', 1),
+      inInherited: workflow(null, 2),
+      active0: workflow(null, null),
+      backlog0: workflow(null, null),
+      free0: workflow(null, null),
+      child0: workflow(null, null),
+      flagged0: workflow(null, null),
+      noProject: workflow(null, null),
+      stub0: workflow(null, 1),
+      done0: workflow(null, null),
+    });
+    // Only the workphase and the position moved: the status, the completion time and the update time stay.
+    expect(itemRow('active0')).toMatchObject({ status: 'active', updatedAt: 5 });
+    expect(itemRow('done0')).toMatchObject({ status: 'done', completedAt: 9, updatedAt: 5 });
+  });
+
+  it('leaves every later insert saved as Workflow, and refuses a row with no choice', () => {
+    migrateWith(foldersUpTo(15));
+
+    addItem({ id: 'later' });
+    expect(sqlite.prepare(`SELECT tracking_mode AS t FROM items WHERE id = 'later'`).get()).toEqual({ t: 'workflow' });
+    expect(() => addItem({ id: 'none', tracking_mode: null } as LegacyItem)).toThrow(/NOT NULL/);
   });
 });

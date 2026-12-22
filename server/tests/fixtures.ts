@@ -136,6 +136,7 @@ export type BoardBody = {
   unsorted: {
     uncovered: SubRow[];
     invalidItems: ItemRef[];
+    noWorkphaseItems: ItemRef[];
     needsAttention: boolean;
   };
   backlog: ItemRef[];
@@ -145,12 +146,14 @@ export type BoardBody = {
 };
 
 // Every item a board returns, wherever it sits: in a column, in an uncovered
-// workphase, in `invalidItems`, or in the lists of the Backlog, the Done and the Attached items.
+// workphase, in `invalidItems` or `noWorkphaseItems`, or in the lists of the Backlog, the Done and the
+// Attached items.
 export function itemsOn(board: BoardBody): ItemRef[] {
   return [
     ...board.columns.flatMap(column => column.subRows.flatMap(row => row.items)),
     ...board.unsorted.uncovered.flatMap(row => row.items),
     ...board.unsorted.invalidItems,
+    ...board.unsorted.noWorkphaseItems,
     ...board.backlog,
     ...board.done,
     ...board.attached,

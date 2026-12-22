@@ -94,9 +94,8 @@ export function validateColumnRange(
   return { ok: true };
 }
 
-// The workphases no column covers: the first half of the board's Unsorted bucket (wiki boards-columns-unsorted §10).
-// The other half, the Active items with no workphase of the workflow, is
-// `boardContents.ts::partitionActiveItems`'s.
+// The workphases no column covers: the first part of the board's Unsorted bucket (wiki boards-columns-unsorted §10).
+// The rest, its lists of Active items, is `boardContents.ts::partitionActiveItems`'s.
 export function computeUncovered(
   orderedWorkphases: Workphase[],
   boardColumns: ColumnRange[],

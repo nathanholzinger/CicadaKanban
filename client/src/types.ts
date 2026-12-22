@@ -48,6 +48,11 @@ export type PositionScope = components['schemas']['PositionScope'];
 // `effectiveStatus` the API returns for it (wiki item-status §5).
 export type ItemStatus = components['schemas']['ItemStatus'];
 
+// An item's saved Tracking choice, Quick or Workflow (wiki item-status §2.2). It's the choice as saved, not the
+// tracking in effect: an Attached item, and a Free one whose workflow has no workphase, are tracked by Quick
+// whatever they're saved as (wiki item-status §2.3).
+export type TrackingMode = components['schemas']['TrackingMode'];
+
 export interface Item {
   id: string;
   type: string | null;
@@ -69,6 +74,8 @@ export interface Item {
   // parent's later write changes it without touching the item. It places a Free item by `status`, and works a
   // Stub's out from the statuses it holds (`components/workflow/itemListOps.ts::effectiveStatusReader`).
   effectiveStatus: ItemStatus;
+  // The saved Tracking choice, as stored.
+  trackingMode: TrackingMode;
   createdAt: number;
   updatedAt: number;
   // Set for a Done item, Free or Attached, and null for any other. A Free Done item has no position: it is
@@ -128,6 +135,9 @@ export interface BoardWithDetails extends Board {
   unsorted: {
     uncovered: ColumnSubRow[];
     invalidItems: Item[];
+    // A workflow with no workphase lists its Free Active items here, whatever they're saved as
+    // (wiki boards-columns-unsorted §10).
+    noWorkphaseItems: Item[];
     needsAttention: boolean;
   };
   // The board's Free Backlog and Done items, and every Attached item whatever its status, which the

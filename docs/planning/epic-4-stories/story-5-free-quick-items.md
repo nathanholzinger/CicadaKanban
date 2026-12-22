@@ -339,13 +339,21 @@ Triage, the coverage review, the story's audit and its fix batches, and Nathan's
 
 | Symbol | Carries |
 |---|---|
-| `server/src/lib/itemWriteRules.ts` | D12: the rules a create and a move share. `statusFor` (naming a workphase makes a Free item Active), `workphaseFor` (an item that ends Attached or not Active holds none, and a named one is the write's word), `firstWorkphaseFor`, `completedAtFor`, `namedWorkphaseRefusal`, `placementRefusal` (Story 2's #31) |
+| `server/src/lib/itemWriteRules.ts` | D12: the rules a create and a move share. `statusFor` (naming a workphase makes a Free item Active), `workphaseFor` (an item that ends Attached, not Active or saved as Quick holds none, and a named one is the write's word), `firstWorkphaseFor`, `completedAtFor`, `namedWorkphaseRefusal` (with `quick` and a workphase, D11), `placementRefusal` (Story 2's #31) |
+| `server/src/lib/itemWriteRules.ts::trackingInEffect`, `trackingModeFor`, `trackingRefusal` | D11: the tracking in effect, the choice a write leaves, and the refusal of `workflow` where no workflow with a workphase can track the item. `trackingInEffect` is read by `boardContents.ts::partitionActiveItems` |
+| `server/src/domain/itemStatus.ts::trackingModes`, `defaultTrackingMode`; `server/src/db/schema.ts` `items.trackingMode` | D9's column and its values. `drizzle/0014_item_tracking_mode.sql` adds it, and `0015_free_items_outside_workflows_hold_no_place.sql` is the clear's data migration |
+| `server/src/schemas/items.ts::trackingModeSchema`, `oneOfField` | D10's field and its message, shared with `itemStatusSchema`, registered as the contract's `TrackingMode` (`schemas/contract/items.ts`), which the client's `types.ts::TrackingMode` and `Item.trackingMode` read; `trackingMode` joins `hierarchyValueFields`, `itemCreateSchema`, `itemUpdateSchema` and `itemSchema`. `mcpTools.ts` takes it as `tracking_mode` on `create_item`, `update_item` and `move_item` |
+| `server/src/lib/itemHierarchy.ts::applyHierarchyRequest` | The clear: its position reads `itemPositionScope.ts::classifyPositionScope`, so an item that ends in no order holds no position, as a create's does. A change of tracking keeps the position. `deriveResultingState` and `resultingWorkphaseId` apply D11's filing |
+| `server/src/lib/itemHierarchy.ts::settleDetachedDescendants` | Was `arriveDetachedDescendants`: a moved subtree's Free descendants leave a workflow's workphases and, in a project that uses no workflow, hold no position (the clear); in one that uses a workflow they append |
+| `server/src/lib/itemWriteRecords.ts::logHierarchyWrite` | D11's `tracking_change` entry, logged before the status and workphase entries |
+| `server/src/lib/boardContents.ts::partitionActiveItems` | D13's server half: a Quick item under the first workphase, `noWorkphase` for a workflow with none, `invalid` for Workflow items alone. `schemas/boards.ts::boardUnsortedSchema` gains `noWorkphaseItems` |
+| `server/src/lib/projectWorkflowArrival.ts::placeItemsArrivingInWorkflow` | D16: called by `routes/projects.ts`' PUT and move and `routes/workflows.ts`' POST, with the workflow the project used before the write. Reads `workflowItems.ts::projectsInheritingFrom` |
 | `server/src/schemas/items.ts::hierarchyValueFields` | D12's one field list: the move's intent and its refusal's message, `editHierarchyFields` (the PUT's), `toHierarchyRequest`, and `mcpTools.ts::hierarchyValuesOf` for `create_item` and `update_item` (Story 1's audit) |
-| `server/src/lib/attachedChild.ts::heldWorkphaseId`, `isFreeActive` | The workphase a row holds, read by `itemHierarchy.ts`'s three sites; `not(attachedChildSql)` at its two Free-descendant filters (Story 2's #33) |
+| `server/src/lib/attachedChild.ts::heldWorkphaseId`, `isFreeActive` | The workphase a row holds, none unless it's Free, Active and saved as Workflow, read by `itemHierarchy.ts`'s three sites; `not(attachedChildSql)` at its two Free-descendant filters (Story 2's #33) |
 | `server/src/lib/itemCreate.ts::resolveCreatePlacement` | A create's workphase, read inside its transaction (Story 2's #28), with its position |
 | `server/src/lib/positionResolver.ts::resolvePlacedPosition` | A placement by side, or else the append: `resolveCreatePlacement` and `projectPosition.ts::resolveProjectPosition` (Story 3's #29) |
 | `server/src/schemas/placementFields.ts::anchorWithoutSideError` | The anchor-without-side refusal the three placement parses return (Story 3's #31) |
-| `server/src/lib/itemPositionScope.ts::workflowOrderAppender` | The workflow order's projects looked up once for rows appended one after another: `arriveDetachedDescendants` and `deepSeed.ts` (Story 3's #26). D16 places through it |
+| `server/src/lib/itemPositionScope.ts::workflowOrderAppender` | The workflow order's projects looked up once for rows appended one after another: `itemHierarchy.ts::settleDetachedDescendants`, `projectWorkflowArrival.ts::placeItemsArrivingInWorkflow` (D16) and `deepSeed.ts` (Story 3's #26) |
 
 ## Results
 
@@ -355,6 +363,16 @@ Triage, the coverage review, the story's audit and its fix batches, and Nathan's
   - **No test changed,** and no test was added: every item is a move of existing behavior, held by the existing suites.
   - **`npm run check`:** exit 0 on `ee56df41`. Server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed, and `check:docs` 656 files with 0 hits. The first run failed on one `check:docs` hit, a wiki citation split across a comment's lines, which was fixed.
   - **The E2E area run** (`npm run test:e2e:area -- STAT ATT TC TREE`): exit 0. Smoke, then 63 spec files: 449 passed, 10 skipped, none failed or flaky, in about 295 s.
+- **Phase 4, Tracking on the server (Coder, 2026-12-21):** D9–D11, the clear, D13's server half and D16 are built.
+  - **Trees:** start `5d9c476b` (HEAD `746eb459`); the code's end tree is `43055276`, which holds this doc's Code map, Triage, handoff and Review log entries but not these Results.
+  - **The migrations:** 0014 adds `tracking_mode`, and 0015 clears the Free rows no workflow orders. Rehearsed on a copy of Nathan's database (93 items, 14 migrations applied): both applied, and **0 rows changed**. Every row reads `workflow`. Nathan's own database is untouched, still at 14.
+  - **Files:**
+    - **New:** `server/src/lib/projectWorkflowArrival.ts`, `server/drizzle/0014_item_tracking_mode.sql` and `0015_free_items_outside_workflows_hold_no_place.sql`, with their snapshots, and `server/tests/routes/items.tracking.test.ts`.
+    - **Server:** `domain/itemStatus.ts` and `hierarchyRequest.ts`; `db/schema.ts`; `lib/itemWriteRules.ts`, `itemHierarchy.ts`, `itemCreate.ts`, `itemWriteRecords.ts`, `attachedChild.ts`, `boardContents.ts`, `columnRanges.ts`, `workflowItems.ts` and `mcpTools.ts`; `routes/items.ts`, `projects.ts` and `workflows.ts`; `schemas/items.ts`, `boards.ts` and `contract/items.ts`; and the generated `contracts/openapi.json`.
+    - **Client:** the generated `api/generated.ts`, `types.ts` (`TrackingMode`, `Item.trackingMode`, `noWorkphaseItems`), `components/workflow/useBoardLoad.ts`, and `test/itemFixture.ts`.
+  - **Tests:** 41 new server tests and one client test. The server's name their cases, across `items.tracking.test.ts`, `boards.test.ts`, `projects.test.ts`, `items.crossProject.test.ts`, `items.workphase.test.ts` and `statusMigration.test.ts`, except the migration's and one arrival test, and the client's is `useBoardLoad.test.ts`'s. ATT-7.9's test is unskipped. The changed tests are in the handoff. Three parts of the code were broken in turn (the clear, D13's filing of a Quick item, D16's placement), and the tests failed for each.
+  - **`npm run check`:** exit 0 on `43055276`. Server 1709 passed, with none skipped; client 1256 passed; scripts 409 passed; and `check:docs` 658 files with 0 hits. Two earlier runs failed: once at the client's typecheck, and once on one `check:docs` hit (Review log).
+  - **The E2E area run** (`npm run test:e2e:area -- STAT ATT TC BCU TREE`): exit 0. Smoke, then 69 spec files: 487 passed, 10 skipped, none failed or flaky, in about 315 s.
 
 ## Review log
 
@@ -367,6 +385,24 @@ Triage, the coverage review, the story's audit and its fix batches, and Nathan's
     - Fix: two comments in `routes/items.ts`'s create still said `resolveCreate` settles the workphase.
     - Consider: `positionResolver.ts`'s header split a sentence with the new entry, and `editHierarchyFields`' comment said "nothing else" where it returns all four fields.
   - **The confirming pass,** on `b0d0cbec` to `a0d9ea02`: all four fixed, nothing new.
+- **Phase 4 (Coder):**
+  - **`/code-review` at medium,** on `f25a2f58`: two important, one pre-existing and three nits.
+    - Important: a project that leaves every workflow keeps its items' positions, so they aren't appended when it arrives in one again, and 0015's header said every write leaves such an item holding none. The header now names the item writes, and the project's move and the workflow's delete it clears after. The rest is Cross-Project Item Moves' (Triage).
+    - Important: `workflow` is refused where Workflow can't track the item, even for an item already saved as Workflow. Left: item-status §3.4 reads that way (Triage, for Nathan or the PO).
+    - Pre-existing: rows stored before D16 aren't placed. Nathan's database holds none (Triage).
+    - Nit, fixed: a Free Active Quick item made Workflow as it arrived in a workflow got no workphase, where §4.7 files it in the first. `resultingWorkphaseId` now files a change of tracking first, with a test.
+    - Nit, fixed: `update_item`'s description didn't say a detached item saved as Quick holds no workphase.
+    - Nit: a reindex D16's appends set off isn't disclosed. Left (Triage).
+  - **The gate's first run** failed at the client's typecheck: the client's `Item` had no `trackingMode`. The contract registers `TrackingMode`, the client's `Item` carries it, and `makeItem` defaults it (Triage).
+  - **The fresh Code Reviewer,** on `5d9c476b` to `73381279`: two Fix and five Consider.
+    - Fix, taken: `itemWriteRecords.ts`' header said only an arrival in a workflow leaves a descendant's workphase entry, where a departure for none does too.
+    - Fix, taken: `useBoardLoad.ts`' comment said the load collects every list, and it didn't collect `noWorkphaseItems`. It does now, with a test (Triage).
+    - Consider, handed off: BCU-5.8's and BCU-5.9's titles (the handoff).
+    - Consider, taken: `projectWorkflowArrival.ts`' header named its callers as a complete set, and TC-2.58's test sat in a group about position.
+    - Consider, handed off: root `AGENTS.md`'s primitive, create and Data Model lines don't name the Tracking choice (the handoff, for the Architect).
+    - Consider, left: some `toMatchObject` objects in the new tests spread a line per field, as the nearby tests do.
+  - **The confirming pass,** on `73381279` to `ead2dd84`: every fix confirmed, and one new Fix, taken: a comment line in `makeItem`'s header began with three slashes. It repeats that the client's badge doesn't count `noWorkphaseItems` (`BoardView.tsx`), which Triage holds for Phase 5.
+  - **The gate's second run** had one `check:docs` hit, a wiki citation split across a comment's lines in `client/src/types.ts`, which was fixed.
 
 ## Amendments
 
@@ -432,14 +468,36 @@ Triage, the coverage review, the story's audit and its fix batches, and Nathan's
 - **Coder, Phase 3: no shared move-parse step** (Story 3's #31). What's left of the two parsers differs, the project's array guard and the item's closing aggregate parse, so a shared step would need a switch for each. Only `anchorWithoutSideError` is taken.
 - **Coder, Phase 3: #28's race needs a second writer.** The create's handler is synchronous on better-sqlite3, so within one server process nothing runs between the check and the transaction. The deletion it guards against needs another process writing the database file. The re-read is built as the plan says.
 - **Coder, Phase 3: `applyHierarchyRequest`'s two appends still choose side or append by hand** (`/code-review`'s nit). Story 3's Triage keeps them as they are, so they don't call `resolvePlacedPosition`.
+- **Coder, Phase 4: TREE-10.1's test now gives `W3` a workphase,** for the Test Planner. Under D13 an Active item of a workflow with no workphase is in `unsorted.noWorkphaseItems`, not `invalidItems`, so the case's Then holds only if `W3` has one. Its Given doesn't say. The Vitest test creates `W3` from the quick template (`server/tests/routes/workflows.test.ts`); the case's Given could say so. Listed in the handoff, for Nathan to accept or revert.
+- **Coder, Phase 4: the client's `Item` gains `trackingMode`,** a type alone, since the generated write types require it and the gate's typecheck failed without it. Nothing reads it until Phase 5.
+- **Coder, Phase 4: the client collects `noWorkphaseItems` and draws nothing new until Phase 5.** `useBoardLoad.ts` puts the list in the item state, as it put `invalidItems`, where those items were before. The client's own badge doesn't count them yet, so it can differ from the API's `needsAttention` for a workflow with no workphase, and `useItemManagement.ts`' comment that the two match holds again with D6's badge (Phase 5).
+- **Coder, Phase 4: D16's placement isn't disclosed.** A project's write answers with the projects' reindex, and a workflow's create with the workflow, so neither carries the items D16 places, nor a reindex of the order their appends set off. No client holds the placed items at that moment, and a board shows them on its next read. An open board of the order that's reindexed holds its items' old positions until then, which only an order near the soft maximum can meet (`/code-review`'s nit).
+- **Coder, Phase 4: a board on screen doesn't read again when another project's write brings items into its workflow.** The moved project's own board mounts when its workflow appears (`ProjectPage.tsx`), so it reads fresh. A board of the workflow it now uses, open for another project, shows the items on its next load. BCU-1.6's move behaves the same way already.
+- **Coder, Phase 4: which refusal a write with two contradictions gets.** `namedWorkphaseRefusal` checks a workphase for an Attached item, then for a status other than Active, then for `quick`, so `status: backlog`, `trackingMode: quick` and a workphase get the status's message. The wiki names each refusal, not their order. Left as implementation.
+- **Coder, Phase 4: a detach that names `trackingMode: workflow` is filed by the detach rule,** in the workphase the item was shown in (STAT-6.10), not in the first workphase. §4.7's filing in the first workphase is for an item that was Free and Active before the write, and an Attached item wasn't.
+- **Coder, Phase 4: the test route's parent pin places nothing.** `PATCH /api/test/projects/:id/parent` writes the row directly, so a project it moves into a workflow brings its items' positions only on the next write that places them. It's a test fixture, which goes around the rules by design.
+- **Coder, Phase 4: TC-2.55's Vitest test stands beside TC-2.58's.** The catalog still holds TC-2.55 until Phase 6, so its test keeps its ID and five fields. A new test asserts TC-2.58's sixth, `trackingMode`. Whoever retires TC-2.55 can fold the two.
+- **Coder, Phase 4, for Nathan or the PO: `workflow` is refused where Workflow can't track the item, even when the item already holds it.** item-status §3.4 refuses `workflow` for an item that, after the write, has no workflow with a workphase, with no exception for a write that repeats the saved choice. Every existing item is saved as Workflow, so an edit that echoes an item back whole (`title` and `trackingMode: workflow`) in a project whose workflow has no workphase is refused, title included. §4.7 says naming the choice an item holds files nothing, and doesn't say whether it's still refused. Built as §3.4 reads (`/code-review`'s finding).
+- **Coder, Phase 4: an item that arrives again keeps the position it left with.** D16 appends the items that hold no position. A project's move out of every workflow, and a workflow's delete, leave its Free items' positions, since a project's change of workflow is Cross-Project Item Moves'. So such an item, brought into a workflow later, keeps the number it held in the old order instead of taking the end. 0015 clears what such writes left before it runs (`/code-review`'s finding).
+- **Coder, Phase 4: rows stored before D16 aren't placed.** A Free Backlog or Active item that a create left with no position, in a project that later came to use a workflow, keeps none until a write places it. Nathan's database holds no such row, checked on the copy (`/code-review`'s finding).
 - **Coder, Phase 3, for the doc's owner:** [Cross-Project Item Moves](../tech-debt-stories/hardening/cross-project-item-moves.md) cites `itemHierarchy.ts:113-124` for `namedWorkphaseRefusal`, which is now in `server/src/lib/itemWriteRules.ts`, and its `crossWorkflowError` line numbers have moved.
 
 ## Living-docs handoff
 
-- **Planned passages now built:**
+- **Planned passages now built:** the server half of D9–D11, D13 and D16, and the clear (item-attachment §9's, item-positioning §7.3's): Phase 4. The board's half is Phase 5's.
 - **Passages superseded:**
-- **Implementation passages to place:** root `AGENTS.md` (the Architect): the `items` row gains `trackingMode`, and the hierarchy-write primitive's reach gains a change of tracking.
+- **Implementation passages to place:** root `AGENTS.md` (the Architect): the `items` row gains `trackingMode`; the hierarchy-write primitive's reach, and what a create takes from `itemCreate.ts`, gain the Tracking choice; and the Data Model tree's "filed in a workphase only while Free and Active" gains "and saved as Workflow".
 - **Root `AGENTS.md`, fixed by the Coder in Phase 3:** "One hierarchy-write primitive" now says a create takes its flag, status, workphase and placement from `itemCreate.ts` (`resolveCreate`, then `resolveCreatePlacement`), which applies the rules it shares with the primitive (`itemWriteRules.ts`).
 - **Test-plan cases affected:**
+  - TREE-10.1's Given could say `W3` has a workphase (Triage).
+  - BCU-5.8's and BCU-5.9's titles, which their Vitest tests carry: `invalidItems` lists an Active item tracked by Workflow, never one saved as Quick, and `needsAttention` is also true when `noWorkphaseItems` holds anything (BCU-5.16).
 - **Vitest tests whose assertions or setup changed:**
+  - **TREE-10.1** (`server/tests/routes/workflows.test.ts`): its setup changed. `W3` is created from the quick template, so it has a workphase.
+  - **ATT-7.9, TC-2.41** (`server/tests/routes/items.hierarchy.test.ts`): unskipped, and it detaches a Backlog, an Active and a Done child, where it detached an Active one.
+  - **`server/tests/lib/partitionActiveItems.test.ts`,** which has no IDs: a row carries its saved choice, and the test of an empty workflow expects `noWorkphase`, not `invalid`.
+  - **`server/tests/contracts/conversionEdges.test.ts`,** which has no IDs: the components used both as a request and as a response are `Id`, `ItemStatus` and now `TrackingMode`.
+  - **`client/src/components/workflow/useBoardLoad.test.ts`,** which has no IDs: its board fixture carries `noWorkphaseItems`, and a new test collects it.
+  - **`client/src/test/itemFixture.ts::makeItem`:** an item is saved as Workflow unless a test says otherwise, as the client's `Item` now carries `trackingMode`.
+  - **`server/tests/contracts/mcpTools.test.ts` and `parseParity.test.ts`,** which have no IDs: the tools' table maps `tracking_mode`, and the parity counts grow with the new field's cases.
+  - **Snapshots** (`server/tests/contracts/__snapshots__/`): every item gains `trackingMode`, every board's `unsorted` gains `noWorkphaseItems: []`, the move's missing-intent message names `trackingMode`, and the MCP tools advertise `tracking_mode`.
 - **Wiki sections added, changed, moved or removed** (PO, at close):

@@ -64,6 +64,7 @@ const mappings: Record<string, Mapping> = {
       description: body('ItemCreate', 'description'),
       parent_id: body('ItemCreate', 'parentId'),
       is_attached: body('ItemCreate', 'isAttached'),
+      tracking_mode: body('ItemCreate', 'trackingMode'),
       anchor_id: body('ItemCreate', 'anchorId'),
       side: body('ItemCreate', 'side'),
     },
@@ -78,6 +79,7 @@ const mappings: Record<string, Mapping> = {
       is_attached: body('ItemUpdate', 'isAttached'),
       status: body('ItemUpdate', 'status'),
       workphase_id: body('ItemUpdate', 'workphaseId'),
+      tracking_mode: body('ItemUpdate', 'trackingMode'),
     },
   },
   move_item: {
@@ -86,6 +88,7 @@ const mappings: Record<string, Mapping> = {
       item_id: path(),
       workphase_id: body('ItemMoveFields', 'workphaseId'),
       status: body('ItemMoveFields', 'status'),
+      tracking_mode: body('ItemMoveFields', 'trackingMode'),
       anchor_id: body('ItemMoveFields', 'anchorId'),
       side: body('ItemMoveFields', 'side'),
     },
@@ -497,6 +500,12 @@ describe('the advertisements and the result shape', () => {
           type: 'string',
           enum: ['backlog', 'active', 'done'],
           description: 'Target status: backlog, active or done.',
+        },
+        tracking_mode: {
+          type: 'string',
+          enum: ['quick', 'workflow'],
+          description:
+            "quick or workflow: the item's saved tracking. Left out, it is kept, except that naming a workphase saves workflow. Changed to quick, a Free Active item holds no workphase; changed to workflow, it is filed in its workflow's first workphase, or in the workphase_id this call names. An attached item keeps the choice for when it is detached. quick with a workphase_id is refused, and so is workflow when the item's project uses no workflow with a workphase.",
         },
         anchor_id: { type: ['string', 'null'], description: 'The item to place this one beside. Needs side.' },
         side: {

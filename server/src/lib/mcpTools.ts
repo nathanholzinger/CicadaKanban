@@ -10,7 +10,13 @@
 
 import * as z from 'zod';
 import { idSchema, optionalReferenceSchema } from '../schemas/common.js';
-import { anchorIdSchema, hierarchyValueFields, itemStatusSchema, placementSideSchema } from '../schemas/items.js';
+import {
+  anchorIdSchema,
+  hierarchyValueFields,
+  itemStatusSchema,
+  placementSideSchema,
+  trackingModeSchema,
+} from '../schemas/items.js';
 import { urlPart } from './urlPart.js';
 
 export type ApiCaller = (path: string, options?: RequestInit) => Promise<unknown>;
@@ -65,6 +71,13 @@ const placementAnchor = anchorIdSchema.describe('The item to place this one besi
 const placementSide = placementSideSchema.describe(
   "before or after: which side of anchor_id, or with no anchor_id, the start or end of the item's whole order.",
 );
+// What a write does with an item's saved Tracking choice (wiki item-status §3.4, §4.7), said once for
+// update_item and move_item.
+const trackingChange = trackingModeSchema
+  .optional()
+  .describe(
+    "quick or workflow: the item's saved tracking. Left out, it is kept, except that naming a workphase saves workflow. Changed to quick, a Free Active item holds no workphase; changed to workflow, it is filed in its workflow's first workphase, or in the workphase_id this call names. An attached item keeps the choice for when it is detached. quick with a workphase_id is refused, and so is workflow when the item's project uses no workflow with a workphase.",
+  );
 
 export const mcpTools: McpTool[] = [
   {
@@ -110,7 +123,7 @@ export const mcpTools: McpTool[] = [
   {
     name: 'create_item',
     description:
-      "Create a new item. With no status and no workphase it is a Backlog item. Naming a workphase makes it Active there, and status active alone starts it at its workflow's first workphase. With no side it goes at the end of its order; a side places it beside anchor_id, or with no anchor_id at the start or end of its whole order. A Done item, or one whose project uses no workflow, holds no place in an order, unless it is an attached child, so a placement for it is refused.",
+      "Create a new item. With no status and no workphase it is a Backlog item. Naming a workphase makes it Active there, and status active alone starts it at its workflow's first workphase, or with tracking_mode quick in none. With no side it goes at the end of its order; a side places it beside anchor_id, or with no anchor_id at the start or end of its whole order. A Done item, or one whose project uses no workflow, holds no place in an order, unless it is an attached child, so a placement for it is refused.",
     input: z.looseObject({
       title: z.string().describe('Item title'),
       project_id: optionalReferenceSchema.describe(
@@ -136,6 +149,11 @@ export const mcpTools: McpTool[] = [
         .optional()
         .describe(
           "Whether this item follows its parent's status. Only a child can be attached: with parent_id it defaults to true, and without parent_id true is refused. An attached child holds no workphase.",
+        ),
+      tracking_mode: trackingModeSchema
+        .optional()
+        .describe(
+          "quick or workflow: how the item is tracked once it is Free. Optional: left out, it is saved as workflow. An Active quick item holds no workphase. quick with a workphase_id is refused, and so is workflow when the item's project uses no workflow with a workphase.",
         ),
       anchor_id: placementAnchor,
       side: placementSide,
@@ -164,7 +182,7 @@ export const mcpTools: McpTool[] = [
   {
     name: 'update_item',
     description:
-      "Update an item's title, description, parent, attach state, status and/or workphase. Attaching an item clears its workphase and leaves its own status as it was. A reparent that omits is_attached keeps the item's state, so a top-level item becomes a detached child; pass is_attached true to attach it. Detaching an attached item, or making it top-level, leaves it with its own status; if that is active it is filed in the workphase it was shown in, when that belongs to its workflow, and in the workflow's first workphase otherwise, or in the workphase_id this call names. Naming a workphase makes a Free item Active there, and a workphase with a backlog or done status is refused. A reparent into a project on a different workflow is refused when the moved subtree would hold a Free item (a detached item, or the item itself left detached): attach the item to its new parent, with no detached descendants, or reparent within its own workflow.",
+      "Update an item's title, description, parent, attach state, status, tracking and/or workphase. Attaching an item clears its workphase and leaves its own status as it was. A reparent that omits is_attached keeps the item's state, so a top-level item becomes a detached child; pass is_attached true to attach it. Detaching an attached item, or making it top-level, leaves it with its own status; if that is active it is filed in the workphase it was shown in, when that belongs to its workflow, and in the workflow's first workphase otherwise, or in the workphase_id this call names; saved as quick, it holds none. Naming a workphase makes a Free item Active there, and a workphase with a backlog or done status is refused. A reparent into a project on a different workflow is refused when the moved subtree would hold a Free item (a detached item, or the item itself left detached): attach the item to its new parent, with no detached descendants, or reparent within its own workflow.",
     input: z.looseObject({
       item_id: itemId,
       title: z.string().optional().describe('New title'),
@@ -184,6 +202,7 @@ export const mcpTools: McpTool[] = [
       workphase_id: optionalReferenceSchema.describe(
         'Workphase to file the item in, which makes a Free item Active there; null names none. Refused for an item that stays attached, and with a status of backlog or done.',
       ),
+      tracking_mode: trackingChange,
     }),
     call: async (args, api) => {
       // Only the fields the call names are sent: one left out keeps its value, and null is a value.
@@ -197,11 +216,12 @@ export const mcpTools: McpTool[] = [
   {
     name: 'move_item',
     description:
-      "Place an item next to another (anchor_id with side), or at the start or end of its whole order (side alone), optionally changing its values in the same write: a workphase or a status. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status. To change an item's parent or attach state, use update_item.",
+      "Place an item next to another (anchor_id with side), or at the start or end of its whole order (side alone), optionally changing its values in the same write: a workphase, a status or its tracking. Naming a workphase makes a Free item Active there, and it must belong to the workflow the item's project uses. An attached item holds no workphase. A move may name only a status, or only a tracking. To change an item's parent or attach state, use update_item.",
     input: z.looseObject({
       item_id: itemId,
       workphase_id: optionalReferenceSchema.describe('Target workphase ID; null names none.'),
       status: itemStatusSchema.optional().describe('Target status: backlog, active or done.'),
+      tracking_mode: trackingChange,
       anchor_id: placementAnchor,
       side: placementSide,
     }),
@@ -211,6 +231,7 @@ export const mcpTools: McpTool[] = [
       const body: Record<string, unknown> = {};
       if (args!.workphase_id !== undefined) body.workphaseId = args!.workphase_id;
       if (args!.status !== undefined) body.status = args!.status;
+      if (args!.tracking_mode !== undefined) body.trackingMode = args!.tracking_mode;
       if (args!.anchor_id !== undefined) body.anchorId = args!.anchor_id;
       if (args!.side !== undefined) body.side = args!.side;
       const item = await api(path, { method: 'PATCH', body: JSON.stringify(body) });

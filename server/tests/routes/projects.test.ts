@@ -14,6 +14,7 @@ import {
   chatMessages,
   boards,
   columns,
+  items,
   projects,
   workphases,
 } from '../../src/db/schema.js';
@@ -25,6 +26,7 @@ import {
   createItem,
   createColumn,
   getProject,
+  getRow,
   boardsOf,
   readBoard,
   itemIdsOn,
@@ -32,6 +34,7 @@ import {
   moveProject,
   placeOf,
   setProjectParent,
+  setItemPosition,
   setProjectPosition,
   templatedWorkflow,
   type ProjectBody,
@@ -869,5 +872,83 @@ describe('DELETE /api/projects/:id', () => {
     expect(db.select().from(labels).where(eq(labels.id, label.id)).all()).toHaveLength(1);
     expect(db.select().from(itemLabels).where(eq(itemLabels.itemId, itemS.id)).all()).toHaveLength(1);
     expect(itemIdsOn(await readBoard(boardOfT.id))).toEqual(new Set([itemS.id]));
+  });
+});
+
+describe('the items of a project that comes to use a workflow, having used none', () => {
+  const HOUR = 60 * 60 * 1000;
+  const setCreatedAt = (id: string, createdAt: number) =>
+    db.update(items).set({ createdAt }).where(eq(items.id, id)).run();
+  const positionsOf = (...ids: string[]) => ids.map(id => getRow(id).position);
+
+  const day = Date.UTC(2026, 0, 1);
+  // U uses W, whose order holds A at 1.0 and B at 2.0.
+  async function orderedWorkflow() {
+    const { project: u, workphaseIds } = await templatedWorkflow('quick', { name: 'U' });
+    const a = await createItem({ projectId: u.id, workphaseId: workphaseIds[0], title: 'A' });
+    const b = await createItem({ projectId: u.id, title: 'B' });
+    setItemPosition(a.id, 1.0);
+    setItemPosition(b.id, 2.0);
+    return u;
+  }
+
+  // TC-7.26's N, which uses no workflow, holding X, Backlog, created at 10:00, Y, Active, created at 09:00, and Z,
+  // Done, each with no position, and S, attached to X.
+  async function arriving() {
+    const u = await orderedWorkflow();
+    const n = await createProject({ name: 'N' });
+    const x = await createItem({ projectId: n.id, title: 'X' });
+    const y = await createItem({ projectId: n.id, status: 'active', title: 'Y' });
+    const z = await createItem({ projectId: n.id, status: 'done', title: 'Z' });
+    const s = await createItem({ projectId: n.id, parentId: x.id, title: 'S' });
+    setCreatedAt(x.id, day + 10 * HOUR);
+    setCreatedAt(y.id, day + 9 * HOUR);
+    expect(positionsOf(x.id, y.id, z.id)).toEqual([null, null, null]);
+    return { u, n, x, y, z, s, sPosition: getRow(s.id).position };
+  }
+
+  it('TC-7.26: a project that comes to use a workflow places its Free Backlog and Active items that hold no position at the end of the order, oldest first', async () => {
+    for (const [label, write] of [
+      ['move', (n: string, u: string) => request(app).patch(`/api/projects/${n}/move`).send({ parentId: u })],
+      ['edit', (n: string, u: string) => request(app).put(`/api/projects/${n}`).send({ parentId: u })],
+    ] as const) {
+      const { u, n, x, y, z, s, sPosition } = await arriving();
+      expect((await write(n.id, u.id)).status, label).toBe(200);
+      expect(positionsOf(y.id, x.id, z.id), label).toEqual([3, 4, null]);
+      expect(getRow(s.id).position, label).toBe(sPosition);
+    }
+
+    const { n, x, y, z } = await arriving();
+    await createWorkflow(n.id);
+    expect(positionsOf(y.id, x.id, z.id)).toEqual([1.0, 2, null]);
+
+    // Two created at the same moment: the one whose id sorts first is placed first.
+    const tied = await createProject({ name: 'Tied' });
+    const first = await createItem({ projectId: tied.id, title: 'First' });
+    const second = await createItem({ projectId: tied.id, title: 'Second' });
+    for (const item of [first, second]) setCreatedAt(item.id, 5);
+    await createWorkflow(tied.id);
+    const [lower, higher] = [first.id, second.id].sort();
+    expect(positionsOf(lower, higher)).toEqual([1.0, 2]);
+  });
+
+  it('TC-7.27: the items of a project’s descendants that come to use the workflow through it join one oldest-first order with its own', async () => {
+    const u = await orderedWorkflow();
+    const n = await createProject({ name: 'N' });
+    const n1 = await createProject({ name: 'N1', parentId: n.id });
+    const n2 = await createProject({ name: 'N2', parentId: n.id });
+    await createWorkflow(n2.id);
+    const x = await createItem({ projectId: n.id, title: 'X' });
+    const y = await createItem({ projectId: n1.id, title: 'Y' });
+    const v = await createItem({ projectId: n1.id, status: 'active', title: 'V' });
+    const q = await createItem({ projectId: n2.id, title: 'Q' });
+    setCreatedAt(x.id, day + 10 * HOUR);
+    setCreatedAt(y.id, day + 9 * HOUR);
+    setCreatedAt(v.id, day + 11 * HOUR);
+    setItemPosition(q.id, 5.0);
+
+    expect((await request(app).patch(`/api/projects/${n.id}/move`).send({ parentId: u.id })).status).toBe(200);
+    expect(positionsOf(y.id, x.id, v.id)).toEqual([3, 4, 5]);
+    expect(getRow(q.id).position).toBe(5.0);
   });
 });

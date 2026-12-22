@@ -6,7 +6,8 @@ import { randomUUID } from 'crypto';
 import { createDefaultBoard } from '../lib/defaultBoard.js';
 import { publicWorkphase, workphasesInOrder } from '../lib/workphaseOrder.js';
 import { copyWorkphases } from '../lib/workflowWorkphases.js';
-import { getBoardScopeItems } from '../lib/workflowItems.js';
+import { effectiveWorkflowIdForProject, getBoardScopeItems } from '../lib/workflowItems.js';
+import { placeItemsArrivingInWorkflow } from '../lib/projectWorkflowArrival.js';
 import { deleteWorkflowsById } from '../lib/workflowCascade.js';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { leftOut } from '../domain/fieldTypes.js';
@@ -158,11 +159,12 @@ router.post('/', requireObjectBody, (req, res) => {
   const now = Date.now();
   const workflowId = randomUUID();
 
-  // The workflow row, its seeded workphases (template/copy), and the default
-  // board bootstrap commit together — a mid-sequence failure must not leave a
-  // workflow with only some of its intended workphases, or a workflow with no
+  // The workflow row, its seeded workphases (template/copy), the default
+  // board bootstrap and the places of the items it brings in commit together — a mid-sequence failure must
+  // not leave a workflow with only some of its intended workphases, or a workflow with no
   // usable board at all.
   const { created, createdWorkphases } = db.transaction(tx => {
+    const previousWorkflowId = effectiveWorkflowIdForProject(projectId, tx);
     tx.insert(workflows)
       .values({
         id: workflowId,
@@ -182,6 +184,9 @@ router.post('/', requireObjectBody, (req, res) => {
     // default one with 1:1 columns matching whatever workphases now exist
     // (possibly none, for the "Custom" no-template/no-source path).
     createDefaultBoard(workflowId, 'Default Board', createdWorkphases, now, tx);
+
+    // A project that used no workflow brings its items, and its inheriting descendants' (wiki item-positioning §7.3).
+    placeItemsArrivingInWorkflow(tx, projectId, previousWorkflowId, now);
 
     const created = tx.select().from(workflows).where(eq(workflows.id, workflowId)).get()!;
     return { created, createdWorkphases };

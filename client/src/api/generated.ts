@@ -602,6 +602,7 @@ export interface components {
       isAttached?: boolean;
       workphaseId?: components['schemas']['Id'] | null;
       status?: components['schemas']['ItemStatus'];
+      trackingMode?: components['schemas']['TrackingMode'];
       /** @description The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order. */
       anchorId?: components['schemas']['Id'] | null;
       /** @description before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none. */
@@ -629,6 +630,11 @@ export interface components {
           })
         | ({
             status: unknown;
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            trackingMode: unknown;
           } & {
             [key: string]: unknown;
           })
@@ -686,6 +692,8 @@ export interface components {
       status?: components['schemas']['ItemStatus'];
       /** @description A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused. */
       isAttached?: boolean;
+      /** @description quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4). */
+      trackingMode?: components['schemas']['TrackingMode'];
       /** @description The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order. */
       anchorId?: components['schemas']['Id'] | null;
       /** @description before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none. */
@@ -705,6 +713,7 @@ export interface components {
       isAttached?: boolean;
       workphaseId?: components['schemas']['Id'] | null;
       status?: components['schemas']['ItemStatus'];
+      trackingMode?: components['schemas']['TrackingMode'];
     } & {
       [key: string]: unknown;
     };
@@ -720,6 +729,8 @@ export interface components {
     };
     /** @enum {string} */
     ItemStatus: 'backlog' | 'active' | 'done';
+    /** @enum {string} */
+    TrackingMode: 'quick' | 'workflow';
     Item: {
       id: components['schemas']['Id'];
       type: components['schemas']['Id'] | null;
@@ -731,6 +742,7 @@ export interface components {
       position: number | null;
       isAttached: number;
       status: components['schemas']['ItemStatus'];
+      trackingMode: components['schemas']['TrackingMode'];
       effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
@@ -750,6 +762,7 @@ export interface components {
       position: number | null;
       isAttached: number;
       status: components['schemas']['ItemStatus'];
+      trackingMode: components['schemas']['TrackingMode'];
       effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
@@ -770,6 +783,7 @@ export interface components {
       position: number | null;
       isAttached: number;
       status: components['schemas']['ItemStatus'];
+      trackingMode: components['schemas']['TrackingMode'];
       effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
@@ -793,6 +807,7 @@ export interface components {
       position: number | null;
       isAttached: number;
       status: components['schemas']['ItemStatus'];
+      trackingMode: components['schemas']['TrackingMode'];
       effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
@@ -1111,6 +1126,7 @@ export interface components {
     BoardUnsorted: {
       uncovered: components['schemas']['ColumnSubRow'][];
       invalidItems: components['schemas']['Item'][];
+      noWorkphaseItems: components['schemas']['Item'][];
       needsAttention: boolean;
     };
     BoardDetail: {

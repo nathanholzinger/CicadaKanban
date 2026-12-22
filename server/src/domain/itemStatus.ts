@@ -1,4 +1,5 @@
-// Database-free item status vocabulary shared by the table and HTTP schemas (wiki item-status §1).
+// Database-free item status and Tracking vocabulary shared by the table and HTTP schemas (wiki item-status
+// §1, §2.2).
 
 export const itemStatuses = ['backlog', 'active', 'done'] as const;
 export type ItemStatus = (typeof itemStatuses)[number];
@@ -11,3 +12,11 @@ export const defaultItemStatus: ItemStatus = 'backlog';
 export function laterStatus(a: ItemStatus, b: ItemStatus): ItemStatus {
   return itemStatuses.indexOf(a) >= itemStatuses.indexOf(b) ? a : b;
 }
+
+// An item's saved Tracking choice (wiki item-status §2.2). How it's tracked in effect is worked out from
+// this, its attachment and its workflow, and never stored (`lib/itemWriteRules.ts::trackingInEffect`).
+export const trackingModes = ['quick', 'workflow'] as const;
+export type TrackingMode = (typeof trackingModes)[number];
+
+// What a create that names no tracking saves, on every surface (wiki item-status §2.2).
+export const defaultTrackingMode: TrackingMode = 'workflow';

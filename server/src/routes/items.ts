@@ -72,7 +72,7 @@ router.get('/:id', (req, res) => {
 });
 
 // Create an item, in the project it names or its parent's (wiki item-attachment §14). The
-// parent and the project are checked here; the flag and the status go through
+// parent and the project are checked here; the flag, the status and the Tracking choice go through
 // `itemCreate.ts::resolveCreate`, and the workphase and the position through `resolveCreatePlacement`, so
 // a create answers as a move does.
 router.post('/', requireObjectBody, (req, res) => {
@@ -132,6 +132,9 @@ router.post('/', requireObjectBody, (req, res) => {
   // The flag is a boolean, or left out for the create's own default (wiki api-standards §2.2).
   const attachedField = parseTypedField(itemCreateSchema, 'isAttached', req.body.isAttached);
   if ('error' in attachedField) return refuse(res, attachedField.error);
+  // A Tracking choice is quick or workflow; left out, the item is saved as Workflow (wiki item-status §3.4).
+  const trackingField = parseTypedField(itemCreateSchema, 'trackingMode', req.body.trackingMode);
+  if ('error' in trackingField) return refuse(res, trackingField.error);
   // Where to place the new item: whether its anchor can place it is resolveCreate's check, made after
   // the flag and the status settle the new item's scope (wiki item-positioning §2).
   const placement = parsePlacement(req.body);
@@ -142,10 +145,11 @@ router.post('/', requireObjectBody, (req, res) => {
     isAttached: attachedField.value,
     workphaseId: workphaseField.value,
     status: statusField.value,
+    trackingMode: trackingField.value,
     placement,
   });
   if ('error' in resolution) return refuse(res, resolution.error);
-  const { attached, status } = resolution;
+  const { attached, status, trackingMode } = resolution;
   const descriptionField = parseTypedField(itemCreateSchema, 'description', req.body.description);
   if ('error' in descriptionField) return refuse(res, descriptionField.error);
   const assigneeField = parseTypedField(itemCreateSchema, 'assigneeType', req.body.assigneeType);
@@ -169,6 +173,7 @@ router.post('/', requireObjectBody, (req, res) => {
         parentId: parentRef,
         projectId: resolvedProjectId,
         status,
+        trackingMode,
         workphaseId: workphaseField.value,
         placement,
         now,
@@ -184,6 +189,7 @@ router.post('/', requireObjectBody, (req, res) => {
         projectId: resolvedProjectId,
         workphaseId: resolvedWorkphaseId,
         status,
+        trackingMode,
         title: titleField.value,
         description: descriptionField.value || null,
         position,
@@ -196,8 +202,8 @@ router.post('/', requireObjectBody, (req, res) => {
       })
       .run();
 
-    // A create records its creation, none for the status or workphase it starts with, and under a parent
-    // the hierarchy entry below (wiki item-status §7.1).
+    // A create records its creation, none for the status, Tracking choice or workphase it starts with, and
+    // under a parent the hierarchy entry below (wiki item-status §7.1).
     logActivity(id, 'created', typeField.value ? `Created as ${typeField.value}` : 'Created', undefined, tx);
     if (parent) logCreatedUnderParent(tx, id, parent, attached);
   });
@@ -206,7 +212,7 @@ router.post('/', requireObjectBody, (req, res) => {
 });
 
 // Update an item's details. This is the Sheet's edit endpoint: title,
-// description, assignment — and, via `parentId`/`isAttached`/`status`/`workphaseId`, the same
+// description, assignment — and, via `parentId`/`isAttached`/`status`/`workphaseId`/`trackingMode`, the same
 // hierarchy change PATCH /:id/move performs, through the same primitive
 // (lib/itemHierarchy.ts) so the two can't drift. A placement isn't read here.
 router.put('/:id', requireObjectBody, (req, res) => {
@@ -220,7 +226,8 @@ router.put('/:id', requireObjectBody, (req, res) => {
   if ('error' in titleField) return refuse(res, titleField.error);
 
   // Only run the hierarchy primitive when a hierarchy field is actually in the request: the parent link, the
-  // attach flag, the status or the workphase. A title/description-only PUT takes no hierarchy path.
+  // attach flag, the status, the workphase or the Tracking choice. A title/description-only PUT takes no
+  // hierarchy path.
   let hierarchyReq: HierarchyRequest | null = null;
   const hierarchyFields = editHierarchyFields(req.body);
   if (hierarchyFields) {
@@ -283,7 +290,7 @@ router.put('/:id', requireObjectBody, (req, res) => {
   respondWithItem(res, req.params.id, reindexed);
 });
 
-// Move an item: workphase, parent, attachment, status and placement, in any
+// Move an item: workphase, parent, attachment, status, Tracking choice and placement, in any
 // combination, committed as one transaction. A placement is a `side`, with or
 // without an `anchorId`, resolved server-side against true current data, never a client-computed
 // value (see positionResolver.ts); no caller names a final position

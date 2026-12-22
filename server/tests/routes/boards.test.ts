@@ -638,3 +638,141 @@ describe('Unsorted', () => {
     }
   });
 });
+
+describe('the board and an item’s Tracking choice', () => {
+  const ids = (list: { id: string }[]) => list.map(item => item.id);
+  // The column whose sub-rows hold the item, by the first workphase it covers, or null when none does.
+  const columnHolding = (board: Awaited<ReturnType<typeof readBoard>>, id: string) =>
+    board.columns.find(column => column.subRows.some(row => row.items.some(item => item.id === id)))
+      ?.startWorkphaseId ?? null;
+  // A project using a workflow with no workphase, and the board its workflow starts with.
+  async function emptyWorkflow(name = 'PE') {
+    const project = await createProject({ name });
+    const workflow = await createWorkflow(project.id);
+    const [board] = await boardsOf(workflow.id);
+    return { project, workflow, board };
+  }
+
+  it('BCU-1.13: a Free Active item tracked by Quick shows where the board shows its first workphase’s items', async () => {
+    const {
+      project,
+      board,
+      phases: [todo, doing, review],
+    } = await workflowWithPhases(['Todo', 'Doing', 'Review']);
+    const a = await createColumn(board.id, todo.id, doing.id);
+    await createColumn(board.id, review.id, review.id);
+    const q = await createItem({ projectId: project.id, trackingMode: 'quick', status: 'active', title: 'Q' });
+
+    const read = await readBoard(board.id);
+    expect(columnHolding(read, q.id)).toBe(todo.id);
+    const columnA = read.columns.find(column => column.id === a.id)!;
+    expect(ids(columnA.subRows.find(row => row.workphase.id === todo.id)!.items)).toEqual([q.id]);
+    expect(ids(columnA.subRows.find(row => row.workphase.id === doing.id)!.items)).toEqual([]);
+    expect(ids(read.unsorted.invalidItems)).not.toContain(q.id);
+
+    expect((await request(app).delete(`/api/columns/${a.id}`)).status).toBe(204);
+    const uncovered = await readBoard(board.id);
+    expect(columnHolding(uncovered, q.id)).toBeNull();
+    expect(ids(uncovered.unsorted.uncovered.find(row => row.workphase.id === todo.id)!.items)).toEqual([q.id]);
+    expect(ids(uncovered.unsorted.invalidItems)).not.toContain(q.id);
+  });
+
+  it('BCU-1.14: a project that comes to use a workflow, having used none, brings its items to the workflow’s boards', async () => {
+    const {
+      project: u,
+      workflow,
+      phases: [w1, w2],
+    } = await workflowWithPhases(['W1', 'W2'], { name: 'U' });
+    const board = await createBoard(workflow.id);
+    expect(covers((await readBoard(board.id)).columns[0])).toEqual([w1.id]);
+    expect(covers((await readBoard(board.id)).columns[1])).toEqual([w2.id]);
+    const n = await createProject({ name: 'N' });
+    const n1 = await createProject({ name: 'N1', parentId: n.id });
+    const b = await createItem({ projectId: n.id, title: 'B' });
+    const d = await createItem({ projectId: n.id, status: 'done', title: 'D' });
+    const q = await createItem({ projectId: n.id, status: 'active', trackingMode: 'quick', title: 'Q' });
+    const x = await createItem({ projectId: n.id, status: 'active', title: 'X' });
+    const y = await createItem({ projectId: n1.id, status: 'active', title: 'Y' });
+
+    expect((await request(app).patch(`/api/projects/${n.id}/move`).send({ parentId: u.id })).status).toBe(200);
+
+    const read = await readBoard(board.id);
+    expect(ids(read.backlog)).toEqual([b.id]);
+    expect(ids(read.done)).toEqual([d.id]);
+    expect(columnHolding(read, q.id)).toBe(w1.id);
+    expect(ids(read.unsorted.invalidItems).sort()).toEqual([x.id, y.id].sort());
+  });
+
+  it('BCU-4.9: a workflow that gains its first workphase files no item into it', async () => {
+    const { project, workflow, board } = await emptyWorkflow();
+    const x = await createItem({ projectId: project.id, status: 'active', title: 'X' });
+    const q = await createItem({ projectId: project.id, status: 'active', trackingMode: 'quick', title: 'Q' });
+    const [xBefore, qBefore] = [getRow(x.id), getRow(q.id)];
+    const activity = async (id: string) => (await request(app).get(`/api/items/${id}`)).body.activity;
+    const [xActivity, qActivity] = [await activity(x.id), await activity(q.id)];
+
+    const w1 = await createWorkphase(workflow.id, { name: 'W1' });
+
+    expect(getRow(x.id)).toEqual(xBefore);
+    expect(getRow(q.id)).toEqual(qBefore);
+    expect([await activity(x.id), await activity(q.id)]).toEqual([xActivity, qActivity]);
+    const read = await readBoard(board.id);
+    expect(ids(read.unsorted.invalidItems)).toEqual([x.id]);
+    expect(ids(read.unsorted.uncovered.find(row => row.workphase.id === w1.id)!.items)).toEqual([q.id]);
+    expect(read.unsorted.noWorkphaseItems).toEqual([]);
+
+    await createColumn(board.id, w1.id, w1.id);
+    const covered = await readBoard(board.id);
+    expect(columnHolding(covered, q.id)).toBe(w1.id);
+    expect(ids(covered.unsorted.invalidItems)).toEqual([x.id]);
+  });
+
+  // The board of BCU-5.15: PE on WE, which has no workphase, holding Free Active X, saved as Workflow, and Q, saved
+  // as Quick, Free Backlog B, Free Done D, and S, attached to X.
+  async function noWorkphaseBoard() {
+    const { project, board } = await emptyWorkflow();
+    const x = await createItem({ projectId: project.id, status: 'active', title: 'X' });
+    const q = await createItem({ projectId: project.id, status: 'active', trackingMode: 'quick', title: 'Q' });
+    const b = await createItem({ projectId: project.id, title: 'B' });
+    const d = await createItem({ projectId: project.id, status: 'done', title: 'D' });
+    const s = await createItem({ projectId: project.id, parentId: x.id, title: 'S' });
+    return { board, x, q, b, d, s };
+  }
+
+  it('BCU-5.15: noWorkphaseItems lists each Free Active item when the workflow has no workphase, whatever it’s saved as', async () => {
+    const { board, x, q, b, d, s } = await noWorkphaseBoard();
+    const read = await readBoard(board.id);
+    expect(ids(read.unsorted.noWorkphaseItems).sort()).toEqual([x.id, q.id].sort());
+    expect(read.unsorted.invalidItems).toEqual([]);
+    expect(read.unsorted.uncovered).toEqual([]);
+    expect(ids(read.backlog)).toEqual([b.id]);
+    expect(ids(read.done)).toEqual([d.id]);
+    expect(ids(read.attached)).toEqual([s.id]);
+
+    // A workflow with a workphase lists none there, whatever its items hold.
+    const {
+      project,
+      workflow,
+      workphaseIds: [todo],
+    } = await templatedWorkflow('quick');
+    const filed = await createItem({ projectId: project.id, workphaseId: todo, title: 'Filed' });
+    const unfiled = await createItem({ projectId: project.id, status: 'active', workphaseId: null, title: 'Unfiled' });
+    await createItem({ projectId: project.id, status: 'active', trackingMode: 'quick', title: 'Quick' });
+    setItemWorkphase(filed.id, (await workflowWithPhases(['Foreign'])).phases[0].id);
+    const [other] = await boardsOf(workflow.id);
+    const otherRead = await readBoard(other.id);
+    expect(otherRead.unsorted.noWorkphaseItems).toEqual([]);
+    expect(ids(otherRead.unsorted.invalidItems).sort()).toEqual([filed.id, unfiled.id].sort());
+  });
+
+  it('BCU-5.16: needsAttention is true when noWorkphaseItems holds anything', async () => {
+    const { board, x, q } = await noWorkphaseBoard();
+    const read = await readBoard(board.id);
+    expect(read.unsorted).toMatchObject({ needsAttention: true, invalidItems: [], uncovered: [] });
+
+    for (const item of [x, q]) expect((await move(item.id, { status: 'backlog' })).status).toBe(200);
+    const cleared = await readBoard(board.id);
+    expect(cleared.unsorted.noWorkphaseItems).toEqual([]);
+    expect(cleared.unsorted.needsAttention).toBe(false);
+  });
+});

@@ -64,7 +64,7 @@ describe('native conversion boundaries', () => {
 
   // Roadmap D6: a shared component that needs one form as a request and another as a response is the
   // trigger for a comparable zod-openapi trial. None does today. A component whose input and output forms
-  // differ must stay on one side; `Id` and `ItemStatus`, the two used both ways, convert identically.
+  // differ must stay on one side; `Id`, `ItemStatus` and `TrackingMode`, the three used both ways, convert identically.
   it('no shared component needs different input and output forms', () => {
     const registry = z.registry<{ id: string }>();
     for (const [name, schema] of Object.entries(contractSchemas)) registry.add(schema, { id: name });
@@ -94,7 +94,7 @@ describe('native conversion boundaries', () => {
       output,
     );
     const both = [...requests].filter(name => responses.has(name));
-    expect(both).toEqual(['Id', 'ItemStatus']);
+    expect(both).toEqual(['Id', 'ItemStatus', 'TrackingMode']);
     expect(both.filter(name => JSON.stringify(input[name]) !== JSON.stringify(output[name]))).toEqual([]);
     // The one component whose forms differ is a path-parameter object no operation names.
     const differing = Object.keys(contractSchemas).filter(

@@ -274,6 +274,85 @@ describe('cross-project reparenting', () => {
     });
   });
 
+  describe('between a project that uses a workflow and one that uses none', () => {
+    it('ATT-5.16: a Free item reparented out into a project that uses no workflow keeps its status and loses its workphase and its place', async () => {
+      const { project: p1, todo: w1 } = await setupWorkflow('P1');
+      const p0 = await createProject({ name: 'P0' });
+      const x = await createItem({ projectId: p1.id, workphaseId: w1.id, title: 'X' });
+      const x2 = await createItem({
+        projectId: p1.id,
+        parentId: x.id,
+        isAttached: false,
+        workphaseId: w1.id,
+        title: 'X2',
+      });
+      const y = await createItem({ projectId: p1.id, title: 'Y' });
+      const z = await createItem({ projectId: p1.id, status: 'done', title: 'Z' });
+      const b = await createItem({ projectId: p0.id, title: 'B' });
+      setItemPosition(x.id, 2.0);
+      setItemPosition(y.id, 3.0);
+      const t = getRow(z.id).completedAt;
+      const read = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
+
+      expect((await move(x.id, { parentId: b.id, isAttached: false })).status).toBe(200);
+      for (const id of [x.id, x2.id]) {
+        expect(getRow(id), id).toMatchObject({ projectId: p0.id, status: 'active', workphaseId: null, position: null });
+        expect((await read(id)).positionScope, id).toBe('none');
+      }
+      expect((await move(y.id, { parentId: b.id, isAttached: false })).status).toBe(200);
+      expect(getRow(y.id)).toMatchObject({ projectId: p0.id, status: 'backlog', position: null });
+      expect((await move(z.id, { parentId: b.id, isAttached: false })).status).toBe(200);
+      expect(getRow(z.id)).toMatchObject({ projectId: p0.id, status: 'done', completedAt: t, position: null });
+
+      for (const item of [x, x2, y, z])
+        expect((await move(item.id, { workphaseId: w1.id })).status, item.title).toBe(400);
+    });
+
+    it('ATT-5.19: an Active item that arrives in a project that uses a workflow is tracked by its saved choice', async () => {
+      const p0 = await createProject({ name: 'P0' });
+      const x = await createItem({ projectId: p0.id, status: 'active', trackingMode: 'quick', title: 'X' });
+      const y = await createItem({ projectId: p0.id, status: 'active', title: 'Y' });
+      const c = await createItem({
+        projectId: p0.id,
+        parentId: x.id,
+        isAttached: false,
+        status: 'active',
+        trackingMode: 'quick',
+        title: 'C',
+      });
+      const { project: p2, workflow, todo: w1, inProgress: w2 } = await setupWorkflow('P2');
+      const b = await createItem({ projectId: p2.id, workphaseId: w2.id, title: 'B' });
+      const board = await createBoard(workflow.id);
+
+      for (const item of [x, y]) expect((await move(item.id, { parentId: b.id, isAttached: false })).status).toBe(200);
+      expect(getRow(x.id)).toMatchObject({
+        projectId: p2.id,
+        status: 'active',
+        workphaseId: null,
+        trackingMode: 'quick',
+      });
+      expect(getRow(c.id)).toMatchObject({
+        projectId: p2.id,
+        status: 'active',
+        workphaseId: null,
+        trackingMode: 'quick',
+      });
+      expect(getRow(y.id)).toMatchObject({
+        projectId: p2.id,
+        status: 'active',
+        workphaseId: null,
+        trackingMode: 'workflow',
+      });
+      const read = await readBoard(board.id);
+      const inW1 = read.columns.find(column => column.startWorkphaseId === w1.id)!.subRows.flatMap(r => r.items);
+      expect(inW1.map(i => i.id)).toEqual(expect.arrayContaining([x.id, c.id]));
+      const invalid = read.unsorted.invalidItems.map(i => i.id);
+      expect(invalid).toContain(y.id);
+      expect(invalid).not.toContain(x.id);
+      expect(invalid).not.toContain(c.id);
+    });
+  });
+
   describe('across workflows', () => {
     // P1 (`a`) on one workflow and P2 (`b`) on another, with `bItem` in P2's Todo (`w2`).
     async function setupAcrossWorkflows() {

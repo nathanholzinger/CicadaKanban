@@ -97,13 +97,14 @@ describe('bounded structural parse parity', () => {
             isAttached: body.isAttached,
             workphaseId: body.workphaseId,
             status: body.status,
+            trackingMode: body.trackingMode,
           }).error &&
           (['title', 'description', 'assigneeType', 'agentId'] as const).every(field =>
             accepts(itemUpdateSchema, field, body[field]),
           ),
       },
     ];
-    expect(stages.map(stage => stage.bodies.length)).toEqual([222, 136]);
+    expect(stages.map(stage => stage.bodies.length)).toEqual([246, 156]);
     for (const { name, schema, bodies, accepts } of stages) {
       const emitted = documentValidator(createContractDocument(), name);
       for (const body of bodies as Record<string, unknown>[]) {

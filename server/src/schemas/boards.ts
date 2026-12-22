@@ -5,8 +5,10 @@
 // (wiki api-standards §2.2). A read's items are
 // `Item`s, which carry the position scope and the effective status; a board's membership is by project,
 // not by where an item is stored. Each item is in one place: an Attached item in `attached`, a Free
-// Backlog or Done item in the list of its status, and a Free Active item in a workphase's sub-row, or, with
-// no workphase of the workflow's, in `invalidItems` (wiki boards-columns-unsorted §3b, §10).
+// Backlog or Done item in the list of its status, and a Free Active item in a workphase's sub-row, the first
+// workphase's when it's tracked by Quick, or, tracked by Workflow with no workphase of the workflow's, in
+// `invalidItems`, or, in a workflow with no workphase, in `noWorkphaseItems` (wiki boards-columns-unsorted
+// §3, §3b, §10).
 
 import * as z from 'zod';
 import { booleanField, idSchema, stringField, timestampSchema } from './common.js';
@@ -39,6 +41,7 @@ export const resolvedColumnSchema = columnRowSchema.extend({
 export const boardUnsortedSchema = z.strictObject({
   uncovered: z.array(columnSubRowSchema),
   invalidItems: z.array(itemSchema),
+  noWorkphaseItems: z.array(itemSchema),
   needsAttention: z.boolean(),
 });
 export const boardDetailSchema = boardSchema.extend({

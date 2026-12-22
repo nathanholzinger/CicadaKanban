@@ -1,15 +1,18 @@
 // getBoardContents — what GET /boards/:id answers: the board's columns resolved to sub-rows, its
 // Unsorted bucket, and the Backlog, Done and Attached lists of the items of its workflow;
-// partitionActiveItems — the one rule that puts a Free Active item in a workphase's sub-row or among the
-// invalid ones, which the sub-rows, Unsorted's invalid items and its "needs attention" flag all read.
+// partitionActiveItems — the one rule that puts a Free Active item in a workphase's sub-row, among the
+// invalid ones or among those of a workflow with no workphase, which the sub-rows, Unsorted's two item lists
+// and its "needs attention" flag all read.
 
 import { db } from '../db/index.js';
+import type { TrackingMode } from '../domain/itemStatus.js';
 import { columns, type boards, type workphases } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { computeUncovered, getCoveredWorkphases, isColumnBroken } from './columnRanges.js';
 import { isAttachedChild } from './attachedChild.js';
 import { itemFactsReader, type ItemWithFacts } from './itemFacts.js';
 import { ITEM_DEPTH_CAP } from './itemTree.js';
+import { trackingInEffect } from './itemWriteRules.js';
 import { getBoardScopeItems } from './workflowItems.js';
 import { getOrderedWorkphases, publicWorkphase } from './workphaseOrder.js';
 
@@ -29,27 +32,35 @@ function subRowsFor(phases: Workphase[], itemsByWorkphase: Map<string, ItemWithF
   return phases.map(w => ({ workphase: publicWorkphase(w), items: itemsByWorkphase.get(w.id) ?? [] }));
 }
 
-// Each Free Active item is in one place: the sub-row of the workphase it holds, when the workflow has that
-// workphase, and otherwise among the invalid ones (a workphase the workflow doesn't have, or none), which
-// Unsorted lists (wiki boards-columns-unsorted §10). One pass answers both, so the two can't leave an item
-// in both places or in neither.
-export function partitionActiveItems<T extends { workphaseId: string | null }>(
+// Each Free Active item is in one place, by how it's tracked in effect (wiki boards-columns-unsorted §3, §10).
+// In a workflow with no workphase, every one is among those `noWorkphase` holds, each tracked by Quick there.
+// Otherwise one tracked by Quick is in the first workphase's sub-row, where the board shows its items, and
+// any workphase it holds is never read; one tracked by Workflow is in the sub-row of the workphase it holds,
+// when the workflow has that workphase, and otherwise among the invalid ones (a workphase the workflow
+// doesn't have, or none), which Unsorted lists. One pass answers all three, so no item is in two places or
+// in none.
+export function partitionActiveItems<T extends { workphaseId: string | null; trackingMode: TrackingMode }>(
   orderedWorkphases: Workphase[],
   activeItems: T[],
-): { byWorkphase: Map<string, T[]>; invalid: T[] } {
+): { byWorkphase: Map<string, T[]>; invalid: T[]; noWorkphase: T[] } {
   const workphaseIds = new Set(orderedWorkphases.map(w => w.id));
+  const first = orderedWorkphases[0];
   const byWorkphase = new Map<string, T[]>();
   const invalid: T[] = [];
+  const noWorkphase: T[] = [];
+  const fileUnder = (workphaseId: string, item: T) => {
+    const list = byWorkphase.get(workphaseId) ?? [];
+    list.push(item);
+    byWorkphase.set(workphaseId, list);
+  };
   for (const item of activeItems) {
-    if (item.workphaseId && workphaseIds.has(item.workphaseId)) {
-      const list = byWorkphase.get(item.workphaseId) ?? [];
-      list.push(item);
-      byWorkphase.set(item.workphaseId, list);
-    } else {
-      invalid.push(item);
-    }
+    const tracking = trackingInEffect({ endsAttached: false, trackingMode: item.trackingMode }, first !== undefined);
+    if (!first) noWorkphase.push(item);
+    else if (tracking === 'quick') fileUnder(first.id, item);
+    else if (item.workphaseId && workphaseIds.has(item.workphaseId)) fileUnder(item.workphaseId, item);
+    else invalid.push(item);
   }
-  return { byWorkphase, invalid };
+  return { byWorkphase, invalid, noWorkphase };
 }
 
 // The board as GET /boards/:id answers it: `board` with its columns resolved to sub-rows, Unsorted, and
@@ -67,12 +78,13 @@ export function getBoardContents(board: BoardRow) {
 
   // Each item is in one place. An Attached item is in `attached`, whatever its status, and shows with its
   // nearest Free ancestor. A Free Backlog or Done item is in the list of its status, and a Free Active
-  // item stays in a workphase's sub-row, `uncovered` or `invalidItems` (wiki boards-columns-unsorted §3b).
+  // item stays in a workphase's sub-row, `uncovered`, `invalidItems` or `noWorkphaseItems`
+  // (wiki boards-columns-unsorted §3b).
   const attached = scopedItems.filter(item => isAttachedChild(item));
   const free = scopedItems.filter(item => !isAttachedChild(item));
   const backlog = free.filter(item => item.status === 'backlog');
   const done = free.filter(item => item.status === 'done');
-  const { byWorkphase, invalid } = partitionActiveItems(
+  const { byWorkphase, invalid, noWorkphase } = partitionActiveItems(
     workflowWorkphases,
     free.filter(item => item.status === 'active'),
   );
@@ -96,9 +108,9 @@ export function getBoardContents(board: BoardRow) {
     unsorted: {
       uncovered: subRowsFor(uncovered, byWorkphase),
       invalidItems: invalid,
-      // Only an item tracked by Workflow needs attention: in a workflow with no workphase, an Active item with none
-      // is tracked by Quick (wiki item-status §2.3).
-      needsAttention: uncovered.length > 0 || (workflowWorkphases.length > 0 && invalid.length > 0),
+      noWorkphaseItems: noWorkphase,
+      // Any of the three lists holding anything (wiki boards-columns-unsorted §10).
+      needsAttention: uncovered.length > 0 || invalid.length > 0 || noWorkphase.length > 0,
     },
     backlog,
     done,

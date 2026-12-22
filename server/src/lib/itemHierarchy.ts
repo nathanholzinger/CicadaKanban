@@ -1,4 +1,4 @@
-// validateHierarchyRequest / applyHierarchyRequest — the one reparent/attach/status/workphase/
+// validateHierarchyRequest / applyHierarchyRequest — the one reparent/attach/status/tracking/workphase/
 // placement implementation behind PUT /items/:id and PATCH /items/:id/move, with getParent for the
 // parent row they take. The rules it shares with a create are `itemWriteRules.ts`'s, and the records a
 // write leaves are `itemWriteRecords.ts`'s.
@@ -6,11 +6,11 @@
 import { and, eq, inArray, ne, not, type SQL } from 'drizzle-orm';
 import { db, type Tx } from '../db/index.js';
 import { items, workphases } from '../db/schema.js';
-import type { ItemStatus } from '../domain/itemStatus.js';
+import type { ItemStatus, TrackingMode } from '../domain/itemStatus.js';
 import { existsById } from './getOrNotFound.js';
 import { ancestorsOf, parentRefusal, walkItemDescendants } from './itemTree.js';
 import { attachedChildSql, heldWorkphaseId, isAttachedChild, isFreeActive } from './attachedChild.js';
-import { positionScopeFor, workflowOrderAppender } from './itemPositionScope.js';
+import { classifyPositionScope, positionScopeFor, workflowOrderAppender } from './itemPositionScope.js';
 import { resolveAppendPosition, resolvePositionByAnchorAndSide, type ReindexedPosition } from './positionResolver.js';
 import { effectiveWorkflowIdForProject, workflowIdForWorkphase } from './workflowItems.js';
 import {
@@ -21,6 +21,8 @@ import {
   PARENTLESS_ATTACH_ERROR,
   placementRefusal,
   statusFor,
+  trackingModeFor,
+  trackingRefusal,
   workphaseFor,
 } from './itemWriteRules.js';
 import { logHierarchyWrite, logWorkphaseChange } from './itemWriteRecords.js';
@@ -28,7 +30,7 @@ import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
 
 // ============================================================
 // The one implementation of "this item changes parent / attachment /
-// status / workphase / position". Two entry points share it — PATCH /items/:id/move
+// status / tracking / workphase / position". Two entry points share it — PATCH /items/:id/move
 // (the board drag) and PUT /items/:id (the Sheet's checkbox / parent picker
 // / MCP update_item) — so the two writes can't enforce different rules.
 //
@@ -57,7 +59,9 @@ type ResultingState = {
   leavesAttachment: boolean;
   /** The item's own status after the write (wiki item-status §4). */
   status: ItemStatus;
-  /** Held only while the item is Free and Active (wiki item-status §2.1). */
+  /** The saved Tracking choice after the write (wiki item-status §4.7). */
+  trackingMode: TrackingMode;
+  /** Held only while the item is Free and Active and tracked by Workflow (wiki item-status §2.1). */
   workphaseId: string | null;
   projectId: string | null;
   /** The workflow the resulting project uses, null for none or no project. */
@@ -142,9 +146,12 @@ function deriveResultingState(
   const workflowId = effectiveWorkflowIdForProject(projectId, tx);
   const previousWorkflowId = effectiveWorkflowIdForProject(item.projectId, tx);
 
-  // A workphase named for a Free item makes it Active there, whatever it held (wiki item-status §4.2).
+  // A workphase named for a Free item makes it Active there, whatever it held (wiki item-status §4.2), and
+  // saves it as Workflow (wiki item-status §4.7).
   const namesWorkphase = typeof req.workphaseId === 'string';
-  const status = statusFor(req.status, { namesWorkphase, endsAttached: isAttachedWithParent }, item.status);
+  const named = { namesWorkphase, endsAttached: isAttachedWithParent };
+  const status = statusFor(req.status, named, item.status);
+  const trackingMode = trackingModeFor(req.trackingMode, named, item.trackingMode);
 
   return {
     parentId,
@@ -152,10 +159,12 @@ function deriveResultingState(
     isAttachedWithParent,
     leavesAttachment,
     status,
+    trackingMode,
     workphaseId: resultingWorkphaseId(item, req, {
       isAttachedWithParent,
       leavesAttachment,
       status,
+      trackingMode,
       workflowId,
       previousWorkflowId,
       tx,
@@ -166,11 +175,14 @@ function deriveResultingState(
   };
 }
 
-// The workphase a write leaves an item in, by `itemWriteRules.ts::workphaseFor`: leaving Active and
-// attaching clear it (wiki item-status §4.4), and a named one, or null, is the write's own word. With
-// none named, an item already Free and Active keeps its workphase, except that one arriving in another
-// workflow arrives with none, and an item entering Active is filed by wiki item-status §4.3, a detach by
-// the workphase it was shown in (wiki item-attachment §2a).
+// The workphase a write leaves an item in, by `itemWriteRules.ts::workphaseFor`: leaving Active, attaching
+// and being saved as Quick clear it (wiki item-status §4.4, §4.7), and a named one, or null, is the write's
+// own word. With none named, an item in a project with no workflow holds none (wiki item-attachment §9). An
+// item already Free and Active that the write makes Workflow is filed in the first workphase, arriving in a
+// workflow or not (wiki item-status §4.7). Otherwise it keeps its workphase, except that one arriving in
+// another workflow arrives with none (wiki item-attachment §9). An item
+// entering Active is filed by wiki item-status §4.3, and a detach by the workphase it was shown in
+// (wiki item-attachment §2a).
 function resultingWorkphaseId(
   item: ItemRow,
   req: HierarchyRequest,
@@ -178,31 +190,26 @@ function resultingWorkphaseId(
     isAttachedWithParent: boolean;
     leavesAttachment: boolean;
     status: ItemStatus;
+    trackingMode: TrackingMode;
     workflowId: string | null;
     previousWorkflowId: string | null;
     tx?: Tx;
   },
 ): string | null {
-  const { isAttachedWithParent, leavesAttachment, status, workflowId, previousWorkflowId, tx } = state;
-  return workphaseFor({ endsAttached: isAttachedWithParent, status }, req.workphaseId, () => {
-    // A Free Active item keeps its workphase, and drops it on arriving in a workflow it wasn't in. One that
-    // arrives in a project with no workflow keeps it too: the clear on the way out isn't built yet
-    // (wiki item-attachment §9).
-    if (isFreeActive(item))
-      return workflowId !== null && workflowId !== previousWorkflowId ? null : heldWorkphaseId(item);
-
+  const { isAttachedWithParent, leavesAttachment, status, trackingMode, workflowId, previousWorkflowId, tx } = state;
+  return workphaseFor({ endsAttached: isAttachedWithParent, status, trackingMode }, req.workphaseId, () => {
     if (!workflowId) return null;
+    if (isFreeActive(item)) {
+      if (item.trackingMode !== trackingMode) return firstWorkphaseFor(workflowId, tx);
+      return workflowId === previousWorkflowId ? heldWorkphaseId(item) : null;
+    }
     if (leavesAttachment) {
       // The workphase its nearest Free ancestor was shown in before the write, when it's one of this
-      // workflow's. An ancestor that isn't Active shows none, so the first workphase applies.
+      // workflow's. An ancestor that isn't Active, or is saved as Quick, holds none, so the first workphase
+      // applies: a board shows a Quick ancestor where it shows the first workphase's items.
       const shown = shownWith(item.id, tx);
-      if (
-        shown?.status === 'active' &&
-        shown.workphaseId &&
-        workflowIdForWorkphase(shown.workphaseId, tx) === workflowId
-      ) {
-        return shown.workphaseId;
-      }
+      const shownIn = shown ? heldWorkphaseId(shown) : null;
+      if (shownIn && workflowIdForWorkphase(shownIn, tx) === workflowId) return shownIn;
     }
     return firstWorkphaseFor(workflowId, tx);
   });
@@ -239,10 +246,13 @@ export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): 
     const refusal = namedWorkphaseRefusal(
       req.workphaseId,
       { endsAttached: resulting.isAttachedWithParent, projectId: resulting.projectId },
-      req.status,
+      { status: req.status, trackingMode: req.trackingMode },
     );
     if (refusal) return refusal;
   }
+  // Workflow can't track an item whose project, after the write, uses no workflow with a workphase.
+  const trackingError = trackingRefusal(req.trackingMode, { projectId: resulting.projectId });
+  if (trackingError) return trackingError;
   // A reparent can't cross workflows with a Free item in the subtree (wiki item-attachment §9).
   const crossError = crossWorkflowError(item, resulting);
   if (crossError) return crossError;
@@ -250,15 +260,16 @@ export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): 
   return placementRefusal(req, resulting, () => resultingScope(item, resulting), item.id);
 }
 
-// Settles the detached descendants of an item that arrives in a workflow, so none keeps a workphase of a
-// workflow it left (wiki item-attachment §9): an Active one holds none, and a Backlog or Active one takes
-// a place at the end of the workflow's order (wiki item-positioning §7.3), in walk order. Each goes by its
+// Settles the detached descendants of an item whose project comes to use another workflow, or none, so none
+// keeps a workphase of a workflow it left (wiki item-attachment §9): an Active one holds none, and a Backlog
+// or Active one leaves its place. Arriving in a workflow, each takes a place at the end of its order
+// (wiki item-positioning §7.3), in walk order; in a project that uses none, it holds none. Each goes by its
 // own status, whatever the moving item's. A Done one holds neither, and is left as it is. Run once the
 // project cascade has set their project.
-function arriveDetachedDescendants(
+function settleDetachedDescendants(
   tx: Tx,
   descendantIds: string[],
-  projectId: string,
+  destination: { projectId: string; usesWorkflow: boolean },
   now: number,
   reindexed: ReindexedPosition[],
 ): void {
@@ -275,16 +286,17 @@ function arriveDetachedDescendants(
       .set({ position: null, ...(isFreeActive(row) ? { workphaseId: null } : {}), updatedAt: now })
       .where(eq(items.id, row.id))
       .run();
+    const held = heldWorkphaseId(row);
+    if (held) logWorkphaseChange(tx, row.id, held, null);
   }
+  if (!destination.usesWorkflow) return;
   // Each takes its place before the next is placed, so the next goes after it.
-  const nextPosition = workflowOrderAppender(projectId, tx, reindexed);
+  const nextPosition = workflowOrderAppender(destination.projectId, tx, reindexed);
   for (const row of arriving) {
     tx.update(items)
       .set({ position: nextPosition(row.id) })
       .where(eq(items.id, row.id))
       .run();
-    const held = heldWorkphaseId(row);
-    if (held) logWorkphaseChange(tx, row.id, held, null);
   }
 }
 
@@ -306,6 +318,7 @@ export function applyHierarchyRequest(
   const held = heldWorkphaseId(item);
   const workphaseChanged = resulting.workphaseId !== held;
   const statusChanged = resulting.status !== item.status;
+  const trackingChanged = resulting.trackingMode !== item.trackingMode;
   const parentChanged = resulting.parentId !== item.parentId;
   const projectChanged = resulting.projectId !== item.projectId;
   // The comparison scope changes on attach↔detach and on a reparent while
@@ -319,6 +332,7 @@ export function applyHierarchyRequest(
     parentId: resulting.parentId,
     isAttached: resulting.attachedFlag ? 1 : 0,
     status: resulting.status,
+    trackingMode: resulting.trackingMode,
     workphaseId: resulting.workphaseId,
     projectId: resulting.projectId,
     completedAt: completedAtFor(item, resulting.status, now),
@@ -327,7 +341,13 @@ export function applyHierarchyRequest(
   // --- Position, resolved against the *resulting* scope ---
   const reindexed: ReindexedPosition[] = [];
   const scope = () => resultingScope(item, resulting, tx);
-  if (resulting.isAttachedWithParent) {
+  // Whether the item holds a place is the scope its answer is labelled with, as a create's is, so a write and
+  // a create read one rule.
+  const positionScope = classifyPositionScope(
+    { isAttached: resulting.attachedFlag, parentId: resulting.parentId, status: resulting.status },
+    resulting.workflowId !== null,
+  );
+  if (positionScope === 'attached-siblings') {
     // An Attached item keeps a position among its siblings whatever its status (wiki item-positioning §6,
     // wiki item-attachment §2).
     if (req.side !== undefined) {
@@ -338,13 +358,15 @@ export function applyHierarchyRequest(
       // item (wiki item-attachment §4).
       updates.position = resolveAppendPosition(items, scope(), tx, reindexed);
     }
-  } else if (resulting.status === 'done') {
-    // A Free Done item holds no position; a done list is ordered by completedAt (wiki item-positioning §6).
+  } else if (positionScope === 'none') {
+    // A Free Done item holds no position, since a done list is ordered by completedAt (wiki item-positioning §6),
+    // and nor does one with no project or whose project uses no workflow: it has no order to be in
+    // (wiki item-attachment §9).
     updates.position = null;
-  } else if (resulting.workflowId) {
-    // Free Backlog or Active, in its project's workflow's order. Backlog ↔ Active keeps the position
-    // (wiki item-positioning §2.1); the order is entered, by the append fallback, from Done, from being
-    // Attached, and from another workflow or none.
+  } else {
+    // Free Backlog or Active, in its project's workflow's order. Backlog ↔ Active and a change of tracking keep
+    // the position (wiki item-positioning §2.1); the order is entered, by the append fallback, from Done, from
+    // being Attached, and from another workflow or none.
     const wasInOrder =
       !wasAttachedWithParent &&
       item.status !== 'done' &&
@@ -360,10 +382,8 @@ export function applyHierarchyRequest(
       updates.position = resolveAppendPosition(items, scope(), tx, reindexed);
     }
   }
-  // Otherwise (a Free item with no workflow, a Free reparent with no placement, a no-op re-attach):
-  // position is left alone. A reparent with no placement keeps it by rule (wiki item-positioning §7.3). An item
-  // that leaves a workflow for a project with none keeps the position and workphase it held too, though the
-  // wiki has it hold neither there: that clear isn't built yet (wiki item-attachment §9), so they stay as stored.
+  // Otherwise (a Free reparent with no placement, a no-op re-attach): position is left alone. A reparent with
+  // no placement keeps it by rule (wiki item-positioning §7.3).
 
   tx.update(items).set(updates).where(eq(items.id, item.id)).run();
 
@@ -377,9 +397,11 @@ export function applyHierarchyRequest(
         .set({ projectId: resulting.projectId, updatedAt: now })
         .where(inArray(items.id, descendantIds))
         .run();
-      // The item's own arrival rule, applied to its detached descendants (wiki item-attachment §9).
-      if (resulting.workflowId !== null && resulting.workflowId !== resulting.previousWorkflowId) {
-        arriveDetachedDescendants(tx, descendantIds, resulting.projectId, now, reindexed);
+      // The item's own rule for arriving in a workflow or leaving for none, applied to its detached descendants
+      // (wiki item-attachment §9).
+      if (resulting.workflowId !== resulting.previousWorkflowId) {
+        const destination = { projectId: resulting.projectId, usesWorkflow: resulting.workflowId !== null };
+        settleDetachedDescendants(tx, descendantIds, destination, now, reindexed);
       }
     }
   }
@@ -390,7 +412,13 @@ export function applyHierarchyRequest(
     wasAttached: wasAttachedWithParent,
     heldWorkphaseId: held,
     resulting,
-    changed: { parent: parentChanged, project: projectChanged, status: statusChanged, workphase: workphaseChanged },
+    changed: {
+      parent: parentChanged,
+      project: projectChanged,
+      tracking: trackingChanged,
+      status: statusChanged,
+      workphase: workphaseChanged,
+    },
     oldParent,
     newParent,
     now,

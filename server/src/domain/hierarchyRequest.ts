@@ -2,7 +2,7 @@
 // wire request into this (`schemas/items.ts::toHierarchyRequest`); the primitive never sees a wire
 // object. The rules it applies are in `lib/itemHierarchy.ts`.
 
-import type { ItemStatus } from './itemStatus.js';
+import type { ItemStatus, TrackingMode } from './itemStatus.js';
 import type { Placement } from './positioning.js';
 
 // Always a write to the moving item: a request names the item's new parent, never a parent's
@@ -16,4 +16,6 @@ export type HierarchyRequest = {
   workphaseId?: string | null;
   /** undefined = the item's own status, unless it names a workphase, which makes a Free item Active (wiki item-status §4.2). */
   status?: ItemStatus;
+  /** undefined = the saved choice, unless it names a workphase for an item that ends Free, which saves Workflow (wiki item-status §4.7). */
+  trackingMode?: TrackingMode;
 } & Placement;

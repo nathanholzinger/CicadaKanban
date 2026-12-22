@@ -1,7 +1,7 @@
 // Drizzle table definitions — source of truth for the data model.
 
 import { sqliteTable, text, integer, real, primaryKey, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
-import { defaultItemStatus, itemStatuses } from '../domain/itemStatus.js';
+import { defaultItemStatus, defaultTrackingMode, itemStatuses, trackingModes } from '../domain/itemStatus.js';
 
 // ============================================================
 // Item Types (user-defined, purely descriptive)
@@ -136,6 +136,9 @@ export const items = sqliteTable('items', {
   // The item's own status, never null (wiki item-status §1). An insert that states none gets
   // `defaultItemStatus`.
   status: text('status', { enum: itemStatuses }).notNull().default(defaultItemStatus),
+  // The item's saved Tracking choice, Free or Attached, never null (wiki item-status §2.2). How it's tracked in
+  // effect isn't stored: it's worked out from this, the attachment and the workflow (wiki item-status §2.3).
+  trackingMode: text('tracking_mode', { enum: trackingModes }).notNull().default(defaultTrackingMode),
   assigneeType: text('assignee_type'), // app-level: 'human' | 'agent'
   agentId: text('agent_id').references(() => agents.id, { onDelete: 'set null' }),
   createdAt: integer('created_at').notNull(),
@@ -224,8 +227,8 @@ export const activityLog = sqliteTable('activity_log', {
   itemId: text('item_id')
     .notNull()
     .references(() => items.id, { onDelete: 'cascade' }),
-  // app-level: 'created' | 'item_status_change' | 'workphase_change' | 'assignment' | 'hierarchy_change' |
-  // 'attachment_added' | 'comment' | 'action_triggered'. 'status_change' is legacy: a row written before items
+  // app-level: 'created' | 'item_status_change' | 'tracking_change' | 'workphase_change' | 'assignment' |
+  // 'hierarchy_change' | 'attachment_added' | 'comment' | 'action_triggered'. 'status_change' is legacy: a row written before items
   // had a status holds it for a creation or a workphase move, and reads as it was recorded.
   type: text('type').notNull(),
   content: text('content').notNull(),

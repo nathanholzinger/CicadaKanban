@@ -10,7 +10,7 @@
 
 import * as z from 'zod';
 import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
-import { itemStatuses } from '../domain/itemStatus.js';
+import { itemStatuses, trackingModes } from '../domain/itemStatus.js';
 import { fieldTypeMessage } from '../domain/fieldTypes.js';
 import {
   firstFieldError,
@@ -36,16 +36,22 @@ import {
   toPlacement,
 } from './placementFields.js';
 
-// An item's status: one of the three values, or a 400 that says which of the two ways it failed. Another
-// JSON type, `null` included, is the wrong type (wiki api-standards §2.2), and a string that isn't one of
-// the three is a value the field refuses (wiki api-standards §2.5), with the message naming them. The
-// field's rules are wiki item-status §3.1.
-export const itemStatusSchema = z.enum(itemStatuses, {
-  error: issue =>
-    typeof issue.input === 'string'
-      ? `status must be one of ${itemStatuses.slice(0, -1).join(', ')} or ${itemStatuses.at(-1)}`
-      : fieldTypeMessage('status', 'string'),
-});
+// A field that takes one of a fixed set of strings, or a 400 that says which of the two ways it failed.
+// Another JSON type, `null` included, is the wrong type (wiki api-standards §2.2), and a string that isn't
+// one of them is a value the field refuses (wiki api-standards §2.5), with the message naming them.
+function oneOfField<const T extends readonly [string, ...string[]]>(field: string, values: T) {
+  return z.enum(values, {
+    error: issue =>
+      typeof issue.input === 'string'
+        ? `${field} must be one of ${values.slice(0, -1).join(', ')} or ${values.at(-1)}`
+        : fieldTypeMessage(field, 'string'),
+  });
+}
+
+// An item's status; the field's rules are wiki item-status §3.1.
+export const itemStatusSchema = oneOfField('status', itemStatuses);
+// An item's saved Tracking choice; the field's rules are wiki item-status §3.4.
+export const trackingModeSchema = oneOfField('trackingMode', trackingModes);
 
 // A placement's two fields, a move's and a create's (wiki item-positioning §2.2), read as `placementFields.ts`
 // reads them.
@@ -65,6 +71,8 @@ export const hierarchyFieldsSchema = z.looseObject({
   workphaseId: optionalReferenceSchema,
   /** undefined = the item's own status, unless the write names a workphase, which makes a Free item Active (wiki item-status §4.2). */
   status: itemStatusSchema.optional(),
+  /** undefined = the saved choice, unless the write names a workphase for an item that ends Free, which saves Workflow (wiki item-status §4.7). Quick with a workphase is refused, and so is Workflow where no workflow with a workphase can track the item (wiki item-status §3.4). */
+  trackingMode: trackingModeSchema.optional(),
   anchorId: anchorIdSchema,
   side: placementSideSchema,
 });
@@ -81,6 +89,7 @@ export const hierarchyValueFields = [
   'parentId',
   'isAttached',
   'status',
+  'trackingMode',
 ] as const satisfies readonly (keyof typeof hierarchyFieldsSchema.shape)[];
 type HierarchyValueField = (typeof hierarchyValueFields)[number];
 
@@ -115,10 +124,13 @@ export const itemMoveSchema = z.intersection(
 export function parseHierarchyShape(input: unknown) {
   const result = hierarchyFieldsSchema.safeParse(input);
   if (!result.success) {
+    // A field of fixed values words its own message, which says which way it failed.
+    const ownMessage = (field: string) => result.error.issues.find(issue => issue.path[0] === field)?.message ?? '';
     return {
       error: firstFieldError(result.error, Object.keys(hierarchyFieldsSchema.shape), {
         isAttached: fieldTypeMessage('isAttached', 'boolean'),
-        status: result.error.issues.find(issue => issue.path[0] === 'status')?.message ?? '',
+        status: ownMessage('status'),
+        trackingMode: ownMessage('trackingMode'),
         side: sideError((input as { side?: unknown }).side),
       }),
     };
@@ -178,11 +190,16 @@ export const itemCreateSchema = z.looseObject({
     .describe(
       'A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused.',
     ),
+  trackingMode: trackingModeSchema
+    .optional()
+    .describe(
+      'quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4).',
+    ),
   anchorId: anchorIdSchema,
   side: placementSideSchema,
 });
 
-// PUT /items/:id: the fields of an edit, and the four hierarchy fields it shares with a move. A
+// PUT /items/:id: the fields of an edit, and the five hierarchy fields it shares with a move. A
 // placement, an anchor or a side, is not part of an edit and is ignored.
 export const itemUpdateSchema = z.looseObject({
   title: stringField('title')
@@ -196,6 +213,7 @@ export const itemUpdateSchema = z.looseObject({
   isAttached: hierarchyFieldsSchema.shape.isAttached,
   workphaseId: hierarchyFieldsSchema.shape.workphaseId,
   status: hierarchyFieldsSchema.shape.status,
+  trackingMode: hierarchyFieldsSchema.shape.trackingMode,
 });
 
 // POST /items/:id/comments. The text is trimmed before it is stored.
@@ -217,6 +235,7 @@ export const itemSchema = z.strictObject({
   position: z.number().nullable(),
   isAttached: z.number().int(),
   status: itemStatusSchema,
+  trackingMode: trackingModeSchema,
   effectiveStatus: itemStatusSchema,
   assigneeType: z.string().nullable(),
   agentId: idSchema.nullable(),

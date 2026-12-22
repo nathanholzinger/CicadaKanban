@@ -1,5 +1,5 @@
 // getBoardScopeItems (a workflow's items: every item of a project that uses it),
-// getProjectsUsingWorkflow, effectiveWorkflowIdForProject, workflowIdForWorkphase,
+// getProjectsUsingWorkflow, projectsInheritingFrom, effectiveWorkflowIdForProject, workflowIdForWorkphase,
 // firstWorkphaseOf.
 
 import { db, type Tx } from '../db/index.js';
@@ -15,16 +15,20 @@ type ItemRow = typeof items.$inferSelect;
 // and the owner has its own workflow). The same inheritance as the client's
 // `App.tsx::effectiveWorkflow`, on the server so the board read path can scope by project.
 export function getProjectsUsingWorkflow(workflowId: string, tx?: Tx): Set<string> {
-  const e = tx ?? db;
-  const workflow = e
+  const workflow = (tx ?? db)
     .select({ projectId: workflows.projectId })
     .from(workflows)
     .where(eq(workflows.id, workflowId))
     .get();
   const ownerProjectId = workflow?.projectId ?? null;
-  const result = new Set<string>();
-  if (!ownerProjectId) return result;
+  return ownerProjectId ? projectsInheritingFrom(ownerProjectId, tx) : new Set();
+}
 
+// `rootProjectId` and the descendant projects that use whatever workflow it uses through it: each one below
+// it until a project that owns a workflow of its own, which breaks inheritance for its subtree.
+export function projectsInheritingFrom(rootProjectId: string, tx?: Tx): Set<string> {
+  const e = tx ?? db;
+  const result = new Set<string>();
   const allProjects = e.select({ id: projects.id, parentId: projects.parentId }).from(projects).all();
   const childrenByParent = new Map<string, string[]>();
   for (const p of allProjects) {
@@ -43,8 +47,8 @@ export function getProjectsUsingWorkflow(workflowId: string, tx?: Tx): Set<strin
       .filter((id): id is string => id !== null),
   );
 
-  result.add(ownerProjectId);
-  const queue = [ownerProjectId];
+  result.add(rootProjectId);
+  const queue = [rootProjectId];
   while (queue.length > 0) {
     const parentId = queue.shift()!;
     for (const childId of childrenByParent.get(parentId) ?? []) {

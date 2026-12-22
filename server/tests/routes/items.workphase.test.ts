@@ -542,6 +542,53 @@ describe('the workphase a write gives an item', () => {
     expect(projectlessNull.status).toBe(201);
     expect(projectlessNull.body).toMatchObject({ projectId: null, workphaseId: null });
   });
+  it('ATT-9.23: a detach of an item saved as Quick leaves it with no workphase', async () => {
+    for (const [label, write] of [
+      ['detach', (id: string) => move(id, { isAttached: false })],
+      ['reparent to root', (id: string) => move(id, { parentId: null })],
+      ['detach that also reparents', (id: string, b: string) => move(id, { parentId: b, isAttached: false })],
+    ] as const) {
+      const { project, workflow, w1, w3, x } = await setupShownWithChain(`ATT-9.23 ${label}`);
+      const b = await createItem({ projectId: project.id, workphaseId: w3.id, title: 'B' });
+      expect((await move(x.id, { trackingMode: 'quick' })).status, label).toBe(200);
+      const res = await write(x.id, b.id);
+      expect(res.status, label).toBe(200);
+      expect(res.body, label).toMatchObject({
+        isAttached: 0,
+        status: 'active',
+        workphaseId: null,
+        trackingMode: 'quick',
+      });
+      const board = await createBoard(workflow.id);
+      const read = (await request(app).get(`/api/boards/${board.id}`)).body;
+      const inW1 = read.columns.find((c: { startWorkphaseId: string }) => c.startWorkphaseId === w1.id);
+      expect(
+        inW1.subRows[0].items.map((i: { id: string }) => i.id),
+        label,
+      ).toContain(x.id);
+    }
+  });
+
+  it('ATT-9.24: a detached item saved as Workflow, under a Free ancestor tracked by Quick, is filed in the first workphase', async () => {
+    for (const [label, write] of [
+      ['detach', (id: string) => move(id, { isAttached: false })],
+      ['reparent to root', (id: string) => move(id, { parentId: null })],
+      ['detach that also reparents', (id: string, b: string) => move(id, { parentId: b, isAttached: false })],
+    ] as const) {
+      const { project, w1, w3, r, d, x } = await setupShownWithChain(`ATT-9.24 ${label}`);
+      expect((await move(r.id, { workphaseId: w3.id })).status, label).toBe(200);
+      expect((await move(d.id, { trackingMode: 'quick' })).body, label).toMatchObject({ workphaseId: null });
+      const b = await createItem({ projectId: project.id, workphaseId: w3.id, title: 'B' });
+      const res = await write(x.id, b.id);
+      expect(res.status, label).toBe(200);
+      expect(res.body, label).toMatchObject({
+        isAttached: 0,
+        status: 'active',
+        workphaseId: w1.id,
+        trackingMode: 'workflow',
+      });
+    }
+  });
 });
 
 // A create and a move check a named workphase by one set of rules, so the same inputs get the same

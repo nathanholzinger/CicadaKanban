@@ -13,6 +13,8 @@ import { parseReferenceField, parseTypedField } from '../schemas/common.js';
 import { parsePlacement } from '../schemas/placementFields.js';
 import { parseProjectMove, projectCreateSchema, projectUpdateSchema } from '../schemas/projects.js';
 import { withReindexDisclosure, type ReindexedPosition } from '../lib/positionResolver.js';
+import { placeItemsArrivingInWorkflow } from '../lib/projectWorkflowArrival.js';
+import { effectiveWorkflowIdForProject } from '../lib/workflowItems.js';
 
 const router = Router();
 
@@ -94,7 +96,8 @@ router.post('/', requireObjectBody, (req, res) => {
 // Update a project, its parent included (wiki project-tree §7). An edit that
 // changes the parent gives the project a position after its new siblings' true
 // last; one that keeps the parent keeps the position. A body's `position` is
-// never read.
+// never read. A reparent that brings the project into a workflow, having used none, places its items
+// (`projectWorkflowArrival.ts`).
 router.put('/:id', requireObjectBody, (req, res) => {
   const project = getByIdOrNotFound(projects, req.params.id, res, 'Project not found');
   if (!project) return;
@@ -119,6 +122,8 @@ router.put('/:id', requireObjectBody, (req, res) => {
 
   const reindexed: ReindexedPosition[] = [];
   db.transaction(tx => {
+    const now = Date.now();
+    const previousWorkflowId = effectiveWorkflowIdForProject(project.id, tx);
     const position = projectPositionAfter(tx, project, parentId, {}, reindexed);
     tx.update(projects)
       .set({
@@ -126,10 +131,11 @@ router.put('/:id', requireObjectBody, (req, res) => {
         description: description !== undefined ? description : project.description,
         parentId,
         position,
-        updatedAt: Date.now(),
+        updatedAt: now,
       })
       .where(eq(projects.id, req.params.id))
       .run();
+    placeItemsArrivingInWorkflow(tx, project.id, previousWorkflowId, now);
   });
   res.json(projectResponse(req.params.id, reindexed));
 });
@@ -146,7 +152,8 @@ router.put('/:id', requireObjectBody, (req, res) => {
 // to a new parent goes after its true last child, never trusting that the group is empty: the server
 // always re-derives the true current children, since a caller's view of them can be stale or narrower
 // than the real group. A move that names only the current parent keeps the project's place, as an edit
-// that keeps the parent does (wiki project-tree §6, §7).
+// that keeps the parent does (wiki project-tree §6, §7). A move that brings the project into a workflow,
+// having used none, places its items (`projectWorkflowArrival.ts`).
 router.patch('/:id/move', requireObjectBody, (req, res) => {
   const project = getByIdOrNotFound(projects, req.params.id, res, 'Project not found');
   if (!project) return;
@@ -172,14 +179,17 @@ router.patch('/:id/move', requireObjectBody, (req, res) => {
 
   const reindexed: ReindexedPosition[] = [];
   db.transaction(tx => {
+    const now = Date.now();
+    const previousWorkflowId = effectiveWorkflowIdForProject(project.id, tx);
     tx.update(projects)
       .set({
         parentId: targetParentId,
         position: projectPositionAfter(tx, project, targetParentId, placement, reindexed),
-        updatedAt: Date.now(),
+        updatedAt: now,
       })
       .where(eq(projects.id, req.params.id))
       .run();
+    placeItemsArrivingInWorkflow(tx, project.id, previousWorkflowId, now);
   });
 
   res.json(projectResponse(req.params.id, reindexed));
