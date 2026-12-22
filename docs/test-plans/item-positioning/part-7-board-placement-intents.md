@@ -16,13 +16,13 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 | TC-7.14 | A cross-project reparent is positioned like any other | P1 | Automated |
 | TC-7.19 | The cross-workflow reparent that's allowed nulls no position | P1 | Automated |
 | TC-7.20 | An item a project move leaves in another workflow's workphase shows in Unsorted | P1 | Automated |
-| TC-7.21 | A Free item moved between a project that uses no workflow and one that uses a workflow enters or leaves the order | P1 | Open |
+| TC-7.21 | A Free item moved between a project that uses no workflow and one that uses a workflow enters or leaves the order | P1 | Automated |
 | TC-7.22 | A Done Card's Stubs are anchorable and place normally | P0 | Automated |
 | TC-7.23 | An item holding a workphase its project's workflow doesn't use is in that workflow's order | P1 | Automated |
 | TC-7.24 | A status-only move to Backlog keeps the item's position, and gives one with none the append fallback | P0 | Automated |
 | TC-7.25 | First and last in the Backlog list are anchor requests on its first and last rendered items | P0 | Automated |
-| TC-7.26 | A project that comes to use a workflow, having used none, places its Free Backlog and Active items that hold no position at the end of the order, oldest first | P1 | Open |
-| TC-7.27 | The items of a project's descendants that come to use the workflow through it join one oldest-first order with its own | P1 | Open |
+| TC-7.26 | A project that comes to use a workflow, having used none, places its Free Backlog and Active items that hold no position at the end of the order, oldest first | P1 | Automated |
+| TC-7.27 | The items of a project's descendants that come to use the workflow through it join one oldest-first order with its own | P1 | Automated |
 
 ---
 
@@ -112,11 +112,11 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 
 ## TC-7.21 — A Free item moved between a project that uses no workflow and one that uses a workflow enters or leaves the order
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-positioning §7.3, wiki item-positioning §2.1, wiki item-attachment §9
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-positioning §7.3, wiki item-positioning §2.1, wiki item-attachment §9
 
 *Given* project `P0`, which uses no workflow, holding Free Backlog item `X` and Free Active item `Y`, each with no position, and project `P1` on a workflow whose true last Free Backlog or Active item is at `6.0`, with item `B` in `P1`, *when* `X` is reparented under `B` and stays Free, with no placement, *then* `X`'s position is `7`, by the append fallback, and its `positionScope` is `"workflow"`. *When* `Y` is reparented the same way, *then* its position is `8`. *When* `X` is reparented back under an item in `P0`, *then* its position is `null` and its `positionScope` is `"none"`. *When* the first write names an anchor and a side for `X`, *then* `X` is placed there.
 
-**Automation test:** —
+**Automation test:** `tests/api/itemReparenting.spec.ts`
 
 ## TC-7.22 — A Done Card's Stubs are anchorable and place normally
 
@@ -152,16 +152,16 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 
 ## TC-7.26 — A project that comes to use a workflow, having used none, places its Free Backlog and Active items that hold no position at the end of the order, oldest first
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-positioning §7.3, wiki project-tree §6, wiki project-tree §10
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-positioning §7.3, wiki project-tree §6, wiki project-tree §10
 
 *Given* workflow `W`, whose order holds Free items `A` at `1.0` and `B` at `2.0`, project `U` using `W`, and project `N`, which uses no workflow, holding Free items `X`, Backlog, created at 10:00, `Y`, Active, created at 09:00, and `Z`, Done, each with no position, and `S`, attached to `X` at sibling position `s`, *when* `N` is moved under `U`, by whichever project write reparents it, *then* `Y`'s position is `3` and `X`'s is `4`, each by the append fallback, the oldest placed first. `Z` holds no position, and `S` is still at `s`. *Starting again, when* a workflow is created for `N` instead, an order with no item yet, *then* `Y`'s position is `1.0` and `X`'s is `2`. *Given* two such items created at the same moment, *then* the one whose id sorts first is placed first.
 
-**Automation test:** —
+**Automation test:** `tests/api/itemReparenting.spec.ts`, `server/tests/routes/projects.test.ts`
 
 ## TC-7.27 — The items of a project's descendants that come to use the workflow through it join one oldest-first order with its own
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-positioning §7.3
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-positioning §7.3
 
 *Given* the workflow `W` and project `U` of [TC-7.26](part-7-board-placement-intents.md), and project `N`, which uses no workflow, with child project `N1`, which has no workflow of its own, and child project `N2`, which owns workflow `W2`; in `N` Free Backlog item `X`, created at 10:00; in `N1` Free Backlog item `Y`, created at 09:00, and Free Active item `V`, created at 11:00, each with no position; and in `N2` Free Backlog item `Q` at `5.0` of `W2`'s order, *when* `N` is moved under `U`, *then* `Y`'s position is `3`, `X`'s is `4` and `V`'s is `5`: one order across `N` and `N1`, oldest first, not `N`'s items before `N1`'s. `Q` is still at `5.0`, in `W2`'s order, since `N2` doesn't come to use `W`.
 
-**Automation test:** —
+**Automation test:** `tests/api/itemReparenting.spec.ts`, `server/tests/routes/projects.test.ts`

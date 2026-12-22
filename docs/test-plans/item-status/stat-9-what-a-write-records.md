@@ -12,9 +12,9 @@
 | STAT-9.4 | A create records one entry, that the item was created | P1 | Automated |
 | STAT-9.5 | A parent's status change records nothing on its Attached descendants | P1 | Automated |
 | STAT-9.6 | An entry recorded before items had a status reads as it was recorded | P1 | Automated |
-| STAT-9.7 | A write that changes an item's saved Tracking choice records an entry naming the choice it left and the one it entered | P1 | Open |
-| STAT-9.8 | A write that changes the tracking with the status or the workphase records the Tracking entry first | P1 | Open |
-| STAT-9.9 | A create records no entry for the Tracking choice it starts with | P2 | Open |
+| STAT-9.7 | A write that changes an item's saved Tracking choice records an entry naming the choice it left and the one it entered | P1 | Automated |
+| STAT-9.8 | A write that changes the tracking with the status or the workphase records the Tracking entry first | P1 | Automated |
+| STAT-9.9 | A create records no entry for the Tracking choice it starts with | P2 | Automated |
 
 ---
 
@@ -68,24 +68,24 @@
 
 ## STAT-9.7 — A write that changes an item's saved Tracking choice records an entry naming the choice it left and the one it entered
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-status §7.1
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-status §7.1
 
 *Given* the setup, and Free Backlog item `X`, saved as Workflow, *when* a write names `trackingMode: quick` for `X`, *then* its activity gains one entry, `Tracking changed from Workflow to Quick`, and no status or workphase entry. *When* a write then names `trackingMode: workflow`, *then* it gains one entry, `Tracking changed from Quick to Workflow`. *When* a write names `workflow` again, the choice `X` already holds, *then* its activity gains no entry. *When* `S`, attached to an item and saved as Workflow, is made Quick, *then* its activity gains `Tracking changed from Workflow to Quick` too.
 
-**Automation test:** —
+**Automation test:** `tests/api/itemTrackingChanges.spec.ts`, `server/tests/routes/items.tracking.test.ts`
 
 ## STAT-9.8 — A write that changes the tracking with the status or the workphase records the Tracking entry first
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-status §7.1
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-status §7.1
 
 *Given* the setup, Free item `X`, saved as Workflow, Active in `Todo`, and Free Backlog item `Q`, saved as Quick, *when* a write names `trackingMode: quick` for `X`, *then* its activity gains two entries, in this order: `Tracking changed from Workflow to Quick`, then `Moved from "Todo" to no workphase`. *When* a write names only `workphaseId` `Review` for `Q`, *then* its activity gains three entries, in this order: `Tracking changed from Quick to Workflow`, then the status entry naming `backlog` and `active`, then the workphase entry naming `Review` and writing `no workphase` for the side that was none.
 
-**Automation test:** —
+**Automation test:** `tests/api/itemTrackingChanges.spec.ts`, `server/tests/routes/items.tracking.test.ts`
 
 ## STAT-9.9 — A create records no entry for the Tracking choice it starts with
 
-**Priority:** P2 · **Status:** Open · **Rule:** wiki item-status §7.1
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki item-status §7.1
 
 *Given* the setup, *when* a create makes an item in `P1` naming `trackingMode: quick` and `status: active`, *then* its activity holds exactly one entry, recording that the item was created, and no Tracking, status or workphase entry.
 
-**Automation test:** —
+**Automation test:** `tests/api/itemTrackingChanges.spec.ts`, `server/tests/routes/items.tracking.test.ts`

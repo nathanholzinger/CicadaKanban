@@ -6,7 +6,7 @@
 |---|---|---|---|
 | ATT-7.1 | Detaching clears the attachment flag and leaves `parentId` in place | P0 | Automated |
 | ATT-7.8 | Reparenting an already Free child to root with no placement leaves its position alone | P1 | Automated |
-| ATT-7.9 | On becoming Free, a Backlog or Active item takes a workflow-scoped board position, and a Done item takes none | P0 | Open |
+| ATT-7.9 | On becoming Free, a Backlog or Active item takes a workflow-scoped board position, and a Done item takes none | P0 | Automated |
 | ATT-7.10 | On becoming Free, the item keeps its own status, and its `completedAt` follows it | P1 | Automated |
 | ATT-7.11 | A detach that lands inside a different parent's context is a reparent, not a detach | P0 | Automated |
 | ATT-7.12 | Re-attaching a detached child to the parent it still names is a real attach, not a no-op | P0 | Automated |
@@ -32,11 +32,11 @@
 
 ## ATT-7.9 — On becoming Free, a Backlog or Active item takes a workflow-scoped board position, and a Done item takes none
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki item-attachment §11, wiki item-positioning §2, wiki item-positioning §6
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki item-attachment §11, wiki item-positioning §2, wiki item-positioning §6
 
 *Given* `X` detached from `P`, in a project that uses a workflow, and Backlog or Active, *when* its position is read, *then* `positionScope = "workflow"`, and its `position` was freshly resolved in the workflow-wide scope, not carried over from `P`'s attached siblings: by the append fallback with no anchor, or against the anchor when one is given ([TC-2.19](../item-positioning/part-2-anchor-resolution.md), [TC-7.13](../item-positioning/part-7-board-placement-intents.md)). *And given* `X` is Done, *then* it has no position, and `positionScope = "none"`. *And given* its project uses no workflow, *then* `X` has no position and `positionScope = "none"`, whether it's Backlog, Active or Done.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/items.hierarchy.test.ts`, `server/tests/routes/items.positioning.test.ts`
 
 ## ATT-7.10 — On becoming Free, the item keeps its own status, and its `completedAt` follows it
 

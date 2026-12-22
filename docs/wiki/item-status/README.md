@@ -202,7 +202,7 @@ Two values are refused with a 400, and nothing is written:
   never refused for this, so a create there that names none is saved as
   Workflow (§2.2), and is tracked by Quick.
 
-**Planned:** **An edit or a move that names `workflow` for an item
+**An edit or a move that names `workflow` for an item
 already saved as Workflow isn't refused for this,** as one that leaves
 `trackingMode` out isn't. It changes no choice (§4.7): the item stays
 saved as Workflow and, where Workflow can't track it, is tracked by
@@ -443,7 +443,7 @@ in `Review`. `{ "trackingMode": "quick", "workphaseId": "<Review>" }` is
 refused (§3.4), and so is `{ "trackingMode": "workflow" }` once `X` is
 reparented into a project that uses no workflow.
 
-**Planned:** In the example, once `X` is reparented into a project that
+In the example, once `X` is reparented into a project that
 uses no workflow, `{ "trackingMode": "workflow" }` is accepted and
 changes nothing, since `X` is saved as Workflow (§3.4). Once `X` is
 made Quick there, by `{ "trackingMode": "quick" }`, a write that names

@@ -12,10 +12,10 @@
 | BCU-5.12 | Filing an Active parent that has no workphase clears its attention without a reload, its Stubs going with it | P1 | Automated |
 | BCU-5.13 | An Active detached descendant with no workphase keeps attention when its ancestor is filed | P1 | Automated |
 | BCU-5.14 | Unsorted heads its group of unplaceable items Unknown workphase | P2 | Automated |
-| BCU-5.15 | `noWorkphaseItems` lists each Free, Active item when the workflow has no workphase, whatever it's saved as | P0 | Open |
-| BCU-5.16 | `needsAttention` is true when `noWorkphaseItems` holds anything | P1 | Open |
-| BCU-5.17 | Unsorted heads its group for a workflow with no workphase Active (no workphases), and the attention badge shows | P2 | Open |
-| BCU-5.18 | An item dragged out of the Active (no workphases) group to the Backlog or Done column takes that status, and keeps its saved choice | P1 | Open |
+| BCU-5.15 | `noWorkphaseItems` lists each Free, Active item when the workflow has no workphase, whatever it's saved as | P0 | Automated |
+| BCU-5.16 | `needsAttention` is true when `noWorkphaseItems` holds anything | P1 | Automated |
+| BCU-5.17 | Unsorted heads its group for a workflow with no workphase Active (no workphases), and the attention badge shows | P2 | Automated |
+| BCU-5.18 | An item dragged out of the Active (no workphases) group to the Backlog or Done column takes that status, and keeps its saved choice | P1 | Automated |
 
 ---
 
@@ -93,32 +93,32 @@ and project `Q` on `WF2`, holding Free Active item `Q1` with no workphase, *when
 
 ## BCU-5.15 — `noWorkphaseItems` lists each Free, Active item when the workflow has no workphase, whatever it's saved as
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki boards-columns-unsorted §10, wiki item-status §2.3
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §10, wiki item-status §2.3
 
 *Given* workflow `WE`, with no workphase, project `PE` using it, and in `PE` Free Active items `X`, saved as Workflow, and `Q`, saved as Quick, each with no workphase; Free Backlog item `B`; Free Done item `D`; and `S`, attached to `X`, *when* a board of `WE` is read, *then* its `unsorted.noWorkphaseItems` lists `X` and `Q`, and not `B`, `D` or `S`, and `invalidItems` and `uncovered` are empty. `B` is in the Backlog column, `D` in the Done column, and `S` is a Stub in `X`'s Card. *When* a board of a workflow that has a workphase is read, whatever its items hold, *then* its `noWorkphaseItems` is empty.
 
-**Automation test:** —
+**Automation test:** `tests/api/boards.spec.ts`, `server/tests/routes/boards.test.ts`
 
 ## BCU-5.16 — `needsAttention` is true when `noWorkphaseItems` holds anything
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki boards-columns-unsorted §10
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §10
 
 *Given* the board of [BCU-5.15](bcu-5-unsorted.md), *when* it's read, *then* `unsorted.needsAttention` is `true`, with `invalidItems` and `uncovered` empty. *When* `X` and `Q` are then both made Backlog, *then* `noWorkphaseItems` is empty, and `needsAttention` is `false`.
 
-**Automation test:** —
+**Automation test:** `tests/api/boards.spec.ts`, `server/tests/routes/boards.test.ts`
 
 ## BCU-5.17 — Unsorted heads its group for a workflow with no workphase Active (no workphases), and the attention badge shows
 
-**Priority:** P2 · **Status:** Open · **Rule:** wiki boards-columns-unsorted §10
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §10
 
 *Given* the board of [BCU-5.15](bcu-5-unsorted.md), *when* it's drawn, *then* Unsorted shows `X`'s and `Q`'s Cards in a group headed with the text `Active (no workphases)`, with `S` as a Stub in `X`'s Card, and the board's attention badge is present. The heading's look isn't asserted.
 
-**Automation test:** —
+**Automation test:** `tests/ui/quick-items-board.spec.ts`
 
 ## BCU-5.18 — An item dragged out of the Active (no workphases) group to the Backlog or Done column takes that status, and keeps its saved choice
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki boards-columns-unsorted §10, wiki item-status §4.7
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §10, wiki item-status §4.7
 
 *Given* the board of [BCU-5.15](bcu-5-unsorted.md), *when* `Q`'s Card is dragged from Unsorted's Active (no workphases) group and released on the Backlog column, *then* the write names `status: backlog` and no workphase, and once its answer lands `Q` is in the Backlog column, Backlog, and still saved as Quick. *When* `X`'s Card is dragged from the group and released on the Done column, *then* the write names `status: done` and no workphase, and once its answer lands `X` is in the Done column, Done, and still saved as Workflow.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-quick-card.spec.ts`

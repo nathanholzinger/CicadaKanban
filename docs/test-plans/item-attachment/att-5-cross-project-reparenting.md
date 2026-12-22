@@ -14,10 +14,10 @@ What a cross-project or cross-workflow reparent does to positions is item-positi
 | ATT-5.13 | Reparenting across two projects on the same workflow is accepted | P0 | Automated |
 | ATT-5.14 | The new project cascades to the entire descendant subtree, detached descendants included, and changes no workphase or status | P0 | Automated |
 | ATT-5.15 | A cross-workflow reparent that leaves every moved item Attached is accepted | P1 | Automated |
-| ATT-5.16 | A Free item reparented out into a project that uses no workflow keeps its status and loses its workphase and its place in an order | P1 | Open |
+| ATT-5.16 | A Free item reparented out into a project that uses no workflow keeps its status and loses its workphase and its place in an order | P1 | Automated |
 | ATT-5.17 | A reparent between two places that use no workflow changes no status or workphase | P2 | Automated |
 | ATT-5.18 | The moving item's detached descendants arrive in a project that uses a workflow as a Free item does, whether it ends Free or Attached | P1 | Automated |
-| ATT-5.19 | An Active item that arrives in a project that uses a workflow is tracked by its saved choice | P1 | Open |
+| ATT-5.19 | An Active item that arrives in a project that uses a workflow is tracked by its saved choice | P1 | Automated |
 
 ---
 
@@ -101,11 +101,11 @@ The project cascade changes no workphase and no status. `X2` and `X2a`, Free, ke
 
 ## ATT-5.16 — A Free item reparented out into a project that uses no workflow keeps its status and loses its workphase and its place in an order
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §9, wiki item-positioning §7.3
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-attachment §9, wiki item-positioning §7.3
 
 *Given* project `P1` on workflow `WF1`, with workphase `w1`; project `P0`, which uses no workflow; Free Active item `X` in `w1` at position `p`, with a detached child `X2`, Free and Active in `w1`; Free Backlog item `Y` at `q`; Free Done item `Z` with `completedAt` `t`; and item `B` in `P0`, *when* `X` is reparented under `B` and stays Free, naming no workphase, *then* it is accepted, and `X` and `X2` are in `P0`, Active, with no workphase, no position and `positionScope` `"none"`. *When* `Y` is reparented the same way, *then* it is still Backlog, with no position. *When* `Z` is, *then* it is still Done, with `completedAt` `t`. *When* a write names a workphase for any of them, *then* it is refused ([ATT-9.22](att-9-workphase-a-write-leaves.md)).
 
-**Automation test:** —
+**Automation test:** `tests/api/itemReparenting.spec.ts`, `server/tests/routes/items.crossProject.test.ts`
 
 ## ATT-5.17 — A reparent between two places that use no workflow changes no status or workphase
 
@@ -137,8 +137,8 @@ The project cascade changes no workphase and no status. `X2` and `X2a`, Free, ke
 
 ## ATT-5.19 — An Active item that arrives in a project that uses a workflow is tracked by its saved choice
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §9, wiki boards-columns-unsorted §3
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki item-attachment §9, wiki boards-columns-unsorted §3
 
 *Given* project `P0`, which uses no workflow, holding Free Active items `X`, saved as Quick, and `Y`, saved as Workflow, each with no workphase, and `X`'s detached child `C`, Free and Active, saved as Quick; and item `B` in project `P2` on workflow `WF2`, which has workphases `w1` and `w2`, at `w2`, with a board of `WF2` that has a column covering each, *when* `X` and `Y` are each reparented under `B` and stay Free, naming no workphase, *then* each is accepted, and `X`, `Y` and `C` are in `P2`, Active, with no workphase, each still saved as it was. The board shows `X` and `C` in the column covering `w1`, the first workphase, and lists `Y` in `unsorted.invalidItems`, which lists neither `X` nor `C`.
 
-**Automation test:** —
+**Automation test:** `tests/api/itemReparenting.spec.ts`, `server/tests/routes/items.crossProject.test.ts`
