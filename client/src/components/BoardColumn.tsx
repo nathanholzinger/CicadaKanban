@@ -19,7 +19,9 @@ interface BoardColumnProps extends CardListRenderProps {
   column: Column;
   getWorkphaseItems: (workphaseId: string) => Item[];
   getMergedColumnItems: (coveredWorkphaseIds: readonly string[]) => Item[];
-  onCreateItem: (workphaseId: string, title: string, type: string | null) => void;
+  /** The workflow's first workphase: the column covering it offers a Quick item in its add form. */
+  firstWorkphaseId: string | null;
+  onCreateItem: (workphaseId: string, title: string, type: string | null, quick: boolean) => void;
   onEdit?: (column: Column) => void;
   onDelete?: (id: string) => Promise<void>;
 }
@@ -28,6 +30,7 @@ export default function BoardColumn({
   column,
   getWorkphaseItems,
   getMergedColumnItems,
+  firstWorkphaseId,
   onCreateItem,
   onEdit,
   onDelete,
@@ -63,8 +66,12 @@ export default function BoardColumn({
       ? { key: columnRegionKey(column.id), statusList: null, targetLabel: column.displayName }
       : undefined;
 
-  function handleItemSubmit(title: string, type: string | null): boolean {
-    onCreateItem(column.entryWorkphaseId, title, type);
+  // A Quick item shows where the first workphase's items do, so only the column covering it offers one
+  // (wiki item-attachment §14).
+  const offerQuick = column.subRows.some(r => r.workphase.id === firstWorkphaseId);
+
+  function handleItemSubmit(title: string, type: string | null, quick: boolean): boolean {
+    onCreateItem(column.entryWorkphaseId, title, type, quick);
     return true;
   }
 
@@ -165,6 +172,7 @@ export default function BoardColumn({
             initialType={itemTypes[0]?.id ?? ''}
             includeNoTypeOption={false}
             placeholder="Item title..."
+            offerQuick={offerQuick}
             onSubmit={handleItemSubmit}
             onDone={() => setIsAdding(false)}
             onCancel={() => setIsAdding(false)}

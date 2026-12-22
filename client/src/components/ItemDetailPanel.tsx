@@ -15,9 +15,11 @@ import { LabelsSection } from './item-detail/LabelsSection';
 import { AgentSection } from './item-detail/AgentSection';
 import { AttachmentsSection } from './item-detail/AttachmentsSection';
 import { ParentSection } from './item-detail/ParentSection';
+import { TrackingSection } from './item-detail/TrackingSection';
 import { ChildrenSection } from './item-detail/ChildrenSection';
 import { ActivityLog } from './item-detail/ActivityLog';
 import { XIcon } from './icons';
+import { isStub } from '../lib/isStub';
 import { useEscapeKey } from './useEscapeKey';
 
 // The Sheet draws above every modal (`ModalShell` is z-50), so one opened from the hierarchy modal
@@ -225,8 +227,8 @@ function ItemDetailPanelContent({
   // The three below take the write's whole response and hand it on as it came:
   // its `reindexed` pairs are what the board folds in.
 
-  // Called by AgentSection when the item's agent/assigneeType fields change, and by
-  // ParentSection when its parent or attach state does.
+  // Called by AgentSection when the item's agent/assigneeType fields change, by ParentSection when its
+  // parent or attach state does, and by TrackingSection when its Tracking choice does.
   function handleItemUpdated(updated: ItemWriteResponse) {
     setDetail(prev => (prev ? { ...prev, ...updated } : prev));
     onUpdate(updated);
@@ -366,6 +368,9 @@ function ItemDetailPanelContent({
         <AgentSection item={detail} onUpdate={handleItemUpdated} />
         <AttachmentsSection itemId={detail.id} />
         <ParentSection item={detail} allItems={items} onSelfUpdated={handleItemUpdated} />
+        {/* Shown for a Free item only: an Attached one is tracked by Quick whatever it's saved as, and the
+            Attached checkbox above detaches it (wiki item-status §4.7). */}
+        {!isStub(detail) && <TrackingSection item={detail} onSelfUpdated={handleItemUpdated} />}
         <ChildrenSection
           item={detail}
           itemTypes={itemTypes}

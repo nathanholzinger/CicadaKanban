@@ -356,3 +356,88 @@ describe('the Sheet’s Escape', () => {
     expect(screen.getByRole('heading', { name: detail.title })).toBeInTheDocument();
   });
 });
+
+// The add-child form's Quick option sets the tracking the child has once it's detached (wiki item-attachment §14).
+describe('the add-child form’s Quick option', () => {
+  async function addChild(title: string, quick: boolean) {
+    const children = (await screen.findByText(/^Children/)).parentElement!;
+    await userEvent.click(within(children).getByRole('button', { name: '+ Add' }));
+    const option = screen.getByRole('checkbox', { name: 'Quick' });
+    expect(option).not.toBeChecked();
+    if (quick) await userEvent.click(option);
+    await userEvent.type(screen.getByPlaceholderText('Child title...'), title);
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+  }
+
+  it('ATT-10.15: is off when the form opens, and saves the child as Quick only when it’s on', async () => {
+    vi.mocked(createItem).mockResolvedValue(makeItem('N', { parentId: 'X' }));
+    openPanel();
+
+    await addChild('Quick child', true);
+    await waitFor(() =>
+      expect(createItem).toHaveBeenLastCalledWith({
+        type: null,
+        title: 'Quick child',
+        parentId: 'X',
+        projectId: 'p1',
+        trackingMode: 'quick',
+      }),
+    );
+
+    await addChild('Workflow child', false);
+    await waitFor(() =>
+      expect(createItem).toHaveBeenLastCalledWith({
+        type: null,
+        title: 'Workflow child',
+        parentId: 'X',
+        projectId: 'p1',
+      }),
+    );
+  });
+});
+
+// The Tracking control: a Free item's saved choice, written alone (wiki item-status §4.7).
+describe('the Tracking control', () => {
+  const tracking = () => screen.findByRole('combobox', { name: 'Tracking' });
+
+  it('STAT-11.8: is shown for a Free item', async () => {
+    openPanel();
+    expect(await tracking()).toBeInTheDocument();
+  });
+
+  it('STAT-11.8: is not shown for an Attached item', async () => {
+    openPanel({ ...detail, ...makeItem('X', { parentId: 'P' }) });
+    expect(await screen.findByRole('combobox', { name: 'Parent item' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Tracking' })).not.toBeInTheDocument();
+  });
+
+  it('STAT-11.6: shows the saved choice, and writes the item’s trackingMode alone, handing the answer to the board', async () => {
+    const madeQuick = makeItem('X', { trackingMode: 'quick', workphaseId: null });
+    vi.mocked(updateItem).mockResolvedValueOnce(madeQuick);
+    const { onUpdate } = openPanel();
+    expect(await tracking()).toHaveValue('workflow');
+
+    await userEvent.selectOptions(await tracking(), 'quick');
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(madeQuick));
+    expect(updateItem).toHaveBeenCalledExactlyOnceWith('X', { trackingMode: 'quick' });
+    expect(await tracking()).toHaveValue('quick');
+
+    const madeWorkflow = makeItem('X', { workphaseId: 'todo' });
+    vi.mocked(updateItem).mockResolvedValueOnce(madeWorkflow);
+    await userEvent.selectOptions(await tracking(), 'workflow');
+    await waitFor(() => expect(onUpdate).toHaveBeenLastCalledWith(madeWorkflow));
+    expect(updateItem).toHaveBeenLastCalledWith('X', { trackingMode: 'workflow' });
+  });
+
+  it('STAT-11.7: shows the API’s message for a refusal, and still shows the saved choice', async () => {
+    const message = 'The message of the API’s refusal';
+    vi.mocked(updateItem).mockRejectedValueOnce(new Error(message));
+    const { onUpdate } = openPanel({ ...detail, trackingMode: 'quick' });
+
+    await userEvent.selectOptions(await tracking(), 'workflow');
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(await tracking()).toHaveValue('quick');
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+});

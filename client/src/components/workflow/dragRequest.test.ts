@@ -178,6 +178,7 @@ describe('TC-2.11: toRequest', () => {
         makeItem('D', { position: 5, createdAt: 300 }),
       ],
       'todo',
+      'todo',
     );
     expect(rendered.map(i => i.id)).toEqual(['A', 'B', 'M', 'D', 'E']);
     const place = (slot: Placement['slot']) =>

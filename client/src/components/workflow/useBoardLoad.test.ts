@@ -371,7 +371,7 @@ function mountBoard(first: string) {
   const boardDrawn = vi.fn();
   const hook = renderHook(
     ({ activeBoardId }: { activeBoardId: string | null }) => {
-      const list = useItemManagement('p1', undefined);
+      const list = useItemManagement('p1', undefined, 'todo');
       const load = useBoardLoad({
         activeBoardId,
         setWorkphases,

@@ -141,9 +141,9 @@ its own header.
   and hands the fold `newer`, the rows a later-sent write has set: an older answer leaves their
   positions, a pair and its own row alike. A drag's and an inline create's are numbered as they are
   sent, the Sheet's as its answer lands. The number also goes into the fold, which holds a row's
-  status and workphase to the same rule (`itemWriteReconciliation.ts::completeItemWrite`'s `sent`, over the
-  list state's `placedBy`): an older answer leaves the status and workphase of a written row a later-sent
-  write set. A write moves that row alone: an Attached item reads its parent's status on every read, so
+  status, workphase and tracking to the same rule (`itemWriteReconciliation.ts::completeItemWrite`'s `sent`,
+  over the list state's `placedBy`): an older answer leaves the status, workphase and tracking of a written
+  row a later-sent write set. A write moves that row alone: an Attached item reads its parent's status on every read, so
   the fold copies nothing onto the written row's descendants.
 
 ## Where each concern lives
@@ -180,14 +180,14 @@ The drag gesture's pure, unit-tested modules:
   measures the DOM.
 - `dragOverlayGeometry.ts` — the DragOverlay's own geometry: its width, its re-anchor
   across a form switch, and its clamp to the current context.
-- `itemListOps.ts` — list selectors and ordinal placements over the board's items, the effective
-  status each item is drawn by, and a Stub's checkbox.
+- `itemListOps.ts` — list selectors and ordinal placements over the board's items, the workphase each
+  item is drawn under, the effective status each item is drawn by, and a Stub's checkbox.
 - `descendantsSection.ts` — a Card's section: its flat rows (`hierarchyRows`), and the rows
   it draws (`sectionEntries`), cut at the last shown level with an overflow row under it,
   without the branch a carried item takes with it. It reads the children `itemListOps.ts`
   gives it, and `itemListOps.ts` never reads it.
 - `itemWriteReconciliation.ts` — folding an item write's response into the item state: the
-  written row alone, its status and workphase held to a later-sent write's.
+  written row alone, its status, workphase and tracking held to a later-sent write's.
 - `forcedStop.ts` — a stopped drag's signal, its wording and the armed stop, and the
   flash's length.
 - `dragTuning.ts` — every tunable threshold, band and overlay value, the project
@@ -244,7 +244,8 @@ The board's own state, outside the gesture:
 Outside this directory: `lib/hierarchyPlacement.ts` holds the Descendants layer's gap +
 depth rule and the branch a carried item takes with it (`carriedBranchOf`), and
 `lib/dragTargets.ts` the classification walk (a target's state and tier), both shared
-with the project sidebar; `components/dragChrome.tsx` holds a row's
+with the project sidebar; `lib/tracking.ts` the tracking in effect the lists read;
+`components/dragChrome.tsx` holds a row's
 drag registration, its live drop-side line, and the looks the drag shares (the
 active-context outline, the drop line's shape, the tier classes the sidebar draws with,
 the carried copy's second line and its wording).
@@ -267,8 +268,16 @@ the carried copy's second line and its wording).
   `dragOverlayGeometry.ts::clampToCurrentContext` leaves their y free. Never write `kind === 'column'` to mean it.
 - **Whether a list holds an item:** `itemListOps.ts::listHolds`, over the status and workphase the
   item is drawn with. The selectors, `placement.ts::drawsInList` and `regionListFor`'s member test
-  ask it, and Unsorted's "needs attention" badge reads the Unknown-workphase list itself
-  (`useItemManagement.ts::hasUnknownWorkphaseItems`), never a second test over the stored rows.
+  ask it, and Unsorted's "needs attention" badge reads the Unknown-workphase and Active (no workphases)
+  lists themselves (`useItemManagement.ts::hasUnknownWorkphaseItems`, `hasNoWorkphaseItems`), never a
+  second test over the stored rows.
+- **The workphase an item is drawn under, a Quick Card's included:** `itemListOps.ts::renderedWorkphaseId`.
+  An item tracked by Quick (`lib/tracking.ts::trackingInEffect`) is drawn under the workflow's first
+  workphase, whatever workphase its row holds, so the selectors list it there and a drag counts it as there
+  (`drawnWorkphaseId`, which `dragPickup.ts::dragStartFor` reads, its Stubs' drags included). The first
+  workphase is passed in (`firstWorkphaseId`, null for a workflow with none, where every Active item is in
+  the Active (no workphases) list), from `BoardView.tsx`. Never test `trackingMode` by hand in a list or
+  a drag.
 - **An item's effective status as the board draws it:** `itemListOps.ts::effectiveStatusReader`, the walk
   in `lib/effectiveStatus.ts` over each item's status, parent and attachment as drawn, so a previewed item
   counts with its preview's status. The carried item counts with the status its pickup drew it by wherever

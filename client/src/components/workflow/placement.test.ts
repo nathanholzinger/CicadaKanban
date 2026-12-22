@@ -5,12 +5,24 @@ import {
   placementFor,
   placementRegion,
   resolvePlacementOver,
+  type PlacementOver,
   type PlacementSubject,
 } from './placement';
+import type { DragRegion } from './dragRegions';
+import type { Item } from '../../types';
 import { carriedItem, freeOrigin, rect, region, statusOrigin, stubOrigin } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
-import { drawnItem, type Placement } from './itemListOps';
+import {
+  NO_PLACEMENTS,
+  drawnItem,
+  getAttachedChildrenFrom,
+  getMergedColumnItemsFrom,
+  getStatusItemsFrom,
+  getWorkphaseItemsFrom,
+  type Placement,
+} from './itemListOps';
 import { toRequest } from './dragRequest';
+import { dragStartFor } from './dragPickup';
 import { POP_TEST_TUNING as tuning, hoverAt, runPop, step, threeColumnBoard } from '../../test/popFixtures';
 
 // Every wait reads its value from the tuning object (`POP_TEST_TUNING`), never a
@@ -208,7 +220,7 @@ describe('placementFor', () => {
       targetWorkphaseId: 'w1',
     });
     const staleDone = makeItem('d', { status: 'done', workphaseId: 'w2', position: 5 });
-    const drawn = drawnItem(staleDone, new Map());
+    const drawn = drawnItem(staleDone, new Map(), 'w1');
     const s = hoverAt(bMiddle, [A, merged]);
     const dragged = subject(s, {
       workphaseId: drawn.workphaseId,
@@ -664,5 +676,125 @@ describe('resolvePlacementOver', () => {
 
   it('over names a card but the anchor came back null (e.g. alone in the list): the bare container', () => {
     expect(resolvePlacementOver(containerId, 'card-x', null)).toBe('container');
+  });
+});
+
+// A Quick Card's drops (wiki board-drag-interaction §5): the drag starts from the board's pickup, counts the
+// Card as in the first workphase, `todo`, and a release sends what `toRequest` makes of the ghost. Merged
+// column `colA` covers `todo` and `doing` and sits where the shared board's B does, so B's points aim at it;
+// `colB` covers `review`, where C is; the Backlog and Done lists sit where A is.
+describe('a Quick Card’s drops', () => {
+  const colA = region('column:qa', B.rect, { coveredWorkphaseIds: ['todo', 'doing'], targetWorkphaseId: 'todo' });
+  const colB = region('column:qb', C.rect, { coveredWorkphaseIds: ['review'], targetWorkphaseId: 'review' });
+  const todoRow = region('subrow:qa:todo', B.rect, { coveredWorkphaseIds: ['todo'], targetWorkphaseId: 'todo' });
+  const doingRow = region('subrow:qa:doing', C.rect, { coveredWorkphaseIds: ['doing'], targetWorkphaseId: 'doing' });
+  const backlog = region('status:backlog', A.rect);
+  const done = region('status:done', A.rect);
+  const items = [
+    makeItem('T1', { workphaseId: 'todo', position: 1 }),
+    makeItem('Q', { trackingMode: 'quick', workphaseId: null, position: 2 }),
+    makeItem('D1', { workphaseId: 'doing', position: 3 }),
+    makeItem('R1', { workphaseId: 'review', position: 4 }),
+    makeItem('X', { parentId: 'Q', workphaseId: null, position: 1 }),
+  ];
+  const start = (id: string) => {
+    const begun = dragStartFor(id, items, NO_PLACEMENTS, 'todo', 4, parentId =>
+      getAttachedChildrenFrom(items, parentId),
+    );
+    if (!begun) throw new Error(`no drag starts from ${id}`);
+    return begun;
+  };
+  // What a release of `id` sends with the drag at `pop` and the drop resolved to `over`, against `others`,
+  // the target list as drawn without the carried item.
+  const release = (
+    id: string,
+    pop: PopSession,
+    regions: readonly DragRegion[],
+    others: Item[],
+    over: PlacementOver = null,
+  ) => {
+    const begun = start(id);
+    const placement = placementFor({ ...begun, pop }, regions, over);
+    return toRequest(
+      begun.activeItem,
+      begun.origin,
+      placement,
+      others.filter(i => i.id !== id),
+    );
+  };
+  const inA = getMergedColumnItemsFrom(items, colA.coveredWorkphaseIds, 'todo');
+
+  it('reads as in the first workphase where its drag starts', () => {
+    expect(start('Q')).toMatchObject({
+      activeItem: { workphaseId: 'todo', status: 'active', position: 2 },
+      origin: { workphaseId: 'todo', status: 'active', slot: 'existing' },
+    });
+  });
+
+  it('DRAG-3.47: set back down in the middle band of the column holding the first workphase, or of its sub-row, writes nothing', () => {
+    expect(release('Q', hoverAt(bMiddle, [colA, colB]), [colA, colB], inA)).toBeNull();
+    expect(release('Q', startPopSession(colA.key), [colA, colB], inA)).toBeNull();
+    const inTodo = getWorkphaseItemsFrom(items, 'todo', 'todo');
+    expect(release('Q', hoverAt(bMiddle, [todoRow, doingRow]), [todoRow, doingRow], inTodo)).toBeNull();
+  });
+
+  it('DRAG-3.48: repositioned in the column holding the first workphase, by a band or beside a neighbor, names no workphase and no tracking', () => {
+    expect(release('Q', hoverAt(bTop, [colA, colB]), [colA, colB], inA)).toEqual({ anchorId: 'T1', side: 'before' });
+    expect(release('Q', hoverAt(bBottom, [colA, colB]), [colA, colB], inA)).toEqual({ anchorId: 'D1', side: 'after' });
+    const besideD1 = { anchorId: 'D1', side: 'after' } as const;
+    expect(release('Q', startPopSession(colA.key), [colA, colB], inA, besideD1)).toEqual(besideD1);
+    const inTodo = getWorkphaseItemsFrom(items, 'todo', 'todo');
+    expect(release('Q', hoverAt(bTop, [todoRow, doingRow]), [todoRow, doingRow], inTodo)).toEqual({
+      anchorId: 'T1',
+      side: 'before',
+    });
+  });
+
+  it('DRAG-3.49: dropped in another workphase’s region, names that workphase', () => {
+    const inB = getWorkphaseItemsFrom(items, 'review', 'todo');
+    expect(release('Q', hoverAt(cMiddle, [colA, colB]), [colA, colB], inB)).toEqual({ workphaseId: 'review' });
+    const inDoing = getWorkphaseItemsFrom(items, 'doing', 'todo');
+    expect(release('Q', hoverAt(cMiddle, [todoRow, doingRow]), [todoRow, doingRow], inDoing)).toEqual({
+      workphaseId: 'doing',
+    });
+  });
+
+  it('DRAG-3.50: dropped on the Backlog or Done column, names only the status', () => {
+    const inBacklog = getStatusItemsFrom(items, 'backlog');
+    expect(release('Q', hoverAt(points.inA, [backlog, colA]), [backlog, colA], inBacklog)).toEqual({
+      status: 'backlog',
+    });
+    expect(release('Q', hoverAt(points.inA, [done, colA]), [done, colA], [])).toEqual({ status: 'done' });
+  });
+
+  it('DRAG-5.25: a Stub of a Quick Card, detached in place, is filed in the first workphase', () => {
+    expect(start('X').activeItem.workphaseId).toBe('todo');
+    const detach = { workphaseId: 'todo', status: 'active', isAttached: false };
+    expect(release('X', startPopSession(colA.key), [colA, colB], inA)).toEqual(detach);
+    const inTodo = getWorkphaseItemsFrom(items, 'todo', 'todo');
+    expect(release('X', startPopSession(todoRow.key), [todoRow, doingRow], inTodo)).toEqual(detach);
+  });
+});
+
+// A drag out of Unsorted's Active (no workphases) group, in a workflow with no workphase: it starts in no
+// context, and a drop on the Backlog or Done column names only the status, so the item keeps its saved choice
+// (wiki boards-columns-unsorted §10).
+describe('a drag out of the Active (no workphases) group', () => {
+  const backlog = region('status:backlog', A.rect);
+  const done = region('status:done', B.rect);
+  const items = [
+    makeItem('Q', { trackingMode: 'quick', workphaseId: null, position: 1 }),
+    makeItem('X', { workphaseId: null, position: 2 }),
+  ];
+  const releaseOn = (id: string, at: typeof bMiddle, list: typeof backlog) => {
+    const begun = dragStartFor(id, items, NO_PLACEMENTS, null, 4, parentId => getAttachedChildrenFrom(items, parentId));
+    if (!begun) throw new Error(`no drag starts from ${id}`);
+    const placement = placementFor({ ...begun, pop: hoverAt(at, [backlog, done]) }, [backlog, done]);
+    return toRequest(begun.activeItem, begun.origin, placement, getStatusItemsFrom(items, list.statusList!));
+  };
+
+  it('BCU-5.18: released on the Backlog or Done column, names that status and no workphase', () => {
+    expect(releaseOn('Q', points.inA, backlog)).toEqual({ status: 'backlog' });
+    expect(releaseOn('X', bMiddle, done)).toEqual({ status: 'done' });
   });
 });

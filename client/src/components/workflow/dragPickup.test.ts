@@ -8,9 +8,14 @@ import { dragStartFor } from './dragPickup';
 import { NO_PLACEMENTS, getAttachedChildrenFrom, type Placement, type Placements } from './itemListOps';
 
 const CAP = 4;
+// The workflow's first workphase, where a Quick Card is drawn. An item saved as Workflow reads it only to
+// know that the workflow has one.
+const FIRST = 'todo';
 
 function startOf(id: string, items: Item[], placements: Placements = NO_PLACEMENTS) {
-  return dragStartFor(id, items, placements, CAP, parentId => getAttachedChildrenFrom(items, parentId, placements));
+  return dragStartFor(id, items, placements, FIRST, CAP, parentId =>
+    getAttachedChildrenFrom(items, parentId, placements),
+  );
 }
 
 describe('dragStartFor', () => {

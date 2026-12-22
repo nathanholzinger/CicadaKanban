@@ -71,7 +71,7 @@ describe('useHierarchyModalStore', () => {
 
     function openOverBoard() {
       const { result } = renderHook(() => {
-        const management = useItemManagement(undefined, undefined);
+        const management = useItemManagement(undefined, undefined, 'todo');
         const modal = useHierarchyModalStore(management.items, management.getAttachedChildren, management.placements);
         return { management, modal };
       });

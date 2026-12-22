@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { Column, ColumnDisplayMode } from '../types';
@@ -63,6 +64,7 @@ function frame(session: DragSession | null, columns = COLUMNS, items = [CARD]) {
               column={column}
               getWorkphaseItems={id => items.filter(item => item.workphaseId === id)}
               getMergedColumnItems={ids => items.filter(item => ids.includes(item.workphaseId!))}
+              firstWorkphaseId="merged-phase"
               childCounts={{}}
               getAttachedChildren={() => []}
               defaultExpanded={false}
@@ -156,5 +158,54 @@ describe('the board-layer band label source', () => {
     expect(getByText('Move Top', { exact: true })).toBeInTheDocument();
     expect(getByText('Move Bottom', { exact: true })).toBeInTheDocument();
     expect(queryByText('Move to Working display', { exact: true })).not.toBeInTheDocument();
+  });
+});
+
+// The add form's Quick option, offered by the column covering the workflow's first workphase, merged or not
+// (wiki item-attachment §14).
+describe('the add form’s Quick option', () => {
+  function columnWithForm(column: Column, firstWorkphaseId: string | null, onCreateItem = vi.fn()) {
+    render(
+      <DndContext>
+        <SortableContext items={[column.id]}>
+          <BoardColumn
+            column={column}
+            getWorkphaseItems={() => []}
+            getMergedColumnItems={() => []}
+            firstWorkphaseId={firstWorkphaseId}
+            childCounts={{}}
+            getAttachedChildren={() => []}
+            defaultExpanded={false}
+            itemTypes={[]}
+            onCreateItem={onCreateItem}
+            onCardClick={() => {}}
+          />
+        </SortableContext>
+      </DndContext>,
+    );
+    return onCreateItem;
+  }
+
+  it('ATT-10.13: the column covering the first workphase offers it, off, and its create is Quick only with it on', async () => {
+    const user = userEvent.setup();
+    const onCreateItem = columnWithForm(makeColumn('a', ['w1'], 'merged'), 'w1');
+    await user.click(screen.getByRole('button', { name: '+ Add item' }));
+    const quick = screen.getByRole('checkbox', { name: 'Quick' });
+    expect(quick).not.toBeChecked();
+
+    await user.type(screen.getByPlaceholderText('Item title...'), 'Off{Enter}');
+    expect(onCreateItem).toHaveBeenLastCalledWith('w1', 'Off', null, false);
+
+    await user.click(screen.getByRole('button', { name: '+ Add item' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Quick' }));
+    await user.type(screen.getByPlaceholderText('Item title...'), 'On{Enter}');
+    expect(onCreateItem).toHaveBeenLastCalledWith('w1', 'On', null, true);
+  });
+
+  it('ATT-10.14: no other column offers it, and none does when no column covers the first workphase', async () => {
+    const user = userEvent.setup();
+    columnWithForm(makeColumn('b', ['w2'], 'merged'), 'w1');
+    await user.click(screen.getByRole('button', { name: '+ Add item' }));
+    expect(screen.queryByRole('checkbox', { name: 'Quick' })).not.toBeInTheDocument();
   });
 });

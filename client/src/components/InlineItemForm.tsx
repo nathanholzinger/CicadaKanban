@@ -1,10 +1,11 @@
 // Shared "title + type select + Add/Cancel, Escape to dismiss" form
-// (used by BoardColumn and ChildrenSection).
+// (used by BoardColumn and ChildrenSection), with a Quick option where the caller offers one
+// (wiki item-attachment §14).
 
 import { useState } from 'react';
 import type { ItemType } from '../types';
 import { INPUT_LG_RING, SELECT_BASE, escapeToCancel } from './item-detail/pillUtils';
-import { FormActions } from './item-detail/DetailSection';
+import { CheckboxField, FormActions } from './item-detail/DetailSection';
 
 interface InlineItemFormProps {
   itemTypes: ItemType[];
@@ -18,10 +19,13 @@ interface InlineItemFormProps {
   noTypeLabel?: string;
   placeholder?: string;
   submitLabel?: string;
+  /** Whether the form offers a Quick option, off when the form opens: the caller saves the item as Quick
+   *  when it's on, and as Workflow, the default a create saves, when it's off. Default false. */
+  offerQuick?: boolean;
   /** Return (or resolve to) true to clear the draft and fire `onDone`; false
    *  to leave the form open with the draft intact so the user can retry
-   *  (e.g. after a failed create). */
-  onSubmit: (title: string, type: string | null) => boolean | Promise<boolean>;
+   *  (e.g. after a failed create). `quick` is the Quick option's state, false where none is offered. */
+  onSubmit: (title: string, type: string | null, quick: boolean) => boolean | Promise<boolean>;
   /** Called after a successful submit — typically hides the form. */
   onDone: () => void;
   onCancel: () => void;
@@ -36,12 +40,14 @@ export default function InlineItemForm({
   noTypeLabel = 'No Type',
   placeholder = 'Item title...',
   submitLabel = 'Add',
+  offerQuick = false,
   onSubmit,
   onDone,
   onCancel,
 }: InlineItemFormProps) {
   const [title, setTitle] = useState('');
   const [type, setType] = useState(initialType);
+  const [quick, setQuick] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
@@ -49,7 +55,7 @@ export default function InlineItemForm({
     if (!title.trim()) return;
     setSubmitting(true);
     try {
-      const succeeded = await onSubmit(title.trim(), type || null);
+      const succeeded = await onSubmit(title.trim(), type || null, offerQuick && quick);
       if (succeeded) onDone();
     } finally {
       setSubmitting(false);
@@ -75,6 +81,7 @@ export default function InlineItemForm({
             </option>
           ))}
         </select>
+        {offerQuick && <CheckboxField label="Quick" checked={quick} onChange={e => setQuick(e.target.checked)} />}
         <FormActions submitLabel={submitLabel} onCancel={onCancel} disabled={submitting} />
       </div>
     </form>

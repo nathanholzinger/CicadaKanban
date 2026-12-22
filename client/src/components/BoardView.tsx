@@ -87,6 +87,9 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     handleRenameWorkphase: rawHandleRenameWorkphase,
     handleDeleteWorkphase: rawHandleDeleteWorkphase,
   } = useWorkphaseManagement(workflowId);
+  // Where the board draws an item tracked by Quick, and null when the workflow has no workphase, where every
+  // Active item is in Unsorted's Active (no workphases) group (wiki boards-columns-unsorted §3, §10).
+  const firstWorkphaseId = workphases[0]?.id ?? null;
 
   const {
     items,
@@ -101,13 +104,15 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     getMergedColumnItems,
     getStatusItems,
     getUnknownWorkphaseItems,
+    getNoWorkphaseItems,
     hasUnknownWorkphaseItems,
+    hasNoWorkphaseItems,
     getAttachedChildren,
     handleCreateItem,
     handleItemUpdated,
     handleItemDeleted,
     handleChildCreated,
-  } = useItemManagement(projectId, filterProjectId);
+  } = useItemManagement(projectId, filterProjectId, firstWorkphaseId);
 
   useEffect(() => {
     fetchItemTypes()
@@ -185,6 +190,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     items,
     tuning: dragTuning,
     placements,
+    firstWorkphaseId,
     previewPlacement,
     writes,
     getWorkphaseItems,
@@ -261,7 +267,8 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
   };
 
   const workphaseIds = workphases.map(w => w.id);
-  const needsAttention = board.unsorted.uncovered.length > 0 || hasUnknownWorkphaseItems(workphaseIds);
+  const needsAttention =
+    board.unsorted.uncovered.length > 0 || hasUnknownWorkphaseItems(workphaseIds) || hasNoWorkphaseItems(workphaseIds);
 
   return (
     <>
@@ -341,6 +348,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                                   column={column}
                                   getWorkphaseItems={getWorkphaseItems}
                                   getMergedColumnItems={getMergedColumnItems}
+                                  firstWorkphaseId={firstWorkphaseId}
                                   {...cardProps}
                                   onCreateItem={handleCreateItem}
                                   onEdit={readOnly ? undefined : setEditingColumn}
@@ -353,6 +361,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                               <UnsortedBucket
                                 uncoveredWorkphases={board.unsorted.uncovered.map(r => r.workphase)}
                                 unknownWorkphaseItems={getUnknownWorkphaseItems(workphaseIds)}
+                                noWorkphaseItems={getNoWorkphaseItems(workphaseIds)}
                                 getWorkphaseItems={getWorkphaseItems}
                                 needsAttention={needsAttention}
                                 {...cardProps}

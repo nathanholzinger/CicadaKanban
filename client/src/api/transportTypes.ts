@@ -23,12 +23,13 @@ export type CreateItemInput = Pick<CreateFields, 'type'> & {
   assigneeType?: string;
   isAttached?: boolean;
   status?: Schemas['ItemStatus'];
+  trackingMode?: Schemas['TrackingMode'];
 } & { [Field in 'projectId' | 'workphaseId' | 'parentId' | 'agentId']?: NonNullable<CreateFields[Field]> };
 export type UpdateItemInput = {
   title?: string;
   description?: string | null;
   assigneeType?: string | null;
-} & Pick<UpdateFields, 'agentId' | 'parentId' | 'isAttached' | 'status'>;
+} & Pick<UpdateFields, 'agentId' | 'parentId' | 'isAttached' | 'status' | 'trackingMode'>;
 // Where a move puts an item or a project among its siblings: beside `anchorId` on `side`, or with a side
 // alone first or last. Never null: a move that names no place leaves both out.
 export type PlacementInput = {

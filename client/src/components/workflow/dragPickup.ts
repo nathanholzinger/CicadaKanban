@@ -44,7 +44,9 @@ function containingCardIdOf(itemId: string, tree: readonly Item[], placements: P
 
 /**
  * The drag of `activeId` as it starts, or null when the board holds no such item, or the Stub has no Free
- * ancestor to start in (malformed data: every ancestor is itself a Stub). `itemDepthCap` is the board
+ * ancestor to start in (malformed data: every ancestor is itself a Stub). `firstWorkphaseId` is the
+ * workflow's first workphase, or null when it has none, which a Quick Card is drawn in
+ * (`itemListOps.ts::renderedWorkphaseId`). `itemDepthCap` is the board
  * response's, never a client constant, so the server's governs both enforcement points. `getAttachedChildren`
  * is the board's placement-aware read of a Card's Stubs, as the lists draw them.
  */
@@ -52,6 +54,7 @@ export function dragStartFor(
   activeId: string,
   items: readonly Item[],
   placements: Placements,
+  firstWorkphaseId: string | null,
   itemDepthCap: number,
   getAttachedChildren: AttachedChildrenOf,
 ): DragStart | null {
@@ -77,7 +80,7 @@ export function dragStartFor(
   // row can still carry them: a row migrated to Done keeps its old workphase, and an item a pending write
   // is moving keeps its row's until the answer lands. `drawnItem` reads them as none, so a stale workphase
   // never makes the item a member of a column it isn't in, nor a stale position stand for a slot it doesn't hold.
-  const activeItem = drawnItem(stored, placements);
+  const activeItem = drawnItem(stored, placements, firstWorkphaseId);
   const parentId = renderedParentId(stored, placements);
 
   // Depths and cycles are counted over the tree as the writes still in
@@ -106,7 +109,9 @@ export function dragStartFor(
     // also differ from the Card's by design, since an attached item may
     // hold a workphase of its own that a write leaving the Card's as it
     // was doesn't move. The Card's own move can be the write still in
-    // flight, so the Card is read as drawn too. Snapshotted onto
+    // flight, so the Card is read as drawn too. A Quick Card is drawn in the
+    // first workphase, so its Stubs count as in it
+    // (wiki board-drag-interaction §5). Snapshotted onto
     // `activeItem` itself, once, here — every downstream
     // `placementFor`/`toRequest` call in this drag (mid-drag and at release
     // alike) reads `session.activeItem.workphaseId` and gets that value
@@ -114,7 +119,7 @@ export function dragStartFor(
     const containingCard = items.find(i => i.id === containingCardId);
     return {
       activeItem: containingCard
-        ? { ...activeItem, workphaseId: drawnWorkphaseId(containingCard, placements) }
+        ? { ...activeItem, workphaseId: drawnWorkphaseId(containingCard, placements, firstWorkphaseId) }
         : activeItem,
       classification,
       priorPlacement,

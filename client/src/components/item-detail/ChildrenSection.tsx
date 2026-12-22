@@ -47,11 +47,19 @@ export function ChildrenSection({
     }
   }
 
-  async function handleCreate(title: string, type: string | null): Promise<boolean> {
+  async function handleCreate(title: string, type: string | null, quick: boolean): Promise<boolean> {
     try {
       // An attached child holds no workphase, and naming one is refused
-      // (wiki item-attachment §2a), so the create names none.
-      const child = await createItem({ type, title, parentId: item.id, projectId: item.projectId ?? undefined });
+      // (wiki item-attachment §2a), so the create names none. The Quick option sets the tracking it has
+      // once it's detached, and naming none saves Workflow (wiki item-attachment §14).
+      const tracking = quick ? { trackingMode: 'quick' as const } : {};
+      const child = await createItem({
+        type,
+        title,
+        parentId: item.id,
+        projectId: item.projectId ?? undefined,
+        ...tracking,
+      });
       onChildCreated(child);
       return true;
     } catch (err) {
@@ -107,6 +115,7 @@ export function ChildrenSection({
         <InlineItemForm
           itemTypes={itemTypes}
           placeholder="Child title..."
+          offerQuick
           onSubmit={handleCreate}
           onDone={() => setAdding(false)}
           onCancel={() => setAdding(false)}

@@ -127,6 +127,8 @@ export interface BoardDndDeps {
   tuning: DragTuning;
   /** The live ordinal placements — read at drag start to stash a re-dragged item's pending marker. */
   placements: Placements;
+  /** The workflow's first workphase, or null when it has none: where a Quick Card is drawn, and so where its drag starts. */
+  firstWorkphaseId: string | null;
   previewPlacement: (itemId: string, placement: Placement | null) => void;
   writes: ItemWriteTracker;
   getWorkphaseItems: (workphaseId: string) => Item[];
@@ -636,6 +638,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
       String(event.active.id),
       deps.items,
       deps.placements,
+      deps.firstWorkphaseId,
       board.itemDepthCap,
       deps.getAttachedChildren,
     );

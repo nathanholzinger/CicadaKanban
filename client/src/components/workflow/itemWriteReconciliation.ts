@@ -1,6 +1,6 @@
 // Folding an item write's response into the board's item state
-// (wiki positioning §8): apply the reindexed pairs, upsert the written row (its status and workphase
-// held to a later-sent write's), clear its pending placement, and run the inversion tripwire
+// (wiki positioning §8): apply the reindexed pairs, upsert the written row (its status, workphase
+// and tracking held to a later-sent write's), clear its pending placement, and run the inversion tripwire
 // (wiki board-drag-interaction §10). Every item-write path goes through
 // `completeItemWrite`. The state it folds into, `ItemListState` (items,
 // placements, inversions), is defined here too, with `EMPTY_ITEM_LIST_STATE`
@@ -14,8 +14,8 @@ import { applyWriteResponse, recordSet, setLater } from '../../lib/positionedWri
 import {
   NO_PLACEMENTS,
   applyPlacements,
+  drawnHoldsNoPosition,
   renderedIsStub,
-  renderedStatus,
   type Placement,
   type Placements,
 } from './itemListOps';
@@ -23,16 +23,14 @@ import {
 // The board-wide rendered order of Free, positioned items — what the ordinal
 // preview makes a claim about. Positions compare workflow-wide, so the
 // claim "X sits right after A" holds across the whole loaded set, not just
-// one column. An item drawn Done, or one with no position, makes no ordering
-// claim and is left out: a Free Done item holds no position (wiki item-positioning §6),
-// though its row still carries one while a pending write makes it Done or
-// detaches it into Done. So is a Card that
+// one column. An item that holds no position as drawn (`itemListOps.ts::drawnHoldsNoPosition`), or
+// one whose row has none, makes no ordering claim and is left out. So is a Card that
 // previews attaching, once it does: its position is about to stop being
 // comparable to anything, exactly like a Done item's, and the tripwire
 // (findInversion) must not judge it against a scale it's leaving.
 export function freeItemOrder(items: readonly Item[], placements: Placements): string[] {
   const sorted = items
-    .filter(i => !renderedIsStub(i, placements) && renderedStatus(i, placements) !== 'done' && i.position !== null)
+    .filter(i => !renderedIsStub(i, placements) && !drawnHoldsNoPosition(i, placements) && i.position !== null)
     .sort(byPositionThenCreatedAt);
   return applyPlacements(sorted, placements).map(i => i.id);
 }
@@ -63,8 +61,8 @@ export interface ItemListState {
   /** Every inversion the tripwire has caught this session; surfaced by the dev/test panel. */
   inversions: readonly Inversion[];
   /**
-   * Which write last set each row's status and workphase, by the number it was sent with (`withPlacedFields`).
-   * They are set together, so one record holds both.
+   * Which write last set each row's status, workphase and tracking, by the number it was sent with
+   * (`withPlacedFields`). They are set together, so one record holds all three.
    */
   placedBy: ReadonlyMap<string, number>;
 }
@@ -90,11 +88,13 @@ export function withPlacement(state: ItemListState, itemId: string, placement: P
 // (`itemListOps.ts::effectiveStatusReader`), the written row's new one included.
 //
 // Status and workphase currency follow position currency (wiki positioning §8). `placedBy` says which write
-// last set each row's status and workphase, and an answer for write `sent` that lands after a later-sent write
-// set the written row's leaves them as they are, with the `completedAt` its status stamped: an older answer
-// carries a stale pair, and the Done list is ordered by completion. Only a write that
-// changes either sets it, recorded as `sent`'s; a written row that already holds the answer's pair claims
-// nothing. An answer with no `sent` is the latest write there is, and records nothing.
+// last set each row's status, workphase and tracking, and an answer for write `sent` that lands after a
+// later-sent write set the written row's leaves them as they are, with the `completedAt` its status stamped:
+// an older answer carries stale ones, and the Done list is ordered by completion. The tracking goes with
+// them, since naming a workphase saves Workflow and Quick clears the workphase (wiki item-status §4.7), and
+// it decides the workphase the board draws an item under (`itemListOps.ts::renderedWorkphaseId`). Only a
+// write that changes one of the three sets it, recorded as `sent`'s; a written row that already holds the
+// answer's claims nothing. An answer with no `sent` is the latest write there is, and records nothing.
 function withPlacedFields(
   state: ItemListState,
   after: Item[],
@@ -107,15 +107,20 @@ function withPlacedFields(
   if (!written) return unchanged;
   const later = sent === undefined ? new Set<string>() : setLater(state.placedBy, sent, state.placedBy.keys());
   if (later.has(id)) {
-    const { workphaseId, status, effectiveStatus, completedAt } = was ?? written;
+    const { workphaseId, status, trackingMode, effectiveStatus, completedAt } = was ?? written;
     return {
-      items: after.map(i => (i.id === id ? { ...i, workphaseId, status, effectiveStatus, completedAt } : i)),
+      items: after.map(i =>
+        i.id === id ? { ...i, workphaseId, status, trackingMode, effectiveStatus, completedAt } : i,
+      ),
       placedBy: state.placedBy,
     };
   }
-  if (sent === undefined || (was && was.workphaseId === written.workphaseId && was.status === written.status)) {
-    return unchanged;
-  }
+  const samePlacing =
+    was &&
+    was.workphaseId === written.workphaseId &&
+    was.status === written.status &&
+    was.trackingMode === written.trackingMode;
+  if (sent === undefined || samePlacing) return unchanged;
   const placedBy = new Map(state.placedBy);
   recordSet(placedBy, sent, [id]);
   return { items: after, placedBy };
@@ -132,11 +137,11 @@ function withPlacedFields(
 //
 // `newer` names the rows whose position a later-sent write has already set, which this response, an older
 // one, must leave as they are (`lib/positionedWrite.ts::positionRecord`, which the caller asks). `sent` is
-// the number the write was sent with, which a row's status and workphase are held to the same way
+// the number the write was sent with, which a row's status, workphase and tracking are held to the same way
 // (`withPlacedFields`, over `state.placedBy`).
 //
-// Only the written row is upserted (`lib/positionedWrite.ts::applyWriteResponse`), its status and workphase
-// held to a later-sent write's (`withPlacedFields`).
+// Only the written row is upserted (`lib/positionedWrite.ts::applyWriteResponse`), its status, workphase
+// and tracking held to a later-sent write's (`withPlacedFields`).
 //
 // `recorded` is the exact placement object `writes.begin` stashed when this
 // write started (undefined for a write that was never placement-tracked —

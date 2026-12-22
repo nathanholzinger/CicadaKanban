@@ -2,7 +2,7 @@
 // stale response can't clobber a newer one. Writes of different items aren't sequenced, so every write
 // the board sends is also numbered across items (`lib/positionedWrite.ts::positionRecord`): an answer that
 // lands after a later-sent write's leaves the positions that write set, whether a disclosed pair or its own
-// row, and the status and workphase it set (the number goes into `completeItemWrite`, which keeps that
+// row, and the status, workphase and tracking it set (the number goes into `completeItemWrite`, which keeps that
 // record in the list state). Every answer applied, a tracked write's, an inline create's and the Sheet's,
 // lands through one fold (`foldAnswer`). The hook counts the answers it applies and the deletes
 // (`answersApplied`), which a board read compares before and after it runs (`useBoardLoad.ts`).
@@ -15,6 +15,7 @@ import {
   computeChildCounts,
   getAttachedChildrenFrom,
   getMergedColumnItemsFrom,
+  getNoWorkphaseItemsFrom,
   getStatusItemsFrom,
   getUnknownWorkphaseItemsFrom,
   getWorkphaseItemsFrom,
@@ -45,12 +46,16 @@ export interface ItemWriteTracker {
   isPending(itemId: string): boolean;
 }
 
-// The pure list operations live in itemListOps.ts; this hook only closes
-// over state. State is one atom — items, ordinal placements, and the
-// inversion log — so a write's reconciliation (pairs → row → clear the
-// placement → tripwire) is a single pure reducer step rather than three
-// setStates that could interleave with another response.
-export function useItemManagement(projectId: string | undefined, filterProjectId: string | undefined) {
+// The pure list operations live in itemListOps.ts; this hook only closes over state, and over
+// `firstWorkphaseId`: the workflow's first workphase, where the lists draw an item tracked by Quick, or null
+// when it has none (`itemListOps.ts::renderedWorkphaseId`). State is one atom — items, ordinal placements,
+// and the inversion log — so a write's reconciliation (pairs → row → clear the placement → tripwire) is a
+// single pure reducer step rather than three setStates that could interleave with another response.
+export function useItemManagement(
+  projectId: string | undefined,
+  filterProjectId: string | undefined,
+  firstWorkphaseId: string | null,
+) {
   const [list, setList] = useState(EMPTY_ITEM_LIST_STATE);
   const { items, placements, inversions } = list;
   // Each item's latest tracked write: its sequence among that item's writes, and the number it was sent with
@@ -138,11 +143,11 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
   );
 
   function getWorkphaseItems(workphaseId: string): Item[] {
-    return getWorkphaseItemsFrom(items, workphaseId, filterProjectId, placements);
+    return getWorkphaseItemsFrom(items, workphaseId, firstWorkphaseId, filterProjectId, placements);
   }
 
   function getMergedColumnItems(coveredWorkphaseIds: readonly string[]): Item[] {
-    return getMergedColumnItemsFrom(items, coveredWorkphaseIds, filterProjectId, placements);
+    return getMergedColumnItemsFrom(items, coveredWorkphaseIds, firstWorkphaseId, filterProjectId, placements);
   }
 
   function getStatusItems(status: StatusList): Item[] {
@@ -153,22 +158,33 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     return getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, filterProjectId, placements);
   }
 
-  // Whether Unsorted's Unknown-workphase list holds anything, whatever project the board is filtered to: the
-  // part of the "needs attention" badge that reads the live items, as the API's `needsAttention` counts every
-  // project's (wiki boards-columns-unsorted §10).
+  function getNoWorkphaseItems(workflowWorkphaseIds: readonly string[]): Item[] {
+    return getNoWorkphaseItemsFrom(items, workflowWorkphaseIds, filterProjectId, placements);
+  }
+
+  // Whether Unsorted's Unknown-workphase list, or its Active (no workphases) list, holds anything, whatever
+  // project the board is filtered to: the parts of the "needs attention" badge that read the live items, as
+  // the API's `needsAttention` counts every project's (wiki boards-columns-unsorted §10).
   function hasUnknownWorkphaseItems(workflowWorkphaseIds: readonly string[]): boolean {
     return getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, undefined, placements).length > 0;
+  }
+
+  function hasNoWorkphaseItems(workflowWorkphaseIds: readonly string[]): boolean {
+    return getNoWorkphaseItemsFrom(items, workflowWorkphaseIds, undefined, placements).length > 0;
   }
 
   function getAttachedChildren(parentId: string): Item[] {
     return getAttachedChildrenFrom(items, parentId, placements);
   }
 
-  // An inline create is numbered as it is sent, as a drag's write is, and records no placement.
-  async function handleCreateItem(workphaseId: string, title: string, type: string | null) {
+  // An inline create is numbered as it is sent, as a drag's write is, and records no placement. Made Quick, it
+  // names Active and Quick and no workphase, since naming one with Quick is refused: it shows in the first
+  // workphase's column (wiki item-attachment §14).
+  async function handleCreateItem(workphaseId: string, title: string, type: string | null, quick: boolean) {
     try {
       const sent = positionWrites.current.send();
-      const newItem = await createItem({ type: type ?? undefined, title, projectId, workphaseId });
+      const filing = quick ? { status: 'active' as const, trackingMode: 'quick' as const } : { workphaseId };
+      const newItem = await createItem({ type: type ?? undefined, title, projectId, ...filing });
       foldAnswer(newItem, sent);
     } catch (err) {
       console.error('Failed to create item:', err);
@@ -217,7 +233,9 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     getMergedColumnItems,
     getStatusItems,
     getUnknownWorkphaseItems,
+    getNoWorkphaseItems,
     hasUnknownWorkphaseItems,
+    hasNoWorkphaseItems,
     getAttachedChildren,
     handleCreateItem,
     handleItemUpdated,

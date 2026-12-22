@@ -60,6 +60,7 @@ function depsWith(onColumnDrop: BoardDndDeps['onColumnDrop']): BoardDndDeps {
     items: [makeItem('x')],
     tuning: DEFAULT_DRAG_TUNING,
     placements: NO_PLACEMENTS,
+    firstWorkphaseId: 'todo',
     previewPlacement: vi.fn(),
     writes: {
       begin: () => 1,
@@ -129,7 +130,7 @@ function overBoardState(
 ) {
   const deps = { ...depsWith(async () => {}), ...overrides };
   const { result } = renderHook(() => {
-    const management = useItemManagement(undefined, undefined);
+    const management = useItemManagement(undefined, undefined, 'todo');
     const dnd = useBoardDnd({
       ...deps,
       items: management.items,

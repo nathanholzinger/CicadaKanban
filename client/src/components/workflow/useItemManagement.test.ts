@@ -20,7 +20,7 @@ const START = () => [
 ];
 
 function openBoard(items: Item[] = START()) {
-  const hook = renderHook(() => useItemManagement('p1', undefined));
+  const hook = renderHook(() => useItemManagement('p1', undefined, 'todo'));
   act(() => hook.result.current.replaceItems(items));
   const board = () => hook.result.current;
   const order = () =>
@@ -135,7 +135,7 @@ describe('DRAG-6.29: answers for different items preserve positions set by the l
       vi.mocked(createItem).mockReturnValueOnce(new Promise(resolve => (answerCreate = resolve)));
       let created!: Promise<void>;
       act(() => {
-        created = board.board().handleCreateItem('todo', 'New', null);
+        created = board.board().handleCreateItem('todo', 'New', null, false);
       });
       const answerY = board.sendMove('Y');
 
@@ -215,7 +215,7 @@ describe('answersApplied', () => {
     expect(board().answersApplied()).toBe(1);
 
     vi.mocked(createItem).mockResolvedValueOnce(makeItem('N', { position: 4 }));
-    await act(async () => board().handleCreateItem('todo', 'New', null));
+    await act(async () => board().handleCreateItem('todo', 'New', null, false));
     expect(board().answersApplied()).toBe(2);
 
     act(() => board().handleItemUpdated(makeItem('Y', { title: 'Renamed' })));
@@ -241,7 +241,7 @@ describe('answersApplied', () => {
     act(() => board().writes.fail('X', second));
     vi.mocked(createItem).mockRejectedValueOnce(new Error('down'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await act(async () => board().handleCreateItem('todo', 'New', null));
+    await act(async () => board().handleCreateItem('todo', 'New', null, false));
 
     expect(board().answersApplied()).toBe(0);
   });
@@ -308,10 +308,75 @@ describe('filing an item out of Unknown workphase', () => {
   });
 
   it('counts an unknown item of another project while the board is filtered to one, where the list leaves it out', () => {
-    const hook = renderHook(() => useItemManagement('p1', 'p1'));
+    const hook = renderHook(() => useItemManagement('p1', 'p1', 'todo'));
     act(() => hook.result.current.replaceItems([makeItem('O', { projectId: 'p2', workphaseId: null })]));
 
     expect(hook.result.current.hasUnknownWorkphaseItems(['todo'])).toBe(true);
     expect(hook.result.current.getUnknownWorkphaseItems(['todo'])).toEqual([]);
+  });
+});
+
+// The add form of the column covering the first workphase creates a Quick item: Active, saved as Quick, and with
+// no workphase, which naming one with Quick would be refused for (wiki item-attachment §14).
+describe('an inline create', () => {
+  it('ATT-10.13: made Quick names Active and Quick and no workphase, and shows in the first workphase; made otherwise, names the column’s workphase', async () => {
+    const { board, order } = openBoard();
+    vi.mocked(createItem).mockResolvedValueOnce(
+      makeItem('N', { trackingMode: 'quick', workphaseId: null, position: 1000 }),
+    );
+    await act(async () => board().handleCreateItem('todo', 'New', null, true));
+
+    expect(createItem).toHaveBeenLastCalledWith({
+      type: undefined,
+      title: 'New',
+      projectId: 'p1',
+      status: 'active',
+      trackingMode: 'quick',
+    });
+    expect(order()).toEqual(['X', 'Y', 'Z', 'N']);
+
+    vi.mocked(createItem).mockResolvedValueOnce(makeItem('M', { position: 1001 }));
+    await act(async () => board().handleCreateItem('todo', 'Next', null, false));
+    expect(createItem).toHaveBeenLastCalledWith({
+      type: undefined,
+      title: 'Next',
+      projectId: 'p1',
+      workphaseId: 'todo',
+    });
+  });
+});
+
+// The badge's part that reads Unsorted's Active (no workphases) list, with no project filter, as the API's
+// `needsAttention` counts it (wiki boards-columns-unsorted §10).
+describe('the Active (no workphases) list and the badge', () => {
+  it('counts an Active item of a workflow with no workphase, of another project too, until it is made Backlog', () => {
+    const hook = renderHook(() => useItemManagement('p1', 'p1', null));
+    act(() => hook.result.current.replaceItems([makeItem('O', { projectId: 'p2', workphaseId: null })]));
+    expect(hook.result.current.hasNoWorkphaseItems([])).toBe(true);
+    expect(hook.result.current.getNoWorkphaseItems([])).toEqual([]);
+
+    act(() =>
+      hook.result.current.handleItemUpdated(makeItem('O', { projectId: 'p2', status: 'backlog', workphaseId: null })),
+    );
+    expect(hook.result.current.hasNoWorkphaseItems([])).toBe(false);
+  });
+});
+
+// The Sheet's Tracking control: once its answer lands, the board draws the item where its new tracking places it
+// (wiki item-status §4.7), with no reload.
+describe('a Tracking change the Sheet passes up', () => {
+  it('STAT-11.6: made Quick, the item is drawn in the first workphase; made Workflow again, where the answer files it', () => {
+    const { board } = openBoard([makeItem('T', { position: 1 }), makeItem('X', { workphaseId: 'doing', position: 2 })]);
+    const listOf = (workphaseId: string) =>
+      board()
+        .getWorkphaseItems(workphaseId)
+        .map(item => item.id);
+    expect([listOf('todo'), listOf('doing')]).toEqual([['T'], ['X']]);
+
+    act(() => board().handleItemUpdated(makeItem('X', { trackingMode: 'quick', workphaseId: null, position: 2 })));
+    expect([listOf('todo'), listOf('doing')]).toEqual([['T', 'X'], []]);
+
+    act(() => board().handleItemUpdated(makeItem('X', { workphaseId: 'todo', position: 2 })));
+    expect([listOf('todo'), listOf('doing')]).toEqual([['T', 'X'], []]);
   });
 });

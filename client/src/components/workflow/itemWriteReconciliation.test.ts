@@ -248,9 +248,9 @@ describe('completeItemWrite: the effective status the Stubs are drawn by', () =>
   });
 });
 
-// Which write last set each row's status and workphase, by the number it was sent with. An answer for write
-// `sent` leaves the status and workphase of a row that a later-sent write set.
-describe('completeItemWrite: status and workphase currency', () => {
+// Which write last set each row's status, workphase and tracking, by the number it was sent with. An answer
+// for write `sent` leaves the status, workphase and tracking of a row that a later-sent write set.
+describe('completeItemWrite: status, workphase and tracking currency', () => {
   const list = () => [item('P', { workphaseId: 'todo' }), item('C', { parentId: 'P', workphaseId: null })];
   const setBy = (state: { placedBy: ReadonlyMap<string, number> }) => Object.fromEntries(state.placedBy);
   const placed = (items: readonly { id: string; status: string; workphaseId: string | null }[], id: string) => {
@@ -293,6 +293,18 @@ describe('completeItemWrite: status and workphase currency', () => {
     );
 
     expect(setBy(next)).toEqual({});
+  });
+
+  it('records the written row when only its tracking changed', () => {
+    const next = completeItemWrite(
+      { ...EMPTY_ITEM_LIST_STATE, items: [item('B', { status: 'backlog', workphaseId: null })] },
+      item('B', { status: 'backlog', workphaseId: null, trackingMode: 'quick' }),
+      undefined,
+      undefined,
+      2,
+    );
+
+    expect(setBy(next)).toEqual({ B: 2 });
   });
 
   it('records nothing for an answer with no number', () => {
@@ -346,6 +358,20 @@ describe('completeItemWrite: status and workphase currency', () => {
       expect(setBy(next)).toEqual({ P: 2 });
     });
 
+    it('keeps the row’s tracking with its workphase, since the tracking decides the list it’s drawn in', () => {
+      // P's change to Quick, numbered second, is answered first: P holds no workphase, saved as Quick.
+      const quick = completeItemWrite(
+        { ...EMPTY_ITEM_LIST_STATE, items: list() },
+        item('P', { workphaseId: null, trackingMode: 'quick' }),
+        undefined,
+        undefined,
+        2,
+      );
+      const next = completeItemWrite(quick, item('P', { workphaseId: 'doing' }), undefined, undefined, 1);
+
+      expect(next.items.find(i => i.id === 'P')).toMatchObject({ workphaseId: null, trackingMode: 'quick' });
+    });
+
     it('is applied in full when no later-sent write set the row', () => {
       const next = completeItemWrite(
         afterMove(),
@@ -365,7 +391,7 @@ describe('completeItemWrite: status and workphase currency', () => {
 // lands, and after it's folded in.
 describe('the preview through its responses', () => {
   const todoList = (state: typeof EMPTY_ITEM_LIST_STATE) =>
-    getWorkphaseItemsFrom(state.items, 'todo', undefined, state.placements).map(i => i.id);
+    getWorkphaseItemsFrom(state.items, 'todo', 'todo', undefined, state.placements).map(i => i.id);
 
   it("TC-2.28: under a narrow view, the server's answer sorts into the order the preview drew", () => {
     // The client holds A, C and E. The true order also has B at 2 and D at 4, unseen here.
