@@ -50,15 +50,10 @@ level of an item's status and workphase, and boards don't affect them.
 board's workflow** ([`../project-tree/`](../project-tree/) §10), in every
 status, each with its `status` and `effectiveStatus`
 ([`../item-status/`](../item-status/) §3.3). They're the items of the
-workflow's list (§3a). An item whose workphase is none, or isn't one of
-the workflow's, reaches Unsorted only when it's a Free, Active item
-tracked by Workflow, and a Backlog or Done item shows in its status's
-column instead.
-
-**Planned:** A Free, Active item reaches Unsorted when it's tracked by
-Workflow and no column can place it, or when the workflow has no
-workphase (§10). Replaces the paragraph above's "reaches Unsorted only
-when it's a Free, Active item tracked by Workflow".
+workflow's list (§3a). A Free, Active item reaches Unsorted when it's
+tracked by Workflow and no column can place it, or when the workflow has
+no workphase (§10). A Backlog or Done item never does: it shows in its
+status's column.
 
 A board places each item by its status first, then how it's
 tracked ([`../item-status/`](../item-status/) §2.3), then its workphase:
@@ -67,9 +62,7 @@ tracked ([`../item-status/`](../item-status/) §2.3), then its workphase:
   in the Done column (§3b);
 - a Free Active item tracked by Workflow shows in the column covering its
   workphase, and in Unsorted when no column can place it (§10);
-- what a board shows for a Free Active item tracked by Quick isn't a rule
-  yet (Open questions).
-- **Planned:** **a Free Active item tracked by Quick shows where the
+- **a Free Active item tracked by Quick shows where the
   board shows its first workphase's items:** in the column covering the
   first workphase, in that workphase's sub-row when the column is
   expanded, and in Unsorted's row for the first workphase when no column
@@ -78,9 +71,9 @@ tracked ([`../item-status/`](../item-status/) §2.3), then its workphase:
   ([`../item-positioning/`](../item-positioning/) §4). It holds no
   workphase ([`../item-status/`](../item-status/) §2.1), so a workphase
   it holds is never read. When the workflow has no workphase, it's in
-  Unsorted's group for such items (§10). Replaces the bullet above.
+  Unsorted's group for such items (§10).
 
-**Planned:** Example: a workflow has `Todo`, `Doing` and `Review`, and a
+Example: a workflow has `Todo`, `Doing` and `Review`, and a
 board has column `A` covering `Todo` and `Doing`, and column `B`
 covering `Review`. A Free Active item saved as Quick shows in `A`,
 or in `A`'s `Todo` sub-row when `A` is expanded. With `A` deleted, it
@@ -88,7 +81,7 @@ shows in Unsorted's row for `Todo`. With every workphase deleted, it's
 in Unsorted's group for an empty workflow, and so is every other Free
 Active item of the workflow, whatever it's saved as.
 
-**Planned:** **A project that comes to use a workflow, having used
+**A project that comes to use a workflow, having used
 none,** brings its items to the workflow's boards: its own, and those of
 its descendants that use the workflow through it. A Free item there
 holds no workphase
@@ -263,7 +256,7 @@ it was the only workphase of is deleted. The response lists the columns
 shrunk and the columns deleted, and is a 204 when no column changed. The
 workphase's items lose it, and show in Unsorted (§10).
 
-**Planned:** **A workflow that gains its first workphase files no item
+**A workflow that gains its first workphase files no item
 into it.** Its Free Active items saved as Workflow are tracked by
 Workflow again ([`../item-status/`](../item-status/) §2.3), with no
 workphase, so they're in Unsorted's Unknown workphase group until a
@@ -333,29 +326,19 @@ creates. It holds:
   board shows (§3) whose `workphaseId` is missing, or isn't one of the
   workflow's. A board heads that group **Unknown workphase**. A Backlog
   item and a Done item are never in it: they hold no workphase, and show
-  in their status's column (§3b);
-- **`needsAttention`:** true when either list holds anything.
-
-What either list holds for a Free, Active item tracked by Quick, and
-whether such an item raises `needsAttention`, isn't a rule yet (Open
-questions).
-
-**Planned:** Unsorted holds a third list, and raises `needsAttention`
-for it. Replaces the list above's "true when either list holds
-anything", and the paragraph above.
+  in their status's column (§3b). It holds only items tracked by
+  Workflow, so a Free, Active item tracked by Quick is never in it. In a
+  workflow with a workphase, such an item shows where the board shows
+  its first workphase's items, `uncovered`'s row for the first workphase
+  included (§3);
 - **`noWorkphaseItems`:** when the workflow has no workphase, each Free,
   Active item the board shows. Each is tracked by Quick there, whatever
   it's saved as ([`../item-status/`](../item-status/) §2.3). A board
   heads that group **Active (no workphases)**. It's empty when the
-  workflow has a workphase.
-- **`invalidItems`** holds only items tracked by Workflow, so a Free,
-  Active item tracked by Quick is never in it. In a workflow with a
-  workphase, such an item shows where the board shows its first
-  workphase's items, `uncovered`'s row for the first workphase included
-  (§3).
+  workflow has a workphase;
 - **`needsAttention`:** true when any of the three lists holds anything.
 
-**Planned:** The items in `noWorkphaseItems` can be dragged out to the
+The items in `noWorkphaseItems` can be dragged out to the
 Backlog or Done column, the only columns that take a drop on a board
 whose workflow has no workphase. An item dropped there becomes Backlog
 or Done, and stays saved as it was
@@ -373,7 +356,7 @@ whose handling isn't designed yet.
 - An Active item holding a workphase its project's workflow doesn't use,
   after its project comes to use a different workflow (§3), or a direct
   database edit.
-- **Planned:** An Active item in a workflow with no workphase, in
+- An Active item in a workflow with no workphase, in
   `noWorkphaseItems`: the workflow's last workphase was deleted (§8), or
   a write made the item Active there
   ([`../item-status/`](../item-status/) §4.3). It isn't something that

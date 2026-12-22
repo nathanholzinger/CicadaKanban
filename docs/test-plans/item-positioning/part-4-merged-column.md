@@ -7,7 +7,7 @@ How a drop into a merged or expanded column resolves, by whether the item's work
 | ID | Case | Priority | Status |
 |---|---|---|---|
 | TC-4.1 | A merged column is one order by position, not one workphase after another | P0 | Automated |
-| TC-4.6 | A Free Active item tracked by Quick is sorted among the first workphase's region by the workflow's order | P1 | Planned |
+| TC-4.6 | A Free Active item tracked by Quick is sorted among the first workphase's region by the workflow's order | P1 | Open |
 
 ---
 
@@ -21,7 +21,7 @@ How a drop into a merged or expanded column resolves, by whether the item's work
 
 ## TC-4.6 — A Free Active item tracked by Quick is sorted among the first workphase's region by the workflow's order
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §4, wiki boards-columns-unsorted §3
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-positioning §4, wiki boards-columns-unsorted §3
 
 *Given* a workflow with workphases `W1`, `W2` and `W3`, a merged column covering `W1` and `W2`, a `W1` item at `1.0`, a `W2` item at `3.0`, and Free Active item `Q` at `2.0`, saved as Quick, with no workphase, *when* the column renders, *then* it reads the `1.0` item, `Q`, then the `3.0` item. *When* the column is expanded, *then* the `W1` sub-row reads the `1.0` item, then `Q`, and the `W2` sub-row reads the `3.0` item alone.
 

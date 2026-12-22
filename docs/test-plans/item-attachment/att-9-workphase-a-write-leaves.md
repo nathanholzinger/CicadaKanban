@@ -21,8 +21,8 @@
 | ATT-9.20 | A detach that also reparents, naming no workphase, files the item by the workphase it was shown in before the write | P2 | Automated |
 | ATT-9.21 | Naming `workphaseId: null` on a detach leaves an Active item with no workphase, whatever it was shown in | P2 | Automated |
 | ATT-9.22 | A write that names a workphase for an item with no project, or whose project uses no workflow, is refused | P1 | Automated |
-| ATT-9.23 | A detach of an item saved as Quick leaves it with no workphase | P1 | Planned |
-| ATT-9.24 | A detached item saved as Workflow, under a Free ancestor tracked by Quick, is filed in the first workphase | P1 | Planned |
+| ATT-9.23 | A detach of an item saved as Quick leaves it with no workphase | P1 | Open |
+| ATT-9.24 | A detached item saved as Workflow, under a Free ancestor tracked by Quick, is filed in the first workphase | P1 | Open |
 
 ---
 
@@ -151,7 +151,7 @@ An edit that names the same values is refused and accepted the same way.
 
 ## ATT-9.23 — A detach of an item saved as Quick leaves it with no workphase
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §2a, wiki item-status §4.5
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §2a, wiki item-status §4.5
 
 *Given* the setup from ATT-9.14 on, with `X` saved as Quick, *when* `X` is detached with no workphase in the write, *then* `X` is Free and Active with no workphase, not in `W2`, and still saved as Quick. A board of `WF` shows it where it shows `W1`'s items. *When* a reparent of `X` to root, and a detach that also reparents ([ATT-9.20](att-9-workphase-a-write-leaves.md)), name no workphase, *then* each leaves `X` the same way.
 
@@ -159,7 +159,7 @@ An edit that names the same values is refused and accepted the same way.
 
 ## ATT-9.24 — A detached item saved as Workflow, under a Free ancestor tracked by Quick, is filed in the first workphase
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §2a, wiki boards-columns-unsorted §3
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §2a, wiki boards-columns-unsorted §3
 
 *Given* the setup from ATT-9.14 on, with `R` moved to `W3`, so the first workphase isn't the root's, and `D` made Quick, so it's Active with no workphase and shown where the board shows `W1`'s items, *when* `X`, saved as Workflow, is detached with no workphase in the write, *then* it is accepted, and `X` is Free and Active in `W1`, the first workphase of `WF`'s order, and not `W3`. *When* a reparent of `X` to root, and a detach that also reparents ([ATT-9.20](att-9-workphase-a-write-leaves.md)), name no workphase, *then* each is accepted the same way.
 

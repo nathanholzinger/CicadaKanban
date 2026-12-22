@@ -13,7 +13,7 @@
 | BCU-4.5 | After a workphase reorder, what each column covers follows the new order | P1 | Automated |
 | BCU-4.6 | A reorder that puts a column's start after its end leaves it broken, worked out on every read | P1 | Automated |
 | BCU-4.8 | A workphase reorder isn't checked against a board's columns | P2 | Automated |
-| BCU-4.9 | A workflow that gains its first workphase files no item into it | P1 | Planned |
+| BCU-4.9 | A workflow that gains its first workphase files no item into it | P1 | Open |
 
 ---
 
@@ -75,7 +75,7 @@
 
 ## BCU-4.9 — A workflow that gains its first workphase files no item into it
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki boards-columns-unsorted §8, wiki boards-columns-unsorted §10, wiki item-status §2.3
+**Priority:** P1 · **Status:** Open · **Rule:** wiki boards-columns-unsorted §8, wiki boards-columns-unsorted §10, wiki item-status §2.3
 
 *Given* workflow `WE`, with no workphase, a project using it, a board of `WE`, and in the project Free Active items `X`, saved as Workflow, and `Q`, saved as Quick, each with no workphase and its activity noted, *when* workphase `W1` is created in `WE`, *then* `X` and `Q` still hold no workphase, each is still saved as it was, and neither's activity gains an entry. The board lists `X` in `unsorted.invalidItems`, under Unknown workphase, and shows `Q` in Unsorted's row for `W1`, which no column covers. `unsorted.noWorkphaseItems` is empty. *When* a column covering `W1` is then created, *then* `Q` is in that column, and `X` is still in `invalidItems`.
 

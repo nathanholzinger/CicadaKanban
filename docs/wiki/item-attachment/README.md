@@ -72,7 +72,7 @@ choice about whether this item's status tracks its parent's.
   say so, and nothing needs to be un-stored when the parent reopens.
 - A **detached** child keeps its own workphase, its own board position, and
   its own `completedAt` — it is not affected by its parent moving.
-- **Planned:** **An item keeps its saved Tracking choice through an
+- **An item keeps its saved Tracking choice through an
   attach and a detach.** While Attached it's tracked by Quick, whatever
   it's saved as, and once detached it's tracked by its saved choice: a
   Workflow item resumes Workflow tracking when its project owns or
@@ -104,21 +104,19 @@ by its resulting status**
 - **Active and tracked by Workflow:** the workphase its nearest Free
   ancestor was shown in before the write, when that workphase belongs to
   the item's resulting project's workflow, and that workflow's first
-  workphase otherwise. A Free ancestor that's Backlog, Done or tracked by
-  Quick shows none, so the first workphase applies. The ancestor is the
-  nearest Free one, not the root, since a detached item partway up the
-  tree is Free and its own descendants are shown in its Card.
+  workphase otherwise. A Free ancestor that's Backlog or Done shows none,
+  so the first workphase applies. One tracked by Quick holds no
+  workphase either, and a board shows it where it shows its first
+  workphase's items
+  ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3), so
+  the first workphase applies under it too. The ancestor is the nearest
+  Free one, not the root, since a detached item partway up the tree is
+  Free and its own descendants are shown in its Card.
 
-**Planned:** An item tracked by Quick is one saved as Quick, or one its
+An item tracked by Quick is one saved as Quick, or one its
 workflow can't track by Workflow
 ([`../item-status/`](../item-status/) §2.3), so a detached item saved as
-Quick holds no workphase. A Free ancestor tracked by Quick holds no
-workphase either, and a board shows it where it shows its first
-workphase's items
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3), so a
-detached item under it saved as Workflow is filed in the first
-workphase. Replaces the list above's "A Free ancestor that's Backlog,
-Done or tracked by Quick shows none".
+Quick holds no workphase.
 
 It applies to three writes: a detach; a detach that also reparents,
 which takes the workphase the item was shown in before the write, under
@@ -132,7 +130,7 @@ want of a workphase to take. A create under a parent with the flag clear
 isn't one of these writes: it takes no workphase from its parent
 ([`../item-status/`](../item-status/) §4.1).
 
-**Planned:** A write that leaves an item Free and names a workphase
+A write that leaves an item Free and names a workphase
 saves it as Workflow too, and one that also names `quick` is refused
 ([`../item-status/`](../item-status/) §3.4, §4.7).
 
@@ -326,21 +324,16 @@ no workphase on arrival, since none could be named where it came from. A
 write may name a workphase of the new project's workflow
 ([`../item-status/`](../item-status/) §4.2). Without one, a Backlog or
 Done item shows in its status's column on that workflow's boards, and an
-Active item, now tracked by Workflow, is in Unsorted
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §10). A
+Active item is tracked by its saved choice
+([`../item-status/`](../item-status/) §2.3): one saved as Workflow is in
+Unsorted ([`../boards-columns-unsorted/`](../boards-columns-unsorted/)
+§10), and one saved as Quick shows where the board shows an Active item
+tracked by Quick
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3). A
 Backlog or Active item takes a place at the end of the workflow's order
 ([`../item-positioning/`](../item-positioning/) §7.3). A write that names
-a workphase for a destination that uses no workflow is refused (§2a).
-
-**Planned:** An Active item that arrives this way, the moving item or a
-detached descendant, is tracked by its saved choice
-([`../item-status/`](../item-status/) §2.3). One saved as Workflow is in
-Unsorted, and one saved as Quick shows where the board shows an Active
-item tracked by Quick
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3).
-Replaces the paragraph above's "an Active item, now tracked by Workflow,
-is in Unsorted". In this section's examples, each Active item is saved
-as Workflow.
+a workphase for a destination that uses no workflow is refused (§2a). In
+this section's examples, each Active item is saved as Workflow.
 
 Each detached descendant of the moving item arrives the same way,
 whether the moving item ends Free or Attached: an Active one holds no
@@ -352,7 +345,7 @@ above exists to prevent. In the example below, if `X` has a detached
 child `C`, Active in `Doing`, `C` arrives in `V` Active with no workphase,
 and is in Unsorted.
 
-**Planned:** A Free item in the subtree that goes **out into a project
+A Free item in the subtree that goes **out into a project
 that uses none** has its workphase cleared by the write, since the new
 project has no workflow to hold one. Each keeps its status and takes no
 place in an order. **Why clear:** an item that kept a workphase of the
@@ -363,11 +356,9 @@ above exists to prevent.
 Example: Free item `X`, Active in `Doing` of workflow `W`, is reparented
 under an item of project `N`, which uses no workflow, and then under an
 item of project `V`, which uses workflow `W2`, naming nothing in either
-write. In `V` it arrives with no workphase, tracked by Workflow, and is in
-Unsorted. It never holds `Doing` in a project that uses `W2`.
-
-**Planned:** In the example, `X` in `N` is Active with no workphase, and
-holds no place in an order.
+write. In `N` it's Active with no workphase, and holds no place in an
+order. In `V` it arrives with no workphase, tracked by Workflow, and is
+in Unsorted. It never holds `Doing` in a project that uses `W2`.
 
 A cross-project reparent does **not** on its own change the moved item's
 position comparison scope, which never depends on the project: a Free
@@ -590,7 +581,7 @@ show it.
 A create is a write like any other: §1, §2a, §7 and §8 hold for it, and
 §11a logs a create under a parent.
 
-**Planned:** **The UI creates a Quick item from two forms,** and each
+**The UI creates a Quick item from two forms,** and each
 has a Quick option, off by default, so a create made without it is
 saved as Workflow ([`../item-status/`](../item-status/) §2.2):
 - **The add form of the column covering the workflow's first

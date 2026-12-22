@@ -133,11 +133,11 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
 - **The add-workphase row has no in-flight guard, and hand-writes its button pair** (Story 2's audit #26).
   - **Where:** `client/src/components/WorkphaseManagerPanel.tsx:34-36, 47-67`.
   - **Scenario:** Enter twice, or Enter then a click, before the POST answers, creates two workphases of that name, and two reloads. A slow answer is rare on localhost.
-  - **The buttons:** the row writes the `BTN_PRIMARY`/`BTN_CANCEL` pair that `item-detail/DetailSection.tsx:68-79::FormActions` provides, and already lacks its `type="submit"` and disabled styling. `BoardToolbar.tsx:162-213` hand-writes the pair twice more.
+  - **The buttons:** the row writes the `BTN_PRIMARY`/`BTN_CANCEL` pair that `item-detail/DetailSection.tsx:69-80::FormActions` provides, and already lacks its `type="submit"` and disabled styling. `BoardToolbar.tsx:162-213` hand-writes the pair twice more.
   - **Fix:** a `<form onSubmit={create}>` using `FormActions`, with a `creating` flag that disables it, and a test for the double submit.
   - **Highest level touched:** the code and its tests. **Owner:** the Coder.
 - **The column width is spelled in three components, and the column frame sits in `boardBadges.tsx`** (Story 2's audit #37).
-  - **Where:** `flex w-72 shrink-0 flex-col` at `client/src/components/StatusColumn.tsx:41`, `BoardColumn.tsx:85` and `UnsortedBucket.tsx:43`. `boardBadges.tsx` owns `ColumnHeader`, `ColumnBody` and `DROP_HIGHLIGHT_CLASS`, more than its badges.
+  - **Where:** `flex w-72 shrink-0 flex-col` at `client/src/components/StatusColumn.tsx:28`, `BoardColumn.tsx:84` and `UnsortedBucket.tsx:42`. `boardBadges.tsx` owns `ColumnHeader`, `ColumnBody` and `DROP_HIGHLIGHT_CLASS`, more than its badges.
   - **Fix:** a `COLUMN_FRAME` constant, and the frame in its own `columnFrame.tsx`, when this story reworks the columns. A fourth column-like component would otherwise spell the width a fourth time.
   - **Highest level touched:** the code. **Owner:** the Coder.
 

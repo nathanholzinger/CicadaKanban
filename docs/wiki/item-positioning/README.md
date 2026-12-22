@@ -155,7 +155,7 @@ The status model adds these writes:
   that uses none: it enters the order, and takes the append fallback. One
   reparented out into a project that uses none leaves it, and holds none
   ([`../item-attachment/`](../item-attachment/) §9).
-- **Planned:** A change of tracking, Quick ↔ Workflow, no placement: no
+- A change of tracking, Quick ↔ Workflow, no placement: no
   scope change, so the position is kept, whether the change clears the
   item's workphase or files it in one
   ([`../item-status/`](../item-status/) §4.7).
@@ -180,20 +180,17 @@ alone or the append fallback, can trigger one, and discloses it.
 
 ### 2.2 What a move must name
 
-**A move names at least one of the five things it can
+**A move names at least one of the six things it can
 change:** a workphase (`workphaseId`), a parent (`parentId`), the
-attachment flag (`isAttached`), a status (`status`) or a placement (a
-`side`, with an `anchorId` or without one;
+attachment flag (`isAttached`), a status (`status`), the item's tracking
+(`trackingMode`; [`../item-status/`](../item-status/) §3.4) or a
+placement (a `side`, with an `anchorId` or without one;
 [`../positioning/`](../positioning/) §2). A move that names none is
-refused with a 400, and nothing changes. The message names the five, a
+refused with a 400, and nothing changes. The message names the six, a
 placement by both `side` and `anchorId`, so a caller sees what a move
 can carry. A move that names only a status is valid
-([`../item-status/`](../item-status/) §3.2).
-
-**Planned:** A move can change a sixth thing, the item's tracking
-(`trackingMode`; [`../item-status/`](../item-status/) §3.4). A move that
-names only `trackingMode` is valid, and the refusal's message names the
-six. Replaces the paragraph above's "five".
+([`../item-status/`](../item-status/) §3.2), and so is one that names
+only `trackingMode`.
 
 - **Naming a field is having it in the body,** whatever it holds.
   `workphaseId: null` names a workphase, which leaves the item with none
@@ -271,7 +268,7 @@ item dropped in a column that covers workphases takes the column's entry
 workphase, or the exact sub-row's in expanded mode, and becomes Active
 there ([`../item-status/`](../item-status/) §4.2).
 
-**Planned:** A Free Active item tracked by Quick holds no workphase, and
+A Free Active item tracked by Quick holds no workphase, and
 is a second exception: it counts as in the workflow's first workphase,
 where a board shows it
 ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3). So
@@ -500,10 +497,10 @@ A moved item's detached descendants take the append fallback entering
 the workflow's order too, whether the moved item ends Free or Attached
 ([`../item-attachment/`](../item-attachment/) §9).
 
-**Planned:** An item that holds no place has none to compare, so no
+An item that holds no place has none to compare, so no
 position is left comparing against nothing.
 
-**Planned:** **A project that comes to use a workflow, having used
+**A project that comes to use a workflow, having used
 none, places its Free Backlog and Active items that hold no position at
 the end of the workflow's order, oldest first:** by creation time, and
 by id between items created at the same moment. Each takes the append
@@ -519,7 +516,7 @@ into a workflow goes
 ([`../item-attachment/`](../item-attachment/) §9), and oldest first
 keeps the order the items were made in.
 
-**Planned:** Example: workflow `W`'s order holds `A` at `1.0` and `B` at
+Example: workflow `W`'s order holds `A` at `1.0` and `B` at
 `2.0`. Project `N` uses no workflow, and holds Free items `X`, Backlog,
 created at 10:00, `Y`, Active, created at 09:00, and `Z`, Done. `N` is
 moved under a project that uses `W`. `Y` takes `3`, then `X` takes `4`,

@@ -607,7 +607,7 @@ that sub-row*. Because each sub-row is its own context (§1), landing in a
 different sub-row of the same column is a genuine workphase change reached
 by popping, not an in-context reposition that happens to cross a line.
 
-**Planned:** **A Quick Card counts as in the first workphase,** the one
+**A Quick Card counts as in the first workphase,** the one
 the board shows it in
 ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3), for a
 drop's resolution, as a Stub counts as in the workphase its Card is

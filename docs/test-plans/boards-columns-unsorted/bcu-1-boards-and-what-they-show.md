@@ -16,8 +16,8 @@
 | BCU-1.10 | A board read cannot undo a write whose answer was applied while it ran | P0 | Automated |
 | BCU-1.11 | A board places each item by its status first, then how it's tracked, then its workphase | P0 | Automated |
 | BCU-1.12 | A project that comes to use another workflow brings its Backlog and Done items to that workflow's Backlog and Done columns | P1 | Automated |
-| BCU-1.13 | A Free Active item tracked by Quick shows where the board shows its first workphase's items | P0 | Planned |
-| BCU-1.14 | A project that comes to use a workflow, having used none, brings its items to the workflow's boards | P1 | Planned |
+| BCU-1.13 | A Free Active item tracked by Quick shows where the board shows its first workphase's items | P0 | Open |
+| BCU-1.14 | A project that comes to use a workflow, having used none, brings its items to the workflow's boards | P1 | Open |
 
 ---
 
@@ -82,7 +82,7 @@
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §3, wiki project-tree §10
 
-*Given* project `P1`, with no workflow of its own, under project `Q1` on workflow `WF1`; Free item `X` in `P1`, at workphase `w1` of `WF1`; and project `Q2` on workflow `WF2`, *when* `P1` is moved under `Q2`, *then* a board of `WF1` no longer returns `X`, and a board of `WF2` does, with `X` still holding `w1`. That `X` is in Unsorted there is [TC-7.20](../item-positioning/part-7-board-placement-intents.md)'s and [BCU-5.8](bcu-5-unsorted.md)'s.
+*Given* project `P1`, with no workflow of its own, under project `Q1` on workflow `WF1`; Free item `X` in `P1`, at workphase `w1` of `WF1`; and project `Q2` on workflow `WF2`, which has workphases, *when* `P1` is moved under `Q2`, *then* a board of `WF1` no longer returns `X`, and a board of `WF2` does, with `X` still holding `w1`. That `X` is in Unsorted there is [TC-7.20](../item-positioning/part-7-board-placement-intents.md)'s and [BCU-5.8](bcu-5-unsorted.md)'s.
 
 **Automation test:** `server/tests/routes/boards.test.ts`
 
@@ -144,13 +144,13 @@ This holds even though the successful write's follow-up load starts after the se
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §3, wiki project-tree §10
 
-*Given* project `P1`, with no workflow of its own, under project `Q1` on workflow `WF1`, holding Free Backlog item `B`, Free Done item `D` and Free Active item `X` at workphase `w1` of `WF1`, and project `Q2` on workflow `WF2`, *when* `P1` is moved under `Q2`, *then* a board of `WF1` no longer returns any of them, and a board of `WF2` shows `B` in its Backlog column and `D` in its Done column. `X`, Active and still holding `w1`, is listed under Unsorted there ([TC-7.20](../item-positioning/part-7-board-placement-intents.md)).
+*Given* project `P1`, with no workflow of its own, under project `Q1` on workflow `WF1`, holding Free Backlog item `B`, Free Done item `D` and Free Active item `X` at workphase `w1` of `WF1`, and project `Q2` on workflow `WF2`, which has workphases, *when* `P1` is moved under `Q2`, *then* a board of `WF1` no longer returns any of them, and a board of `WF2` shows `B` in its Backlog column and `D` in its Done column. `X`, Active and still holding `w1`, is listed under Unsorted there ([TC-7.20](../item-positioning/part-7-board-placement-intents.md)).
 
 **Automation test:** `server/tests/routes/boards.test.ts`
 
 ## BCU-1.13 — A Free Active item tracked by Quick shows where the board shows its first workphase's items
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki boards-columns-unsorted §3, wiki boards-columns-unsorted §10, wiki item-status §4.3
+**Priority:** P0 · **Status:** Open · **Rule:** wiki boards-columns-unsorted §3, wiki boards-columns-unsorted §10, wiki item-status §4.3
 
 *Given* workflow `WF` with workphases `Todo`, `Doing` and `Review`, a board of `WF` with column `A` covering `Todo` and `Doing` and column `B` covering `Review`, and in a project that uses `WF` Free Active item `Q`, saved as Quick, with no workphase, *when* the board is read and drawn, *then* `Q`'s Card is in `A`, and not in `B` or in Unsorted. *When* `A` is expanded, *then* `Q` is in its `Todo` sub-row. *When* `A` is deleted, so no column covers `Todo`, *then* Unsorted shows `Q` in its row for `Todo`, the uncovered workphase, and not in its Unknown workphase group. In each, `unsorted.invalidItems` doesn't list `Q`. Where `Q` sorts among a region's items is [TC-4.6](../item-positioning/part-4-merged-column.md)'s.
 
@@ -158,7 +158,7 @@ This holds even though the successful write's follow-up load starts after the se
 
 ## BCU-1.14 — A project that comes to use a workflow, having used none, brings its items to the workflow's boards
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki boards-columns-unsorted §3, wiki item-attachment §9
+**Priority:** P1 · **Status:** Open · **Rule:** wiki boards-columns-unsorted §3, wiki item-attachment §9
 
 *Given* workflow `WF` with workphases `W1` and `W2`, project `U` using it, a board of `WF` with a column covering each, and project `N`, which uses no workflow, with child project `N1`, which has no workflow of its own; in `N` Free Backlog item `B`, Free Done item `D`, Free Active item `Q`, saved as Quick, and Free Active item `X`, saved as Workflow, each with no workphase; and in `N1` Free Active item `Y`, saved as Workflow, with no workphase, *when* `N` is moved under `U`, *then* the board of `WF` shows `B` in its Backlog column, `D` in its Done column, and `Q` in the column covering `W1`. `X` and `Y` are in Unsorted's Unknown workphase group, and `unsorted.invalidItems` lists them and not `Q`. The places the items take in `WF`'s order are [TC-7.26](../item-positioning/part-7-board-placement-intents.md)'s and [TC-7.27](../item-positioning/part-7-board-placement-intents.md)'s.
 

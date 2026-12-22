@@ -45,15 +45,11 @@ its parent's status, is its effective status (§5).
 ### 2.1 A workflow's workphases subdivide Active
 
 Backlog and Done aren't workphases. A workflow's workphases
-are the stages of Active only: an item holds a workphase only while it is
-Free and Active, and a Backlog item, a Done item and an Attached item
-hold none (§4). A workphase an item holds in any other state means
-nothing, and no board, list or rule reads it.
-
-**Planned:** An item holds a workphase only while it's Free and Active
-and tracked by Workflow (§2.3). An item tracked by Quick holds none, and
-a workphase it holds means nothing. Replaces the paragraph above's "an
-item holds a workphase only while it is Free and Active".
+are the stages of Active only: an item holds a workphase only while it's
+Free and Active and tracked by Workflow (§2.3), and a Backlog item, a
+Done item, an Attached item and an item tracked by Quick hold none (§4).
+A workphase an item holds in any other state means nothing, and no
+board, list or rule reads it.
 
 A workflow can have a workphase named "Backlog" or "Done".
 It's an ordinary workphase: an item in it is Active, and stays Active
@@ -80,10 +76,10 @@ status is set and how a board draws it. An item's type, such as a Task or
 a Story, says what the item is and is independent of its tracking: a Task
 can use either way.
 
-**Planned:** The UI label for how an item is tracked is **Tracking**. The
+The UI label for how an item is tracked is **Tracking**. The
 API field is `trackingMode`, with the values `quick` and `workflow`.
 
-**Planned:** **Every item saves a Tracking choice,** Quick or Workflow,
+**Every item saves a Tracking choice,** Quick or Workflow,
 Free or Attached, and a write may change it (§3.4, §4.7). A create that
 names none saves Workflow, on every surface: the API, the MCP tools and
 the board. That includes a child created Attached, so once detached it's
@@ -95,30 +91,17 @@ Quick whatever it's saved as.
 
 ### 2.3 How an item is tracked in effect
 
-An Attached item is tracked by Quick. A Free item is tracked
-by Workflow when its project owns or inherits a workflow with at least
-one workphase, and by Quick otherwise, a Free item with no project
-included.
-
-**Planned:** An Attached item is tracked by Quick, whatever it's saved
+An Attached item is tracked by Quick, whatever it's saved
 as, and keeps its saved choice (§4.5). A Free item is tracked by its
 saved choice (§2.2), except that it's tracked by Quick when it has no
 project, or its project owns or inherits no workflow with at least one
 workphase, whatever it's saved as. Its saved choice is kept, and applies
-again once its project uses a workflow with a workphase. Replaces the
-paragraph above.
+again once its project uses a workflow with a workphase.
 
 An item tracked by Quick needs no workphase. It can be
 Active with none.
 
-Example: a Free item in a project whose workflow has `Todo` and `Doing`
-is tracked by Workflow. When the workflow's last workphase is deleted,
-the item is tracked by Quick and keeps its status and its place in the
-workflow's order. When a workphase is added again, it's tracked by
-Workflow again. The same item is tracked by Quick while Attached, and by
-Workflow again once detached.
-
-**Planned:** Example: a Free item saved as Workflow, in a project whose
+Example: a Free item saved as Workflow, in a project whose
 workflow has `Todo` and `Doing`, is tracked by Workflow. When the
 workflow's last workphase is deleted, the item is tracked by Quick,
 still saved as Workflow, and keeps its status and its place in the
@@ -127,7 +110,6 @@ Workflow again, and if it's Active it holds no workphase until a write
 files it ([`../boards-columns-unsorted/`](../boards-columns-unsorted/)
 §8). The same item is tracked by Quick while Attached, and by Workflow
 again once detached. Saved as Quick, it's tracked by Quick throughout.
-Replaces the example above.
 
 ## 3. What a write may carry
 
@@ -159,25 +141,20 @@ another field in the same write changes it by a rule below (§4).
 ### 3.2 What an edit and a move take
 
 An edit takes an item's descriptive values, such as its
-title, description and assignment, and four that place it in the
-hierarchy and the workflow: its parent, its attachment, its status and
-its workphase. A move takes those four and a placement, an anchor and a
-side or a side alone ([`../positioning/`](../positioning/) §2). A create
-may name a placement too
-([`../item-positioning/`](../item-positioning/) §2). No write takes a
+title, description and assignment, and five that place it in the
+hierarchy and the workflow: its parent, its attachment, its status, its
+workphase and its tracking (§3.4). A move takes those five and a
+placement, an anchor and a side or a side alone
+([`../positioning/`](../positioning/) §2). A create may name a placement
+too ([`../item-positioning/`](../item-positioning/) §2). No write takes a
 position: a create or an edit ignores one, and a move that names one is
 refused.
 
-An edit that names none of parent, attachment, status or
-workphase changes only the item's descriptive values. An edit that names
-any of the four is checked and applied as a move that names them is: as
+An edit that names none of parent, attachment, status, workphase or
+tracking changes only the item's descriptive values. An edit that names
+any of the five is checked and applied as a move that names them is: as
 one change, all or nothing, with the same refusals
 ([`../item-attachment/`](../item-attachment/) §6, §7).
-
-**Planned:** An item's tracking (§3.4) is a fifth value that places it,
-beside its parent, attachment, status and workphase. An edit and a move
-both take it, and an edit that names it is checked and applied as a move
-that names it is. Replaces the two paragraphs above's "four".
 
 A status is something a move can change, so a move that
 names only a status is valid. What a move must name is
@@ -192,7 +169,7 @@ ancestors. A create answers 201 and an edit or a move 200
 ([`../api-standards/`](../api-standards/) §6). A write that triggered a
 reindex discloses it, as [`../positioning/`](../positioning/) §7 states.
 
-**Planned:** Every answer that returns an item carries its saved
+Every answer that returns an item carries its saved
 `trackingMode` too, wherever it carries its `status`. No field carries
 the tracking in effect: a reader works it out by §2.3, from the item's
 attachment and the workflow its project uses. So an Attached item saved
@@ -200,7 +177,7 @@ as Workflow reads `workflow`, though it's tracked by Quick.
 
 ### 3.4 The tracking field
 
-**Planned:** `trackingMode` is optional on a create, an edit and a move.
+`trackingMode` is optional on a create, an edit and a move.
 When a write carries it, it must be exactly `quick` or `workflow`, and
 anything else is refused with a 400 as a `status` is (§3.1): another
 JSON type, `null` included, gets `trackingMode must be a string`, and
@@ -210,7 +187,7 @@ The MCP tools `create_item`, `update_item` and `move_item` take it as
 edit or a move that leaves it out keeps the saved choice, unless it
 names a workphase (§4.7).
 
-**Planned:** Two values are refused with a 400, and nothing is written:
+Two values are refused with a 400, and nothing is written:
 - **`quick` with a workphase,** on a create, an edit or a move. Only an
   item tracked by Workflow holds a workphase (§2.1), so the two fields
   contradict each other ([`../api-standards/`](../api-standards/)
@@ -225,9 +202,26 @@ names a workphase (§4.7).
   never refused for this, so a create there that names none is saved as
   Workflow (§2.2), and is tracked by Quick.
 
+**Planned:** **An edit or a move that names `workflow` for an item
+already saved as Workflow isn't refused for this,** as one that leaves
+`trackingMode` out isn't. It changes no choice (§4.7): the item stays
+saved as Workflow and, where Workflow can't track it, is tracked by
+Quick (§2.3). It holds for an Attached item too. A create has no saved
+choice, so a create that names `workflow` there is still refused.
+**Why:** the write asks for nothing the item doesn't already hold, so it
+contradicts nothing ([`../api-standards/`](../api-standards/) §2.3a),
+and a caller that sends an item back as it read it, with only its title
+changed, isn't refused for the tracking it read. Example: Free item `X`,
+saved as Workflow, is moved under an item of a project that uses no
+workflow, naming `workflow`: the move is accepted, and `X` is still
+saved as Workflow. Saved as Quick, the same move is refused. Replaces
+the second bullet above's refusal of every edit and move that names
+`workflow` there.
+
 ## 4. What a write does with status and workphase
 
-A workphase belongs to an item only while it's Free and Active (§2.1). A
+A workphase belongs to an item only while it's Free and Active and
+tracked by Workflow (§2.1). A
 write sets a status and a workphase together by the rules below, and a
 refusal leaves everything as it was
 ([`../api-standards/`](../api-standards/) §1).
@@ -262,7 +256,7 @@ follows this table. Such an item has no workflow, so it's tracked by
 Quick (§2.3) and can't name a workphase
 ([`../item-attachment/`](../item-attachment/) §2a).
 
-**Planned:** A create saves the tracking it names, or Workflow (§2.2,
+A create saves the tracking it names, or Workflow (§2.2,
 §4.7), and is filed by its tracking in effect: one that names `quick`
 and `active` and no workphase makes an Active item with no workphase
 (§4.3), and one that names `quick` and a workphase is refused (§3.4).
@@ -290,7 +284,7 @@ becomes Active in `Review`. A Backlog item moved the same way does too.
 A Done item moved with `{ "status": "backlog", "workphaseId": "<Review>" }`
 is refused, and stays Done.
 
-**Planned:** A write that names a workphase for an item that ends Free
+A write that names a workphase for an item that ends Free
 saves it as Workflow too, and one that also names `quick` is refused
 (§3.4, §4.7).
 
@@ -326,19 +320,14 @@ by how it's tracked (§2.3):
 - **Tracked by Workflow:** it starts at the first workphase of its
   project's workflow. It never returns to the workphase it held before,
   since leaving Active cleared it (§4.4).
-- **Tracked by Quick:** it holds no workphase, and needs none. That's an
-  item in a project whose workflow has no workphase, in a project that
-  uses no workflow, and with no project.
+- **Tracked by Quick:** it holds no workphase, and needs none.
 
-**Planned:** An item tracked by Quick is one saved as Quick, and,
+An item tracked by Quick is one saved as Quick, and,
 whatever it's saved as, one in a project whose workflow has no
 workphase, in a project that uses no workflow, or with no project
 (§2.3). A board shows such an item where it shows its first workphase's
 items, and, when the workflow has no workphase, in Unsorted
 ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3, §10).
-Replaces the bullet above's "That's an item in a project whose workflow
-has no workphase, in a project that uses no workflow, and with no
-project".
 
 An item already Active keeps the workphase it holds when a
 write names `active` and no workphase.
@@ -380,7 +369,7 @@ parent (§5). Which workphase a detach leaves a Free, Active item in is
 [`../item-attachment/`](../item-attachment/) §2a's. A detach of an item
 that's Done leaves it Done, with no workphase and no place in an order.
 
-**Planned:** An attach and a detach keep the item's saved Tracking
+An attach and a detach keep the item's saved Tracking
 choice, and a write that attaches or detaches may also set it (§4.7).
 Once detached, the item is tracked by its saved choice (§2.3): an Active
 one tracked by Workflow is filed as
@@ -411,7 +400,7 @@ detached or its parent went back, far from the click that set it.
 
 ### 4.7 A change of tracking
 
-**Planned:** **A write leaves an item saved as the Tracking choice it
+**A write leaves an item saved as the Tracking choice it
 names.** One that names none leaves it saved as Workflow when it names a
 workphase for an item that ends Free, since only an item tracked by
 Workflow holds one, and as it was otherwise. So a Quick item filed in a
@@ -424,7 +413,7 @@ workphase is asking for it to move through the workflow, and refusing
 the write unless it also named `workflow` would make every such write
 name its tracking.
 
-**Planned:** **A change of tracking files a Free Active item by its
+**A change of tracking files a Free Active item by its
 tracking in effect** (§2.3):
 - **made tracked by Quick,** it loses its workphase;
 - **made tracked by Workflow,** it's filed in the first workphase of its
@@ -432,7 +421,7 @@ tracking in effect** (§2.3):
   there. `workphaseId: null` leaves it Active with no workphase, as in
   §4.3.
 
-**Planned:** A write that names the choice an item already holds changes
+A write that names the choice an item already holds changes
 no tracking, so it files nothing: a Workflow item Active in `Doing`,
 written with `{ "trackingMode": "workflow" }`, stays in `Doing` and isn't
 filed in the first workphase, and one Active with no workphase stays
@@ -444,7 +433,7 @@ its own status shows nothing until then (§4.6). A change of tracking
 leaves the item's status and `completedAt` as they were, and keeps its
 position ([`../item-positioning/`](../item-positioning/) §2.1).
 
-**Planned:** Example: a workflow has `Todo`, `Doing` and `Review`. Free
+Example: a workflow has `Todo`, `Doing` and `Review`. Free
 item `X`, saved as Workflow, is Active in `Doing`. `{ "trackingMode":
 "quick" }` leaves it Active with no workphase, shown where the board
 shows `Todo`'s items, at the same place in the workflow's order.
@@ -454,7 +443,15 @@ in `Review`. `{ "trackingMode": "quick", "workphaseId": "<Review>" }` is
 refused (§3.4), and so is `{ "trackingMode": "workflow" }` once `X` is
 reparented into a project that uses no workflow.
 
-**Planned:** **In the UI, a Free item's tracking is changed in its
+**Planned:** In the example, once `X` is reparented into a project that
+uses no workflow, `{ "trackingMode": "workflow" }` is accepted and
+changes nothing, since `X` is saved as Workflow (§3.4). Once `X` is
+made Quick there, by `{ "trackingMode": "quick" }`, a write that names
+`workflow` is refused. Replaces
+the example's "and so is `{ "trackingMode": "workflow" }` once `X` is
+reparented into a project that uses no workflow".
+
+**In the UI, a Free item's tracking is changed in its
 Sheet, by its Tracking control,** which is shown only for a Free item.
 An Attached item's Sheet has none. **Why:** while Attached the item is
 tracked by Quick whatever it's saved as (§2.3), so the control would
@@ -529,7 +526,7 @@ from "Todo" to no workphase`. A write that changes both records both
 entries, the status entry first, so an item made Active in `Todo` shows
 that it became Active and that it was filed in `Todo`.
 
-**Planned:** A write that changes an item's saved Tracking choice
+A write that changes an item's saved Tracking choice
 (§4.7) records an entry that names the choice it left and the one it
 entered, as in `Tracking changed from Workflow to Quick`. A write that
 names the choice the item already holds records none. When the write

@@ -18,7 +18,7 @@
 | DRAG-5.22 | A Stub detached in place inside the Done column becomes a Done Free item | P1 | Automated |
 | DRAG-5.23 | Title and padding stay inside Descendants, and a release there commits gap and depth | P0 | Automated |
 | DRAG-5.24 | A Stub set down in a column ends in that column's status, whatever its own status was | P0 | Automated |
-| DRAG-5.25 | A Stub of a Quick Card counts as in the first workphase, so detached in place it's filed there | P1 | Planned |
+| DRAG-5.25 | A Stub of a Quick Card counts as in the first workphase, so detached in place it's filed there | P1 | Open |
 
 ---
 
@@ -129,7 +129,7 @@ This case asserts the clock's logic, with its threshold as a parameter; its pass
 
 ## DRAG-5.25 — A Stub of a Quick Card counts as in the first workphase, so detached in place it's filed there
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §8, wiki item-positioning §4
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §8, wiki item-positioning §4
 
 *Given* a workflow with workphases `Todo`, `Doing` and `Review`, merged column `A` covering `Todo` and `Doing`, Free Active Card `Q`, saved as Quick, with no workphase, shown in `A`, and Stub `X`, saved as Workflow, attached to `Q`, *when* `X` is detached by popping out to `A` and releasing there ([DRAG-5.17](drag-5-detach-and-overflow.md)), *then* the request names `status: active` and `Todo`, the workphase `Q` is shown in, and `X` is Free, Active in `Todo`, and saved as Workflow. *When* `A` is expanded and `X` is detached in place in the `Todo` sub-row, *then* the request names `Todo` too.
 

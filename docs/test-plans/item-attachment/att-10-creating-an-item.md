@@ -14,9 +14,9 @@ The rules every write is held to hold for a create too. A parentless create's at
 | ATT-10.10 | A create names its project, its parent, both or neither, and is accepted in each case | P1 | Automated |
 | ATT-10.11 | A child is created Attached unless the create clears the flag, and an Attached child holds no workphase | P1 | Automated |
 | ATT-10.12 | The Sheet allows adding a child that reaches exactly the item cap | P1 | Automated |
-| ATT-10.13 | The add form of the column covering the first workphase has a Quick option, off by default, that creates an Active item saved as Quick | P1 | Planned |
-| ATT-10.14 | No other column's add form has a Quick option, and none does when no column covers the first workphase | P2 | Planned |
-| ATT-10.15 | The Sheet's add-child form has a Quick option, off by default, that saves the new child as Quick | P1 | Planned |
+| ATT-10.13 | The add form of the column covering the first workphase has a Quick option, off by default, that creates an Active item saved as Quick | P1 | Open |
+| ATT-10.14 | No other column's add form has a Quick option, and none does when no column covers the first workphase | P2 | Open |
+| ATT-10.15 | The Sheet's add-child form has a Quick option, off by default, that saves the new child as Quick | P1 | Open |
 
 ---
 
@@ -98,7 +98,7 @@ A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project
 
 ## ATT-10.13 — The add form of the column covering the first workphase has a Quick option, off by default, that creates an Active item saved as Quick
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §14, wiki item-status §2.2, wiki boards-columns-unsorted §3
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §14, wiki item-status §2.2, wiki boards-columns-unsorted §3
 
 *Given* workflow `WF` with workphases `W1` and `W2`, project `P` using it, and a board of `WF` with column `A` covering `W1` and column `B` covering `W2`, each holding Free Active items, *when* `A`'s add form is opened, *then* it offers a Quick option, and the option is off. *When* a title is added with the option on, *then* the create names `status: active` and `trackingMode: quick`, and no workphase. A Card with that title appears in `A`, as its last Card, and a fresh read shows the item saved as Quick, Active, with no workphase, at a position after every other Free Backlog or Active item of `WF`'s order. *When* a title is added with the option off, *then* the item is saved as Workflow, and Active in `W1` ([STAT-4.3](../item-status/stat-4-a-create.md)).
 
@@ -106,7 +106,7 @@ A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project
 
 ## ATT-10.14 — No other column's add form has a Quick option, and none does when no column covers the first workphase
 
-**Priority:** P2 · **Status:** Planned · **Rule:** wiki item-attachment §14
+**Priority:** P2 · **Status:** Open · **Rule:** wiki item-attachment §14
 
 *Given* the board of [ATT-10.13](att-10-creating-an-item.md), *when* `B`'s add form is opened, *then* it offers no Quick option. *When* `A` is deleted, so no column covers `W1`, and `B`'s add form is opened, *then* it offers none either.
 
@@ -114,7 +114,7 @@ A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project
 
 ## ATT-10.15 — The Sheet's add-child form has a Quick option, off by default, that saves the new child as Quick
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §14, wiki item-status §4.5
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §14, wiki item-status §4.5
 
 *Given* a board of a workflow with workphase `W1`, and Free item `P`, Active in `W1`, *when* `P`'s Sheet is opened and its add-child form is shown, *then* the form offers a Quick option, and the option is off. *When* a child is added with the option on, *then* it's created Attached to `P`, with no workphase, and a fresh read shows it saved as Quick. *When* a child is added with the option off, *then* it's created the same way, saved as Workflow. What each child is filed by once detached is [STAT-6.11](../item-status/stat-6-entering-and-leaving-active.md)'s.
 

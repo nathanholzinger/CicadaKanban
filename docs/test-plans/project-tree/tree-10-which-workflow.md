@@ -27,7 +27,7 @@ Which workflow a project uses is read through the boards: a board of that workfl
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki project-tree §10
 
-*Given* top-level project `P`, owning workflow `W1`, with child `C`; `C`'s children `D`, owning workflow `W2`, and `E`, with no workflow of its own; and an item in each of `P`, `C`, `D` and `E`, in a workphase of the workflow each uses, *when* workflow `W3` is created for `C`, *then* it's accepted, though `C` used `P`'s. A board of `W3` lists `C`'s and `E`'s items, in `unsorted.invalidItems`, since they still hold `W1`'s workphases ([BCU-5.8](../boards-columns-unsorted/bcu-5-unsorted.md)), and `W1`'s boards no longer list them. `D`'s item is still on `W2`'s boards, and `P`'s on `W1`'s.
+*Given* top-level project `P`, owning workflow `W1`, with child `C`; `C`'s children `D`, owning workflow `W2`, and `E`, with no workflow of its own; and an item in each of `P`, `C`, `D` and `E`, in a workphase of the workflow each uses, *when* workflow `W3` is created for `C` from a template, so it has workphases ([TREE-10.14](tree-10-which-workflow.md)), *then* it's accepted, though `C` used `P`'s. A board of `W3` lists `C`'s and `E`'s items, in `unsorted.invalidItems`, since they still hold `W1`'s workphases ([BCU-5.8](../boards-columns-unsorted/bcu-5-unsorted.md)), and `W1`'s boards no longer list them. `D`'s item is still on `W2`'s boards, and `P`'s on `W1`'s.
 
 **Automation test:** `server/tests/routes/workflows.test.ts`
 
@@ -35,7 +35,7 @@ Which workflow a project uses is read through the boards: a board of that workfl
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki project-tree §10, wiki project-tree §6
 
-*Given* project `P1`, with no workflow of its own, under top-level project `Q1`, on workflow `WF1`; `P1`'s children `P1a`, with no workflow of its own, and `P1b`, owning workflow `W3`; top-level project `Q2`, on workflow `WF2`; and an item in each of `P1`, `P1a` and `P1b`, *when* `P1` is moved under `Q2`, *then* it's accepted. A board of `WF2` lists `P1`'s and `P1a`'s items, in `unsorted.invalidItems`, and `WF1`'s boards no longer list them. `P1b`'s item is still on `W3`'s boards. *And given* top-level project `Q3`, owning workflow `W4`, with an item, *when* `Q3` is moved under `Q2`, *then* its item is still on `W4`'s boards, and not on `WF2`'s.
+*Given* project `P1`, with no workflow of its own, under top-level project `Q1`, on workflow `WF1`; `P1`'s children `P1a`, with no workflow of its own, and `P1b`, owning workflow `W3`; top-level project `Q2`, on workflow `WF2`, which has workphases; and an item in each of `P1`, `P1a` and `P1b`, *when* `P1` is moved under `Q2`, *then* it's accepted. A board of `WF2` lists `P1`'s and `P1a`'s items, in `unsorted.invalidItems`, and `WF1`'s boards no longer list them. `P1b`'s item is still on `W3`'s boards. *And given* top-level project `Q3`, owning workflow `W4`, with an item, *when* `Q3` is moved under `Q2`, *then* its item is still on `W4`'s boards, and not on `WF2`'s.
 
 **Automation test:** `server/tests/routes/projects.test.ts`
 

@@ -17,7 +17,7 @@ What a create that makes a child Attached may name is [ATT-9](../item-attachment
 | STAT-4.7 | A create that names a workphase and `backlog` or `done` is refused | P0 | Automated |
 | STAT-4.8 | A child created detached is a Free create: it takes no workphase from its parent | P1 | Automated |
 | STAT-4.9 | A create with no project is accepted, and follows the same table | P1 | Automated |
-| STAT-4.10 | A create that names `quick` saves the item as Quick, and files it by that | P0 | Planned |
+| STAT-4.10 | A create that names `quick` saves the item as Quick, and files it by that | P0 | Open |
 
 ---
 
@@ -95,7 +95,7 @@ What a create that makes a child Attached may name is [ATT-9](../item-attachment
 
 ## STAT-4.10 — A create that names `quick` saves the item as Quick, and files it by that
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-status §4.1, wiki item-status §4.3, wiki item-attachment §14
+**Priority:** P0 · **Status:** Open · **Rule:** wiki item-status §4.1, wiki item-status §4.3, wiki item-attachment §14
 
 *Given* the setup, *when* a create makes a top-level item in `P1` naming `trackingMode: quick` and `status: active`, and no workphase, *then* it is accepted with a 201, and the item is saved as Quick, Active, with no workphase and `positionScope` `"workflow"`: it takes the end of `WF`'s order, as any create does. *When* a create names `quick` and no status, *then* the item is Backlog, saved as Quick, with no workphase. *When* a create names `quick` and `status: done`, *then* the item is Done, saved as Quick, with `completedAt` set. *When* a create names `trackingMode: workflow` and `status: active`, and no workphase, *then* the item is saved as Workflow and Active in `Todo`, as in [STAT-4.4](stat-4-a-create.md). A create that names `quick` and a workphase is [STAT-3.17](stat-3-status-field-and-writes.md)'s.
 

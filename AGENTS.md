@@ -32,7 +32,7 @@ All tables defined in `server/src/db/schema.ts` (source of truth for columns/typ
 projects (tree via parent_id self-ref, depth-capped)
   └── workflows   (one per project, or inherited from parent)
         ├── workphases  (data layer: flat ordered stages — position REAL NOT NULL)
-        │     └── items (also a tree via parent_id; position REAL nullable; filed in a workphase only while Free and Active)
+        │     └── items (also a tree via parent_id; position REAL nullable; filed in a workphase only while Free, Active and tracked by Workflow)
         └── boards       (UI layer: named views of the workflow)
               └── columns  (each covers a contiguous range of workphases)
 ```
@@ -46,7 +46,7 @@ projects (tree via parent_id self-ref, depth-capped)
 | `workphases` | Workflow stages (data layer) |
 | `boards` | Named UI views of a workflow |
 | `columns` | A board's columns — each covers a contiguous range of workphases |
-| `items` | Kanban cards — tree via `parent_id`, with a `status` (backlog, active or done), derive workflow via the project's effective workflow (no `workflow_id` on items directly) |
+| `items` | Kanban cards — tree via `parent_id`, with a `status` (backlog, active or done) and a `tracking_mode` (quick or workflow), derive workflow via the project's effective workflow (no `workflow_id` on items directly) |
 | `item_types` | Descriptive labels: Epic, Story, Task (seeded) |
 | `agents` | Claude agent registrations (`claude_project_id`, `surface`, `repo_path`) |
 | `labels` / `item_labels` | Flat global tags, many-to-many. Provisional: the tag system is due to be replaced, so fix bugs here but don't consolidate or refactor it |
@@ -66,9 +66,10 @@ projects (tree via parent_id self-ref, depth-capped)
 - **No cross-workflow kanban:** workflows' stage sets don't combine, so a board and its
   columns are scoped to one workflow. A view across workflows is a list, not a board.
 - **Status is an item's own field:** `items.status` (backlog, active or done) is outside the
-  workflow, and a workphase holds an item only while it is Free and Active. Full rules:
-  `docs/wiki/item-status/README.md`. The terminal flag (`workphases.is_terminal`) stays in
-  the database, and nothing reads or answers it: don't read or extend it. Its rulings are in
+  workflow, and a workphase holds an item only while it is Free and Active and tracked by
+  Workflow. Full rules: `docs/wiki/item-status/README.md`. The terminal flag
+  (`workphases.is_terminal`) stays in the database, and nothing reads or answers it: don't
+  read or extend it. Its rulings are in
   <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
   `docs/planning/epic-4-stories/epic-4-roadmap.md`.
 - **Workflow inheritance:** a project with no workflow of its own inherits its nearest
@@ -113,15 +114,16 @@ contract, server tests), `server/src/db/` (designing a table or a relationship),
   and the project sidebar share. Table-generic the same way (`{id, parentId, depth}`
   rows, a `childrenOf` callback) — extend it, never duplicate its walk inline either.
 - **One hierarchy-write primitive.** Every write that changes an existing item's parent,
-  attachment, status or workphase (`PUT /items/:id`, `PATCH /items/:id/move`) routes
-  through `server/src/lib/itemHierarchy.ts` (`validateHierarchyRequest`, then
-  `applyHierarchyRequest`). `POST /items` has no existing item to validate, so it checks
-  a new item's parent at the route (`itemTree.ts::parentRefusal`: it exists and the
-  depth cap holds; the project is the parent's), but takes its attachment flag, status,
-  workphase and placement from `itemCreate.ts` (`resolveCreate`, then
-  `resolveCreatePlacement`), which applies the rules it shares with the primitive
-  (`itemWriteRules.ts`), so a create and a move can't disagree. Don't reimplement
-  reparent/attach/status/workphase/placement/depth-cap logic at the route level.
+  attachment, status, Tracking choice or workphase (`PUT /items/:id`,
+  `PATCH /items/:id/move`) routes through `server/src/lib/itemHierarchy.ts`
+  (`validateHierarchyRequest`, then `applyHierarchyRequest`). `POST /items` has no existing
+  item to validate, so it checks a new item's parent at the route
+  (`itemTree.ts::parentRefusal`: it exists and the depth cap holds; the project is the
+  parent's), but takes its attachment flag, status, Tracking choice, workphase and
+  placement from `itemCreate.ts` (`resolveCreate`, then `resolveCreatePlacement`), which
+  applies the rules it shares with the primitive (`itemWriteRules.ts`), so a create and a
+  move can't disagree. Don't reimplement
+  reparent/attach/status/tracking/workphase/placement/depth-cap logic at the route level.
 - **Reindex disclosure must be folded in, never merged alone.** Any item-write or
   project-write response may carry `reindexed: {id, position}[]`, and every client write
   path folds it through `client/src/lib/positionedWrite.ts::applyWriteResponse`.
