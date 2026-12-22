@@ -1,20 +1,27 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { placeOnBoard } from '../helpers/apiSurfaceState';
+import { expectNoWorkflow, moveItemRaw } from '../helpers/itemStatusSetup';
 import {
   fetchDefaultBoard,
   fetchItem,
   moveItem,
+  moveProject,
+  pinItemCreatedAt,
   pinItemPosition,
   seedDoneItem,
   seedItem,
+  seedPositionedItems,
   seedProject,
+  seedWorkflow,
   seedWorkflowWithColumns,
+  updateProject,
 } from '../helpers/seed';
 
 // A Free item reparented between a project that uses no workflow and one that uses a workflow (wiki item-attachment
 // §9, wiki item-positioning §7.3): what it holds after the write, and where it enters or leaves a workflow's order.
-// Every move below leaves the item Free: `isAttached: false`, with the new parent.
+// Every item move below leaves the item Free: `isAttached: false`, with the new parent. The last tests move a project
+// instead, so that it comes to use a workflow, and read where its items enter the order.
 
 test.beforeAll(async () => {
   await resetAndSeedDb();
@@ -138,9 +145,7 @@ test('TC-7.21: a Free item moved from a project that uses no workflow under an i
   expect(placed.position).toBeLessThan(6);
 });
 
-// Skipped: red at the move out. A Free item moved back under an item of a project with no workflow keeps its position
-// (7), where the case expects null and a positionScope of "none", because nothing clears it on the way out.
-test.skip('TC-7.21: a Free item moved back under an item of a project that uses no workflow leaves the order', async ({
+test('TC-7.21: a Free item moved back under an item of a project that uses no workflow leaves the order', async ({
   request,
 }) => {
   const wf = await seedWorkflowProject(request, 'TC-7.21 P1 leaving');
@@ -156,4 +161,218 @@ test.skip('TC-7.21: a Free item moved back under an item of a project that uses 
   const outX = await moveItem(request, x.id, under(home.id));
   expect(outX.position).toBeNull();
   expect(outX.positionScope).toBe('none');
+});
+
+test('ATT-5.16: a Free item reparented out into a project that uses no workflow keeps its status and loses its workphase and its place in an order', async ({
+  request,
+}) => {
+  const wf1 = await seedWorkflowProject(request, 'ATT-5.16 P1');
+  const p0 = await seedProject(request, { name: 'ATT-5.16 P0' });
+  const x = await seedItem(request, { title: 'X', projectId: wf1.project.id, workphaseId: wf1.w1.id });
+  const x2 = await seedItem(request, { title: 'X2', parentId: x.id, isAttached: false, workphaseId: wf1.w1.id });
+  const y = await seedItem(request, { title: 'Y', projectId: wf1.project.id });
+  const z = await seedDoneItem(request, { title: 'Z', projectId: wf1.project.id });
+  const b = await seedItem(request, { title: 'B', projectId: p0.id });
+  // Given: X and X2 Free and Active in w1, X2 a detached child of X; Y Free Backlog and Z Free Done, each in P1; P0
+  // with no workflow.
+  await expectNoWorkflow(request, p0.id);
+  expect(await fetchItem(request, x.id)).toMatchObject({
+    status: 'active',
+    workphaseId: wf1.w1.id,
+    parentId: null,
+    position: expect.any(Number),
+  });
+  expect(await fetchItem(request, x2.id)).toMatchObject({
+    status: 'active',
+    workphaseId: wf1.w1.id,
+    parentId: x.id,
+    isAttached: 0,
+  });
+  expect(await fetchItem(request, y.id)).toMatchObject({ status: 'backlog', position: expect.any(Number) });
+  expect(z.completedAt).toEqual(expect.any(Number));
+
+  await moveItem(request, x.id, under(b.id));
+  for (const item of [x, x2]) {
+    expect(await fetchItem(request, item.id), item.title).toMatchObject({
+      projectId: p0.id,
+      status: 'active',
+      workphaseId: null,
+      position: null,
+      positionScope: 'none',
+    });
+  }
+  await moveItem(request, y.id, under(b.id));
+  expect(await fetchItem(request, y.id)).toMatchObject({ projectId: p0.id, status: 'backlog', position: null });
+  await moveItem(request, z.id, under(b.id));
+  expect(await fetchItem(request, z.id)).toMatchObject({
+    projectId: p0.id,
+    status: 'done',
+    completedAt: z.completedAt,
+  });
+
+  for (const item of [x, x2, y, z]) {
+    const refused = await moveItemRaw(request, item.id, { workphaseId: wf1.w1.id });
+    expect(refused.status, item.title).toBe(400);
+  }
+});
+
+test('ATT-5.19: an Active item that arrives in a project that uses a workflow is tracked by its saved choice', async ({
+  request,
+}) => {
+  const wf2 = await seedWorkflowProject(request, 'ATT-5.19 P2');
+  const board = await fetchDefaultBoard(request, wf2.workflow.id);
+  const p0 = await seedProject(request, { name: 'ATT-5.19 P0' });
+  const b = await seedItem(request, { title: 'B', projectId: wf2.project.id, workphaseId: wf2.w2.id });
+  const x = await seedItem(request, { title: 'X', projectId: p0.id, status: 'active', trackingMode: 'quick' });
+  const y = await seedItem(request, { title: 'Y', projectId: p0.id, status: 'active' });
+  const c = await seedItem(request, {
+    title: 'C',
+    parentId: x.id,
+    isAttached: false,
+    status: 'active',
+    trackingMode: 'quick',
+  });
+  // Given: P0 uses no workflow; X, Y and C are Free and Active with no workphase, X and C saved as Quick and Y as
+  // Workflow; C is X's detached child; B is in w2, and the board has a column over each workphase.
+  await expectNoWorkflow(request, p0.id);
+  const given = { x: 'quick', y: 'workflow', c: 'quick' } as const;
+  for (const [item, mode] of [
+    [x, given.x],
+    [y, given.y],
+    [c, given.c],
+  ] as const) {
+    expect(await fetchItem(request, item.id), item.title).toMatchObject({
+      status: 'active',
+      workphaseId: null,
+      isAttached: 0,
+      trackingMode: mode,
+    });
+  }
+  expect(await placeOnBoard(request, board.id, b.id)).toEqual([`column:${wf2.w2.id}`]);
+
+  for (const item of [x, y]) {
+    expect((await moveItemRaw(request, item.id, under(b.id))).status, item.title).toBe(200);
+  }
+  for (const [item, mode] of [
+    [x, given.x],
+    [y, given.y],
+    [c, given.c],
+  ] as const) {
+    expect(await fetchItem(request, item.id), item.title).toMatchObject({
+      projectId: wf2.project.id,
+      status: 'active',
+      workphaseId: null,
+      trackingMode: mode,
+    });
+  }
+  // X and C where the board shows w1's items, Y in Unsorted's invalid items, and neither X nor C there.
+  expect(await placeOnBoard(request, board.id, x.id)).toEqual([`column:${wf2.w1.id}`]);
+  expect(await placeOnBoard(request, board.id, c.id)).toEqual([`column:${wf2.w1.id}`]);
+  expect(await placeOnBoard(request, board.id, y.id)).toEqual(['invalid']);
+});
+
+// Moments on the hour, for the oldest-first order: `at(9)` is 09:00, `at(10)` 10:00 and `at(11)` 11:00.
+const at = (hour: number) => Date.UTC(2026, 0, 1, hour);
+
+// TC-7.26's workflow `W`, whose order holds Free items `A` at 1.0 and `B` at 2.0, and project `U` using it.
+async function seedOrderedWorkflow(request: APIRequestContext, name: string) {
+  const { project: u, workflow } = await seedWorkflowWithColumns(request, `${name} U`, ['Todo']);
+  const { a, b } = await seedPositionedItems(request, [
+    { key: 'a', title: 'A', projectId: u.id, position: 1.0 },
+    { key: 'b', title: 'B', projectId: u.id, position: 2.0 },
+  ]);
+  expect(await fetchItem(request, a.id)).toMatchObject({ position: 1.0, parentId: null });
+  expect(await fetchItem(request, b.id)).toMatchObject({ position: 2.0, parentId: null });
+  return { u, workflow };
+}
+
+// TC-7.26's project `N`, which uses no workflow, holding X, Backlog, created at 10:00, Y, Active, created at 09:00,
+// and Z, Done, each with no position, and S, attached to X.
+async function seedArrivingProject(request: APIRequestContext, name: string) {
+  const n = await seedProject(request, { name: `${name} N` });
+  const x = await seedItem(request, { title: 'X', projectId: n.id });
+  const y = await seedItem(request, { title: 'Y', projectId: n.id, status: 'active' });
+  const z = await seedDoneItem(request, { title: 'Z', projectId: n.id });
+  const s = await seedItem(request, { title: 'S', parentId: x.id });
+  await pinItemCreatedAt(request, x.id, at(10));
+  await pinItemCreatedAt(request, y.id, at(9));
+  await expectNoWorkflow(request, n.id);
+  expect(await fetchItem(request, x.id)).toMatchObject({ status: 'backlog', position: null, createdAt: at(10) });
+  expect(await fetchItem(request, y.id)).toMatchObject({ status: 'active', position: null, createdAt: at(9) });
+  expect(await fetchItem(request, z.id)).toMatchObject({ status: 'done', position: null });
+  const sGiven = await fetchItem(request, s.id);
+  expect(sGiven).toMatchObject({ parentId: x.id, isAttached: 1, position: expect.any(Number) });
+  return { n, x, y, z, s, sPosition: sGiven.position as number };
+}
+
+const reparentingWrites = {
+  move: (request: APIRequestContext, id: string, parentId: string) => moveProject(request, id, { parentId }),
+  edit: (request: APIRequestContext, id: string, parentId: string) => updateProject(request, id, { parentId }),
+};
+
+test('TC-7.26: a project that comes to use a workflow, having used none, places its Free Backlog and Active items that hold no position at the end of the order, oldest first', async ({
+  request,
+}) => {
+  for (const [label, write] of Object.entries(reparentingWrites)) {
+    const { u } = await seedOrderedWorkflow(request, `TC-7.26 ${label}`);
+    const { n, x, y, z, s, sPosition } = await seedArrivingProject(request, `TC-7.26 ${label}`);
+    await write(request, n.id, u.id);
+    expect((await fetchItem(request, y.id)).position, label).toBe(3);
+    expect((await fetchItem(request, x.id)).position, label).toBe(4);
+    expect((await fetchItem(request, z.id)).position, label).toBeNull();
+    expect((await fetchItem(request, s.id)).position, label).toBe(sPosition);
+  }
+
+  // Starting again: a workflow created for N instead, an order with no item yet.
+  const { n, x, y } = await seedArrivingProject(request, 'TC-7.26 own workflow');
+  await seedWorkflow(request, n.id, 'TC-7.26 WN');
+  expect((await fetchItem(request, y.id)).position).toBe(1.0);
+  expect((await fetchItem(request, x.id)).position).toBe(2);
+
+  // Two items created at the same moment: the one whose id sorts first is placed first.
+  const { u } = await seedOrderedWorkflow(request, 'TC-7.26 tie');
+  const tied = await seedProject(request, { name: 'TC-7.26 tie N' });
+  const pair = [
+    await seedItem(request, { title: 'P', projectId: tied.id }),
+    await seedItem(request, { title: 'Q', projectId: tied.id }),
+  ];
+  for (const item of pair) await pinItemCreatedAt(request, item.id, at(9));
+  for (const item of pair) {
+    expect(await fetchItem(request, item.id), item.title).toMatchObject({ createdAt: at(9), position: null });
+  }
+  await moveProject(request, tied.id, { parentId: u.id });
+  const [first, second] = [...pair].sort((p, q) => (p.id < q.id ? -1 : 1));
+  expect((await fetchItem(request, first.id)).position).toBe(3);
+  expect((await fetchItem(request, second.id)).position).toBe(4);
+});
+
+test('TC-7.27: the items of a project’s descendants that come to use the workflow through it join one oldest-first order with its own', async ({
+  request,
+}) => {
+  const { u } = await seedOrderedWorkflow(request, 'TC-7.27');
+  const n = await seedProject(request, { name: 'TC-7.27 N' });
+  const n1 = await seedProject(request, { name: 'TC-7.27 N1', parentId: n.id });
+  const n2 = await seedProject(request, { name: 'TC-7.27 N2', parentId: n.id });
+  const w2 = await seedWorkflow(request, n2.id, 'TC-7.27 W2');
+  const x = await seedItem(request, { title: 'X', projectId: n.id });
+  const y = await seedItem(request, { title: 'Y', projectId: n1.id });
+  const v = await seedItem(request, { title: 'V', projectId: n1.id, status: 'active' });
+  const q = await seedItem(request, { title: 'Q', projectId: n2.id });
+  await pinItemCreatedAt(request, x.id, at(10));
+  await pinItemCreatedAt(request, y.id, at(9));
+  await pinItemCreatedAt(request, v.id, at(11));
+  await pinItemPosition(request, q.id, 5.0);
+  // Given: N and N1 have no workflow, N2 owns W2; X, Y and V hold no position; Q is at 5.0 of W2's order.
+  await expectNoWorkflow(request, n.id);
+  await expectNoWorkflow(request, n1.id);
+  expect(await fetchItem(request, x.id)).toMatchObject({ status: 'backlog', position: null, createdAt: at(10) });
+  expect(await fetchItem(request, y.id)).toMatchObject({ status: 'backlog', position: null, createdAt: at(9) });
+  expect(await fetchItem(request, v.id)).toMatchObject({ status: 'active', position: null, createdAt: at(11) });
+  expect(await fetchItem(request, q.id)).toMatchObject({ position: 5.0, effectiveWorkflowId: w2.id });
+
+  await moveProject(request, n.id, { parentId: u.id });
+  expect((await fetchItem(request, y.id)).position).toBe(3);
+  expect((await fetchItem(request, x.id)).position).toBe(4);
+  expect((await fetchItem(request, v.id)).position).toBe(5);
+  expect(await fetchItem(request, q.id)).toMatchObject({ position: 5.0, effectiveWorkflowId: w2.id });
 });

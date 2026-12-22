@@ -100,7 +100,7 @@ Base URL: `http://localhost:3001`
 | `/api/labels` | Labels (global): list, create, delete; an item's labels: list, assign, remove |
 | `/api/attachments` | An item's attachments: list, create; delete |
 | `/api/item-types` | Item type CRUD |
-| `/api/test` | Reset + seed DB; pin an item's position, or a project's position, created-at or parent — only when `ENABLE_TEST_ROUTES=true` |
+| `/api/test` | Reset + seed DB; pin an item's position, workphase or created-at, or a project's position, created-at or parent — only when `ENABLE_TEST_ROUTES=true` |
 
 ## Domain guides
 

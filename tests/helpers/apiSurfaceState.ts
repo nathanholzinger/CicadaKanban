@@ -25,7 +25,7 @@ export async function readApiJson(request: APIRequestContext, path: string) {
 }
 
 // Every item GET /boards/:id returns, from the workphase rows of its columns and of Unsorted, Unsorted's
-// invalid items, and the Backlog, Done and attached lists. An item that appears twice is listed twice. The rows come
+// invalid items and its items of a workflow with no workphase, and the Backlog, Done and attached lists. An item that appears twice is listed twice. The rows come
 // back too, so a spec can say which one holds an item.
 export async function readBoardItems(request: APIRequestContext, boardId: string) {
   const board = await readApiJson(request, `/boards/${boardId}`);
@@ -33,6 +33,7 @@ export async function readBoardItems(request: APIRequestContext, boardId: string
     columns: board.columns,
     'unsorted.uncovered': board.unsorted?.uncovered,
     'unsorted.invalidItems': board.unsorted?.invalidItems,
+    'unsorted.noWorkphaseItems': board.unsorted?.noWorkphaseItems,
     backlog: board.backlog,
     done: board.done,
     attached: board.attached,
@@ -46,6 +47,7 @@ export async function readBoardItems(request: APIRequestContext, boardId: string
   const items: BoardItem[] = [
     ...[...columnRows, ...uncoveredRows].flatMap(row => row.items),
     ...board.unsorted.invalidItems,
+    ...board.unsorted.noWorkphaseItems,
     ...board.backlog,
     ...board.done,
     ...board.attached,
@@ -62,7 +64,7 @@ export const holdsRowOf = (value: unknown, id: string): boolean =>
       : false;
 
 // Where the board's answer places an item, read from GET /boards/:id: a list (`backlog`, `done`, `attached`,
-// `invalid`), `column:<workphase id>` for a workphase row of a column, or `uncovered:<workphase id>` for a row of
+// `invalid`, `noWorkphase`), `column:<workphase id>` for a workphase row of a column, or `uncovered:<workphase id>` for a row of
 // Unsorted's workphases no column covers. An item the board places once comes back as one entry; a second entry
 // is a duplicate.
 export async function placeOnBoard(request: APIRequestContext, boardId: string, itemId: string): Promise<string[]> {
@@ -73,6 +75,7 @@ export async function placeOnBoard(request: APIRequestContext, boardId: string, 
   if (has(board.done)) where.push('done');
   if (has(board.attached)) where.push('attached');
   if (has(board.unsorted.invalidItems)) where.push('invalid');
+  if (has(board.unsorted.noWorkphaseItems)) where.push('noWorkphase');
   for (const row of columnRows) if (has(row.items)) where.push(`column:${row.workphase.id}`);
   for (const row of uncoveredRows) if (has(row.items)) where.push(`uncovered:${row.workphase.id}`);
   return where;

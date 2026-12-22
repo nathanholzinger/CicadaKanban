@@ -333,6 +333,7 @@ describe('the trackingMode field on a write', () => {
 
   it('STAT-3.18: workflow is refused for an item that, after the write, has no workflow with a workphase', async () => {
     const { project: p1, x } = await setupTracking();
+    const k = await createItem({ projectId: p1.id, trackingMode: 'quick', title: 'K' });
     const { project: pe } = await emptyWorkflowProject();
     const p0 = await createProject({ name: 'P0' });
     const e = await createItem({ projectId: pe.id, trackingMode: 'quick', status: 'active', title: 'E' });
@@ -356,7 +357,7 @@ describe('the trackingMode field on a write', () => {
         expect(res.body.error).toMatch(noWorkflow);
       }
     }
-    const reparent = await move(x.id, { parentId: n.id, isAttached: false, trackingMode: 'workflow' });
+    const reparent = await move(k.id, { parentId: n.id, isAttached: false, trackingMode: 'workflow' });
     expect(reparent.status).toBe(400);
     expect(reparent.body.error).toMatch(noWorkflow);
     expect(rows()).toEqual(before);
@@ -369,6 +370,48 @@ describe('the trackingMode field on a write', () => {
     const arrives = await move(n.id, { parentId: x.id, isAttached: false, trackingMode: 'workflow' });
     expect(arrives.status).toBe(200);
     expect(arrives.body).toMatchObject({ projectId: p1.id, trackingMode: 'workflow' });
+  });
+
+  it('STAT-3.19: an edit or a move that names workflow for an item already saved as Workflow isn’t refused where Workflow can’t track it', async () => {
+    const { x } = await setupTracking();
+    const { project: pe } = await emptyWorkflowProject();
+    const p0 = await createProject({ name: 'P0' });
+    const w = await createItem({ projectId: pe.id, status: 'active', title: 'W' });
+    const n = await createItem({ projectId: p0.id, trackingMode: 'quick', title: 'N' });
+    const g = await createItem({ projectId: p0.id, parentId: n.id, title: 'G' });
+    const u = await createItem({ title: 'U' });
+    const tracking = (id: string) => entriesOf(id).filter(e => e.type === 'tracking_change');
+    const held = (id: string) => {
+      const { status, workphaseId, isAttached, parentId, trackingMode } = getRow(id);
+      return { status, workphaseId, isAttached, parentId, trackingMode };
+    };
+    expect(getRow(w.id)).toMatchObject({ status: 'active', workphaseId: null, trackingMode: 'workflow' });
+    expect(getRow(g.id)).toMatchObject({ isAttached: 1, trackingMode: 'workflow' });
+    expect(trackingOf(u.id)).toBe('workflow');
+
+    for (const item of [w, g, u]) {
+      const before = held(item.id);
+      const edited = await put(item.id, { title: `${item.title}2`, trackingMode: 'workflow' });
+      expect(edited.status, item.title).toBe(200);
+      expect(getRow(item.id).title, item.title).toBe(`${item.title}2`);
+      const moved = await move(item.id, { trackingMode: 'workflow' });
+      expect(moved.status, item.title).toBe(200);
+      expect(held(item.id), item.title).toEqual(before);
+      expect(tracking(item.id), item.title).toEqual([]);
+    }
+
+    const reparent = await move(x.id, { parentId: n.id, isAttached: false, trackingMode: 'workflow' });
+    expect(reparent.status).toBe(200);
+    expect(reparent.body).toMatchObject({ projectId: p0.id, trackingMode: 'workflow' });
+    expect(tracking(x.id)).toEqual([]);
+
+    expect((await move(x.id, { trackingMode: 'quick' })).status).toBe(200);
+    expect(trackingOf(x.id)).toBe('quick');
+    const before = getRow(x.id);
+    const refused = await move(x.id, { trackingMode: 'workflow' });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error).toMatch(/no workflow with a workphase/);
+    expect(getRow(x.id)).toEqual(before);
   });
 });
 
@@ -679,23 +722,6 @@ describe('the board and a stored workphase a Quick item holds', () => {
       expect(read.unsorted.invalidItems.map(i => i.id)).not.toContain(q.id);
       expect(read.unsorted.needsAttention).toBe(false);
       expect(getRow(q.id)).toMatchObject({ status: 'active', trackingMode: 'quick' });
-    }
-  });
-});
-
-describe('a move that names nothing it can change', () => {
-  it('TC-2.58: a move’s missing-intent message names trackingMode among the fields a move can change', async () => {
-    const { x } = await setupTracking();
-    for (const body of [
-      { scopeWorkphaseIds: [null] },
-      { anchorId: null },
-      { side: null },
-      { anchorId: null, side: null },
-    ]) {
-      const res = await move(x.id, body);
-      expect(res.status, JSON.stringify(body)).toBe(400);
-      for (const field of ['workphaseId', 'parentId', 'isAttached', 'status', 'trackingMode', 'anchorId', 'side'])
-        expect(res.body.error, field).toContain(field);
     }
   });
 });

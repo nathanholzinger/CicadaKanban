@@ -505,7 +505,7 @@ describe('the advertisements and the result shape', () => {
           type: 'string',
           enum: ['quick', 'workflow'],
           description:
-            "quick or workflow: the item's saved tracking. Left out, it is kept, except that naming a workphase saves workflow. Changed to quick, a Free Active item holds no workphase; changed to workflow, it is filed in its workflow's first workphase, or in the workphase_id this call names. An attached item keeps the choice for when it is detached. quick with a workphase_id is refused, and so is workflow when the item's project uses no workflow with a workphase.",
+            "quick or workflow: the item's saved tracking. Left out, it is kept, except that naming a workphase saves workflow. Changed to quick, a Free Active item holds no workphase; changed to workflow, it is filed in its workflow's first workphase, or in the workphase_id this call names. An attached item keeps the choice for when it is detached. quick with a workphase_id is refused, and so is workflow for an item saved as quick whose project uses no workflow with a workphase; workflow for an item already saved as workflow changes nothing and is accepted.",
         },
         anchor_id: { type: ['string', 'null'], description: 'The item to place this one beside. Needs side.' },
         side: {

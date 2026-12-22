@@ -2,7 +2,15 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { API } from './api';
 import { readApiJson } from './apiSurfaceState';
-import { seedBareWorkflow, seedItem, seedProject, seedWorkflowWithColumns } from './seed';
+import {
+  fetchDefaultBoard,
+  fetchItem,
+  seedBareWorkflow,
+  seedDoneItem,
+  seedItem,
+  seedProject,
+  seedWorkflowWithColumns,
+} from './seed';
 
 // The setup the item-status specs share: workflow `WF` with workphases Todo, Doing and Review in that order and a
 // column over each, and project `P1` using it. Project `P0` uses no workflow. Everything is created through the API.
@@ -21,6 +29,46 @@ export async function seedStatusSetup(request: APIRequestContext, name: string) 
 export async function seedEmptyWorkflowProject(request: APIRequestContext, name: string) {
   const { project, workflow } = await seedBareWorkflow(request, `${name} PE`);
   return { pe: project, we: workflow };
+}
+
+// A Given's places, read through the API: a workflow with no workphase (`WE`), and a project with no workflow of
+// its own. A top-level one (`P0`) uses none; a child uses none only when each ancestor owns none too, which the
+// caller checks the same way.
+export async function expectEmptyWorkflow(request: APIRequestContext, workflowId: string) {
+  expect((await readApiJson(request, `/workflows/${workflowId}`)).workphases, `workflow ${workflowId}`).toEqual([]);
+}
+export async function expectNoWorkflow(request: APIRequestContext, projectId: string) {
+  expect(await readApiJson(request, `/workflows?projectId=${projectId}`), `project ${projectId}`).toEqual([]);
+}
+
+// BCU-5.15's board: workflow `WE`, with no workphase, project `PE` using it, and in `PE` Free Active items `X`,
+// saved as Workflow, and `Q`, saved as Quick, each with no workphase; Free Backlog item `B`; Free Done item `D`; and
+// `S`, attached to `X`.
+export async function seedNoWorkphaseBoard(request: APIRequestContext, name: string) {
+  const { pe, we } = await seedEmptyWorkflowProject(request, name);
+  const board = await fetchDefaultBoard(request, we.id);
+  const x = await seedItem(request, { title: 'X', projectId: pe.id, status: 'active' });
+  const q = await seedItem(request, { title: 'Q', projectId: pe.id, status: 'active', trackingMode: 'quick' });
+  const b = await seedItem(request, { title: 'B', projectId: pe.id });
+  const d = await seedDoneItem(request, { title: 'D', projectId: pe.id });
+  const s = await seedItem(request, { title: 'S', parentId: x.id });
+  await expectEmptyWorkflow(request, we.id);
+  expect(await fetchItem(request, x.id)).toMatchObject({
+    status: 'active',
+    workphaseId: null,
+    parentId: null,
+    trackingMode: 'workflow',
+  });
+  expect(await fetchItem(request, q.id)).toMatchObject({
+    status: 'active',
+    workphaseId: null,
+    parentId: null,
+    trackingMode: 'quick',
+  });
+  expect(await fetchItem(request, b.id)).toMatchObject({ status: 'backlog', parentId: null });
+  expect(await fetchItem(request, d.id)).toMatchObject({ status: 'done', parentId: null });
+  expect(await fetchItem(request, s.id)).toMatchObject({ parentId: x.id, isAttached: 1 });
+  return { pe, board, x, q, b, d, s };
 }
 
 // Free Active item `X` in `Doing`, the setup's usual subject.

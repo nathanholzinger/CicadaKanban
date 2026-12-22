@@ -25,6 +25,18 @@ export async function titlesIn(scope: Locator): Promise<string[]> {
   return scope.getByRole('article').evaluateAll(els => els.map(e => e.getAttribute('aria-label') ?? ''));
 }
 
+// One of Unsorted's groups (`WorkphaseCardList.tsx`), by its heading: an uncovered workphase's name, "Unknown
+// workphase" or "Active (no workphases)". The groups have no accessible name, so this reads Unsorted's layout
+// (`UnsortedBucket.tsx`): its body is the second of its children, and each group is a child of the body whose first
+// child is its heading, then its Cards. Only the heading is matched, so a Card titled like a heading doesn't count.
+export function unsortedGroup(page: Page, label: string): Locator {
+  return column(page, 'Unsorted')
+    .locator(':scope > div')
+    .nth(1)
+    .locator(':scope > div')
+    .filter({ has: page.locator(':scope > div:first-child').getByText(label, { exact: true }) });
+}
+
 // The item detail panel. It stays in the page when closed, slid out of view, so
 // a spec opens an item before it reads from this.
 export function itemPanel(page: Page): Locator {

@@ -80,7 +80,8 @@ function settleCreate(req: CreateRequest): SettledCreate | { error: string } {
     const refusal = namedWorkphaseRefusal(named, { endsAttached: attached, projectId }, choices);
     if (refusal) return { error: refusal };
   }
-  const trackingError = trackingRefusal(req.trackingMode, { projectId });
+  // A create has no saved choice, so `workflow` is refused where Workflow can't track the item.
+  const trackingError = trackingRefusal(req.trackingMode, { projectId }, null);
   if (trackingError) return { error: trackingError };
   const after = { namesWorkphase: typeof named === 'string', endsAttached: attached };
   return {

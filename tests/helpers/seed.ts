@@ -227,7 +227,7 @@ export async function seedDoneItem(
   );
 }
 
-// A Free item the board can't place: Active, with no workphase, in a project that uses a workflow. A create
+// A Free item the board can't place: Active, with no workphase, in a project whose workflow has a workphase. A create
 // with no workphase is a Backlog item, and one that names `active` alone starts at the workflow's first workphase,
 // so this item is made by a write that names `active` and a null workphase (wiki item-status §4.3), here a move. It shows in Unsorted, under "Unknown
 // workphase" (wiki boards-columns-unsorted §10).
@@ -367,6 +367,30 @@ export async function pinItemPosition(request: APIRequestContext, id: string, po
   checkedOk(
     await request.patch(`${API}/test/items/${id}/position`, { data: { position } }),
     `pin ${id} at ${position}`,
+  );
+}
+
+// Writes one item's workphase, an id or `null`, through the test-only route
+// `PATCH /api/test/items/:id/workphase`, for a state no write leaves: a Quick item
+// that holds a workphase, or one in a workphase of another workflow.
+export async function pinItemWorkphase(
+  request: APIRequestContext,
+  id: string,
+  workphaseId: string | null,
+): Promise<void> {
+  checkedOk(
+    await request.patch(`${API}/test/items/${id}/workphase`, { data: { workphaseId } }),
+    `pin ${id} in workphase ${workphaseId}`,
+  );
+}
+
+// Pins one item's creation time through the test-only route
+// `PATCH /api/test/items/:id/created-at`: ids are random, so only a pin can tell
+// an order by creation time from one by id, or make two items tie.
+export async function pinItemCreatedAt(request: APIRequestContext, id: string, createdAt: number): Promise<void> {
+  checkedOk(
+    await request.patch(`${API}/test/items/${id}/created-at`, { data: { createdAt } }),
+    `pin ${id} created at ${createdAt}`,
   );
 }
 

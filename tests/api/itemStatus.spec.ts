@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type APIRequestContext } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { API } from '../helpers/api';
 import { placeOnBoard, readApiJson } from '../helpers/apiSurfaceState';
@@ -98,6 +98,54 @@ test('STAT-1.5: a workflow with no workphase leaves its Active items Active', as
   expect(await placeOnBoard(request, board.id, x.id)).toEqual(['invalid']);
 });
 
+// What an item holds, read from the API: its type and description, its labels, comments and attachments.
+async function holdingsOf(request: APIRequestContext, id: string) {
+  const detail = await readApiJson(request, `/items/${id}`);
+  return {
+    type: detail.type,
+    description: detail.description,
+    labels: await readApiJson(request, `/labels/item/${id}`),
+    comments: detail.activity
+      .filter((entry: { type: string }) => entry.type === 'comment')
+      .map((entry: { content: string }) => entry.content),
+    attachments: await readApiJson(request, `/attachments/item/${id}`),
+  };
+}
+
+// An item X of the named type in `projectId`, Free and Active in `workphaseId`, holding a description, a label, a
+// comment and an attachment.
+async function seedHoldingItem(
+  request: APIRequestContext,
+  {
+    projectId,
+    workphaseId,
+    typeName,
+    labelName,
+  }: Record<'projectId' | 'workphaseId' | 'typeName' | 'labelName', string>,
+) {
+  const type = (await fetchItemTypes(request)).find(t => t.name === typeName)!;
+  const x = await seedItem(request, {
+    title: 'X',
+    projectId,
+    workphaseId,
+    status: 'active',
+    type: type.id,
+    description: 'What X holds',
+  });
+  const label = await seedLabel(request, { name: labelName, color: '#336699' });
+  await assignLabel(request, x.id, label.id);
+  expect((await request.post(`${API}/items/${x.id}/comments`, { data: { content: 'A comment' } })).status()).toBe(201);
+  await seedAttachment(request, x.id, { label: 'A link', type: 'link', url: 'https://example.com' });
+  const before = await holdingsOf(request, x.id);
+  // Given: X is of the named type, holding all four.
+  expect(before.type).toBe(type.id);
+  expect(before.description).toBe('What X holds');
+  expect(before.labels).toHaveLength(1);
+  expect(before.comments).toEqual(['A comment']);
+  expect(before.attachments).toHaveLength(1);
+  return { x, before };
+}
+
 for (const typeName of ['Task', 'Story']) {
   test(`STAT-2.1: an item keeps its type and what it holds when its tracking in effect changes (${typeName})`, async ({
     request,
@@ -107,43 +155,14 @@ for (const typeName of ['Task', 'Story']) {
       workflow,
       phases: [todo],
     } = await seedWorkflowWithColumns(request, `STAT-2.1 ${typeName}`, ['Todo']);
-    const type = (await fetchItemTypes(request)).find(t => t.name === typeName)!;
     const q = await seedItem(request, { title: 'Q', projectId: project.id });
-    const x = await seedItem(request, {
-      title: 'X',
+    const { x, before } = await seedHoldingItem(request, {
       projectId: project.id,
       workphaseId: todo.id,
-      status: 'active',
-      type: type.id,
-      description: 'What X holds',
+      typeName,
+      labelName: `STAT-2.1 ${typeName}`,
     });
-    const label = await seedLabel(request, { name: `STAT-2.1 ${typeName}`, color: '#336699' });
-    await assignLabel(request, x.id, label.id);
-    expect((await request.post(`${API}/items/${x.id}/comments`, { data: { content: 'A comment' } })).status()).toBe(
-      201,
-    );
-    await seedAttachment(request, x.id, { label: 'A link', type: 'link', url: 'https://example.com' });
-
-    // What X holds, read from the API: its type and description, its labels, comments and attachments.
-    const holdings = async () => {
-      const detail = await readApiJson(request, `/items/${x.id}`);
-      return {
-        type: detail.type,
-        description: detail.description,
-        labels: await readApiJson(request, `/labels/item/${x.id}`),
-        comments: detail.activity
-          .filter((entry: { type: string }) => entry.type === 'comment')
-          .map((entry: { content: string }) => entry.content),
-        attachments: await readApiJson(request, `/attachments/item/${x.id}`),
-      };
-    };
-    const before = await holdings();
-    // Given: X is a Free Active item of the named type, tracked by Workflow, holding all four.
-    expect(before.type).toBe(type.id);
-    expect(before.description).toBe('What X holds');
-    expect(before.labels).toHaveLength(1);
-    expect(before.comments).toEqual(['A comment']);
-    expect(before.attachments).toHaveLength(1);
+    const holdings = () => holdingsOf(request, x.id);
 
     await moveItem(request, x.id, { parentId: q.id, isAttached: true });
     expect(await holdings()).toEqual(before);
@@ -153,5 +172,32 @@ for (const typeName of ['Task', 'Story']) {
     expect(await holdings()).toEqual(before);
     await addWorkphases(request, workflow.id, ['Doing']);
     expect(await holdings()).toEqual(before);
+  });
+
+  test(`STAT-2.5: an item keeps its type and what it holds when its saved Tracking choice changes (${typeName})`, async ({
+    request,
+  }) => {
+    const {
+      project,
+      phases: [todo],
+    } = await seedWorkflowWithColumns(request, `STAT-2.5 ${typeName}`, ['Todo']);
+    const { x, before } = await seedHoldingItem(request, {
+      projectId: project.id,
+      workphaseId: todo.id,
+      typeName,
+      labelName: `STAT-2.5 ${typeName}`,
+    });
+    expect(await fetchItem(request, x.id)).toMatchObject({
+      parentId: null,
+      status: 'active',
+      workphaseId: todo.id,
+      trackingMode: 'workflow',
+    });
+
+    for (const trackingMode of ['quick', 'workflow']) {
+      await moveItem(request, x.id, { trackingMode });
+      expect((await fetchItem(request, x.id)).trackingMode).toBe(trackingMode);
+      expect(await holdingsOf(request, x.id), trackingMode).toEqual(before);
+    }
   });
 }

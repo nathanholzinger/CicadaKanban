@@ -313,14 +313,14 @@ describe('a move that names a side alone', () => {
     ]) {
       const res = await move(x.id, body);
       expect(res.status, JSON.stringify(body)).toBe(400);
-      // The side's own refusal, not a move that names none, whose message names the five things a move names.
+      // The side's own refusal, not a move that names none, whose message names the six things a move can name.
       expect(res.body.error, JSON.stringify(body)).toMatch(/\bside\b/);
       expect(res.body.error, JSON.stringify(body)).not.toContain('workphaseId');
       expect(getRow(x.id)).toEqual(before);
     }
   });
 
-  it('TC-2.55: an unread scope field or a null placement supplies no move intent, and a move names at least one of five things', async () => {
+  it('TC-2.58: an unread scope field or a null placement supplies no move intent, and a move names at least one of six things', async () => {
     async function setup() {
       const {
         project,
@@ -341,7 +341,7 @@ describe('a move that names a side alone', () => {
     ]) {
       const res = await move(x.id, body);
       expect(res.status, JSON.stringify(body)).toBe(400);
-      for (const field of ['workphaseId', 'parentId', 'isAttached', 'status', 'anchorId', 'side']) {
+      for (const field of ['workphaseId', 'parentId', 'isAttached', 'status', 'trackingMode', 'anchorId', 'side']) {
         expect(res.body.error).toContain(field);
       }
       expect(db.select().from(items).all()).toEqual(rows);

@@ -136,13 +136,15 @@ export function namedWorkphaseRefusal(
 // Why a Tracking choice named for an item is refused, or null when it isn't: Workflow, for an item that
 // after the write has no project, or whose project uses no workflow with a workphase, since Workflow can't
 // track it there (wiki item-status §3.4). It holds for an Attached item too. A write that names no choice is
-// never refused for this.
+// never refused for this, and nor is one that names the choice the item is already saved as, since it changes
+// none. `saved` is the item's choice before the write, null for a create, which has none.
 export function trackingRefusal(
   named: TrackingMode | undefined,
   after: { projectId: string | null },
+  saved: TrackingMode | null,
   tx?: Tx,
 ): string | null {
-  if (named !== 'workflow') return null;
+  if (named !== 'workflow' || saved === 'workflow') return null;
   const workflowId = effectiveWorkflowIdForProject(after.projectId, tx);
   return firstWorkphaseFor(workflowId, tx) === null ? NO_WORKFLOW_TRACKING_ERROR : null;
 }

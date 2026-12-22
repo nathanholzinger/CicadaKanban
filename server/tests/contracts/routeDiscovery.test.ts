@@ -10,6 +10,8 @@ const registered = (paths: ReturnType<typeof createContractDocument>['paths']) =
 const excluded = [
   'post /api/test/reset',
   'patch /api/test/items/{id}/position',
+  'patch /api/test/items/{id}/workphase',
+  'patch /api/test/items/{id}/created-at',
   'patch /api/test/projects/{id}/position',
   'patch /api/test/projects/{id}/created-at',
   'patch /api/test/projects/{id}/parent',

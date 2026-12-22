@@ -125,16 +125,16 @@ test('STAT-3.4: an edit or a move that leaves the status out keeps it', async ({
   expect(await fetchItem(request, y.id)).toMatchObject({ status: 'done', parentId: host.id, isAttached: 0 });
 });
 
-test('STAT-3.5: an edit that names none of parent, attachment, status and workphase changes only descriptive values', async ({
+test('STAT-3.9: an edit that names none of parent, attachment, status, workphase and tracking changes only descriptive values', async ({
   request,
 }) => {
-  const setup = await seedStatusSetup(request, 'STAT-3.5');
+  const setup = await seedStatusSetup(request, 'STAT-3.9');
   const x = await seedActiveInDoing(request, setup);
   const y = await seedDoneItem(request, { title: 'Y', projectId: setup.p1.id });
-  const s = await seedItem(request, { title: 'S', parentId: x.id });
-  const agent = await seedAgent(request, { name: 'STAT-3.5 agent', claudeProjectId: 'p', surface: 'chat' });
-  // Given: S is attached to X, and Y is Done.
-  expect(await fetchItem(request, s.id)).toMatchObject({ parentId: x.id, isAttached: 1 });
+  const s = await seedItem(request, { title: 'S', parentId: x.id, trackingMode: 'quick' });
+  const agent = await seedAgent(request, { name: 'STAT-3.9 agent', claudeProjectId: 'p', surface: 'chat' });
+  // Given: S is attached to X and saved as Quick, and Y is Done.
+  expect(await fetchItem(request, s.id)).toMatchObject({ parentId: x.id, isAttached: 1, trackingMode: 'quick' });
   expect((await fetchItem(request, y.id)).status).toBe('done');
 
   for (const item of [x, y, s]) {
@@ -148,17 +148,25 @@ test('STAT-3.5: an edit that names none of parent, attachment, status and workph
     expect(edited.status).toBe(200);
     const after = await fetchItem(request, item.id);
     expect(after).toMatchObject({ title: `${item.title} retitled`, description: 'A description' });
-    for (const field of ['status', 'workphaseId', 'parentId', 'isAttached', 'position', 'completedAt']) {
+    for (const field of [
+      'status',
+      'workphaseId',
+      'parentId',
+      'isAttached',
+      'trackingMode',
+      'position',
+      'completedAt',
+    ]) {
       expect(after[field], `${item.title}.${field}`).toEqual(before[field]);
     }
-    // No hierarchy, status or workphase entry is recorded: the assignment is the one new entry.
+    // No hierarchy, status, workphase or Tracking entry is recorded: the assignment is the one new entry.
     const known = new Set(before.activity.map((entry: { id: string }) => entry.id));
     const added = after.activity.filter((entry: { id: string }) => !known.has(entry.id));
     expect(added.map((entry: { type: string }) => entry.type)).toEqual(['assignment']);
   }
 });
 
-test('STAT-3.6: an edit that names any of the four is applied as a move that names them is: all or nothing', async ({
+test('STAT-3.6: an edit that names any of parent, attachment, status and workphase is applied as a move that names them is: all or nothing', async ({
   request,
 }) => {
   const setup = await seedStatusSetup(request, 'STAT-3.6');

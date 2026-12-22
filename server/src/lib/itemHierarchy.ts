@@ -250,8 +250,9 @@ export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): 
     );
     if (refusal) return refusal;
   }
-  // Workflow can't track an item whose project, after the write, uses no workflow with a workphase.
-  const trackingError = trackingRefusal(req.trackingMode, { projectId: resulting.projectId });
+  // Workflow can't track an item whose project, after the write, uses no workflow with a workphase, unless
+  // the item is already saved as Workflow.
+  const trackingError = trackingRefusal(req.trackingMode, { projectId: resulting.projectId }, item.trackingMode);
   if (trackingError) return trackingError;
   // A reparent can't cross workflows with a Free item in the subtree (wiki item-attachment §9).
   const crossError = crossWorkflowError(item, resulting);

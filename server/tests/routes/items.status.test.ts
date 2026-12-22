@@ -92,11 +92,16 @@ describe('the status field', () => {
     }
   });
 
-  it('STAT-3.5, STAT-3.6: an edit that names none of the four changes descriptive values only; one that names any is a move', async () => {
+  it('STAT-3.9, STAT-3.6: an edit that names none of the five changes descriptive values only; one that names any is a move', async () => {
     const { project, todo } = await setupWorkflow();
     const item = await createItem({ projectId: project.id, workphaseId: todo.id });
     const renamed = await put(item.id, { title: 'Renamed', description: 'Notes' });
-    expect(renamed.body).toMatchObject({ title: 'Renamed', status: 'active', workphaseId: todo.id });
+    expect(renamed.body).toMatchObject({
+      title: 'Renamed',
+      status: 'active',
+      workphaseId: todo.id,
+      trackingMode: 'workflow',
+    });
     expect(typesOf(item.id)).toEqual(['created']);
 
     // A refused hierarchy value writes nothing, the title in the same body included.
