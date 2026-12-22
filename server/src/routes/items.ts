@@ -23,6 +23,7 @@ import { requireObjectBody } from '../lib/requestBody.js';
 import { parseReferenceField, parseTypedField } from '../schemas/common.js';
 import {
   commentCreateSchema,
+  editHierarchyFields,
   itemCreateSchema,
   itemUpdateSchema,
   parseHierarchyShape,
@@ -71,8 +72,9 @@ router.get('/:id', (req, res) => {
 });
 
 // Create an item, in the project it names or its parent's (wiki item-attachment §14). The
-// parent and the project are checked here; the flag, the status, the workphase and the placement go
-// through `itemCreate.ts::resolveCreate`, so a create answers as a move does.
+// parent and the project are checked here; the flag and the status go through
+// `itemCreate.ts::resolveCreate`, and the workphase and the position through `resolveCreatePlacement`, so
+// a create answers as a move does.
 router.post('/', requireObjectBody, (req, res) => {
   const { type, parentId, projectId, workphaseId, agentId } = req.body;
 
@@ -131,7 +133,7 @@ router.post('/', requireObjectBody, (req, res) => {
   const attachedField = parseTypedField(itemCreateSchema, 'isAttached', req.body.isAttached);
   if ('error' in attachedField) return refuse(res, attachedField.error);
   // Where to place the new item: whether its anchor can place it is resolveCreate's check, made after
-  // the flag, the status and the workphase settle the new item's scope (wiki item-positioning §2).
+  // the flag and the status settle the new item's scope (wiki item-positioning §2).
   const placement = parsePlacement(req.body);
   if ('error' in placement) return refuse(res, placement.error);
   const resolution = resolveCreate({
@@ -143,7 +145,7 @@ router.post('/', requireObjectBody, (req, res) => {
     placement,
   });
   if ('error' in resolution) return refuse(res, resolution.error);
-  const { attached, status, workphaseId: resolvedWorkphaseId } = resolution;
+  const { attached, status } = resolution;
   const descriptionField = parseTypedField(itemCreateSchema, 'description', req.body.description);
   if ('error' in descriptionField) return refuse(res, descriptionField.error);
   const assigneeField = parseTypedField(itemCreateSchema, 'assigneeType', req.body.assigneeType);
@@ -153,11 +155,24 @@ router.post('/', requireObjectBody, (req, res) => {
   const id = randomUUID();
   const reindexed: ReindexedPosition[] = [];
 
-  // One transaction: the placement can reindex its whole scope, which writes one row at a time.
+  // One transaction: the placement can reindex its whole scope, which writes one row at a time, and the
+  // workphase is read where the row is written.
   db.transaction(tx => {
-    const { position, completedAt } = resolveCreatePlacement(
+    const {
+      workphaseId: resolvedWorkphaseId,
+      position,
+      completedAt,
+    } = resolveCreatePlacement(
       tx,
-      { attached, parentId: parentRef, projectId: resolvedProjectId, status, placement, now },
+      {
+        attached,
+        parentId: parentRef,
+        projectId: resolvedProjectId,
+        status,
+        workphaseId: workphaseField.value,
+        placement,
+        now,
+      },
       reindexed,
     );
 
@@ -198,17 +213,18 @@ router.put('/:id', requireObjectBody, (req, res) => {
   const item = getByIdOrNotFound(items, req.params.id, res, 'Item not found');
   if (!item) return;
 
-  const { agentId, parentId, isAttached, workphaseId, status } = req.body;
+  const { agentId } = req.body;
 
   // A title that is named is a string with something in it, as POST requires.
   const titleField = parseTypedField(itemUpdateSchema, 'title', req.body.title);
   if ('error' in titleField) return refuse(res, titleField.error);
 
-  // Only run the hierarchy primitive when the parent link, the attach flag, the status or the workphase is
-  // actually in the request. A title/description-only PUT takes no hierarchy path.
+  // Only run the hierarchy primitive when a hierarchy field is actually in the request: the parent link, the
+  // attach flag, the status or the workphase. A title/description-only PUT takes no hierarchy path.
   let hierarchyReq: HierarchyRequest | null = null;
-  if (parentId !== undefined || isAttached !== undefined || workphaseId !== undefined || status !== undefined) {
-    const shape = parseHierarchyShape({ parentId, isAttached, workphaseId, status });
+  const hierarchyFields = editHierarchyFields(req.body);
+  if (hierarchyFields) {
+    const shape = parseHierarchyShape(hierarchyFields);
     if (!shape.data) return refuse(res, shape.error);
     hierarchyReq = toHierarchyRequest(shape.data);
     const error = validateHierarchyRequest(item, hierarchyReq);

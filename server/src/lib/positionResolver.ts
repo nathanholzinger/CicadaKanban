@@ -2,6 +2,7 @@
 // items and projects. Resolution against a fresh query, with its append and bootstrap
 // fallbacks: wiki positioning §3. Both reindex triggers, and every reindex, run
 // through reindexPositionsInScope: wiki positioning §6.
+// resolvePlacedPosition — a placement's position, by its side or else the append;
 // anchorRefusal — whether a named anchor can place a write (wiki positioning §2);
 // withReindexDisclosure — a write's response body with the reindex it triggered
 // (wiki positioning §7).
@@ -12,7 +13,7 @@ import { eq, gt, lt, asc, desc, and, isNotNull, type SQL } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { db, type Tx } from '../db/index.js';
 import { coarsestFit } from './coarsestFit.js';
-import type { Side } from '../domain/positioning.js';
+import type { Placement, Side } from '../domain/positioning.js';
 export type { Side } from '../domain/positioning.js';
 
 const MAX_REINDEX_TRIES = 1; // Reindexing should always allow for a new position to be placed. If it doesn't then something else went wrong that retries shouldn't fix
@@ -85,6 +86,19 @@ export function resolveAppendPosition(
 ): number {
   const context: PositionQueryContext = { table, scopeWhere, tx, reindexed };
   return resolveAppendAsLast(context);
+}
+
+// The position a placement gives an entry of `scopeWhere`: by its side, beside the anchor or, with none,
+// at the start or end; with no side, after the scope's true last (wiki positioning §2, §3).
+export function resolvePlacedPosition(
+  table: PositionedTable,
+  scopeWhere: SQL,
+  tx: Tx,
+  placement: Placement,
+  reindexed?: ReindexedPosition[],
+): number {
+  if (placement.side === undefined) return resolveAppendPosition(table, scopeWhere, tx, reindexed);
+  return resolvePositionByAnchorAndSide(table, scopeWhere, tx, placement.side, placement.anchorId, reindexed);
 }
 
 export type AnchorRefusal = 'self' | 'missing' | 'outside-scope' | 'no-position';

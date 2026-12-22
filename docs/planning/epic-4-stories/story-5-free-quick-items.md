@@ -339,10 +339,34 @@ Triage, the coverage review, the story's audit and its fix batches, and Nathan's
 
 | Symbol | Carries |
 |---|---|
+| `server/src/lib/itemWriteRules.ts` | D12: the rules a create and a move share. `statusFor` (naming a workphase makes a Free item Active), `workphaseFor` (an item that ends Attached or not Active holds none, and a named one is the write's word), `firstWorkphaseFor`, `completedAtFor`, `namedWorkphaseRefusal`, `placementRefusal` (Story 2's #31) |
+| `server/src/schemas/items.ts::hierarchyValueFields` | D12's one field list: the move's intent and its refusal's message, `editHierarchyFields` (the PUT's), `toHierarchyRequest`, and `mcpTools.ts::hierarchyValuesOf` for `create_item` and `update_item` (Story 1's audit) |
+| `server/src/lib/attachedChild.ts::heldWorkphaseId`, `isFreeActive` | The workphase a row holds, read by `itemHierarchy.ts`'s three sites; `not(attachedChildSql)` at its two Free-descendant filters (Story 2's #33) |
+| `server/src/lib/itemCreate.ts::resolveCreatePlacement` | A create's workphase, read inside its transaction (Story 2's #28), with its position |
+| `server/src/lib/positionResolver.ts::resolvePlacedPosition` | A placement by side, or else the append: `resolveCreatePlacement` and `projectPosition.ts::resolveProjectPosition` (Story 3's #29) |
+| `server/src/schemas/placementFields.ts::anchorWithoutSideError` | The anchor-without-side refusal the three placement parses return (Story 3's #31) |
+| `server/src/lib/itemPositionScope.ts::workflowOrderAppender` | The workflow order's projects looked up once for rows appended one after another: `arriveDetachedDescendants` and `deepSeed.ts` (Story 3's #26). D16 places through it |
 
 ## Results
 
+- **Phase 3, Groundwork (Coder, 2026-12-21):** the seven groundwork items are built, and no answer changes except #28's.
+  - **Trees:** start `dcad247a` (HEAD `c18f3bee`); the code's end tree is `ee56df41`, which holds this doc's Code map rows and Triage entries but not these Results or the Review log.
+  - **Files:** `server/src/lib/itemWriteRules.ts` (new), `itemHierarchy.ts`, `itemCreate.ts`, `attachedChild.ts`, `itemPositionScope.ts`, `positionResolver.ts`, `projectPosition.ts` and `mcpTools.ts`; `server/src/routes/items.ts`; `server/src/schemas/items.ts`, `placementFields.ts` and `projects.ts`; `server/src/db/deepSeed.ts`; and root `AGENTS.md`'s "One hierarchy-write primitive" (see the handoff).
+  - **No test changed,** and no test was added: every item is a move of existing behavior, held by the existing suites.
+  - **`npm run check`:** exit 0 on `ee56df41`. Server 1666 passed and 1 skipped, client 1255 passed, scripts 409 passed, and `check:docs` 656 files with 0 hits. The first run failed on one `check:docs` hit, a wiki citation split across a comment's lines, which was fixed.
+  - **The E2E area run** (`npm run test:e2e:area -- STAT ATT TC TREE`): exit 0. Smoke, then 63 spec files: 449 passed, 10 skipped, none failed or flaky, in about 295 s.
+
 ## Review log
+
+- **Phase 3 (Coder):**
+  - **`/code-review` at medium,** on `62facc48`: no bugs, three nits.
+    - The comment on `hierarchyValueFields` said the MCP tools' adapters read it, and `move_item`'s doesn't: narrowed to `create_item` and `update_item`.
+    - `applyHierarchyRequest`'s two appends still choose side or append by hand: left, as Story 3's Triage keeps them (Triage).
+    - `workflowOrderAppender` fixes the order's projects when it's made: left, since its comment says they're looked up once, and both callers write no project in between.
+  - **The fresh Code Reviewer,** on `dcad247a` to `b0d0cbec`: two Fix and two Consider, all taken.
+    - Fix: two comments in `routes/items.ts`'s create still said `resolveCreate` settles the workphase.
+    - Consider: `positionResolver.ts`'s header split a sentence with the new entry, and `editHierarchyFields`' comment said "nothing else" where it returns all four fields.
+  - **The confirming pass,** on `b0d0cbec` to `a0d9ea02`: all four fixed, nothing new.
 
 ## Amendments
 
@@ -404,11 +428,18 @@ Triage, the coverage review, the story's audit and its fix batches, and Nathan's
 
 ## Triage
 
+- **Coder, Phase 3: the create still reads its hierarchy fields one at a time.** `POST /items` parses `workphaseId`, `status` and `isAttached` in that order, at the stage each one's 400 has always come at, and that isn't the list's order. Reading `hierarchyValueFields` would change which 400 a create with two malformed fields gets. So in Phase 4 `trackingMode` joins the create by hand: `itemCreateSchema`, the route's parse, and `CreateRequest`. `itemUpdateSchema` keeps its four lines too, since building it from the list would reorder the contract's properties. Left as implementation.
+- **Coder, Phase 3: no shared move-parse step** (Story 3's #31). What's left of the two parsers differs, the project's array guard and the item's closing aggregate parse, so a shared step would need a switch for each. Only `anchorWithoutSideError` is taken.
+- **Coder, Phase 3: #28's race needs a second writer.** The create's handler is synchronous on better-sqlite3, so within one server process nothing runs between the check and the transaction. The deletion it guards against needs another process writing the database file. The re-read is built as the plan says.
+- **Coder, Phase 3: `applyHierarchyRequest`'s two appends still choose side or append by hand** (`/code-review`'s nit). Story 3's Triage keeps them as they are, so they don't call `resolvePlacedPosition`.
+- **Coder, Phase 3, for the doc's owner:** [Cross-Project Item Moves](../tech-debt-stories/hardening/cross-project-item-moves.md) cites `itemHierarchy.ts:113-124` for `namedWorkphaseRefusal`, which is now in `server/src/lib/itemWriteRules.ts`, and its `crossWorkflowError` line numbers have moved.
+
 ## Living-docs handoff
 
 - **Planned passages now built:**
 - **Passages superseded:**
 - **Implementation passages to place:** root `AGENTS.md` (the Architect): the `items` row gains `trackingMode`, and the hierarchy-write primitive's reach gains a change of tracking.
+- **Root `AGENTS.md`, fixed by the Coder in Phase 3:** "One hierarchy-write primitive" now says a create takes its flag, status, workphase and placement from `itemCreate.ts` (`resolveCreate`, then `resolveCreatePlacement`), which applies the rules it shares with the primitive (`itemWriteRules.ts`).
 - **Test-plan cases affected:**
 - **Vitest tests whose assertions or setup changed:**
 - **Wiki sections added, changed, moved or removed** (PO, at close):

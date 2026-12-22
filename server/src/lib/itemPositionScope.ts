@@ -2,8 +2,8 @@
 // for API consumers, and positionScopeFor is the resolver's comparison-bucket query: the rows a
 // position is compared against. A Free item's scope is its project's workflow's order, whichever
 // workphase it holds (wiki item-positioning §2), so both follow the item's project and status, never
-// a stored workphase. appendToWorkflowOrder appends a Free item to that order. Distinct from
-// positionResolver.ts, which computes and writes the position value itself.
+// a stored workphase. workflowOrderAppender appends Free items to that order, one after another.
+// Distinct from positionResolver.ts, which computes and writes the position value itself.
 //
 // Items-only vocabulary (isAttached/parentId/projectId/status), not table-generic the way
 // positionResolver.ts is, so this doesn't apply to projects or any other PositionedTable.
@@ -50,25 +50,32 @@ export function positionScopeFor(
 ): SQL {
   const base: SQL = isAttachedChild(subject)
     ? and(eq(items.parentId, subject.parentId), eq(items.isAttached, 1))!
-    : and(
-        inArray(items.projectId, projectsInOrderWith(subject.projectId, tx)),
-        ne(items.status, 'done'),
-        not(attachedChildSql),
-      )!;
-  return excludeId ? and(base, not(eq(items.id, excludeId)))! : base;
+    : workflowOrderScope(projectsInOrderWith(subject.projectId, tx));
+  return withoutItem(base, excludeId);
 }
 
-// The position that puts a Free Backlog or Active item of `projectId` after the true last of its
-// workflow's order (wiki item-positioning §2). `excludeId` leaves the item's own row out, for one
-// that already exists. A reindex it sets off is recorded in `reindexed`.
-export function appendToWorkflowOrder(
+// Places Free Backlog or Active items of `projectId` at the end of its workflow's order, one after
+// another (wiki item-positioning §2). The projects that share the order are looked up once, and each call
+// gives the position after the order's true last, so the caller writes each position before it asks for
+// the next: the item it placed is then the last. `itemId` leaves an existing item's own row out. A reindex
+// a call sets off is recorded in `reindexed`.
+export function workflowOrderAppender(
   projectId: string | null,
   tx: Tx,
   reindexed?: ReindexedPosition[],
-  excludeId?: string,
-): number {
-  const scope = positionScopeFor({ isAttached: false, parentId: null, projectId }, excludeId, tx);
-  return resolveAppendPosition(items, scope, tx, reindexed);
+): (itemId?: string) => number {
+  const scope = workflowOrderScope(projectsInOrderWith(projectId, tx));
+  return itemId => resolveAppendPosition(items, withoutItem(scope, itemId), tx, reindexed);
+}
+
+// The rows of a workflow's order, given the projects that use the workflow: their Free Backlog and Active
+// items.
+function workflowOrderScope(projectIds: string[]): SQL {
+  return and(inArray(items.projectId, projectIds), ne(items.status, 'done'), not(attachedChildSql))!;
+}
+
+function withoutItem(scope: SQL, itemId: string | undefined): SQL {
+  return itemId ? and(scope, not(eq(items.id, itemId)))! : scope;
 }
 
 // The projects whose items share a Free item's order: the ones that use its project's workflow, none

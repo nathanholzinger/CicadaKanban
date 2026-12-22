@@ -10,7 +10,7 @@ import { eq } from 'drizzle-orm';
 import { db } from './index.js';
 import { items, projects, workflowTemplatePhases, workflowTemplates, workflows, workphases } from './schema.js';
 import { createDefaultBoard } from '../lib/defaultBoard.js';
-import { appendToWorkflowOrder } from '../lib/itemPositionScope.js';
+import { workflowOrderAppender } from '../lib/itemPositionScope.js';
 import { copyWorkphases } from '../lib/workflowWorkphases.js';
 
 // The seeded project hierarchy: one chain, root first, with a few siblings along it and a
@@ -224,8 +224,9 @@ export function seedDeepData(): DeepSeedSummary {
 
     // ── Items ──
     // Free items (Cards and Free children) are ordered across every workphase of the workflow,
-    // as an append by the API would place them (wiki item-positioning §2).
-    const nextFreePosition = () => appendToWorkflowOrder(rootProjectId, tx);
+    // as an append by the API would place them (wiki item-positioning §2). Each is inserted with its
+    // position before the next is asked for.
+    const nextFreePosition = workflowOrderAppender(rootProjectId, tx);
     let deepestItemDepth = 0;
 
     // `level` is the node's depth below its parent's nearest Free ancestor, and `nodeLevel` its

@@ -15,11 +15,18 @@ export const sideFieldSchema = sideSchema.nullable().optional();
 // A string that's neither side is refused by naming the two; any other type by the shared type message.
 export const sideError = (value: unknown) =>
   typeof value === 'string' ? "side must be 'before' or 'after'" : fieldTypeMessage('side', 'string', true);
-export const ANCHOR_WITHOUT_SIDE_ERROR = "side must be 'before' or 'after' when anchorId is given";
+const ANCHOR_WITHOUT_SIDE_ERROR = "side must be 'before' or 'after' when anchorId is given";
 
-// A named anchor needs a side: none is taken by default (wiki positioning §2).
-export function anchorWithoutSide({ anchorId, side }: { anchorId?: string | null; side?: unknown }): boolean {
-  return anchorId != null && side == null;
+// The refusal of an anchor named without a side, or null when there's none to refuse: a named anchor
+// needs a side, and none is taken by default (wiki positioning §2). Every parse of a placement returns it.
+export function anchorWithoutSideError({
+  anchorId,
+  side,
+}: {
+  anchorId?: string | null;
+  side?: unknown;
+}): string | null {
+  return anchorId != null && side == null ? ANCHOR_WITHOUT_SIDE_ERROR : null;
 }
 
 // A placement's domain form, null read as left out. An anchor without a side has been refused before this.
@@ -58,6 +65,7 @@ export function parsePlacement(body: { anchorId?: unknown; side?: unknown }): { 
   const sideField = parseField(placementFieldsSchema, 'side', body.side, sideError(body.side));
   if ('error' in sideField) return sideField;
   const fields = { anchorId: anchorField.value, side: sideField.value };
-  if (anchorWithoutSide(fields)) return { error: ANCHOR_WITHOUT_SIDE_ERROR };
+  const anchorError = anchorWithoutSideError(fields);
+  if (anchorError) return { error: anchorError };
   return toPlacement(fields.anchorId, fields.side);
 }

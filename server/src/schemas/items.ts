@@ -27,10 +27,9 @@ import {
   timestampSchema,
 } from './common.js';
 import {
-  ANCHOR_WITHOUT_SIDE_ERROR,
   anchorFieldSchema,
   anchorNeedsSideSchema,
-  anchorWithoutSide,
+  anchorWithoutSideError,
   placementIntentBranches,
   sideError,
   sideFieldSchema,
@@ -71,6 +70,31 @@ export const hierarchyFieldsSchema = z.looseObject({
 });
 
 export type HierarchyInput = z.output<typeof hierarchyFieldsSchema>;
+
+// The values a hierarchy write changes besides a placement, in the order a move's refusal names them
+// (wiki item-positioning §2.2). The move's intent and that refusal, an edit's hierarchy fields, the domain
+// request and the adapters of the MCP tools `create_item` and `update_item` read this list, so a field
+// added to `hierarchyFieldsSchema` is added here too. A request's type errors come in the schema's own
+// order.
+export const hierarchyValueFields = [
+  'workphaseId',
+  'parentId',
+  'isAttached',
+  'status',
+] as const satisfies readonly (keyof typeof hierarchyFieldsSchema.shape)[];
+type HierarchyValueField = (typeof hierarchyValueFields)[number];
+
+// The hierarchy value fields as an edit's body holds them, one it leaves out undefined, or null when it
+// names none: an edit that names none takes no hierarchy path. A placement isn't part of an edit, so its
+// fields aren't taken.
+export function editHierarchyFields(body: Record<string, unknown>): Record<HierarchyValueField, unknown> | null {
+  if (!hierarchyValueFields.some(field => body[field] !== undefined)) return null;
+  return Object.fromEntries(hierarchyValueFields.map(field => [field, body[field]])) as Record<
+    HierarchyValueField,
+    unknown
+  >;
+}
+
 export const itemMoveFieldsSchema = hierarchyFieldsSchema.extend({
   position: forbiddenPositionSchema,
 });
@@ -78,9 +102,8 @@ export const itemMoveFieldsSchema = hierarchyFieldsSchema.extend({
 // fails a missing key and passes `null`, and in memory an `undefined` value. JSON can't carry the
 // last, so no request tells it from a missing key. `conversionEdges.test.ts` pins that behavior,
 // so a Zod change that alters it fails there.
-const intentFields = ['workphaseId', 'parentId', 'isAttached', 'status'] as const;
 export const itemMoveIntentSchema = z.union([
-  ...intentFields.map(field => z.looseObject({ [field]: z.unknown() })),
+  ...hierarchyValueFields.map(field => z.looseObject({ [field]: z.unknown() })),
   // A placement's field names one only when it holds something other than null (wiki item-positioning §2.2).
   ...placementIntentBranches,
 ]);
@@ -93,19 +116,20 @@ export function parseHierarchyShape(input: unknown) {
   const result = hierarchyFieldsSchema.safeParse(input);
   if (!result.success) {
     return {
-      error: firstFieldError(result.error, ['parentId', 'isAttached', 'workphaseId', 'status', 'anchorId', 'side'], {
+      error: firstFieldError(result.error, Object.keys(hierarchyFieldsSchema.shape), {
         isAttached: fieldTypeMessage('isAttached', 'boolean'),
         status: result.error.issues.find(issue => issue.path[0] === 'status')?.message ?? '',
         side: sideError((input as { side?: unknown }).side),
       }),
     };
   }
-  if (anchorWithoutSide(result.data)) return { error: ANCHOR_WITHOUT_SIDE_ERROR };
+  const anchorError = anchorWithoutSideError(result.data);
+  if (anchorError) return { error: anchorError };
   return { data: result.data };
 }
 
-// A move names at least one of five fields, and refuses a `position` before that check
-// (wiki item-positioning §2.2).
+// A move names at least one of the hierarchy values or a placement, and refuses a `position` before that
+// check (wiki item-positioning §2.2).
 export function parseItemMove(input: unknown) {
   // The route has refused a body that isn't an object before the target lookup
   // (`lib/requestBody.ts::requireObjectBody`), so none reaches here.
@@ -115,7 +139,7 @@ export function parseItemMove(input: unknown) {
   );
   if (positionError) return { error: positionError };
   if (!itemMoveIntentSchema.safeParse(input).success) {
-    return { error: 'workphaseId, parentId, isAttached, status, and/or side (with or without anchorId) required' };
+    return { error: `${hierarchyValueFields.join(', ')}, and/or side (with or without anchorId) required` };
   }
   const hierarchy = parseHierarchyShape(input);
   if (hierarchy.error) return { error: hierarchy.error };
@@ -125,8 +149,8 @@ export function parseItemMove(input: unknown) {
 
 // The domain request for a parsed hierarchy shape.
 export function toHierarchyRequest(input: HierarchyInput): HierarchyRequest {
-  const { parentId, isAttached, workphaseId, status, anchorId, side } = input;
-  return { parentId, isAttached, workphaseId, status, ...toPlacement(anchorId, side) };
+  const values = Object.fromEntries(hierarchyValueFields.map(field => [field, input[field]]));
+  return { ...(values as Pick<HierarchyInput, HierarchyValueField>), ...toPlacement(input.anchorId, input.side) };
 }
 
 // POST /items. A title is required: a missing or empty one is refused.

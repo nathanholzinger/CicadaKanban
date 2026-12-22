@@ -11,10 +11,9 @@ import { OBJECT_BODY_MESSAGE } from '../domain/fieldTypes.js';
 import type { Placement } from '../domain/positioning.js';
 import { workflowSchema } from './workflows.js';
 import {
-  ANCHOR_WITHOUT_SIDE_ERROR,
   anchorFieldSchema,
   anchorNeedsSideSchema,
-  anchorWithoutSide,
+  anchorWithoutSideError,
   placementIntentBranches,
   sideError,
   sideFieldSchema,
@@ -81,7 +80,8 @@ export function parseProjectMove(
       }),
     };
   }
-  if (anchorWithoutSide(result.data)) return { error: ANCHOR_WITHOUT_SIDE_ERROR };
+  const anchorError = anchorWithoutSideError(result.data);
+  if (anchorError) return { error: anchorError };
   const { parentId, anchorId, side } = result.data;
   const placement = toPlacement(anchorId, side);
   return { data: 'parentId' in result.data ? { parentId, placement } : { placement } };

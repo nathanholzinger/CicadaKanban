@@ -8,8 +8,7 @@ import { projects } from '../db/schema.js';
 import type { Placement } from '../domain/positioning.js';
 import {
   anchorRefusal,
-  resolveAppendPosition,
-  resolvePositionByAnchorAndSide,
+  resolvePlacedPosition,
   type AnchorRefusal,
   type ReindexedPosition,
 } from './positionResolver.js';
@@ -36,11 +35,13 @@ export function resolveProjectPosition(
   placement: Placement,
   reindexed: ReindexedPosition[],
 ): number {
-  const scope = projectPositionScope(parentId, projectId ?? undefined);
-  if (placement.side !== undefined) {
-    return resolvePositionByAnchorAndSide(projects, scope, tx, placement.side, placement.anchorId, reindexed);
-  }
-  return resolveAppendPosition(projects, scope, tx, reindexed);
+  return resolvePlacedPosition(
+    projects,
+    projectPositionScope(parentId, projectId ?? undefined),
+    tx,
+    placement,
+    reindexed,
+  );
 }
 
 // The position an edit or a move gives an existing project that ends under `parentId`: its own, kept,

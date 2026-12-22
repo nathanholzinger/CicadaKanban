@@ -10,7 +10,7 @@
 
 import * as z from 'zod';
 import { idSchema, optionalReferenceSchema } from '../schemas/common.js';
-import { anchorIdSchema, itemStatusSchema, placementSideSchema } from '../schemas/items.js';
+import { anchorIdSchema, hierarchyValueFields, itemStatusSchema, placementSideSchema } from '../schemas/items.js';
 import { urlPart } from './urlPart.js';
 
 export type ApiCaller = (path: string, options?: RequestInit) => Promise<unknown>;
@@ -45,6 +45,17 @@ async function resolveItemType(api: ApiCaller, type: string): Promise<string> {
     throw new Error(`Unknown item type: "${type}". Available: ${availableNames}`);
   }
   return match.id;
+}
+
+// The hierarchy values a call names, keyed by their REST fields. Each one's tool argument is its field's
+// name in snake_case (`workphase_id` for `workphaseId`), and one the call leaves out isn't sent.
+function hierarchyValuesOf(args: Args): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  for (const field of hierarchyValueFields) {
+    const value = args?.[field.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`)];
+    if (value !== undefined) values[field] = value;
+  }
+  return values;
 }
 
 const itemId = idSchema.describe('The item ID');
@@ -141,11 +152,8 @@ export const mcpTools: McpTool[] = [
           title: args!.title,
           type: resolvedType,
           projectId: args!.project_id,
-          workphaseId: args!.workphase_id,
-          status: args!.status,
           description: args!.description,
-          parentId: args!.parent_id,
-          isAttached: args!.is_attached,
+          ...hierarchyValuesOf(args),
           anchorId: args!.anchor_id,
           side: args!.side,
         }),
@@ -179,13 +187,9 @@ export const mcpTools: McpTool[] = [
     }),
     call: async (args, api) => {
       // Only the fields the call names are sent: one left out keeps its value, and null is a value.
-      const updates: Record<string, unknown> = {};
+      const updates: Record<string, unknown> = hierarchyValuesOf(args);
       if (args!.title !== undefined) updates.title = args!.title;
       if (args!.description !== undefined) updates.description = args!.description;
-      if (args!.parent_id !== undefined) updates.parentId = args!.parent_id;
-      if (args!.is_attached !== undefined) updates.isAttached = args!.is_attached;
-      if (args!.status !== undefined) updates.status = args!.status;
-      if (args!.workphase_id !== undefined) updates.workphaseId = args!.workphase_id;
       const item = await api(`/items/${urlPart(args!.item_id)}`, { method: 'PUT', body: JSON.stringify(updates) });
       return textResult(`Updated item: ${jsonText(item)}`);
     },
