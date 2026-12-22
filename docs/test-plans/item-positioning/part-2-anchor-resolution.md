@@ -1,6 +1,6 @@
 # TC-2 — Anchor and side resolution
 
-**Next ID:** TC-2.58
+**Next ID:** TC-2.60
 
 The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a locally ordered list. What the board adds is [DRAG-6](../board-drag-interaction/drag-6-preview-reconciliation.md)'s.
 
@@ -50,6 +50,8 @@ The client cases (TC-2.11 and TC-2.27–2.30) hold for any client that keeps a l
 | TC-2.55 | An unread scope field or a `null` placement supplies no move intent, and a move names at least one of five things | P1 | Automated |
 | TC-2.56 | A move naming an anchor with no side is refused | P1 | Automated |
 | TC-2.57 | A neighbor that fails two ways is refused, and the message names one of its faults | P2 | Automated |
+| TC-2.58 | An unread scope field or a `null` placement supplies no move intent, and a move names at least one of six things | P1 | Planned, replaces TC-2.55 |
+| TC-2.59 | A change of tracking keeps the item's position, and reindexes nothing | P0 | Planned |
 
 ---
 
@@ -438,3 +440,19 @@ Without the side, each takes the append fallback instead ([TC-2.19](part-2-ancho
 *Given* Free item `X` in project `P` on workflow `W`, and Free Done item `E`, with no position, in project `R` on workflow `W2`, *when* a move of `X` names `{anchorId: E, side: after}`, *then* it's refused with a 400, and `X` is unchanged. `E` has no position and is outside `X`'s scope: the `error` names `anchorId`, and which of the two faults it describes is open.
 
 **Automation test:** `tests/api/itemPlacement.spec.ts`
+
+## TC-2.58 — An unread scope field or a `null` placement supplies no move intent, and a move names at least one of six things
+
+**Priority:** P1 · **Status:** Planned, replaces TC-2.55 · **Rule:** wiki item-positioning §2.2, wiki item-positioning §2, wiki api-standards §2.2
+
+*Given* Free Active item `X` in workphase `W1` at position `2.37`, and another workphase `W2` of the same workflow, *when* a move carries only `scopeWorkphaseIds: [null]`, only `anchorId: null`, only `side: null`, or only `{anchorId: null, side: null}`, *then* each answers 400 with a JSON `error` identifying the missing move intent and naming `workphaseId`, `parentId`, `isAttached`, `status`, `trackingMode`, `anchorId` and `side`, and every stored row is unchanged. The message's other words are not pinned. *When* a move instead names `workphaseId: W2` alongside `scopeWorkphaseIds` holding `[null]`, `[]`, a string or `9`, or alongside `anchorId: null`, *then* each answers 200, `X.workphaseId` is `W2`, and `X.position` is still exactly `2.37`, as when the extra field is left out. A move that names a `side` alone isn't refused this way: it's a placement ([TC-2.52](part-2-anchor-resolution.md)). Nor is one that names only `trackingMode` ([STAT-3.11](../item-status/stat-3-status-field-and-writes.md)).
+
+**Automation test:** —
+
+## TC-2.59 — A change of tracking keeps the item's position, and reindexes nothing
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-positioning §2.1, wiki item-status §4.7
+
+*Given* workflow `WF` with workphases `Todo` and `Doing`, a project using it, and Free items, each saved as Workflow: `A`, Backlog, at `1.0`; `X`, Active in `Doing`, at `2.37`; and `B`, Backlog, at `3.0`, *when* a write names `trackingMode: quick` for `X`, clearing its workphase, *then* `X` is still at `2.37`, and the answer discloses no reindex. *When* a write then names `trackingMode: workflow`, filing `X` in `Todo`, *then* it is still at `2.37`, and the answer discloses no reindex. *When* `B` is made Quick, and then Workflow, *then* it is still at `3.0` after each. *When* a move names `trackingMode: quick` for `B` with `{anchorId: A, side: before}`, *then* `B` is placed before `A`, at a position below `1.0`, instead of keeping `3.0`.
+
+**Automation test:** —

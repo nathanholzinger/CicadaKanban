@@ -431,7 +431,7 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
     - the path written out: `board-read-order.spec.ts:73, 82, 142`, `drag-preview-reconciliation.spec.ts:216, 275, 284`, `drag-locked-contexts.spec.ts:300`, `unsorted-filing.spec.ts:117` and `drag-target-classification.spec.ts:189, 408, 424, 919, 948`;
     - holds of any item's move through `boardDragScenario.ts::ANSWER`, which `holdMoveOf` would name by id: `drag-preview-reconciliation.spec.ts:120, 168, 175, 213, 262`.
   - **Fix:** call the helpers; one shared `pickUpRow` on `itemRowButton`; and a `cardTitle(page, card)` locator for the conditional pickups. Every spec this touches takes its drag area run.
-  - **Taken back in part** (Nathan, 2026-12-21) into [Epic 4 Story 4's close](../../epic-4-stories/story-4-close.md)'s fix batch 7.3:
+  - **Taken back in part** (Nathan, 2026-12-21) into [Epic 4 Story 4's close](../../../archive/story-4-close.md)'s fix batch 7.3:
     - `holdMoveOf`'s exact call, except `drag-target-classification.spec.ts:697-706`, which would add DRAG-2 to that batch's run;
     - the shared `pickUpRow`.
 
@@ -443,7 +443,7 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
 
 ### Epic 4 Story 4 — a box press let go on its Card, and the refused check
 
-**Deferred by Nathan, 2026-12-20,** from [Story 4](../../epic-4-stories/story-4-stub-checkboxes.md): the first two from its Triage, raised in its Phase 6, and the third from its close. No test changed with these deferrals.
+**Deferred by Nathan, 2026-12-20,** from [Story 4](../../../archive/story-4-stub-checkboxes.md): the first two from its Triage, raised in its Phase 6, and the third from its close. No test changed with these deferrals.
 
 - **A press on a Stub's box, let go elsewhere on its Card, opens the Card's Sheet.**
   - **Where:** the box's wrapper, `client/src/components/StubRows.tsx:78-79`, stops a press and a click from reaching the Card's root. A press that starts on the box and is let go on another of the Card's rows ends in a click on the nearest element that had both the press and the release: the Card's root (`KanbanCard.tsx`), whose click opens its Sheet. Anywhere else on a Card, a press moved that far starts a drag, and the drag swallows the click.
@@ -466,7 +466,7 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
     - DRAG-6.15 and DRAG-6.16: an item drag stopped in a Card's section and in the hierarchy modal. These cases were already `Open`, with their other gaps above;
     - DRAG-6.22 and DRAG-6.25: perhaps none. DRAG-6.37's Then matches DRAG-6.22's new bullet, and DRAG-6.38's column variant matches DRAG-6.25's new cause. The Test Reviewer judges whether those tests can carry the two IDs.
   - **The catalog meanwhile:** DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27 were `Automated` before the revision. The Reconciler sets each from the coverage review's verdict, so one may now be `Open`, routed here.
-  - **The coverage review's verdicts** ([Story 4's](../../../audits/coverage-review-story-4-stub-checkboxes.md), 2026-12-20, on tree `165f5531`):
+  - **The coverage review's verdicts** ([Story 4's](../../../archive/coverage-review-story-4-stub-checkboxes.md), 2026-12-20, on tree `165f5531`):
     - DRAG-6.25 and DRAG-6.26 stay `Automated`: DRAG-6.38's column-drag test proves the refused check's part, and carries both IDs. The review reads DRAG-6.26's click, next-drag and lifetime sentences as the banner's whatever its cause, so one cause samples them.
     - DRAG-6.22 is `Open`: no test runs the check with a drag picked up after the click and released or cancelled before the refusal lands. The clause may not bind a check, which no drag makes; that reading is a Story 4 Triage item for the Test Planner. Under it, DRAG-6.37's test stamped DRAG-6.22 proves the case.
       - **Deferred here** (Nathan, 2026-12-21): the reading is settled here, with the cause loops. If the Test Planner rules that the clause doesn't bind a check, DRAG-6.37's test takes DRAG-6.22's stamp, and the Reconciler writes the case from the Test Reviewer's verdict.
@@ -478,7 +478,7 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
 
 ### Epic 4 Story 4's close — a candidate case, and four from its audit
 
-**Deferred by Nathan, 2026-12-21,** from [Epic 4 Story 4's close](../../epic-4-stories/story-4-close.md)'s list:
+**Deferred by Nathan, 2026-12-21,** from [Epic 4 Story 4's close](../../../archive/story-4-close.md)'s list:
 - the candidate case comes from Story 4's coverage review;
 - the rest come from Story 4's code quality audit, by its finding numbers.
 

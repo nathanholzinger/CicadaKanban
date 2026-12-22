@@ -1,6 +1,6 @@
 # TC-7 — Placement intents from the board gesture
 
-**Next ID:** TC-7.26
+**Next ID:** TC-7.28
 
 Which gesture or band produces which request is [`../board-drag-interaction/`](../board-drag-interaction/INDEX.md)'s. These cases hold the request's form and what the server resolves it to. A placement that takes a path wiki item-positioning §2 already has, as an empty region, the Done column and the middle band do, is asserted with the DRAG case that makes the request: [DRAG-3.3](../board-drag-interaction/drag-3-card-column-bands.md), [DRAG-3.41](../board-drag-interaction/drag-3-card-column-bands.md), [DRAG-3.33](../board-drag-interaction/drag-3-card-column-bands.md) and [DRAG-4.12](../board-drag-interaction/drag-4-attach-and-stub-placement.md). What a legal parent is, and what attaching means, is [`../item-attachment/`](../item-attachment/INDEX.md)'s.
 
@@ -21,6 +21,8 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 | TC-7.23 | An item holding a workphase its project's workflow doesn't use is in that workflow's order | P1 | Automated |
 | TC-7.24 | A status-only move to Backlog keeps the item's position, and gives one with none the append fallback | P0 | Automated |
 | TC-7.25 | First and last in the Backlog list are anchor requests on its first and last rendered items | P0 | Automated |
+| TC-7.26 | A project that comes to use a workflow, having used none, places its Free Backlog and Active items that hold no position at the end of the order, oldest first | P1 | Planned |
+| TC-7.27 | The items of a project's descendants that come to use the workflow through it join one oldest-first order with its own | P1 | Planned |
 
 ---
 
@@ -147,3 +149,19 @@ Which gesture or band produces which request is [`../board-drag-interaction/`](.
 *Given* a workflow whose Free Backlog and Active items are, in its order: `Z` (`1.0`, Active), `B1` (`2.0`, Backlog), `A` (`2.5`, Active), `B2` (`3.0`, Backlog) and `Y` (`4.0`, Active), so its Backlog list renders `B1, B2`, and Free Active item `X` at `5.0`, *when* `X` is placed first in the Backlog list, *then* the request is `status: backlog` with `{anchorId: B1, side: before}`, and `X` is Backlog, with no workphase, at position `1.5`: between `Z` and `B1`, first in the list the user was looking at, and not ahead of `Z`. *When* `X` is placed last in the Backlog list instead, *then* the request is `status: backlog` with `{anchorId: B2, side: after}`, and `X`'s position is `3.5`, between `B2` and `Y`. A placement in an empty Backlog list is a status write with no anchor ([TC-7.24](part-7-board-placement-intents.md)).
 
 **Automation test:** `tests/ui/drag-backlog-list.spec.ts`
+
+## TC-7.26 — A project that comes to use a workflow, having used none, places its Free Backlog and Active items that hold no position at the end of the order, oldest first
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §7.3, wiki project-tree §6, wiki project-tree §10
+
+*Given* workflow `W`, whose order holds Free items `A` at `1.0` and `B` at `2.0`, project `U` using `W`, and project `N`, which uses no workflow, holding Free items `X`, Backlog, created at 10:00, `Y`, Active, created at 09:00, and `Z`, Done, each with no position, and `S`, attached to `X` at sibling position `s`, *when* `N` is moved under `U`, by whichever project write reparents it, *then* `Y`'s position is `3` and `X`'s is `4`, each by the append fallback, the oldest placed first. `Z` holds no position, and `S` is still at `s`. *Starting again, when* a workflow is created for `N` instead, an order with no item yet, *then* `Y`'s position is `1.0` and `X`'s is `2`. *Given* two such items created at the same moment, *then* the one whose id sorts first is placed first.
+
+**Automation test:** —
+
+## TC-7.27 — The items of a project's descendants that come to use the workflow through it join one oldest-first order with its own
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-positioning §7.3
+
+*Given* the workflow `W` and project `U` of [TC-7.26](part-7-board-placement-intents.md), and project `N`, which uses no workflow, with child project `N1`, which has no workflow of its own, and child project `N2`, which owns workflow `W2`; in `N` Free Backlog item `X`, created at 10:00; in `N1` Free Backlog item `Y`, created at 09:00, and Free Active item `V`, created at 11:00, each with no position; and in `N2` Free Backlog item `Q` at `5.0` of `W2`'s order, *when* `N` is moved under `U`, *then* `Y`'s position is `3`, `X`'s is `4` and `V`'s is `5`: one order across `N` and `N1`, oldest first, not `N`'s items before `N1`'s. `Q` is still at `5.0`, in `W2`'s order, since `N2` doesn't come to use `W`.
+
+**Automation test:** —

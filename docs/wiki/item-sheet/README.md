@@ -37,7 +37,13 @@ Not settled. Don't derive test cases from anything in this section. Everything o
 - **Adding a child.** It creates an Attached child, which holds no
   workphase ([`../item-attachment/`](../item-attachment/) §2a, §14). At
   the cap it shows disabled, by the shared rule
-  ([`../item-attachment/`](../item-attachment/) §14).
+  ([`../item-attachment/`](../item-attachment/) §14). Its Quick option is
+  a rule of that section's too. How the option looks, and where it sits
+  in the form, are part of the placeholder.
+- **The Tracking control.** What it writes, that it's shown only for a Free
+  item, and what the board and the Sheet show after its answer or its
+  refusal are a rule ([`../item-status/`](../item-status/) §4.7). How it
+  looks, and where it sits in the Sheet, are part of the placeholder.
 - **After a reparent.** The Sheet reads the item again, so what it
   shows of the item's depth, its children and the add-child control
   follows the new place.

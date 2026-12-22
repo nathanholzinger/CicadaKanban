@@ -1,6 +1,6 @@
 # ATT-9 — The workphase a write leaves an item in
 
-**Next ID:** ATT-9.23
+**Next ID:** ATT-9.25
 
 **The setup,** for the cases that name it: workflow `WF`, with workphases `W1`, `W2` and `W3`, and project `P1` on `WF`. In `P1`, `R` is a top-level item in `W1`, and `D` is a detached child of `R`, in `W2`. `A` is attached to `D`, and `X` is attached to `A`, so `A` and `X` are Stubs in `D`'s Card, and `D` is the nearest Free ancestor of each.
 
@@ -21,6 +21,8 @@
 | ATT-9.20 | A detach that also reparents, naming no workphase, files the item by the workphase it was shown in before the write | P2 | Automated |
 | ATT-9.21 | Naming `workphaseId: null` on a detach leaves an Active item with no workphase, whatever it was shown in | P2 | Automated |
 | ATT-9.22 | A write that names a workphase for an item with no project, or whose project uses no workflow, is refused | P1 | Automated |
+| ATT-9.23 | A detach of an item saved as Quick leaves it with no workphase | P1 | Planned |
+| ATT-9.24 | A detached item saved as Workflow, under a Free ancestor tracked by Quick, is filed in the first workphase | P1 | Planned |
 
 ---
 
@@ -146,3 +148,19 @@ An edit that names the same values is refused and accepted the same way.
 *Given* project `P0`, which uses no workflow, its own or an ancestor's, Free item `F` in `P0`, item `N` with no project, and workphase `w1` of another project's workflow, *when* a create makes a top-level item in `P0` naming `w1`, a create makes a detached child of `F` naming `w1`, and a create with no project names `w1`, *then* each is refused with a 400, and no item is created. The `error` says the item has no workflow to take a workphase from, in words the case leaves open. *When* an edit and a move of `F`, and of `N`, each name `w1`, with or without a reparent in the same write, *then* each is refused with a 400, and nothing is written. *When* each of those writes names `workphaseId: null`, or no workphase, *then* it is accepted.
 
 **Automation test:** `server/tests/routes/items.workphase.test.ts`
+
+## ATT-9.23 — A detach of an item saved as Quick leaves it with no workphase
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §2a, wiki item-status §4.5
+
+*Given* the setup from ATT-9.14 on, with `X` saved as Quick, *when* `X` is detached with no workphase in the write, *then* `X` is Free and Active with no workphase, not in `W2`, and still saved as Quick. A board of `WF` shows it where it shows `W1`'s items. *When* a reparent of `X` to root, and a detach that also reparents ([ATT-9.20](att-9-workphase-a-write-leaves.md)), name no workphase, *then* each leaves `X` the same way.
+
+**Automation test:** —
+
+## ATT-9.24 — A detached item saved as Workflow, under a Free ancestor tracked by Quick, is filed in the first workphase
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §2a, wiki boards-columns-unsorted §3
+
+*Given* the setup from ATT-9.14 on, with `R` moved to `W3`, so the first workphase isn't the root's, and `D` made Quick, so it's Active with no workphase and shown where the board shows `W1`'s items, *when* `X`, saved as Workflow, is detached with no workphase in the write, *then* it is accepted, and `X` is Free and Active in `W1`, the first workphase of `WF`'s order, and not `W3`. *When* a reparent of `X` to root, and a detach that also reparents ([ATT-9.20](att-9-workphase-a-write-leaves.md)), name no workphase, *then* each is accepted the same way.
+
+**Automation test:** —

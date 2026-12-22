@@ -34,7 +34,7 @@
 
 **Priority:** P0 · **Status:** Open · **Rule:** wiki item-attachment §11, wiki item-positioning §2, wiki item-positioning §6
 
-*Given* `X` detached from `P`, in a project that uses a workflow, and Backlog or Active, *when* its position is read, *then* `positionScope = "workflow"`, and its `position` was freshly resolved in the workflow-wide scope, not carried over from `P`'s attached siblings: by the append fallback with no anchor, or against the anchor when one is given ([TC-2.19](../item-positioning/part-2-anchor-resolution.md), [TC-7.13](../item-positioning/part-7-board-placement-intents.md)). *And given* `X` is Done, *then* it has no position, and `positionScope = "none"`. *And given* its project uses no workflow, *then* the same holds, whatever its status.
+*Given* `X` detached from `P`, in a project that uses a workflow, and Backlog or Active, *when* its position is read, *then* `positionScope = "workflow"`, and its `position` was freshly resolved in the workflow-wide scope, not carried over from `P`'s attached siblings: by the append fallback with no anchor, or against the anchor when one is given ([TC-2.19](../item-positioning/part-2-anchor-resolution.md), [TC-7.13](../item-positioning/part-7-board-placement-intents.md)). *And given* `X` is Done, *then* it has no position, and `positionScope = "none"`. *And given* its project uses no workflow, *then* `X` has no position and `positionScope = "none"`, whether it's Backlog, Active or Done.
 
 **Automation test:** —
 

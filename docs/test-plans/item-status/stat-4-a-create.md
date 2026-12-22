@@ -1,6 +1,6 @@
 # STAT-4 — A create
 
-**Next ID:** STAT-4.10
+**Next ID:** STAT-4.11
 
 **The setup,** for the cases that name it: workflow `WF` with workphases `Todo`, `Doing` and `Review`, in that order, and project `P1` using `WF`. Project `P0` uses no workflow, its own or an ancestor's. Project `PE` uses workflow `WE`, which has no workphase.
 
@@ -17,6 +17,7 @@ What a create that makes a child Attached may name is [ATT-9](../item-attachment
 | STAT-4.7 | A create that names a workphase and `backlog` or `done` is refused | P0 | Automated |
 | STAT-4.8 | A child created detached is a Free create: it takes no workphase from its parent | P1 | Automated |
 | STAT-4.9 | A create with no project is accepted, and follows the same table | P1 | Automated |
+| STAT-4.10 | A create that names `quick` saves the item as Quick, and files it by that | P0 | Planned |
 
 ---
 
@@ -91,3 +92,11 @@ What a create that makes a child Attached may name is [ATT-9](../item-attachment
 *Given* a create that names neither a project nor a parent, *when* it names no status, *then* it is accepted with a 201, and the item is top-level with `projectId` null, Backlog, with no workphase and `positionScope` `"none"`. *When* it names `status: active`, *then* the item is Active with no workphase. *When* it names `status: done`, *then* the item is Done with `completedAt` set. A workphase named for such an item is [ATT-9.22](../item-attachment/att-9-workphase-a-write-leaves.md)'s.
 
 **Automation test:** `server/tests/routes/items.status.test.ts`, `tests/api/itemStatusCreate.spec.ts`
+
+## STAT-4.10 — A create that names `quick` saves the item as Quick, and files it by that
+
+**Priority:** P0 · **Status:** Planned · **Rule:** wiki item-status §4.1, wiki item-status §4.3, wiki item-attachment §14
+
+*Given* the setup, *when* a create makes a top-level item in `P1` naming `trackingMode: quick` and `status: active`, and no workphase, *then* it is accepted with a 201, and the item is saved as Quick, Active, with no workphase and `positionScope` `"workflow"`: it takes the end of `WF`'s order, as any create does. *When* a create names `quick` and no status, *then* the item is Backlog, saved as Quick, with no workphase. *When* a create names `quick` and `status: done`, *then* the item is Done, saved as Quick, with `completedAt` set. *When* a create names `trackingMode: workflow` and `status: active`, and no workphase, *then* the item is saved as Workflow and Active in `Todo`, as in [STAT-4.4](stat-4-a-create.md). A create that names `quick` and a workphase is [STAT-3.17](stat-3-status-field-and-writes.md)'s.
+
+**Automation test:** —

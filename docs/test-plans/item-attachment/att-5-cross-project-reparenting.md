@@ -1,6 +1,6 @@
 # ATT-5 — Cross-project and cross-workflow reparenting
 
-**Next ID:** ATT-5.19
+**Next ID:** ATT-5.20
 
 What a cross-project or cross-workflow reparent does to positions is item-positioning's ([TC-7.14](../item-positioning/part-7-board-placement-intents.md) and [TC-7.19](../item-positioning/part-7-board-placement-intents.md), and wiki item-positioning §7.3).
 
@@ -17,6 +17,7 @@ What a cross-project or cross-workflow reparent does to positions is item-positi
 | ATT-5.16 | A Free item reparented out into a project that uses no workflow keeps its status and loses its workphase and its place in an order | P1 | Planned |
 | ATT-5.17 | A reparent between two places that use no workflow changes no status or workphase | P2 | Automated |
 | ATT-5.18 | The moving item's detached descendants arrive in a project that uses a workflow as a Free item does, whether it ends Free or Attached | P1 | Automated |
+| ATT-5.19 | An Active item that arrives in a project that uses a workflow is tracked by its saved choice | P1 | Planned |
 
 ---
 
@@ -133,3 +134,11 @@ The project cascade changes no workphase and no status. `X2` and `X2a`, Free, ke
 *And given* the same subtree again, *when* `X` is attached to `B` instead, naming no workphase, *then* it is accepted, `X` is attached to `B` and in `V`, and every bullet above holds as it does when `X` stays Free: a detached descendant arrives the same way whichever way the moving item ends.
 
 **Automation test:** `server/tests/routes/items.crossProject.test.ts`
+
+## ATT-5.19 — An Active item that arrives in a project that uses a workflow is tracked by its saved choice
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §9, wiki boards-columns-unsorted §3
+
+*Given* project `P0`, which uses no workflow, holding Free Active items `X`, saved as Quick, and `Y`, saved as Workflow, each with no workphase, and `X`'s detached child `C`, Free and Active, saved as Quick; and item `B` in project `P2` on workflow `WF2`, which has workphases `w1` and `w2`, at `w2`, with a board of `WF2` that has a column covering each, *when* `X` and `Y` are each reparented under `B` and stay Free, naming no workphase, *then* each is accepted, and `X`, `Y` and `C` are in `P2`, Active, with no workphase, each still saved as it was. The board shows `X` and `C` in the column covering `w1`, the first workphase, and lists `Y` in `unsorted.invalidItems`, which lists neither `X` nor `C`.
+
+**Automation test:** —

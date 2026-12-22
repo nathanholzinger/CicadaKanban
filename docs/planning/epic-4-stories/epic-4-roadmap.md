@@ -7,8 +7,8 @@ picked up.
 
 **Status: planning (opened 2026-11-12).** The status model is ruled
 (Settled ground rules, and Story 1's Phase 0). The stories stay a draft
-until each is groomed. Q15's drop rule and Q21 are open in the stories
-they land in.
+until each is groomed. Q15's drop rule and Q21 are ruled in Story 5's
+Phase 0 (Nathan, 2026-12-21).
 
 Source material:
 - The original §9–§13 proposals are in the [archived decision log](../../archive/epic-4-decisions.md). The numbered decisions below give the current rulings and open questions.
@@ -38,7 +38,8 @@ Source material:
     them to writes and responses.
   - **Stories 4–6** use those contracts for Stub checkboxes, Free Quick
     Items and self-completion. Story 5 owns the board's create and
-    convert actions under Q21.
+    convert actions under Q21. Story 5.1, split out of Story 5 (Nathan,
+    2026-12-21), builds the Quick Card's checkbox and its drops.
 - **Story 7, the migration cleanup,** can run at any point after Story 2.
 - **Story 8 revisits the provisional decisions,** last before the close,
   once the checkbox has been used through the Quick Item stories.
@@ -218,13 +219,13 @@ builds the answer.
 | Q10–Q12 | The done column | Ruled: G15, G16, G17 |
 | Q13 | What the tracking choice changes | Ruled: G18 |
 | Q14 | An attached item's status | Ruled: G11 |
-| Q15 | A Free Quick Item on a board | Ruled: G13. Whether it drops anywhere but Done is open |
+| Q15 | A Free Quick Item on a board | Ruled: G13, and Story 5's D2 for its drops |
 | Q16 | Tracking modes for nested items | Ruled: G10 |
 | Q17 | Tracking mode through attachment | Ruled in G10. Attachment preserves the saved mode |
 | Q18 | Where a checked Stub shows | Ruled for Story 4: it stays. Story 8 revisits it |
 | Q19 | A parent that completes itself | Ruled: G19 |
 | Q20 | The start datetime | Ruled: out of this epic, to the Tags & Type System epic |
-| Q21 | Creating a Quick Item | Open, in Story 5's plan |
+| Q21 | Creating a Quick Item | Ruled in Story 5's D1, D4 and D5 |
 | Q22 | The names | Ruled in Story 1's D1 |
 | Q23–Q28 | One or two stored item positions | Ruled: one stored position, and the sibling order goes to `epic-7-decisions.md` Q6. Q24–Q28 apply it |
 | Q29 | The status a create gives | Ruled: G14 |
@@ -295,6 +296,12 @@ whose details weren't ruled one by one:
   classification. A drop on its own first column keeps it quick, and a
   drop on Backlog makes it a Backlog Quick Item.
 - **Lands in:** Story 5.
+- **Ruled (Nathan, 2026-12-21): allow it,** in Story 5's D2, which Story
+  5.1 builds. A drop
+  keeps the item's saved tracking, except on a workphase column after
+  the first, which makes it Workflow-tracked there. It holds for a
+  Stub dragged out as well, and the dragged item is drawn as it will
+  land.
 
 **Q18. Where does a checked Stub show in its parent's list?**
 - G12 rules that it stays in the Card and is drawn as done. The design
@@ -340,6 +347,11 @@ whose details weren't ruled one by one:
 - Which controls offer it, and which tracking mode a new item defaults to.
 - **Recommendation:** decide it in Story 5's plan. Nothing else depends
   on it.
+- **Ruled (Nathan, 2026-12-21),** in Story 5's D1, D4 and D5. A create
+  that names no tracking saves Workflow. A Quick option, off by default,
+  is on the add form of the column holding the first workphase and on
+  the Sheet's add-child form. A Tracking control in the Sheet changes a
+  Free item's tracking.
 
 **Q22. The names**
 - **Ruled, Nathan, 2026-11-28.** Use **Backlog**, **Active** and **Done** for
@@ -566,9 +578,9 @@ Decisions 1–3, OQ8, ATT-1.26's surface runs and Story 2's audit #32.
 needed is complete.
 **Unblocks:** Stories 4–6.
 
-### Story 4 — Stub checkboxes
-**Plan:** [`story-4-stub-checkboxes.md`](story-4-stub-checkboxes.md)
-(planned 2026-12-18).
+### Story 4 — Stub checkboxes ✅ (done 2026-12-21)
+**Plan:** [`story-4-stub-checkboxes.md`](../../archive/story-4-stub-checkboxes.md)
+(planned 2026-12-18), and [its close](../../archive/story-4-close.md).
 
 **Goal:** a Stub has a checkbox that sets its own status, within what
 its parent's status allows.
@@ -586,183 +598,67 @@ deferrals when the plan was written (2026-12-18).
 
 ### Story 5 — Free Quick Items
 **Plan:** [`story-5-free-quick-items.md`](story-5-free-quick-items.md)
-(a stub; it holds the wiki rulings Story 1's Phase 1 leaves for it).
+(planned 2026-12-21: Phase 0's D1–D16 are ruled, and Phase 1, the wiki,
+is next).
 
 **Goal:** a Free item can be a Quick Item. Its tracking mode is stored. On a board
-with workphases it shows as a Card with a checkbox in the first workphase's
-column. The board offers creation and conversion.
+with workphases it shows as a Card in the first workphase's column. The
+board and the Sheet offer creation, and the Sheet offers conversion (D4,
+D5).
+
+**Split** (Nathan, 2026-12-21): the Quick Card's checkbox and the drop
+rules are Story 5.1's, so this story's rewrite of the create and move
+rules is reviewed and audited before the drag work builds on it. This
+story takes the board's minimum, as Story 1 did for Story 2: the board
+draws a Quick Card where G13 puts it, and D6's Unsorted group, so no item
+this story stores is drawn nowhere. What a drag does to a Quick Card until
+Story 5.1 is the plan's D14.
 
 Label the mode selector **Tracking** and expose `trackingMode` in the item
 contract with values `quick` and `workflow`. Store the mode in this story and
 verify that an attach/detach round trip retains the user's choice (Q17).
 The existing `items.type` continues to describe what the item is.
 
-**Builds:** G13, G18, G21's tracking rules, and the answers to Q15, Q17's
-stored choice and Q21. Require at least one phase for explicit selection of
-Workflow tracking. Verify Quick behavior in an empty workflow with each saved
-mode. Settle how an Active Quick Card is presented when there is no first phase,
-and how existing items are filed when the first phase becomes available. Story 5
-also handles loss and restoration of workflow access. A missing or foreign item
+**Builds:** G13's placement, G18, G21's tracking rules, and the answers to
+Q17's stored choice and Q21 (D1, D4, D5). Require at least one phase for
+explicit selection of Workflow tracking. Verify Quick behavior in an empty
+workflow with each saved mode. How an Active Quick Card is presented when
+there is no first phase is D6, how existing items are filed when the first
+phase becomes available is D7, and where a project's items go in the order
+when it comes to use a workflow is D8. Story 5 also handles loss and
+restoration of workflow access. A missing or foreign item
 workphase in a populated workflow follows G7 when Workflow tracking applies.
 
-**Inbound,** from Story 1's Triage (Nathan, 2026-11-30). Each is about what
-a Free item holds when its project has no usable workflow, or gains one,
-which this story's G13 and G21 decide.
-- **The clear on the way out of a workflow.** Wiki item-attachment §9 has a
-  Free item reparented out into a project that uses no workflow keep its
-  status and lose its workphase and its place in an order. Story 1 didn't
-  build it. Such an item keeps both, which its `positionScope` of `none`
-  and the board ignore, and the API and MCP show it holding another
-  workflow's workphase. The moving item, reparented into a project that
-  uses a workflow, arrives with no workphase, and Story 1 gives its
-  detached descendants the same arrival (its Triage, 2026-11-30).
-  The build is a branch in `itemHierarchy.ts::resultingWorkphaseId`, which
-  this story rewrites for `trackingMode`, the moved item's position, and a
-  loop over the moved subtree's Free descendants. This story's migration
-  clears the rows written in the meantime. The §9 passage and
-  item-positioning §7.3's last sentence stay Planned for it, with ATT-5.16.
-  So does TC-7.21's third clause, an item moved back out reading a null
-  `position`: that clause's test in `tests/api/itemReparenting.spec.ts` is
-  skipped until the clear is built. So does ATT-7.9's last clause: a child
-  detached in a project that uses no workflow reads a null `position`,
-  whatever its status. It's the same drop of a stored position when an
-  item ends in no order, reached by a detach in place rather than a move.
-  Its test in `server/tests/routes/items.hierarchy.test.ts` is skipped
-  until then, and Story 5 adds its Backlog and Done variants (Story 1's
-  Triage, 2026-12-01).
-- **An Active item in a workflow with no workphase is drawn nowhere.** The
-  board response lists it in `unsorted.invalidItems` without raising
-  `needsAttention`, and the client draws it in no column, list or group.
-  G13's presentation with no first workphase decides where it shows, and
-  whether the response keeps listing it (wiki boards-columns-unsorted §10).
-- **A Free item of a project that gains a workflow holds no position.**
-  Order membership is by project (Story 1's D3), so a project that comes to
-  use a workflow, by creating one or by moving under another's, brings its
-  Free Backlog and Active items into that order, and no write places them.
-  One created while the project used none has a null position, so it can't
-  be an anchor. G21's recovery places them, by the model Story 3 chooses. A
-  project switching between two workflows stays with
-  [Cross-Project Item Moves](../tech-debt-stories/hardening/cross-project-item-moves.md)
-  ("A project changes effective workflow").
-- **STAT-2.2's Then names no item's tracking.** It accepts `quick` or
-  `workflow` for every item, so a build that answered `quick` for all would
-  pass. Wiki item-status §2.3 settles each: the Free item in a project whose
-  workflow has a workphase is `workflow`, and the Attached one `quick`. The
-  Test Planner names each value when this story builds §2.2's second
-  passage.
+**For its plan, and Inbound:** moved into the plan when it was written
+(2026-12-21), each checked against the current code. Its Phase 0 holds
+Nathan's rulings, D1–D8, and the Architect's design, D9–D16, which he
+approved as written. Its Inbound deferrals hold Story 1's Triage (the clear on the
+way out of a workflow, an Active item drawn nowhere, a project's items
+that hold no position, and STAT-2.2's values), the code quality audits'
+entries from Stories 1–3 on the create and move rules, Story 3's grooming
+on a change of tracking, and the three tests from Story 4's close for its
+coverage review.
 
-**Also inbound,** from Story 1's code quality audit (Nathan, 2026-12-03).
-- **The rule "where a Free item that holds no place in an order is placed"
-  is written three times, and the copies disagree.** A create answers
-  `position: null` for a Free item that is Done or in a project with no
-  workflow (`server/src/lib/itemCreate.ts::resolveCreatePlacement`,
-  `:93-94`). A write nulls the position only for Done, and leaves a
-  no-workflow item's alone (`itemHierarchy.ts::applyHierarchyRequest`'s
-  Free branch, `:425-450`, with the `wasInOrder` test at `:432-436`). Both
-  follow `itemPositionScope.ts::classifyPositionScope` (`:24-34`) for the
-  scope.
-  The disagreement is the clear in the first item above, which Story 1
-  deferred, so sharing the decision before it is built would build the
-  clear. **Scenario:** child C, created Attached under Q in a project with
-  no workflow, holds position 1. `PATCH /items/C/move {isAttached: false}`
-  answers `position: 1, positionScope: 'none'`, where a create of the same
-  detached child answers `position: null`. Giving the project a workflow
-  later puts C in the order at its old sibling number, the hole in "A Free
-  item of a project that gains a workflow holds no position". **Fix:**
-  build the clear and the decision together, so a create and a write read
-  one rule. **Level:** code. **Owner:** the Coder.
-- **The hierarchy fields are spelled out at each place that carries them,
-  so a new one is edited in all.** `server/src/schemas/items.ts` lists them
-  at `:65` (`intentFields`), `:80` (the order an error names them), `:104`
-  (the message) and `:116-118` (the shape handed on); `routes/items.ts` at
-  `:196` and `:205-206` (the `PUT`) and `:125-136` (the create, one field
-  at a time); `lib/mcpTools.ts` at `:140` and `:176`. If `trackingMode` is
-  written through the same request shape, each site takes it, and a site
-  missed is a field that one write accepts and another drops. **Fix:** one
-  field list in `schemas/items.ts` that the others read. **Level:** code.
-  **Owner:** the Coder.
+**Depends on:** Stories 1–3.
 
-**Also inbound,** from Story 2's code quality audit (Nathan, 2026-12-10).
-Each is in the create and move derivation this story rewrites for
-`trackingMode`, so doing it first would mean doing it twice.
-- **A create picks its default workphase before its transaction opens**
-  (#28). `server/src/lib/itemCreate.ts::settleCreate` resolves the first
-  workphase for a create that names none, and `routes/items.ts`'s
-  `POST /` opens the transaction after `resolveCreate` returns. **Scenario:** a workphase deleted between the two
-  gives a foreign-key failure and a 500. A move re-derives inside `tx`.
-  **Fix:** re-derive the default inside the transaction when the request
-  named none. **Level:** code. **Owner:** the Coder.
-- **A create restates the move's status and workphase derivation** (#31).
-  `itemCreate.ts::settleCreate` repeats three of the move's rules: an
-  Attached item holds no workphase (`itemHierarchy.ts::resultingWorkphaseId`),
-  naming a workphase makes the item Active (`deriveResultingState`), and
-  entering Active with none named takes the first (`resultingWorkphaseId`'s
-  last line). They agree today, and
-  `server/tests/routes/items.workphase.test.ts:552-627` checks that the
-  refusals match, not what is stored. `itemHierarchy.ts` also hosts the
-  rules both share (`namedWorkphaseRefusal`, `firstWorkphaseFor`,
-  `completedAtFor`, `placementRefusal`) beside the resulting-state
-  derivation, so `itemCreate.ts` imports the move primitive to reach them. **Fix:** an `itemWriteRules.ts` with
-  the shared rules and one `workphaseFor({ endsAttached, status, named,
-  workflowId })` that both call. Story 2 narrowed `itemCreate.ts`'s header
-  to say the checks, not the rules, are `itemHierarchy.ts`'s; once the
-  rules are shared it can say so again. **Level:** code. **Owner:** the
-  Coder.
-- **The workphase a Free Active item holds is computed three times in
-  `itemHierarchy.ts`** (#33): in `resultingWorkphaseId`,
-  `applyHierarchyRequest` (`heldWorkphaseId`) and
-  `arriveDetachedDescendants`. The Free-descendants filter is written as
-  the attachment flag alone in `crossWorkflowError` and
-  `arriveDetachedDescendants`. **Fix:** a `heldWorkphaseId(item)` beside
-  `isAttachedChild`, and `not(attachedChildSql)` at both filters.
-  **Level:** code. **Owner:** the Coder.
-- **"A Free Done item holds no position" is tested inline twice in the
-  client** (#41): `client/src/components/workflow/itemListOps.ts:120` and
-  `itemWriteReconciliation.ts:35`, both citing item-positioning §6. It's
-  the client's half of the first "Also inbound" entry above, so it goes
-  with it. **Fix:** a `drawnHoldsNoPosition(item, placements)` in
-  `itemListOps.ts`, used at both. **Level:** code. **Owner:** the Coder.
+### Story 5.1 — Quick Cards on the board
+**Plan:** [`story-5-1-quick-cards-on-the-board.md`](story-5-1-quick-cards-on-the-board.md)
+(a stub; it holds the rulings Story 5's Phase 0 leaves for it).
 
-**Also inbound,** from Story 3's grooming (Nathan, 2026-12-14, Q25).
-- **A change of tracking mode keeps a Free item's position.** It changes
-  no scope, so it keeps the position, as a workphase change with no
-  anchor does (wiki item-positioning §2.1). The wiki names no such write yet. **Fix:** the
-  PO adds it to §2.1 when this story builds `trackingMode`. **Level:**
-  the wiki. **Owner:** the PO.
+**Goal:** a Quick Card has a checkbox, and a drop sets an item's tracking
+by where it lands. The dragged item is drawn as it will land.
 
-**Also inbound,** from Story 3's code quality audit (Nathan, 2026-12-17).
-Each is in the create, move or arrival code this story rewrites for
-`trackingMode`, so doing it first would mean doing it twice.
-- **A cross-workflow reparent rebuilds the workflow order once per arriving
-  descendant** (#26). `itemHierarchy.ts::arriveDetachedDescendants` calls
-  `itemPositionScope.ts::appendToWorkflowOrder` for each Free descendant it
-  moves: an ancestor walk and two full scans each, inside the transaction.
-  `deepSeed.ts` does the same, dev-only. **Fix:** build the order's scope
-  once, and place each row against it, each arriving row joining the scope
-  before the next is placed. **Level:** code. **Owner:** the Coder.
-- **"Place by side, or else append" is written in the create and in the
-  project position** (#29). `itemCreate.ts::createPosition` and
-  `projectPosition.ts::resolveProjectPosition` each choose between
-  `resolvePositionByAnchorAndSide` and an append. `createPosition` also reaches
-  one scope two ways: `createScope(false, …)` builds the query
-  `appendToWorkflowOrder` does. `applyHierarchyRequest`'s two appends stay
-  as they are (Story 3's Triage: the workflow order is defined once, in
-  `positionScopeFor`). **Fix:** a table-generic
-  `resolvePlacedPosition(table, scope, tx, placement, reindexed)` in
-  `positionResolver.ts`, which both call. **Level:** code. **Owner:** the
-  Coder.
-- **The item and project move parsers run the same steps, built slightly
-  differently** (#31). `schemas/items.ts::parseHierarchyShape` and
-  `schemas/projects.ts::parseProjectMove` each check an anchor with no side
-  after the fields' types, as `placementFields.ts::parsePlacement` does for
-  a create. The differences, an array guard in one and a closing aggregate
-  parse in the other, can't be reached through either route. **Fix:**
-  `anchorWithoutSideError(fields)` in `placementFields.ts`, and a shared
-  move-parse step if the field list above makes one natural. **Level:**
-  code. **Owner:** the Coder.
+**Split out of Story 5** (Nathan, 2026-12-21), and numbered 5.1 so the
+later stories keep their numbers. It builds on Story 5's stored tracking
+and its board minimum.
 
-**Also inbound,** from Story 4's grooming (Nathan, 2026-12-18, its plan's
-D3).
+**Builds:** G13's checkbox and the answer to Q15: Story 5's D2 and D3
+(Nathan, 2026-12-21).
+
+**Inbound,** moved here from Story 5's entry at the split (2026-12-21).
+Each is about the Quick Card's checkbox.
+
+**From Story 4's grooming** (Nathan, 2026-12-18, its plan's D3).
 - **ATT-1.25's Card half: a Card's status set by a write that isn't a
   drag.** Story 4 changes no Sheet, so a Stub's checkbox is its only such
   write, and ATT-1.25 closes there through a Stub with Stubs of its own.
@@ -772,8 +668,8 @@ D3).
   Story 4's rewording of ATT-1.25. **Level:** the test plan, then a
   surface test. **Owner:** the Test Planner, then the QA Engineer.
 
-**Also inbound,** from Story 4's code quality audit (Nathan, 2026-12-21,
-[Story 4's close](story-4-close.md), its list's 3s). This story's Quick
+**From Story 4's code quality audit** (Nathan, 2026-12-21,
+[Story 4's close](../../archive/story-4-close.md), its list's 3s). This story's Quick
 Card checkbox joins Story 4's Stub checkbox in the same code, so each split
 is named once both checkboxes are there.
 - **`useBoardDnd.test.ts`'s two integration describes go to a test file of
@@ -795,28 +691,7 @@ is named once both checkboxes are there.
   split the block and its tests, and the QA Engineer hands the move to the
   Reconciler. **Level:** code. **Owner:** the Coder.
 
-**Also inbound,** from Story 4's close (Nathan, 2026-12-21, [Story 4's
-close](story-4-close.md), Triage). The Auditor found three tests that may
-not prove what they say. No plan covers their code, so this story's
-coverage review takes them up by name. Each was checked at `2726daac`.
-- **`server/tests/routes/items.test.ts:527-532`,** "returns 400 when moving
-  to a non-existent workphaseId". Its project has no workflow, so the 400
-  may come from the no-workflow refusal and not the unknown id. It carries
-  no case ID.
-- **DRAG-6.36, `tests/ui/stub-checkbox-writes.spec.ts:145`.** Its frame
-  recorder checks only that it found S's row in some frame (`seen > 0`),
-  so a frame without the row passes "S is never drawn checked". DRAG-3.46's
-  recorder checks `seen === frames`.
-- **`client/src/lib/hierarchy.test.ts:258`,** titled with TREE-4.12. It
-  checks that the nodes and moves it's given aren't changed, and that a
-  node that's gone is skipped. Whether the second half is TREE-4.12's, a
-  drawn move that keeps the client's positions, is open.
-
-**Fix:** the QA Engineer names the three in the coverage review's brief.
-The Test Reviewer judges each one, and a test it finds short goes to this
-story's Triage. **Level:** tests. **Owner:** the QA Engineer.
-
-**Depends on:** Stories 1–3.
+**Depends on:** Story 5.
 
 ### Story 6 — A Quick Item that completes itself
 **Plan:** [`story-6-self-completing-quick-item.md`](story-6-self-completing-quick-item.md)
@@ -828,7 +703,7 @@ runs long.
 
 **Builds:** G19.
 
-**Depends on:** Stories 4 and 5.
+**Depends on:** Stories 4 and 5. Sequenced after Story 5.1.
 
 ### Story 7 — The migration's cleanup
 **Plan:** [`story-7-migration-cleanup.md`](story-7-migration-cleanup.md)
@@ -885,7 +760,7 @@ later needs no data change.
   checkbox.** **A likely home, if deferred:** the Work Item Detail & Chat
   UI epic, which designs the Sheet (`epic-7-decisions.md`).
 
-**Depends on:** Story 4. Sequenced after Stories 5 and 6, so the triage
+**Depends on:** Story 4. Sequenced after Stories 5, 5.1 and 6, so the triage
 weighs the checkbox once the Quick Item stories have used it.
 
 ### The close

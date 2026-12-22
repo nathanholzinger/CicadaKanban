@@ -72,6 +72,15 @@ choice about whether this item's status tracks its parent's.
   say so, and nothing needs to be un-stored when the parent reopens.
 - A **detached** child keeps its own workphase, its own board position, and
   its own `completedAt` — it is not affected by its parent moving.
+- **Planned:** **An item keeps its saved Tracking choice through an
+  attach and a detach.** While Attached it's tracked by Quick, whatever
+  it's saved as, and once detached it's tracked by its saved choice: a
+  Workflow item resumes Workflow tracking when its project owns or
+  inherits a workflow with at least one workphase
+  ([`../item-status/`](../item-status/) §2.3, §4.5). An Attached item's
+  choice can be set, by a create or a write, and is stored as sent, so
+  it applies once the item is detached
+  ([`../item-status/`](../item-status/) §4.7).
 
 ## 2a. The workphase a write leaves an item in
 
@@ -100,6 +109,17 @@ by its resulting status**
   nearest Free one, not the root, since a detached item partway up the
   tree is Free and its own descendants are shown in its Card.
 
+**Planned:** An item tracked by Quick is one saved as Quick, or one its
+workflow can't track by Workflow
+([`../item-status/`](../item-status/) §2.3), so a detached item saved as
+Quick holds no workphase. A Free ancestor tracked by Quick holds no
+workphase either, and a board shows it where it shows its first
+workphase's items
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3), so a
+detached item under it saved as Workflow is filed in the first
+workphase. Replaces the list above's "A Free ancestor that's Backlog,
+Done or tracked by Quick shows none".
+
 It applies to three writes: a detach; a detach that also reparents,
 which takes the workphase the item was shown in before the write, under
 its old parent; and a reparent to root of an Attached item (§11). A
@@ -111,6 +131,10 @@ item with no workphase
 want of a workphase to take. A create under a parent with the flag clear
 isn't one of these writes: it takes no workphase from its parent
 ([`../item-status/`](../item-status/) §4.1).
+
+**Planned:** A write that leaves an item Free and names a workphase
+saves it as Workflow too, and one that also names `quick` is refused
+([`../item-status/`](../item-status/) §3.4, §4.7).
 
 **A Free item's workphase belongs to its project's workflow, the one
 its project uses ([`../project-tree/`](../project-tree/) §10), or it has
@@ -307,6 +331,16 @@ Active item, now tracked by Workflow, is in Unsorted
 Backlog or Active item takes a place at the end of the workflow's order
 ([`../item-positioning/`](../item-positioning/) §7.3). A write that names
 a workphase for a destination that uses no workflow is refused (§2a).
+
+**Planned:** An Active item that arrives this way, the moving item or a
+detached descendant, is tracked by its saved choice
+([`../item-status/`](../item-status/) §2.3). One saved as Workflow is in
+Unsorted, and one saved as Quick shows where the board shows an Active
+item tracked by Quick
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3).
+Replaces the paragraph above's "an Active item, now tracked by Workflow,
+is in Unsorted". In this section's examples, each Active item is saved
+as Workflow.
 
 Each detached descendant of the moving item arrives the same way,
 whether the moving item ends Free or Attached: an Active one holds no
@@ -555,6 +589,23 @@ show it.
 
 A create is a write like any other: §1, §2a, §7 and §8 hold for it, and
 §11a logs a create under a parent.
+
+**Planned:** **The UI creates a Quick item from two forms,** and each
+has a Quick option, off by default, so a create made without it is
+saved as Workflow ([`../item-status/`](../item-status/) §2.2):
+- **The add form of the column covering the workflow's first
+  workphase.** Its Quick option creates an Active item saved as Quick,
+  with no workphase (`status: active` and `trackingMode: quick`). It
+  takes the end of the workflow's order, as any create does, and shows
+  in that column
+  ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3). A
+  column that doesn't cover the first workphase has no Quick option, and
+  neither does any column when no column covers it.
+- **The Sheet's add-child form.** Its Quick option saves the new child
+  as Quick. The child is created Attached, so it's tracked by Quick
+  while it's Attached, as every Attached item is, and the option sets
+  the tracking it has once it's detached
+  ([`../item-status/`](../item-status/) §4.5).
 
 **The Sheet's add-child control shows disabled at a parent the item cap
 allows no child under**

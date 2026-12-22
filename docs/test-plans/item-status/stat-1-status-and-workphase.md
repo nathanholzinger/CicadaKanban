@@ -1,6 +1,6 @@
 # STAT-1 — Every item holds one status, and workphases subdivide Active
 
-**Next ID:** STAT-1.6
+**Next ID:** STAT-1.7
 
 **The setup,** for the cases that name it: workflow `WF` with workphases `Todo`, `Doing` and `Review`, in that order, and project `P1` using `WF`. Project `P0` uses no workflow, its own or an ancestor's.
 
@@ -11,6 +11,7 @@
 | STAT-1.3 | A workphase named Backlog or Done is an ordinary workphase | P1 | Automated |
 | STAT-1.4 | A workphase write that carries a Done setting ignores it | P2 | Automated |
 | STAT-1.5 | A workflow with no workphase leaves its Active items Active | P1 | Automated |
+| STAT-1.6 | An item tracked by Quick holds no workphase, and one it holds is never read | P1 | Planned |
 
 ---
 
@@ -53,3 +54,11 @@
 *Given* workflow `WF1` with the single workphase `Todo`, project `P` using it, a board of `WF1`, and Free Active item `X` in `Todo`, *when* `Todo` is deleted, *then* `X` is still Active, with no workphase. *When* a write names `status: active` for `X`, *then* it is accepted, and `X` is still Active with no workphase. *When* a workphase is then created in `WF1`, *then* `X` is still Active with no workphase, and the board lists it under Unsorted in `unsorted.invalidItems`, since a project whose workflow has a workphase tracks it by Workflow again. The position `X` keeps is [TC-2.45](../item-positioning/part-2-anchor-resolution.md)'s.
 
 **Automation test:** `tests/api/itemStatus.spec.ts`
+
+## STAT-1.6 — An item tracked by Quick holds no workphase, and one it holds is never read
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-status §2.1, wiki boards-columns-unsorted §3, wiki boards-columns-unsorted §10
+
+*Given* the setup, a board of `WF` with a column covering each workphase, and in `P1` Free Active item `Q`, saved as Quick, with no workphase, *when* `Q` is given, by a direct database edit, first `Doing`, then a workphase of another workflow, and the board is read and drawn after each edit, *then* after each edit the board shows `Q` in the column covering `Todo`, the first workphase, and not in the column covering `Doing`. `unsorted.invalidItems` doesn't list `Q`, and `needsAttention` is `false`. `Q`'s `status` is `active` and its `trackingMode` is `quick` throughout. What the wire holds for the stored workphase is not asserted.
+
+**Automation test:** —

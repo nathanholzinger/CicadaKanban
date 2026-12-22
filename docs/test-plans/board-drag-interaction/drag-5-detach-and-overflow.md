@@ -1,6 +1,6 @@
 # DRAG-5 — Stub → out: detach
 
-**Next ID:** DRAG-5.25
+**Next ID:** DRAG-5.26
 
 **Terms.** *The full zoom-in hold* is as in [DRAG-1](drag-1-contexts-and-popping.md). A column is merged unless a case says expanded. The attachment side of a detach is [ATT-7](../item-attachment/att-7-detach-preserves-parent.md)'s.
 
@@ -18,6 +18,7 @@
 | DRAG-5.22 | A Stub detached in place inside the Done column becomes a Done Free item | P1 | Automated |
 | DRAG-5.23 | Title and padding stay inside Descendants, and a release there commits gap and depth | P0 | Automated |
 | DRAG-5.24 | A Stub set down in a column ends in that column's status, whatever its own status was | P0 | Automated |
+| DRAG-5.25 | A Stub of a Quick Card counts as in the first workphase, so detached in place it's filed there | P1 | Planned |
 
 ---
 
@@ -125,3 +126,11 @@ This case asserts the clock's logic, with its threshold as a parameter; its pass
 *Given* Stub `X`, whose own status is `backlog`, attached to Card `P`, which is shown in the column covering `W2`, *when* `X` is detached by popping out to that column and released there, *then* `X` ends Free and Active in `W2`, the workphase `P` is shown in: the gesture names that workphase, so it doesn't keep `X`'s own status. *When* `X` is released on the Backlog column instead, *then* it ends Backlog, and on the Done column it ends Done. *When* it is released in another workphase column `C2`, *then* it ends Active in `C2`'s entry workphase. A detach through the Sheet's attachment toggle keeps the child's own status ([STAT-6.6](../item-status/stat-6-entering-and-leaving-active.md)).
 
 **Automation test:** `tests/ui/drag-5-stub-detach.spec.ts`, `tests/ui/drag-stub-column-drops.spec.ts`
+
+## DRAG-5.25 — A Stub of a Quick Card counts as in the first workphase, so detached in place it's filed there
+
+**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §8, wiki item-positioning §4
+
+*Given* a workflow with workphases `Todo`, `Doing` and `Review`, merged column `A` covering `Todo` and `Doing`, Free Active Card `Q`, saved as Quick, with no workphase, shown in `A`, and Stub `X`, saved as Workflow, attached to `Q`, *when* `X` is detached by popping out to `A` and releasing there ([DRAG-5.17](drag-5-detach-and-overflow.md)), *then* the request names `status: active` and `Todo`, the workphase `Q` is shown in, and `X` is Free, Active in `Todo`, and saved as Workflow. *When* `A` is expanded and `X` is detached in place in the `Todo` sub-row, *then* the request names `Todo` too.
+
+**Automation test:** —

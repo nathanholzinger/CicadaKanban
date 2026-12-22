@@ -155,6 +155,10 @@ The status model adds these writes:
   that uses none: it enters the order, and takes the append fallback. One
   reparented out into a project that uses none leaves it, and holds none
   ([`../item-attachment/`](../item-attachment/) §9).
+- **Planned:** A change of tracking, Quick ↔ Workflow, no placement: no
+  scope change, so the position is kept, whether the change clears the
+  item's workphase or files it in one
+  ([`../item-status/`](../item-status/) §4.7).
 
 In each of these a write that names a placement, an anchor
 and a side or a side alone (§2.2), places the item there instead of
@@ -185,6 +189,11 @@ refused with a 400, and nothing changes. The message names the five, a
 placement by both `side` and `anchorId`, so a caller sees what a move
 can carry. A move that names only a status is valid
 ([`../item-status/`](../item-status/) §3.2).
+
+**Planned:** A move can change a sixth thing, the item's tracking
+(`trackingMode`; [`../item-status/`](../item-status/) §3.4). A move that
+names only `trackingMode` is valid, and the refusal's message names the
+six. Replaces the paragraph above's "five".
 
 - **Naming a field is having it in the body,** whatever it holds.
   `workphaseId: null` names a workphase, which leaves the item with none
@@ -261,6 +270,18 @@ a Stub dragged out, which counts as in the workphase its Card is shown in
 item dropped in a column that covers workphases takes the column's entry
 workphase, or the exact sub-row's in expanded mode, and becomes Active
 there ([`../item-status/`](../item-status/) §4.2).
+
+**Planned:** A Free Active item tracked by Quick holds no workphase, and
+is a second exception: it counts as in the workflow's first workphase,
+where a board shows it
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3). So
+it's a member of the covered set of the column covering the first
+workphase, or of the first workphase's sub-row in expanded mode, and
+it's sorted among that region's items by the workflow's order, as any
+member is. A drop there is a position-only reorder, which names no workphase
+and leaves it tracked by Quick. Dropped in another column, or another
+sub-row, it takes that region's workphase as any non-member does, and is
+saved as Workflow ([`../item-status/`](../item-status/) §4.7).
 
 ## 5. Which items reindex together
 
@@ -481,6 +502,29 @@ the workflow's order too, whether the moved item ends Free or Attached
 
 **Planned:** An item that holds no place has none to compare, so no
 position is left comparing against nothing.
+
+**Planned:** **A project that comes to use a workflow, having used
+none, places its Free Backlog and Active items that hold no position at
+the end of the workflow's order, oldest first:** by creation time, and
+by id between items created at the same moment. Each takes the append
+fallback in turn, so the oldest is placed first. The same write places
+the items of the project's descendants that come to use the workflow
+with it, those that use it through the project, in one oldest-first
+order with the project's own. The writes are a project's reparent under
+one that uses a workflow, and a workflow created for the project
+([`../project-tree/`](../project-tree/) §6, §10). A Free Done item holds
+no place (§6), and an Attached item keeps its place among its siblings
+(§3). **Why the end, oldest first:** the end is where an item reparented
+into a workflow goes
+([`../item-attachment/`](../item-attachment/) §9), and oldest first
+keeps the order the items were made in.
+
+**Planned:** Example: workflow `W`'s order holds `A` at `1.0` and `B` at
+`2.0`. Project `N` uses no workflow, and holds Free items `X`, Backlog,
+created at 10:00, `Y`, Active, created at 09:00, and `Z`, Done. `N` is
+moved under a project that uses `W`. `Y` takes `3`, then `X` takes `4`,
+and `Z` holds none. Had `N` been given a workflow of its own instead,
+an order with no item yet, `Y` would take `1.0` and `X` `2`.
 
 ### 7.4 The Done column accepts drops, but never positioned inserts
 

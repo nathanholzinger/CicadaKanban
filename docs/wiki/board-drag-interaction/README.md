@@ -607,6 +607,24 @@ that sub-row*. Because each sub-row is its own context (§1), landing in a
 different sub-row of the same column is a genuine workphase change reached
 by popping, not an in-context reposition that happens to cross a line.
 
+**Planned:** **A Quick Card counts as in the first workphase,** the one
+the board shows it in
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3), for a
+drop's resolution, as a Stub counts as in the workphase its Card is
+shown in (§8). A Quick Card is the Card of a Free, Active item tracked
+by Quick, and it holds no workphase. So it's a covered-set member of the
+region that holds the first workphase, the column in merged mode or the
+first workphase's sub-row in expanded mode
+([`../item-positioning/`](../item-positioning/) §4). Released there in
+the middle band, it's set back down, and nothing is written.
+Repositioned there, by a band or beside a neighbor, it's a position-only
+reorder that names no workphase, and it stays tracked by Quick
+([`../item-status/`](../item-status/) §4.7). A drop on another
+workphase's region names that workphase, and saves the item as
+Workflow. A drop on the Backlog or Done column names only a status, and
+leaves its saved choice as it was. The Stubs of a Quick Card count as in
+the first workphase too.
+
 **The Backlog column takes a positional region's bands**,
 labeled "Move Top" and "Move Bottom": the top places an item first, the
 bottom last, and the middle keeps its position, or places it last with
