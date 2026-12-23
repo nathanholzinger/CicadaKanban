@@ -1,6 +1,6 @@
 # Epic 4 Story 5 — the close
 
-**Type:** story plan, Story 5's second part · **Written:** 2026-12-22 by the Architect, from Phase 7 of [Story 5's plan](story-5-free-quick-items.md) · **Status:** approved (Nathan, 2026-12-22). Step 1 is next: Nathan tags the audit's range end
+**Type:** story plan, Story 5's second part · **Written:** 2026-12-22 by the Architect, from Phase 7 of [Story 5's plan](story-5-free-quick-items.md) · **Status:** approved (Nathan, 2026-12-22). Step 1 is done: the tag is on `76a71f05`, the audit's own commit, which changes docs only, so the next range holds the same code. Step 3's batches are next, under the orchestration trial (approved, Nathan, 2026-12-22)
 
 [Story 5's plan](story-5-free-quick-items.md) holds everything up to the close:
 - the Goal and Scope;
@@ -53,6 +53,79 @@ They run in order, and each ends with a stop for Nathan.
    - every deferral has landed where this doc's list says;
    - the handoff has been applied, and the PO records the wiki sections changed (Story 5's plan, the handoff's last line).
 7. **Sign-off** (Nathan). Story 5's plan, this doc, the audit and the coverage review go to `docs/archive/`. The audit's scope folder is deleted, not archived, since the tags rebuild it. The links to the four files from the docs this close's deferrals landed in (The close's list) are repointed to `docs/archive/` in the same change. `check:docs` doesn't read planning docs, so they're checked by hand.
+
+## The orchestration trial
+
+Step 3's three batches run in one session, the **Orchestrator's**, as a trial. The Orchestrator is the main session. It spawns each batch's writer, sorts what the writer raises into Triage, and commits each batch that passes its check. Nathan reviews once 7.3 is done, over the three commits and the Triage, in place of a stop after each batch. What the trial teaches goes into an Orchestrator persona later. Until then, this section is the whole of the role, and it overrides the stops in The steps and in Approach and phases for 7.1–7.3 only.
+
+### The order
+
+1. **A probe, before 7.1 (done, 2026-12-22).** Its findings are in "The review checks and runs" below.
+2. **7.1:** a fresh Coder. The Orchestrator runs the commit check, then commits.
+3. **7.2:** a fresh Coder. The same check and commit.
+4. **7.3:** a fresh QA Engineer. The same check and commit, and the session ends with a report to Nathan.
+
+A batch whose check fails isn't committed, and the session stops there. Each batch gets a fresh writer. An idle writer is continued only to give it an answer it's waiting on.
+
+### What the Orchestrator does
+
+- **Briefs each writer** with its persona, its batch, this section, and its file list. For the QA Engineer, 7.3's files stand in for Nathan's list (`qa-engineer.md`, "Sessions, Results and Runs").
+- **Spawns only the writers the batches name,** and the reviewers their personas name: the Code Reviewer, and the Test Reviewer in 7.3. Neither the Orchestrator nor a writer brings in another role. A question for the PO, the Test Planner, the Architect or the Auditor is a Triage entry.
+- **Writes only this doc's Triage, and the commits.** The writers keep their own parts of this doc: the Code map, the Results and the Review log. The Orchestrator never edits code, tests or a living doc, and never settles a finding itself.
+- **Writes to this doc only while the writer is idle.** A writer with a question ends its turn. The Orchestrator writes the entry, then continues the writer with the answer.
+- **An interim notice isn't a return.** A writer waiting on a background run also ends its turn, and the Orchestrator gets a notice that the writer is waiting on its own work. The writer isn't idle then: it picks up again when the run ends. The Orchestrator neither writes to this doc nor continues the writer until the writer's report arrives.
+
+### Sorting what a writer raises
+
+Every question, decision point or disputed finding a writer raises gets a Triage entry. The entry gives the options, "defer it" and "leave it as shipped, with no rule" among them, and one of three tags:
+- **2a, open:** nothing later in the session depends on it. The writer carries on without an answer, and Nathan rules it at review.
+- **2b, taken on its lean:** the writer goes ahead with its lean. The entry records the options, the one taken and why. A 2b applies only where undoing it is cheap: a small change in the batch's own files, with nothing a later batch builds on that would come out differently. A ruling against the lean is a follow-up.
+- **2c, stop:** considerable work, in this batch or a later one, depends on the answer. The batch isn't committed, the writer's work stays in the tree, and the session stops for Nathan.
+
+**A question about the wiki or the test plan** is a 2b at most: the code says more than the doc, or reads it another way. The writer builds its best reading. The entry names the doc and its passage, and offers three options: amend the doc, rework the code, or leave both, since the code says more without disagreeing. No doc changes in this session.
+
+**The plan's own triggers for Nathan** are stops:
+- a red run;
+- a test noticeably slower than its last green run;
+- 7.3's overflow-row frame wait showing that a drag was starting.
+
+In 7.1 and 7.2 each is a 2c, since the next batch is checked on top of the code. In 7.3, the batch's last, it's recorded and the session ends uncommitted, the same outcome as a stop. A test is still never changed to make it pass (Approach and phases).
+
+### The commit check
+
+A batch is committed only when all of these hold:
+- **The writer's return records:**
+  - its start and end tree ids;
+  - each review check, each finding and what was done with it;
+  - the ID-bearing Vitest tests whose assertions changed, for 7.3's Test Reviewer brief;
+  - any Playwright test it broke.
+- **The gate passes,** and the Orchestrator runs `npm run check` itself to confirm it.
+- **The batch's E2E run is green:** the area run in 7.1 and 7.2, the full suite in 7.3. The Orchestrator reads the run's JSON report itself, not the run's output.
+- **No 2c is open,** and every 2a and 2b has its entry.
+- **Every Fix finding is fixed.** A finding the writer disputes stays open in its return, with a 2a entry.
+
+**What the commit holds:** the files `git diff <start tree> <end tree>` names, and this doc. Nothing else in the tree, and never `docs/audits/epic-4-story-5-scopes/`. The message is `Story 5 Close - Batch 7.N - <the batch's title>`.
+
+### The review checks and runs
+
+**The writers run them themselves, as their personas say.** The probe showed that a subagent (`general-purpose`) can:
+- spawn an agent: it spawned a `code-reviewer`, which answered;
+- see the `Skill` tool, with `code-review` listed. It wasn't invoked, since that would have reviewed the tree's real diff;
+- run a command in the background. The command's notice arrives after the writer's turn has ended, and the writer picks up again to read the output;
+- be continued with an answer once it's idle.
+
+So each writer spawns its own Code Reviewer, and in 7.3 its own Test Reviewer. Each also runs its own `/code-review`, and its E2E runs in the background.
+
+**One step isn't proven yet:** a real `/code-review` run inside a subagent. It first runs at 7.1's stop. If it fails there:
+- the writer saves its diff and its two tree ids, and ends its turn;
+- the Orchestrator runs `/code-review` at `medium` on those files;
+- it passes the findings back word for word.
+
+The writer's rules don't change. The writer records the fallback in its return.
+
+### Outside the trial
+
+Step 2 (STAT-3.19), the Auditor's Close-out (Step 5), the sign-off checks and sign-off stay as The steps has them. The coverage report is in 7.3's Checks, so it's the QA Engineer's.
 
 ## The close's list
 
@@ -292,6 +365,7 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
   - Drag Automation Hardening;
   - `epic-7-decisions.md`;
   - `mvp-deferrals.md`.
+- **2026-12-22 — The orchestration trial, approved by Nathan.** Step 3's batches run in one Orchestrator session. It sorts each question a writer raises into Triage (2a open, 2b taken on its lean, 2c stop) and commits each batch that passes its check. Nathan reviews after 7.3. The rules are in The orchestration trial. A probe before 7.1 showed that a subagent can spawn agents, see the skills and run background commands, so the writers run their own review checks and runs. `/code-review` has a fallback in case a subagent's real run fails.
 
 ## Open questions
 
