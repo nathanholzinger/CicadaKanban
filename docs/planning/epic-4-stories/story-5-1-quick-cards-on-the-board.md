@@ -347,7 +347,11 @@ D8's two moves. No behavior changes, so existing tests stay green, and only the 
   - a check over a pending detach, which keeps the Card Free;
   - the control: a press on the box starts no drag of the Card, and a click opens no Sheet.
 
-**Stop for review** (The orchestration trial): the gate, the E2E run the stop takes and the commit check. The Orchestrator commits, and the session stops for Nathan's look at the box: checking and unchecking Quick Cards in each column and in Unsorted, and a Card created in a project whose workflow has no workphase. A finding goes to Triage. Phase 5 draws the box in the drag's copies, so its place and look are settled first.
+**Gate, then continue** (The orchestration trial): the gate, the E2E run the stop takes and the commit check. Then the Orchestrator commits and starts Phase 5. D9's known reds go forward, and the QA Engineer clears them in Phase 6.
+
+- **For this trial only** (Nathan, 2026-12-23). A phase that settles a look is normally a stop for review. This one continues so the trial can run more phases back to back. It isn't a rule for other plans.
+- **The risk accepted:** Phase 5 draws the box in the drag's copies. So a change to the box's place or look after Phase 5 costs more than one made right after Phase 4.
+- **Nathan's look at the box** moves into Phase 5's pass.
 
 ### Phase 5 — The drops, drawn as they land *(Coder)*
 
@@ -361,6 +365,7 @@ D8's two moves. No behavior changes, so existing tests stay green, and only the 
   - the pending marker's tracking from the release, and a re-drag before the answer.
 
 **Stop for review:** the gate, the E2E run the stop takes and the commit check. The Orchestrator commits, and the session stops for Nathan's hands-on pass:
+- Phase 4's box: checking and unchecking Quick Cards in each column and in Unsorted, and a Card created in a project whose workflow has no workphase;
 - D14's drops, and a Quick Stub's detach;
 - the copies as they cross the board;
 - the box, with the drags around it.
@@ -392,12 +397,12 @@ Phases 3–5 run in one session, the **Orchestrator's**. It's the second trial. 
 - **Gate, then continue:** once the commit check passes, the Orchestrator commits and starts the next phase.
 - **Stop for review:** once the commit check passes, the Orchestrator commits, and the session ends with a report to Nathan. The next phase waits for his word.
 
-Phase 3 continues. Phases 4 and 5 stop.
+Phases 3 and 4 continue. Phase 5 stops. Phase 4 continues for this trial only (its stop).
 
 **The order:**
 1. **Phase 3:** a fresh Coder. The commit check, the commit, and on to Phase 4.
-2. **Phase 4:** a fresh Coder. The commit check, the commit, and a stop for review.
-3. **Phase 5,** once Nathan says so: a fresh Coder. The commit check, the commit, and a stop for review.
+2. **Phase 4:** a fresh Coder. The commit check, the commit, and on to Phase 5.
+3. **Phase 5:** a fresh Coder. The commit check, the commit, and a stop for review.
 
 A phase whose check fails isn't committed, and the session stops there. An idle writer is continued only to give it an answer it's waiting on.
 
@@ -416,7 +421,7 @@ A phase whose check fails isn't committed, and the session stops there. An idle 
 
 **A question about the wiki or the test plan** is a 2b at most: the code says more than the doc, or reads it another way. The writer builds its best reading. The entry names the doc and its passage, and offers three options: amend the doc, rework the code, or leave both, where the code says more without disagreeing. No doc changes in the trial.
 
-**The plan's triggers for Nathan are stops (2c):**
+**The plan's triggers for Nathan are stops (2c).** Each reads a run apart from its known reds (the commit check).
 - **a red run, after the flake check:**
   - the System log is read for standby during the run (Kernel-Power 506 and 507);
   - an existing test with no flake history then gets five repeats and its whole spec file;
@@ -433,8 +438,13 @@ A test is never changed to make it pass.
   - the ID-bearing Vitest tests whose assertions or setup changed, for the handoff;
   - any Playwright test it broke;
   - in Phase 3, the tests that moved and their files.
+- **The Living-docs handoff holds those lists:** the tests that moved, the ID-bearing Vitest changes and the known reds. The Coder writes them in the phase, so they outlast the session.
 - **The gate passes,** and the Orchestrator runs `npm run check` itself to confirm it.
-- **The phase's E2E run is green:** the area run the stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"). Smoke's report and the area's are kept apart, each run with `--only` and its own report name. The Orchestrator reads the JSON report itself, not the run's output.
+- **The phase's E2E run is green, apart from its known reds:** the area run the stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"). Smoke's report and the area's are kept apart, each run with `--only` and its own report name. The Orchestrator reads the JSON report itself, not the run's output.
+  - **A known red** is a Playwright test the story's own change breaks: the Coder persona's "otherwise" case, which the QA Engineer updates. The Coder's return lists it, with the decision or the Scope case that changes it, such as D9's Givens, or a case Scope replaces at close.
+  - **The Orchestrator ties each one to the plan,** and reads its failure in the JSON report. A red it can't tie to the plan goes to the triggers.
+  - **A known red skips the flake check,** since it fails every time.
+  - **The list goes in the Triage,** under the phase, as one entry for the QA Engineer in Phase 6. Each later phase's run is judged against it. A known red that passes again is noted there, and a new red goes to the triggers.
 - **No 2c is open,** and every 2a and 2b has its entry.
 - **Every Fix finding is fixed.** A finding the writer disputes stays open in its return, with a 2a entry.
 
@@ -502,6 +512,10 @@ Kept by the Coder from Phase 3.
   - **One check-back to the PO,** in Open questions: STAT-11.9.
 - **2026-12-23:** Nathan gives D9's reason, and the PO writes it into wiki item-status §2.2's Planned passage as its **Why by its project** (Open questions).
 - **2026-12-23:** the PO answers the Test Planner's STAT-11.9 check-back (Open questions), with one deduction in wiki item-attachment §9: **an Active item arriving in a project that uses a workflow, by a write that changes its saved choice from Quick to Workflow and names no workphase, is filed in the workflow's first workphase, and one already saved as Workflow arrives with none.** It follows from item-status §4.7, where a change of tracking that makes a Free Active item tracked by Workflow files it in the first workphase, and a write naming the choice an item holds changes no tracking, and from item-attachment §9's arrival with no workphase, which holds where no change of tracking files the item.
+- **2026-12-23:** the orchestration trial, before Phase 3 (Nathan).
+  - **Known reds:** the commit check accepts a Playwright test the story breaks by design, tied to the plan, listed in the Triage for the QA Engineer, and left out of the flake check and the triggers. Phase 4's D9 breaks some: STAT-2.2, STAT-2.3 and STAT-3.18 in `tests/api/itemTracking.spec.ts` among them. An audit follow-up breaks none, so the first trial had no rule for them.
+  - **The handoff holds the return's lists,** so they outlast the session.
+  - **Phase 4 continues, for this trial only.** Its look at the box moves into Phase 5's pass, and the risk is accepted that changing the box after Phase 5 costs more.
 
 ## Open questions
 
@@ -547,5 +561,7 @@ Kept by the Coder from Phase 3.
 - **Implementation passages to place:**
 - **Test-plan cases affected:**
 - **Vitest tests whose assertions or setup changed:**
+- **Tests moved, and their files** (Phase 3, for the Reconciler):
+- **Known reds** (Playwright tests the story breaks by design, for the QA Engineer):
 - **For Nathan, in `mvp-deferrals.md`:** two Stub-checkbox entries cite `useBoardDnd.ts::checkStub` and `EffectiveStatusContext.ts::StubCheckContext`, which D3 renames, with line numbers the phases move.
 - **Wiki sections added, changed, moved or removed** (PO, at close):
