@@ -692,7 +692,8 @@ is named once both checkboxes are there.
   Reconciler. **Level:** code. **Owner:** the Coder.
 
 **From Story 5's close** (Nathan, 2026-12-22,
-[Story 5's close](story-5-close.md), its list's 3s). Each is in the Quick
+[Story 5's close](story-5-close.md), its list's 3s and one item from its
+Triage). Each is in the Quick
 Card's code or tests, which this story extends with its checkbox and its
 drops, or in item-status §4.7, which D2 touches.
 - **The status-reader block above, as Story 5's audit found it** (#28).
@@ -726,6 +727,15 @@ drops, or in item-status §4.7, which D2 touches.
   asserts it, and no case states it. **Fix:** the Test Planner writes the
   case, unless an existing Then should state it, and the test takes its ID.
   **Level:** the test plan. **Owner:** the Test Planner.
+- **Where the E2E no-drag check lives** (the close's Triage, from batch
+  7.3). `expectPressStartsNoDrag` and `PAST_ACTIVATION` are in
+  `tests/helpers/checkboxSurface.ts`, whose header covers a press on any
+  target, since `drag-7-overflow-row.spec.ts` presses an overflow row with
+  them. This story's Quick Card checkbox is their next caller: a press on
+  its box starts no drag of the Card. **Fix:** once that caller lands, keep
+  them there or move them to `tests/helpers/dragGesture.ts`, which also
+  changes `stub-checkbox.spec.ts`'s and `drag-7-modal-checkbox.spec.ts`'s
+  imports. **Level:** tests. **Owner:** the QA Engineer.
 
 **Depends on:** Story 5.
 

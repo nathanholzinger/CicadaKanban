@@ -4,10 +4,11 @@
 import { spawn } from 'child_process';
 import path from 'path';
 
-// On Windows, start the holder that blocks idle sleep until this runner exits
-// (`helpers/keepAwake.ps1`). Never awaited, and its failure is ignored: a run must
-// not fail, or wait, because the machine couldn't be kept awake. Not spawned
-// `detached`: Windows PowerShell exits at once when it is given no console.
+// On Windows, start the holder that keeps the system and the screen on until this
+// runner exits (`helpers/keepAwake.ps1`). Never awaited, and its failure is
+// ignored: a run must not fail, or wait, because the machine couldn't be kept
+// awake. Not spawned `detached`: Windows PowerShell exits at once when it is given
+// no console.
 function keepAwakeForRun(): void {
   if (process.platform !== 'win32') return;
   const script = path.join(__dirname, 'helpers', 'keepAwake.ps1');

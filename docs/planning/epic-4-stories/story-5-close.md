@@ -1,6 +1,6 @@
 # Epic 4 Story 5 — the close
 
-**Type:** story plan, Story 5's second part · **Written:** 2026-12-22 by the Architect, from Phase 7 of [Story 5's plan](story-5-free-quick-items.md) · **Status:** approved (Nathan, 2026-12-22). Step 1 is done: the tag is on `76a71f05`, the audit's own commit, which changes docs only, so the next range holds the same code. Step 3's batches have landed under the orchestration trial (approved, Nathan, 2026-12-22), and 7.3 took Step 4's full suite and coverage report. Next: Nathan rules the Triage, then Steps 2, 5 and 6
+**Type:** story plan, Story 5's second part · **Written:** 2026-12-22 by the Architect, from Phase 7 of [Story 5's plan](story-5-free-quick-items.md) · **Status:** approved (Nathan, 2026-12-22). Step 1 is done: the tag is on `76a71f05`, the audit's own commit, which changes docs only, so the next range holds the same code. Step 3's batches have landed under the orchestration trial (approved, Nathan, 2026-12-22), and 7.3 took Step 4's full suite and coverage report. The Triage is ruled (Nathan, 2026-12-22). Next: 7.4, the Triage's follow-up, then Steps 2, 5 and 6
 
 [Story 5's plan](story-5-free-quick-items.md) holds everything up to the close:
 - the Goal and Scope;
@@ -41,7 +41,7 @@ They run in order, and each ends with a stop for Nathan.
 2. **STAT-3.19's case line,** at any point before sign-off. It doesn't wait for the batches.
    - The Test Planner sets it to `Open`, since the PO has cleared item-status §3.4's and §4.7's markers.
    - The Reconciler then writes `Automated` in both places from the coverage review, in a Follow-up section of the saved review.
-3. **Fix batch 7.1, then 7.2, then 7.3** (Approach). Each one starts once the batch before it is committed.
+3. **Fix batch 7.1, then 7.2, then 7.3** (Approach). Each one starts once the batch before it is committed. Then **7.4, the Triage's follow-up,** once Nathan has ruled the Triage.
 4. **After 7.3:**
    - **the coverage report** (`npm run report:catalog`), since 7.2 deletes two tests and 7.3 moves none;
    - **the full suite,** green (`npm run test:e2e`), since the code has changed since the coverage review's green run. 7.3's stop takes it (7.3, Checks).
@@ -344,6 +344,31 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
   The rest are swaps that keep their assertions. They take a run, with times compared to the last green run.
 - **The full suite** (`npm run test:e2e`), in place of an area run. Its areas reach every area but TREE, and the close needs the full suite before sign-off (The steps, 4). The coverage report follows it.
 
+### 7.4 — The Triage's follow-up *(QA Engineer)*
+
+Two of the Triage's rulings are fixed now, in one session (Nathan, 2026-12-22). It runs as an ordinary session with a stop for Nathan, outside the orchestration trial.
+
+**The changes:**
+- **STAT-11.6's test** (`client/src/components/workflow/useItemManagement.test.ts`), as "From 7.3", item 1's ruling has it:
+  - the Workflow write's answer files X in `todo`, as the case's write can only get, and the lists after it are `[['T', 'X'], []]`;
+  - after that answer, the hook's X holds `trackingMode: 'workflow'` and `workphaseId: 'todo'`, where it held Quick with no workphase before, so the test fails if the answer is never applied;
+  - the `doing` answer and its comment go, and the title stays.
+- **The keep-awake holder** (`tests/helpers/keepAwake.ps1`), as "From 7.2"'s wake-lock ruling has it:
+  - its request adds display required (`ES_DISPLAY_REQUIRED`) to `ES_CONTINUOUS` and `ES_SYSTEM_REQUIRED`, so a Modern Standby machine's screen doesn't turn off, and start standby, during a run;
+  - its header no longer says the screen may still turn off. `tests/global-setup.ts`'s comment is checked against the change too.
+
+**The lock:** `useItemManagement.test.ts`, `keepAwake.ps1`, `tests/global-setup.ts` for its comment only, and this doc's 7.4 Code map, Results and Review log.
+
+**Size and risk:**
+- Two files, about ten lines.
+- The holder's failure is ignored by design, so a mistake there can't fail a run. It can only leave the machine free to sleep, as now.
+
+**Checks:**
+- **The Test Reviewer, fresh, one confirming pass** on STAT-11.6's test, briefed with its before and after, since a test that carries an ID changes what it asserts.
+- **The review checks** (`qa-engineer.md`, "Code Review"): the Code Reviewer, and `/code-review` too, since the holder is shared test infrastructure.
+- **The gate,** then **the area run** (`npm run test:e2e:area -- STAT`), the area of the test it changes. Every run starts the holder.
+- **The holder's proof** is an unattended run left idle past the screen-off time, with no standby entry in the System log (Kernel-Power 506) while it ran. The first such run gives it, Story 5.1's trial at the latest. Nathan can also check during the area run: `powercfg /requests`, in an administrator terminal, should list the holder's `powershell.exe` under both DISPLAY and SYSTEM.
+
 ## Code map
 
 *Filled in by each batch's writer: the files it changed, and what each now holds.*
@@ -404,6 +429,14 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 | `tests/ui/drag-7-overflow-row.spec.ts` | DRAG-7.22's no-drag check calls `expectPressStartsNoDrag`, with its two-frame wait, and DRAG-7.24's press moves `PAST_ACTIVATION` (A33) |
 | `tests/ui/unsorted-filing.spec.ts` | BCU-5.12 and BCU-5.13 check that the filed Card is visible before the negated `data-pending` check |
 | `tests/ui/quick-items-board.spec.ts`, `tests/ui/item-sheet-tracking.spec.ts` | BCU-4.9's and STAT-11.7's `expectEmptyWorkflow` calls are gone (A33) |
+
+### 7.4
+
+| File | Change |
+|---|---|
+| `client/src/components/workflow/useItemManagement.test.ts` | STAT-11.6's Workflow answer files X in `todo`, and the lists stay `[['T', 'X'], []]`. After the Quick answer X holds `trackingMode: 'quick'` and no workphase, and after the Workflow answer `trackingMode: 'workflow'` and `workphaseId: 'todo'`. The `doing` answer is gone |
+| `tests/helpers/keepAwake.ps1` | The request adds `ES_DISPLAY_REQUIRED` to `ES_CONTINUOUS` and `ES_SYSTEM_REQUIRED`. The header says the screen stays on for a run, since on a Modern Standby machine its turning off starts standby, and that this holds off the screen saver and the idle lock it would start |
+| `tests/global-setup.ts` | The holder's comment says it keeps the system and the screen on |
 
 ## Results
 
@@ -496,6 +529,24 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 - **The Test Reviewer's one regression:** STAT-11.6's Workflow half, in 7.1's `useItemManagement.test.ts`. It's outside 7.3's lock, and it's routed to Triage. The case's surface carrier is `item-sheet-tracking.spec.ts`, which is unchanged and green.
 - **The tree id at the reviewer's last pass:** `3864c1485e0a7c19e08842e24345e2a893d8c25e`.
 - **Next:** none in this batch. The Orchestrator's commit check, then the report to Nathan.
+
+### 7.4 — The Triage's follow-up (QA Engineer, 2026-12-22)
+
+- **Trees:** start `528be1bdf94df4f82634bb0acfd94bb71124d81c`. The three files' end is `359afc200f1c837ca902f401c777714f9219c757`, which the gate and the area run ran on. Between them the diff holds 7.4's three files only. This doc's 7.4 sections come after.
+- **Both changes the batch lists are in** (Code map):
+  - **STAT-11.6's test** takes "From 7.3", item 1's ruling. The Workflow answer files X in `todo`, and the lists stay `[['T', 'X'], []]`. X's own fields are checked after each answer: Quick with no workphase, then Workflow in `todo`. The `doing` answer and its comment are gone, and the title is unchanged.
+  - **The keep-awake holder** adds display required to its request. Its header says the screen stays on for a run, and `tests/global-setup.ts`'s comment says the same. Run alone against a short-lived parent, the holder parses, holds while the parent lives, and exits after it, with nothing on stderr.
+- **Each test change's row** (`.claude/guides/test-coverage-workflow.md`, "Which check a test change needs"):
+  - **The Test Reviewer, a confirming pass:** STAT-11.6's test, whose assertions and expected value changed. It found the regression resolved, with none new (Review log).
+  - **The gate:** the holder's header and the global setup's comment. The holder's request isn't a test; it is shared test infrastructure, so it took the review checks, and every run starts it.
+- **The cases:** STAT-11.6 is authored and green, on its surface carrier (`item-sheet-tracking.spec.ts`, unchanged) and the internal one. No case ID is added, dropped or moved, and no test is deleted.
+- **The gate** (`npm run check`): green, with every Vitest suite passing (1,707 and 1,290 tests in the two largest).
+- **The area run** (`npm run test:e2e:area -- STAT`): **green.** Smoke passed, then the area phase ran 13 spec files on 4 workers: 92 passed, 0 failed, 0 flaky, 0 skipped, in 23.8 s. Report: `tests/output/qa-s5-7-4-stat.json`, the area phase's. Compared with the last green full run (`tests/output/qa-s5-7-3-full.json`), no test is slower by more than half and 1.5 s. STAT-11.6's UI test took 2.3 s, against 1.8 s.
+- **The holder during the run:** its `powershell.exe` was running, with the runner as its parent. `powercfg /requests` needs an administrator terminal, so whether it lists the holder under DISPLAY and SYSTEM is Nathan's check (7.4, Checks).
+- **The holder's proof** (7.4, Checks) is still to come: an unattended run left idle past the screen-off time, with no Kernel-Power 506 in the System log while it ran. This area run took under a minute, so it isn't one.
+- **The tree id at the reviewer's last pass:** `95ba25f083f3d6fd977741c5785d99354716ccd6`. Since then, only the holder's header and the global setup's comment have changed.
+- **Not acted on, for Nathan:** `/code-review`'s note that STAT-11.6's Automation line doesn't name the Vitest test. An internal test's mapping needs Nathan's approval, and none is asked for here.
+- **Next:** Nathan's review and commit. The holder's proof comes from the first unattended run.
 
 ## Review log
 
@@ -591,6 +642,31 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 
   **Routed:** STAT-11.6's regression is in 7.1's committed `useItemManagement.test.ts`, outside 7.3's lock, so it's a Triage item for the Orchestrator, not a fix here.
 
+### 7.4
+
+- **The Test Reviewer, fresh, one confirming pass,** on tree `95ba25f083f3d6fd977741c5785d99354716ccd6`, briefed with STAT-11.6's test before and after and 7.3's verdict on it. Its verdict, word for word:
+
+  > **1. STAT-11.6, the gap from 7.3's pass (the Workflow half): resolved.**
+  > - **The clause judged:** "Once its answer lands, `X`'s Card is in the column covering `Todo`", from the Workflow half of the Then.
+  > - **What the test asserts now:** it feeds an answer that saves X as Workflow and files it in `todo` (`makeItem('X', { trackingMode: 'workflow', workphaseId: 'todo', position: 2 })`). It then asserts `[order('todo'), order('doing')]` equals `[['T', 'X'], []]`: X is listed under `todo` and not under `doing`. That is the Then's clause and the Then's expected value, so the clause is asserted again.
+  > - **What the answer is checked against:** the answer fed matches what the Then says a fresh read shows, X saved as Workflow and Active in `Todo`.
+  > - **The added field check:** under Quick, X is already drawn in the first workphase, so the lists alone can't tell whether the answer was applied. The test also asserts `x()` matches `{ trackingMode: 'workflow', workphaseId: 'todo' }` on the board's item state, which shows the answer was folded in.
+  > - **Where `order` reads from:** `openBoard`'s `order` reads `getWorkphaseItems`, the list the board draws under a workphase, not the stored `workphaseId`. So the list assertion is about where X is drawn.
+  >
+  > **Regressions: none.**
+  > - **The Quick half, which earlier passes found proved, still holds.** After the Quick answer the test still asserts `[['T', 'X'], []]`: X is drawn in `todo` and not in `doing`. The new `expect(x()).toMatchObject({ trackingMode: 'quick', workphaseId: null })` only adds to it.
+  > - **The title and the setup are unchanged.** T is in `todo` and X in `doing`, with the starting assertion `[['T'], ['X']]`.
+- **The Code Reviewer, fresh,** on the diff from `528be1bd` to `95ba25f0`: no findings. It checked the holder's header, its flags comment and its release call, the global setup's comment, and STAT-11.6's comment against wiki item-status §4.7 and the test's answers. It found no other mention of the holder that goes stale.
+- **`/code-review` at `medium`,** on the three files at tree `95ba25f0`. No correctness bugs. It ran the new request in Windows PowerShell 5.1 and got `2147483651` as a `UInt32`. Three findings:
+  - **Nit, `keepAwake.ps1`:** display required also holds off the screen saver and the idle lock for the run, which the header didn't say. **Fixed:** the header says so.
+  - **Nit, `global-setup.ts`:** the reworded comment wrapped unevenly. **Fixed:** rewrapped.
+  - **Pre-existing:** STAT-11.6's Automation line names only the UI spec, not this Vitest test. **Not acted on:** an internal test's mapping needs Nathan's approval (Results).
+- **The Code Reviewer's confirming pass,** on `95ba25f0` to `c37d7092`, the two fixes. No Fix, and two Consider:
+  - **`keepAwake.ps1`:** "a machine left during a run stays unlocked until the run ends" overclaims. Win+L, Dynamic Lock and a sleep on the lid still lock it. **Taken:** "which also holds off the screen saver and the idle lock it would start".
+  - **`global-setup.ts`:** "and so the idle lock off" adds a second purpose to a comment about the spawn. **Taken:** cut, so the comment says the holder keeps the system and the screen on. The holder's header keeps the lock note.
+
+  Both were taken in the reviewer's own words, at tree `359afc20`. There's no second confirming pass.
+
 ## Amendments
 
 - **2026-12-22 — Written by the Architect, and approved by Nathan.** Nathan ranked the audit's findings, its notes for other roles, the coverage review's notes and Story 5's open Triage items, and the cheap 2s were pulled into the batches. Story 5's plan passed 1,000 lines, so the close is here, as Story 4's was. Its five open Triage items are ruled there, and the rest of the rulings are here. The deferrals have landed in:
@@ -602,6 +678,10 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
   - `epic-7-decisions.md`;
   - `mvp-deferrals.md`.
 - **2026-12-22 — The orchestration trial, approved by Nathan.** Step 3's batches run in one Orchestrator session. It sorts each question a writer raises into Triage (2a open, 2b taken on its lean, 2c stop) and commits each batch that passes its check. Nathan reviews after 7.3. The rules are in The orchestration trial. A probe before 7.1 showed that a subagent can spawn agents, see the skills and run background commands, so the writers run their own review checks and runs. `/code-review` has a fallback in case a subagent's real run fails.
+- **2026-12-22 — The trial's Triage, ruled by Nathan, and batch 7.4.** The 15 entries taken on their lean are approved as one block, and the five open ones were ruled one at a time. Two are fixed now, in one QA Engineer session, batch 7.4: STAT-11.6's test, and the keep-awake holder, which Modern Standby got past. The other three landed:
+  - the A31 copies the first landing missed, in API Test Hardening;
+  - whether `.describe()` gets a standard, as an open question in API Request Hardening;
+  - where the E2E no-drag check lives, in the roadmap's Story 5.1.
 
 ## Open questions
 
@@ -622,6 +702,7 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - leave it as shipped, with no rule.
   - **Taken:** keep it as built. 7.3's Test Reviewer judges it, since the test's assertions changed.
   - **Follow-up, from 7.3's Test Reviewer: the lean is overturned.** The reviewer found a regression on this carrier, in the Workflow half: "the test contradicts the case at that step… Todo is not an example in this Then. It's the value the rule fixes." The case's proof isn't affected, since `item-sheet-tracking.spec.ts` carries it. The open item is "From 7.3", item 1.
+  - **Ruled** (Nathan, 2026-12-22): with "From 7.3", item 1.
 - **ATT-10.14 renders both of its situations** (`BoardColumn.test.tsx`), the plan's first option.
   - **The options:**
     - render each situation;
@@ -629,6 +710,7 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped.
   - **Taken:** render each. The Coder first took the title option, since the column reads only its sub-rows against the first workphase. The Code Reviewer found that such a title argues rather than asserts, so both situations are now drawn, and the title is the catalog's.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **`StubRows.test.tsx:151`'s title is narrowed,** and the test doesn't press the Card too.
   - **The options:**
     - press the Card too;
@@ -636,6 +718,7 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped.
   - **Taken:** narrow it. A Card has no checkbox to press. The test's drag listener is the board's, so it already catches a drag of either. The title now says "starts no drag, the Stub's or its Card's, on a press of the box".
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **A15's pickup went into the shared `client/src/test/dragFixtures.ts`** (`pickup`), and `placement.test.ts` keeps a file-scope `dropsOver`.
   - **The options:**
     - file-scope helpers in `placement.test.ts` only;
@@ -643,6 +726,7 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped.
   - **Taken:** the shared fixture, the plan's "or both move" option. `dragPickup.test.ts::startOf` then has no copy left, and passing the placements removes the difference between the copies.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **`makeWorkphase` has its own file, `client/src/test/workphaseFixture.ts`,** following `itemFixture.ts` and `projectFixture.ts`.
   - **The options:**
     - a new file;
@@ -650,6 +734,7 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped.
   - **Taken:** a new file.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **`listOf` in `itemWriteReconciliation.test.ts` goes further than the audit's seven calls.** It takes every `{ ...EMPTY_ITEM_LIST_STATE, items }` spread in the file. `answered` takes every fold that passed `undefined, undefined, n`.
   - **The options:**
     - the audit's calls only;
@@ -657,6 +742,7 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped.
   - **Taken:** every spread. It's the same shape in one file, and the gate covers it.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 
 ### From 7.2 (written by the Orchestrator from the Coder's returns, 2026-12-22)
 
@@ -692,12 +778,14 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped, with no rule.
   - **Taken:** the shared `entriesOf`, which removes the last copies.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2b, taken on its lean: `hierarchyEntries` stays as a one-line wrapper over `activityOf(id, 'hierarchy_change')`,** since 17 calls read it.
   - **The options:**
     - inline the call at all 17;
     - keep the wrapper;
     - defer it.
   - **Taken:** keep the wrapper.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2a, open: A31 leftovers that no list names.** The close's list pulls A31 forward only in `items.tracking.test.ts`, and API Test Hardening's Story 5 entry doesn't name these. They're left as they were:
   - `items.status.test.ts`'s create, edit and move triples in STAT-3.2 (`:55-59`, which the audit names) and STAT-3.3;
   - `items.workphase.test.ts`'s raw board reads at `:389` and `:563`, whose second one the audit names.
@@ -706,12 +794,17 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
   - swap them now, with `sendByEveryWrite` and `readBoard`;
   - add them to API Test Hardening;
   - leave them as shipped.
+  - **Ruled** (Nathan, 2026-12-22): add them to API Test Hardening. The close's list ranked A31's copies outside `items.tracking.test.ts` a 2, and the first landing left these out.
+  - **Landed:** [API Test Hardening](../tech-debt-stories/hardening/api-test-hardening.md), #31's entry, with all four: both triples and both board reads.
 - **2a, open: give `trackingMode` a `.describe()` on the edit and the move** (`/code-review`'s cleanup suggestion). The OpenAPI would then state A5's exception, "unless the item is already saved as Workflow". That changes the generated contract and needs `contracts:generate`. A5's fix asked only for the comment, which is in.
   - **The options:**
     - describe it in the contract (a later change);
     - leave it as a comment;
     - defer it.
+  - **Ruled** (Nathan, 2026-12-22): leave it as the comment. Whether `.describe()` gets a standard at all, or its suggestions are ignored, goes to API Request Hardening as an open question, with this field as its example.
+  - **Landed:** [API Request Hardening](../tech-debt-stories/hardening/api-request-hardening.md), Inbound deferrals, "From Epic 4 Story 5's close".
 - **For 7.3's Test Reviewer: STAT-3.12's check now reaches further** (`items.tracking.test.ts`). It reads the board through `readBoard` and `itemsOn`, so "every item carries `trackingMode` quick or workflow" now covers Unsorted's lists, `backlog` and `done` too, and the read checks for a 200. Its `arrayContaining` check is unchanged. Not a decision, but an ID-bearing test whose assertion changed.
+  - **Done:** the Test Reviewer's confirming pass judged it, and it still proves the case (Review log, 7.3, item 5).
 - **2b, taken on its lean: A26's selector change reaches two test files the plan didn't list.** `getUnknownWorkphaseItemsFrom` and `getNoWorkphaseItemsFrom` take `firstWorkphaseId` third, as their siblings do. That changes their callers:
   - `itemListOps.test.ts`: about 22 calls;
   - `UnsortedBucket.test.tsx`: `bucket`'s two.
@@ -723,6 +816,7 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     3. defer A26's selector half;
     4. leave it as shipped, with no rule, which is the same as 3.
   - **Taken:** 1. The Orchestrator extended the lock: the change is mechanical and cheap to undo, and nothing in 7.3 builds on it. Since a string caught in the new third place still type-checks, the Coder finds every caller by search, not by the type-checker.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2a, open: the E2E tooling holds a wake lock for each run** (Nathan asked for this item, 2026-12-22). 7.2's red area run was the machine in Modern Standby while the agent waited on the run. An agent that's thinking seems to keep the machine awake, and one waiting on a run doesn't.
   - **The change:** the runner (`scripts/e2e-run/`) and Playwright's global setup and teardown, for `npm run test:e2e`, hold `SetThreadExecutionState` (system and display) for as long as the run lasts, and release it when it ends. A closed lid still sleeps the machine.
   - **The options:**
@@ -731,6 +825,11 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped.
   - **The owners:** the global setup is the QA Engineer's. The runner script is tooling, so its owner is Nathan's call.
+  - **Ruled** (Nathan, 2026-12-22): fix it now, as the close's follow-up, since standby has caused false failures before.
+    - **What's there already:** `tests/global-setup.ts` starts `tests/helpers/keepAwake.ps1` for every Playwright run, smoke and area runs included, so the runner needs no change. The holder asks only for system required.
+    - **Why it didn't hold:** this machine uses Modern Standby (`powercfg /a`: S0 Low Power Idle). There the screen turning off after idle starts standby, and system required doesn't stop it.
+    - **The fix:** the holder also asks for display required, and its comment says the screen stays on for a run.
+    - **Who:** one QA Engineer session, with STAT-11.6's fix ("From 7.3", item 1).
 
 ### From 7.3 (written by the Orchestrator from the QA Engineer's return, 2026-12-22)
 
@@ -742,6 +841,12 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped, with no rule.
   - **The QA Engineer's lean:** the reviewer's form. That's a small change in one client test, by the Coder or a QA session with the file in its lock. The Test Reviewer then confirms it.
+  - **Ruled** (Nathan, 2026-12-22): one test, with the case's answer, which is none of the options above.
+    - **The test with the ID:** the Workflow write's answer files X in `todo`, and the lists stay `[['T', 'X'], []]`. The Sheet's control sends `trackingMode: workflow` alone, so wiki item-status §4.7 files X in the first workphase.
+    - **A check that the answer is applied:** after the Workflow answer, the hook's X holds `trackingMode: 'workflow'` and `workphaseId: 'todo'`. It held Quick with no workphase before, so the test fails if the answer is never applied, which the lists alone can't show.
+    - **No second test.** The `doing` answer goes, since no write the case sends can produce it.
+    - **Who:** a Coder session with only `useItemManagement.test.ts` in its lock, then a fresh Test Reviewer's confirming pass, since the assertions of a test that carries an ID change. It runs before sign-off.
+  - **Ruled, who does it** (Nathan, 2026-12-22): the QA Engineer, not a Coder, in the close's one follow-up session with the wake lock ("From 7.2"). The QA Engineer may edit a Vitest test and spawns the Test Reviewer.
 - **2b, taken on its lean: the `writeOk` swap goes further than the plan's "five sites"** (A10, A33).
   - **Taken:** every raw edit or move with a 200 check in `itemTracking.spec.ts` (11 writes), plus TC-2.59 and TC-2.58. The audit names only moves.
   - **Left:** STAT-3.15's table of write steps, which has its own 200 check, ATT-9.23's and ATT-9.24's moves in `itemTrackingChanges.spec.ts`, and checks like `writeOk`'s in other specs.
@@ -752,6 +857,7 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - add the leftovers to API Test Hardening;
     - defer it;
     - leave it as shipped, with no rule.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2b, taken on its lean: A34's `seedNoWorkphaseBoard` returns `boardId`,** and its two callers in `boards.spec.ts` changed.
   - **The options:**
     - return the id;
@@ -759,30 +865,35 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped, with no rule.
   - **Taken:** return the id. It can't go stale, and no caller read the board's other fields.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2b, taken on its lean: A33's `expectEmptyWorkflow` is folded into `seedEmptyWorkflowProject` and removed.** STAT-4.5 and STAT-6.2 never called it, and now get the check through the helper. Their files are unchanged.
   - **The options:**
     - as built;
     - keep `expectEmptyWorkflow` exported beside the helper;
     - defer it;
     - leave it as shipped, with no rule.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2b, taken on its lean: `openSheetFromRow` is local to `drag-7-modal-sheet.spec.ts`,** used at its four click-then-heading pairs. DRAG-7.28's first test and DRAG-7.33 call `itemRowButton` directly, since their next step isn't the heading check.
   - **The options:**
     - a local helper;
     - a shared helper, beside the copies of "open a Sheet" that API Test Hardening already holds under A33;
     - defer it;
     - leave it as shipped, with no rule.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2b, taken on its lean: DRAG-7.28's baseline uses `releaseMove`,** which waits for R1's move answer, then reads both positions once. `drag-7-hierarchy-modal.spec.ts` uses it for the same tree, and the Test Reviewer says DRAG-7.28's test "still proves the case".
   - **The options:**
     - `releaseMove`;
     - keep `release`, and poll a read of both positions;
     - defer it;
     - leave it as shipped, with no rule.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2b, taken on its lean: A19's shape test reads `GET /boards/:id` twice** (`fetchDefaultBoard`, then `readApiJson`), since `SeededBoard` types only the fields its callers read.
   - **The options:**
     - as built;
     - widen `SeededBoard`, or add a seed helper that returns the full body;
     - defer it;
     - leave it as shipped, with no rule.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2b, taken on its lean: A18's `clickHeld` and `releaseHeld` stay as one-line wrappers over `withHeldMove`,** so their seven calls in three specs are unchanged. `releaseHeld` now disposes its hold in a `finally`. `/code-review`'s nit about the second dispose wasn't acted on.
   - **The options:**
     - wrappers;
@@ -790,12 +901,15 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - also guard the `finally`'s dispose;
     - defer it;
     - leave it as shipped, with no rule.
+  - **Ruled** (Nathan, 2026-12-22): approved as taken, with the other 14 entries taken on their lean.
 - **2a, open: `expectPressStartsNoDrag` and `PAST_ACTIVATION` stay in `checkboxSurface.ts`,** whose header now names a press on any target. Moving them to `dragGesture.ts` or `boardDragSurface.ts` changes files outside 7.3's lock: `dragGesture.ts`, `stub-checkbox.spec.ts` and `drag-7-modal-checkbox.spec.ts`.
   - **The options:**
     - move them in a later change;
     - keep them, with the header;
     - defer it to Drag Automation Hardening;
     - leave it as shipped, with no rule.
+  - **Ruled** (Nathan, 2026-12-22): Story 5.1's QA Engineer picks their home once the Quick Card's checkbox calls them.
+  - **Landed:** [the roadmap](epic-4-roadmap.md)'s Story 5.1, "From Story 5's close".
 
 ## Living-docs handoff
 

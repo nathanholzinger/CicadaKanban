@@ -227,3 +227,17 @@ With this review's statuses applied: 56 Scope cases become Automated. That is 55
 | **Total** | **636** | **34** | **11** | **3** | **0** | **684** |
 
 The before figures are the coverage report's: 580 Automated, 89 Open, 11 Manual, 4 Planned. The 3 Planned left are STAT-10.1, STAT-10.3 and ATT-1.10.
+
+## Follow-up
+
+- **STAT-3.19 written Automated.**
+  - **What settled it:** the Test Planner set the case line from Planned to Open, as Coverage Report Findings asked, so the table and the case line agreed again. The verdict is this review's Coverage Mapping entry for STAT-3.19, judged on tree `7cc2d3d1`: it proves the Then alone.
+  - **Status:** Open to Automated, in the table row and on the case's Status line in `docs/test-plans/item-status/stat-3-status-field-and-writes.md`.
+  - **Automation test line:** `tests/api/itemTracking.spec.ts`, `server/tests/routes/items.tracking.test.ts`, the two files the verdict names. Both carry a test titled "STAT-3.19: …".
+- **Case gap closed:** the STAT-3.19 case-line gap under Gaps is settled.
+- **Coverage report after the write:** Lost coverage, Manual cases a running test carries, Stale Automation lines, Two statuses for one case and Catalog fields not read are all none. Totals: 636 Automated, 34 Open, 11 Manual, 3 Planned and 0 Pending PO, of 684, matching the Totals above. `check:docs`: 667 files checked, 0 hits.
+- **The Story 4 deferrals, as they stand now** (checked against the close plan, `docs/planning/epic-4-stories/story-5-close.md`, and the tests):
+  - **Deferral 1:** closed. The close's 7.2 deleted the two workphase-refusal tests in `server/tests/routes/items.test.ts`, the create and the move. Neither carried an ID, and ATT-9.12 carries the rule. The file no longer has either test.
+  - **Deferral 2 (DRAG-6.36):** nothing to do, as the review found.
+  - **Deferral 3 (TREE-4.12):** closed. The close's 7.1 split the test. `client/src/lib/hierarchy.test.ts:263` is now "TREE-4.12: does not change the nodes or the moves it is given", and the gone-node assertions are `hierarchy.test.ts:245`, "skips a move of a node that is not there", with no ID.
+- **Still open:** STAT-3.16, deferred to the MCP Hardening story by Nathan's ruling.

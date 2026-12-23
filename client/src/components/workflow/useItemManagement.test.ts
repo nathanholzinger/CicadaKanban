@@ -379,13 +379,16 @@ describe('a Tracking change the Sheet passes up', () => {
       makeItem('X', { workphaseId: 'doing', position: 2 }),
     ]);
     expect([order('todo'), order('doing')]).toEqual([['T'], ['X']]);
+    const x = () => board().items.find(item => item.id === 'X');
 
     act(() => board().handleItemUpdated(makeItem('X', { trackingMode: 'quick', workphaseId: null, position: 2 })));
     expect([order('todo'), order('doing')]).toEqual([['T', 'X'], []]);
+    expect(x()).toMatchObject({ trackingMode: 'quick', workphaseId: null });
 
-    // The answer files X in `doing`, away from the first workphase its Quick tracking drew it in, so the lists
-    // move only if the answer is applied.
-    act(() => board().handleItemUpdated(makeItem('X', { workphaseId: 'doing', position: 2 })));
-    expect([order('todo'), order('doing')]).toEqual([['T'], ['X']]);
+    // The write names `trackingMode: workflow` alone, so its answer files X in the first workphase, where Quick
+    // already drew it: the lists can't show the answer was applied, and X's own fields do.
+    act(() => board().handleItemUpdated(makeItem('X', { trackingMode: 'workflow', workphaseId: 'todo', position: 2 })));
+    expect([order('todo'), order('doing')]).toEqual([['T', 'X'], []]);
+    expect(x()).toMatchObject({ trackingMode: 'workflow', workphaseId: 'todo' });
   });
 });

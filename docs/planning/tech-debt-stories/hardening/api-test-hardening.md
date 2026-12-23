@@ -73,6 +73,11 @@ From [Epic 4 Story 5's close](../../epic-4-stories/story-5-close.md) (2026-12-22
   - **The activity reader** from Epic 4 Story 1's entry above is taken by that batch: one `activityOf` in `fixtures.ts`, ordered by `rowid`, for each copy that entry and the audit list. Once it lands, that bullet is done for each copy it replaces.
   - **Read an item:** about 15 one-line `GET /api/items/:id` reads in 9 files now, which Story 1's entry above names. The fix is its `readItem`.
   - **Inline copies beside existing fixtures:** the project moves at `projects.test.ts:912, 950` and `boards.test.ts:697`, which `moveProject` serves, and `setCreatedAt` at `projects.test.ts:880-881`, which wants a `setItemCreatedAt` fixture.
+  - **The create, edit and move triple, and the raw board reads, outside `items.tracking.test.ts`,** which that batch took. Lines as of `b684f0e9`:
+    - STAT-3.2's and STAT-3.3's triples at `items.status.test.ts:49-53` and `:67-71`, which `sendByEveryWrite` serves;
+    - the raw `GET /api/boards/:id` reads at `items.workphase.test.ts:389` (ATT-9.21) and `:563`, which `readBoard` serves.
+
+    Each is an equivalent helper swap, so a run of its file checks it.
   - **`projects.test.ts`'s describe at 878-954** tests `server/src/lib/projectWorkflowArrival.ts`, through `POST /workflows` too. It could have its own file next time it's touched. Automation lines name the file, so the move is a Reconciler step.
   - **Owner:** Coder.
 - **The API and Sheet specs repeat helpers' shapes** (#33).
@@ -100,7 +105,7 @@ To be groomed when it's scheduled.
 - `server/tests/routes/projects.placement.test.ts`: TREE-6.16's two anchor-with-no-side rows, Epic 4 Story 3's Triage entry.
 - `server/tests/fixtures.ts` and the route tests that redeclare its helpers (`boards`, `items`, `items.crossProject`, `items.hierarchy`, `items.positioning`, `items.status`, `items.workphase`, `workflows`) and `server/tests/itemHierarchyFixtures.ts`: Epic 4 Story 1's code quality audit entry.
 - `server/tests/fixtures.ts`, `routes/projects.test.ts`, `routes/projects.placement.test.ts`, `routes/items.placement.test.ts`, `routes/testHelpers.test.ts` and `lib/positionResolver.test.ts`: Epic 4 Story 4's code quality audit entry.
-- `server/tests/fixtures.ts`, `routes/projects.test.ts`, `routes/boards.test.ts`, `tests/helpers/itemStatusSetup.ts`, `tests/api/itemTracking.spec.ts`, `itemStatusWrites.spec.ts`, `tests/ui/item-sheet-tracking.spec.ts` and `item-create-cap.spec.ts`: Epic 4 Story 5's close entries.
+- `server/tests/fixtures.ts`, `routes/projects.test.ts`, `routes/boards.test.ts`, `routes/items.status.test.ts`, `routes/items.workphase.test.ts`, `tests/helpers/itemStatusSetup.ts`, `tests/api/itemTracking.spec.ts`, `itemStatusWrites.spec.ts`, `tests/ui/item-sheet-tracking.spec.ts` and `item-create-cap.spec.ts`: Epic 4 Story 5's close entries.
 
 ## Amendments
 
@@ -114,6 +119,7 @@ To be groomed when it's scheduled.
 - **2026-12-18:** Received TREE-6.16's anchor-with-no-side rows from Epic 4 Story 3's Triage (Nathan). No test, catalog status or Automation line changed with this deferral.
 - **2026-12-21:** Received the server's project-test fixtures, and two unchecked reads, from Epic 4 Story 4's code quality audit (Nathan). No test changed with this deferral.
 - **2026-12-22:** Received three entries from Epic 4 Story 5's code quality audit (Nathan, at its close): what's left of the server tests' shared reads (#31), the API and Sheet specs' repeated shapes (#33), and `itemStatusSetup.ts`'s write transport (#35). ATT-9.16's entry notes that its test route now exists. No test changed with this deferral.
+- **2026-12-22:** Received two more of #31's parts from Epic 4 Story 5's close (Nathan, at its Triage): the create, edit and move triples in `items.status.test.ts` and the raw board reads in `items.workphase.test.ts`, which the first deferral left out. No test changed with this deferral.
 
 ## Open questions
 
