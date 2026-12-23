@@ -39,7 +39,10 @@ Not settled. Don't derive test cases from anything in this section. Everything o
   the cap it shows disabled, by the shared rule
   ([`../item-attachment/`](../item-attachment/) §14). Its Quick option is
   a rule of that section's too. How the option looks, and where it sits
-  in the form, are part of the placeholder.
+  in the form, are part of the placeholder. So is how the form shows a
+  choice the project fixes: where the project's workflow can't track the
+  child, the child is saved as Quick with the option or without it, and
+  the form shows the option as it does anywhere else.
 - **The Tracking control.** What it writes, that it's shown only for a Free
   item, and what the board and the Sheet show after its answer or its
   refusal are a rule ([`../item-status/`](../item-status/) §4.7). How it

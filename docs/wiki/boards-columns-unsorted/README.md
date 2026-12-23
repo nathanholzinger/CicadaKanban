@@ -81,8 +81,8 @@ shows in Unsorted's row for `Todo`. With every workphase deleted, it's
 in Unsorted's group for an empty workflow, and so is every other Free
 Active item of the workflow, whatever it's saved as.
 
-**Planned:** A Card whose item is saved as Quick carries its
-checkbox wherever the board shows it
+**A Card whose item is saved as Quick carries its
+checkbox wherever the board shows it**
 ([`../item-attachment/`](../item-attachment/) §12): in the Backlog
 column, where the board shows its first workphase's items, Unsorted's
 row for the first workphase included, in the Active (no workphases)

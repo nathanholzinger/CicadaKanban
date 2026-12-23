@@ -266,16 +266,15 @@ a Stub dragged out, which counts as in the workphase its Card is shown in
 ([`../board-drag-interaction/`](../board-drag-interaction/) §8). Such an
 item dropped in a column that covers workphases takes the column's entry
 workphase, or the exact sub-row's in expanded mode, and becomes Active
-there ([`../item-status/`](../item-status/) §4.2).
+there ([`../item-status/`](../item-status/) §4.2), unless it's saved as
+Quick and dropped on the region that holds the first workphase (below).
 
-**Planned:** An item saved as Quick dropped on the region that holds
+An item saved as Quick dropped on the region that holds
 the first workphase, from the Backlog or Done column or as a detached
 Stub, takes no workphase: it becomes Active and stays Quick, a member of
 that region as the second exception below is
 ([`../board-drag-interaction/`](../board-drag-interaction/) §5, §8;
-[`../item-status/`](../item-status/) §4.7). Replaces, for such an item,
-this section's "takes the column's entry workphase, or the exact
-sub-row's in expanded mode, and becomes Active there".
+[`../item-status/`](../item-status/) §4.7).
 
 A Free Active item tracked by Quick holds no workphase, and
 is a second exception: it counts as in the workflow's first workphase,

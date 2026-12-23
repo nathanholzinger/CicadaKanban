@@ -504,7 +504,7 @@ expanded mode; the bands are measured against whichever one applies:
 |---|---|
 | **Top** (above the top divider) | Position **before the first item** in the column. The ghost renders at the top of the list. |
 | **Bottom** (below the bottom divider) | Position **after the last item** in the column. The ghost renders at the bottom of the list. |
-| **Middle** (between the dividers) | **No position change.** An item from elsewhere takes the column's workphase and keeps the position it already has; the ghost renders wherever that existing position places it in this column's order. An item **already in this column or sub-row** — a covered-set member of the region it is released in (§8) — released here is simply being set back down — nothing is written. In an expanded column the region is the sub-row, so a member of sub-row `W2` released in sub-row `W3`'s middle band is a workphase change to `W3`, not a set-down. |
+| **Middle** (between the dividers) | **No position change.** An item from elsewhere takes the column's workphase and keeps the position it already has, except that one saved as Quick takes none on the region that holds the first workphase (below); the ghost renders wherever that existing position places it in this column's order. An item **already in this column or sub-row** — a covered-set member of the region it is released in (§8) — released here is simply being set back down — nothing is written. In an expanded column the region is the sub-row, so a member of sub-row `W2` released in sub-row `W3`'s middle band is a workphase change to `W3`, not a set-down. |
 
 **Bands are pixel carve-outs anchored to the region's real content, never a
 fraction of whatever's currently rendered.** Where the dividers sit is
@@ -625,8 +625,8 @@ Workflow. A drop on the Backlog or Done column names only a status, and
 leaves its saved choice as it was. The Stubs of a Quick Card count as in
 the first workphase too.
 
-**Planned:** A drop of an item saved as Quick on the region that holds
-the first workphase keeps it Quick, wherever it comes from: a Card from
+**A drop of an item saved as Quick on the region that holds
+the first workphase keeps it Quick,** wherever it comes from: a Card from
 the Backlog or Done column, or a Stub detached there (§8). The drop
 names `active` and no workphase, so the item ends a Free, Active item
 tracked by Quick, shown with the first workphase's items, and isn't
@@ -637,11 +637,9 @@ or last with none to keep, as an item from the Done column has none
 ([`../item-positioning/`](../item-positioning/) §2.1). On any other
 workphase's region, the drop names that region's workphase and saves the
 item as Workflow. So a drop keeps an item's saved choice everywhere but
-on a workphase after the first. Replaces, for an item saved as Quick
-dropped on the region that holds the first workphase, the table's "An
-item from elsewhere takes the column's workphase".
+on a workphase after the first.
 
-**Planned:** A Quick Card here is read by how its item is tracked in
+A Quick Card here is read by how its item is tracked in
 effect, and is Active. The checkbox a Card carries follows its item's
 saved choice instead, in any status
 ([`../item-attachment/`](../item-attachment/) §12).
@@ -701,11 +699,10 @@ copy draws no done look, since a Card has none.
 where the ghost is would draw it
 ([`../item-attachment/`](../item-attachment/) §12): checked whenever the
 copy is drawn as done, and one that can't be changed under a parent that
-would be Done there. Neither copy's box takes input. A shortCard copy
-draws no box.
+would be Done there. Neither copy's box takes input.
 
-**Planned:** Both shortCard copies draw a Card's checkbox as the Card
-would draw it where the ghost is
+**Both shortCard copies draw a Card's checkbox as the Card
+would draw it where the ghost is**
 ([`../item-attachment/`](../item-attachment/) §12), so the item is drawn
 as it will land. A Card saved as Quick has its box over the region that
 holds the first workphase, over the Backlog column and over the Done
@@ -715,7 +712,6 @@ region, where the drop makes it Workflow
 has none anywhere. A Stub saved as Quick, popped out of its Card to a
 column, swaps a Stub's box for a Card's, and a Card zoomed into a
 section draws a Stub's box (above). Neither copy's box takes input.
-Replaces this section's "A shortCard copy draws no box".
 
 **Every Stub-sized row is one fixed height, with a type pill or
 without.** That's a section's rows, the ghost among them, an overflow
@@ -1105,18 +1101,21 @@ walked back to a merged column's entry workphase when its Card sits in
 another of the column's workphases. Set down in another workphase column
 it ends Active in that column's workphase, on the Backlog column it ends
 Backlog, and on the Done column Done
-([`../item-status/`](../item-status/) §4.2). **Why Active in place:** it's
+([`../item-status/`](../item-status/) §4.2). A Stub saved as Quick, set
+down in the region that holds the first workphase, is filed in no
+workphase, in place or from another column (below). **Why Active in place:** it's
 set down in a column of Active items, and its own status, which may be
 Backlog, isn't what it showed under its Card
 ([`../item-status/`](../item-status/) §5).
 
 **A detach writes `isAttached: false` and leaves `parentId` untouched.**
 A detach by drag also names the status of the column the item is set down
-in: `active` for a workphase column, with its workphase, `backlog` for the
-Backlog column and `done` for the Done column.
+in: `active` for a workphase column, with its workphase when the item
+lands tracked by Workflow (below), `backlog` for the Backlog column and
+`done` for the Done column.
 
-**Planned:** A detach by drag names its region's workphase only when the
-item lands tracked by Workflow. A Stub saved as Quick, set down in the
+**A detach by drag names its region's workphase only when the
+item lands tracked by Workflow.** A Stub saved as Quick, set down in the
 region that holds the first workphase, in place or brought from another
 column, names `active` and no workphase, keeps its saved choice, and
 lands as a Card with its checkbox, shown with the first workphase's
@@ -1125,11 +1124,7 @@ it's set down in place in a merged column whose Card sits in another of
 the column's workphases: it isn't filed in that workphase. Set down in
 any other workphase's region, it names that workphase and is saved as
 Workflow ([`../item-status/`](../item-status/) §4.7). A Stub saved as
-Workflow is filed as above. Replaces, for a Stub
-saved as Quick set down in the region that holds the first workphase,
-this section's "Detaching in place files the Stub in the workphase its
-Card is shown in" and "`active` for a workphase column, with its
-workphase".
+Workflow is filed as above.
 
 ## 9. Depth overflow and the hierarchy modal
 
@@ -1276,7 +1271,8 @@ above, a failed drop's and a stale response's; a failed column
 reorder's, from a column drag released just before, which reloads the
 board as a failed drop does
 ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §7); and a
-refused Stub-checkbox write's, from a click just before (below). The
+refused checkbox write's, a Stub's or a Card's, from a click just before
+(below). The
 other reloads of the board, such as the workphase and column editors'
 and a board switch, need a click, which a held drag can't make, so none
 lands mid-drag. The drag ends at once and nothing is written. The item
@@ -1287,10 +1283,6 @@ item up again costs little. Why not keep the drag going on the reloaded board: t
 move or remove what the drag is locked into, such as a Card the failed
 drop had put in this column, and the release would then land somewhere
 the user never saw.
-
-**Planned:** The fourth resync is a refused checkbox write's, a Stub's
-or a Card's, from a click just before (below). Replaces this section's
-"a refused Stub-checkbox write's".
 
 **The reloaded board keeps each Card's list of Stubs as the user set
 it,** collapsed or expanded, so a stop doesn't open a section the user
@@ -1357,8 +1349,8 @@ item.**
 The placement is the ghost during the drag and the pending marker after
 release; nothing in the item is touched until the response.
 
-**Planned:** The placement carries the Tracking choice the drop leaves
-too ([`../item-status/`](../item-status/) §4.7), so the item is drawn
+**The placement carries the Tracking choice the drop leaves
+too** ([`../item-status/`](../item-status/) §4.7), so the item is drawn
 with it: its copies during the drag (§5a), and its pending Card from the
 release. A Card saved as Quick dropped on a workphase's region that
 doesn't hold the first workphase is drawn without its checkbox from the
@@ -1385,8 +1377,8 @@ failed as a drop is.**
   drag running, that's silent. The answer can land after a drag has
   started, and then the drag stops, with the failed write's cue (above).
 
-**Planned:** A click on a Card's checkbox is previewed, reconciled and
-failed as a Stub's is (above).
+**A click on a Card's checkbox is previewed, reconciled and
+failed as a Stub's is** (above).
 - **The preview shows from the click,** before the request is sent: the
   box, the Card where the write lands it, and the boxes and done looks
   of its Stubs ([`../item-attachment/`](../item-attachment/) §12).
