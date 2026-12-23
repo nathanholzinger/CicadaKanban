@@ -26,6 +26,14 @@ From [Epic 4 Story 5](../../epic-4-stories/story-5-free-quick-items.md), Phase 6
     - or rule that the adapter test proves an MCP case.
   - **Level:** the test plan, then the tests. **Owner:** a question for Nathan and the PO first, then the Test Planner and the QA Engineer.
 
+From [Epic 4 Story 5's close](../../epic-4-stories/story-5-close.md) (Nathan, 2026-12-22): two findings from [its audit](../../../audits/code-quality-audit-epic-4-story-5.md), lines as of `88112590`.
+
+- **STAT-3.16's adapter test copies the MCP-over-the-app caller, and the copy has lost the original's checks** (#13).
+  - **Where:** the source is `server/tests/contracts/mcpTools.test.ts::httpApi` (535-544), with its result parse at 563, 570 and 575. The copy is `server/tests/routes/items.tracking.test.ts`'s `api` and `itemIn` (270-279), the test the entry above names.
+  - **Problem:** the copy drops the `assertResponse` contract check and the `` ?? `API error ${status}` `` fallback, so an error body with no `error` field throws `undefined`. It also drops the 204 → `null` handling. `testing-strategy.md` puts "the MCP tools agree with their operations" in the contracts layer.
+  - **Fix:** with the entry above. Either one app-backed `ApiCaller` builder and result parser in a shared test module, with the contract check optional, called by both files; or move the test beside `httpApi` in `mcpTools.test.ts`. **Level:** tests. **Owner:** the Coder.
+- **An MCP tool called with no arguments answers with a raw internal error** (#41, Informational). `server/tests/contracts/__snapshots__/mcpStdio.test.ts.snap:678-693` records it on purpose, as an error result. **Fix:** if this story touches argument handling, a tool's missing arguments answer with the message a missing field gets. **Level:** code. **Owner:** the Coder.
+
 Related, held elsewhere: [API Test Hardening](api-test-hardening.md) holds W5 and the E2E Smoke Suite audit's #13, both on how `mcpTools.test.ts` compares a tool's nullable arguments.
 
 ## Approach and phases
@@ -41,6 +49,7 @@ To be groomed when it's scheduled.
 ## Amendments
 
 - **2026-12-22:** written by the Architect. STAT-3.16's test is its first entry, held back from Story 5 by Nathan, with his question on whether the tools belong in the wiki and the test plan.
+- **2026-12-22:** received two findings from Epic 4 Story 5's code quality audit (Nathan, at its close): STAT-3.16's copied caller (#13) and a tool's missing arguments (#41). No test changed with this deferral.
 
 ## Open questions
 

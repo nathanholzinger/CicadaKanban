@@ -526,6 +526,23 @@ The line numbers are at the audit's tree, `821554cd`. No test changed with these
     - then move the harness to `client/src/test/`, and split the file by facet if it's still large.
   - **Level:** tests. **Owner:** the Coder.
 
+### Epic 4 Story 5's close — two from its audit
+
+**Deferred by Nathan, 2026-12-22,** from [Epic 4 Story 5's close](../../epic-4-stories/story-5-close.md)'s list, by [its audit](../../../audits/code-quality-audit-epic-4-story-5.md)'s finding numbers. The line numbers are at `88112590`. No test changed with these deferrals.
+
+- **`itemRowButton` is written out inline outside Story 5's scope** (#20). That close's batch 7.3 fixes `drag-7-modal-sheet.spec.ts`, and the same spelling, `itemRow(modal, X.id).getByRole('button', { name: 'X', exact: true })`, is in 13 more places:
+  - `tests/ui/drag-7-modal-hold.spec.ts:605, 707`;
+  - `drag-5-stub-detach.spec.ts:104, 501, 778`;
+  - `drag-attach-placement.spec.ts:118`;
+  - `drag-card-zoom-in.spec.ts:110`;
+  - `drag-forced-stop.spec.ts:527, 899`;
+  - `drag-locked-contexts.spec.ts:225`;
+  - `tests/helpers/dragTargetScenario.ts:225, 243`;
+  - `overflowTree.ts:72`.
+
+  **Fix:** call `itemRowButton`, in each spec as it's next touched, or with #21 above. A swap with every clause still asserted, so a run checks it. **Level:** tests. **Owner:** the QA Engineer.
+- **The hierarchy modal's checked Given, a third copy** (#33, beside Story 4's close's #19 above). `seedCheckedTree` and `openModal` are copied across `drag-7-hierarchy-modal.spec.ts` and `drag-7-modal-sheet.spec.ts` too. **Fix:** #19's `seedCheckedTree(pDone?)` in `tests/helpers/overflowTree.ts`, with an `openModal` beside it, called by all three specs. **Level:** tests. **Owner:** the QA Engineer.
+
 ## Work, in batches
 
 Planned at grooming.
@@ -630,3 +647,4 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
   - No test changed with these deferrals.
 - **2026-12-21 — One more bullet from Epic 4 Story 4's close (Nathan; written by the Architect).** Story 3's inline-helpers entry gains the move's path and its holds, written out where 7.3's `movePath` or `holdMoveOf` would serve. No test changed with this deferral.
 - **2026-12-21 — Batch 4d Stop 5's banner note marked done in part (Nathan; written by the Architect).** Story 4's fix batch 7.3 made the stop run check the banner's visibility on the reloaded board. The top-edge read stays open.
+- **2026-12-22 — Two entries from Epic 4 Story 5's close (Nathan; written by the Architect).** The catalog's new section holds them: the inline `itemRowButton` spellings outside that story's scope, and a third copy of the hierarchy modal's checked Given. No test changed with these deferrals.

@@ -28,6 +28,21 @@ Deferred here by Nathan on 2026-12-14, from the Quick Items epic's Q23 ([its roa
 
 The wiki holds this as item-positioning's first Open question.
 
+### Q7. How does a Sheet section save a field and show a refusal?
+
+Deferred here by Nathan on 2026-12-22, from [Quick Items Story 5's close](epic-4-stories/story-5-close.md) (its code quality audit's #25, lines as of `88112590`). The Sheet is a working placeholder, so the handling is left as built until this epic designs the Sheet.
+
+**Today** each section writes its own:
+- `client/src/components/item-detail/TrackingSection.tsx:21-35, 52` and `ParentSection.tsx:28-59` (two handlers), with `:88`, each hold a saving flag and an error, call `updateItem`, take the error's message or a fallback, and draw the same red paragraph. `TrackingSection`'s comment names `ParentSection` as its model;
+- `AgentSection.tsx:23-37` only logs a refusal, and `ChildrenSection.tsx:40-48` has no saving guard.
+
+**Each section disables only its own control,** so two sections can have a write out at once, and their answers can land in reverse. That's [`mvp-deferrals.md`](mvp-deferrals.md)'s out-of-order write reconciliation, Built and frozen.
+
+**For the design:**
+- one `item-detail/useItemFieldWrite(itemId, onSelfUpdated)` the sections share;
+- whether `AgentSection` and `ChildrenSection` show a refusal and guard a second save, as the others do. That's a behavior question;
+- one saving flag across the sections, which would also close the Sheet's half of the reversed answers.
+
 ---
 
 ## The activity log
@@ -64,7 +79,7 @@ Raised by Nathan on 2026-11-29, while Epic 4's status model added a new
 kind of entry. The log grows with every kind of write, and nothing here
 asks whether it should be built to.
 
-**What it holds today** (from [Epic 4 Story 1's plan](epic-4-stories/story-1-status-model.md), Phase 4,
+**What it holds today** (from [Epic 4 Story 1's plan](../archive/story-1-status-model.md), Phase 4,
 and [`epic-8-decisions.md`](epic-8-decisions.md), decision 2):
 - one `status_change` event type serves both a move between workphases
   and an item's creation ("Created");

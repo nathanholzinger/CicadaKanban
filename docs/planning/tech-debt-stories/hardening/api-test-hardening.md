@@ -38,6 +38,7 @@ From [Epic 4 Story 1](../../../archive/story-1-status-model.md)'s Phase 6, the T
     - a test route that drifts an item's workphase, then a Playwright test;
     - an internal render test, with Nathan's approval;
     - `Manual`.
+  - **Since Epic 4 Story 5 (its close, 2026-12-22):** the test route exists. `tests/helpers/seed.ts::pinItemWorkphase` writes an item's workphase, one of another workflow included, or none, through `PATCH /api/test/items/:id/workphase`. So the Playwright option needs no Coder work. The audit counts three client tests carrying ATT-9.16's ID: `itemListOps.test.ts`, twice, and `UnsortedBucket.test.tsx`.
   - **Owner:** QA Engineer, with the Coder for a test route.
 
 From [Epic 4 Story 1](../../../archive/story-1-status-model.md)'s coverage review (2026-12-02), saved as `docs/audits/coverage-review-story-1-status-model.md`. Nathan deferred each entry here at triage. Each is an untested clause or a test-quality concern in a counted test, and none fails today.
@@ -67,6 +68,21 @@ From [Epic 4 Story 4's close](../../../archive/story-4-close.md) (2026-12-21), i
   - **Two fixtures don't check the read's status:** `fixtures.ts::listProjects` (`:196`) and `boardsOf` (`:168-170`), where `readBoard` and `getProject` do. Only a database failure reaches it.
   - **Fix:** add `expectReindexed`, `postProject`/`putProject` and `getProjectRow` to `server/tests/fixtures.ts`, replace the copies, and have the two reads check their status. **Level:** tests. **Owner:** Coder.
 
+From [Epic 4 Story 5's close](../../epic-4-stories/story-5-close.md) (2026-12-22), its code quality audit's #31, #33 and #35 ([the audit](../../../audits/code-quality-audit-epic-4-story-5.md)), lines as of `88112590`. Nathan deferred these parts here, and took the rest into that close's fix batches. Each is a test-quality concern: the copies agree, and nothing fails today.
+- **The server tests' reads and writes, after Story 5's batch 7.2** (#31).
+  - **The activity reader** from Epic 4 Story 1's entry above is taken by that batch: one `activityOf` in `fixtures.ts`, ordered by `rowid`, for each copy that entry and the audit list. Once it lands, that bullet is done for each copy it replaces.
+  - **Read an item:** about 15 one-line `GET /api/items/:id` reads in 9 files now, which Story 1's entry above names. The fix is its `readItem`.
+  - **Inline copies beside existing fixtures:** the project moves at `projects.test.ts:912, 950` and `boards.test.ts:697`, which `moveProject` serves, and `setCreatedAt` at `projects.test.ts:880-881`, which wants a `setItemCreatedAt` fixture.
+  - **`projects.test.ts`'s describe at 878-954** tests `server/src/lib/projectWorkflowArrival.ts`, through `POST /workflows` too. It could have its own file next time it's touched. Automation lines name the file, so the move is a Reconciler step.
+  - **Owner:** Coder.
+- **The API and Sheet specs repeat helpers' shapes** (#33).
+  - **The tracking cases' walks:** STAT-3.12 (`tests/api/itemTracking.spec.ts:156-192`) copies STAT-3.8's walk over every answer (`itemStatusWrites.spec.ts:218-251`), and STAT-3.13 and 3.14 copy STAT-3.2 and 3.3's refusal by every write. That's a `forEachItemAnswer` and an `expectRefusedByEveryWrite` in `tests/helpers/itemStatusSetup.ts`.
+  - **Small copies:** `QUICK_ACTIVE`, `idsOf` and the "names no workphase" check, each in two specs.
+  - **Inline rebuilds:** `entriesSince` at `itemStatusWrites.spec.ts:163-164`, and `successfulWrite`'s matcher at `tests/ui/item-sheet-tracking.spec.ts:153-155`.
+  - **Opening a Sheet and its add-child button:** `item-sheet-tracking.spec.ts:35-39, 57-60` and `item-create-cap.spec.ts:37-43`.
+  - **Owner:** QA Engineer.
+- **`tests/helpers/itemStatusSetup.ts` also holds the raw write transport that specs outside item status use** (#35). **Fix:** move the transport to a helper of its own, and leave `itemStatusSetup.ts` the item-status setups. **Owner:** QA Engineer.
+
 ## Approach and phases
 
 To be groomed when it's scheduled.
@@ -84,6 +100,7 @@ To be groomed when it's scheduled.
 - `server/tests/routes/projects.placement.test.ts`: TREE-6.16's two anchor-with-no-side rows, Epic 4 Story 3's Triage entry.
 - `server/tests/fixtures.ts` and the route tests that redeclare its helpers (`boards`, `items`, `items.crossProject`, `items.hierarchy`, `items.positioning`, `items.status`, `items.workphase`, `workflows`) and `server/tests/itemHierarchyFixtures.ts`: Epic 4 Story 1's code quality audit entry.
 - `server/tests/fixtures.ts`, `routes/projects.test.ts`, `routes/projects.placement.test.ts`, `routes/items.placement.test.ts`, `routes/testHelpers.test.ts` and `lib/positionResolver.test.ts`: Epic 4 Story 4's code quality audit entry.
+- `server/tests/fixtures.ts`, `routes/projects.test.ts`, `routes/boards.test.ts`, `tests/helpers/itemStatusSetup.ts`, `tests/api/itemTracking.spec.ts`, `itemStatusWrites.spec.ts`, `tests/ui/item-sheet-tracking.spec.ts` and `item-create-cap.spec.ts`: Epic 4 Story 5's close entries.
 
 ## Amendments
 
@@ -96,6 +113,7 @@ To be groomed when it's scheduled.
 - **2026-12-03:** Received the server tests' duplicated read, activity and write-pair helpers from Epic 4 Story 1's code quality audit (Nathan). No test changed with this deferral.
 - **2026-12-18:** Received TREE-6.16's anchor-with-no-side rows from Epic 4 Story 3's Triage (Nathan). No test, catalog status or Automation line changed with this deferral.
 - **2026-12-21:** Received the server's project-test fixtures, and two unchecked reads, from Epic 4 Story 4's code quality audit (Nathan). No test changed with this deferral.
+- **2026-12-22:** Received three entries from Epic 4 Story 5's code quality audit (Nathan, at its close): what's left of the server tests' shared reads (#31), the API and Sheet specs' repeated shapes (#33), and `itemStatusSetup.ts`'s write transport (#35). ATT-9.16's entry notes that its test route now exists. No test changed with this deferral.
 
 ## Open questions
 
