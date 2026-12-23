@@ -1,6 +1,6 @@
 # ATT-10 — Creating an item
 
-**Next ID:** ATT-10.16
+**Next ID:** ATT-10.17
 
 The rules every write is held to hold for a create too. A parentless create's attachment flag is [ATT-1.14](att-1-free-attached-state.md)'s, a create's workphase is [ATT-9](att-9-workphase-a-write-leaves.md)'s, a child's project is [ATT-5.6](att-5-cross-project-reparenting.md)'s and [ATT-5.7](att-5-cross-project-reparenting.md)'s, a parent's legality is [ATT-4.10](att-4-legal-parent-depth-cap.md)'s, and the activity entry is [ATT-8.3](att-8-hierarchy-changes-logged.md)'s.
 
@@ -17,6 +17,7 @@ The rules every write is held to hold for a create too. A parentless create's at
 | ATT-10.13 | The add form of the column covering the first workphase has a Quick option, off by default, that creates an Active item saved as Quick | P1 | Automated |
 | ATT-10.14 | No other column's add form has a Quick option, and none does when no column covers the first workphase | P2 | Automated |
 | ATT-10.15 | The Sheet's add-child form has a Quick option, off by default, that saves the new child as Quick | P1 | Automated |
+| ATT-10.16 | Where its project's workflow can't track it, the add-child form's child is saved as Quick, with the Quick option on or off | P2 | Planned |
 
 ---
 
@@ -119,3 +120,11 @@ A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project
 *Given* a board of a workflow with workphase `W1`, and Free item `P`, Active in `W1`, *when* `P`'s Sheet is opened and its add-child form is shown, *then* the form offers a Quick option, and the option is off. *When* a child is added with the option on, *then* it's created Attached to `P`, with no workphase, and a fresh read shows it saved as Quick. *When* a child is added with the option off, *then* it's created the same way, saved as Workflow. What each child is filed by once detached is [STAT-6.11](../item-status/stat-6-entering-and-leaving-active.md)'s.
 
 **Automation test:** `tests/ui/item-sheet-tracking.spec.ts`
+
+## ATT-10.16 — Where its project's workflow can't track it, the add-child form's child is saved as Quick, with the Quick option on or off
+
+**Priority:** P2 · **Status:** Planned · **Rule:** wiki item-attachment §14, wiki item-status §2.2
+
+*Given* workflow `WE`, with no workphase, project `PE` using it, a board of `WE`, and Free item `P` in `PE`, Active with no workphase, *when* `P`'s Sheet is opened and a child is added with the form's Quick option off, and another with it on, *then* each is created Attached to `P`, with no workphase, and a fresh read shows each saved as Quick. How the form shows the option there is left open by the rule; the case asserts what each create saves.
+
+**Automation test:** —

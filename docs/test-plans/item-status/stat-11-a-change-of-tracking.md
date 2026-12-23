@@ -1,6 +1,6 @@
 # STAT-11 — A change of tracking
 
-**Next ID:** STAT-11.9
+**Next ID:** STAT-11.10
 
 **The setup,** for the cases that name it: workflow `WF` with workphases `Todo`, `Doing` and `Review`, in that order, and project `P1` using `WF`.
 
@@ -16,6 +16,7 @@ Each API case holds for both kinds of write: an edit (`PUT /api/items/:id`) and 
 | STAT-11.6 | The Sheet's Tracking control writes the item's `trackingMode` alone, and the board shows the item where its new tracking places it | P1 | Automated |
 | STAT-11.7 | A Tracking change the API refuses shows the API's message in the Sheet | P2 | Automated |
 | STAT-11.8 | The Tracking control is shown for a Free item, and not for an Attached one | P2 | Automated |
+| STAT-11.9 | A Free Active item made Workflow as it arrives in a workflow is filed in its first workphase, and one already saved as Workflow arrives with none | P1 | Open |
 
 ---
 
@@ -82,3 +83,11 @@ Each API case holds for both kinds of write: an edit (`PUT /api/items/:id`) and 
 *Given* the setup, a board of `WF`, Free item `P`, Active in `Doing`, and `S`, attached to `P`, *when* `P`'s Sheet is opened, *then* it shows the Tracking control. *When* `S`'s Sheet is opened, *then* it shows no Tracking control.
 
 **Automation test:** `tests/ui/item-sheet-tracking.spec.ts`
+
+## STAT-11.9 — A Free Active item made Workflow as it arrives in a workflow is filed in its first workphase, and one already saved as Workflow arrives with none
+
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-status §4.7, wiki item-attachment §9, wiki boards-columns-unsorted §10
+
+*Given* the setup, Free item `R` in `P1`, Active in `Doing`, and project `P0`, which uses no workflow, holding Free Active items `Q`, saved as Quick, and `W`, saved as Workflow, each with no workphase, *when* a move reparents `Q` under `R`, staying Free, naming `trackingMode: workflow` and no workphase, *then* it is accepted, and `Q` is in `P1`, saved as Workflow, and Active in `Todo`, the first workphase of `WF`'s order: not `Doing`, where `R` is, and not in Unsorted. *When* a move reparents `W` under `R` the same way, naming `trackingMode: workflow`, *then* it is accepted, and `W` is in `P1`, still saved as Workflow, Active with no workphase, and in Unsorted: the write names the choice `W` already holds, so it files nothing. An item that arrives naming no tracking is [ATT-5.19](../item-attachment/att-5-cross-project-reparenting.md)'s.
+
+**Automation test:** —

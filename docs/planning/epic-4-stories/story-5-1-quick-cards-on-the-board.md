@@ -1,6 +1,6 @@
 # Epic 4 Story 5.1 — Quick Cards on the board
 
-**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** planning. Phase 0 is done (Nathan, 2026-12-22): D1 is ruled, D2–D8 are approved, and D9 is his. Next: Phase 1, the wiki · **Sequenced:** after Story 5, and before Story 6 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** planning. Phase 0 is done (Nathan, 2026-12-22): D1 is ruled, D2–D8 are approved, and D9 is his. Phase 1's passages are written (PO, 2026-12-23), and so are Phase 2's cases (Test Planner, 2026-12-23). Next: Nathan reviews the cases · **Sequenced:** after Story 5, and before Story 6 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -63,7 +63,47 @@ Each was ruled at Story 5's grooming, or before it, and left for this story. The
     - **§3.4:** the same, replacing "A create that leaves it out saves Workflow (§2.2)", and "a create there that names none is saved as Workflow (§2.2), and is tracked by Quick".
     - **§4.7:** "a drop on a workphase column" saves Workflow only on a workphase after the first (the drop rule).
     - **§2.3,** which the Stub rule touches: the PO checks it.
-- **Test-plan cases** *(the Test Planner, Phase 2)*. Filled in then.
+  - **Where the PO's passages differ from the list above** (Phase 1, 2026-12-23):
+    - **Added:**
+      - **wiki item-status §4.1:** a create that names no choice saves §2.2's, so one with no project is saved as Quick. Replaces "A create saves the tracking it names, or Workflow (§2.2, §4.7)".
+      - **wiki item-positioning §4:** an item saved as Quick, dropped on the region that holds the first workphase from Backlog, from Done or as a detached Stub, takes no workphase and stays Quick. Replaces "takes the column's entry workphase …" for such an item.
+      - **wiki board-drag-interaction §8:** the passage also replaces "Detaching in place files the Stub in the workphase its Card is shown in", for a Stub saved as Quick set down in the region that holds the first workphase.
+      - **wiki board-drag-interaction §10:** two more passages. The placement carries the Tracking choice the drop leaves, so the pending Card is drawn with it from the release, and a re-drag starts from it (D7). A click on a Card's box while an earlier write is in flight keeps what that write does.
+    - **Moved:** the box's own rule is in item-attachment §12, not in board-drag-interaction §5 (Phase 1's first question). §5 gets a line saying its "Quick Card" isn't the box's test.
+    - **Checked, unchanged:**
+      - **item-status §2.3:** it states the tracking in effect, which no ruling changes. The Stub rule's write is in §4.7 and board-drag-interaction §8.
+      - **item-status §4.5's example:** a child created with no choice under `P` is still saved as Workflow under D9, since `P`'s workflow has a workphase.
+    - **Not written:** D5's place on the Card (the title line's leading edge, clear of the center) and its test name. The first is the Card's layout, which the wiki doesn't state for a Stub's box either, and the second is a test surface.
+- **Test-plan cases** *(the Test Planner, Phase 2)*. Written 2026-12-23. Each new case is `Planned`, from Phase 1's passages, but STAT-11.9, whose rule is built:
+  - **item-status:**
+    - STAT-2.6, which replaces STAT-2.2: its item in a project whose workflow has no workphase, created naming no choice, would now read `quick`, so it comes out. STAT-2.9 holds a Free item saved as Workflow and tracked by Quick.
+    - STAT-2.7, which replaces STAT-2.3: D9's default, by a project's own workflow or an inherited one, and with no project.
+    - STAT-2.8: a child's default, by its parent's project, kept once detached.
+    - STAT-2.9: the choice kept when the workflow's workphases change, or the item moves to another project.
+    - STAT-3.20, which replaces STAT-3.18: a create where Workflow can't track the item, naming none, is saved as Quick.
+    - STAT-11.9, `Open`: the candidate case (Inbound), by wiki item-attachment §9 (Open questions).
+  - **item-attachment:**
+    - ATT-14.1–14.7, a new suite beside ATT-13's Stub box: the Card's box (D1, D2, D5). Where it's drawn and where it isn't, Unsorted and a workflow with no workphase included; checking and unchecking, and where the Card goes; `completedAt` and the activity entry; the Card's Stubs; and the box as a control.
+    - ATT-1.28: ATT-1.25's Card half (Inbound), its Card saved as Quick.
+    - ATT-10.16: the add-child form in a project whose workflow can't track the child.
+  - **board-drag-interaction:**
+    - DRAG-3.51 and DRAG-3.52: D14's drops from the Backlog and Done columns, by each band, in a merged column and in an expanded one's sub-rows (D6).
+    - DRAG-3.53 and DRAG-3.54: the copies' box over each kind of region, and a Quick Stub popped out (D7).
+    - DRAG-5.26 and DRAG-5.27: a Stub saved as Quick, detached in place under a Card in either of a merged column's workphases, and set down in another column (the Stub rule, D6).
+    - DRAG-6.39–6.42: the box's write, DRAG-6.35–6.38 for a Card (D4). The pending pulse is DRAG-6.31's, which holds for every pending row.
+    - DRAG-6.43: a click while an earlier write of the Card is in flight.
+    - DRAG-6.44: the pending Card drawn with its drop's choice from the release, and a re-drag before the answer (D7).
+  - **Not added:**
+    - **An MCP variant of D9's default.** The test-plans README rules out a case that differs from another only by its surface, and STAT-3.16 says the default holds through the tools.
+    - **A create that names a choice.** STAT-4.10 and STAT-3.20 hold it, unchanged.
+    - **The Card's box's look.** ATT-13.9, the shared Manual case for a box's look, takes it at close (below).
+    - **The Card's done look besides its box** (item-attachment's Open questions), and D5's place on the Card and its test name, which the wiki doesn't state.
+  - **Live cases deleted at close:** STAT-2.2 → STAT-2.6, STAT-2.3 → STAT-2.7, and STAT-3.18 → STAT-3.20. The QA Engineer re-titles their tests.
+  - **Revised at close:**
+    - **Givens that name a saved choice,** since the drop and detach rules now turn on it. No Then changes. DRAG-3.34's Cards and DRAG-3.45's Stubs are saved as Workflow, and so is the Stub in DRAG-5.17, DRAG-5.18, DRAG-5.19 and DRAG-5.24. Each gains a pointer to the Quick case beside it.
+    - **Pointers to the deleted cases:** STAT-3.12's to STAT-2.2 goes to STAT-2.6, and STAT-3.19's to STAT-3.18 go to STAT-3.20.
+    - **ATT-13.9 takes the Card's box:** the browser's own checkbox, as a Stub's is. It stays `Manual`.
+    - **The fourth resync** (board-drag-interaction §10): DRAG-6.15, DRAG-6.16 and DRAG-6.22, each `Open`, name a refused checkbox write, a Stub's or a Card's. DRAG-6.25 and DRAG-6.26 are `Automated`, so they keep the Stub's, and DRAG-6.42 holds the Card's column-drag half.
 
 ## Inbound deferrals
 
@@ -236,9 +276,9 @@ The three rulings above are Nathan's, and so are D1's ruling and D9. D2–D8 are
 The PO writes the three rulings, D1, D2, D5's control and look, D7 and D9 in as `**Planned:**` passages, and fills in Scope's wiki passages. D3, D4, D6 and D8 are the code's. Nothing in the code changes.
 
 - **The passages:** Scope's list.
-- **For the PO:**
-  - whether a Card's box goes in item-attachment §12, beside the Stub's, or with the Quick Card in board-drag-interaction §5 and boards-columns-unsorted §3;
-  - whether "Quick Card" gets a line in the wiki README's Vocabulary, beside Stub and Card.
+- **For the PO** (both answered, Amendments, 2026-12-23):
+  - whether a Card's box goes in item-attachment §12, beside the Stub's, or with the Quick Card in board-drag-interaction §5 and boards-columns-unsorted §3. **Answered:** item-attachment §12;
+  - whether "Quick Card" gets a line in the wiki README's Vocabulary, beside Stub and Card. **Answered:** no.
 
 **Stop:** Nathan reviews the passages.
 
@@ -424,6 +464,44 @@ Kept by the Coder from Phase 3.
   - The orchestration trial's second run is planned over Phases 3–5, with a marker at each phase's end.
 - **2026-12-22:** Nathan rules D1: the box follows the saved choice. He adds D9, the choice a create saves when it names none, which brings the story its one server and MCP change. D3, D7, Scope, and Phases 1, 2 and 4 follow.
 - **2026-12-22:** Phase 0 is done. Nathan approves D2–D8 as written, and rules D9's two Open questions: existing items keep their choice, and the add-child form's Quick option stays as it is (`epic-7-decisions.md`, Q8).
+- **2026-12-23:** Phase 1, the PO writes the three rulings, D1, D2, D5's control and look, D7 and D9 into the wiki as Planned passages.
+  - **The passages:**
+    - wiki item-status §2.2 (D9's default, and the box by the saved choice), §3.4, §4.1 and §4.7;
+    - wiki board-drag-interaction §5, §5a, §8 and §10;
+    - wiki item-attachment §12 (the box: where, what it shows and sets, its control and look) and §14;
+    - wiki boards-columns-unsorted §3;
+    - wiki item-positioning §4.
+
+    Scope lists where these differ from the Architect's list.
+  - **Phase 1's two questions:**
+    - **The box goes in item-attachment §12, beside the Stub's.** §12 is what a Card shows, and the two boxes share their look, their control and how they're previewed. boards-columns-unsorted §3 lists where the board shows the box, and board-drag-interaction §5a and §10 draw it in a drag and preview its write. §5 holds the drops, not a Card's contents.
+    - **"Quick Card" gets no Vocabulary line.**
+      - The Vocabulary defines an item's four forms, and says a compact Card is still a Card. A Quick Card is a Card too.
+      - board-drag-interaction §5 reads the term by the tracking in effect, for an Active item, and the box follows the saved choice in any status (D1). A wiki-wide term would carry one of the two senses and mislead about the other.
+      - So §5 keeps its definition, and gets a Planned line saying the box isn't read by it.
+  - **Deductions:**
+    - **A Stub saved as Quick, set down in place in a merged column that holds the first workphase, under a Card in another of the column's workphases, stays Quick, and isn't filed in that workphase** (board-drag-interaction §8). It follows from:
+      - the drop rule: the first workphase's column keeps the saved tracking;
+      - the Stub rule: the first workphase's column is the landing zone;
+      - D6: the region that holds the first workphase;
+      - item-positioning §4: the Stub counts as in its Card's workphase, a member of the column's covered set.
+    - **A new item that names no choice is saved as the tracking in effect for it** (item-status §2.2). D9's three cases are §2.3's.
+    - **The choice is set by the create, and a later change to the project's workflow, or a move to another project, keeps it** (item-status §2.2). It follows from §2.3, where the saved choice is kept, and §4.7, where only a write that names a choice or a workphase changes it.
+    - **A click on a Card's box while an earlier write is in flight keeps what that write does, so a Card whose detach is pending stays a Card** (board-drag-interaction §10). It follows from §10's general rule, that the preview shows where the write lands the item, and its re-drag rule, which keeps an earlier write's pending marker.
+    - **A re-drag before the answer starts from the choice the pending drop leaves** (board-drag-interaction §10). It follows from the same two rules, with D7's drawn-as-it-lands.
+    - **A middle-band drop from Done into the region that holds the first workphase places the item last** (board-drag-interaction §5). It follows from item-positioning §2.1, where a Free item leaving Done takes the append, and board-drag-interaction §10, where an item with no position to keep previews last.
+    - **The add-child form's Quick option changes nothing where the project's workflow can't track the child** (item-attachment §14). It follows from D9. How the form shows that is left to the Sheet's placeholder, by Nathan's ruling.
+  - **Not a rule:** whether a checked Card has a done look besides its box. The passage points to item-attachment's Open questions, which already hold whether a Card has a done look of its own.
+  - **For Phase 2:** board-drag-interaction §10's fourth resync is widened to a refused checkbox write, a Stub's or a Card's. So the DRAG-6 cases that name a refused Stub-checkbox write are revised (Phase 2's last bullet).
+- **2026-12-23:** Phase 2, the Test Planner writes the cases (Scope).
+  - **The Card's box gets a suite of its own,** ATT-14, beside ATT-13's Stub box. item-attachment §12 holds both boxes, and ATT-13's board has no Card with a box.
+  - **Phase 2's list, where the cases differ:**
+    - "the pending pulse" is DRAG-6.31's Manual case, which holds for every pending row, so no case is added for it;
+    - "by the API and by the MCP tool": no MCP case (Scope, "Not added");
+    - the fourth resync's revisions land at close, since the DRAG-6 cases are live (Scope, "Revised at close").
+  - **One check-back to the PO,** in Open questions: STAT-11.9.
+- **2026-12-23:** Nathan gives D9's reason, and the PO writes it into wiki item-status §2.2's Planned passage as its **Why by its project** (Open questions).
+- **2026-12-23:** the PO answers the Test Planner's STAT-11.9 check-back (Open questions), with one deduction in wiki item-attachment §9: **an Active item arriving in a project that uses a workflow, by a write that changes its saved choice from Quick to Workflow and names no workphase, is filed in the workflow's first workphase, and one already saved as Workflow arrives with none.** It follows from item-status §4.7, where a change of tracking that makes a Free Active item tracked by Workflow files it in the first workphase, and a write naming the choice an item holds changes no tracking, and from item-attachment §9's arrival with no workphase, which holds where no change of tracking files the item.
 
 ## Open questions
 
@@ -443,6 +521,22 @@ Kept by the Coder from Phase 3.
 - **For Nathan: the Sheet's add-child form's Quick option where D9 already saves Quick.** The option is off by default (wiki item-attachment §14). In a project whose workflow can't track the child, a create made without it is now saved as Quick too, so the option changes nothing there. Should it show checked there, show unchanged, or not show?
   - **Ruled** (Nathan, 2026-12-22): leave it as it is. How the form shows a choice the project fixes goes to the Sheet's design.
   - **Landed:** [`epic-7-decisions.md`](../epic-7-decisions.md), Q8. Checked in the working tree: §3.4's bullet names the exception for an item already saved as Workflow, and §4.7's example says the write is accepted, with no "Replaces" passage left in either.
+- **For Nathan, from the PO: a reason for D9's default, in wiki item-status §2.2.**
+  - **What's open:** §2.2's create default has a **Why Workflow** today, which D9's passage replaces. D9 came with no reason, so the Planned passage states the rule and gives none. A reader may well ask why the default depends on the project, when it could always be one value.
+  - **The options:**
+    - **leave it with no Why** (the lean). The passage already says a new item is saved as the tracking in effect for it (§2.3), which answers most of the question;
+    - **a Why you give or approve,** such as: "**Why by its project:** a create that names no choice is saved as the tracking that can track it where it's made. Where Workflow can, the item moves through its workflow's workphases, and where it can't, its Card has the checkbox."
+  - **D1's passages** (item-status §2.2, item-attachment §12) state the box by the saved choice without a reason too. If you want one there, it's the same question.
+  - **Ruled** (Nathan, 2026-12-23): D9 gets a Why. Where Workflow can't track an item, the user is taken to want Quick, and where a workflow with a workphase is set up, to want it. A child created Attached is still tracked by Quick under its parent, and one is most often detached to be tracked in the workflow on its own.
+  - **Landed:** item-status §2.2's Planned passage ends with a **Why by its project**. D1's passages keep none, since the reason given is D9's.
+
+- **For the PO, from the Test Planner: STAT-11.9 says more than the wiki.**
+  - **What it adds:** a Free Active item saved as Quick, reparented from a project that uses no workflow into one that does, by a move that names `trackingMode: workflow` and no workphase, is filed in the workflow's first workphase.
+  - **Why it's a reading:** wiki item-attachment §9 says an item arriving in a project that uses a workflow holds no workphase unless the write names one. wiki item-status §4.7 files an item made tracked by Workflow in the first workphase. The case reads §4.7 as applying to an arrival whose write makes that change, as the Inbound's test does. An item already saved as Workflow, moved the same way, changes no tracking, so it arrives with no workphase, by both sections' words.
+  - **The options:** write the reading into §4.7 or §9; rule that the wiki already says enough, and the case keeps its note; or rule otherwise, and the case and the test change.
+  - The case isn't held meanwhile.
+  - **Answered** (PO, 2026-12-23): the reading is written into wiki item-attachment §9, by the paragraph on a project that uses no workflow. A write that changes an arriving Active item's saved choice from Quick to Workflow, naming no workphase, files it in the new workflow's first workphase (item-status §4.7). One already saved as Workflow changes no choice by naming it, so it arrives with no workphase. The passage is unmarked, since it states what §4.7 and §9 already hold. So the Test Planner can remove STAT-11.9's **Beyond the wiki** note.
+  - **Landed** (Test Planner, 2026-12-23): STAT-11.9's note is removed. Its Then is unchanged, and its Rule already cites wiki item-attachment §9.
 
 ## Triage
 

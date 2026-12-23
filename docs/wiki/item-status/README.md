@@ -89,6 +89,34 @@ a caller that names no tracking gets an item that moves through its
 workflow's workphases, and where Workflow can't track it, it behaves as
 Quick whatever it's saved as.
 
+**Planned:** A create that names no Tracking choice saves one by its
+project, on every surface: the API, the MCP tools and the board. It
+saves Workflow when its project owns or inherits a workflow with at
+least one workphase, and Quick when it has no project, or its project
+owns or inherits no workflow with at least one workphase. So a new item
+that names no choice is saved as the tracking in effect for it (§2.3). A
+create that names a workphase is saved as Workflow (§4.7), and only a
+workflow with a workphase has one to name. A child is created in its
+parent's project ([`../item-attachment/`](../item-attachment/) §14), so
+a child created Attached takes its choice by that project, and keeps it
+once detached (§4.5). The choice is set by the create: a later change to
+the project's workflow, or a move to another project, keeps it (§2.3).
+**Why by its project:** where Workflow can't track an item, a create
+that names no choice is taken to want Quick, and where its project's
+workflow has a workphase, to want that workflow. A child created
+Attached is tracked by Quick under its parent either way (§2.3), and an
+item is most often detached to be tracked in the workflow on its own,
+so it's saved by its project too. Replaces this section's "A create that names none saves Workflow, on
+every surface" to "wherever Workflow can track it", and its **Why
+Workflow**.
+
+**Planned:** On the board, the Card of a Free item saved as Quick
+checks its item off by a checkbox, whatever its status
+([`../item-attachment/`](../item-attachment/) §12). The box follows the
+saved choice, not the tracking in effect (§2.3): a Card saved as
+Workflow has none, where it's tracked by Quick too, and a workflow that
+gains or loses its workphases changes no Card's box.
+
 ### 2.3 How an item is tracked in effect
 
 An Attached item is tracked by Quick, whatever it's saved
@@ -203,6 +231,13 @@ Two values are refused with a 400, and nothing is written:
   never refused for this, so a create there that names none is saved as
   Workflow (§2.2), and is tracked by Quick.
 
+**Planned:** A create that leaves `trackingMode` out saves the choice
+§2.2 gives it by its project, so a create where Workflow can't track the
+item, which names none, is saved as Quick. Replaces this section's "A
+create that leaves it out saves Workflow (§2.2)", and the second
+bullet's "so a create there that names none is saved as Workflow (§2.2),
+and is tracked by Quick".
+
 **An edit or a move that names `workflow` for an item
 already saved as Workflow isn't refused for this,** as one that leaves
 `trackingMode` out isn't. It changes no choice (§4.7): the item stays
@@ -261,6 +296,11 @@ and `active` and no workphase makes an Active item with no workphase
 (§4.3), and one that names `quick` and a workphase is refused (§3.4).
 The board's add forms that make a Quick item are
 [`../item-attachment/`](../item-attachment/) §14's.
+
+**Planned:** A create that names no Tracking choice saves the one §2.2
+gives it by its project, so a create with no project is saved as Quick,
+as it's tracked. Replaces this section's "A create saves the tracking it
+names, or Workflow (§2.2, §4.7)".
 
 ### 4.2 An edit or a move that names a workphase or a status
 
@@ -411,6 +451,19 @@ no choice. A create that names neither is saved as Workflow (§2.2).
 workphase is asking for it to move through the workflow, and refusing
 the write unless it also named `workflow` would make every such write
 name its tracking.
+
+**Planned:** A drop makes an item saved as Quick Workflow only on a
+workphase column's region that doesn't hold the first workphase, which
+files the item in that region's workphase. A drop on the region that
+holds the first workphase, the column in merged mode or the first
+workphase's sub-row in expanded mode, keeps it Quick,
+whether it's a Card from the Backlog or Done column or a Stub's detach:
+the drop names no workphase, so the item is Active and holds none
+(§4.3), shown where the board shows its first workphase's items
+([`../board-drag-interaction/`](../board-drag-interaction/) §5, §8). A
+create that names neither a Tracking choice nor a workphase saves the
+choice §2.2 gives it. Replaces this section's "by a drop on a workphase
+column", and "A create that names neither is saved as Workflow (§2.2)".
 
 **A change of tracking files a Free Active item by its
 tracking in effect** (§2.3):

@@ -1,6 +1,6 @@
 # STAT-3 — The status field, and what an edit and a move take
 
-**Next ID:** STAT-3.20
+**Next ID:** STAT-3.21
 
 **The setup,** for the cases that name it: workflow `WF` with workphases `Todo`, `Doing` and `Review`, in that order, and project `P1` using `WF`. In `P1`, `X` is a Free Active item in `Doing` at position `p`.
 
@@ -26,6 +26,7 @@ A refusal here is a 400 that writes nothing: no item is created, and no row, act
 | STAT-3.17 | `quick` with a workphase is refused, and `quick` with `workphaseId: null` is accepted | P0 | Automated |
 | STAT-3.18 | `workflow` is refused on a create, and for an item saved as Quick, that after the write has no workflow with a workphase | P0 | Automated |
 | STAT-3.19 | An edit or a move that names `workflow` for an item already saved as Workflow isn't refused where Workflow can't track it | P1 | Automated |
+| STAT-3.20 | `workflow` is refused on a create, and for an item saved as Quick, that after the write has no workflow with a workphase | P0 | Planned, replaces STAT-3.18 |
 
 ---
 
@@ -177,3 +178,16 @@ A refusal here is a 400 that writes nothing: no item is created, and no row, act
 *Given* the setup; project `PE`, using workflow `WE`, which has no workphase, holding Free item `W`, saved as Workflow, Active with no workphase; project `P0`, which uses no workflow, holding Free Backlog item `N`, saved as Quick, with `G`, saved as Workflow, attached to it; and item `U` with no project, saved as Workflow, *when* an edit names a new title and `trackingMode: workflow` for each of `W`, `G` and `U`, and a move names only `trackingMode: workflow` for each, *then* each is accepted with a 200, and the edit's title is saved. Each item is still saved as Workflow, its status, workphase and attachment are as they were, and its activity gains no Tracking entry. *When* a move reparents `X` under `N`, staying Free, naming no workphase and `trackingMode: workflow`, *then* it is accepted, `X` is in `P0`, still saved as Workflow, and its activity gains no Tracking entry. *When* a write then names `trackingMode: quick` for `X`, *then* it is accepted, and `X` is saved as Quick. *When* one then names `workflow` for `X`, *then* it is refused with a 400, as [STAT-3.18](stat-3-status-field-and-writes.md)'s writes are, and `X` is still saved as Quick. A create that names `workflow` where no workflow with a workphase can track the item is still refused (STAT-3.18).
 
 **Automation test:** `tests/api/itemTracking.spec.ts`, `server/tests/routes/items.tracking.test.ts`
+
+## STAT-3.20 — `workflow` is refused on a create, and for an item saved as Quick, that after the write has no workflow with a workphase
+
+**Priority:** P0 · **Status:** Planned, replaces STAT-3.18 · **Rule:** wiki item-status §3.4, wiki item-status §2.3
+
+*Given* the setup, and in `P1` Free Backlog item `K`, saved as Quick; project `PE`, using workflow `WE`, which has no workphase, holding Free item `E`, saved as Quick; project `P0`, which uses no workflow, holding Free Backlog item `N`, saved as Quick, with `G`, saved as Quick, attached to it; and item `V` with no project, saved as Quick, *when* any of these writes is made:
+- a create names `trackingMode: workflow` in `PE`, in `P0`, under `N`, or with no project;
+- an edit or a move names `workflow` for `E`, `N`, `G` or `V`;
+- a move reparents `K` under `N`, staying Free, naming no workphase, and names `workflow`;
+
+*then* each is refused with a 400, and nothing is written. The `error` says the item has no workflow with a workphase to be tracked by, in words the case leaves open. *When* the same creates name no tracking, *then* each is accepted, and the item is saved as Quick ([STAT-2.7](stat-2-tracking.md)). *When* a move reparents `N` under `X`, staying Free, and names `workflow`, *then* it is accepted, and `N` is in `P1`, saved as Workflow. An edit or a move that names `workflow` for an item already saved as Workflow is [STAT-3.19](stat-3-status-field-and-writes.md)'s.
+
+**Automation test:** —

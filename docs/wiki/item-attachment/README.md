@@ -322,7 +322,13 @@ as cross-workflow, whatever the moved subtree holds. The moving item,
 when it ends Free and goes **into a project that uses a workflow**, holds
 no workphase on arrival, since none could be named where it came from. A
 write may name a workphase of the new project's workflow
-([`../item-status/`](../item-status/) §4.2). Without one, a Backlog or
+([`../item-status/`](../item-status/) §4.2). A write that changes an
+Active item's saved choice from Quick to Workflow, and names no
+workphase, files it in the first workphase of the new project's
+workflow, as any change of tracking that makes a Free Active item
+tracked by Workflow does ([`../item-status/`](../item-status/) §4.7).
+One already saved as Workflow changes no choice by naming it, so its
+write files nothing and it arrives with no workphase. Without either, a Backlog or
 Done item shows in its status's column on that workflow's boards, and an
 Active item is tracked by its saved choice
 ([`../item-status/`](../item-status/) §2.3): one saved as Workflow is in
@@ -444,6 +450,8 @@ What Stub, Card, Sheet and Headline mean is in the
 [wiki README](../README.md)'s Vocabulary. A Card's contents:
 
 - **Planned:** a Card also shows its item's tags.
+- **Planned:** a Card whose item is saved as Quick carries a checkbox
+  that sets its status (below).
 - A Card's list of Stubs shows a set number of levels, and the
   hierarchy modal shows them all
   ([`../board-drag-interaction/`](../board-drag-interaction/) §9).
@@ -533,6 +541,48 @@ starts no drag, of the Stub or of its Card, and a click on it opens no
 Sheet. A press on the rest of the row starts the Stub's drag, and a click
 on it opens the Stub's Sheet.
 
+**Planned:** A Card carries a checkbox that sets its item's
+status when the item is saved as Quick, whatever its status
+([`../item-status/`](../item-status/) §2.2): in the Backlog column,
+where the board shows Active items saved as Quick, and in the Done
+column ([`../boards-columns-unsorted/`](../boards-columns-unsorted/)
+§3). The box follows the saved choice, not the tracking in effect
+([`../item-status/`](../item-status/) §2.3). A Card saved as Workflow
+has none, on a board whose workflow has no workphase too, where it's
+tracked by Quick and a drag sets its status. A Stub carries a Stub's box
+(above), not a Card's. The box is the browser's own checkbox, as a
+Stub's is. It's checked when the Card is drawn as Done, a pending
+write's status and the ghost's included, and unchecked when it's drawn
+as Backlog or Active. Whether a Card has a done look besides its box
+isn't a rule yet (Open questions).
+
+**Planned:** Checking a Card's box sets its item's status to
+Done, from Backlog or from Active, and unchecking it sets Active, never
+Backlog. The box can always be changed, since a Free item's status
+follows no parent ([`../item-status/`](../item-status/) §5). The board
+previews the write from the click
+([`../board-drag-interaction/`](../board-drag-interaction/) §10).
+- **Checked,** the Card goes first in the Done column, as the newest
+  completion, and holds no position
+  ([`../item-positioning/`](../item-positioning/) §6).
+- **Unchecked,** it takes the end of the workflow's order
+  ([`../item-positioning/`](../item-positioning/) §2.1) and holds no
+  workphase ([`../item-status/`](../item-status/) §4.3), so it's drawn
+  last where the board shows Active items saved as Quick
+  ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3).
+- **A check is a status write like any other:** it sets or clears the
+  item's `completedAt` ([`../item-status/`](../item-status/) §6), and
+  records an activity entry ([`../item-status/`](../item-status/) §7.1).
+- **The Card's Stubs follow it by their effective status:** checking
+  draws them checked, with boxes that can't be changed, and unchecking
+  draws a Stub that isn't Done on its own unchecked (above).
+
+**Planned:** A Card's box is a control, not part of the drag,
+as a Stub's is: a press on it starts no drag of the Card, and a click on
+it opens no Sheet. The drag's copies draw it as the Card would where the
+ghost is, and their box takes no input
+([`../board-drag-interaction/`](../board-drag-interaction/) §5a).
+
 ## 13. Deleting an item deletes its subtree
 
 **Deleting an item permanently deletes every descendant with it,
@@ -597,6 +647,18 @@ saved as Workflow ([`../item-status/`](../item-status/) §2.2):
   while it's Attached, as every Attached item is, and the option sets
   the tracking it has once it's detached
   ([`../item-status/`](../item-status/) §4.5).
+
+**Planned:** A create made without the Quick option saves the
+choice [`../item-status/`](../item-status/) §2.2 gives it. The column's
+form names a workphase, so its item is saved as Workflow
+([`../item-status/`](../item-status/) §4.7). The add-child form's child
+takes its choice by its project: Workflow where the project owns or
+inherits a workflow with at least one workphase, and Quick otherwise. So
+in a project whose workflow can't track the child, the option changes
+nothing, and the child is saved as Quick either way. How the form shows
+that is part of the Sheet's placeholder
+([`../item-sheet/`](../item-sheet/)). Replaces this section's "so a
+create made without it is saved as Workflow".
 
 **The Sheet's add-child control shows disabled at a parent the item cap
 allows no child under**
