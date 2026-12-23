@@ -350,10 +350,53 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 
 | File | Batch | Change |
 |---|---|---|
+| `client/src/test/dragFixtures.ts` | 7.1 | `pickup(id, items, firstWorkphaseId, placements?)`: the board's pickup (`dragStartFor`) over the placement-aware attached children, at depth cap 4. Null when no drag starts |
+| `client/src/test/workphaseFixture.ts` (new) | 7.1 | `makeWorkphase(id, overrides)`, the one Workphase factory for tests |
+| `client/src/components/workflow/dragPickup.test.ts` | 7.1 | `startOf` calls `pickup` |
+| `client/src/components/workflow/placement.test.ts` | 7.1 | File-scope `dropsOver(items, firstWorkphaseId)`, which gives `start` (pickup, throwing when none starts) and `release`. Both Quick-drop describes call it |
+| `client/src/components/workflow/useBoardDnd.test.ts` | 7.1 | The re-drag block cites `wiki board-drag-interaction §5a, §10` |
+| `client/src/components/ItemDetailPanel.test.tsx` | 7.1 | `panelElement(overrides)` holds the one prop list (`openPanel` and the Escape describe's `sheet` call it, and ATT-10.8 opens through `openPanel`). `UNDER_T` is the board's items with X under T. `addChildButton()` is the one way to the add-child button, and it waits for the button while an open form hides it. The Quick-option describe's helper is `createChild`. ATT-10.15's two creates answer `N1` and `N2` |
+| `client/src/components/BoardColumn.test.tsx` | 7.1 | `frame` takes `FrameOptions` (`firstWorkphaseId`, `onCreateItem`), so `columnWithForm` is one `render(frame(...))`. `makeColumn` builds its workphases with `makeWorkphase`. ATT-10.14 renders both of its situations |
+| `client/src/components/workflow/useBoardLoad.test.ts` | 7.1 | `phase` calls `makeWorkphase` |
+| `client/src/components/workflow/useItemManagement.test.ts` | 7.1 | `openBoard(items, { filterProjectId, firstWorkphaseId })` and `order(workphaseId = 'todo')` serve the badge tests and STAT-11.6. STAT-11.6's Workflow answer files X in `doing` |
+| `client/src/components/StubRows.test.tsx` | 7.1 | The no-drag test's title says which press and which drags: a press of the box starts neither the Stub's drag nor its Card's |
+| `client/src/lib/hierarchy.test.ts` | 7.1 | TREE-4.12's test keeps the non-mutation half. A new test with no ID, "skips a move of a node that is not there", sits beside "reads an anchor that is not there as none" |
+| `client/src/components/UnsortedBucket.test.tsx` | 7.1 | `bucket(items, { workphaseIds, expanded })` builds every prop from the items, as `BoardView` does, and BCU-5.17 calls it |
+| `client/src/components/workflow/itemWriteReconciliation.test.ts` | 7.1 | `listOf(items)`, `answered(state, answer, sent?)` and `recordingTracker()` replace the list-state spreads, the numbered folds and the two recording trackers |
 
 ## Results
 
+### 7.1 — Client tests and titles (Coder, 2026-12-22)
+
+- **Trees:** start `2b164e56a2cc885e583ff4d07cdf32d155a6ecf9`, end `f2ff11d989bb07650d7813f2d98490d65ad86e95`. The diff between them holds only 7.1's client files; this doc's own sections are outside it.
+- **Every change the batch lists is in** (Code map). Beside them:
+  - `itemWriteReconciliation.test.ts`'s `listOf` also takes the list-state spreads the `withPlacement` calls and the ATT-1.25 and ATT-1.26 starts wrote;
+  - `addChildButton` waits for the button (`findByRole`), from `/code-review`'s one finding.
+- **The ID-bearing tests whose assertions, Given or expected values changed,** for 7.3's Test Reviewer:
+  - **STAT-11.6** (`useItemManagement.test.ts`, "made Quick, the item is drawn in the first workphase; made Workflow again, where the answer files it"). Before: the Workflow answer filed X in `todo`, and the test expected `[['T', 'X'], []]`, the lists Quick had already drawn. After: the answer files X in `doing`, and the test expects `[['T'], ['X']]`. The title is unchanged.
+  - **ATT-10.14** (`BoardColumn.test.tsx`). Before: one render, column `b` over `w2` alone, with first workphase `w1`, and no Quick option on its form. After: two renders with first workphase `w1`. In the first, columns `a` (over `w1`) and `b` are drawn side by side: `a`'s form offers the option, and `b`'s offers none. In the second, `b` is drawn alone, standing for `a` deleted, and offers none. The title is unchanged.
+  - **TREE-4.12** (`hierarchy.test.ts`). Before: "TREE-4.12: does not change the nodes or the moves it is given, and skips a node that is gone", with the gone-node assertions in it. After: "TREE-4.12: does not change the nodes or the moves it is given", with only the non-mutation half. The two gone-node assertions are now "skips a move of a node that is not there", which carries no ID, and they're unchanged.
+  - **ATT-10.15** (`ItemDetailPanel.test.tsx`). Before: both creates answered `N`. After: `mockResolvedValueOnce` twice, answering `N1` (saved as Quick) and then `N2`. The assertions, both request bodies, are unchanged.
+- **Helper swaps that keep every assertion:**
+  - ATT-10.7, ATT-10.8, ATT-10.9 and TC-5a.1's "from creating a child" now open the form through `addChildButton`, `openPanel` and `UNDER_T`. ATT-10.8 now opens through `openPanel`, so its `onChildCreated` is a `vi.fn` in place of a no-op.
+  - ATT-10.13 renders through `frame`.
+  - DRAG-3.47–3.50, DRAG-5.25 and BCU-5.18 now pick up through `pickup`, whose attached-children reader takes the placements (`NO_PLACEMENTS` here). BCU-5.18's release now drops the carried item from its list as the Quick describe's did, and it isn't in that list.
+  - ATT-9.16's bucket is now built from its items: `childCounts`, `getAttachedChildren`, `noWorkphaseItems` (empty with a workphase) and the badge. BCU-5.17 calls the same `bucket`.
+  - ATT-1.25, ATT-1.26, TC-2.28, TC-2.29, TC-2.30, DRAG-6.1 and DRAG-6.2 now call `listOf`, `answered` and `recordingTracker`.
+- **Deleted tests and dropped IDs:** none. TREE-4.12's title loses its "and skips a node that is gone" clause, and keeps its ID.
+- **The gate** (`npm run check`): green.
+- **The area run** (`npm run test:e2e:area -- ATT BCU-5 DRAG-3 DRAG-5 STAT TREE`): green. Smoke passed, then the area phase ran 63 spec files on 4 workers: 529 passed, 0 failed, 0 flaky, 11 skipped. The 11 skips are tests already held back, and the last green full run skipped them too. Compared with that run (`tests/output/qa-s5-close-full.json`), no test is slower by more than half and 1.5 s. Report: `tests/output/coder-s5-7-1-area.json`, the area phase's.
+- **Playwright tests broken:** none.
+
 ## Review log
+
+### 7.1
+
+- **`/code-review` at `medium`,** run inside the subagent on `client/src`'s uncommitted changes, which are 7.1's files. One finding, flagged as already in the code before the change: ATT-10.15's second create looks up "+ Add" with `getByRole`, and an open add-child form hides it, so the test could fail on its own if the first create's form hadn't closed yet. **Fixed:** `addChildButton` waits for it with `findByRole`. No cleanup suggestions.
+- **The Code Reviewer, fresh,** on the diff from `2b164e56` to `6564b6ec`:
+  - **Fix:** ATT-10.14's reworded title ("… whether another column covers it or none does: the column's input is the same") promised a situation the one render didn't draw, and its last clause argued rather than asserted. **Fixed:** the test renders both situations, and the title is the catalog's again.
+  - Everything else checked with no finding: the comments, the fixtures' headers, the `§10` pointer and the retitled tests.
+- **Its confirming pass,** on `6564b6ec` to `f2ff11d9`: the finding is resolved, and the fix adds nothing new.
 
 ## Amendments
 
@@ -372,6 +415,54 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 ## Triage
 
 - **The audit's required findings, #1–#20 and #36, and its notes for other roles** (the audit workflow puts each one here). **Ruled** (Nathan, 2026-12-22): each as the close's list ranks it. The 4s go into 7.1–7.3, and #36 stays with Cross-Project Item Moves, entry 3, with its comment (#4) fixed in 7.2.
+
+### From 7.1 (written by the Orchestrator from the Coder's return, 2026-12-22)
+
+Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 or 7.3 builds on it, other than 7.3's Test Reviewer pass, which is a review, not code.
+
+- **STAT-11.6's Workflow answer files X in `doing`, and the case's example files it in Todo** (`useItemManagement.test.ts`). The plan and the audit asked for an answer that moves the lists, so the test fails if the answer is never applied. The test checks that the board draws the item wherever the answer files it. It doesn't claim the server files a Workflow item in Doing, so it says more than the case rather than contradicting it.
+  - **The options:**
+    - keep it as built;
+    - rework it: answer with Todo, as the case does, and assert some other proof that the answer was applied;
+    - amend the case's example (a Test Planner session);
+    - defer it;
+    - leave it as shipped, with no rule.
+  - **Taken:** keep it as built. 7.3's Test Reviewer judges it, since the test's assertions changed.
+- **ATT-10.14 renders both of its situations** (`BoardColumn.test.tsx`), the plan's first option.
+  - **The options:**
+    - render each situation;
+    - say in the title that the column takes the same input in both;
+    - defer it;
+    - leave it as shipped.
+  - **Taken:** render each. The Coder first took the title option, since the column reads only its sub-rows against the first workphase. The Code Reviewer found that such a title argues rather than asserts, so both situations are now drawn, and the title is the catalog's.
+- **`StubRows.test.tsx:151`'s title is narrowed,** and the test doesn't press the Card too.
+  - **The options:**
+    - press the Card too;
+    - narrow the title;
+    - defer it;
+    - leave it as shipped.
+  - **Taken:** narrow it. A Card has no checkbox to press. The test's drag listener is the board's, so it already catches a drag of either. The title now says "starts no drag, the Stub's or its Card's, on a press of the box".
+- **A15's pickup went into the shared `client/src/test/dragFixtures.ts`** (`pickup`), and `placement.test.ts` keeps a file-scope `dropsOver`.
+  - **The options:**
+    - file-scope helpers in `placement.test.ts` only;
+    - the shared fixture;
+    - defer it;
+    - leave it as shipped.
+  - **Taken:** the shared fixture, the plan's "or both move" option. `dragPickup.test.ts::startOf` then has no copy left, and passing the placements removes the difference between the copies.
+- **`makeWorkphase` has its own file, `client/src/test/workphaseFixture.ts`,** following `itemFixture.ts` and `projectFixture.ts`.
+  - **The options:**
+    - a new file;
+    - an existing fixture file such as `dragFixtures.ts`, whose callers are drag tests;
+    - defer it;
+    - leave it as shipped.
+  - **Taken:** a new file.
+- **`listOf` in `itemWriteReconciliation.test.ts` goes further than the audit's seven calls.** It takes every `{ ...EMPTY_ITEM_LIST_STATE, items }` spread in the file. `answered` takes every fold that passed `undefined, undefined, n`.
+  - **The options:**
+    - the audit's calls only;
+    - every spread in the file;
+    - defer it;
+    - leave it as shipped.
+  - **Taken:** every spread. It's the same shape in one file, and the gate covers it.
 
 ## Living-docs handoff
 

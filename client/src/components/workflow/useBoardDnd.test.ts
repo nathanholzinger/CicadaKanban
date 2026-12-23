@@ -954,7 +954,7 @@ describe('useBoardDnd: a Stub’s checkbox', () => {
   });
 });
 
-// A re-drag before the earlier write's answer (wiki board-drag-interaction §5a). X, stored Active in column
+// A re-drag before the earlier write's answer (wiki board-drag-interaction §5a, §10). X, stored Active in column
 // a, was dropped in the Done list, and that write is still in flight when X is picked up again where the board
 // draws it, in the Done list, popped out to column a and carried into the Active Card P's section, over the
 // board's own item state and write tracker (`useItemManagement`).

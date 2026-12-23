@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { carriedItem, freeOrigin } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
 import { workedList, workedResponse } from '../../test/reindexFixtures';
-import type { MoveItemInput } from '../../api/items';
+import type { ItemWriteResponse, MoveItemInput } from '../../api/items';
 import { sendItemMove, toRequest } from './dragRequest';
 import type { Item } from '../../types';
 import {
@@ -19,10 +19,33 @@ import {
   findInversion,
   freeItemOrder,
   withPlacement,
+  type ItemListState,
 } from './itemWriteReconciliation';
 
 const item = makeItem;
 const placements = (entries: Array<[string, Placement]>) => new Map(entries);
+// The board's list state over `items`, with nothing pending.
+const listOf = (items: Item[]): ItemListState => ({ ...EMPTY_ITEM_LIST_STATE, items });
+// `state` once `answer` is folded in, with no marker and no newer write: the answer to write `sent`, or an
+// unnumbered one.
+const answered = (state: ItemListState, answer: ItemWriteResponse, sent?: number) =>
+  completeItemWrite(state, answer, undefined, undefined, sent);
+
+// A write tracker that keeps the marker the send block records for the write, as the board would hold it, and
+// holds every write as pending.
+function recordingTracker() {
+  let marker: Placement | null = null;
+  const writes: ItemWriteTracker = {
+    begin: (_id, pending) => {
+      marker = pending;
+      return 1;
+    },
+    complete: () => ({ applied: true, needsResync: false }),
+    fail: () => {},
+    isPending: () => true,
+  };
+  return { writes, marker: () => marker };
+}
 
 describe('freeItemOrder / findInversion', () => {
   it('orders Free positioned items board-wide, with placements layered on; Stubs and unpositioned items make no claim', () => {
@@ -82,7 +105,7 @@ describe('completeItemWrite', () => {
   // `completeItemWrite` only clears the placement and checks the order when
   // the item's current placement is still this same object, by reference.
   const xPlacement: Placement = { slot: { anchorId: 'A', side: 'after' } };
-  const pending = () => withPlacement({ ...EMPTY_ITEM_LIST_STATE, items: workedList() }, 'X', xPlacement);
+  const pending = () => withPlacement(listOf(workedList()), 'X', xPlacement);
 
   it('TC-5a.2: applies the reindex first, so the list reads A, X, C, E after the response, with X unmarked', () => {
     const next = completeItemWrite(pending(), workedResponse, xPlacement);
@@ -132,7 +155,7 @@ describe('completeItemWrite: the written row alone', () => {
   ];
 
   it('moves no attached descendant of an item whose workphase the write changed', () => {
-    const next = completeItemWrite({ ...EMPTY_ITEM_LIST_STATE, items: branch() }, item('P', { workphaseId: 'doing' }));
+    const next = answered(listOf(branch()), item('P', { workphaseId: 'doing' }));
 
     expect(Object.fromEntries(next.items.map(i => [i.id, i.workphaseId]))).toEqual({
       P: 'doing',
@@ -145,10 +168,7 @@ describe('completeItemWrite: the written row alone', () => {
   });
 
   it('leaves the descendants’ status as the last read gave it when the write changed the parent’s', () => {
-    const next = completeItemWrite(
-      { ...EMPTY_ITEM_LIST_STATE, items: branch() },
-      item('P', { workphaseId: null, status: 'done' }),
-    );
+    const next = answered(listOf(branch()), item('P', { workphaseId: null, status: 'done' }));
 
     expect(next.items.find(i => i.id === 'P')).toMatchObject({ status: 'done', effectiveStatus: 'done' });
     expect(next.items.find(i => i.id === 'C')).toMatchObject({ status: 'active', effectiveStatus: 'active' });
@@ -166,15 +186,12 @@ describe('completeItemWrite: the effective status the Stubs are drawn by', () =>
 
   it('ATT-1.25: a parent’s status write shows on its Stubs when its answer lands', () => {
     // P is Active, with Stub C, own Active, and C1, own Backlog, and C2, own Done, under C.
-    const start = {
-      ...EMPTY_ITEM_LIST_STATE,
-      items: [
-        item('P'),
-        item('C', { parentId: 'P', workphaseId: null }),
-        item('C1', { parentId: 'C', status: 'backlog', workphaseId: null }),
-        item('C2', { parentId: 'C', status: 'done', workphaseId: null }),
-      ],
-    };
+    const start = listOf([
+      item('P'),
+      item('C', { parentId: 'P', workphaseId: null }),
+      item('C1', { parentId: 'C', status: 'backlog', workphaseId: null }),
+      item('C2', { parentId: 'C', status: 'done', workphaseId: null }),
+    ]);
     // C's checkbox writes its status: the marker it leaves, then the answer, folded in as it lands.
     const checkedBy = (state: typeof start, status: 'done' | 'active', sent: number) => {
       const marker: Placement = { slot: 'existing', status };
@@ -201,15 +218,13 @@ describe('completeItemWrite: the effective status the Stubs are drawn by', () =>
   // P holds C then S, and G under C. Write 1 reorders C after S, and its answer carries the `effectiveStatus` C
   // read then; write 2 sets P's status. Both are saved in that order, and their answers land in either.
   describe('ATT-1.26: an older answer for a Stub can’t undo the look a later parent status write gives it', () => {
-    const tree = (pStatus: 'active' | 'done') => ({
-      ...EMPTY_ITEM_LIST_STATE,
-      items: [
+    const tree = (pStatus: 'active' | 'done') =>
+      listOf([
         item('P', { status: pStatus, workphaseId: pStatus === 'done' ? null : 'todo' }),
         item('C', { parentId: 'P', workphaseId: null, position: 1, effectiveStatus: pStatus }),
         item('S', { parentId: 'P', workphaseId: null, position: 2, effectiveStatus: pStatus }),
         item('G', { parentId: 'C', workphaseId: null, position: 1, effectiveStatus: pStatus }),
-      ],
-    });
+      ]);
     const cases = [
       { from: 'active', to: 'done', carried: 'active' },
       { from: 'done', to: 'active', carried: 'done' },
@@ -230,10 +245,7 @@ describe('completeItemWrite: the effective status the Stubs are drawn by', () =>
       ] as const;
 
       for (const order of orders) {
-        const end = order.reduce(
-          (state, [answer, sent]) => completeItemWrite(state, answer, undefined, undefined, sent),
-          tree(from),
-        );
+        const end = order.reduce((state, [answer, sent]) => answered(state, answer, sent), tree(from));
 
         // Done, P is in the Done column with no workphase; Active, it's in `todo`'s column.
         expect(end.items.find(i => i.id === 'P')).toMatchObject({
@@ -259,48 +271,28 @@ describe('completeItemWrite: status, workphase and tracking currency', () => {
   };
 
   it('records the written row as the write’s when its workphase changed, and no other row', () => {
-    const next = completeItemWrite(
-      { ...EMPTY_ITEM_LIST_STATE, items: list() },
-      item('P', { workphaseId: 'doing' }),
-      undefined,
-      undefined,
-      2,
-    );
+    const next = answered(listOf(list()), item('P', { workphaseId: 'doing' }), 2);
 
     expect(setBy(next)).toEqual({ P: 2 });
   });
 
   it('records the written row when its status changed, and the workphase it clears with it', () => {
-    const next = completeItemWrite(
-      { ...EMPTY_ITEM_LIST_STATE, items: list() },
-      item('P', { workphaseId: null, status: 'backlog' }),
-      undefined,
-      undefined,
-      2,
-    );
+    const next = answered(listOf(list()), item('P', { workphaseId: null, status: 'backlog' }), 2);
 
     expect(setBy(next)).toEqual({ P: 2 });
     expect(placed(next.items, 'P')).toEqual(['backlog', null]);
   });
 
   it('records nothing for an answer that carries the status and workphase the row already holds', () => {
-    const next = completeItemWrite(
-      { ...EMPTY_ITEM_LIST_STATE, items: list() },
-      item('P', { workphaseId: 'todo', position: 3 }),
-      undefined,
-      undefined,
-      2,
-    );
+    const next = answered(listOf(list()), item('P', { workphaseId: 'todo', position: 3 }), 2);
 
     expect(setBy(next)).toEqual({});
   });
 
   it('records the written row when only its tracking changed', () => {
-    const next = completeItemWrite(
-      { ...EMPTY_ITEM_LIST_STATE, items: [item('B', { status: 'backlog', workphaseId: null })] },
+    const next = answered(
+      listOf([item('B', { status: 'backlog', workphaseId: null })]),
       item('B', { status: 'backlog', workphaseId: null, trackingMode: 'quick' }),
-      undefined,
-      undefined,
       2,
     );
 
@@ -308,7 +300,7 @@ describe('completeItemWrite: status, workphase and tracking currency', () => {
   });
 
   it('records nothing for an answer with no number', () => {
-    const next = completeItemWrite({ ...EMPTY_ITEM_LIST_STATE, items: list() }, item('P', { workphaseId: 'doing' }));
+    const next = answered(listOf(list()), item('P', { workphaseId: 'doing' }));
 
     expect(setBy(next)).toEqual({});
     expect(placed(next.items, 'P')).toEqual(['active', 'doing']);
@@ -316,42 +308,17 @@ describe('completeItemWrite: status, workphase and tracking currency', () => {
 
   describe('an older answer for a row a later-sent write set', () => {
     // P's move to Done, sent second, is answered first: P holds Done and no workphase, set by write 2.
-    const afterMove = () =>
-      completeItemWrite(
-        { ...EMPTY_ITEM_LIST_STATE, items: list() },
-        item('P', { workphaseId: null, status: 'done' }),
-        undefined,
-        undefined,
-        2,
-      );
+    const afterMove = () => answered(listOf(list()), item('P', { workphaseId: null, status: 'done' }), 2);
 
     it('keeps the row’s completion with its status, since the Done list is ordered by it', () => {
-      const done = completeItemWrite(
-        { ...EMPTY_ITEM_LIST_STATE, items: list() },
-        item('P', { workphaseId: null, status: 'done', completedAt: 50 }),
-        undefined,
-        undefined,
-        2,
-      );
-      const next = completeItemWrite(
-        done,
-        item('P', { workphaseId: 'todo', completedAt: null }),
-        undefined,
-        undefined,
-        1,
-      );
+      const done = answered(listOf(list()), item('P', { workphaseId: null, status: 'done', completedAt: 50 }), 2);
+      const next = answered(done, item('P', { workphaseId: 'todo', completedAt: null }), 1);
 
       expect(next.items.find(i => i.id === 'P')).toMatchObject({ status: 'done', completedAt: 50 });
     });
 
     it('keeps the row’s status and workphase, taking the rest of the answer', () => {
-      const next = completeItemWrite(
-        afterMove(),
-        item('P', { workphaseId: 'todo', title: 'Reordered' }),
-        undefined,
-        undefined,
-        1,
-      );
+      const next = answered(afterMove(), item('P', { workphaseId: 'todo', title: 'Reordered' }), 1);
 
       expect(placed(next.items, 'P')).toEqual(['done', null]);
       expect(next.items.find(i => i.id === 'P')).toMatchObject({ title: 'Reordered', effectiveStatus: 'done' });
@@ -360,26 +327,14 @@ describe('completeItemWrite: status, workphase and tracking currency', () => {
 
     it('keeps the row’s tracking with its workphase, since the tracking decides the list it’s drawn in', () => {
       // P's change to Quick, numbered second, is answered first: P holds no workphase, saved as Quick.
-      const quick = completeItemWrite(
-        { ...EMPTY_ITEM_LIST_STATE, items: list() },
-        item('P', { workphaseId: null, trackingMode: 'quick' }),
-        undefined,
-        undefined,
-        2,
-      );
-      const next = completeItemWrite(quick, item('P', { workphaseId: 'doing' }), undefined, undefined, 1);
+      const quick = answered(listOf(list()), item('P', { workphaseId: null, trackingMode: 'quick' }), 2);
+      const next = answered(quick, item('P', { workphaseId: 'doing' }), 1);
 
       expect(next.items.find(i => i.id === 'P')).toMatchObject({ workphaseId: null, trackingMode: 'quick' });
     });
 
     it('is applied in full when no later-sent write set the row', () => {
-      const next = completeItemWrite(
-        afterMove(),
-        item('P', { workphaseId: 'review', status: 'active' }),
-        undefined,
-        undefined,
-        3,
-      );
+      const next = answered(afterMove(), item('P', { workphaseId: 'review', status: 'active' }), 3);
 
       expect(placed(next.items, 'P')).toEqual(['active', 'review']);
       expect(setBy(next)).toEqual({ P: 3 });
@@ -390,7 +345,7 @@ describe('completeItemWrite: status, workphase and tracking currency', () => {
 // The preview against the responses: what the list reads before a write
 // lands, and after it's folded in.
 describe('the preview through its responses', () => {
-  const todoList = (state: typeof EMPTY_ITEM_LIST_STATE) =>
+  const todoList = (state: ItemListState) =>
     getWorkphaseItemsFrom(state.items, 'todo', 'todo', undefined, state.placements).map(i => i.id);
 
   it("TC-2.28: under a narrow view, the server's answer sorts into the order the preview drew", () => {
@@ -406,7 +361,7 @@ describe('the preview through its responses', () => {
       [{ slot: { anchorId: 'C', side: 'before' } }, 2.5], // between the unseen B and C
     ];
     for (const [placement, resolved] of cases) {
-      const state = withPlacement({ ...EMPTY_ITEM_LIST_STATE, items: view() }, 'X', placement);
+      const state = withPlacement(listOf(view()), 'X', placement);
       expect(todoList(state)).toEqual(['A', 'X', 'C', 'E']);
       const next = completeItemWrite(state, item('X', { position: resolved }), placement);
       expect(todoList(next)).toEqual(['A', 'X', 'C', 'E']);
@@ -430,26 +385,16 @@ describe('the preview through its responses', () => {
     for (const [band, ghost, resolved, order] of cases) {
       const response = item('X', { workphaseId: 'doing', position: resolved });
       const request = toRequest(carriedItem('todo'), origin, ghost, [{ id: 'B' }])!;
-      // The marker the send block records for the write, as the board would hold it.
-      let marker: Placement | null = null;
-      const writes: ItemWriteTracker = {
-        begin: (_id, pending) => {
-          marker = pending;
-          return 1;
-        },
-        complete: () => ({ applied: true, needsResync: false }),
-        fail: () => {},
-        isPending: () => true,
-      };
+      const { writes, marker } = recordingTracker();
       const moveItem = async () => response;
       await sendItemMove(moveItem, 'X', request, ghost, writes, () => {});
 
-      const state = withPlacement({ ...EMPTY_ITEM_LIST_STATE, items: items() }, 'X', marker);
+      const state = withPlacement(listOf(items()), 'X', marker());
       // While the write is pending, X is drawn at the anchor the request carries, and no position
       // is given to it to get there.
       expect(freeItemOrder(state.items, state.placements), band).toEqual(order);
       expect(state.items.find(i => i.id === 'X')!.position, band).toBe(4);
-      const next = completeItemWrite(state, response, marker);
+      const next = completeItemWrite(state, response, marker());
       expect(freeItemOrder(next.items, next.placements), band).toEqual(order);
     }
   });
@@ -486,23 +431,13 @@ describe('the preview through its responses', () => {
     for (const [drop, ghost, anchor, resolved, order] of cases) {
       const response = item('X', { workphaseId: 'todo', position: resolved });
       const request = toRequest(carriedItem('doing'), origin, ghost, column)!;
-      // The marker the send block records for the write, as the board would hold it.
-      let marker: Placement | null = null;
-      const writes: ItemWriteTracker = {
-        begin: (_id, pending) => {
-          marker = pending;
-          return 1;
-        },
-        complete: () => ({ applied: true, needsResync: false }),
-        fail: () => {},
-        isPending: () => true,
-      };
+      const { writes, marker } = recordingTracker();
       const sent: MoveItemInput[] = [];
       let drawn: string[] = [];
       let position: number | null | undefined;
       const moveItem = async (_id: string, data: MoveItemInput) => {
         sent.push(data);
-        const state = withPlacement({ ...EMPTY_ITEM_LIST_STATE, items: items() }, 'X', marker);
+        const state = withPlacement(listOf(items()), 'X', marker());
         drawn = freeItemOrder(state.items, state.placements);
         position = state.items.find(i => i.id === 'X')!.position;
         return response;
@@ -515,8 +450,8 @@ describe('the preview through its responses', () => {
       expect(drawn, drop).toEqual(order);
       expect(position, drop).toBe(9);
       // Once the answer is applied, the picture is the one already drawn.
-      const pendingState = withPlacement({ ...EMPTY_ITEM_LIST_STATE, items: items() }, 'X', marker);
-      const next = completeItemWrite(pendingState, response, marker);
+      const pendingState = withPlacement(listOf(items()), 'X', marker());
+      const next = completeItemWrite(pendingState, response, marker());
       expect(freeItemOrder(next.items, next.placements), drop).toEqual(order);
     }
   });
@@ -525,16 +460,13 @@ describe('the preview through its responses', () => {
     const yPlacement: Placement = { slot: { anchorId: 'A', side: 'after' } };
     const xPlacement: Placement = { slot: { anchorId: 'Y', side: 'after' } };
     let state = withPlacement(
-      {
-        ...EMPTY_ITEM_LIST_STATE,
-        items: [
-          item('A', { position: 1 }),
-          item('C', { position: 3 }),
-          item('E', { position: 5 }),
-          item('Y', { position: 8 }),
-          item('X', { position: 9 }),
-        ],
-      },
+      listOf([
+        item('A', { position: 1 }),
+        item('C', { position: 3 }),
+        item('E', { position: 5 }),
+        item('Y', { position: 8 }),
+        item('X', { position: 9 }),
+      ]),
       'Y',
       yPlacement,
     );
@@ -553,15 +485,12 @@ describe('the preview through its responses', () => {
     // X is moving into this workphase, with its position left as it was.
     const xPlacement: Placement = { workphaseId: 'todo', slot: 'existing' };
     let state = withPlacement(
-      {
-        ...EMPTY_ITEM_LIST_STATE,
-        items: [
-          item('A', { position: 1 }),
-          item('C', { position: 3 }),
-          item('E', { position: 5 }),
-          item('X', { workphaseId: 'doing', position: 4 }),
-        ],
-      },
+      listOf([
+        item('A', { position: 1 }),
+        item('C', { position: 3 }),
+        item('E', { position: 5 }),
+        item('X', { workphaseId: 'doing', position: 4 }),
+      ]),
       'X',
       xPlacement,
     );

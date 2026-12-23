@@ -4,18 +4,15 @@
 import { describe, it, expect } from 'vitest';
 import type { Item } from '../../types';
 import { makeItem } from '../../test/itemFixture';
-import { dragStartFor } from './dragPickup';
-import { NO_PLACEMENTS, getAttachedChildrenFrom, type Placement, type Placements } from './itemListOps';
+import { pickup } from '../../test/dragFixtures';
+import { NO_PLACEMENTS, type Placement, type Placements } from './itemListOps';
 
-const CAP = 4;
 // The workflow's first workphase, where a Quick Card is drawn. An item saved as Workflow reads it only to
 // know that the workflow has one.
 const FIRST = 'todo';
 
 function startOf(id: string, items: Item[], placements: Placements = NO_PLACEMENTS) {
-  return dragStartFor(id, items, placements, FIRST, CAP, parentId =>
-    getAttachedChildrenFrom(items, parentId, placements),
-  );
+  return pickup(id, items, FIRST, placements);
 }
 
 describe('dragStartFor', () => {

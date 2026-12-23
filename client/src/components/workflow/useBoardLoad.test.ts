@@ -8,19 +8,13 @@ import type { BoardWithDetails, Item, Workphase } from '../../types';
 import { fetchBoard } from '../../api/boards';
 import { held } from '../../test/heldPromise';
 import { makeItem } from '../../test/itemFixture';
+import { makeWorkphase } from '../../test/workphaseFixture';
 import { useBoardLoad } from './useBoardLoad';
 import { useItemManagement } from './useItemManagement';
 
 vi.mock('../../api/boards');
 
-const phase = (id: string, name: string, position: number): Workphase => ({
-  id,
-  workflowId: 'wf',
-  name,
-  position,
-  triggersNotification: 0,
-  createdAt: 0,
-});
+const phase = (id: string, name: string, position: number) => makeWorkphase(id, { name, position });
 
 // A board of one workflow with workphases W1 and W2 and the items X1 (in W1) and X2 (in W2): board A's one
 // column covers both, board B has a column for each.

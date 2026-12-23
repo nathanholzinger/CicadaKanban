@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -42,6 +43,8 @@ const detail: ItemDetail = {
   activity: [],
 };
 const boardItems = [makeItem('X'), makeItem('P'), makeItem('C', { parentId: 'X' })];
+// The board's items with X under T, and S, another root X can move under.
+const UNDER_T = [makeItem('X', { parentId: 'T' }), makeItem('S'), makeItem('T')];
 
 // What a write answers when a reindex fired: the written row and the pairs.
 const reindexed = [
@@ -49,24 +52,37 @@ const reindexed = [
   { id: 'Y', position: 2 },
 ];
 
+// The Sheet open on X over the board's items, with handlers that do nothing; `overrides` replaces any prop.
+function panelElement(overrides: Partial<ComponentProps<typeof ItemDetailPanel>> = {}) {
+  return (
+    <ItemDetailPanel
+      itemId="X"
+      items={boardItems}
+      itemTypes={[]}
+      itemDepthCap={12}
+      onClose={() => {}}
+      onUpdate={() => {}}
+      onDelete={() => {}}
+      onNavigate={() => {}}
+      onChildCreated={() => {}}
+      {...overrides}
+    />
+  );
+}
+
 function openPanel(shown: ItemDetail = detail, itemDepthCap = 12, items = boardItems) {
   const onUpdate = vi.fn();
   const onChildCreated = vi.fn();
   vi.mocked(fetchItem).mockResolvedValue(shown);
-  render(
-    <ItemDetailPanel
-      itemId="X"
-      items={items}
-      itemTypes={[]}
-      itemDepthCap={itemDepthCap}
-      onClose={() => {}}
-      onUpdate={onUpdate}
-      onDelete={() => {}}
-      onNavigate={() => {}}
-      onChildCreated={onChildCreated}
-    />,
-  );
+  render(panelElement({ items, itemDepthCap, onUpdate, onChildCreated }));
   return { onUpdate, onChildCreated };
+}
+
+// The Children header's add-child button, once the Sheet has drawn it. An open add-child form hides it, so it
+// is waited for until the form closes.
+async function addChildButton() {
+  const children = (await screen.findByText(/^Children/)).parentElement!;
+  return within(children).findByRole('button', { name: '+ Add' });
 }
 
 beforeEach(() => {
@@ -113,8 +129,7 @@ describe("TC-5a.1: the Sheet hands a write's whole response to the board", () =>
     vi.mocked(createItem).mockResolvedValue(response);
     const { onChildCreated } = openPanel();
 
-    const children = (await screen.findByText(/^Children/)).parentElement!;
-    await userEvent.click(within(children).getByRole('button', { name: '+ Add' }));
+    await userEvent.click(await addChildButton());
     await userEvent.type(screen.getByPlaceholderText('Child title...'), 'New child');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
 
@@ -126,15 +141,11 @@ describe("TC-5a.1: the Sheet hands a write's whole response to the board", () =>
 // so an item at depth CAP - 1 is at the cap and takes no child.
 describe('the Sheet’s add-child control at the depth cap', () => {
   const CAP = 5;
-  const addChild = async () => {
-    const children = (await screen.findByText(/^Children/)).parentElement!;
-    return within(children).getByRole('button', { name: '+ Add' });
-  };
 
   it('is offered for an item one level short of the cap', async () => {
     openPanel({ ...detail, depth: CAP - 2 }, CAP);
 
-    const add = await addChild();
+    const add = await addChildButton();
     expect(add).toBeEnabled();
     expect(add).not.toHaveAttribute('title');
   });
@@ -142,7 +153,7 @@ describe('the Sheet’s add-child control at the depth cap', () => {
   it('ATT-10.7: shows disabled, saying why, for an item at the cap, and opens no form', async () => {
     openPanel({ ...detail, depth: CAP - 1 }, CAP);
 
-    const add = await addChild();
+    const add = await addChildButton();
     expect(add).toBeDisabled();
     expect(add).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
     await userEvent.click(add);
@@ -152,22 +163,8 @@ describe('the Sheet’s add-child control at the depth cap', () => {
   // A write's answer carries no depth, so the Sheet reads the item again after a reparent.
   it('ATT-10.8: follows the item’s depth through a reparent up from the cap and back down to it, with the Sheet open', async () => {
     // T is one level short of the cap and S two, so X at the cap under T moves to CAP - 1 under S and back.
-    const onUpdate = vi.fn();
-    vi.mocked(fetchItem).mockResolvedValue({ ...detail, parentId: 'T', depth: CAP - 1 });
-    render(
-      <ItemDetailPanel
-        itemId="X"
-        items={[makeItem('X', { parentId: 'T' }), makeItem('S'), makeItem('T')]}
-        itemTypes={[]}
-        itemDepthCap={CAP}
-        onClose={() => {}}
-        onUpdate={onUpdate}
-        onDelete={() => {}}
-        onNavigate={() => {}}
-        onChildCreated={() => {}}
-      />,
-    );
-    const add = await addChild();
+    openPanel({ ...detail, parentId: 'T', depth: CAP - 1 }, CAP, UNDER_T);
+    const add = await addChildButton();
     expect(add).toBeDisabled();
     expect(add).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
     const parent = screen.getByRole('combobox', { name: 'Parent item' });
@@ -188,7 +185,7 @@ describe('the Sheet’s add-child control at the depth cap', () => {
     vi.mocked(fetchItem).mockResolvedValue({ ...detail, parentId: 'T', depth: CAP - 1 });
     await userEvent.selectOptions(parent, 'T');
     // The form's closing drew the control again.
-    const again = await addChild();
+    const again = await addChildButton();
     await waitFor(() => expect(again).toBeDisabled());
     expect(again).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
     again.focus();
@@ -202,8 +199,8 @@ describe('the Sheet’s add-child control at the depth cap', () => {
   // after the move back answers first. Resolving the held read afterwards lands the shallower depth last.
   async function reparentedUpAndBackWithTheFirstReadHeld() {
     const atCap = { ...detail, parentId: 'T', depth: CAP - 1 };
-    openPanel(atCap, CAP, [makeItem('X', { parentId: 'T' }), makeItem('S'), makeItem('T')]);
-    expect(await addChild()).toBeDisabled();
+    openPanel(atCap, CAP, UNDER_T);
+    expect(await addChildButton()).toBeDisabled();
     const parent = screen.getByRole('combobox', { name: 'Parent item' });
     vi.mocked(fetchItem).mockClear();
 
@@ -229,14 +226,14 @@ describe('the Sheet’s add-child control at the depth cap', () => {
     const { answerShallowerRead } = await reparentedUpAndBackWithTheFirstReadHeld();
 
     // The second reparent's read has answered: still at the cap.
-    const add = await addChild();
+    const add = await addChildButton();
     expect(add).toBeDisabled();
     expect(add).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
 
     await answerShallowerRead();
 
     // The held read answers X under S, a level short of the cap; X is saved under T, at the cap.
-    const after = await addChild();
+    const after = await addChildButton();
     expect(after).toBeDisabled();
     expect(after).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
     after.focus();
@@ -248,8 +245,8 @@ describe('the Sheet’s add-child control at the depth cap', () => {
 
   it('ATT-10.9: ends the same when the two reads answer in the order they were sent', async () => {
     const atCap = { ...detail, parentId: 'T', depth: CAP - 1 };
-    openPanel(atCap, CAP, [makeItem('X', { parentId: 'T' }), makeItem('S'), makeItem('T')]);
-    expect(await addChild()).toBeDisabled();
+    openPanel(atCap, CAP, UNDER_T);
+    expect(await addChildButton()).toBeDisabled();
     const parent = screen.getByRole('combobox', { name: 'Parent item' });
     vi.mocked(fetchItem).mockClear();
 
@@ -262,7 +259,7 @@ describe('the Sheet’s add-child control at the depth cap', () => {
     await userEvent.selectOptions(parent, 'T');
     await waitFor(() => expect(fetchItem).toHaveBeenCalledTimes(2));
 
-    const add = await addChild();
+    const add = await addChildButton();
     await waitFor(() => expect(add).toBeDisabled());
     expect(add).toHaveAttribute('title', `At the depth cap (${CAP} levels)`);
     expect(createItem).not.toHaveBeenCalled();
@@ -296,19 +293,7 @@ describe('the Sheet’s add-child control at the depth cap', () => {
 // keydown listener there for a moment after a press on a row, and its Escape sets state, so React
 // re-renders, and runs the Sheet's effects, part-way through the keypress.
 describe('the Sheet’s Escape', () => {
-  const sheet = (onClose: () => void) => (
-    <ItemDetailPanel
-      itemId="X"
-      items={boardItems}
-      itemTypes={[]}
-      itemDepthCap={12}
-      onClose={onClose}
-      onUpdate={() => {}}
-      onDelete={() => {}}
-      onNavigate={() => {}}
-      onChildCreated={() => {}}
-    />
-  );
+  const sheet = (onClose: () => void) => panelElement({ onClose });
   // A real keypress, outside `act`: what a listener does during it is all that flushes React.
   const pressEscape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
@@ -359,9 +344,8 @@ describe('the Sheet’s Escape', () => {
 
 // The add-child form's Quick option sets the tracking the child has once it's detached (wiki item-attachment §14).
 describe('the add-child form’s Quick option', () => {
-  async function addChild(title: string, quick: boolean) {
-    const children = (await screen.findByText(/^Children/)).parentElement!;
-    await userEvent.click(within(children).getByRole('button', { name: '+ Add' }));
+  async function createChild(title: string, quick: boolean) {
+    await userEvent.click(await addChildButton());
     const option = screen.getByRole('checkbox', { name: 'Quick' });
     expect(option).not.toBeChecked();
     if (quick) await userEvent.click(option);
@@ -370,10 +354,12 @@ describe('the add-child form’s Quick option', () => {
   }
 
   it('ATT-10.15: is off when the form opens, and saves the child as Quick only when it’s on', async () => {
-    vi.mocked(createItem).mockResolvedValue(makeItem('N', { parentId: 'X' }));
+    vi.mocked(createItem)
+      .mockResolvedValueOnce(makeItem('N1', { parentId: 'X', trackingMode: 'quick' }))
+      .mockResolvedValueOnce(makeItem('N2', { parentId: 'X' }));
     openPanel();
 
-    await addChild('Quick child', true);
+    await createChild('Quick child', true);
     await waitFor(() =>
       expect(createItem).toHaveBeenLastCalledWith({
         type: null,
@@ -384,7 +370,7 @@ describe('the add-child form’s Quick option', () => {
       }),
     );
 
-    await addChild('Workflow child', false);
+    await createChild('Workflow child', false);
     await waitFor(() =>
       expect(createItem).toHaveBeenLastCalledWith({
         type: null,

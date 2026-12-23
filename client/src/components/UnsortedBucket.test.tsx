@@ -10,21 +10,22 @@ import {
 } from './workflow/itemListOps';
 import { makeItem } from '../test/itemFixture';
 
-// The bucket for a board whose workflow has one workphase, `w1`, that a column covers: what `BoardView`
-// hands it from the live items.
-function bucket(items: Item[]) {
-  const unknown = getUnknownWorkphaseItemsFrom(items, ['w1']);
+// The bucket for a board whose workflow has the workphases `workphaseIds`, `w1` alone unless named, each
+// covered by a column: what `BoardView` hands it from the live items. `expanded` opens each Card's Stubs.
+function bucket(items: Item[], { workphaseIds = ['w1'], expanded = false } = {}) {
+  const unknown = getUnknownWorkphaseItemsFrom(items, workphaseIds);
+  const noWorkphase = getNoWorkphaseItemsFrom(items, workphaseIds);
   return (
     <UnsortedBucket
       uncoveredWorkphases={[]}
       unknownWorkphaseItems={unknown}
-      noWorkphaseItems={[]}
+      noWorkphaseItems={noWorkphase}
       getWorkphaseItems={() => []}
-      needsAttention={unknown.length > 0}
+      needsAttention={unknown.length > 0 || noWorkphase.length > 0}
       itemTypes={[]}
-      childCounts={{}}
-      getAttachedChildren={() => []}
-      defaultExpanded={false}
+      childCounts={computeChildCounts(items)}
+      getAttachedChildren={parentId => getAttachedChildrenFrom(items, parentId)}
+      defaultExpanded={expanded}
       onCardClick={() => {}}
     />
   );
@@ -97,21 +98,7 @@ describe('the Active (no workphases) group', () => {
   ];
 
   it('BCU-5.17: heads the group Active (no workphases), with each Active item’s Card and its Stubs, and shows the badge', () => {
-    const noWorkphase = getNoWorkphaseItemsFrom(items, []);
-    render(
-      <UnsortedBucket
-        uncoveredWorkphases={[]}
-        unknownWorkphaseItems={getUnknownWorkphaseItemsFrom(items, [])}
-        noWorkphaseItems={noWorkphase}
-        getWorkphaseItems={() => []}
-        needsAttention={noWorkphase.length > 0}
-        itemTypes={[]}
-        childCounts={computeChildCounts(items)}
-        getAttachedChildren={parentId => getAttachedChildrenFrom(items, parentId)}
-        defaultExpanded
-        onCardClick={() => {}}
-      />,
-    );
+    render(bucket(items, { workphaseIds: [], expanded: true }));
     // The label sits in the group's header row, over its list.
     const group = screen.getByText('Active (no workphases)').parentElement!.parentElement!;
     expect(within(group).getByText('Saved as Workflow')).toBeInTheDocument();

@@ -148,7 +148,7 @@ describe('a Stub’s checkbox', () => {
     expect(box(rendered, 'Item D1')).toBeChecked();
   });
 
-  it('starts no drag on a press, of the Stub or of its Card, a box that can’t be changed included', () => {
+  it('starts no drag, the Stub’s or its Card’s, on a press of the box, one that can’t be changed included', () => {
     const press = (element: Element) => fireEvent.pointerDown(element, { isPrimary: true, button: 0 });
     const onDragStart = vi.fn();
     const active = renderWithBoxes({ ...sectionOf(A), onStubCheck: vi.fn() }, { onDragStart });

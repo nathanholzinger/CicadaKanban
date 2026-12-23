@@ -19,13 +19,22 @@ const START = () => [
   makeItem('Z', { position: 999 }),
 ];
 
-function openBoard(items: Item[] = START()) {
-  const hook = renderHook(() => useItemManagement('p1', undefined, 'todo'));
+// The project the board is filtered to, none unless named, and its workflow's first workphase, `todo` unless
+// named.
+interface BoardOptions {
+  filterProjectId?: string;
+  firstWorkphaseId?: string | null;
+}
+
+function openBoard(items: Item[] = START(), options: BoardOptions = {}) {
+  const { filterProjectId, firstWorkphaseId = 'todo' } = options;
+  const hook = renderHook(() => useItemManagement('p1', filterProjectId, firstWorkphaseId));
   act(() => hook.result.current.replaceItems(items));
   const board = () => hook.result.current;
-  const order = () =>
+  // The ids the board lists in a workphase, `todo` unless named, in order.
+  const order = (workphaseId = 'todo') =>
     board()
-      .getWorkphaseItems('todo')
+      .getWorkphaseItems(workphaseId)
       .map(item => item.id);
   const positions = () => Object.fromEntries(board().items.map(item => [item.id, item.position]));
   // A drag's write: sent now, with the placement a release leaves on the item, and answered when the test says.
@@ -308,11 +317,10 @@ describe('filing an item out of Unknown workphase', () => {
   });
 
   it('counts an unknown item of another project while the board is filtered to one, where the list leaves it out', () => {
-    const hook = renderHook(() => useItemManagement('p1', 'p1', 'todo'));
-    act(() => hook.result.current.replaceItems([makeItem('O', { projectId: 'p2', workphaseId: null })]));
+    const { board } = openBoard([makeItem('O', { projectId: 'p2', workphaseId: null })], { filterProjectId: 'p1' });
 
-    expect(hook.result.current.hasUnknownWorkphaseItems(['todo'])).toBe(true);
-    expect(hook.result.current.getUnknownWorkphaseItems(['todo'])).toEqual([]);
+    expect(board().hasUnknownWorkphaseItems(['todo'])).toBe(true);
+    expect(board().getUnknownWorkphaseItems(['todo'])).toEqual([]);
   });
 });
 
@@ -350,15 +358,15 @@ describe('an inline create', () => {
 // `needsAttention` counts it (wiki boards-columns-unsorted §10).
 describe('the Active (no workphases) list and the badge', () => {
   it('counts an Active item of a workflow with no workphase, of another project too, until it is made Backlog', () => {
-    const hook = renderHook(() => useItemManagement('p1', 'p1', null));
-    act(() => hook.result.current.replaceItems([makeItem('O', { projectId: 'p2', workphaseId: null })]));
-    expect(hook.result.current.hasNoWorkphaseItems([])).toBe(true);
-    expect(hook.result.current.getNoWorkphaseItems([])).toEqual([]);
+    const { board } = openBoard([makeItem('O', { projectId: 'p2', workphaseId: null })], {
+      filterProjectId: 'p1',
+      firstWorkphaseId: null,
+    });
+    expect(board().hasNoWorkphaseItems([])).toBe(true);
+    expect(board().getNoWorkphaseItems([])).toEqual([]);
 
-    act(() =>
-      hook.result.current.handleItemUpdated(makeItem('O', { projectId: 'p2', status: 'backlog', workphaseId: null })),
-    );
-    expect(hook.result.current.hasNoWorkphaseItems([])).toBe(false);
+    act(() => board().handleItemUpdated(makeItem('O', { projectId: 'p2', status: 'backlog', workphaseId: null })));
+    expect(board().hasNoWorkphaseItems([])).toBe(false);
   });
 });
 
@@ -366,17 +374,18 @@ describe('the Active (no workphases) list and the badge', () => {
 // (wiki item-status §4.7), with no reload.
 describe('a Tracking change the Sheet passes up', () => {
   it('STAT-11.6: made Quick, the item is drawn in the first workphase; made Workflow again, where the answer files it', () => {
-    const { board } = openBoard([makeItem('T', { position: 1 }), makeItem('X', { workphaseId: 'doing', position: 2 })]);
-    const listOf = (workphaseId: string) =>
-      board()
-        .getWorkphaseItems(workphaseId)
-        .map(item => item.id);
-    expect([listOf('todo'), listOf('doing')]).toEqual([['T'], ['X']]);
+    const { board, order } = openBoard([
+      makeItem('T', { position: 1 }),
+      makeItem('X', { workphaseId: 'doing', position: 2 }),
+    ]);
+    expect([order('todo'), order('doing')]).toEqual([['T'], ['X']]);
 
     act(() => board().handleItemUpdated(makeItem('X', { trackingMode: 'quick', workphaseId: null, position: 2 })));
-    expect([listOf('todo'), listOf('doing')]).toEqual([['T', 'X'], []]);
+    expect([order('todo'), order('doing')]).toEqual([['T', 'X'], []]);
 
-    act(() => board().handleItemUpdated(makeItem('X', { workphaseId: 'todo', position: 2 })));
-    expect([listOf('todo'), listOf('doing')]).toEqual([['T', 'X'], []]);
+    // The answer files X in `doing`, away from the first workphase its Quick tracking drew it in, so the lists
+    // move only if the answer is applied.
+    act(() => board().handleItemUpdated(makeItem('X', { workphaseId: 'doing', position: 2 })));
+    expect([order('todo'), order('doing')]).toEqual([['T'], ['X']]);
   });
 });

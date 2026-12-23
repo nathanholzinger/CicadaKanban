@@ -1,16 +1,22 @@
 // Test fixtures for drag geometry, shared by the drag tests (regions, the pop machine,
 // band resolution, placement): the `Rect`, the two region shapes, the three `origin`
-// shapes, the item a request reads, a board's columns, the DOM elements a region is read from, and a whole drag
-// session. One place for each shape, so a new field lands in one fixture rather than in
-// every test.
+// shapes, the item a request reads, a board's columns, the DOM elements a region is read from, a whole drag
+// session, and the board's pickup. One place for each shape, so a new field lands in one fixture rather than
+// in every test.
 
 import type { Item, ItemStatus } from '../types';
 import type { CardListRegion, DescendantsRegion, Rect } from '../components/workflow/dragRegions';
 import type { DropColumn } from '../components/workflow/dragStructure';
 import { descendantsRegionKey, dragRegionProps, parseRegionKey } from '../components/workflow/dragRegions';
-import type { Placement } from '../components/workflow/itemListOps';
+import {
+  NO_PLACEMENTS,
+  getAttachedChildrenFrom,
+  type Placement,
+  type Placements,
+} from '../components/workflow/itemListOps';
 import type { DragSession } from '../components/workflow/DragSessionContext';
 import { classifyDragTargets } from '../components/workflow/dragClassification';
+import { dragStartFor, type DragStart } from '../components/workflow/dragPickup';
 import { startPopSession } from '../components/workflow/popSession';
 import { makeItem } from './itemFixture';
 
@@ -121,6 +127,23 @@ export function makeDragSession(overrides: Partial<DragSession> = {}): DragSessi
     branch: null,
     ...overrides,
   };
+}
+
+// The item depth cap a pickup classifies its targets under.
+const PICKUP_DEPTH_CAP = 4;
+
+// The board's pickup of `id` (`dragPickup.ts::dragStartFor`), over `items` and the writes still in flight, with
+// the placement-aware attached children the board hands it. `firstWorkphaseId` is the workflow's first
+// workphase, or null for a workflow with none. Null when no drag starts from `id`.
+export function pickup(
+  id: string,
+  items: readonly Item[],
+  firstWorkphaseId: string | null,
+  placements: Placements = NO_PLACEMENTS,
+): DragStart | null {
+  return dragStartFor(id, items, placements, firstWorkphaseId, PICKUP_DEPTH_CAP, parentId =>
+    getAttachedChildrenFrom(items, parentId, placements),
+  );
 }
 
 // A merged column covering the given workphases — override any field,

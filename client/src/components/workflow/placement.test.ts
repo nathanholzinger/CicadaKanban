@@ -10,19 +10,16 @@ import {
 } from './placement';
 import type { DragRegion } from './dragRegions';
 import type { Item } from '../../types';
-import { carriedItem, freeOrigin, rect, region, statusOrigin, stubOrigin } from '../../test/dragFixtures';
+import { carriedItem, freeOrigin, pickup, rect, region, statusOrigin, stubOrigin } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
 import {
-  NO_PLACEMENTS,
   drawnItem,
-  getAttachedChildrenFrom,
   getMergedColumnItemsFrom,
   getStatusItemsFrom,
   getWorkphaseItemsFrom,
   type Placement,
 } from './itemListOps';
 import { toRequest } from './dragRequest';
-import { dragStartFor } from './dragPickup';
 import { POP_TEST_TUNING as tuning, hoverAt, runPop, step, threeColumnBoard } from '../../test/popFixtures';
 
 // Every wait reads its value from the tuning object (`POP_TEST_TUNING`), never a
@@ -679,6 +676,35 @@ describe('resolvePlacementOver', () => {
   });
 });
 
+// A drag's pickup and release over `items`, in a workflow whose first workphase is `firstWorkphaseId`, or
+// none: `start` is the board's pickup (`test/dragFixtures.ts::pickup`), and `release` what a release of `id`
+// sends with the drag at `pop` and the drop resolved to `over`, against `others`, the target list as drawn,
+// less the carried item.
+function dropsOver(items: readonly Item[], firstWorkphaseId: string | null) {
+  const start = (id: string) => {
+    const begun = pickup(id, items, firstWorkphaseId);
+    if (!begun) throw new Error(`no drag starts from ${id}`);
+    return begun;
+  };
+  const release = (
+    id: string,
+    pop: PopSession,
+    regions: readonly DragRegion[],
+    others: readonly Item[],
+    over: PlacementOver = null,
+  ) => {
+    const begun = start(id);
+    const placement = placementFor({ ...begun, pop }, regions, over);
+    return toRequest(
+      begun.activeItem,
+      begun.origin,
+      placement,
+      others.filter(i => i.id !== id),
+    );
+  };
+  return { start, release };
+}
+
 // A Quick Card's drops (wiki board-drag-interaction §5): the drag starts from the board's pickup, counts the
 // Card as in the first workphase, `todo`, and a release sends what `toRequest` makes of the ghost. Merged
 // column `colA` covers `todo` and `doing` and sits where the shared board's B does, so B's points aim at it;
@@ -697,31 +723,7 @@ describe('a Quick Card’s drops', () => {
     makeItem('R1', { workphaseId: 'review', position: 4 }),
     makeItem('X', { parentId: 'Q', workphaseId: null, position: 1 }),
   ];
-  const start = (id: string) => {
-    const begun = dragStartFor(id, items, NO_PLACEMENTS, 'todo', 4, parentId =>
-      getAttachedChildrenFrom(items, parentId),
-    );
-    if (!begun) throw new Error(`no drag starts from ${id}`);
-    return begun;
-  };
-  // What a release of `id` sends with the drag at `pop` and the drop resolved to `over`, against `others`,
-  // the target list as drawn without the carried item.
-  const release = (
-    id: string,
-    pop: PopSession,
-    regions: readonly DragRegion[],
-    others: Item[],
-    over: PlacementOver = null,
-  ) => {
-    const begun = start(id);
-    const placement = placementFor({ ...begun, pop }, regions, over);
-    return toRequest(
-      begun.activeItem,
-      begun.origin,
-      placement,
-      others.filter(i => i.id !== id),
-    );
-  };
+  const { start, release } = dropsOver(items, 'todo');
   const inA = getMergedColumnItemsFrom(items, colA.coveredWorkphaseIds, 'todo');
 
   it('reads as in the first workphase where its drag starts', () => {
@@ -786,12 +788,9 @@ describe('a drag out of the Active (no workphases) group', () => {
     makeItem('Q', { trackingMode: 'quick', workphaseId: null, position: 1 }),
     makeItem('X', { workphaseId: null, position: 2 }),
   ];
-  const releaseOn = (id: string, at: typeof bMiddle, list: typeof backlog) => {
-    const begun = dragStartFor(id, items, NO_PLACEMENTS, null, 4, parentId => getAttachedChildrenFrom(items, parentId));
-    if (!begun) throw new Error(`no drag starts from ${id}`);
-    const placement = placementFor({ ...begun, pop: hoverAt(at, [backlog, done]) }, [backlog, done]);
-    return toRequest(begun.activeItem, begun.origin, placement, getStatusItemsFrom(items, list.statusList!));
-  };
+  const { release } = dropsOver(items, null);
+  const releaseOn = (id: string, at: typeof bMiddle, list: typeof backlog) =>
+    release(id, hoverAt(at, [backlog, done]), [backlog, done], getStatusItemsFrom(items, list.statusList!));
 
   it('BCU-5.18: released on the Backlog or Done column, names that status and no workphase', () => {
     expect(releaseOn('Q', points.inA, backlog)).toEqual({ status: 'backlog' });

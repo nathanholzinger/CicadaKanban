@@ -1,11 +1,13 @@
+import type { ComponentProps } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { Column, ColumnDisplayMode } from '../types';
 import { makeItem } from '../test/itemFixture';
 import { makeDragSession } from '../test/dragFixtures';
+import { makeWorkphase } from '../test/workphaseFixture';
 import BoardColumn from './BoardColumn';
 import { DragSessionContext, type DragSession } from './workflow/DragSessionContext';
 import { columnRegionKey, descendantsRegionKey, DRAG_REGION_ATTR, subrowRegionKey } from './workflow/dragRegions';
@@ -27,17 +29,7 @@ function makeColumn(id: string, workphaseIds: string[], displayMode: ColumnDispl
     createdAt: 0,
     broken: false,
     entryWorkphaseId: workphaseIds[0],
-    subRows: workphaseIds.map((id, index) => ({
-      workphase: {
-        id,
-        name: id,
-        workflowId: 'workflow',
-        position: index + 1,
-        triggersNotification: 0,
-        createdAt: 0,
-      },
-      items: [],
-    })),
+    subRows: workphaseIds.map((id, index) => ({ workphase: makeWorkphase(id, { position: index + 1 }), items: [] })),
   };
 }
 
@@ -53,7 +45,14 @@ function sessionAt(contextKey: string | null): DragSession {
   return makeDragSession({ activeItem: CARRIED, pop: startPopSession(contextKey) });
 }
 
-function frame(session: DragSession | null, columns = COLUMNS, items = [CARD]) {
+// Two of the props the board hands a column: the workflow's first workphase, and the add form's create.
+interface FrameOptions {
+  firstWorkphaseId?: string | null;
+  onCreateItem?: ComponentProps<typeof BoardColumn>['onCreateItem'];
+}
+
+function frame(session: DragSession | null, columns = COLUMNS, items = [CARD], options: FrameOptions = {}) {
+  const { firstWorkphaseId = 'merged-phase', onCreateItem = () => {} } = options;
   return (
     <DndContext>
       <DragSessionContext value={session}>
@@ -64,12 +63,12 @@ function frame(session: DragSession | null, columns = COLUMNS, items = [CARD]) {
               column={column}
               getWorkphaseItems={id => items.filter(item => item.workphaseId === id)}
               getMergedColumnItems={ids => items.filter(item => ids.includes(item.workphaseId!))}
-              firstWorkphaseId="merged-phase"
+              firstWorkphaseId={firstWorkphaseId}
               childCounts={{}}
               getAttachedChildren={() => []}
               defaultExpanded={false}
               itemTypes={[]}
-              onCreateItem={() => {}}
+              onCreateItem={onCreateItem}
               onCardClick={() => {}}
             />
           ))}
@@ -164,25 +163,9 @@ describe('the board-layer band label source', () => {
 // The add form's Quick option, offered by the column covering the workflow's first workphase, merged or not
 // (wiki item-attachment §14).
 describe('the add form’s Quick option', () => {
-  function columnWithForm(column: Column, firstWorkphaseId: string | null, onCreateItem = vi.fn()) {
-    render(
-      <DndContext>
-        <SortableContext items={[column.id]}>
-          <BoardColumn
-            column={column}
-            getWorkphaseItems={() => []}
-            getMergedColumnItems={() => []}
-            firstWorkphaseId={firstWorkphaseId}
-            childCounts={{}}
-            getAttachedChildren={() => []}
-            defaultExpanded={false}
-            itemTypes={[]}
-            onCreateItem={onCreateItem}
-            onCardClick={() => {}}
-          />
-        </SortableContext>
-      </DndContext>,
-    );
+  function columnWithForm(column: Column, firstWorkphaseId: string | null) {
+    const onCreateItem = vi.fn();
+    render(frame(null, [column], [], { firstWorkphaseId, onCreateItem }));
     return onCreateItem;
   }
 
@@ -204,8 +187,23 @@ describe('the add form’s Quick option', () => {
 
   it('ATT-10.14: no other column offers it, and none does when no column covers the first workphase', async () => {
     const user = userEvent.setup();
-    columnWithForm(makeColumn('b', ['w2'], 'merged'), 'w1');
-    await user.click(screen.getByRole('button', { name: '+ Add item' }));
-    expect(screen.queryByRole('checkbox', { name: 'Quick' })).not.toBeInTheDocument();
+    const a = makeColumn('a', ['w1'], 'merged');
+    const b = makeColumn('b', ['w2'], 'merged');
+    // Opens the column's add form, and reads the Quick option it offers, if any.
+    const quickOptionOf = async (columnName: string) => {
+      const column = screen.getByRole('group', { name: columnName });
+      await user.click(within(column).getByRole('button', { name: '+ Add item' }));
+      return within(column).queryByRole('checkbox', { name: 'Quick' });
+    };
+
+    // A covers the first workphase, and offers it.
+    const beside = render(frame(null, [a, b], [], { firstWorkphaseId: 'w1' }));
+    expect(await quickOptionOf('a')).toBeInTheDocument();
+    expect(await quickOptionOf('b')).not.toBeInTheDocument();
+    beside.unmount();
+
+    // A deleted: no column covers the first workphase.
+    render(frame(null, [b], [], { firstWorkphaseId: 'w1' }));
+    expect(await quickOptionOf('b')).not.toBeInTheDocument();
   });
 });
