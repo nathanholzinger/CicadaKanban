@@ -723,7 +723,9 @@ for (const origin of ['Backlog', 'Done'] as const) {
           ? (await seedPositionedItems(request, [backlogCard])).Card
           : await seedDoneItem(request, { title: 'Card', projectId: s.project.id });
       const before = await fetchItem(request, card.id);
-      // Given: the Card holds the status of the list it's in, and a Backlog item holds a position.
+      // Given: the Card is saved as Workflow and holds the status of the list it's in, and a Backlog item holds a
+      // position.
+      expect(before.trackingMode).toBe('workflow');
       expect(before.status).toBe(origin.toLowerCase());
       expect(before.position).toBe(origin === 'Backlog' ? 1.5 : null);
       // A Done Card holds the completion time the drop must clear.

@@ -2,11 +2,17 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { readApiJson, readApiState, readBoardItems } from '../helpers/apiSurfaceState';
 import {
+  addWorkphases,
+  deleteWorkphase,
   entriesSince,
   fetchDefaultBoard,
   fetchItem,
+  moveItem,
+  pinItemTracking,
   seedDoneItem,
   seedItem,
+  seedProject,
+  seedWorkflowWithColumns,
   setWorkphaseNotifies,
 } from '../helpers/seed';
 import {
@@ -19,6 +25,8 @@ import {
   seedActiveInDoing,
   seedEmptyWorkflowProject,
   seedStatusSetup,
+  seedWorkflowItemIn,
+  seedWorkflowItemWithNoWorkphase,
   writeBy,
   writeOk,
 } from '../helpers/itemStatusSetup';
@@ -45,57 +53,143 @@ async function trackingEntriesSince(
   );
 }
 
-test('STAT-2.2: an item’s trackingMode reads its saved Tracking choice, whatever its tracking in effect', async ({
+test('STAT-2.6: an item’s trackingMode reads its saved Tracking choice, whatever its tracking in effect', async ({
   request,
 }) => {
-  const setup = await seedStatusSetup(request, 'STAT-2.2');
-  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-2.2');
+  const setup = await seedStatusSetup(request, 'STAT-2.6');
   const f = await seedItem(request, { title: 'F', projectId: setup.p1.id, trackingMode: 'workflow' });
   const q = await seedItem(request, { title: 'Q', projectId: setup.p1.id, trackingMode: 'quick' });
   const a = await seedItem(request, { title: 'A', parentId: f.id, trackingMode: 'workflow' });
   const b = await seedItem(request, { title: 'B', parentId: f.id, trackingMode: 'quick' });
-  const e = await seedItem(request, { title: 'E', projectId: pe.id });
-  // Given: A and B are Attached under F, and E is Free in PE.
+  // Given: A and B are Attached under F.
   for (const child of [a, b]) {
     expect(await fetchItem(request, child.id)).toMatchObject({ parentId: f.id, isAttached: 1 });
   }
-  expect(await fetchItem(request, e.id)).toMatchObject({ projectId: pe.id, parentId: null });
 
-  const expected = { F: [f, 'workflow'], Q: [q, 'quick'], A: [a, 'workflow'], B: [b, 'quick'], E: [e, 'workflow'] };
+  const expected = { F: [f, 'workflow'], Q: [q, 'quick'], A: [a, 'workflow'], B: [b, 'quick'] };
   for (const [name, [item, mode]] of Object.entries(expected) as [string, [{ id: string }, string]][]) {
     expect(await trackingOf(request, item.id), name).toBe(mode);
   }
 });
 
-test('STAT-2.3: a create that names no tracking saves Workflow, wherever the item is made', async ({ request }) => {
-  const setup = await seedStatusSetup(request, 'STAT-2.3');
-  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-2.3');
-  const parent = await seedItem(request, { title: 'Parent', projectId: setup.p1.id });
-  await expectNoWorkflow(request, setup.p0.id);
+test('STAT-2.7: a create that names no tracking saves Workflow where its project uses a workflow with a workphase, and Quick everywhere else', async ({
+  request,
+}) => {
+  const setup = await seedStatusSetup(request, 'STAT-2.7');
+  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-2.7');
+  const pc = await seedProject(request, { name: 'STAT-2.7 PC', parentId: setup.p1.id });
+  const pf = await seedProject(request, { name: 'STAT-2.7 PF', parentId: pe.id });
+  // Given: PC and PF have no workflow of their own, and P0 uses none.
+  for (const project of [pc, pf, setup.p0]) await expectNoWorkflow(request, project.id);
 
-  const creates: Record<string, Record<string, unknown>> = {
-    'P1 backlog': { projectId: setup.p1.id, status: 'backlog' },
-    'P1 active': { projectId: setup.p1.id, status: 'active' },
-    'P1 done': { projectId: setup.p1.id, status: 'done' },
-    'child, Attached': { parentId: parent.id },
-    'child, detached': { parentId: parent.id, isAttached: false },
-    'PE top level': { projectId: pe.id },
-    'P0 top level': { projectId: setup.p0.id },
-    'no project': {},
+  const creates: Record<string, [Record<string, unknown>, string]> = {
+    'P1 backlog': [{ projectId: setup.p1.id, status: 'backlog' }, 'workflow'],
+    'P1 active': [{ projectId: setup.p1.id, status: 'active' }, 'workflow'],
+    'P1 done': [{ projectId: setup.p1.id, status: 'done' }, 'workflow'],
+    'PC top level': [{ projectId: pc.id }, 'workflow'],
+    'PE top level': [{ projectId: pe.id }, 'quick'],
+    'PF top level': [{ projectId: pf.id }, 'quick'],
+    'P0 top level': [{ projectId: setup.p0.id }, 'quick'],
+    'no project': [{}, 'quick'],
   };
-  for (const [name, data] of Object.entries(creates)) {
+  for (const [name, [data, mode]] of Object.entries(creates)) {
     const created = await createItemRaw(request, { title: name, ...data });
     expect(created.status, `${name}: ${JSON.stringify(created.body)}`).toBe(201);
-    expect(created.body.trackingMode, name).toBe('workflow');
-    expect(await trackingOf(request, created.body.id), name).toBe('workflow');
+    expect(created.body.trackingMode, name).toBe(mode);
+    expect(await trackingOf(request, created.body.id), name).toBe(mode);
   }
-  // The two children are the When's: one created Attached, one detached.
-  const children = (await readApiJson(request, `/items/${parent.id}`)).children;
-  expect(
-    Object.fromEntries(children.map((child: { title: string; isAttached: number }) => [child.title, child.isAttached])),
-  ).toEqual({
-    'child, Attached': 1,
-    'child, detached': 0,
+});
+
+test('STAT-2.8: a child that names no tracking takes its choice by its parent’s project, and keeps it once detached', async ({
+  request,
+}) => {
+  const {
+    project: p1,
+    phases: [, doing],
+  } = await seedWorkflowWithColumns(request, 'STAT-2.8 P1', ['Todo', 'Doing']);
+  const p0 = await seedProject(request, { name: 'STAT-2.8 P0' });
+  const r = await seedItem(request, { title: 'R', projectId: p1.id, workphaseId: doing.id, status: 'active' });
+  const n = await seedItem(request, { title: 'N', projectId: p0.id });
+  // Given: R is Free and Active in Doing, and N is Free Backlog in P0, which uses no workflow.
+  await expectNoWorkflow(request, p0.id);
+  expect(await fetchItem(request, r.id)).toMatchObject({ status: 'active', workphaseId: doing.id, parentId: null });
+  expect(await fetchItem(request, n.id)).toMatchObject({ status: 'backlog', projectId: p0.id, parentId: null });
+
+  const creates: Record<string, [Record<string, unknown>, string]> = {
+    RA: [{ parentId: r.id }, 'workflow'],
+    RD: [{ parentId: r.id, isAttached: false }, 'workflow'],
+    NA: [{ parentId: n.id }, 'quick'],
+    ND: [{ parentId: n.id, isAttached: false }, 'quick'],
+  };
+  const ids: Record<string, string> = {};
+  for (const [name, [data, mode]] of Object.entries(creates)) {
+    const created = await createItemRaw(request, { title: name, ...data });
+    expect(created.status, `${name}: ${JSON.stringify(created.body)}`).toBe(201);
+    ids[name] = created.body.id;
+    expect(await fetchItem(request, ids[name]), name).toMatchObject({
+      parentId: data.parentId,
+      isAttached: data.isAttached === false ? 0 : 1,
+      trackingMode: mode,
+    });
+  }
+
+  // Each Attached child detached, naming no tracking, keeps its choice.
+  for (const [name, mode] of [
+    ['RA', 'workflow'],
+    ['NA', 'quick'],
+  ] as const) {
+    await writeOk('move', request, ids[name], { isAttached: false });
+    expect(await fetchItem(request, ids[name]), name).toMatchObject({ isAttached: 0, trackingMode: mode });
+  }
+});
+
+test('STAT-2.9: the choice a create saves is kept when its project’s workflow changes, or it moves to another project', async ({
+  request,
+}) => {
+  // The Given's projects, made twice: once for the workflows' changes, and once again for the moves.
+  const seedGiven = async (name: string) => {
+    const setup = await seedWorkflowWithColumns(request, `${name} P1`, ['Todo']);
+    const { pe, we } = await seedEmptyWorkflowProject(request, name);
+    const p0 = await seedProject(request, { name: `${name} P0` });
+    await expectNoWorkflow(request, p0.id);
+    const x = await seedItem(request, { title: 'X', projectId: setup.project.id });
+    const z = await seedItem(request, { title: 'Z', projectId: pe.id });
+    const y = await seedItem(request, { title: 'Y', projectId: p0.id });
+    // The creates: each is Free Backlog, X saved as Workflow, and Z and Y as Quick.
+    for (const [item, mode] of [
+      [x, 'workflow'],
+      [z, 'quick'],
+      [y, 'quick'],
+    ] as const) {
+      expect(await fetchItem(request, item.id), item.title).toMatchObject({
+        status: 'backlog',
+        parentId: null,
+        trackingMode: mode,
+      });
+    }
+    return { p1: setup.project, todo: setup.phases[0], we, p0, x, z, y };
+  };
+
+  const first = await seedGiven('STAT-2.9');
+  await deleteWorkphase(request, first.todo.id);
+  await addWorkphases(request, first.we.id, ['Next']);
+  expect(await trackingOf(request, first.x.id)).toBe('workflow');
+  expect(await trackingOf(request, first.z.id)).toBe('quick');
+
+  const again = await seedGiven('STAT-2.9 again');
+  const inP0 = await seedItem(request, { title: 'In P0', projectId: again.p0.id });
+  const inP1 = await seedItem(request, { title: 'In P1', projectId: again.p1.id });
+  await writeOk('move', request, again.x.id, { parentId: inP0.id, isAttached: false });
+  await writeOk('move', request, again.y.id, { parentId: inP1.id, isAttached: false });
+  expect(await fetchItem(request, again.x.id)).toMatchObject({
+    projectId: again.p0.id,
+    isAttached: 0,
+    trackingMode: 'workflow',
+  });
+  expect(await fetchItem(request, again.y.id)).toMatchObject({
+    projectId: again.p1.id,
+    isAttached: 0,
+    trackingMode: 'quick',
   });
 });
 
@@ -317,12 +411,12 @@ test('STAT-3.17: quick with a workphase is refused, and quick with workphaseId: 
   expect(await fetchItem(request, x.id)).toMatchObject(quickActiveNone);
 });
 
-test('STAT-3.18: workflow is refused on a create, and for an item saved as Quick, that after the write has no workflow with a workphase', async ({
+test('STAT-3.20: workflow is refused on a create, and for an item saved as Quick, that after the write has no workflow with a workphase', async ({
   request,
 }) => {
-  const setup = await seedStatusSetup(request, 'STAT-3.18');
+  const setup = await seedStatusSetup(request, 'STAT-3.20');
   const x = await seedActiveInDoing(request, setup);
-  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-3.18');
+  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-3.20');
   await expectNoWorkflow(request, setup.p0.id);
   const k = await seedItem(request, { title: 'K', projectId: setup.p1.id, trackingMode: 'quick' });
   const e = await seedItem(request, { title: 'E', projectId: pe.id, trackingMode: 'quick' });
@@ -371,17 +465,19 @@ test('STAT-3.18: workflow is refused on a create, and for an item saved as Quick
   ]);
   for (const [name, answer] of refusals) {
     expect(answer.status, `${name}: ${JSON.stringify(answer.body)}`).toBe(400);
-    expect(answer.body.error, name).toEqual(expect.any(String));
+    // It says the item has no workflow with a workphase to be tracked by.
+    expect(answer.body.error, name).toEqual(expect.stringMatching(/workflow/i));
+    expect(answer.body.error, name).toEqual(expect.stringMatching(/workphase/i));
   }
   // Nothing is written: each named item, N's children among them, and everything the API lists are as before.
   expect(await Promise.all(named.map(item => fetchItem(request, item.id)))).toEqual(itemsBefore);
   expect(await readApiState(request)).toEqual(before);
 
-  // The same creates, naming no tracking, are accepted and saved as Workflow (STAT-2.3).
+  // The same creates, naming no tracking, are accepted and saved as Quick (STAT-2.7).
   for (const [name, data] of Object.entries(creates)) {
     const created = await createItemRaw(request, { title: name, ...data });
     expect(created.status, `${name}: ${JSON.stringify(created.body)}`).toBe(201);
-    expect(await trackingOf(request, created.body.id), name).toBe('workflow');
+    expect(await trackingOf(request, created.body.id), name).toBe('quick');
   }
 
   // N reparented under X, staying Free, naming workflow: it lands in P1, where WF tracks it.
@@ -399,12 +495,17 @@ test('STAT-3.19: an edit or a move that names workflow for an item already saved
 }) => {
   const setup = await seedStatusSetup(request, 'STAT-3.19');
   const x = await seedActiveInDoing(request, setup);
-  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-3.19');
+  const { pe, we } = await seedEmptyWorkflowProject(request, 'STAT-3.19');
   await expectNoWorkflow(request, setup.p0.id);
-  const w = await seedItem(request, { title: 'W', projectId: pe.id, status: 'active' });
+  // A create of W, G or U that names no tracking saves Quick, and one that names workflow is refused
+  // (wiki item-status §2.2, §3.4). So W is created while WE holds a workphase; G is moved into P0 saved as Workflow,
+  // then attached to N; and U's choice is written through the test route.
+  const w = await seedWorkflowItemWithNoWorkphase(request, we.id, { title: 'W', projectId: pe.id, status: 'active' });
   const n = await seedItem(request, { title: 'N', projectId: setup.p0.id, trackingMode: 'quick' });
-  const g = await seedItem(request, { title: 'G', parentId: n.id });
+  const g = await seedWorkflowItemIn(request, setup.p0.id, { title: 'G' });
+  await moveItem(request, g.id, { parentId: n.id, isAttached: true });
   const u = await seedItem(request, { title: 'U' });
+  await pinItemTracking(request, u.id, 'workflow');
   // Given: W is Free, Active with no workphase in PE; N is Free Backlog in P0, saved as Quick, with G attached;
   // U has no project; W, G, U and X are saved as Workflow.
   expect(await fetchItem(request, w.id)).toMatchObject({
@@ -444,12 +545,19 @@ test('STAT-3.19: an edit or a move that names workflow for an item already saved
   });
   expect(await trackingEntriesSince(request, x.id, xBefore)).toEqual([]);
 
-  // Made Quick there, X can't be named workflow again.
+  // Made Quick there, X can't be named workflow again: refused as STAT-3.20's writes are.
   await writeOk('move', request, x.id, { trackingMode: 'quick' });
-  expect(await trackingOf(request, x.id)).toBe('quick');
+  const quickX = await fetchItem(request, x.id);
+  expect(quickX.trackingMode).toBe('quick');
+  const notifications = (await readApiJson(request, '/notifications')).length;
   for (const kind of KINDS) {
     const refused = await writeBy(kind, request, x.id, { trackingMode: 'workflow' });
-    expect(refused.status, kind).toBe(400);
-    expect(await trackingOf(request, x.id), kind).toBe('quick');
+    expect(refused.status, `${kind}: ${JSON.stringify(refused.body)}`).toBe(400);
+    // It says the item has no workflow with a workphase to be tracked by.
+    expect(refused.body.error, kind).toEqual(expect.stringMatching(/workflow/i));
+    expect(refused.body.error, kind).toEqual(expect.stringMatching(/workphase/i));
+    // Nothing is written: X is exactly as before, still saved as Quick, and no notification is created.
+    expect(await fetchItem(request, x.id), kind).toEqual(quickX);
+    expect((await readApiJson(request, '/notifications')).length, kind).toBe(notifications);
   }
 });

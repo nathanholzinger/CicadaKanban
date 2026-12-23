@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
+import type { TrackingMode } from '../../client/src/types';
 import { API } from './api';
 
 // The writes and reads the specs set their state up through. Each request's status is asserted (`checkedOk`,
@@ -10,7 +11,8 @@ import { API } from './api';
 //   a read, the activity since a read, and a wait for the clock to pass a completion stamp and a check of one; and
 //   beside them item types, agents, labels and attachments;
 // - the test-only pins, through the routes under `/api/test`, for a state no request leaves: a project's position,
-//   creation time and parent, and an item's position, workphase and creation time.
+//   creation time and parent, and an item's position, workphase, Tracking choice and creation
+//   time.
 
 type WorkflowTemplateName = 'flow' | 'quick';
 
@@ -392,6 +394,22 @@ export async function pinItemWorkphase(
   checkedOk(
     await request.patch(`${API}/test/items/${id}/workphase`, { data: { workphaseId } }),
     `pin ${id} in workphase ${workphaseId}`,
+  );
+}
+
+// Writes one item's saved Tracking choice through the test-only route
+// `PATCH /api/test/items/:id/tracking-mode`, for a state no create leaves: an item with
+// no project saved as Workflow, since a create with no project saves Quick, and one
+// that names Workflow is refused (wiki item-status §2.2, §3.4). It writes the row
+// alone, so the item's activity gains no entry.
+export async function pinItemTracking(
+  request: APIRequestContext,
+  id: string,
+  trackingMode: TrackingMode,
+): Promise<void> {
+  checkedOk(
+    await request.patch(`${API}/test/items/${id}/tracking-mode`, { data: { trackingMode } }),
+    `pin ${id} tracking ${trackingMode}`,
   );
 }
 

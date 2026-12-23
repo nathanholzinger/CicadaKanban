@@ -3,8 +3,12 @@ import { expect } from '@playwright/test';
 import { API } from './api';
 import { readApiJson } from './apiSurfaceState';
 import {
+  addWorkphases,
+  deleteItem,
+  deleteWorkphase,
   fetchDefaultBoard,
   fetchItem,
+  moveItem,
   seedBareWorkflow,
   seedDoneItem,
   seedItem,
@@ -39,13 +43,49 @@ export async function expectNoWorkflow(request: APIRequestContext, projectId: st
   expect(await readApiJson(request, `/workflows?projectId=${projectId}`), `project ${projectId}`).toEqual([]);
 }
 
+// A Free item saved as Workflow in a project whose workflow, `workflowId`, has no workphase. A create there that
+// names no tracking saves Quick, and one that names Workflow is refused (wiki item-status §2.2, §3.4). So the item
+// is created while the workflow holds a workphase, which is then deleted. An Active one is left with none, as the
+// workflow losing its last workphase leaves it (wiki item-status §2.3). Returns the item as read after.
+export async function seedWorkflowItemWithNoWorkphase(
+  request: APIRequestContext,
+  workflowId: string,
+  data: Record<string, unknown>,
+) {
+  const [interim] = await addWorkphases(request, workflowId, ['Interim']);
+  const { id } = await seedItem(request, { trackingMode: 'workflow', ...data });
+  await deleteWorkphase(request, interim.id);
+  const item = await fetchItem(request, id);
+  expect(item.workphaseId, 'the item holds no workphase').toBeNull();
+  return item;
+}
+
+// A top-level item saved as Workflow in `projectId`, a project that uses no workflow. A create there that names no
+// tracking saves Quick, and one that names Workflow is refused (wiki item-status §2.2, §3.4). So the item is created
+// in a project of its own whose workflow has a workphase, then reparented Free under an item of `projectId` made for
+// the move, then made top-level, and that item is deleted. It arrives with no workphase (wiki item-attachment §9),
+// and keeps its status. The origin project and its workflow stay. Returns the item as read after.
+export async function seedWorkflowItemIn(
+  request: APIRequestContext,
+  projectId: string,
+  data: { title: string } & Record<string, unknown>,
+) {
+  const { project: origin } = await seedWorkflowWithColumns(request, `${data.title} origin`, ['Todo']);
+  const { id } = await seedItem(request, { ...data, projectId: origin.id, trackingMode: 'workflow' });
+  const host = await seedItem(request, { projectId, title: `${data.title} host` });
+  await moveItem(request, id, { parentId: host.id, isAttached: false });
+  await moveItem(request, id, { parentId: null });
+  await deleteItem(request, host.id);
+  return fetchItem(request, id);
+}
+
 // BCU-5.15's board: workflow `WE`, with no workphase, project `PE` using it, and in `PE` Free Active items `X`,
 // saved as Workflow, and `Q`, saved as Quick, each with no workphase; Free Backlog item `B`; Free Done item `D`; and
 // `S`, attached to `X`. Returns the id of `WE`'s default board, `boardId`, for the caller to read once it needs to.
 export async function seedNoWorkphaseBoard(request: APIRequestContext, name: string) {
   const { pe, we } = await seedEmptyWorkflowProject(request, name);
   const { id: boardId } = await fetchDefaultBoard(request, we.id);
-  const x = await seedItem(request, { title: 'X', projectId: pe.id, status: 'active' });
+  const x = await seedWorkflowItemWithNoWorkphase(request, we.id, { title: 'X', projectId: pe.id, status: 'active' });
   const q = await seedItem(request, { title: 'Q', projectId: pe.id, status: 'active', trackingMode: 'quick' });
   const b = await seedItem(request, { title: 'B', projectId: pe.id });
   const d = await seedDoneItem(request, { title: 'D', projectId: pe.id });

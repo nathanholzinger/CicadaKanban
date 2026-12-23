@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { placeOnBoard } from '../helpers/apiSurfaceState';
-import { expectNoWorkflow, moveItemRaw } from '../helpers/itemStatusSetup';
+import { expectNoWorkflow, moveItemRaw, seedWorkflowItemIn } from '../helpers/itemStatusSetup';
 import {
   fetchDefaultBoard,
   fetchItem,
@@ -46,12 +46,25 @@ test('ATT-5.11: a Free item reparented from a project with no workflow into one 
     workphaseId: wf2.w2.id,
     status: 'active',
   });
-  const x = await seedItem(request, { title: 'X', projectId: p0.id, status: 'active' });
+  const x = await seedWorkflowItemIn(request, p0.id, { title: 'X', status: 'active' });
   const y = await seedItem(request, { title: 'Y', projectId: p0.id });
   const z = await seedDoneItem(request, { title: 'Z', projectId: p0.id });
   const v = await seedItem(request, { title: 'V' });
-  const x2 = await seedItem(request, { title: 'X2', projectId: p0.id, status: 'active' });
-  // Given: P0 holds no workflow, and the four items are Free, with the statuses the case names.
+  const x2 = await seedWorkflowItemIn(request, p0.id, { title: 'X2', status: 'active' });
+  // Given: B is Active in w2; P0 holds no workflow, and the four items are Free, with the statuses the case names. X
+  // is saved as Workflow, so it's tracked by Workflow once it arrives, and so is X2, its twin for the write naming w2.
+  expect(await fetchItem(request, b.id)).toMatchObject({ status: 'active', workphaseId: wf2.w2.id });
+  await expectNoWorkflow(request, p0.id);
+  for (const item of [x, x2]) {
+    expect(item, item.title).toMatchObject({
+      projectId: p0.id,
+      parentId: null,
+      isAttached: 0,
+      status: 'active',
+      workphaseId: null,
+      trackingMode: 'workflow',
+    });
+  }
   expect([x, y, z, v].map(item => item.workphaseId)).toEqual([null, null, null, null]);
   expect([x, y, z, v].map(item => item.isAttached)).toEqual([0, 0, 0, 0]);
   expect([(await fetchItem(request, x.id)).status, (await fetchItem(request, y.id)).status]).toEqual([
@@ -59,7 +72,7 @@ test('ATT-5.11: a Free item reparented from a project with no workflow into one 
     'backlog',
   ]);
   expect((await fetchItem(request, z.id)).status).toBe('done');
-  expect(v.projectId).toBeNull();
+  expect(await fetchItem(request, v.id)).toMatchObject({ projectId: null, status: 'backlog' });
   const last = (await fetchItem(request, b.id)).position as number;
 
   // Each is accepted with no workphase named.
@@ -85,8 +98,15 @@ test('ATT-5.11: a Free item reparented from a project with no workflow into one 
 
   // Naming w2 instead, the Active item is Active in w2.
   const named = await moveItem(request, x2.id, { ...under(b.id), workphaseId: wf2.w2.id });
-  expect(named.status).toBe('active');
-  expect(named.workphaseId).toBe(wf2.w2.id);
+  expect(named).toMatchObject({ status: 'active', workphaseId: wf2.w2.id });
+  expect(await fetchItem(request, x2.id)).toMatchObject({
+    projectId: wf2.project.id,
+    parentId: b.id,
+    isAttached: 0,
+    status: 'active',
+    workphaseId: wf2.w2.id,
+    trackingMode: 'workflow',
+  });
 });
 
 test('ATT-5.17: a reparent between two places that use no workflow changes no status or workphase', async ({
@@ -226,7 +246,7 @@ test('ATT-5.19: an Active item that arrives in a project that uses a workflow is
   const p0 = await seedProject(request, { name: 'ATT-5.19 P0' });
   const b = await seedItem(request, { title: 'B', projectId: wf2.project.id, workphaseId: wf2.w2.id });
   const x = await seedItem(request, { title: 'X', projectId: p0.id, status: 'active', trackingMode: 'quick' });
-  const y = await seedItem(request, { title: 'Y', projectId: p0.id, status: 'active' });
+  const y = await seedWorkflowItemIn(request, p0.id, { title: 'Y', status: 'active' });
   const c = await seedItem(request, {
     title: 'C',
     parentId: x.id,

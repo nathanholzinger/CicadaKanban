@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { resetAndSeedDb } from '../helpers/db';
 import { placeOnBoard } from '../helpers/apiSurfaceState';
@@ -9,16 +9,16 @@ import {
   expectSheetClosed,
   itemPanel,
   itemRowButton,
-  sheetHeading,
+  openSheet,
   unsortedGroup,
 } from '../helpers/boardLocators';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 import { seedActiveInDoing, seedEmptyWorkflowProject, seedStatusSetup } from '../helpers/itemStatusSetup';
 import { settledLoads, settledWrites, successfulWrite, watchBoardLoads, watchWrites } from '../helpers/requestHarness';
-import { fetchDefaultBoard, fetchItem, seedItem, seedWorkflowWithColumns } from '../helpers/seed';
+import { fetchDefaultBoard, fetchItem, seedItem } from '../helpers/seed';
 
-// The Sheet's Tracking control and its add-child form's Quick option: what each writes, what the board shows once
-// the answer lands, and where the Sheet offers the control.
+// The Sheet's Tracking control: what it writes, what the board shows once the answer lands, and where the Sheet
+// offers it.
 
 test.use({ viewport: BOARD_VIEWPORT });
 
@@ -26,58 +26,7 @@ test.beforeEach(async () => {
   await resetAndSeedDb();
 });
 
-// The Sheet of the Card or Stub row `opener` opens, once its heading names `title`.
-async function openSheet(page: Page, opener: Locator, title: string) {
-  await opener.click();
-  await expect(sheetHeading(page, title)).toBeVisible();
-  return itemPanel(page);
-}
-
 const trackingControl = (page: Page) => itemPanel(page).getByRole('combobox', { name: 'Tracking', exact: true });
-
-test('ATT-10.15: the Sheet’s add-child form has a Quick option, off by default, that saves the new child as Quick', async ({
-  page,
-  request,
-  projectSidebar,
-}) => {
-  const {
-    project,
-    phases: [w1],
-  } = await seedWorkflowWithColumns(request, 'ATT-10.15', ['W1']);
-  const p = await seedItem(request, { title: 'P', projectId: project.id, workphaseId: w1.id });
-  expect(await fetchItem(request, p.id)).toMatchObject({ status: 'active', workphaseId: w1.id, isAttached: 0 });
-
-  await projectSidebar.openBoard(project.name);
-  const sheet = await openSheet(page, article(column(page, 'W1'), 'P'), 'P');
-  const add = sheet
-    .getByText(/^Children/)
-    .locator('..')
-    .getByRole('button', { name: '+ Add', exact: true });
-  const quick = sheet.getByRole('checkbox', { name: 'Quick', exact: true });
-
-  // Each child is added, the option as given, and read fresh: Attached to P, with no workphase.
-  for (const [title, on, trackingMode] of [
-    ['Quick child', true, 'quick'],
-    ['Workflow child', false, 'workflow'],
-  ] as const) {
-    await add.click();
-    await expect(sheet.getByPlaceholder('Child title...')).toBeVisible();
-    await expect(quick, title).not.toBeChecked();
-    await sheet.getByPlaceholder('Child title...').fill(title);
-    if (on) await quick.check();
-    const created = successfulWrite(page, 'POST', '/api/items');
-    await sheet.getByRole('button', { name: 'Add', exact: true }).click();
-    const child = await (await created).json();
-    expect(await fetchItem(request, child.id), title).toMatchObject({
-      title,
-      parentId: p.id,
-      isAttached: 1,
-      workphaseId: null,
-      trackingMode,
-    });
-    await expect(sheet.getByPlaceholder('Child title...')).toHaveCount(0);
-  }
-});
 
 test('STAT-11.6: the Sheet’s Tracking control writes the item’s trackingMode alone, and the board shows the item where its new tracking places it', async ({
   page,

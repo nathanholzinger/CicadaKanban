@@ -731,7 +731,7 @@ describe('a change of tracking', () => {
 });
 
 describe('a change of tracking that arrives in a workflow', () => {
-  it('a Free Active item made Workflow as it arrives in a workflow is filed in the first workphase', async () => {
+  it('STAT-11.9: a Free Active item made Workflow as it arrives in a workflow is filed in the first workphase', async () => {
     const { project, todo, x } = await setupTracking();
     const p0 = await createProject({ name: 'P0' });
     const quick = await createItem({ projectId: p0.id, status: 'active', trackingMode: 'quick', title: 'Q' });

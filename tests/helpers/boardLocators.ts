@@ -53,6 +53,13 @@ export const expectSheetClosed = (page: Page) => expect(itemPanel(page)).toHaveC
 // Closes the open Sheet by its X. The caller asserts the close (`expectSheetClosed`).
 export const closeSheet = (page: Page) => itemPanel(page).getByRole('button', { name: 'Close panel' }).click();
 
+// Clicks `opener`, a Card or a Stub row, and returns the Sheet it opens, once the Sheet's heading names `title`.
+export async function openSheet(page: Page, opener: Locator, title: string) {
+  await opener.click();
+  await expect(sheetHeading(page, title)).toBeVisible();
+  return itemPanel(page);
+}
+
 // The live sortable Card and Stub rows' identifying attribute. It excludes the
 // carried overlay copy and a Card's static Stub rows. `scope` is the whole page, or a
 // `Locator` such as the hierarchy modal, to find the row only there.
@@ -64,15 +71,16 @@ export function itemRowButton(scope: Page | Locator, id: string, title: string):
   return itemRow(scope, id).getByRole('button', { name: title, exact: true });
 }
 
-// A Stub's checkbox (`ItemCheckbox.tsx::ItemCheckbox`), by the accessible name that names the Stub's title. Every
-// Stub-row render on the board draws one, so `scope` picks the render: a row (`itemRow`), the hierarchy modal, or the
-// carried copy (`dragOverlay`). Mid-drag, the carried Stub's ghost row and its carried copy each draw one by the same
-// name, so a lookup on the whole page finds two.
+// An item's checkbox (`ItemCheckbox.tsx::ItemCheckbox`), a Stub's or a Card's, by the accessible name that names its
+// title. Every Stub-row render on the board draws one, and so does every render of a Card drawn with the Quick
+// choice, so `scope` picks the render: a row (`itemRow`), the hierarchy modal, or the carried copy (`dragOverlay`).
+// A Card's row holds its Stubs' rows, whose boxes are named by their own titles. Mid-drag, the carried item's ghost
+// and its carried copy each draw one by the same name, so a lookup on the whole page finds two.
 export function stubBox(scope: Page | Locator, title: string): Locator {
   return scope.getByRole('checkbox', { name: `Done: ${title}`, exact: true });
 }
 
-// Stub `item`'s box in its live row.
+// `item`'s box in its live row, a Stub's or a Card's.
 export function stubBoxOf(scope: Page | Locator, item: { id: string; title: string }): Locator {
   return stubBox(itemRow(scope, item.id), item.title);
 }

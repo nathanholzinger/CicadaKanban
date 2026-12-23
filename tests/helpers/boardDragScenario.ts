@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
-import { columnForWorkphase, seedPositionedItems, type SeededBoard, type SeededColumn } from './seed';
+import { columnForWorkphase, fetchItem, seedPositionedItems, type SeededBoard, type SeededColumn } from './seed';
 import { mergeRange, seedBoardFixture } from './boardDragSurface';
 import {
   awaitPoppedOut,
@@ -36,7 +36,8 @@ export interface Scenario {
 // Flow workflow (Todo / In Progress / Review, with a fourth, ordinary phase added) on its default
 // board, one column to a phase. X in Todo at 2.5; A, B, C in In Progress at 1, 2, 3 — so a
 // workphase-only move of X lands it *between* B and C by its kept position,
-// which is what tells the middle band apart from either edge band.
+// which is what tells the middle band apart from either edge band. Asserts that X is saved as Workflow, through the
+// API.
 export async function seed(request: APIRequestContext): Promise<Scenario> {
   const {
     project,
@@ -53,6 +54,7 @@ export async function seed(request: APIRequestContext): Promise<Scenario> {
     { key: 'X', projectId: project.id, workphaseId: todo.id, position: 2.5 },
     { key: 'C', projectId: project.id, workphaseId: inProgress.id, position: 3 },
   ]);
+  expect(await fetchItem(request, items.X.id), 'X').toMatchObject({ workphaseId: todo.id, trackingMode: 'workflow' });
   return {
     projectId: project.id,
     workflow,
@@ -222,9 +224,10 @@ export function gapBeside(page: Page, list: 'Todo' | 'Done' | 'Backlog') {
   return gapBetween(column(page, 'Backlog'), column(page, 'Todo'));
 }
 
-// A point in a status list's empty body: below the list's last card, inside the column's outer body, at the list's
-// horizontal middle. Checks that the point lies below the content-sized list box the bands use.
-export async function emptyBodyPoint(page: Page, name: 'Backlog' | 'Done') {
+// A point in column `name`'s empty body, a status list's or a workphase column's drawn merged: below its list's last card, inside
+// the column's outer body, at the list's horizontal middle. Checks that the point lies below the content-sized list box
+// the bands use.
+export async function emptyBodyPoint(page: Page, name: string) {
   const outer = await boxOf(column(page, name));
   const list = await boxOf(dragRegion(column(page, name)));
   const listBottom = list.y + list.height;

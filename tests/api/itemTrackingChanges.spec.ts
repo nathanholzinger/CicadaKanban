@@ -8,6 +8,7 @@ import {
   fetchDefaultBoard,
   fetchItem,
   moveItem,
+  pinItemTracking,
   seedDoneItem,
   seedItem,
   seedPositionedItems,
@@ -19,6 +20,7 @@ import {
   expectNoWorkflow,
   moveItemRaw,
   seedStatusSetup,
+  seedWorkflowItemIn,
   writeBy,
   writeOk,
 } from '../helpers/itemStatusSetup';
@@ -89,14 +91,23 @@ test('STAT-2.4: a Free item is tracked by its saved choice, and by Quick, whatev
   expect(await fetchItem(request, w.id)).toMatchObject({ ...activeIn(next.id), trackingMode: 'workflow' });
   expect(await fetchItem(request, q.id)).toMatchObject({ ...activeIn(null), trackingMode: 'quick' });
 
-  // An item in a project that uses no workflow, and one with no project, each saved as Workflow.
+  // An item in a project that uses no workflow, and one with no project, each saved as Workflow. A create of
+  // either that names no tracking saves Quick (wiki item-status §2.2): N is moved into P0 saved as Workflow, and V's
+  // choice is written through the test route.
   const setup = await seedStatusSetup(request, 'STAT-2.4');
-  const n = await seedItem(request, { title: 'N', projectId: setup.p0.id });
+  const n = await seedWorkflowItemIn(request, setup.p0.id, { title: 'N' });
   const v = await seedItem(request, { title: 'V' });
+  await pinItemTracking(request, v.id, 'workflow');
   await expectNoWorkflow(request, setup.p0.id);
-  expect(v.projectId).toBeNull();
+  // Given: N is Free Backlog in P0, and V is Free Backlog with no project, each saved as Workflow.
+  expect(await fetchItem(request, n.id), 'N').toMatchObject({ projectId: setup.p0.id, parentId: null });
+  expect(await fetchItem(request, v.id), 'V').toMatchObject({ projectId: null, parentId: null });
   for (const item of [n, v]) {
-    expect(await fetchItem(request, item.id)).toMatchObject({ status: 'backlog', trackingMode: 'workflow' });
+    expect(await fetchItem(request, item.id), item.title).toMatchObject({
+      status: 'backlog',
+      workphaseId: null,
+      trackingMode: 'workflow',
+    });
     await moveItem(request, item.id, { status: 'active' });
     expect(await fetchItem(request, item.id), item.title).toMatchObject(activeIn(null));
   }
@@ -643,4 +654,55 @@ test('ATT-9.24: a detached item saved as Workflow, under a Free ancestor tracked
       trackingMode: 'workflow',
     });
   }
+});
+
+test('STAT-11.9: a Free Active item made Workflow as it arrives in a workflow is filed in its first workphase, and one already saved as Workflow arrives with none', async ({
+  request,
+}) => {
+  const setup = await seedStatusSetup(request, 'STAT-11.9');
+  const board = await fetchDefaultBoard(request, setup.workflow.id);
+  const r = await seedItem(request, {
+    title: 'R',
+    projectId: setup.p1.id,
+    workphaseId: setup.doing.id,
+    status: 'active',
+  });
+  const q = await seedItem(request, { title: 'Q', projectId: setup.p0.id, status: 'active', trackingMode: 'quick' });
+  const w = await seedWorkflowItemIn(request, setup.p0.id, { title: 'W', status: 'active' });
+  // Given: R is Free, Active in Doing; Q and W are Free and Active in P0, which uses no workflow, with no workphase,
+  // Q saved as Quick and W as Workflow.
+  await expectNoWorkflow(request, setup.p0.id);
+  expect(await fetchItem(request, r.id)).toMatchObject({ ...activeIn(setup.doing.id), parentId: null });
+  for (const [item, mode] of [
+    [q, 'quick'],
+    [w, 'workflow'],
+  ] as const) {
+    expect(await fetchItem(request, item.id), item.title).toMatchObject({
+      ...activeIn(null),
+      projectId: setup.p0.id,
+      parentId: null,
+      trackingMode: mode,
+    });
+  }
+
+  const arrive = { parentId: r.id, isAttached: false, trackingMode: 'workflow' };
+  await writeOk('move', request, q.id, arrive);
+  expect(await fetchItem(request, q.id)).toMatchObject({
+    projectId: setup.p1.id,
+    parentId: r.id,
+    isAttached: 0,
+    ...activeIn(setup.todo.id),
+    trackingMode: 'workflow',
+  });
+  expect(await placeOnBoard(request, board.id, q.id)).toEqual([`column:${setup.todo.id}`]);
+
+  await writeOk('move', request, w.id, arrive);
+  expect(await fetchItem(request, w.id)).toMatchObject({
+    projectId: setup.p1.id,
+    parentId: r.id,
+    isAttached: 0,
+    ...activeIn(null),
+    trackingMode: 'workflow',
+  });
+  expect(await placeOnBoard(request, board.id, w.id)).toEqual(['invalid']);
 });

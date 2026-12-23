@@ -223,8 +223,13 @@ test.describe('Stub detach — a Stub drags through the Descendants and Column l
           description: 'A carried description with enough content to distinguish the collapsed Card from a Stub row.',
         });
         const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.review.id });
-        // Given: X is an Attached Stub of P, with its own status Backlog.
-        expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, status: 'backlog' });
+        // Given: X is an Attached Stub of P, saved as Workflow, with its own status Backlog.
+        expect(await fetchItem(request, x.id)).toMatchObject({
+          parentId: p.id,
+          isAttached: 1,
+          status: 'backlog',
+          trackingMode: 'workflow',
+        });
         const col = await mergeRange(request, s.board, s.doing.id, s.review.id, expanded ? 'expanded' : 'merged');
         const key = expanded ? subrowRegionKey(col, s.review.id) : columnRegionKey(col);
         const tuning = await seedDragTuning(page, { ...NO_POP, popDelayMs: 650, popSnapMs: 0 });

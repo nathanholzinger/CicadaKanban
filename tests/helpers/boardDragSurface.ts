@@ -2,10 +2,14 @@ import { expect, type APIRequestContext, type Locator, type Page } from '@playwr
 import { resetAndSeedDb } from './db';
 import {
   addPhaseColumn,
+  addWorkphases,
   columnForWorkphase,
   deleteColumn,
   fetchDefaultBoard,
+  fetchItem,
   pickWorkphases,
+  seedBareWorkflow,
+  seedColumn,
   seedItem,
   seedTemplatedWorkflow,
   updateColumn,
@@ -28,8 +32,9 @@ import { descendantsRegionKey } from '../../client/src/components/workflow/dragR
 import type { DragTuning } from '../../client/src/components/workflow/dragTuning';
 
 // Shared fixtures and screen observations for board drags, and the holds on a move they share. Screen geometry
-// is measured from the DOM, independently of the app's placement and clamp results. A Stub's checkbox and its done look
-// are `checkboxSurface.ts`'s.
+// is measured from the DOM, independently of the app's placement and clamp results. An item's checkbox, a Stub's or a
+// Card's, and a Stub's done look are `checkboxSurface.ts`'s.
+
 export async function seedBoardFixture(request: APIRequestContext, name: string) {
   await resetAndSeedDb();
   const { project, workflow: templated } = await seedTemplatedWorkflow(request, name);
@@ -39,7 +44,7 @@ export async function seedBoardFixture(request: APIRequestContext, name: string)
 }
 
 // The board of a Stub detached into a column: P, a Free Active Card in Todo, with the Stub X (its own status the
-// default, Backlog), and Q beside it in Todo, over which the first pop is held. A and B are Free Active Cards in
+// default, Backlog), which it asserts is saved as Workflow, through the API, and Q beside it in Todo, over which the first pop is held. A and B are Free Active Cards in
 // Review, the column the band tests release the Stub in.
 export async function seedDetachBoard(request: APIRequestContext, name: string) {
   const s = await seedBoardFixture(request, name);
@@ -48,22 +53,52 @@ export async function seedDetachBoard(request: APIRequestContext, name: string) 
   const q = await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
   const a = await seedItem(request, { title: 'A', projectId: s.project.id, workphaseId: s.review.id });
   const b = await seedItem(request, { title: 'B', projectId: s.project.id, workphaseId: s.review.id });
+  expect(await fetchItem(request, x.id), 'X').toMatchObject({
+    parentId: p.id,
+    isAttached: 1,
+    trackingMode: 'workflow',
+  });
   return { s, p, x, q, a, b };
 }
 
-// Picks the Stub X up, and pops it out of P's Descendants into its own column, which is `originKey`'s region, ready
-// to move on to Board layer. It reads the layer from the app's `data-drag-context` attribute. The tuning is the one
-// `seedDragTuning` returned.
+// A board whose first column merges the first two workphases: a project on a bare workflow with workphases Todo,
+// Doing and Review, in that order, merged column `a` over Todo and Doing, drawn as "Todo – Doing", and column `b`
+// over Review. `expanded` draws `a` expanded. The caller resets the database.
+export async function seedMergedFirstColumnBoard(request: APIRequestContext, name: string, expanded = false) {
+  const { project, workflow } = await seedBareWorkflow(request, name);
+  const [todo, doing, review] = await addWorkphases(request, workflow.id, ['Todo', 'Doing', 'Review']);
+  const a = await seedColumn(request, workflow.id, todo.id, doing.id);
+  const b = await seedColumn(request, workflow.id, review.id);
+  if (expanded) await updateColumn(request, a.id, { displayMode: 'expanded' });
+  return { project, workflow, todo, doing, review, a, b };
+}
+
+// Picks Stub `stub` up in Card `card`'s Descendants, and pops it out into the Card's own column, which is
+// `originKey`'s region, by resting at `rest` until the pop's clock has run: a point, or the centre of a locator. `rest`
+// is in that region and outside the Card, which is its own Descendants region: another Card there, or the region's
+// edge. The drag is then ready to move on to Board layer, or to be let go there. It reads the layer from the app's
+// `data-drag-context` attribute. The tuning is the one `seedDragTuning` returned.
+export async function popStubOutToColumn(
+  page: Page,
+  tuning: Pick<DragTuning, 'popDelayMs'>,
+  { card, stub, rest }: { card: string; stub: { id: string; title: string }; rest: Locator | Point },
+  originKey: string,
+) {
+  await pickUp(page, itemRowButton(page, stub.id, stub.title));
+  await awaitDragContext(page, descendantsRegionKey(card));
+  await hoverTo(page, 'x' in rest ? rest : await center(rest));
+  await awaitDragContext(page, originKey, clocksMargin(tuning.popDelayMs));
+}
+
+// `popStubOutToColumn` for the detach boards' names: the Stub X, out of Card P, by resting on Card Q.
 export async function popOutToColumn(
   page: Page,
   tuning: Pick<DragTuning, 'popDelayMs'>,
   ids: { p: string; x: string; q: string },
   originKey: string,
 ) {
-  await pickUp(page, itemRowButton(page, ids.x, 'X'));
-  await awaitDragContext(page, descendantsRegionKey(ids.p));
-  await hoverTo(page, await center(itemRow(page, ids.q)));
-  await awaitDragContext(page, originKey, clocksMargin(tuning.popDelayMs));
+  const stub = { id: ids.x, title: 'X' };
+  await popStubOutToColumn(page, tuning, { card: ids.p, stub, rest: itemRow(page, ids.q) }, originKey);
 }
 
 export function dragBoxOf(locator: Locator) {

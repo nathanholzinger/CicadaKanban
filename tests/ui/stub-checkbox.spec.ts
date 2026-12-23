@@ -32,7 +32,6 @@ import {
   center,
   dragMachine,
   hoverTo,
-  paintedBoxOf,
   pickUp,
   release,
   seedDragTuning,
@@ -40,12 +39,14 @@ import {
 } from '../helpers/dragGesture';
 import { paintedItemIds, pickUpTargetCard, releaseMove, seedBoardFixture } from '../helpers/boardDragSurface';
 import {
+  boardBoxes,
   checkAndAnswer,
   CHECKED_BOX,
   clickLockedBoxes,
   expectChecks,
   expectDoneLook,
   expectPressStartsNoDrag,
+  expectSameBoxes,
   LOCKED_BOX,
   PAST_ACTIVATION,
   PLAIN_BOX,
@@ -146,24 +147,6 @@ async function drawnAs(page: Page, item: SeededItem) {
       return { color: style.color, decoration: style.textDecorationLine, opacity: style.opacity };
     }),
   };
-}
-
-type Rect = { x: number; y: number; width: number; height: number };
-
-// Each of `items`' rows' painted boxes on the board, by item id, for telling that no row moved. Reads
-// `dragGesture.ts::paintedBoxOf`, so a row shifted by a transform reads as moved.
-async function boardBoxes(page: Page, items: readonly SeededItem[]) {
-  return Object.fromEntries(
-    await Promise.all(items.map(async item => [item.id, await paintedBoxOf(itemRow(page, item.id))])),
-  ) as Record<string, Rect>;
-}
-
-// Each of `items`' boxes in `after` is where `before` had it, within 1 px, so each row reads as in the same place.
-function expectSameBoxes(before: Record<string, Rect>, after: Record<string, Rect>, items: readonly SeededItem[]) {
-  for (const { id, title } of items) {
-    for (const axis of ['x', 'y', 'width', 'height'] as const)
-      expect(Math.abs(after[id][axis] - before[id][axis]), `${title}'s ${axis} is as before`).toBeLessThanOrEqual(1);
-  }
 }
 
 test('ATT-1.25: C set Done and back by its box draws C1 and C2 by it once each answer lands, with no reload', async ({
