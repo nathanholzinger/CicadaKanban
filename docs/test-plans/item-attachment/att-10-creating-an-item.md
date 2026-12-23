@@ -103,7 +103,7 @@ A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project
 
 *Given* workflow `WF` with workphases `W1` and `W2`, project `P` using it, and a board of `WF` with column `A` covering `W1` and column `B` covering `W2`, each holding Free Active items, *when* `A`'s add form is opened, *then* it offers a Quick option, and the option is off. *When* a title is added with the option on, *then* the create names `status: active` and `trackingMode: quick`, and no workphase. A Card with that title appears in `A`, as its last Card, and a fresh read shows the item saved as Quick, Active, with no workphase, at a position after every other Free Backlog or Active item of `WF`'s order. *When* a title is added with the option off, *then* the item is saved as Workflow, and Active in `W1` ([STAT-4.3](../item-status/stat-4-a-create.md)).
 
-**Automation test:** `tests/ui/quick-items-board.spec.ts`
+**Automation test:** `tests/ui/quick-item-create.spec.ts`
 
 ## ATT-10.14 — No other column's add form has a Quick option, and none does when no column covers the first workphase
 
@@ -111,7 +111,7 @@ A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project
 
 *Given* the board of [ATT-10.13](att-10-creating-an-item.md), *when* `B`'s add form is opened, *then* it offers no Quick option. *When* `A` is deleted, so no column covers `W1`, and `B`'s add form is opened, *then* it offers none either.
 
-**Automation test:** `tests/ui/quick-items-board.spec.ts`
+**Automation test:** `tests/ui/quick-item-create.spec.ts`
 
 ## ATT-10.15 — The Sheet's add-child form has a Quick option, off by default, that saves the new child as Quick
 
@@ -119,7 +119,7 @@ A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project
 
 *Given* a board of a workflow with workphase `W1`, and Free item `P`, Active in `W1`, *when* `P`'s Sheet is opened and its add-child form is shown, *then* the form offers a Quick option, and the option is off. *When* a child is added with the option on, *then* it's created Attached to `P`, with no workphase, and a fresh read shows it saved as Quick. *When* a child is added with the option off, *then* it's created the same way, saved as Workflow. What each child is filed by once detached is [STAT-6.11](../item-status/stat-6-entering-and-leaving-active.md)'s.
 
-**Automation test:** `tests/ui/item-sheet-tracking.spec.ts`
+**Automation test:** `tests/ui/quick-item-create.spec.ts`
 
 ## ATT-10.16 — Where its project's workflow can't track it, the add-child form's child is saved as Quick, with the Quick option on or off
 
