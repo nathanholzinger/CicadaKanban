@@ -4,7 +4,8 @@ What each test layer is for, where tests live, how coverage is gated, and what s
 
 ## Running the tests
 
-- **`npm run check`** runs type-check, lint, format check, and the three unit suites: the server's and the client's on Vitest, and `scripts/`' on Node's `node:test`. It's the gate every phase runs.
+- **`npm run check`** runs type-check, lint, format check, and the three unit suites: the server's and the client's on Vitest, and `scripts/`' on Node's `node:test`. It's the gate every phase runs. It runs every stage to its end, so one failure hides no other, and ends with each stage's result.
+  - **An accepted failure,** one a plan has ruled may stand for now, is named with `npm run check -- --accept <stage>=<text>`, repeated for each. The entry accepts every hit in that stage whose line holds the text, such as a path, a path and line, or a rule. The check then fails only on a hit no entry accepts. `test:unit` takes none, since a failing unit test is always fixed.
 - **Mid-change, `npx vitest related <files> --run`,** in `server/` or `client/`, runs only the tests that import what changed. It follows imports, so it misses what a change breaks without one, such as a test that reads a file rather than importing it, the docs check, and a type error in a file whose tests didn't run. `check` stays the gate at every stop.
 - **Three Playwright runs,** each from the project root:
   - **`npm run test:e2e:smoke`** runs the smoke suite (Smoke and areas) on 2 workers, and stops at its first failure. It answers one question in under 90 seconds: did I break the wiring?
@@ -124,8 +125,8 @@ The QA Engineer flags the signal and recommends an option before it writes the t
 ## Setting up a state the API refuses
 
 Some tests need a state no request can produce, such as an exact position or a parentless row that holds the attachment flag. The API refuses those writes on purpose, so the test writes the state itself:
-- **Server tests** write the database directly, through `server/tests/fixtures.ts`: `setItemPosition` and `setProjectPosition` pin a position; `setItemParent` and `setProjectParent` a parent, with the item's attachment flag when one is given; `setItemWorkphase` an item's workphase, including one in another workflow, or none; and `setColumnEnds` a column's start or end, including one that names no workphase.
-- **E2E tests** can't reach the database, so they go through a test route under `/api/test`, which is mounted only with `ENABLE_TEST_ROUTES`. `tests/helpers/seed.ts` wraps each: `pinItemPosition` and `pinProjectPosition` pin a position; `pinItemCreatedAt` and `pinProjectCreatedAt` a creation time; `pinProjectParent` a project's parent; and `pinItemWorkphase` an item's workphase, including one in another workflow, or none.
+- **Server tests** write the database directly, through `server/tests/fixtures.ts`: `setItemPosition` and `setProjectPosition` pin a position; `setItemParent` and `setProjectParent` a parent, with the item's attachment flag when one is given; `setItemWorkphase` an item's workphase, including one in another workflow, or none; `setItemTracking` an item's saved Tracking choice, such as Workflow for an item with no project; and `setColumnEnds` a column's start or end, including one that names no workphase.
+- **E2E tests** can't reach the database, so they go through a test route under `/api/test`, which is mounted only with `ENABLE_TEST_ROUTES`. `tests/helpers/seed.ts` wraps each: `pinItemPosition` and `pinProjectPosition` pin a position; `pinItemCreatedAt` and `pinProjectCreatedAt` a creation time; `pinProjectParent` a project's parent; `pinItemWorkphase` an item's workphase, including one in another workflow, or none; and `pinItemTracking` an item's saved Tracking choice.
 
 A new kind of setup gets its own test route. Never loosen a rule in the real API to make a test's setup possible.
 

@@ -13,7 +13,7 @@ You are working on **Cicada Kanban** — a personal single-user Kanban app with 
 
 ## What's Yours
 
-- **The Playwright suites and their support:** `tests/ui/`, `tests/api/`, `tests/helpers/`, `tests/pages/`, `tests/fixtures.ts`, `playwright.config.ts` and `tests/global-setup.ts`.
+- **The Playwright suites and their support:** `tests/ui/`, `tests/api/`, `tests/helpers/`, `tests/pages/`, `tests/fixtures.ts`, `playwright.config.ts` and `tests/global-setup.ts`. The one edit the Coder makes there is a pointer in a comment, a file path or a `::` symbol name, that its own move or rename broke. It lists each at its stop.
 - **The Vitest suites, shared with the Coder** (The Vitest Suites).
 - **In the plan:** the Results, the Review log, and your items in Open questions and Triage.
 
