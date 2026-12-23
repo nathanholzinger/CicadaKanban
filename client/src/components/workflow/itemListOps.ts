@@ -8,14 +8,15 @@
 //   - the list *selectors*: which items a column, sub-row, the Backlog or Done list, Unsorted's
 //     Unknown-workphase or Active (no workphases) list, or a Stub list renders, in what order, by
 //     `listHolds` (also read by `placement.ts::drawsInList`), over the workphase each item is rendered
-//     under, which is the first workphase for an item tracked by Quick (`renderedWorkphaseId`);
+//     under, which is the first workphase for an item tracked by Quick (`renderedWorkphaseId`), by the
+//     Tracking choice it's rendered with (`renderedTracking`);
 //   - the attached children of a parent as the board draws them (`getAttachedChildrenFrom`), which
 //     `descendantsSection.ts` walks into a Card's section.
 // A write's response is folded into these lists by `itemWriteReconciliation.ts`. `renderedParentId` and
 // `renderedIsStub` are also read by `effectiveStatusReaders.ts::boardStatusLinks`, for the status each item
-// is drawn by and each item's checkbox.
+// is drawn by and each item's checkbox, and `renderedTracking` by `effectiveStatusReaders.ts::itemCheckReader`.
 
-import type { Item, ItemStatus } from '../../types';
+import type { Item, ItemStatus, TrackingMode } from '../../types';
 import { byPositionThenCreatedAt, getDescendantIds } from '../../lib/hierarchy';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isStub } from '../../lib/isStub';
@@ -67,6 +68,14 @@ export interface Placement {
    * own data" (`isStub`/its real `parentId`).
    */
   parentId?: string | null;
+  /**
+   * The Tracking choice the drop leaves, when the drop changes it: `workflow` for an item saved as Quick
+   * dropped on a workphase's region that doesn't hold the first workphase (`placement.ts::regionListFor`,
+   * wiki item-status §4.7). Omitted when the drop leaves the choice as it was, and on a checkbox's marker. A
+   * re-drag's release keeps the one the write still in flight before it left (`useBoardDnd.ts::commitRelease`).
+   * Read through `renderedTracking`, so the item is drawn with it until the answer lands.
+   */
+  trackingMode?: TrackingMode;
   slot: PlacementSlot;
 }
 
@@ -107,9 +116,17 @@ export type Placements = ReadonlyMap<string, Placement>;
 
 export const NO_PLACEMENTS: Placements = new Map();
 
+// The Tracking choice an item is *rendered* with — its placement's, if it names one, else its saved one: a
+// drop that saves it as Workflow draws it so from the release (wiki board-drag-interaction §10). Read by
+// `renderedWorkphaseId`, `drawnItem`, and the box's reader (`effectiveStatusReaders.ts::itemCheckReader`), so a
+// list and a box can't disagree. The item's data is untouched.
+export function renderedTracking(item: Item, placements: Placements): TrackingMode {
+  return placements.get(item.id)?.trackingMode ?? item.trackingMode;
+}
+
 // The workphase an item is *rendered* under — its placement's, if it has one, else its own. An item
-// tracked by Quick (`lib/tracking.ts::trackingInEffect`, attached as drawn) is rendered under the workflow's
-// first workphase, where the board shows it, and a workphase its row holds is never read
+// tracked by Quick (`lib/tracking.ts::trackingInEffect`, over its attachment and choice as drawn) is rendered
+// under the workflow's first workphase, where the board shows it, and a workphase its row holds is never read
 // (wiki boards-columns-unsorted §3). `firstWorkphaseId` is the workflow's first workphase, or null when it
 // has none: every item is tracked by Quick there, and rendered under none. Membership only; the item's data
 // is untouched.
@@ -121,7 +138,7 @@ export function renderedWorkphaseId(
   const placed = placements.get(item.id)?.workphaseId;
   if (placed !== undefined) return placed;
   const tracking = trackingInEffect(
-    { attached: renderedIsStub(item, placements), trackingMode: item.trackingMode },
+    { attached: renderedIsStub(item, placements), trackingMode: renderedTracking(item, placements) },
     firstWorkphaseId !== null,
   );
   return tracking === 'quick' ? firstWorkphaseId : item.workphaseId;
@@ -143,13 +160,15 @@ export function drawnHoldsNoPosition(item: Item, placements: Placements): boolea
   return renderedStatus(item, placements) === 'done' && !renderedIsStub(item, placements);
 }
 
-// The item as a drag starts from it: its status and workphase as drawn, and no position where it holds
-// none as drawn (`drawnHoldsNoPosition`).
+// The item as a drag starts from it: its status, workphase and Tracking choice as drawn, and no position
+// where it holds none as drawn (`drawnHoldsNoPosition`). So a re-drag starts from the choice a pending drop
+// leaves (wiki board-drag-interaction §10).
 export function drawnItem(item: Item, placements: Placements, firstWorkphaseId: string | null): Item {
   return {
     ...item,
     workphaseId: drawnWorkphaseId(item, placements, firstWorkphaseId),
     status: renderedStatus(item, placements),
+    trackingMode: renderedTracking(item, placements),
     position: drawnHoldsNoPosition(item, placements) ? null : item.position,
   };
 }

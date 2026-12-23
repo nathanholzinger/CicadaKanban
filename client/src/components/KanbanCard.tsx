@@ -52,8 +52,9 @@ import type { CardListRenderProps } from './CardList';
 const CARD_BASE =
   'hover:bg-zinc-750 relative cursor-grab rounded-lg border border-zinc-700/50 bg-zinc-800 p-3 transition-colors duration-150 hover:border-zinc-600 active:cursor-grabbing';
 
-// A full Card's title line, and its checkbox's wrapper on it: the line's type size and leading are set on
-// the line, so the wrapper is one line high (`h-lh`) and centers the box on the title's first line.
+// A Card's title line, a full Card's and a shortCard's, and its checkbox's wrapper on it: the line's type size
+// and leading are set on the line, so the wrapper is one line high (`h-lh`) and centers the box on the title's
+// first line.
 const CARD_TITLE_LINE_CLASS = 'flex items-start gap-1.5 text-sm leading-snug';
 const CARD_BOX_WRAPPER_CLASS = 'flex h-lh shrink-0 items-center';
 
@@ -105,12 +106,19 @@ function CardPillsRow({ item, itemTypes }: { item: Pick<Item, 'type' | 'depth'>;
 // reserved alongside — both live in `cardMetrics.ts`, a leaf module this
 // file and BandGuides.tsx each import rather than one importing the other
 // for them.
-
+//
+// Its title's line is led by the item's checkbox as the Card would draw it where the ghost is, so the item is
+// drawn as it will land (wiki board-drag-interaction §5a): a Card's box alone, so none while the ghost is a
+// Stub in its Card's section. A copy's box takes no input, and fits the title's one truncated line, so it
+// changes no copy's height.
 function ShortCard({ item, itemTypes }: { item: Item; itemTypes: ItemType[] }) {
   return (
     <>
       <CardPillsRow item={item} itemTypes={itemTypes} />
-      <p className="truncate text-sm leading-snug font-medium text-zinc-100">{item.title}</p>
+      <div className={CARD_TITLE_LINE_CLASS}>
+        <ItemCheckbox item={item} className={CARD_BOX_WRAPPER_CLASS} asCard />
+        <p className="min-w-0 flex-1 truncate font-medium text-zinc-100">{item.title}</p>
+      </div>
       {/* At most one line. An empty description draws no text, and the card's
           wrapper, not this paragraph, supplies the fixed height. */}
       <p className="mt-1.5 line-clamp-1 text-xs leading-relaxed text-zinc-400">{item.description}</p>

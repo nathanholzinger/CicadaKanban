@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import type { Item } from '../../types';
+import { descendantsRegion, pickup, rect, region } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
+import { hoverAt } from '../../test/popFixtures';
+import type { DragRegion } from './dragRegions';
 import { effectiveStatusReader, itemCheckReader } from './effectiveStatusReaders';
 import { NO_PLACEMENTS, type Placement } from './itemListOps';
+import { overlayFormFor, placementFor, placementRegion } from './placement';
+import { startPopSession, type PopSession } from './popSession';
 
 const item = makeItem;
 const placements = (entries: Array<[string, Placement]>) => new Map(entries);
@@ -229,5 +235,132 @@ describe('itemCheckReader: a Card’s box', () => {
       D1: unchecked,
       Q: { checked: true, canChange: false, sets: 'done' },
     });
+  });
+});
+
+// Both copies of a drag draw the box the item would have where its ghost is (wiki board-drag-interaction §5a):
+// the ghost's placement is the one a release there writes (`placement.ts::placementFor`, from the board's
+// pickup), and a copy drawn as a shortCard, as both are at a card list or at Board layer, reads a Card's box
+// alone, where both are Stub rows at a Card's Descendants layer. Merged column `colA` covers the first
+// workphase, `todo`, and `doing`, `colB` covers `review`, and each sits where the Backlog and Done lists don't.
+describe('itemCheckReader: the drag’s copies', () => {
+  const at = (x: number) => rect(x, 0, 100, 400);
+  const colA = region('column:a', at(120), { coveredWorkphaseIds: ['todo', 'doing'], targetWorkphaseId: 'todo' });
+  const colB = region('column:b', at(240), { coveredWorkphaseIds: ['review'], targetWorkphaseId: 'review' });
+  const todoRow = region('subrow:a:todo', at(120), { coveredWorkphaseIds: ['todo'], targetWorkphaseId: 'todo' });
+  const doingRow = region('subrow:a:doing', at(240), { coveredWorkphaseIds: ['doing'], targetWorkphaseId: 'doing' });
+  const backlog = region('status:backlog', at(0));
+  const done = region('status:done', at(0));
+  const inLeft = { x: 50, y: 200 };
+  const inMiddle = { x: 170, y: 200 };
+  const inRight = { x: 290, y: 200 };
+  const unchecked = { checked: false, canChange: true, sets: 'done' };
+  const checked = { checked: true, canChange: true, sets: 'active' };
+
+  // The box both copies of `id`'s drag draw with the drag at `pop` over `regions`, with the carried item as
+  // `EffectiveStatusContext.ts::useEffectiveStatusStore` builds it from the session.
+  function copiesBox(items: readonly Item[], id: string, pop: PopSession, regions: readonly DragRegion[]) {
+    const start = pickup(id, items, 'todo');
+    if (!start) throw new Error(`no drag starts from ${id}`);
+    const ghost = placementFor({ ...start, pop }, regions);
+    const { status, trackingMode } = start.activeItem;
+    const asCard = overlayFormFor(placementRegion(pop, regions)) === 'short-card';
+    return itemCheckReader(items, ghost ? placements([[id, ghost]]) : NO_PLACEMENTS, { id, status, trackingMode })(
+      id,
+      asCard,
+    );
+  }
+  // The places a drag carries its item over: each column at Board layer, the expanded column's two sub-rows,
+  // and R1's section.
+  function boxesOver(items: readonly Item[], id: string, r1Section: DragRegion) {
+    const over = (point: { x: number; y: number }, regions: readonly DragRegion[]) =>
+      copiesBox(items, id, hoverAt(point, regions), regions);
+    return {
+      a: over(inMiddle, [backlog, colA, colB]),
+      backlog: over(inLeft, [backlog, colA, colB]),
+      done: over(inLeft, [done, colA, colB]),
+      b: over(inRight, [backlog, colA, colB]),
+      todoRow: over(inMiddle, [todoRow, doingRow]),
+      doingRow: over(inRight, [todoRow, doingRow]),
+      section: copiesBox(items, id, startPopSession(r1Section.key), [r1Section]),
+    };
+  }
+  const r1Section = descendantsRegion('R1', rect(250, 10, 80, 100), colB.key);
+  const stubBox = { checked: false, canChange: true, sets: 'done' };
+
+  it('DRAG-3.53: draw a Card’s box, saved as Quick, where its drop keeps it Quick, checked over the Done column, none where it makes it Workflow, and a Stub’s in a section', () => {
+    const items = [
+      makeItem('Q', { trackingMode: 'quick', workphaseId: null, position: 1 }),
+      makeItem('W', { workphaseId: 'doing', position: 2 }),
+      makeItem('R1', { workphaseId: 'review', position: 3 }),
+    ];
+    expect(copiesBox(items, 'Q', startPopSession(colA.key), [colA, colB])).toEqual(unchecked);
+    expect(boxesOver(items, 'Q', r1Section)).toEqual({
+      a: unchecked,
+      backlog: unchecked,
+      done: checked,
+      b: undefined,
+      todoRow: unchecked,
+      doingRow: undefined,
+      section: stubBox,
+    });
+    expect(boxesOver(items, 'W', r1Section)).toEqual({
+      a: undefined,
+      backlog: undefined,
+      done: undefined,
+      b: undefined,
+      todoRow: undefined,
+      doingRow: undefined,
+      section: stubBox,
+    });
+  });
+
+  it('DRAG-3.54: a Stub saved as Quick, popped out of its Card, swaps a Stub’s box for a Card’s, and one saved as Workflow draws none as a shortCard', () => {
+    const items = [
+      makeItem('P', { workphaseId: 'todo', position: 1 }),
+      makeItem('X', { parentId: 'P', trackingMode: 'quick', workphaseId: null, position: 1 }),
+      makeItem('Y', { parentId: 'P', workphaseId: null, position: 2 }),
+      makeItem('R1', { workphaseId: 'review', position: 2 }),
+    ];
+    const pSection = descendantsRegion('P', rect(130, 10, 80, 100), colA.key);
+    expect(copiesBox(items, 'X', startPopSession(pSection.key), [pSection])).toEqual(stubBox);
+    expect(copiesBox(items, 'X', startPopSession(colA.key), [colA, colB])).toEqual(unchecked);
+    expect(boxesOver(items, 'X', r1Section)).toMatchObject({ done: checked, b: undefined, section: stubBox });
+
+    expect(copiesBox(items, 'Y', startPopSession(pSection.key), [pSection])).toEqual(stubBox);
+    expect(copiesBox(items, 'Y', startPopSession(colA.key), [colA, colB])).toBeUndefined();
+    expect(boxesOver(items, 'Y', r1Section)).toMatchObject({ a: undefined, done: undefined, section: stubBox });
+  });
+
+  it('draws no box on a shortCard copy while the ghost is a Stub in its Card’s section', () => {
+    const items = [
+      makeItem('P', { workphaseId: 'todo', position: 1 }),
+      makeItem('X', { parentId: 'P', trackingMode: 'quick', workphaseId: null, position: 1 }),
+    ];
+    // At Board layer over no region, the ghost goes back to X's own slot, and the carried copy is a shortCard.
+    const checkOf = itemCheckReader(items, NO_PLACEMENTS, { id: 'X', status: 'active', trackingMode: 'quick' });
+    expect(checkOf('X', true)).toBeUndefined();
+    expect(checkOf('X')).toEqual(stubBox);
+  });
+
+  it('DRAG-6.44: draws no Card’s box on a re-drag of a Card whose drop on a later workphase is still in flight', () => {
+    const items = [
+      makeItem('Q', { trackingMode: 'quick', workphaseId: null, position: 1 }),
+      makeItem('R1', { workphaseId: 'review', position: 3 }),
+    ];
+    const pending = placements([
+      ['Q', { status: 'active', workphaseId: 'review', trackingMode: 'workflow', slot: 'existing' }],
+    ]);
+    expect(itemCheckReader(items, pending)('Q')).toBeUndefined();
+    const start = pickup('Q', items, 'todo', pending);
+    if (!start) throw new Error('no drag starts from Q');
+    expect(start.activeItem.trackingMode).toBe('workflow');
+    // Over the Backlog column the ghost names no choice, and the carried item's is its pickup's.
+    const regions = [backlog, colA, colB];
+    const pop = hoverAt(inLeft, regions);
+    const ghost = placementFor({ ...start, pop }, regions);
+    expect(ghost).toEqual({ status: 'backlog', slot: 'existing' });
+    const carried = { id: 'Q', status: start.activeItem.status, trackingMode: start.activeItem.trackingMode };
+    expect(itemCheckReader(items, placements([['Q', ghost!]]), carried)('Q', true)).toBeUndefined();
   });
 });

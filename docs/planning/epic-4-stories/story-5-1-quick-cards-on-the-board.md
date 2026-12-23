@@ -436,13 +436,14 @@ A test is never changed to make it pass.
    - For a regression, that means fixing the code.
    - For a test the story made out of date, it means updating the test, but only if the test is the writer's own: the Coder owns the Vitest suites and the QA Engineer the Playwright ones. The change goes on the ID-bearing list.
    - It never means changing a test just to make it pass.
-2. **Text the writer may not edit is an accepted checker failure, and a 2a.** That covers a comment, a `.md` file or any other non-code text outside its persona's permissions. It's listed in the Triage, like a known red.
+   - **The Coder and QA Engineer overlap** (Nathan, 2026-12-23): a Coder may edit a pointer in a Playwright file's comment when its own move or rename broke it. A pointer is a file path or a `::` symbol name, and the edit changes nothing else. Each one goes on its return's list.
+2. **Text the writer may not edit is an accepted checker failure, and a 2a.** That covers a comment, a `.md` file or any other non-code text outside its persona's permissions, beyond the overlap above. It includes a pointer fix that would need a wiki or test-plan change, or any other change in the QA Engineer's files. It's listed in the Triage, like a known red.
 3. **A test the new code breaks, which the writer judges out of date rather than a regression, becomes a known red, and goes in the Triage.**
    - The writer ties it to the decision or the case that changes it.
    - The Orchestrator checks that tie against the plan. A test it can't tie to the plan is a regression (rule 1), or a 2c.
 4. **Anything these rules can't settle is a 2c.**
 
-No writer crosses into another role's files, and none brings in another agent, beyond what this section already allows. Accepted checker failures and known reds both go forward, and Phase 6 clears both. The story doesn't close while either list holds anything.
+No writer crosses into another role's files, and none brings in another agent, beyond what this section already allows. The Coder and QA Engineer overlap is the only crossing it allows. Accepted checker failures and known reds both go forward, and Phase 6 clears both. The story doesn't close while either list holds anything.
 
 **The commit check.** A phase is committed only when all of these hold:
 - **The writer's return records:**
@@ -476,7 +477,7 @@ Kept by the Coder from Phase 3.
 | Symbol | Carries |
 |---|---|
 | `components/workflow/effectiveStatusReaders.ts`: `CarriedItem`, `boardStatusLinks`, `effectiveStatusReader` | D8: the board's status readers, moved from `itemListOps.ts` unchanged. They read `itemListOps.ts::renderedParentId` and `renderedIsStub`, and `itemListOps.ts` imports nothing from them. |
-| `components/workflow/effectiveStatusReaders.ts::itemCheckReader` | D3, Phase 4: the one reader of every box, `stubCheckReader` renamed. An item drawn as a Stub reads `stubCheckOf`, and one drawn Free and saved as Quick reads `cardCheckOf`. **The Phase 5 seam:** it reads the saved choice, `byId.get(itemId)?.trackingMode`, where D7's `renderedTracking(item, placements)` goes. |
+| `components/workflow/effectiveStatusReaders.ts::itemCheckReader` | D3, Phase 4: the one reader of every box, `stubCheckReader` renamed. An item drawn as a Stub reads `stubCheckOf`, and one drawn Free with the Quick choice reads `cardCheckOf`. Phase 5, D7: it reads the choice as drawn, `itemListOps.ts::renderedTracking`, the carried item's as its pickup drew it (`CarriedItem.trackingMode`) while its ghost's placement names none. Its second parameter, `asCard`, asks for a Card's box alone, so a shortCard copy draws none for an item drawn as a Stub. |
 | `components/workflow/effectiveStatusReaders.test.ts` | D8: the readers' tests, moved from `itemListOps.test.ts` unchanged, with the file's two local helpers (`item`, `placements`) restated. |
 | `client/src/test/boardDndHarness.ts`: `boardWithCap`, `pickupOf`, `itemPickup`, `itemRelease`, `depsWith`, `startDrag`, `heldMove`, `overBoardState`, `pointerTo` | D8, #24 and #32: the rendered-hook harness, shared by both hook test files. `startDrag` now takes the pickup event (default `itemPickup`), so a column's drag can begin through it. A file that calls `heldMove` mocks `api/items`. |
 | `client/src/test/boardDndHarness.ts`: `ZERO_CLOCKS`, `cardKey`, `awayFromP`, `insideP`, `overP`, `boardWithColumnA`, `mountColumnWithCardP` | D8: the fixture the re-drag describe shares with the zero-delay pop-cycle describe: column a's list with the Card P in its top. `mountColumnWithCardP` now takes `{ belowP, beside }`, so a further Card can sit in the list below P. |
@@ -485,11 +486,19 @@ Kept by the Coder from Phase 3.
 | `client/src/lib/effectiveStatus.ts`: `ItemCheck`, `ItemCheckOf`, `stubCheckOf`, `cardCheckOf` | D2, D3: `StubCheck` and `StubCheckOf` renamed. `cardCheckOf` is a Free item's box: checked when it's drawn Done, always changeable, setting Active from Done and Done otherwise. |
 | `components/workflow/EffectiveStatusContext.ts`: `ItemCheckContext`, `useItemCheck` | D3: `StubCheckContext` and `useStubCheck` renamed. The store's `checkOf` is `itemCheckReader`'s. |
 | `client/src/components/ItemCheckbox.tsx`: `ItemCheckbox`, `ItemCheckHandler` | D3, D5: the one box, a Stub's and a Card's, moved from `StubRows.tsx::StubCheckbox`. Its wrapper stops pointerdown and click, and takes a class, so a Card's sits one title line high. |
-| `KanbanCard.tsx`: the full body's title line, `CARD_TITLE_LINE_CLASS`, `CARD_BOX_WRAPPER_CLASS` | D5: a live full Card draws `ItemCheckbox` at the leading edge of its title line. `ShortCard` draws none until Phase 5. The prop is `onItemCheck`. |
+| `KanbanCard.tsx`: the full body's title line, `CARD_TITLE_LINE_CLASS`, `CARD_BOX_WRAPPER_CLASS` | D5: a live full Card draws `ItemCheckbox` at the leading edge of its title line. The prop is `onItemCheck`. Phase 5, D7: `ShortCard`, both copies, draws it read-only on the same title line, through `asCard`. |
 | `CardList.tsx::CardListRenderProps`'s `onItemCheck`, through `KanbanCard.tsx`, `SectionRows`, `StubRows.tsx`, `HierarchyModal.tsx` and `BoardView.tsx` | D3: the one handler, `onStubCheck` renamed. |
 | `components/workflow/useBoardDnd.ts::checkItem`, `checkMarker` | D3, D4: `checkStub` renamed, one send for both boxes. A Stub's marker is as it was. A Card's is `{status, slot}`, `existing` for a check and `append` for an uncheck, over a write in flight's parent opinion only. |
 | `server/src/lib/itemWriteRules.ts::createTrackingDefault` (with the private `workflowCanTrack`, which `trackingRefusal` reads too) | D9: the choice a create that names none saves, read by `itemCreate.ts::settleCreate`. `itemStatus.ts::defaultTrackingMode` stays the column's default. |
 | `server/tests/fixtures.ts`: `setItemTracking`, `createWorkflowItemWithNoWorkphase`, `createWorkflowItemIn` | D9's Givens: an item saved as Workflow where Workflow can't track it, which a create naming none no longer makes. The first writes the row, and the other two build the item through the API. |
+| `components/workflow/itemListOps.ts`: `Placement.trackingMode`, `renderedTracking` | D6, D7: the Tracking choice a drop leaves, on the placement, and the choice each item is drawn with, the placement's or the saved one. `renderedWorkphaseId` and `drawnItem` read it, so a pending Workflow drop draws the item in its workphase and a re-drag starts from Workflow. |
+| `components/workflow/placement.ts`: `regionListFor`, `PlacementSubject.firstWorkphaseId` | D6: `workflow` on the placement for an item saved as Quick dropped on a workphase region that doesn't hold the first workphase (`listHolds` over the region's members), none otherwise. The first workphase is the session's. |
+| `components/workflow/DragSessionContext.ts::DragSession.firstWorkphaseId`, set by `dragPickup.ts::dragStartFor` | D6: the workflow's first workphase at pickup, which `regionListFor` reads for the drag's drops. |
+| `components/workflow/dragRequest.ts::requestFor` | D6: names a workphase only for an item that lands tracked by Workflow (`placement.trackingMode ?? item.trackingMode`). A Quick landing names its status and band anchor, or nothing; a Quick Stub's detach names `isAttached: false` and its status. |
+| `components/workflow/useBoardDnd.ts::commitRelease` | D6: a release whose placement names no choice keeps the in-flight marker's, as it keeps its status, so a re-drag of a pending Workflow drop stays drawn as Workflow through the first write's stale answer. |
+| `client/src/lib/effectiveStatus.ts::ItemCheckOf`, `EffectiveStatusContext.ts::useItemCheck`, `ItemCheckbox.tsx::ItemCheckbox` | D7: each takes `asCard`. The store passes the carried item's pickup choice into `itemCheckReader`. |
+| `client/src/test/dragFixtures.ts`: `makeDragSession`, `carriedItem`; `client/src/test/boardDndHarness.ts::releaseOf` | Phase 5's fixtures: the session's `firstWorkphaseId` (`todo`, its origin's), the carried item's choice (`workflow` by default), and a release over any item's id. |
+| Phase 5's tests: `placement.test.ts` "an item saved as Quick, dropped where it keeps its choice or becomes Workflow"; `itemListOps.test.ts` `renderedTracking`; `effectiveStatusReaders.test.ts` "itemCheckReader: the drag’s copies"; `useBoardDnd.writes.test.ts` "useBoardDnd: the Tracking choice a drop leaves"; `KanbanCard.test.tsx` "a Card’s checkbox", two tests | D14's drops, the copies' box and the pending marker (Results, Phase 5). |
 
 ## Results
 
@@ -539,6 +548,27 @@ Kept by the Coder from Phase 3.
   - **2a:** no Vitest test that the shortCard draws no box, since Phase 5 reverses it.
   - **2a, the names:** `ItemCheck`, `ItemCheckOf`, `itemCheckReader`, `ItemCheckContext`, `useItemCheck`, `ItemCheckbox`, `ItemCheckHandler`, `onItemCheck` and `checkItem`. Options: keep them, or another word for "an item's box", such as "Done box". Lean: keep them.
 
+### Phase 5
+
+- **D6, the choice a drop leaves:** `placement.ts::regionListFor` sets `Placement.trackingMode` to `workflow` for an item saved as Quick dropped on a workphase region that doesn't hold the first workphase, the session's `firstWorkphaseId` (set at pickup by `dragPickup.ts::dragStartFor`), and omits it otherwise. `dragRequest.ts::requestFor` names a workphase only for an item that lands tracked by Workflow, so a Quick Card from the Backlog or Done column, or a Quick Stub's detach, on the first workphase's region names `active` and its band's anchor, or `isAttached: false` and its status, and no workphase. The placement keeps its `workphaseId`, the list it's drawn in.
+- **D7, the choice as drawn:** `itemListOps.ts::renderedTracking`, the placement's choice or the saved one, read by `renderedWorkphaseId`, `drawnItem` (a re-drag starts from it) and `itemCheckReader`. The carried item reads the choice its pickup drew while its ghost's placement names none (`CarriedItem.trackingMode`). Both shortCard copies draw `ItemCheckbox` read-only on their title line, through `asCard`, a Card's box only.
+- **The pending marker:** the release's placement is the marker, so it carries the choice. `useBoardDnd.ts::commitRelease` keeps the in-flight marker's choice when the release names none, as it keeps its status, since the first write's answer lands stale. `itemWriteReconciliation.ts::withPlacedFields` already keeps the written row's choice against a later-sent write, so it's unchanged.
+- **Tests:** client, 1,327 passed (1,309 before, 18 new). The new ones are in the Living-docs handoff. Probes, each a source edit reverted after: `requestFor` naming the workphase for every landing failed DRAG-3.51, DRAG-3.52, DRAG-5.26 and DRAG-5.27; `itemCheckReader` reading the saved choice failed DRAG-3.53, DRAG-3.54 and the reader's DRAG-6.44; and `commitRelease` dropping the kept choice failed the hook's re-drag DRAG-6.44. Not shown failing first: `renderedTracking`'s two tests and `drawnItem`'s DRAG-6.44, the two `KanbanCard.test.tsx` tests, the hook's other two DRAG-6.44 tests, and the reader's "draws no box on a shortCard copy while the ghost is a Stub in its Card’s section".
+- **Tree ids:** start `87585834146b7b39694ca65fbca34d6ebb8060ab`, end of code `99a6cdbc88f51f37fb6b84d7221eae24767d2c6f`.
+- **The gate:** `npm run check` passed in full, at `99a6cdbc`. Phase 4's two `check:docs` hits are gone.
+- **E2E,** at `99a6cdbc`:
+  - **Smoke** (`tests/output/coder-s51-p5-smoke.json`): 28 passed, 0 failed, 0 flaky, 0 skipped.
+  - **Areas STAT, BCU, ATT and DRAG, `--only`** (`tests/output/coder-s51-p5-area.json`): 630 passed, 14 failed, 0 flaky, 20 skipped. The 14 are Phase 4's known reds, each failing at the same line, and the 20 are skipped in the baseline too.
+  - **Why those areas:** the drops and their copies are the drag layer's (DRAG); a Quick Stub's detach and the box are item-attachment §8 and §12's (ATT); where a Quick item is shown and a drop's choice are boards-columns-unsorted §3's and item-status §4.7's (BCU, STAT). Running Phase 4's areas also checks its 14. TC and TREE aren't reached.
+  - **Times against `tests/output/baseline-s51-full.json`:** no test is noticeably slower, by more than half its baseline time and 3 s. The same passing tests sum to 42.5 s against 45.6 s for smoke, and 1,635 s against 1,624 s for the areas.
+  - **Playwright tests broken:** none. No Playwright test drives D14's drops or the copies' box yet, so Phase 5 adds no known red.
+- **Decisions and questions** (for the Triage):
+  - **2b, taken:** the first workphase is the session's (`DragSession.firstWorkphaseId`, read through `PlacementSubject`), set at pickup, so a drag's drops read one value. Options: keep it; pass it to `placementFor` as a parameter from the hook; or mark each region with whether it holds the first workphase. Lean: keep it, as the pickup already takes `firstWorkphaseId` from `BoardView.tsx`.
+  - **2b, taken, board-drag-interaction §10:** D6 says the placement's choice is omitted for every drop but a Quick item's on a later workphase. A re-drag of that pending drop starts from Workflow (`drawnItem`), and a release that names no choice keeps the in-flight marker's (`commitRelease`), so the item is drawn as Workflow, with no box, until the second answer lands. Options: keep it; drop the keep, so such a release draws the stored Quick box until its answer lands; or defer it. Lean: keep it, since §10's "A re-drag before the answer starts from the choice the pending drop leaves" reads that way, and the status is kept the same way.
+  - **2b, taken, board-drag-interaction §5a:** a shortCard copy draws a Card's box only (`asCard`), so it draws none for an item drawn as a Stub, as `StubRows.test.tsx`'s "is not drawn on a shortCard copy, or on an overflow row" asks. Options: keep it; draw a Stub's box on such a copy; or defer it. Lean: keep it, reading §5a's "as the Card would draw it" as a Card's box.
+  - **2a, leave it as shipped:** a Free, Active Quick item with no position, released in the first workphase region's middle band, now writes nothing, and its in-flight marker comes back. It has no position only while an uncheck's write is in flight, whose marker already draws the append. Options: keep it; or send a status alone so the server appends; or leave it as shipped, with no rule.
+  - **2a:** `workflow/AGENTS.md`'s "Never test `trackingMode` by hand in a list or a drag" now says it's for the workphase an item is in, since `regionListFor` and `requestFor` read the saved choice for the drop's outcome (the `/code-review` nit).
+
 ## Review log
 
 ### Phase 3
@@ -568,6 +598,20 @@ Kept by the Coder from Phase 3.
 - **Its confirming pass** at `7cc9fc8e`, unchanged: the diff's own files need no fix, and its findings stand as above.
 - **The area run's two drag reds, fixed** (Results): the title's `<p>` shrank to its text in the new flex title line, so a hover at its center landed near the Card's edge. It takes `flex-1`, and fills the line as before.
 - **The Code Reviewer's confirming pass on that fix** (`7cc9fc8e` to `00155152`): nothing to fix, and the comment above the title line still holds. Its earlier findings stand.
+
+### Phase 5
+
+- **`/code-review` at medium,** over the phase's 19 client files (start tree `87585834`, reviewed at `009c6b35`). Four findings:
+  - **Important, a re-drag whose first write is refused mid-drag** would release from the pickup's `workflow`. **Dismissed:** a refusal or a reindex resyncs (`dragRequest.ts::sendItemMove`), and a resync stops a drag running, so no such release is made.
+  - **Nit, a Quick item with no position released in the first region's middle band writes nothing.** **Left:** its in-flight marker comes back and draws the same append (Results, the 2a).
+  - **Nit, `regionListFor` and `requestFor` test `trackingMode` by hand,** against `workflow/AGENTS.md`'s rule. **Done:** the rule now names the workphase an item is in, and points to the drop's choice.
+  - **Nit, `makeDragSession` gave `firstWorkphaseId: null` with a `todo` origin.** **Done:** it's `todo`.
+- **Code Reviewer, fresh,** on the diff from `87585834` to `82dfc9d4`. No Fix. Five Notes, all acted on:
+  - **"is on no shortCard copy of a Card saved as Workflow"** drew only the overlay copy. **Done:** it draws the in-list ghost too.
+  - **`workflow/AGENTS.md`'s testing-surface line** still said a Card "saved as Quick" draws its box. **Done:** "drawn with the Quick choice", and the Workflow choice.
+  - **`toRequest`'s header** called the Tracking choice a field worth sending. **Done:** it decides whether a workphase is named.
+  - **`ItemCheckbox.tsx`'s header** had an unclear "It", and **`makeDragSession`'s comment** an overlong line. **Done,** both.
+- **Its confirming pass** on the fixes (`82dfc9d4` to `99a6cdbc`): all five settled, nothing new.
 
 ## Amendments
 
@@ -632,6 +676,7 @@ Kept by the Coder from Phase 3.
     - the drag-spec trigger is dropped;
     - the two pointers are fixed now, by the Orchestrator with his leave;
     - the checker's support for accepted failures goes to Phase 6 (Triage).
+- **2026-12-23:** during Phase 5, Nathan allows the Coder and QA Engineer overlap ("A failure at the stop", rule 1): a Coder may fix a pointer in a Playwright comment that its own move or rename broke. Anything wider in the QA Engineer's files stays rule 2. Whether to write the overlap into an instruction file goes to the Triage. Phase 5 broke no pointer, so the rule wasn't used.
 
 ## Open questions
 
@@ -766,13 +811,49 @@ Tags are set by the Orchestrator, from the Coder's return. Phase 4 stopped on th
   - **For the trial:** the persona's rule, "a regression: fix the code", and the plan's drag-spec trigger point opposite ways.
   - **Ruled** (Nathan, 2026-12-23): the fix stands, under rule 1 of "A failure at the stop". The drag-spec trigger is dropped. The stop's report names each drag spec a phase adds to the known reds.
 
+### From Phase 5
+
+The Orchestrator set the tags from the Coder's return. No 2c was raised. Phase 5 adds no known red and no accepted checker failure, and broke no Playwright pointer.
+
+- **The Orchestrator's check of the E2E runs:**
+  - Phase 4's 14 known reds are still red, each at the same line, in `tests/output/coder-s51-p5-area.json`. No other test is red. No drag spec was added to the known reds.
+  - Both runs overlapped Modern Standby: the System log has Kernel-Power 506 at 18:14:30Z and 507 at 18:28:53Z, and the runs started at 18:23:09Z and 18:23:43Z. Nothing new went red, each red is an assertion failure, and the passing tests' times held against the baseline, so neither run was repeated.
+- **2b: the first workphase is held on the drag's session.** It's `DragSession.firstWorkphaseId`, set at pickup and read through `PlacementSubject`.
+  - **The level:** code.
+  - **The options:** keep it; pass it to `placementFor` as a parameter; or mark each region with whether it holds the first workphase.
+  - **Taken:** keep it.
+- **2b, board-drag-interaction §10: a re-drag of a pending drop starts from the choice that drop leaves.**
+  - **What's done:** D6 omits the choice on every other drop. Even so, a re-drag of a pending Workflow drop starts from Workflow (`drawnItem`), and a release that names no choice keeps the in-flight marker's (`commitRelease`).
+  - **Why it's read so:** §10's Planned passage says "A re-drag before the answer starts from the choice the pending drop leaves", and status already works this way.
+  - **The options:** keep it; drop the keep, so the stored Quick box shows until the second answer lands; or defer it.
+  - **Taken:** keep it.
+- **2b, board-drag-interaction §5a: a shortCard copy draws a Card's box only** (`asCard`), so it draws no box for an item drawn as a Stub.
+  - **Why:** `StubRows.test.tsx`'s "is not drawn on a shortCard copy, or on an overflow row" needs it. That test failed before `asCard`, and it passes unedited.
+  - **The options:** keep it; draw a Stub's box on such a copy; or defer it.
+  - **Taken:** keep it.
+- **2b, retagged from 2a: `workflow/AGENTS.md`'s "Never test `trackingMode` by hand" is scoped to the workphase an item is in.** It's from a `/code-review` nit, since Phase 5's tests set the choice on purpose. The file is the Coder's to keep true, as in Phase 3.
+  - **The options:** keep it; or revert it.
+  - **Taken:** keep it.
+- **2a: a Quick item with no position, released in the first workphase region's middle band, writes nothing.** The item is Free and Active. Its in-flight marker comes back, which already draws the append. It happens only while an uncheck's write is in flight.
+  - **The options:** keep it; send a status alone; or leave it as shipped, with no rule.
+- **2a: writing the Coder and QA Engineer overlap into an instruction file** (Nathan, 2026-12-23).
+  - **The overlap:**
+    - the Vitest suites, which both share (already in `coder.md`);
+    - the `/api/test` hooks the QA Engineer asks the Coder for;
+    - now, a pointer in a Playwright comment that a Coder's move or rename broke (the trial section, "A failure at the stop", rule 1).
+  - **Where:** `.claude/personas/coder.md` and `qa-engineer.md`, or `tests/AGENTS.md`. It's a `.claude/` change, so Nathan approves it.
+  - **The options:** write it in after the trial; fold it into the Orchestrator persona's draft; or leave it in the plan only.
+- **For Phase 6's QA Engineer:** no Playwright test drives D14's drops or the copies' box yet.
+
 ## Living-docs handoff
 
 - **Planned passages now built:**
   - **Phase 4, D9:** item-status §2.2's "A create that names no Tracking choice saves one by its project", §3.4's "A create that leaves `trackingMode` out saves the choice §2.2 gives it", §4.1's "A create that names no Tracking choice saves the one §2.2 gives it", and item-attachment §14's "A create made without the Quick option saves the choice item-status §2.2 gives it", but its last sentence: how the add-child form shows it is the Sheet's placeholder, which this story doesn't build.
   - **Phase 4, the live Card's box:** item-status §2.2's "On the board, the Card of a Free item saved as Quick checks its item off by a checkbox"; boards-columns-unsorted §3's "A Card whose item is saved as Quick carries its checkbox wherever the board shows it"; item-attachment §12's "Checking a Card's box sets its item's status"; board-drag-interaction §10's "The fourth resync is a refused checkbox write's, a Stub's or a Card's" and "A click on a Card's checkbox is previewed, reconciled and failed as a Stub's is".
   - **Built in part in Phase 4, the rest in Phase 5:** item-attachment §12's "A Card carries a checkbox that sets its item's status", but "the ghost's included", since the ghost is a shortCard; and "A Card's box is a control, not part of the drag", but its last two sentences, the drag's copies. board-drag-interaction §5a's "Both shortCard copies draw a Card's checkbox" is Phase 5's.
-- **Passages superseded:** the text each built passage above names in its "Replaces", in item-status §2.2, §3.4 and §4.1, item-attachment §14, and board-drag-interaction §10.
+  - **Phase 5, D6 and D7:** board-drag-interaction §5's "A drop of an item saved as Quick on the region that holds the first workphase keeps it Quick"; §5a's "Both shortCard copies draw a Card's checkbox as the Card would draw it where the ghost is"; §8's "A detach by drag names its region's workphase only when the item lands tracked by Workflow"; §10's "The placement carries the Tracking choice the drop leaves too"; item-positioning §4's "An item saved as Quick dropped on the region that holds the first workphase … takes no workphase"; and item-status §4.7's "A drop makes an item saved as Quick Workflow only on a workphase column's region that doesn't hold the first workphase", but its last sentence, a create's, which is Phase 4's D9.
+  - **Phase 5, the rest of Phase 4's parts:** item-attachment §12's "the ghost's included", and "A Card's box is a control, not part of the drag"'s last two sentences, the drag's copies. Its first passage's "The box follows the saved choice" now reads the choice as drawn, which a pending drop sets (board-drag-interaction §10's passage above).
+- **Passages superseded:** the text each built passage above names in its "Replaces", in item-status §2.2, §3.4 and §4.1, item-attachment §14, and board-drag-interaction §10. Phase 5: board-drag-interaction §5's table line "An item from elsewhere takes the column's workphase", §5a's "A shortCard copy draws no box", and §8's "Detaching in place files the Stub in the workphase its Card is shown in" and "`active` for a workphase column, with its workphase", each for an item saved as Quick on the region that holds the first workphase; item-positioning §4's "takes the column's entry workphase, or the exact sub-row's in expanded mode, and becomes Active there", for such an item; and item-status §4.7's "by a drop on a workphase column".
 - **Implementation passages to place:** none from Phase 4. The box's code facts are in `client/src/components/workflow/AGENTS.md`.
 - **Test-plan cases affected:**
 - **Vitest tests whose assertions or setup changed:**
@@ -793,6 +874,10 @@ Tags are set by the Orchestrator, from the Coder's return. Phase 4 stopped on th
       - `items.crossProject.test.ts`: ATT-5.18 (X, C1 and G1 set to Workflow by `setItemTracking`, which its Then needs and its Given doesn't name) and ATT-5.19 (Y by `createWorkflowItemIn`).
     - **Snapshots, by D9 or its descriptions:** `apiItemWrites.test.ts.snap`'s two "create: no project" entries, `workflow` to `quick`, and `mcpStdio.test.ts.snap`'s tool list, for `create_item`'s description, and its create with no project.
     - **Client, Phase 4:** no ID-bearing test's assertion or Given changed. `onStubCheck` is `onItemCheck` in `HierarchyModal.test.tsx` and `StubRows.test.tsx`, and `stubCheckReader` is `itemCheckReader` in `effectiveStatusReaders.test.ts` and `useBoardDnd.writes.test.ts`. One title with no ID changed, its assertions as they were: "…and has no box for an item drawn Free" is now "…and has no box for an item drawn Free and saved as Workflow". The new Card-box tests carry no ID.
+    - **Client, Phase 5:** no ID-bearing test's assertion, Given or expected value changed, and no ID was dropped. Setup only, with the Given as before:
+      - **`placement.test.ts`'s `subject` helper,** which every `placementFor` test there builds its pickup through, gives the carried item the Tracking choice `workflow` and the session's `firstWorkphaseId`, the test's first workphase. A Workflow item's drop reads neither, so each test's request and placement are as they were (a run of the file).
+      - **`dragFixtures.ts::makeDragSession`** holds the new `firstWorkphaseId`, `todo` by default, and `carriedItem` the choice, `workflow` by default. Every test that builds a session or a carried item through them gets these, which only an item saved as Quick reads.
+    - **New, Phase 5:** `placement.test.ts`, DRAG-3.51 (three tests), DRAG-3.52, DRAG-5.26 and DRAG-5.27; `itemListOps.test.ts`, DRAG-6.44 (`drawnItem`) and `renderedTracking`'s two, with no ID; `effectiveStatusReaders.test.ts`, DRAG-3.53, DRAG-3.54 and DRAG-6.44, and one with no ID; `useBoardDnd.writes.test.ts`, DRAG-6.44 (three tests); `KanbanCard.test.tsx`, two with no ID.
 - **Tests moved, and their files** (Phase 3, for the Reconciler):
   - **From `client/src/components/workflow/itemListOps.test.ts` to `client/src/components/workflow/effectiveStatusReaders.test.ts`,** titles and bodies unchanged:
     - `effectiveStatusReader` › "ATT-1.24: reads Done for a Stub completed under an Active Card, below it, and under a Done Card, whatever its own; Active or Backlog otherwise"
@@ -824,5 +909,6 @@ Tags are set by the Orchestrator, from the Coder's return. Phase 4 stopped on th
       - `tests/ui/quick-items-board.spec.ts`, "BCU-5.17: Unsorted heads its group for a workflow with no workphase Active (no workphases), and the attention badge shows"
       - `tests/ui/drag-quick-card.spec.ts`, "BCU-5.18: an item dragged out of the Active (no workphases) group to the Backlog or Done column takes that status, and keeps its saved choice (Q to Backlog)", and its "(X to Done)" twin.
   - **Stale comments, no red:** `tests/api/itemTracking.spec.ts:380` ("accepted and saved as Workflow (STAT-2.3)") and `tests/api/itemTrackingChanges.spec.ts:92`, and `tests/helpers/boardLocators.ts:67` and `checkboxSurface.ts:51` (Results, the 2c).
+  - **Phase 5:** none added. Each of Phase 4's 14 is still red, at the same line (`tests/output/coder-s51-p5-area.json`).
 - **For Nathan, in `mvp-deferrals.md`:** two Stub-checkbox entries cite `useBoardDnd.ts::checkStub` and `EffectiveStatusContext.ts::StubCheckContext`, which D3 renames, with line numbers the phases move.
 - **Wiki sections added, changed, moved or removed** (PO, at close):

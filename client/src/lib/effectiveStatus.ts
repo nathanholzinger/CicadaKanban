@@ -59,8 +59,10 @@ export interface ItemCheck {
   sets: ItemStatus;
 }
 
-// A reader of each item's checkbox, undefined for an id that has none.
-export type ItemCheckOf = (itemId: string) => ItemCheck | undefined;
+// A reader of each item's checkbox, undefined for an id that has none. `asCard` is for a render drawn as a
+// Card whatever the item reads as, a drag's shortCard copy: it reads a Card's box only, so none for an item
+// read as a Stub.
+export type ItemCheckOf = (itemId: string, asCard?: boolean) => ItemCheck | undefined;
 
 // The checkbox of Stub `id`, through the same `linkOf` its effective status reads, so the box and the done
 // look agree on the parent. Undefined when `linkOf` doesn't know the item or its parent, or the item isn't

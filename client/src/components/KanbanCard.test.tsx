@@ -504,4 +504,34 @@ describe('a Card’s checkbox', () => {
     expect(onDragStart).toHaveBeenCalledOnce();
     expect(onDragStart.mock.calls[0][0].active.id).toBe('Q');
   });
+
+  it('is drawn read-only and out of the tab order on both shortCard copies, which keep their one height', () => {
+    const onItemCheck = vi.fn();
+    const copy = drawCard('D', { isOverlay: true, overlayForm: 'short-card', onItemCheck });
+    expect(copy.getByRole('article', { name: 'Item D' })).toHaveStyle({ height: `${SHORT_CARD_HEIGHT_PX}px` });
+    expect(box(copy, 'D')).toBeChecked();
+    expect(box(copy, 'D')).toHaveAttribute('readonly');
+    expect(box(copy, 'D')).toHaveAttribute('tabindex', '-1');
+    copy.unmount();
+
+    // The in-list ghost: the Card's own row, once its drag has begun.
+    const ghost = drawCard('Q', { onItemCheck });
+    press(ghost.getByText('Item Q'));
+    expect(ghost.getByRole('article', { name: 'Item Q' })).toHaveStyle({ height: `${SHORT_CARD_HEIGHT_PX}px` });
+    expect(box(ghost, 'Q')).not.toBeChecked();
+    expect(box(ghost, 'Q')).toHaveAttribute('readonly');
+    fireEvent.click(box(ghost, 'Q'));
+    expect(onItemCheck).not.toHaveBeenCalled();
+  });
+
+  it('is on no shortCard copy of a Card saved as Workflow', () => {
+    const copy = drawCard('F', { isOverlay: true, overlayForm: 'short-card' });
+    expect(copy.queryByRole('checkbox')).toBeNull();
+    copy.unmount();
+
+    const ghost = drawCard('F');
+    press(ghost.getByText('Item F'));
+    expect(ghost.getByRole('article', { name: 'Item F' })).toHaveStyle({ height: `${SHORT_CARD_HEIGHT_PX}px` });
+    expect(ghost.queryByRole('checkbox')).toBeNull();
+  });
 });

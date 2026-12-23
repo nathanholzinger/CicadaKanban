@@ -2,9 +2,10 @@
 // (`boardStatusLinks`): the effective status each item is drawn by (`effectiveStatusReader`), and what an
 // item's checkbox shows and sets, a Stub's or a Card's (`itemCheckReader`), with the dragged item read as
 // where its ghost is (`CarriedItem`). The links read the parent and attachment as drawn from `itemListOps.ts::renderedParentId`
-// and `itemListOps.ts::renderedIsStub`.
+// and `itemListOps.ts::renderedIsStub`, and the box reads the Tracking choice as drawn from
+// `itemListOps.ts::renderedTracking`.
 
-import type { Item, ItemStatus } from '../../types';
+import type { Item, ItemStatus, TrackingMode } from '../../types';
 import {
   cardCheckOf,
   effectiveStatusOf,
@@ -13,7 +14,7 @@ import {
   type ItemCheckOf,
   type StatusLinkOf,
 } from '../../lib/effectiveStatus';
-import { renderedIsStub, renderedParentId, type Placements } from './itemListOps';
+import { renderedIsStub, renderedParentId, renderedTracking, type Placements } from './itemListOps';
 
 /**
  * The dragged item, for the reads below, so its ghost and its carried copy read as where the ghost is
@@ -28,6 +29,11 @@ export interface CarriedItem {
    * replaced the marker of the write still in flight, and this is the status that marker previewed.
    */
   status?: ItemStatus;
+  /**
+   * The Tracking choice the pickup drew it with, read while the ghost's placement names none, as it does
+   * wherever the drop leaves the choice as it was. On a re-drag this is the choice the marker it replaced left.
+   */
+  trackingMode?: TrackingMode;
   /**
    * Its parent where its ghost is at a Card's Descendants layer: the projection's
    * (`DragSessionContext.ts::DescendantsProjection`'s `resolved`), which the placement doesn't say mid-drag
@@ -69,10 +75,12 @@ export function effectiveStatusReader(
 
 // What each item's checkbox shows and sets (wiki item-attachment §12), over `boardStatusLinks`, so the
 // ghost's box and the carried copy's read the item where the ghost is (wiki board-drag-interaction §5a): an
-// item drawn as a Stub reads `stubCheckOf`, and one drawn Free reads `cardCheckOf` when it's saved as Quick.
-// The Card's box follows the saved choice, not the tracking in effect, so a Card saved as Workflow has none,
-// on a board whose workflow has no workphase too (wiki item-status §2.2). Undefined for an id the board
-// doesn't hold, or one it draws with no box.
+// item drawn as a Stub reads `stubCheckOf`, and one drawn Free reads `cardCheckOf` when it's drawn with the
+// Quick choice (`itemListOps.ts::renderedTracking`, the carried item's as `carried` says). So a Card saved as
+// Quick has none over a region where the drop saves it as Workflow, or from such a drop's release. The Card's
+// box follows the choice, not the tracking in effect, so a Card saved as Workflow has none, on a board whose
+// workflow has no workphase too (wiki item-status §2.2). Undefined for an id the board doesn't hold, or one it
+// draws with no box, an item read as a Stub included where `asCard` asks for a Card's box.
 export function itemCheckReader(
   items: readonly Item[],
   placements: Placements,
@@ -80,8 +88,12 @@ export function itemCheckReader(
 ): ItemCheckOf {
   const byId = new Map(items.map(item => [item.id, item]));
   const linkOf = boardStatusLinks(items, placements, carried);
-  return itemId => {
-    if (linkOf(itemId)?.attached) return stubCheckOf(itemId, linkOf);
-    return byId.get(itemId)?.trackingMode === 'quick' ? cardCheckOf(itemId, linkOf) : undefined;
+  return (itemId, asCard = false) => {
+    if (linkOf(itemId)?.attached) return asCard ? undefined : stubCheckOf(itemId, linkOf);
+    const item = byId.get(itemId);
+    if (!item) return undefined;
+    const pickedUp = carried?.id === itemId ? carried.trackingMode : undefined;
+    const tracking = renderedTracking(pickedUp ? { ...item, trackingMode: pickedUp } : item, placements);
+    return tracking === 'quick' ? cardCheckOf(itemId, linkOf) : undefined;
   };
 }

@@ -80,11 +80,11 @@ export function isIdentity(origin: Placement, placement: Placement, others: read
 // §10). `null` for a `null` placement (drawn where it already is) or an
 // identity alike — the caller sends nothing either way. For a release that
 // does send one, the placement is what stays on as the pending marker
-// (`sendItemMove`). `item` is only consulted for its *current*
-// `workphaseId` and `status`, to decide whether each field is even worth sending — never
-// for the identity check itself (that's `origin`'s job).
+// (`sendItemMove`). `item` is only consulted for its *current* `workphaseId` and `status`, to decide whether
+// each field is even worth sending, and its Tracking choice, which decides whether a workphase is named.
+// It's never read for the identity check itself (that's `origin`'s job).
 export function toRequest(
-  item: Pick<Item, 'workphaseId' | 'status'>,
+  item: Pick<Item, 'workphaseId' | 'status' | 'trackingMode'>,
   origin: Placement,
   placement: Placement | null,
   others: readonly { id: string }[],
@@ -96,13 +96,19 @@ export function toRequest(
   return Object.values(request).every(value => value === undefined) ? null : request;
 }
 
+// A workphase is named only for an item that lands tracked by Workflow: the choice the placement leaves, or
+// else the item's own. An item saved as Quick that lands in the region holding the first workphase names
+// none, so the server keeps it Quick and files it in no workphase, though the placement draws it in that
+// region's list (wiki board-drag-interaction §5, §8; wiki item-status §4.7).
 function requestFor(
-  item: Pick<Item, 'workphaseId' | 'status'>,
+  item: Pick<Item, 'workphaseId' | 'status' | 'trackingMode'>,
   origin: Placement,
   placement: Placement,
   others: readonly { id: string }[],
 ): MoveItemInput {
-  const workphaseId = placement.workphaseId !== item.workphaseId ? placement.workphaseId : undefined;
+  const landsQuick = (placement.trackingMode ?? item.trackingMode) === 'quick';
+  const listWorkphaseId = landsQuick ? undefined : placement.workphaseId;
+  const workphaseId = listWorkphaseId !== item.workphaseId ? listWorkphaseId : undefined;
   const status = placement.status !== item.status ? placement.status : undefined;
   if (hasParentOpinion(placement)) {
     if (placement.parentId === null) {
@@ -110,10 +116,11 @@ function requestFor(
       // writes `isAttached: false` and leaves the real `parentId` exactly
       // what it already is (wiki board-drag-interaction §8); the position
       // resolves in the workflow-wide scope like any Card's. It names the list's
-      // status and workphase whatever the Stub's own, since the gesture names them: a detach that
-      // named neither would file the item by its own status (wiki item-attachment §2a).
+      // status whatever the Stub's own, and its workphase for a Stub that lands tracked by Workflow, since
+      // the gesture names them: a detach that named neither would file the item by its own status
+      // (wiki item-attachment §2a).
       return {
-        workphaseId: placement.workphaseId,
+        workphaseId: listWorkphaseId,
         status: placement.status,
         isAttached: false,
         ...anchorFor(placement.slot, others),
@@ -136,15 +143,17 @@ function requestFor(
     // among a different Card's Stubs.
     return { parentId: placement.parentId, isAttached: true, ...anchorFor(placement.slot, others) };
   }
-  // An append for a Free item names its workphase even when it is the one the
-  // item holds: a move with a workphase and no anchor is what the server answers
+  // An append for a Free item that lands tracked by Workflow names its workphase even when it is the one
+  // the item holds: a move with a workphase and no anchor is what the server answers
   // with the append, and one with neither places nothing
   // (`server/src/lib/itemHierarchy.ts::applyHierarchyRequest`). So does an item that becomes Active
   // (a drag out of Done or Backlog): it takes the list's workphase, which its row may still hold
-  // from before (an old Done workphase), so naming it is the only way the write says which.
+  // from before (an old Done workphase), so naming it is the only way the write says which. One that lands
+  // Quick names no workphase: leaving Done with no anchor, its status alone takes the append
+  // (wiki item-positioning §2.1).
   const entersActive = status === 'active';
   return {
-    workphaseId: placement.slot === 'append' || entersActive ? placement.workphaseId : workphaseId,
+    workphaseId: placement.slot === 'append' || entersActive ? listWorkphaseId : workphaseId,
     status,
     ...anchorFor(placement.slot, others),
   };

@@ -787,7 +787,9 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // marker previewed (a re-drag's `priorPlacement`) on the marker it leaves, while that earlier write is
   // still in flight. Its answer, which would set that status, now lands stale and is dropped, so without it
   // the item would be drawn by its stored status until this write's answer lands
-  // (wiki board-drag-interaction §5a).
+  // (wiki board-drag-interaction §5a). A release that leaves the Tracking choice as it was keeps the choice
+  // that marker left the same way, so a Card the earlier drop saved as Workflow isn't drawn with its stored
+  // choice's box until this answer lands (wiki board-drag-interaction §10).
   async function commitRelease(session: DragSession, placement: Placement | null, targetRows: readonly Item[]) {
     const activeId = session.activeItem.id;
     const others = targetRows.filter(i => i.id !== activeId);
@@ -796,8 +798,14 @@ export function useBoardDnd(deps: BoardDndDeps) {
       restorePriorPlacement(session);
       return;
     }
-    const keptStatus = placement.status === undefined ? pendingPriorOf(session)?.status : undefined;
-    const marker = keptStatus === undefined ? placement : { ...placement, status: keptStatus };
+    const prior = pendingPriorOf(session);
+    const keptStatus = placement.status === undefined ? prior?.status : undefined;
+    const keptTracking = placement.trackingMode === undefined ? prior?.trackingMode : undefined;
+    const marker: Placement = {
+      ...placement,
+      ...(keptStatus === undefined ? {} : { status: keptStatus }),
+      ...(keptTracking === undefined ? {} : { trackingMode: keptTracking }),
+    };
     await sendItemMove(moveItem, activeId, input, marker, deps.writes, resyncBoard);
   }
 

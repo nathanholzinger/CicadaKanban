@@ -25,14 +25,15 @@ export function useDrawnDone(itemId: string): boolean {
 }
 
 // What this item's checkbox shows and what a click on it sets, or undefined when it has none
-// (`effectiveStatusReaders.ts::itemCheckReader`).
-export function useItemCheck(itemId: string): ItemCheck | undefined {
-  return useContext(ItemCheckContext)(itemId);
+// (`effectiveStatusReaders.ts::itemCheckReader`), a Card's box only for a render drawn as a Card (`asCard`).
+export function useItemCheck(itemId: string, asCard = false): ItemCheck | undefined {
+  return useContext(ItemCheckContext)(itemId, asCard);
 }
 
 /**
  * The store itself, for whoever provides the contexts. While a drag runs, the carried item reads by the
- * status the pickup drew it by wherever its ghost's placement names none (`effectiveStatusReaders.ts::CarriedItem`).
+ * status and the Tracking choice the pickup drew it by wherever its ghost's placement names none
+ * (`effectiveStatusReaders.ts::CarriedItem`).
  * While the drag is locked at a Card's Descendants layer, it reads by the parent its projection resolves
  * to, as a release there takes it (`descendantsProjection.ts::projectedParentId`).
  */
@@ -43,6 +44,7 @@ export function useEffectiveStatusStore(
 ): { statusOf: EffectiveStatusOf; checkOf: ItemCheckOf } {
   const carriedId = session?.activeItem.id ?? null;
   const carriedStatus = session?.activeItem.status;
+  const carriedTracking = session?.activeItem.trackingMode;
   // A projection is held only while the drag is locked at a Card's Descendants layer, so its context key
   // names that Card.
   const sectionCardId = session?.projection ? descendantsCardIdOf(session.pop.contextKey) : null;
@@ -50,10 +52,12 @@ export function useEffectiveStatusStore(
     session?.projection && sectionCardId !== null ? projectedParentId(session.projection, sectionCardId) : undefined;
   return useMemo(() => {
     const carried: CarriedItem | null =
-      carriedId === null ? null : { id: carriedId, status: carriedStatus, parentId: carriedParentId };
+      carriedId === null
+        ? null
+        : { id: carriedId, status: carriedStatus, trackingMode: carriedTracking, parentId: carriedParentId };
     return {
       statusOf: effectiveStatusReader(items, placements, carried),
       checkOf: itemCheckReader(items, placements, carried),
     };
-  }, [items, placements, carriedId, carriedStatus, carriedParentId]);
+  }, [items, placements, carriedId, carriedStatus, carriedTracking, carriedParentId]);
 }

@@ -180,8 +180,8 @@ The drag gesture's pure, unit-tested modules:
   measures the DOM.
 - `dragOverlayGeometry.ts` — the DragOverlay's own geometry: its width, its re-anchor
   across a form switch, and its clamp to the current context.
-- `itemListOps.ts` — list selectors and ordinal placements over the board's items, and the workphase each
-  item is drawn under.
+- `itemListOps.ts` — list selectors and ordinal placements over the board's items, and the workphase and
+  Tracking choice each item is drawn with.
 - `effectiveStatusReaders.ts` — the effective status each item is drawn by, and an item's checkbox, a
   Stub's or a Card's, over each item's status, parent and attachment as drawn.
 - `descendantsSection.ts` — a Card's section: its flat rows (`hierarchyRows`), and the rows
@@ -274,12 +274,21 @@ the carried copy's second line and its wording).
   lists themselves (`useItemManagement.ts::hasUnknownWorkphaseItems`, `hasNoWorkphaseItems`), never a
   second test over the stored rows.
 - **The workphase an item is drawn under, a Quick Card's included:** `itemListOps.ts::renderedWorkphaseId`.
-  An item tracked by Quick (`lib/tracking.ts::trackingInEffect`) is drawn under the workflow's first
+  An item tracked by Quick (`lib/tracking.ts::trackingInEffect`, over its Tracking choice as drawn,
+  `itemListOps.ts::renderedTracking`) is drawn under the workflow's first
   workphase, whatever workphase its row holds, so the selectors list it there and a drag counts it as there
   (`drawnWorkphaseId`, which `dragPickup.ts::dragStartFor` reads, its Stubs' drags included). The first
   workphase is passed in (`firstWorkphaseId`, null for a workflow with none, where every Active item is in
-  the Active (no workphases) list), from `BoardView.tsx`. Never test `trackingMode` by hand in a list or
-  a drag.
+  the Active (no workphases) list), from `BoardView.tsx`. Never test `trackingMode` by hand for the
+  workphase an item is in, in a list or a drag: only the choice a drop leaves reads it (below).
+- **The Tracking choice a drop leaves:** `placement.ts::regionListFor`, beside the status and workphase it
+  claims, as `Placement.trackingMode`: `workflow` for an item saved as Quick dropped on a workphase's region
+  that doesn't hold the first workphase (the session's `firstWorkphaseId`), and omitted for every other drop.
+  The request reads it (`dragRequest.ts::toRequest`): it names a workphase only for an item that lands
+  tracked by Workflow, so one saved as Quick that lands in the first workphase's region names none, though the
+  placement still draws it in that region's list. The item is drawn with it through `renderedTracking`, its
+  pending marker from the release included, and a re-drag starts from it (`itemListOps.ts::drawnItem`), and its
+  release keeps the in-flight marker's when it leaves the choice as it was (`useBoardDnd.ts::commitRelease`).
 - **An item's effective status as the board draws it:** `effectiveStatusReaders.ts::effectiveStatusReader`,
   the walk in `lib/effectiveStatus.ts` over each item's status, parent and attachment as drawn, so a
   previewed item counts with its preview's status. The carried item counts with the status its pickup drew
@@ -289,11 +298,13 @@ the carried copy's second line and its wording).
   write leaves stale (wiki item-attachment §12).
   - **An item's checkbox, a Stub's or a Card's:** `effectiveStatusReaders.ts::itemCheckReader`, over the
     same links, so the box and the done look agree. An item drawn as a Stub reads
-    `client/src/lib/effectiveStatus.ts::stubCheckOf`, and one drawn Free reads `cardCheckOf` when it's saved
-    as Quick: a Card's box follows the saved choice, never the tracking in effect, so never test
-    `trackingInEffect` for it. Every box reads it through `EffectiveStatusContext.ts::useItemCheck`, and is
-    drawn with `ItemCheckbox.tsx::ItemCheckbox`: in every Stub-row render, and on a live full Card's title
-    line. A click on either goes through the one handler, `CardList.tsx::CardListRenderProps`'s `onItemCheck`.
+    `client/src/lib/effectiveStatus.ts::stubCheckOf`, and one drawn Free reads `cardCheckOf` when it's drawn
+    with the Quick choice (`itemListOps.ts::renderedTracking`, the carried item's as its pickup drew it while
+    its ghost's placement names none): a Card's box follows the choice, never the tracking in effect, so never
+    test `trackingInEffect` for it. Every box reads it through `EffectiveStatusContext.ts::useItemCheck`, and is
+    drawn with `ItemCheckbox.tsx::ItemCheckbox`: in every Stub-row render, and on a Card's title line, a live
+    full Card's and both shortCard copies' (`asCard`, so a copy draws none for an item drawn as a Stub). A
+    click on a live box goes through the one handler, `CardList.tsx::CardListRenderProps`'s `onItemCheck`.
 - **Registering an element as a drag region:** `dragRegions.ts::dragRegionProps`,
   spread onto the region's own root element. An element that isn't inside its Card
   (the hierarchy modal's list) passes the Card's id as `parentCardId`. A test
@@ -444,14 +455,16 @@ the carried copy's second line and its wording).
   (`before`/`after`). A hold's cue, a Card's zoom-in or an overflow row's modal hold, carries
   `data-drag-cue` on its fill bar, inside the Card or the row it is drawn on. An overflow row carries
   `data-overflow-row` (its owner's id) and no `data-item-id`. A Stub-row title drawn as done, the
-carried copy's included, carries `data-done` (`StubRows.tsx::StubBody`), absent otherwise. Every Stub-row
+  carried copy's included, carries `data-done` (`StubRows.tsx::StubBody`), absent otherwise. Every Stub-row
   render, the ghost, the carried copy and the static rows under the hierarchy modal's backdrop included,
   draws the Stub's checkbox (`ItemCheckbox.tsx::ItemCheckbox`), a checkbox input named `Done: <title>`: `checked`
   when the Stub is drawn as done, `disabled` when it can't be changed. Only a live row's that isn't being
   dragged takes input. A copy's or a static row's is `readonly` and out of the tab order, and a live
-  row's that can't be changed is `disabled`. A live full Card whose item is saved as Quick draws its own box,
+  row's that can't be changed is `disabled`. A live full Card drawn with the Quick choice draws its own box,
   the same input named `Done: <title>`, `checked` when the Card is drawn as done, on its title's line. It
-  always takes input, and a Card saved as Workflow draws none. The hierarchy modal is a
+  always takes input, and a Card drawn with the Workflow choice draws none. Both shortCard copies draw the same box as
+  the Card would where the ghost is, `readonly` and out of the tab order, and none where the drop saves the
+  item as Workflow. The hierarchy modal is a
   `role=dialog` named `Hierarchy of <title>`, whose rows carry `data-item-id` (the section's
   rows under it draw with none). The carried copy carries
   `data-drag-overlay` (`dragRegions.ts::DRAG_OVERLAY_ATTR`, which the E2E helper's

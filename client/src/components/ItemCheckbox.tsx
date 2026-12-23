@@ -10,8 +10,10 @@ export type ItemCheckHandler = (itemId: string, status: ItemStatus) => void;
 // The wrapper's layout where the caller sets none: a flex box that centers the input on the row.
 const BOX_WRAPPER_CLASS = 'flex shrink-0 items-center';
 
-// What the box shows and sets is `useItemCheck`'s, and an item it gives none draws nothing. It is checked
-// when the item is drawn as done, and `disabled` when it can't be changed, in every render. Only a box given
+// What the box shows and sets is `useItemCheck`'s, and an item it gives none draws nothing: `asCard` asks for
+// a Card's box alone, for a render drawn as a Card whatever the item reads as, so a drag's shortCard copy of an
+// item read as a Stub draws none (wiki board-drag-interaction §5a). The box is checked when the item is drawn
+// as done, and `disabled` when it can't be changed, in every render. Only a box given
 // `onCheck` takes input, a live row's or a live Card's that isn't being dragged: any other is read-only and
 // out of the tab order, and is `disabled` only when it can't be changed, so it still says whether it could be
 // (wiki board-drag-interaction §5a).
@@ -27,12 +29,14 @@ export function ItemCheckbox({
   item,
   onCheck,
   className = BOX_WRAPPER_CLASS,
+  asCard = false,
 }: {
   item: Item;
   onCheck?: ItemCheckHandler;
   className?: string;
+  asCard?: boolean;
 }) {
-  const check = useItemCheck(item.id);
+  const check = useItemCheck(item.id, asCard);
   if (!check) return null;
   const handler = check.canChange ? onCheck : undefined;
   return (

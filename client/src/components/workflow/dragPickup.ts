@@ -46,7 +46,7 @@ function containingCardIdOf(itemId: string, tree: readonly Item[], placements: P
  * The drag of `activeId` as it starts, or null when the board holds no such item, or the Stub has no Free
  * ancestor to start in (malformed data: every ancestor is itself a Stub). `firstWorkphaseId` is the
  * workflow's first workphase, or null when it has none, which a Quick Card is drawn in
- * (`itemListOps.ts::renderedWorkphaseId`). `itemDepthCap` is the board
+ * (`itemListOps.ts::renderedWorkphaseId`), and the session holds for the drag's drops. `itemDepthCap` is the board
  * response's, never a client constant, so the server's governs both enforcement points. `getAttachedChildren`
  * is the board's placement-aware read of a Card's Stubs, as the lists draw them.
  */
@@ -119,6 +119,7 @@ export function dragStartFor(
       activeItem: containingCard
         ? { ...activeItem, workphaseId: drawnWorkphaseId(containingCard, placements, firstWorkphaseId) }
         : activeItem,
+      firstWorkphaseId,
       classification,
       priorPlacement,
       // Where the drag started: the Stub's own direct parent (not
@@ -133,6 +134,7 @@ export function dragStartFor(
 
   return {
     activeItem,
+    firstWorkphaseId,
     classification,
     priorPlacement,
     // Where the drag started: the Card's own list, at the ordinal the

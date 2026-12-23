@@ -63,6 +63,11 @@ export interface DescendantsProjection {
 // UnsortedBucket for values only the leaves need.
 export interface DragSession {
   activeItem: Item;
+  /**
+   * The workflow's first workphase at pickup, or null when it has none: an item saved as Quick, dropped on
+   * a workphase's region that doesn't hold it, is saved as Workflow (`placement.ts::regionListFor`).
+   */
+  firstWorkphaseId: string | null;
   classification: DragClassification;
   /** The pop machine — every item drag runs it (a Stub's own sibling reorder is the Descendants layer's within-action, not a bypass). */
   pop: PopSession;
@@ -72,8 +77,8 @@ export interface DragSession {
    * in flight starts with its pending marker already there. Restored on
    * cancel or a release that writes nothing, in place of clearing it
    * outright, when that write is still outstanding. On the same condition, a
-   * release that writes without naming a status keeps its status
-   * (`useBoardDnd.ts::commitRelease`).
+   * release that writes without naming a status keeps its status, and one
+   * that names no Tracking choice its choice (`useBoardDnd.ts::commitRelease`).
    */
   priorPlacement: Placement | null;
   /**

@@ -19,6 +19,7 @@ import {
   renderedIsStub,
   renderedParentId,
   renderedStatus,
+  renderedTracking,
   renderedWorkphaseId,
   withPendingParents,
   type Placement,
@@ -135,6 +136,36 @@ describe('drawnItem / drawnWorkphaseId', () => {
   it('an item saved as Workflow in a workflow with no workphase is tracked by Quick, and reads as in none', () => {
     const stale = item('w', { workphaseId: 'gone', position: 2 });
     expect(drawnWorkphaseId(stale, placements([]), null)).toBeNull();
+  });
+
+  it('DRAG-6.44: a Quick Card whose drop on a later workphase is in flight reads as saved as Workflow, in that workphase', () => {
+    const quick = item('q', { trackingMode: 'quick', workphaseId: null, position: 2 });
+    const toReview = placements([
+      ['q', { status: 'active', workphaseId: 'review', trackingMode: 'workflow', slot: 'last' }],
+    ]);
+    expect(drawnItem(quick, toReview, FIRST)).toMatchObject({ workphaseId: 'review', trackingMode: 'workflow' });
+    expect(drawnItem(quick, placements([]), FIRST)).toMatchObject({ trackingMode: 'quick' });
+  });
+});
+
+// The Tracking choice an item is drawn with: its placement's, or else its saved one, which the workphase it's
+// drawn under follows (wiki board-drag-interaction §10).
+describe('renderedTracking', () => {
+  const quick = item('q', { trackingMode: 'quick', workphaseId: null, status: 'done', completedAt: 3 });
+
+  it('is the saved choice with no placement, or one that names none', () => {
+    expect(renderedTracking(quick, placements([]))).toBe('quick');
+    expect(renderedTracking(quick, placements([['q', { status: 'active', workphaseId: FIRST, slot: 'last' }]]))).toBe(
+      'quick',
+    );
+  });
+
+  it('is the placement’s where it names one, and the workphase the item is drawn under follows it', () => {
+    const saved = placements([['q', { status: 'active', trackingMode: 'workflow', slot: 'append' }]]);
+    expect(renderedTracking(quick, saved)).toBe('workflow');
+    // A Workflow item whose row holds no workphase is drawn under none, not the first workphase.
+    expect(renderedWorkphaseId(quick, saved, FIRST)).toBeNull();
+    expect(renderedWorkphaseId(quick, placements([['q', { status: 'active', slot: 'append' }]]), FIRST)).toBe(FIRST);
   });
 });
 

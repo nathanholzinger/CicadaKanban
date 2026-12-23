@@ -1,6 +1,6 @@
 // The pop machine's placement rules — the ghost's own placement at every
-// layer (placementRegion/placementFor, with regionListFor, the status and workphase
-// a card-list drop takes), what a release's `over` resolves to
+// layer (placementRegion/placementFor, with regionListFor, the status, workphase and
+// Tracking choice a card-list drop takes), what a release's `over` resolves to
 // (resolvePlacementOver), and which form the carried copy draws as
 // (overlayFormFor). A release commits the locked layer's own
 // within-action, and the ghost always shows exactly that
@@ -74,7 +74,8 @@ export type PlacementOver = AnchorRelation | 'container' | null;
 // reads, so a session passes as it is.
 export interface PlacementSubject {
   pop: PopSession;
-  activeItem: Pick<Item, 'workphaseId' | 'position'>;
+  activeItem: Pick<Item, 'workphaseId' | 'position' | 'trackingMode'>;
+  firstWorkphaseId: string | null;
   origin: Placement;
   containingCardId: string | null;
   priorPlacement: Placement | null;
@@ -119,7 +120,7 @@ export function placementFor(
   over: PlacementOver = null,
 ): Placement | null {
   const { pop: session, origin, containingCardId, priorPlacement } = subject;
-  const { workphaseId: activeWorkphaseId, position: activeItemPosition } = subject.activeItem;
+  const { position: activeItemPosition } = subject.activeItem;
   const region = placementRegion(session, regions);
   if (!region) return null;
 
@@ -160,7 +161,7 @@ export function placementFor(
   // to guard against.
   const cardListPlacement = (slot: Placement['slot']): Placement => ({
     ...detach,
-    ...regionListFor(region, activeWorkphaseId),
+    ...regionListFor(region, subject.activeItem, subject.firstWorkphaseId),
     slot,
   });
 
@@ -199,17 +200,29 @@ function drawsInList(placement: Placement, region: CardListRegion): boolean {
   return listHolds(membersOf(region), placement.status, placement.workphaseId);
 }
 
-// What a drop on a card list claims for the item (wiki item-status §4.2). The Backlog or Done list
-// claims its status and no workphase. A workphase list claims Active in a workphase: the item's own
-// when the region already covers it, so it's a position-only reorder; otherwise the region's target
-// workphase (wiki item-positioning §4).
+// What a drop on a card list claims for the item (wiki item-status §4.2), as `activeItem` is drawn. The
+// Backlog or Done list claims its status and no workphase. A workphase list claims Active in a workphase:
+// the item's own when the region already covers it, so it's a position-only reorder; otherwise the region's
+// target workphase (wiki item-positioning §4). The list's workphase is also where the item is drawn, even
+// for an item that lands Quick and is filed in none.
+//
+// An item saved as Quick keeps its choice on the region that holds the first workphase, `firstWorkphaseId`,
+// where the board shows it, and on the Backlog or Done list. On any other workphase's region it's saved as
+// Workflow, which the claim's `trackingMode` says (wiki board-drag-interaction §5, wiki item-status §4.7).
+// The request names a workphase only for an item that lands tracked by Workflow (`dragRequest.ts::toRequest`).
 export function regionListFor(
   region: CardListRegion,
-  activeWorkphaseId: string | null,
-): Required<Pick<Placement, 'status'>> & Pick<Placement, 'workphaseId'> {
+  activeItem: Pick<Item, 'workphaseId' | 'trackingMode'>,
+  firstWorkphaseId: string | null,
+): Required<Pick<Placement, 'status'>> & Pick<Placement, 'workphaseId' | 'trackingMode'> {
   if (region.statusList) return { status: region.statusList };
-  const member = activeWorkphaseId !== null && listHolds(membersOf(region), 'active', activeWorkphaseId);
-  return { status: 'active', workphaseId: member ? activeWorkphaseId : (region.targetWorkphaseId ?? undefined) };
+  const members = membersOf(region);
+  const { workphaseId: activeWorkphaseId } = activeItem;
+  const member = activeWorkphaseId !== null && listHolds(members, 'active', activeWorkphaseId);
+  const workphaseId = member ? activeWorkphaseId : (region.targetWorkphaseId ?? undefined);
+  const savedWorkflow =
+    activeItem.trackingMode === 'quick' && workphaseId !== undefined && !listHolds(members, 'active', firstWorkphaseId);
+  return { status: 'active', workphaseId, ...(savedWorkflow ? { trackingMode: 'workflow' } : {}) };
 }
 
 // The anchor/bare-container distinction a release resolves, beside

@@ -4,7 +4,7 @@
 // session, and the board's pickup. One place for each shape, so a new field lands in one fixture rather than
 // in every test.
 
-import type { Item, ItemStatus } from '../types';
+import type { Item, ItemStatus, TrackingMode } from '../types';
 import type { CardListRegion, DescendantsRegion, Rect } from '../components/workflow/dragRegions';
 import type { DropColumn } from '../components/workflow/dragStructure';
 import { descendantsRegionKey, dragRegionProps, parseRegionKey } from '../components/workflow/dragRegions';
@@ -101,22 +101,24 @@ export function stubOrigin(parentId: string): Placement {
   return { parentId, slot: 'existing' };
 }
 
-// The `item` argument of `toRequest`: the status and workphase the carried item holds, a Free Active one on
-// `workphaseId` unless `status` says otherwise.
+// The `item` argument of `toRequest`: the status, workphase and Tracking choice the carried item holds, a Free
+// Active one on `workphaseId`, saved as Workflow, unless `status` or `trackingMode` says otherwise.
 export function carriedItem(
   workphaseId: string | null,
   status: ItemStatus = 'active',
-): Pick<Item, 'workphaseId' | 'status'> {
-  return { workphaseId, status };
+  trackingMode: TrackingMode = 'workflow',
+): Pick<Item, 'workphaseId' | 'status' | 'trackingMode'> {
+  return { workphaseId, status, trackingMode };
 }
 
-// A drag session as the board holds it: a Free Card carried in no context, classified over a tree of
-// itself alone, with nothing in flight and no branch. `overrides` replace any field; a test that
-// reads the tree classifies its own (`classifyDragTargets`).
+// A drag session as the board holds it: a Free Card carried in no context on `todo`, the workflow's first
+// workphase, classified over a tree of itself alone, with nothing in flight and no branch. `overrides`
+// replace any field; a test that reads the tree classifies its own (`classifyDragTargets`).
 export function makeDragSession(overrides: Partial<DragSession> = {}): DragSession {
   const activeItem = overrides.activeItem ?? makeItem('carried');
   return {
     activeItem,
+    firstWorkphaseId: 'todo',
     classification: classifyDragTargets(activeItem.id, [activeItem], 5),
     pop: startPopSession(null),
     priorPlacement: null,

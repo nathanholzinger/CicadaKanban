@@ -32,8 +32,11 @@ export const pickupOf = (id: string, at = { x: 5, y: 5 }): DragStartEvent =>
     active: { id, data: { current: {} } },
     activatorEvent: { clientX: at.x, clientY: at.y },
   }) as unknown as DragStartEvent;
+// The release of `id`, over nothing dnd-kit names: the drop lands where the drag's placement is.
+export const releaseOf = (id: string): DragEndEvent =>
+  ({ active: { id, data: { current: {} } }, over: null }) as unknown as DragEndEvent;
 export const itemPickup = pickupOf('x');
-export const itemRelease = { active: { id: 'x', data: { current: {} } }, over: null } as unknown as DragEndEvent;
+export const itemRelease = releaseOf('x');
 
 export function depsWith(onColumnDrop: BoardDndDeps['onColumnDrop']): BoardDndDeps {
   return {

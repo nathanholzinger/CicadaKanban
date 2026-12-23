@@ -9,7 +9,7 @@ import {
   type PlacementSubject,
 } from './placement';
 import type { DragRegion } from './dragRegions';
-import type { Item } from '../../types';
+import type { Item, TrackingMode } from '../../types';
 import { carriedItem, freeOrigin, pickup, rect, region, statusOrigin, stubOrigin } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
 import {
@@ -41,19 +41,22 @@ describe('placementFor', () => {
   // Free Card never has one), so neither changes these cases' outcome. A Stub's
   // `origin` does: the Descendants branch reads both, and the card-list
   // branch reads `origin` to preview a Stub as Free (the describe blocks below).
-  // `subject` builds that drag — a Free Card of `activeWorkphase` at position 1, its
-  // own origin — with any field overridden.
+  // `subject` builds that drag — a Free Card of `activeWorkphase` at position 1, saved as Workflow, its
+  // own origin, in a workflow whose first workphase is A's — with any field overridden.
   interface SubjectFields {
     workphaseId?: string | null;
     position?: number | null;
+    trackingMode?: TrackingMode;
     origin?: Placement;
     containingCardId?: string | null;
     priorPlacement?: Placement | null;
   }
   const subject = (pop: PopSession, fields: SubjectFields = {}): PlacementSubject => {
-    const { workphaseId = activeWorkphase, position = 1, containingCardId = null, priorPlacement = null } = fields;
+    const { workphaseId = activeWorkphase, position = 1, trackingMode = 'workflow' } = fields;
+    const { containingCardId = null, priorPlacement = null } = fields;
     const origin = fields.origin ?? freeOrigin(workphaseId ?? activeWorkphase);
-    return { pop, activeItem: { workphaseId, position }, origin, containingCardId, priorPlacement };
+    const activeItem = { workphaseId, position, trackingMode };
+    return { pop, activeItem, firstWorkphaseId: activeWorkphase, origin, containingCardId, priorPlacement };
   };
 
   it('in-context: the item sorts where it already is, under its own workphase', () => {
@@ -775,6 +778,202 @@ describe('a Quick Card’s drops', () => {
     expect(release('X', startPopSession(colA.key), [colA, colB], inA)).toEqual(detach);
     const inTodo = getWorkphaseItemsFrom(items, 'todo', 'todo');
     expect(release('X', startPopSession(todoRow.key), [todoRow, doingRow], inTodo)).toEqual(detach);
+  });
+});
+
+// The drops of an item saved as Quick onto the region holding the first workphase, `todo`
+// (wiki board-drag-interaction §5, §8; wiki item-status §4.7): the placement leaves the choice as it was there,
+// and on the Backlog and Done columns, and `workflow` on any other workphase's region, and the request names a
+// workphase only for an item that lands tracked by Workflow. The board is the Quick Card's drops' above: merged
+// column `colA` covers `todo` and `doing` and lists T1 and D1, where B is; `colB` covers `review` and lists R1,
+// where C is; and the Backlog and Done lists sit where A is.
+describe('an item saved as Quick, dropped where it keeps its choice or becomes Workflow', () => {
+  const colA = region('column:qa', B.rect, { coveredWorkphaseIds: ['todo', 'doing'], targetWorkphaseId: 'todo' });
+  const colB = region('column:qb', C.rect, { coveredWorkphaseIds: ['review'], targetWorkphaseId: 'review' });
+  const todoRow = region('subrow:qa:todo', B.rect, { coveredWorkphaseIds: ['todo'], targetWorkphaseId: 'todo' });
+  const doingRow = region('subrow:qa:doing', C.rect, { coveredWorkphaseIds: ['doing'], targetWorkphaseId: 'doing' });
+  const backlog = region('status:backlog', A.rect);
+  const done = region('status:done', A.rect);
+  const merged = [colA, colB];
+  const expanded = [todoRow, doingRow];
+  const cTop = { x: cMiddle.x, y: bTop.y };
+  const quick = { trackingMode: 'quick' as const, workphaseId: null };
+  const board = [
+    makeItem('T1', { workphaseId: 'todo', position: 1 }),
+    makeItem('D1', { workphaseId: 'doing', position: 3 }),
+    makeItem('R1', { workphaseId: 'review', position: 4 }),
+  ];
+  const inA = (items: readonly Item[]) => getMergedColumnItemsFrom(items, colA.coveredWorkphaseIds, 'todo');
+  const inList = (items: readonly Item[], workphaseId: string) => getWorkphaseItemsFrom(items, workphaseId, 'todo');
+  // The ghost of `id`'s drag at `pop` over `regions`, as the board's pickup starts it.
+  const ghostOf = (items: readonly Item[], id: string, pop: PopSession, regions: readonly DragRegion[]) => {
+    const begun = pickup(id, items, 'todo');
+    if (!begun) throw new Error(`no drag starts from ${id}`);
+    return placementFor({ ...begun, pop }, regions);
+  };
+
+  describe('a Card from the Backlog column', () => {
+    const items = [...board, makeItem('K', { ...quick, status: 'backlog', position: 2 })];
+    const { release } = dropsOver(items, 'todo');
+
+    it('DRAG-3.51: on the region holding the first workphase names `active` and no workphase, by each band and beside a neighbor, merged or in its sub-row', () => {
+      const active = { status: 'active' };
+      expect(release('K', hoverAt(bTop, merged), merged, inA(items))).toEqual({
+        ...active,
+        anchorId: 'T1',
+        side: 'before',
+      });
+      expect(release('K', hoverAt(bBottom, merged), merged, inA(items))).toEqual({
+        ...active,
+        anchorId: 'D1',
+        side: 'after',
+      });
+      expect(release('K', hoverAt(bMiddle, merged), merged, inA(items))).toEqual(active);
+      const besideT1 = { anchorId: 'T1', side: 'after' } as const;
+      expect(release('K', startPopSession(colA.key), merged, inA(items), besideT1)).toEqual({ ...active, ...besideT1 });
+      expect(release('K', hoverAt(bTop, expanded), expanded, inList(items, 'todo'))).toEqual({
+        ...active,
+        anchorId: 'T1',
+        side: 'before',
+      });
+      // The placement leaves the choice as it was: K is drawn Quick in A, and lands so.
+      expect(ghostOf(items, 'K', hoverAt(bMiddle, merged), merged)).toEqual({
+        status: 'active',
+        workphaseId: 'todo',
+        slot: 'existing',
+      });
+    });
+
+    it('DRAG-3.51: on a workphase’s region that doesn’t hold the first, names that workphase, and its placement leaves `workflow`', () => {
+      expect(release('K', hoverAt(cTop, expanded), expanded, inList(items, 'doing'))).toEqual({
+        workphaseId: 'doing',
+        status: 'active',
+        anchorId: 'D1',
+        side: 'before',
+      });
+      expect(ghostOf(items, 'K', hoverAt(cTop, expanded), expanded)).toMatchObject({ trackingMode: 'workflow' });
+      const inB = inList(items, 'review');
+      expect(release('K', hoverAt(cTop, merged), merged, inB)).toEqual({
+        workphaseId: 'review',
+        status: 'active',
+        anchorId: 'R1',
+        side: 'before',
+      });
+      expect(release('K', hoverAt(cMiddle, merged), merged, inB)).toEqual({ workphaseId: 'review', status: 'active' });
+      expect(ghostOf(items, 'K', hoverAt(cMiddle, merged), merged)).toEqual({
+        status: 'active',
+        workphaseId: 'review',
+        trackingMode: 'workflow',
+        slot: 'existing',
+      });
+    });
+
+    it('DRAG-3.51: saved as Workflow instead, it names the column’s entry workphase, and its placement no choice', () => {
+      const saved = [...board, makeItem('K', { status: 'backlog', workphaseId: null, position: 2 })];
+      expect(dropsOver(saved, 'todo').release('K', hoverAt(bMiddle, merged), merged, inA(saved))).toEqual({
+        workphaseId: 'todo',
+        status: 'active',
+      });
+      for (const pop of [hoverAt(bMiddle, merged), hoverAt(cMiddle, merged), hoverAt(cTop, expanded)]) {
+        const regions =
+          pop.hover?.regionKey === todoRow.key || pop.hover?.regionKey === doingRow.key ? expanded : merged;
+        expect(ghostOf(saved, 'K', pop, regions)).not.toHaveProperty('trackingMode');
+      }
+    });
+  });
+
+  describe('a Card from the Done column', () => {
+    const items = [...board, makeItem('E', { ...quick, status: 'done', position: null, completedAt: 5 })];
+    const { release } = dropsOver(items, 'todo');
+
+    it('DRAG-3.52: on the region holding the first workphase names `active` and no workphase, and the middle band places it last by the append', () => {
+      const active = { status: 'active' };
+      expect(release('E', hoverAt(bTop, merged), merged, inA(items))).toEqual({
+        ...active,
+        anchorId: 'T1',
+        side: 'before',
+      });
+      expect(release('E', hoverAt(bBottom, merged), merged, inA(items))).toEqual({
+        ...active,
+        anchorId: 'D1',
+        side: 'after',
+      });
+      expect(release('E', hoverAt(bMiddle, merged), merged, inA(items))).toEqual(active);
+      expect(ghostOf(items, 'E', hoverAt(bMiddle, merged), merged)).toEqual({
+        status: 'active',
+        workphaseId: 'todo',
+        slot: 'append',
+      });
+      expect(release('E', hoverAt(bMiddle, expanded), expanded, inList(items, 'todo'))).toEqual(active);
+    });
+  });
+
+  // DRAG-5.26's board: in A, Card P in todo, Card R in doing and the Quick Card Q, with the Stubs X, Y and Z
+  // under them, each saved as Quick; in B, Card S in review, with V under it, saved as Quick. W, under R, is
+  // saved as Workflow.
+  describe('a Stub', () => {
+    const stub = (id: string, parentId: string, trackingMode: 'quick' | 'workflow' = 'quick') =>
+      makeItem(id, { parentId, trackingMode, workphaseId: null, position: 1 });
+    const items = [
+      makeItem('P', { workphaseId: 'todo', position: 1 }),
+      makeItem('R', { workphaseId: 'doing', position: 2 }),
+      makeItem('Q', { ...quick, position: 3 }),
+      makeItem('S', { workphaseId: 'review', position: 4 }),
+      stub('X', 'P'),
+      stub('Y', 'R'),
+      stub('Z', 'Q'),
+      stub('V', 'S'),
+      stub('W', 'R', 'workflow'),
+    ];
+    const { release } = dropsOver(items, 'todo');
+    const detach = { isAttached: false };
+
+    it('DRAG-5.26: saved as Quick, detached in place in the region holding the first workphase, names `active` and no workphase, under a Card in any of its workphases', () => {
+      const atA = startPopSession(colA.key);
+      for (const id of ['X', 'Y', 'Z']) {
+        expect(release(id, atA, merged, inA(items))).toEqual({ ...detach, status: 'active' });
+      }
+      expect(release('X', startPopSession(todoRow.key), expanded, inList(items, 'todo'))).toEqual({
+        ...detach,
+        status: 'active',
+      });
+      // Y's Card is in doing, which in expanded mode is a sub-row of its own, not the first workphase's.
+      expect(release('Y', startPopSession(doingRow.key), expanded, inList(items, 'doing'))).toEqual({
+        ...detach,
+        workphaseId: 'doing',
+        status: 'active',
+      });
+      expect(ghostOf(items, 'Y', startPopSession(doingRow.key), expanded)).toMatchObject({ trackingMode: 'workflow' });
+      // W, saved as Workflow, is filed in the workphase its Card is shown in.
+      expect(release('W', atA, merged, inA(items))).toEqual({ ...detach, workphaseId: 'doing', status: 'active' });
+    });
+
+    it('DRAG-5.27: saved as Quick, keeps its choice on the region holding the first workphase and the Backlog and Done columns, and is saved as Workflow on another workphase’s', () => {
+      expect(release('V', startPopSession(colB.key), merged, inList(items, 'review'))).toEqual({
+        ...detach,
+        workphaseId: 'review',
+        status: 'active',
+      });
+      expect(ghostOf(items, 'V', startPopSession(colB.key), merged)).toMatchObject({ trackingMode: 'workflow' });
+      expect(release('V', hoverAt(bTop, merged), merged, inA(items))).toEqual({
+        ...detach,
+        status: 'active',
+        anchorId: 'P',
+        side: 'before',
+      });
+      expect(release('V', hoverAt(bMiddle, merged), merged, inA(items))).toEqual({ ...detach, status: 'active' });
+      const onBacklog = [backlog, colA, colB];
+      expect(release('V', hoverAt(points.inA, onBacklog), onBacklog, [])).toEqual({ ...detach, status: 'backlog' });
+      const onDone = [done, colA, colB];
+      expect(release('V', hoverAt(points.inA, onDone), onDone, [])).toEqual({ ...detach, status: 'done' });
+      for (const [pop, regions] of [
+        [hoverAt(bMiddle, merged), merged],
+        [hoverAt(points.inA, onBacklog), onBacklog],
+        [hoverAt(points.inA, onDone), onDone],
+      ] as const) {
+        expect(ghostOf(items, 'V', pop, regions)).not.toHaveProperty('trackingMode');
+      }
+    });
   });
 });
 

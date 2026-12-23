@@ -7,6 +7,7 @@ import type { Item } from '../../types';
 import { moveItem } from '../../api/items';
 import {
   awayFromP,
+  boardWithCap,
   boardWithColumnA,
   cardKey,
   depsWith,
@@ -19,9 +20,10 @@ import {
   overP,
   pickupOf,
   pointerTo,
+  releaseOf,
   ZERO_CLOCKS,
 } from '../../test/boardDndHarness';
-import { rect, regionEl } from '../../test/dragFixtures';
+import { column, rect, regionEl } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
 import { columnRegionKey, statusRegionKey } from './dragRegions';
 import { sendItemMove } from './dragRequest';
@@ -427,5 +429,126 @@ describe('useBoardDnd: a re-drag of a Card whose drop is still in flight', () =>
 
     expect(result.current.management.placements.has('x')).toBe(false);
     expect(result.current.statusOf('x')).toBe('done');
+  });
+});
+
+// A Quick Card's drop that makes it Workflow, drawn as it lands from the release, and a re-drag before its
+// answer (wiki board-drag-interaction §10). Merged column a covers the first workphase, todo, and doing, and
+// holds T1 and the Free Active Q, saved as Quick, with no workphase; column b covers review and holds R1; and
+// the Backlog and Done lists sit beside them, over the board's own item state and write tracker.
+describe('useBoardDnd: the Tracking choice a drop leaves', () => {
+  const quick = { trackingMode: 'quick' as const, workphaseId: null };
+  const ITEMS = [
+    makeItem('T1', { workphaseId: 'todo', position: 1 }),
+    makeItem('Q', { ...quick, position: 2 }),
+    makeItem('R1', { workphaseId: 'review', position: 3 }),
+  ];
+  const at = (x: number) => rect(x, 0, 100, 400);
+  const point = (x: number) => ({ x: x + 50, y: 200 });
+  const [inA, inB, inBacklog, inDone] = [point(0), point(200), point(400), point(600)];
+  const between = { x: 150, y: 200 };
+  const unchecked = { checked: false, canChange: true, sets: 'done' };
+  const checked = { checked: true, canChange: true, sets: 'active' };
+  let container: HTMLElement;
+
+  beforeEach(() => {
+    vi.mocked(moveItem).mockReset();
+    container = document.createElement('div');
+    container.append(
+      regionEl(columnRegionKey('a'), at(0)),
+      regionEl(columnRegionKey('b'), at(200)),
+      regionEl(statusRegionKey('backlog'), at(400)),
+      regionEl(statusRegionKey('done'), at(600)),
+    );
+    document.body.append(container);
+  });
+  afterEach(() => container.remove());
+
+  // The board with Q's drag begun where `from` is, popped out to the board and carried to `to`.
+  function carryQ(from: { x: number; y: number }, to: { x: number; y: number }, mounted?: ReturnType<typeof board>) {
+    const { result } = mounted ?? board();
+    act(() => result.current.dnd.handleDragStart(pickupOf('Q', from)));
+    pointerTo(between);
+    pointerTo(to);
+    return result;
+  }
+  function board() {
+    return overBoardState(ITEMS, {
+      board: boardWithCap(4, [column('a', ['todo', 'doing']), column('b', ['review'])]),
+      tuning: ZERO_CLOCKS,
+      rootRef: { current: container },
+    });
+  }
+  const release = (result: ReturnType<typeof carryQ>) =>
+    act(() => {
+      void result.current.dnd.handleDragEnd(releaseOf('Q'));
+    });
+  const qAnswer = (overrides: Partial<Item>) => makeItem('Q', { position: 2, ...overrides });
+
+  it('DRAG-6.44: draws a Quick Card dropped on a later workphase without its box from the release, and once its answer lands', async () => {
+    const mounted = board();
+    const result = carryQ(inA, inB, mounted);
+    expect(result.current.checkOf('Q')).toBeUndefined();
+    const drop = heldMove();
+
+    release(result);
+
+    expect(moveItem).toHaveBeenCalledExactlyOnceWith('Q', { workphaseId: 'review' });
+    expect(result.current.management.placements.get('Q')).toMatchObject({
+      workphaseId: 'review',
+      trackingMode: 'workflow',
+    });
+    expect(result.current.checkOf('Q')).toBeUndefined();
+
+    await drop.answer(qAnswer({ workphaseId: 'review', trackingMode: 'workflow' }));
+
+    expect(result.current.management.placements.has('Q')).toBe(false);
+    expect(result.current.checkOf('Q')).toBeUndefined();
+  });
+
+  it('DRAG-6.44: starts a re-drag before that answer from Workflow, its copies with no box anywhere, and keeps it on the release’s marker', async () => {
+    const mounted = board();
+    const first = carryQ(inA, inB, mounted);
+    const drop = heldMove();
+    release(first);
+
+    const result = carryQ(inB, inBacklog, mounted);
+    expect(result.current.dnd.session?.activeItem.trackingMode).toBe('workflow');
+    expect(result.current.checkOf('Q')).toBeUndefined();
+    pointerTo(inA);
+    expect(result.current.checkOf('Q')).toBeUndefined();
+    pointerTo(inDone);
+    expect(result.current.management.placements.get('Q')).toMatchObject({ status: 'done' });
+    expect(result.current.checkOf('Q')).toBeUndefined();
+    const redrop = heldMove();
+
+    release(result);
+
+    expect(moveItem).toHaveBeenLastCalledWith('Q', { status: 'done' });
+    expect(result.current.management.placements.get('Q')).toMatchObject({ status: 'done', trackingMode: 'workflow' });
+    expect(result.current.checkOf('Q')).toBeUndefined();
+
+    await drop.answer(qAnswer({ workphaseId: 'review', trackingMode: 'workflow' }));
+    expect(result.current.checkOf('Q')).toBeUndefined();
+
+    await redrop.answer(qAnswer({ status: 'done', workphaseId: null, trackingMode: 'workflow', completedAt: 9 }));
+    expect(result.current.management.placements.has('Q')).toBe(false);
+    expect(result.current.checkOf('Q')).toBeUndefined();
+  });
+
+  it('DRAG-6.44: draws a Quick Card dropped on the Done or the Backlog column with its box from the release, checked on Done', async () => {
+    const onDone = carryQ(inA, inDone);
+    const done = heldMove();
+    release(onDone);
+    expect(onDone.current.management.getStatusItems('done').map(i => i.id)).toEqual(['Q']);
+    expect(onDone.current.checkOf('Q')).toEqual(checked);
+    await done.answer(qAnswer({ ...quick, status: 'done', completedAt: 9 }));
+    expect(onDone.current.checkOf('Q')).toEqual(checked);
+
+    const onBacklog = carryQ(inA, inBacklog);
+    heldMove();
+    release(onBacklog);
+    expect(onBacklog.current.management.getStatusItems('backlog').map(i => i.id)).toEqual(['Q']);
+    expect(onBacklog.current.checkOf('Q')).toEqual(unchecked);
   });
 });
