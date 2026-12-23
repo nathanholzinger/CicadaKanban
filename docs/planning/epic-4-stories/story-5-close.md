@@ -1,0 +1,304 @@
+# Epic 4 Story 5 — the close
+
+**Type:** story plan, Story 5's second part · **Written:** 2026-12-22 by the Architect, from Phase 7 of [Story 5's plan](story-5-free-quick-items.md) · **Status:** approved (Nathan, 2026-12-22). Step 1 is next: Nathan tags the audit's range end
+
+[Story 5's plan](story-5-free-quick-items.md) holds everything up to the close:
+- the Goal and Scope;
+- the Inbound deferrals, D1–D16 and Phases 0–6;
+- the Results and Review log through the coverage review;
+- the Living-docs handoff;
+- Triage through the coverage review's items.
+
+It passed 1,000 lines, so the rest of the close is here, as Story 4's was. This doc holds:
+- the close's ranked list;
+- fix batches 7.1–7.3, with their Results and Review log;
+- the Triage they raise;
+- the steps left before sign-off.
+
+Story 5's plan takes only rulings and status changes from here on.
+
+## The files
+
+| File | Holds | Read by |
+|---|---|---|
+| This doc | The steps, the close's list, the fix batches, their Results and Review log, and new Triage | Every session from here to sign-off |
+| [Story 5's plan](story-5-free-quick-items.md) | The Goal, D1–D16, the phases, the Code map of the story's own code, and the Living-docs handoff | A batch that needs a decision's reason, by section |
+| [The audit](../../audits/code-quality-audit-epic-4-story-5.md) | Findings #1–#45 and its notes for other roles, by the number this doc's list cites, and the Close-out table | Each batch, for its findings' Where and Fix |
+| [The coverage review](../../audits/coverage-review-story-5.md) | The verdicts, and the Story 4 tests this list cites as CR | The QA Engineer, and the Test Reviewer's confirming pass in 7.3 |
+
+**A batch session reads:**
+- root `AGENTS.md`;
+- its persona;
+- this doc's steps and its own batch;
+- the audit's entries for its findings;
+- the code those entries name.
+
+## The steps
+
+They run in order, and each ends with a stop for Nathan.
+
+1. **Nathan tags the audit's range end,** `epic-4-story-5-audited` on `88112590`, before any batch lands. That way the fixes fall in the next audit's range (`.claude/guides/audit-workflow.md`).
+2. **STAT-3.19's case line,** at any point before sign-off. It doesn't wait for the batches.
+   - The Test Planner sets it to `Open`, since the PO has cleared item-status §3.4's and §4.7's markers.
+   - The Reconciler then writes `Automated` in both places from the coverage review, in a Follow-up section of the saved review.
+3. **Fix batch 7.1, then 7.2, then 7.3** (Approach). Each one starts once the batch before it is committed.
+4. **After 7.3:**
+   - **the coverage report** (`npm run report:catalog`), since 7.2 deletes two tests and 7.3 moves none;
+   - **the full suite,** green (`npm run test:e2e`), since the code has changed since the coverage review's green run. 7.3's stop takes it (7.3, Checks).
+5. **The Auditor's Close-out:**
+   - the audit's table gets each row's ruling, #1–#20 and #36, from this doc's list;
+   - each row's "Landed" is filled as its batch lands.
+6. **The sign-off checks** (story-done checklist):
+   - every Triage item in this doc and in Story 5's plan has Nathan's ruling, carried out;
+   - every deferral has landed where this doc's list says;
+   - the handoff has been applied, and the PO records the wiki sections changed (Story 5's plan, the handoff's last line).
+7. **Sign-off** (Nathan). Story 5's plan, this doc, the audit and the coverage review go to `docs/archive/`. The audit's scope folder is deleted, not archived, since the tags rebuild it. The links to the four files from the docs this close's deferrals landed in (The close's list) are repointed to `docs/archive/` in the same change. `check:docs` doesn't read planning docs, so they're checked by hand.
+
+## The close's list
+
+Nathan's ranking and rulings, 2026-12-22. It combines:
+- the audit (**A#**, its finding numbers, and **QA** and **PO** for its notes to those roles);
+- the coverage review (**CR**);
+- the five coverage-review items in Story 5's Triage, which are ruled there.
+
+**The tiers:**
+- **4:** fix now.
+- **3:** a later Epic 4 story.
+- **2:** a hardening story, or a home outside the epic.
+- **1:** dropped.
+
+A hardening story is unscheduled, so it ranks below a later story in this epic.
+
+**How each tier was chosen:**
+- **4:**
+  - comments and titles that are wrong about the code;
+  - tests that can pass when they shouldn't;
+  - duplication this story wrote, in code Story 5.1 touches next.
+- **3:** splits and test shapes in the Quick Card's code, which Story 5.1 extends with its checkbox and its drops.
+- **2:**
+  - the move primitive's structure and two wiki questions, all in the cross-workflow moves Cross-Project Item Moves reworks;
+  - the MCP tools' tests;
+  - older test duplication;
+  - the Sheet, a placeholder Epic 7 designs.
+- **1:** copies that agree, test-only routes, and test notes the catalog answers.
+
+**Pulled forward:** a 2 that costs little beside a batch's other work, in files the batch already opens, and needs no Test Reviewer, Reconciler or ruling.
+
+### 4 — Taken into the fix batches
+
+| ID | Item | Batch |
+|---|---|---|
+| A8 | `useBoardDnd.test.ts:957` cites §5a for the re-drag, whose rule is §10 | 7.1 |
+| A15 | `placement.test.ts`'s two describes each copy the pickup call, and the copies already differ | 7.1 |
+| A16 | `ItemDetailPanel.test.tsx` opens the add-child form three ways. A32's prop copies and A40's shared child id ride along | 7.1 |
+| A17 | `BoardColumn.test.tsx::columnWithForm` writes out the column's props again. A32's `makeWorkphase` rides along | 7.1 |
+| QA | `useItemManagement.test.ts:368-381` (STAT-11.6) passes even if the Workflow answer is never applied | 7.1 |
+| QA | `StubRows.test.tsx:151`'s title names a press of the Stub or its Card, and the test presses only the Stub | 7.1 |
+| QA | `BoardColumn.test.tsx:205` (ATT-10.14) names two situations, and one render covers both | 7.1 |
+| CR | Half of `hierarchy.test.ts:258` (TREE-4.12) is in no Then (Story 5's Triage) | 7.1 |
+| A1–A6 | Six comments wrong about the code: `dragPickup.ts`, `foldSheetAnswer`, `getUnknownWorkphaseItemsFrom`, `validateHierarchyRequest`, `hierarchyFieldsSchema.trackingMode` and `itemPositionScope.ts`'s header | 7.2 |
+| A11 | `server/src/db/AGENTS.md` calls `items.workphaseId` a soft reference, and it's a foreign key | 7.2 |
+| A12 | Four built passages with no index pointer at their enforcement site | 7.2 |
+| A26 | The workflow's first workphase is worked out in two places, and two harnesses hard-code `'todo'` | 7.2 |
+| A27 | The board's two selector reader types are written inline at five sites | 7.2 |
+| A7, A9 | ATT-9.17's test title and header, and `items.tracking.test.ts`'s "Doing" | 7.2 |
+| A14 | `columnHolding`, `emptyWorkflow` and `emptyWorkflowProject` are copies | 7.2 |
+| A31 (the activity reader) | Five copies, and `items.tracking.test.ts`'s has no `ORDER BY`, which STAT-9.8's entry order rests on | 7.2 |
+| CR | `items.test.ts:527` and `:173` can pass on another refusal (Story 5's Triage) | 7.2 |
+| A10 | `writeOk`'s comment says it's for a setup step | 7.3 |
+| A18 | `clickHeld` and `releaseHeld` are one held-move flow | 7.3 |
+| A20 (in scope) | `drag-7-modal-sheet.spec.ts` writes out `itemRowButton` six times and `itemPanel` once | 7.3 |
+| A34 | `seedNoWorkphaseBoard` returns a board read before its items existed | 7.3 |
+| QA | `unsorted-filing.spec.ts:86-88`'s negated check runs before the Card is drawn | 7.3 |
+| QA, A33 | `drag-7-overflow-row.spec.ts:333-338` hand-rolls the no-drag check without its frame wait | 7.3 |
+| QA | `drag-7-modal-sheet.spec.ts:136-138` (DRAG-7.28) reads R2's baseline once, possibly before the write lands | 7.3 |
+| QA | `itemReparenting.spec.ts:213-216` (ATT-5.16) asserts only a 400, which another rule could give | 7.3 |
+| Test Planner, CR | STAT-3.19's case line says `Planned` where its table row says `Open` | Step 2 |
+
+### Pulled forward from 2
+
+| ID | Batch | Why it's cheap |
+|---|---|---|
+| A32 (this story's client copies) | 7.1 | `UnsortedBucket.test.tsx`'s two bucket builds, `itemWriteReconciliation.test.ts`'s recording tracker written twice, and `useItemManagement.test.ts`'s `openBoard` and `order`. Files 7.1 already opens, and the gate checks them. |
+| A31 (in `items.tracking.test.ts`) | 7.2 | The create, edit and move triple, and the raw board reads, which `readBoard` and `itemsOn` serve. 7.2 already edits the file. |
+| A19 | 7.3 | `boards.spec.ts` calls `seedItem`, `fetchDefaultBoard` and `seedBoard`. An equivalent helper swap, so a run checks it. |
+| A33 (in files 7.3 opens) | 7.3 | `seedEmptyWorkflowProject` checks its own Given in `itemStatusSetup.ts`, and `drag-7-modal-sheet.spec.ts`'s four click-then-`sheetHeading` pairs use one helper. |
+| A35 (`seed.ts`'s header) | 7.3 | A header listing its groups: projects, workflows and boards, items, and the test-only pins. A comment, so the gate checks it. |
+
+### 3 — A later Epic 4 story
+
+| ID | Item | Landed in |
+|---|---|---|
+| A28 | `itemListOps.ts`'s status-reader block (211-273) toward an `effectiveStatusReaders.ts`: the seam Story 4's #24 already sent there | The roadmap's Story 5.1, "From Story 5's close" |
+| A32 (`useBoardDnd.test.ts`) | `dragOverP` and `startColumnDrag` copy `pointerTo`, `mountColumnWithCardP` and `startDrag`, and the harness could move to `client/src/test/` | The same |
+| A33 (the Quick Card specs) | DRAG-5.25's written-out `popOutToColumn`, and the merged-first-column board built three times | The same |
+| A35 (`quick-items-board.spec.ts`) | The column form's Quick option (ATT-10.13, ATT-10.14) to a `quick-item-create` spec with ATT-10.15. A move, so the Reconciler rewrites its Automation lines | The same |
+| CR | The candidate case: a Free Active item made Workflow as it arrives in a workflow is filed in its first workphase (Story 5's Triage) | The same, for its Test Planner |
+
+### 2 — Deferred
+
+| ID | Item | Landed in |
+|---|---|---|
+| A21 | "Holds a place in a workflow's order" is written again beside `classifyPositionScope` | Cross-Project Item Moves, entry 2 |
+| A22 | Three callers capture the project's previous workflow by hand for `placeItemsArrivingInWorkflow` | The same |
+| A23 | The descendant settle makes one query per row | The same |
+| A24 | `itemHierarchy.ts` holds four concepts; split when the next field or position rule lands | The same |
+| A35 (`itemReparenting.spec.ts`) | TC-7.26 and TC-7.27, a project's move into a workflow, are a second concept in the reparenting spec | The same |
+| PO | item-attachment §9 and §2a on where an Attached item detached as it moves into a workflow is filed | The same, as a question for the PO |
+| PO | The order several arriving descendants take | The same, as a question for the PO |
+| A13 | `items.tracking.test.ts` copies the MCP-over-the-app caller, and the copy has lost its checks. It's STAT-3.16's test | MCP Hardening |
+| A41 | An MCP tool called with no arguments answers with a raw internal error | The same |
+| A31 (the rest) | The `GET /items/:id` reads in 9 files, `projects.test.ts`'s inline moves and `setCreatedAt`, and its describe of `projectWorkflowArrival.ts` | API Test Hardening |
+| A33 (the API and Sheet specs) | The tracking cases' walks, the small copies, the inline rebuilds, and opening a Sheet and its add-child button | The same |
+| A35 (`itemStatusSetup.ts`) | It also holds the raw write transport that specs outside item status use | The same |
+| QA (ATT-9.16) | `Open`, with client tests carrying its ID. Already deferred there by ID; `seed.ts::pinItemWorkphase` now gives its Playwright test its Given | The same |
+| A20 (outside the scope) | The 13 other inline `itemRowButton` spellings | Drag Automation Hardening, "Epic 4 Story 5's close" |
+| A33 (the hierarchy-modal setups) | `seedCheckedTree` and `openModal` copied across two DRAG-7 specs, which Story 4's close's A19 already holds | The same |
+| A25 | The Sheet's save-and-show-refusal handling is written three times | `epic-7-decisions.md` |
+| A38 | `mvp-deferrals.md:48`'s entry names parent, workphase and position, and not the Tracking choice | `mvp-deferrals.md` |
+
+### 1 — Dropped
+
+| ID | Item | Why |
+|---|---|---|
+| A29 | The refusal message for a field of fixed values is written three ways | Sharing it changes `surface`'s wire message, a contract change, and the copies agree |
+| A30 | The test-only project-parent pin answers 500 for an unknown parent, and the finite-number check is written four times | Test routes, and a bad pin fails its own test |
+| A35 (`seed.ts`'s split) | Split it near 600 lines | It's about 540, and its new header lists the groups |
+| A44 | Comments that are incomplete but not wrong | None misleads |
+| QA (BCU-1.11) | The title says "how it is tracked", and the test creates no Quick item | Its Then names none. `S`, the Stub, is tracked by Quick, and BCU-1.13 carries an item saved as Quick |
+| QA (DRAG-3.44) | `StubRows.test.tsx`'s test checks the carried copy only | Its title names only the carried copy, and `stub-done-look.spec.ts` is the case's carrier |
+| CR | Client tests carry Scope IDs with no approved mapping (Story 5's Triage) | The IDs point to the related tests, and the coverage report still catches a carrier that's gone |
+
+**No action:**
+- **The audit:**
+  - A36, which Cross-Project Item Moves' entry 3 covers; A4 is its comment;
+  - A37, already deferred to entry 2;
+  - A39, already `mvp-deferrals.md:53`;
+  - A42, A43 and A45;
+  - its note for the Architect, on #13 and #17: each is one instance, which is evidence and not a miss.
+- **The coverage review:**
+  - DRAG-6.36, which proves its case (Story 5's Triage);
+  - the duplication note, and the ATT-7.9 read-back note;
+  - STAT-3.16, already in MCP Hardening's Inbound.
+
+## Approach and phases
+
+**The batches' order:**
+1. Client tests first, so the app-code batch is checked by the cleaner harnesses.
+2. Then app code, with the server tests.
+3. Then the E2E batch, with the Test Reviewer's one confirming pass for all three.
+
+**Each batch:**
+- runs the writer's review checks;
+- runs `npm run check`;
+- runs the E2E run its stop takes;
+- stops for Nathan's review and commit.
+
+A red run, or a test that's noticeably slower, goes to Nathan. A test is never changed to make it pass. The audit's entry for each finding has its Where and its Fix.
+
+### 7.1 — Client tests and titles *(Coder; client Vitest)*
+
+**The changes:**
+- **A8:** cite `wiki board-drag-interaction §5a, §10`.
+- **A15:** one file-scope `pickup(id, items, firstWorkphaseId)` and `releaseOf(...)` for both describes. `dragPickup.test.ts::startOf` calls the same, or both move to `client/src/test/dragFixtures.ts`.
+- **A16, A40 and A32's prop copies:**
+  - one file-scope `addChildButton()` for the three ways the add-child form is opened;
+  - one `panelElement(overrides)` for the three prop copies, and a shared `UNDER_T`;
+  - ATT-10.15's test answers its two creates with two `mockResolvedValueOnce`, with distinct ids.
+- **A17 and A32's `makeWorkphase`:** `frame` takes an options argument (`firstWorkphaseId`, `onCreateItem`), and `columnWithForm` becomes one `render(frame(...))`. A `makeWorkphase` fixture replaces the Workphase literals in `BoardColumn.test.tsx` and `useBoardLoad.test.ts`.
+- **STAT-11.6 (`useItemManagement.test.ts:368-381`):** the Workflow answer files X in `doing`, so the test fails if the answer is never applied.
+- **`StubRows.test.tsx:151`:** press the Card too, or narrow the title to the Stub.
+- **ATT-10.14 (`BoardColumn.test.tsx:205`):** render each of the title's two situations, or, if the column takes the same input in both, say so in the title.
+- **TREE-4.12 (`hierarchy.test.ts:258`):** the gone-node assertions move to a test of their own, with no ID, beside "reads an anchor that is not there as none". The test with the ID keeps the non-mutation half.
+- **Pulled forward, A32:** `UnsortedBucket.test.tsx`'s `bucket` serves BCU-5.17's inline bucket; `itemWriteReconciliation.test.ts`'s `completeItemWrite({ ...EMPTY_ITEM_LIST_STATE, items }, …)` calls and its recording tracker are written once; `useItemManagement.test.ts`'s `openBoard` and `order` repeats call one helper.
+
+**Size and risk:**
+- About nine test files, and perhaps a fixture in `client/src/test/`. Tests only.
+- STAT-11.6's, ATT-10.14's and TREE-4.12's tests change what they assert. Each is listed for the Test Reviewer's pass in 7.3.
+
+**Checks:**
+- The gate.
+- **The area run:** ATT, BCU-5, DRAG-3, DRAG-5, STAT and TREE, the areas of the tests it changes.
+
+### 7.2 — Comments, the first workphase and the server tests *(Coder)*
+
+**The changes:**
+- **A1–A6:** each comment says what the audit's Fix says.
+- **A11:** `items.workphaseId` is a tolerated reference: a foreign key that nulls on delete, and an item's workphase is view state. The rest of the paragraph stays.
+- **A12:** a `wiki <page> §N` pointer at each of the four sites the audit names.
+- **A26:** the two Unsorted selectors (`itemListOps.ts:445`, `:466`) take a `firstWorkphaseId` argument, as their siblings do, and `BoardView.tsx` passes it. The tests' half: `useBoardLoad.test.ts:374` passes `'W1'`, and `useBoardDnd.test.ts`'s `overBoardState` reads `deps.firstWorkphaseId`.
+- **A27:** `WorkphaseItemsOf` and `MergedColumnItemsOf` beside `AttachedChildrenOf`, used at the five sites.
+- **A7:** ATT-9.17's test takes the catalog's title, and `items.workphase.test.ts`'s header says an item tracked by Workflow.
+- **A9:** "Todo, In Progress (`doing`) and Review".
+- **A14 and the pulled-forward A31:** `columnHolding` is exported from `fixtures.ts` beside `itemsOn`. The two local empty-workflow helpers call `workflowWithPhases([], { name })`. `items.tracking.test.ts`'s create, edit and move triple and its raw board reads use the shared fixtures, with `trackingMode` on `ItemRef`.
+- **A31, the activity reader:** one `activityOf(itemId, type?)` in `fixtures.ts`, ordered by `rowid`, replaces the five copies the audit names, and the others [API Test Hardening](../tech-debt-stories/hardening/api-test-hardening.md)'s Epic 4 Story 1 entry lists (`items.test.ts:807` among them).
+- **The two tests from Story 4's close:** delete `items.test.ts:527` and `:173`. ATT-9.12 proves the rule in a project with a workflow and checks the message. They carry no case ID, so no case loses a carrier.
+
+**Size and risk:**
+- About ten app files, all comments except A26's argument and A27's types. A26 gives the same answer as now: the selectors receive the value they work out today.
+- About eight server test files.
+
+**Checks:**
+- The gate. ATT-9.17's change is a title's wording outside its ID, and the activity reader is an equivalent helper swapped in.
+- **The area run:** ATT, BCU, STAT and TC-4. These are the areas of the server tests it changes, and of A26's selectors.
+
+### 7.3 — E2E helpers and specs *(QA Engineer; Playwright)*
+
+**The changes:**
+- **A10:** `writeOk`'s comment drops "for a step that sets a state up". A33's raw moves with a 200 check call it: TC-2.59's `change`, five sites in `itemTracking.spec.ts`, and `itemPlacement.spec.ts:121-122`.
+- **A18:** one held-move core, such as `withHeldMove(page, id, act, whilePending, { heldAt, scope })`, with its hold disposed in a `finally`. `clickHeld` and `releaseHeld` both call it. Their callers are `drag-backlog-list.spec.ts`, `stub-done-look.spec.ts` and `stub-checkbox-writes.spec.ts`.
+  - Story 4's close dropped a hold outside a `finally` on its own, since nothing leaks. This finding is the duplication, and the one core takes the `finally` `clickHeld` already has.
+- **A20 and the pulled-forward A33:** `drag-7-modal-sheet.spec.ts` calls `itemRowButton` and `itemPanel`, and its four click-then-`sheetHeading` pairs call one helper.
+- **A34:** `seedNoWorkphaseBoard` returns the board's id, or reads the board after its last seed.
+- **`unsorted-filing.spec.ts:86-88`:** `toBeVisible()` runs before the negated `data-pending` check.
+- **`drag-7-overflow-row.spec.ts:333-338`:** the no-drag check calls `checkboxSurface.ts::expectPressStartsNoDrag`, with its two-frame wait. `PAST_ACTIVATION` comes from the helper there and at `:372` (`tests/AGENTS.md`).
+- **DRAG-7.28 (`drag-7-modal-sheet.spec.ts:136-138`):** R2's position is read once the release's write has landed, as R1's is polled.
+- **ATT-5.16 (`itemReparenting.spec.ts:213-216`):** the last loop asserts the refusal's message, so a refusal from another rule doesn't pass it.
+- **Pulled forward:**
+  - **A19:** `boards.spec.ts:48-55` and `:77-81` call `seedItem`, `fetchDefaultBoard` and `seedBoard`. The raw GETs stay where the list endpoint is the case.
+  - **A33:** `seedEmptyWorkflowProject` checks its own Given, so its callers' `expectEmptyWorkflow` calls go.
+  - **A35:** `tests/helpers/seed.ts` gets a module header listing its groups.
+
+**Size and risk:**
+- About 15 files: ten specs, and the helpers `itemStatusSetup.ts`, `checkboxSurface.ts`, `boardDragSurface.ts` and `seed.ts`.
+- **The overflow row's frame wait** may show that its check passed early. Then a drag was starting, and that goes to Nathan.
+
+**Checks:**
+- **The Test Reviewer, one confirming pass,** fresh. The QA Engineer briefs it with each changed test's before and after:
+  - from 7.1: STAT-11.6's, ATT-10.14's and TREE-4.12's tests, which change what they assert;
+  - from 7.3: `unsorted-filing.spec.ts`'s swapped checks, DRAG-7.28's baseline and ATT-5.16's message.
+
+  The rest are swaps that keep their assertions. They take a run, with times compared to the last green run.
+- **The full suite** (`npm run test:e2e`), in place of an area run. Its areas reach every area but TREE, and the close needs the full suite before sign-off (The steps, 4). The coverage report follows it.
+
+## Code map
+
+*Filled in by each batch's writer: the files it changed, and what each now holds.*
+
+| File | Batch | Change |
+|---|---|---|
+
+## Results
+
+## Review log
+
+## Amendments
+
+- **2026-12-22 — Written by the Architect, and approved by Nathan.** Nathan ranked the audit's findings, its notes for other roles, the coverage review's notes and Story 5's open Triage items, and the cheap 2s were pulled into the batches. Story 5's plan passed 1,000 lines, so the close is here, as Story 4's was. Its five open Triage items are ruled there, and the rest of the rulings are here. The deferrals have landed in:
+  - the roadmap's Story 5.1;
+  - Cross-Project Item Moves;
+  - MCP Hardening;
+  - API Test Hardening;
+  - Drag Automation Hardening;
+  - `epic-7-decisions.md`;
+  - `mvp-deferrals.md`.
+
+## Open questions
+
+## Triage
+
+- **The audit's required findings, #1–#20 and #36, and its notes for other roles** (the audit workflow puts each one here). **Ruled** (Nathan, 2026-12-22): each as the close's list ranks it. The 4s go into 7.1–7.3, and #36 stays with Cross-Project Item Moves, entry 3, with its comment (#4) fixed in 7.2.
+
+## Living-docs handoff
+
+None expected, since the batches change no rule and no case. A batch that finds otherwise adds it here.

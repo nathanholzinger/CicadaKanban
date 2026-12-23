@@ -691,6 +691,42 @@ is named once both checkboxes are there.
   split the block and its tests, and the QA Engineer hands the move to the
   Reconciler. **Level:** code. **Owner:** the Coder.
 
+**From Story 5's close** (Nathan, 2026-12-22,
+[Story 5's close](story-5-close.md), its list's 3s). Each is in the Quick
+Card's code or tests, which this story extends with its checkbox and its
+drops, or in item-status §4.7, which D2 touches.
+- **The status-reader block above, as Story 5's audit found it** (#28).
+  `itemListOps.ts:211-273` holds `CarriedItem`, `boardStatusLinks`,
+  `effectiveStatusReader` and `stubCheckReader`, which could move to an
+  `effectiveStatusReaders.ts` that imports the `rendered*` readers one
+  way. **Fix:** the split above, at the next rework of the status readers
+  or the selectors. **Level:** code. **Owner:** the Coder.
+- **`useBoardDnd.test.ts`'s harness repeats its own helpers** (#32).
+  `dragOverP` copies `pointerTo` and `mountColumnWithCardP`, and
+  `startColumnDrag` copies `startDrag`. At about 1,040 lines and ten
+  describes, the harness could move to `client/src/test/` when the next
+  feature adds a block. **Fix:** with the writes test file above. **Level:**
+  tests. **Owner:** the Coder.
+- **The Quick Card specs repeat their shapes** (#33). DRAG-5.25's gesture
+  writes out `popOutToColumn` (`tests/ui/drag-quick-card.spec.ts`), a
+  judgment call since its names come from another seed, and the
+  merged-first-column board is built three times. **Fix:** a helper for
+  each, when this story's specs extend them. **Level:** tests. **Owner:**
+  the QA Engineer.
+- **`quick-items-board.spec.ts` holds a second concept** (#35): the column
+  form's Quick option, ATT-10.13 and ATT-10.14, beside the board's
+  drawing. **Fix:** move them to a `quick-item-create` spec with
+  ATT-10.15. Automation lines name the file, so the QA Engineer hands the
+  move to the Reconciler. **Level:** tests. **Owner:** the QA Engineer.
+- **A candidate case: a Free Active item made Workflow as it arrives in a
+  workflow is filed in its first workphase** (the coverage review). The
+  rule is item-status §4.7 with item-attachment §9.
+  `server/tests/routes/items.tracking.test.ts`'s "a Free Active item made
+  Workflow as it arrives in a workflow is filed in the first workphase"
+  asserts it, and no case states it. **Fix:** the Test Planner writes the
+  case, unless an existing Then should state it, and the test takes its ID.
+  **Level:** the test plan. **Owner:** the Test Planner.
+
 **Depends on:** Story 5.
 
 ### Story 6 — A Quick Item that completes itself

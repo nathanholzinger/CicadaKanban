@@ -1,6 +1,6 @@
 # Epic 4 Story 5 — Free Quick Items
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-21 by the Architect · **Status:** Phases 3–5 are built and committed. In Phase 6 the handoff is written, and the PO has cleared the built passages' markers. The QA Engineer's plan for the tests waits for Nathan's approval. Triage is ruled (Nathan, 2026-12-22), and the one rule change it took runs as a round (Open questions). Phase 0's D1–D16 are ruled (Nathan, 2026-12-21; D9–D16, the Architect's, approved as written) · **Sequenced:** after Stories 1–3, and before Story 5.1 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; planned from 2026-12-21 by the Architect · **Status:** Phases 3–6 are built and committed, and so is the coverage review (`88112590`). Triage is ruled (Nathan, 2026-12-22), the coverage review's items included, and the round it took is done (Open questions). The audit is in, and the close runs in [Story 5's close](story-5-close.md): its ranked list, fix batches 7.1–7.3 and the steps to sign-off. Phase 0's D1–D16 are ruled (Nathan, 2026-12-21; D9–D16, the Architect's, approved as written) · **Sequenced:** after Stories 1–3, and before Story 5.1 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -334,6 +334,8 @@ Then the coverage review.
 ### Phase 7 — Close
 
 Triage, the coverage review, the story's audit and its fix batches, and Nathan's sign-off (the checklist's steps 6–8). The coverage review's brief names the three tests from Story 4's close (Inbound). Every Inbound deferral is done, or re-routed to a destination that names it.
+
+The close's ranked list, its fix batches 7.1–7.3 and the steps left to sign-off are in [Story 5's close](story-5-close.md), since this plan passed 1,000 lines.
 
 ## Code map
 
@@ -1224,6 +1226,7 @@ Triage, the coverage review, the story's audit and its fix batches, and Nathan's
   - **For the Coder's step 3:** where STAT-3.18's Vitest test follows the case's earlier wording, refusing `workflow` for `X` or for a `G` saved as Workflow, the narrowed case uses `K` and a Quick `G`. The Workflow ones go to STAT-3.19's test, accepted.
   - **At close:** STAT-3.19 goes `Open` once the PO clears §3.4's and §4.7's markers.
 - **2026-12-22, the Test Planner, the QA Engineer's STAT-3.6 note (Triage):** STAT-3.6's title names its four values: "An edit that names any of parent, attachment, status and workphase is applied as a move that names them is: all or nothing". Its Then tests none of tracking, so it doesn't take item-status §3.2's "five". It now points to STAT-3.10, which carries an edit that names `trackingMode`. No Then changed, and it stays `Automated`.
+- **2026-12-22, the close:** the coverage review's five Triage items ruled by Nathan, with the audit's findings, in one ranked list. Two tests are taken into the fix batches, the candidate case is deferred to Story 5.1, DRAG-6.36 needs nothing, and the unmapped client IDs stay. This plan passed 1,000 lines, so the list, fix batches 7.1–7.3 and the steps to sign-off are in [Story 5's close](story-5-close.md), and this plan takes only rulings and status changes from here on. The Open questions' round is done: its last step, STAT-3.19's API test, is in.
 
 ## Open questions
 
@@ -1239,7 +1242,7 @@ Triage, the coverage review, the story's audit and its fix batches, and Nathan's
   1. **The PO:** item-status §3.4's refusal of `workflow` gains the exception. A write that names the choice the item already holds isn't refused for it, as one that names none isn't. §4.7 already says such a write changes nothing. **Done, 2026-12-22:** written as Planned passages in §3.4 and §4.7's example (Amendments).
   2. **The Test Planner:** STAT-3.18 gains the exception, or a new case carries it. **Done, 2026-12-22:** a new case, STAT-3.19, `Planned`, carries it, and STAT-3.18 is narrowed to the writes the exception leaves refused (Amendments).
   3. **The Coder:** `itemWriteRules.ts::trackingRefusal` passes when the named choice is the item's saved one, with a Vitest test that names the case. A create has no saved choice, so its refusal stands. **Done, 2026-12-22:** `trackingRefusal` takes the item's saved choice before the write: `item.trackingMode` from the primitive, `null` from `itemCreate.ts`. The test is STAT-3.19's, in `server/tests/routes/items.tracking.test.ts`, and STAT-3.18's test now refuses `K`'s reparent in place of `X`'s. The MCP tools' `tracking_mode` description for `update_item` and `move_item` (`mcpTools.ts`) now says `workflow` is refused for an item saved as Quick, and accepted, changing nothing, for one already saved as Workflow (Triage).
-  4. **The QA Engineer:** the case's API test, in family 1. STAT-3.18's test waits for step 2.
+  4. **The QA Engineer:** the case's API test, in family 1. STAT-3.18's test waits for step 2. **Done, 2026-12-22:** "STAT-3.19: …" in `tests/api/itemTracking.spec.ts`, which the coverage review judges proves the case. Its case line goes `Open`, then `Automated` ([Story 5's close](story-5-close.md), The steps, 2).
 - **For the Architect:** retiring the seeded quick workflow template (the [deferred story](../tech-debt-stories/retire-quick-workflow-template.md)), which follows this story.
 - **For the Inbox epic:** the controls for items outside any board's scope.
 
@@ -1313,10 +1316,15 @@ Triage, the coverage review, the story's audit and its fix batches, and Nathan's
 - **QA Engineer, Phase 6, for the owner of `.claude/guides/testing-strategy.md`: its list of the E2E test routes' wrappers leaves two out.** The line under "E2E tests" names `pinItemPosition`, `pinProjectPosition`, `pinProjectCreatedAt` and `pinProjectParent`. Phase 6 adds `seed.ts::pinItemWorkphase` (an item's workphase, or none) and `pinItemCreatedAt` (an item's creation time). Raised by the Code Reviewer at the stop.
   - **Landed (the Architect, 2026-12-22):** the line names all six, each checked against `seed.ts` and `testHelpers.ts`: `pinItemCreatedAt` beside `pinProjectCreatedAt` for a creation time, and `pinItemWorkphase` for an item's workphase, including one in another workflow, or none.
 - **Coverage review (Phase 7), Story 4's deferral 1: two route tests of an unknown workphase can pass on another refusal.** `server/tests/routes/items.test.ts`'s "returns 400 when moving to a non-existent workphaseId" (line 527) and "returns 400 for a non-existent workphaseId rather than an opaque FK 500" (line 173) each write in a project with no workflow. So their 400 can come from ATT-9.22's refusal, not the unknown id. Neither carries a case ID. Settled ATT-9.12 (`server/tests/routes/items.workphase.test.ts`) proves the rule in a project with a workflow, and checks the message. **Lean take: delete both,** as the review leans, since ATT-9.12 covers them. Otherwise give each a project with a workflow and assert the message. The Coder or the QA Engineer, whoever Nathan asks.
+  - **Ruled, 2026-12-22 (Nathan): taken.** Both are deleted, by the Coder in fix batch 7.2 ([Story 5's close](story-5-close.md)).
 - **Coverage review (Phase 7), Story 4's deferral 3: half of a TREE-4.12 test is in no Then.** `client/src/lib/hierarchy.test.ts:258`, "TREE-4.12: does not change the nodes or the moves it is given, and skips a node that is gone". The first half (the nodes and moves it's given are unchanged) is TREE-4.12's. The second (a move for a node that's gone changes nothing) is in no case. TREE-4.12 stays `Automated` on its carriers. **Lean take:** split the gone-node half into a test with no ID, as the neighbouring "reads an anchor that is not there as none" is. The Coder or the QA Engineer, whoever Nathan asks.
+  - **Ruled, 2026-12-22 (Nathan): taken.** Split by the Coder in fix batch 7.1, with the Test Reviewer's confirming pass in 7.3 ([Story 5's close](story-5-close.md)).
 - **Coverage review (Phase 7), Story 4's deferral 2: DRAG-6.36's recorder proves the case.** Its claim is negative (S is never drawn checked), so `seen > 0` is enough, where DRAG-3.46's positive claim needs `seen === frames`. Nothing to do. The Inbound entry is done with this and the two above.
+  - **Ruled, 2026-12-22 (Nathan): no action.** The Inbound entry from Story 4's close is done.
 - **Coverage review (Phase 7), for the Test Planner: a candidate new case.** A Free Active item made Workflow as it moves into a project that uses a workflow is filed in that workflow's first workphase (item-status §4.7 with item-attachment §9). `server/tests/routes/items.tracking.test.ts`'s "a Free Active item made Workflow as it arrives in a workflow is filed in the first workphase" asserts it, and no case states it. **Lean defer,** to the Test Planner's next pass on item-status, unless an existing Then should state it.
+  - **Ruled, 2026-12-22 (Nathan): deferred to Story 5.1,** for its Test Planner's pass on item-status §4.7. **Landed:** the [roadmap](epic-4-roadmap.md)'s Story 5.1 entry, "From Story 5's close".
 - **Coverage review (Phase 7), for Nathan: client tests carry Scope case IDs with no approved mapping.** `BoardColumn.test.tsx` (ATT-10.13, ATT-10.14), `ItemDetailPanel.test.tsx` (ATT-10.15, STAT-11.6–11.8), `UnsortedBucket.test.tsx` (BCU-5.17), `itemListOps.test.ts` (BCU-1.13, TC-4.6), `useItemManagement.test.ts` (ATT-10.13, STAT-11.6) and `placement.test.ts` (DRAG-3.47–3.50, DRAG-5.25, BCU-5.18). Each case is proved whole by a surface test, so none is mapped, and no Automation line names them. **Lean drop:** the IDs stay as they are. They point a reader to the related client tests, and the coverage report's stale-line check still catches a surface carrier that's gone. Dropping them would take a handoff entry for each.
+  - **Ruled, 2026-12-22 (Nathan): dropped.** The IDs stay as they are, for the reasons above.
 
 ## Living-docs handoff
 
