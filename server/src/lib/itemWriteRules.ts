@@ -54,8 +54,10 @@ export function statusFor(
 
 // The Tracking choice a write leaves an item saved as: the one it names; else Workflow when it names a
 // workphase for an item that ends Free, since only an item tracked by Workflow holds one; else `otherwise`,
-// the item's own for a move and the default for a create (wiki item-status §4.7). `workphaseId: null` names
-// no workphase, so it changes no choice.
+// the item's own for a move and the default for a create (wiki item-status §4.7). So an attach, and a detach
+// that names no workphase, keep the saved choice unless they name one (wiki item-status §4.5,
+// wiki item-attachment §2). `workphaseId: null` names no
+// workphase, so it changes no choice.
 export function trackingModeFor(
   named: TrackingMode | undefined,
   after: { namesWorkphase: boolean; endsAttached: boolean },

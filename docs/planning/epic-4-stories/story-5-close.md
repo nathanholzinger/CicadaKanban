@@ -364,6 +364,29 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 | `client/src/components/UnsortedBucket.test.tsx` | 7.1 | `bucket(items, { workphaseIds, expanded })` builds every prop from the items, as `BoardView` does, and BCU-5.17 calls it |
 | `client/src/components/workflow/itemWriteReconciliation.test.ts` | 7.1 | `listOf(items)`, `answered(state, answer, sent?)` and `recordingTracker()` replace the list-state spreads, the numbered folds and the two recording trackers |
 
+### 7.2
+
+| File | Change |
+|---|---|
+| `client/src/components/workflow/itemListOps.ts` | `getUnknownWorkphaseItemsFrom` and `getNoWorkphaseItemsFrom` take `firstWorkphaseId` third, as their siblings do, and no longer work it out from the ids (A26). `getUnknownWorkphaseItemsFrom`'s comment says an item leaves the list once a placement puts it in a column, the ghost's or a pending move's (A3). `WorkphaseItemsOf` and `MergedColumnItemsOf` sit beside `AttachedChildrenOf` (A27) |
+| `client/src/components/workflow/useItemManagement.ts` | The four Unsorted calls pass the hook's `firstWorkphaseId`, which `BoardView.tsx` hands it from the same `workphases` as `workphaseIds` (A26). `foldSheetAnswer`'s comment adds that two Sheet sections' writes can be out at once (A2) |
+| `client/src/components/workflow/dragPickup.ts` | A Stub's drag comment: a write moves its own row alone, so an attached item's stored workphase can differ from its Card's (A1) |
+| `client/src/components/BoardColumn.tsx`, `UnsortedBucket.tsx`, `workflow/useBoardDnd.ts` | The selector props take `WorkphaseItemsOf` and `MergedColumnItemsOf` (A27) |
+| `client/src/components/workflow/useBoardLoad.test.ts`, `useBoardDnd.test.ts` | `mountBoard` passes `'W1'`, and `overBoardState` passes `deps.firstWorkphaseId` (A26) |
+| `client/src/components/workflow/itemListOps.test.ts`, `UnsortedBucket.test.tsx` | Each call of the two selectors passes the first workphase it worked out before: `'todo'`, or null for `[]`; `bucket` passes `workphaseIds[0] ?? null` |
+| `server/src/lib/itemHierarchy.ts` | `validateHierarchyRequest`: the project is the parent's, or the item's own when the parent has none (A4) |
+| `server/src/schemas/items.ts` | `hierarchyFieldsSchema.trackingMode`'s comment names the already-Workflow exception (A5). `editHierarchyFields` points to `wiki item-status §3.2` and `itemSchema.trackingMode` to `§3.3` (A12) |
+| `server/src/lib/itemWriteRules.ts` | `trackingModeFor`: an attach, and a detach that names no workphase, keep the saved choice unless they name one (`wiki item-status §4.5`, `wiki item-attachment §2`, A12) |
+| `server/src/lib/itemPositionScope.ts` | The header names `projectWorkflowArrival.ts` among its readers (A6) |
+| `server/src/db/AGENTS.md` | `items.workphaseId` is a tolerated reference: a foreign key that nulls on delete (A11) |
+| `server/tests/fixtures.ts` | `ItemRef.trackingMode`; `columnHolding` beside `itemsOn`; `sendByEveryWrite(projectId, itemId, fields)`, the create, edit and move triple; `activityOf(itemId, type?)`, ordered by `rowid`; `entriesOf(itemId, type?)`, the same as type and content |
+| `server/tests/itemHierarchyFixtures.ts` | `hierarchyEntries` is `activityOf(id, 'hierarchy_change')` |
+| `server/tests/routes/items.tracking.test.ts` | The shared `columnHolding`, `entriesOf`, `sendByEveryWrite`, `readBoard` and `itemsOn`; `workflowWithPhases([], { name: 'PE' })` for the empty workflow; A9's comment |
+| `server/tests/routes/boards.test.ts` | The shared `columnHolding` and `workflowWithPhases([], { name: 'PE' })` |
+| `server/tests/routes/items.status.test.ts`, `items.crossProject.test.ts`, `items.hierarchy.test.ts` | Their activity readers call `entriesOf` or `activityOf` |
+| `server/tests/routes/items.test.ts` | The two short workphase-refusal tests are deleted, and the cascade test reads `activityOf` |
+| `server/tests/routes/items.workphase.test.ts` | The header says an item tracked by Workflow, and ATT-9.17's title is the catalog's (A7) |
+
 ## Results
 
 ### 7.1 — Client tests and titles (Coder, 2026-12-22)
@@ -388,6 +411,39 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 - **The area run** (`npm run test:e2e:area -- ATT BCU-5 DRAG-3 DRAG-5 STAT TREE`): green. Smoke passed, then the area phase ran 63 spec files on 4 workers: 529 passed, 0 failed, 0 flaky, 11 skipped. The 11 skips are tests already held back, and the last green full run skipped them too. Compared with that run (`tests/output/qa-s5-close-full.json`), no test is slower by more than half and 1.5 s. Report: `tests/output/coder-s5-7-1-area.json`, the area phase's.
 - **Playwright tests broken:** none.
 
+### 7.2 — Comments, the first workphase and the server tests (Coder, 2026-12-22)
+
+- **Trees:** start `b1d696bbf18cbe5ca619bd22dfa8645a99ae0ce3`, end `a0ed12c8ee1af3b1ce46642ccb78305986c4c313`. Between them, the diff holds 7.2's files and the Orchestrator's Triage entry in this doc.
+- **Every change the batch lists is in** (Code map). Beside them, and in 7.2's Triage:
+  - the lock grew to `itemListOps.test.ts` and `UnsortedBucket.test.tsx`, for the selector calls;
+  - `entriesOf` sits beside `activityOf`;
+  - `hierarchyEntries` stays as a wrapper;
+  - `trackingModeFor`'s new sentence was narrowed after `/code-review`.
+- **The selectors' callers, found by a search of the whole repo.** No caller is outside these three files. Each call is `(items, ids, firstWorkphaseId, filterProjectId?, placements?)`:
+  - **`useItemManagement.ts`:** `getUnknownWorkphaseItems` and `getNoWorkphaseItems` pass `(items, workflowWorkphaseIds, firstWorkphaseId, filterProjectId, placements)`. `hasUnknownWorkphaseItems` and `hasNoWorkphaseItems` pass `(…, firstWorkphaseId, undefined, placements)`.
+  - **`itemListOps.test.ts`:**
+    - with `WORKFLOW` (`['todo', 'doing']`), at 370, 374, 383, 386, 391, 399, 408, 416, 417 and 425: `'todo'`. At 378: `'todo', 'p1'`. At 394: `'todo', undefined, pending`;
+    - with `[]`, at 412 and 456 (Unknown) and 443 (No-workphase): `null`. At 449: `null, 'p1'`. At 451: `null, undefined, toBacklog`;
+    - at 455 (`['todo']`) and 521 (`['todo', 'doing', 'review']`): `'todo'`.
+  - **`UnsortedBucket.test.tsx`, 16 and 17:** `workphaseIds[0] ?? null`.
+- **The ID-bearing tests whose assertions changed,** for 7.3's Test Reviewer: **STAT-3.12** (`items.tracking.test.ts`). Before, the board check read the raw `GET /api/boards/:id` and covered the columns' sub-row items and `attached`. After, it reads through `readBoard`, which checks for a 200, and `itemsOn`. So the "each carries `trackingMode` quick or workflow" check also covers Unsorted's lists, `backlog` and `done`. The `arrayContaining([X, C])` check is unchanged.
+- **Retitled:** ATT-9.17 takes the catalog's title, "…files an Active item, tracked by Workflow, in the one its nearest Free ancestor was shown in". Only the wording outside the ID changed.
+- **Deleted tests:** `items.test.ts`'s "returns 400 for a non-existent workphaseId rather than an opaque FK 500" (the create) and "returns 400 when moving to a non-existent workphaseId". Neither carried an ID. ATT-9.12 (`items.workphase.test.ts`) carries the rule, in a project with a workflow, with its message.
+- **Helper swaps that keep every assertion:**
+  - STAT-3.13, STAT-3.14 and STAT-3.17 call `sendByEveryWrite`. STAT-3.17's five refusals now run as create, edit and move, then create Active and detach.
+  - STAT-2.2, STAT-2.3, STAT-3.18 and STAT-3.19 build the same empty-workflow project through `workflowWithPhases`. So do BCU-4.9, BCU-5.15 and the other tests that call `noWorkphaseBoard`.
+  - STAT-1.6, STAT-6.9, STAT-6.11, STAT-11.2, BCU-1.13, BCU-1.14 and BCU-4.9 read the shared `columnHolding`.
+  - STAT-7.4/9.5, STAT-9.1–9.4, STAT-9.7–9.9, STAT-11.4, STAT-3.19, ATT-5.18, ATT-7.1, ATT-8.1–8.5 and the cascade test read `activityOf` or `entriesOf`, ordered by `rowid`. ATT-7.1 reads its parents' entries per parent, before and after.
+  - The selectors' tests pass the value the selector worked out before.
+- **The gate** (`npm run check`): green.
+- **Smoke** (`npm run test:e2e:smoke`): green, 28 passed. Report: `tests/output/coder-s5-7-2-smoke.json`.
+- **The area run** (`npm run test:e2e:area -- ATT BCU STAT TC-4 --only`): **red.** 56 spec files on 4 workers: 402 passed, 2 failed, 0 flaky, 7 skipped. Report: `tests/output/coder-s5-7-2-area.json`.
+  - **`ui/drag-attach-placement.spec.ts`, DRAG-4.17** ("B20 exiting P cancels the uncommitted attachment and repositions Free X after Q"). The drop line never named Q `after` within 5 s (`:524`). It took 11.6 s, against 6.2 s in the last green full run.
+  - **`ui/drag-layer-transitions.spec.ts`, DRAG-1.13, DRAG-1.17** ("Unsorted follows freely before its zoom release path"). It expected no drag context, and the drag had zoomed into a Card's Descendants (`dragGesture.ts:377`). It took 8.0 s, against 3.9 s.
+  - **Diagnosis, not a stop's run:** `npx playwright test --last-failed` passed both, at 6.8 s and 4.6 s. Report: `tests/output/coder-s5-7-2-diagnosis.json`.
+  - No other test is slower than in the last green full run by more than half and 1.5 s.
+- **Playwright tests broken:** none known. Both failures passed when re-run alone, and the batch changes no drag behavior. That's for Nathan, since a red run is a stop.
+
 ## Review log
 
 ### 7.1
@@ -397,6 +453,17 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
   - **Fix:** ATT-10.14's reworded title ("… whether another column covers it or none does: the column's input is the same") promised a situation the one render didn't draw, and its last clause argued rather than asserted. **Fixed:** the test renders both situations, and the title is the catalog's again.
   - Everything else checked with no finding: the comments, the fixtures' headers, the `§10` pointer and the retitled tests.
 - **Its confirming pass,** on `6564b6ec` to `f2ff11d9`: the finding is resolved, and the fix adds nothing new.
+
+### 7.2
+
+- **`/code-review` at `medium`,** run inside the subagent on the tree's uncommitted changes, which were 7.2's files. Five findings:
+  - **`trackingModeFor`'s new sentence** said an attach and a detach keep the saved choice. A detach that names a workphase saves Workflow. **Fixed:** "an attach, and a detach that names no workphase, keep the saved choice unless they name one".
+  - **`items.workphase.test.ts`'s header line** ran past 120 characters. **Fixed:** rewrapped.
+  - **Not acted on, pre-existing:** the Sheet's answers are numbered as they land, so two sections' answers landing in reverse can leave the older row. This is the defect `mvp-deferrals.md` already records (#38). A2's comment now says so.
+  - **Not acted on, a cleanup suggestion:** give the edit's and the move's `trackingMode` a `.describe()`, so the contract states the exception. That changes the generated contract (`contracts:generate`), outside the batch's files. A5's fix is the comment.
+  - **Not acted on, a cleanup suggestion:** the selectors' `firstWorkphaseId` and their ids come in separately, and could disagree. That's A26's design, the siblings' shape. The one caller passes both from `BoardView`'s `workphases`.
+- **The Code Reviewer, fresh,** on the diff from `b1d696bb` to `a0ed12c8`, which holds `/code-review`'s fixes: no findings. It checked each changed comment, header, title and `AGENTS.md` line against the code and the wiki, and searched for the removed helpers' names.
+- **No confirming pass:** there was no finding to confirm.
 
 ## Amendments
 
@@ -463,6 +530,73 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped.
   - **Taken:** every spread. It's the same shape in one file, and the gate covers it.
+
+### From 7.2 (written by the Orchestrator from the Coder's returns, 2026-12-22)
+
+- **2c, stop: the area run is red, so 7.2 isn't committed.** Nathan decides how it goes on.
+  - **The runs:**
+    - smoke: 28 passed (`tests/output/coder-s5-7-2-smoke.json`);
+    - the area run (`--only`, ATT BCU STAT TC-4): 402 passed, 2 failed, 0 flaky, 7 skipped (`tests/output/coder-s5-7-2-area.json`);
+    - the gate: green.
+  - **The two failures** (Results, 7.2):
+    - **DRAG-4.17** (`drag-attach-placement.spec.ts:481`): the drop line never named Q `after`. It took 11.6 s, against 6.2 s in the last green full run.
+    - **DRAG-1.13, DRAG-1.17** (`drag-layer-transitions.spec.ts:49`): the drag zoomed into a Card's Descendants where the test expects no drag context. It took 8.0 s, against 3.9 s.
+  - **Both passed alone** in a `--last-failed` re-run (`coder-s5-7-2-diagnosis.json`), which is diagnosis, not a stop's run. Neither has a recorded flake history in Drag Automation Hardening or Story 5's plan.
+  - **The Coder's reading: load-sensitive drag timing.** 7.2 changes no drag behavior: `dragPickup.ts` has a comment changed, A27 changes types only, and A26 hands the Unsorted selectors the value they worked out before.
+
+    DRAG-1.13's failing test is about Unsorted, and A26 changes the Unsorted selectors' inputs. No run has shown the code unrelated, so the reading isn't proven.
+  - **The options:**
+    1. re-run the area run (`--only`) as the stop's run. If it's green, commit, and record both tests as suspected flakes in Drag Automation Hardening;
+    2. run both tests repeated (`--repeat-each`), on this tree and on `c2f11aa0`, to see whether 7.2 changes how often they fail;
+    3. treat both as flakes now, and record them without a re-run;
+    4. look into DRAG-1.13's zoom firing during "follows freely" under load before committing.
+  - **The Orchestrator's lean:** 2, then 1. Option 2 settles whether A26 plays a part, at the cost of two short repeated runs, before a green re-run is taken as the stop's evidence.
+  - **Ruled** (Nathan, 2026-12-22): the machine may have slept during the run. Since both are existing tests with no flake history, each runs 5 times, then once in its whole spec file, in place of a second area run.
+  - **The cause: the machine was asleep.** The System log has Kernel-Power events: Modern Standby entered at 01:56:38 UTC and left at 01:59:24. The area run started at 01:56:59, so its first 2.5 minutes ran in standby.
+  - **The reruns are green,** with 0 failed and 0 flaky:
+    - DRAG-4.17, 5 times: 5 passed, at 5.8–7.6 s (`tests/output/orch-s5-7-2-drag417-x5.json`);
+    - `drag-layer-transitions.spec.ts:49`, 5 times: 15 passed, since the line holds three tests, at 2.3–4.5 s (`orch-s5-7-2-drag113-x5.json`);
+    - both spec files, whole: 29 passed, with DRAG-4.17 at 5.7 s (`orch-s5-7-2-specs.json`).
+  - **Closed:** neither test is recorded as a flake, since the standby explains both failures. 7.2 is committed once the gate passes.
+- **2b, taken on its lean: `entriesOf` beside `activityOf`** in `server/tests/fixtures.ts`. Two files compare `{ type, content }` whole, and `hierarchyEntries` and ATT-8.3 need `metadata`, so `activityOf` returns full rows.
+  - **The options:**
+    - two local projections;
+    - one shared `entriesOf`;
+    - defer it;
+    - leave it as shipped, with no rule.
+  - **Taken:** the shared `entriesOf`, which removes the last copies.
+- **2b, taken on its lean: `hierarchyEntries` stays as a one-line wrapper over `activityOf(id, 'hierarchy_change')`,** since 17 calls read it.
+  - **The options:**
+    - inline the call at all 17;
+    - keep the wrapper;
+    - defer it.
+  - **Taken:** keep the wrapper.
+- **2a, open: A31 leftovers that no list names.** The close's list pulls A31 forward only in `items.tracking.test.ts`, and API Test Hardening's Story 5 entry doesn't name these. They're left as they were:
+  - `items.status.test.ts`'s create, edit and move triples in STAT-3.2 (`:55-59`, which the audit names) and STAT-3.3;
+  - `items.workphase.test.ts`'s raw board reads at `:389` and `:563`, whose second one the audit names.
+
+  **The options:**
+  - swap them now, with `sendByEveryWrite` and `readBoard`;
+  - add them to API Test Hardening;
+  - leave them as shipped.
+- **2a, open: give `trackingMode` a `.describe()` on the edit and the move** (`/code-review`'s cleanup suggestion). The OpenAPI would then state A5's exception, "unless the item is already saved as Workflow". That changes the generated contract and needs `contracts:generate`. A5's fix asked only for the comment, which is in.
+  - **The options:**
+    - describe it in the contract (a later change);
+    - leave it as a comment;
+    - defer it.
+- **For 7.3's Test Reviewer: STAT-3.12's check now reaches further** (`items.tracking.test.ts`). It reads the board through `readBoard` and `itemsOn`, so "every item carries `trackingMode` quick or workflow" now covers Unsorted's lists, `backlog` and `done` too, and the read checks for a 200. Its `arrayContaining` check is unchanged. Not a decision, but an ID-bearing test whose assertion changed.
+
+- **2b, taken on its lean: A26's selector change reaches two test files the plan didn't list.** `getUnknownWorkphaseItemsFrom` and `getNoWorkphaseItemsFrom` take `firstWorkphaseId` third, as their siblings do. That changes their callers:
+  - `itemListOps.test.ts`: about 22 calls;
+  - `UnsortedBucket.test.tsx`: `bucket`'s two.
+
+  The plan's tests' half named only `useBoardLoad.test.ts` and `useBoardDnd.test.ts`. Also, the app's caller is `useItemManagement.ts`, not `BoardView.tsx` as the plan says. `BoardView` already passes the hook `workphases[0]?.id ?? null`, so it needs no change.
+  - **The options:**
+    1. add both files to the Coder's lock, each call passing the value the selector works out today, with no Given or assertion changed;
+    2. make the argument a trailing optional that defaults to today's derivation, which keeps the second derivation A26 removes;
+    3. defer A26's selector half;
+    4. leave it as shipped, with no rule, which is the same as 3.
+  - **Taken:** 1. The Orchestrator extended the lock: the change is mechanical and cheap to undo, and nothing in 7.3 builds on it. Since a string caught in the new third place still type-checks, the Coder finds every caller by search, not by the type-checker.
 
 ## Living-docs handoff
 

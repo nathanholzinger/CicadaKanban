@@ -429,20 +429,23 @@ export function getStatusItemsFrom(
 // by Workflow whose workphase is missing or isn't one of the workflow's, in a workflow that has workphases,
 // read from the board's items as every column's list is, so an edit, a delete or a reassignment shows with
 // no reload. An item tracked by Quick is in the first workphase's list instead. Stubs nest in their parent's
-// Card, and an item a pending move takes to a column leaves the list at its release, as in a column's. The
-// "needs attention" badge reads it with no project filter (`useItemManagement.ts::hasUnknownWorkphaseItems`),
-// so it counts other projects' items as the API's `needsAttention` does (wiki boards-columns-unsorted §10)
-// and, like the list, drops an item at its release. `workflowWorkphaseIds` are the workflow's, in order.
+// Card, and an item leaves the list once a placement puts it in a column, whether the drag's ghost or a
+// pending move's, as in a column's. The "needs attention" badge reads it with no project filter
+// (`useItemManagement.ts::hasUnknownWorkphaseItems`), so it counts other projects' items as the API's
+// `needsAttention` does (wiki boards-columns-unsorted §10) and, like the list, drops the item then.
+// `workflowWorkphaseIds` are the workflow's, in order, and `firstWorkphaseId` its first,
+// or null when it has none (`renderedWorkphaseId`).
 export function getUnknownWorkphaseItemsFrom(
   items: readonly Item[],
   workflowWorkphaseIds: readonly string[],
+  firstWorkphaseId: string | null,
   filterProjectId?: string,
   placements: Placements = NO_PLACEMENTS,
 ): Item[] {
   return selectBoardItems(
     items,
     { unknownTo: workflowWorkphaseIds },
-    workflowWorkphaseIds[0] ?? null,
+    firstWorkphaseId,
     filterProjectId,
     false,
     placements,
@@ -453,22 +456,28 @@ export function getUnknownWorkphaseItemsFrom(
 // the live Free, Active items of a workflow with no workphase, whatever they're saved as, in the workflow's
 // order, and none while the workflow has one. Read from the board's items as the Unknown-workphase list is,
 // and the "needs attention" badge reads it the same way (`useItemManagement.ts::hasNoWorkphaseItems`).
-// `workflowWorkphaseIds` are the workflow's.
+// `workflowWorkphaseIds` are the workflow's, and `firstWorkphaseId` its first, or null when it has none.
 export function getNoWorkphaseItemsFrom(
   items: readonly Item[],
   workflowWorkphaseIds: readonly string[],
+  firstWorkphaseId: string | null,
   filterProjectId?: string,
   placements: Placements = NO_PLACEMENTS,
 ): Item[] {
   return selectBoardItems(
     items,
     { workflowWithout: workflowWorkphaseIds },
-    workflowWorkphaseIds[0] ?? null,
+    firstWorkphaseId,
     filterProjectId,
     false,
     placements,
   );
 }
+
+// The readers of a workphase's list and of a merged column's, as the board draws them: `getWorkphaseItemsFrom`
+// and `getMergedColumnItemsFrom` over the board's items, its filter, its first workphase and its placements.
+export type WorkphaseItemsOf = (workphaseId: string) => Item[];
+export type MergedColumnItemsOf = (coveredWorkphaseIds: readonly string[]) => Item[];
 
 // A reader of a parent's Attached children, in the order the board draws them: `getAttachedChildrenFrom`
 // over the board's items and placements, ordinarily. Readonly, since no caller changes the list it's given.

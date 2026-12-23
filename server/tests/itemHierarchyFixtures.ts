@@ -2,18 +2,10 @@
 // item's hierarchy log entries, and a Card with Stubs (items.hierarchy and items.crossProject).
 
 import { expect } from 'vitest';
-import { eq } from 'drizzle-orm';
-import { db } from '../src/db/index.js';
-import { activityLog } from '../src/db/schema.js';
-import { createItem } from './fixtures.js';
+import { activityOf, createItem } from './fixtures.js';
 
 export function hierarchyEntries(itemId: string) {
-  return db
-    .select()
-    .from(activityLog)
-    .where(eq(activityLog.itemId, itemId))
-    .all()
-    .filter(e => e.type === 'hierarchy_change');
+  return activityOf(itemId, 'hierarchy_change');
 }
 
 // Card P with attached Stubs S1 = 1.0 and S2 = 2.0: a target parent with siblings. The Stubs are

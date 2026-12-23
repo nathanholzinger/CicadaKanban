@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { app } from '../../src/index.js';
 import { db } from '../../src/db/index.js';
-import { items, activityLog } from '../../src/db/schema.js';
+import { items } from '../../src/db/schema.js';
 import { ITEM_DEPTH_CAP } from '../../src/lib/itemTree.js';
 import {
+  activityOf,
   createProject,
   createItem,
   createBoard,
@@ -914,12 +915,7 @@ describe('hierarchy activity log', () => {
       const p = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'P' });
       const q = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'Q' });
       const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
-      const parentsActivity = () =>
-        db
-          .select()
-          .from(activityLog)
-          .where(inArray(activityLog.itemId, [p.id, q.id]))
-          .all();
+      const parentsActivity = () => [p, q].map(parent => activityOf(parent.id));
       const parentsBefore = parentsActivity();
 
       // Each step's entry, and the parent and flag the row holds after it (a detach leaves the parent in place).
@@ -1016,14 +1012,7 @@ describe('hierarchy activity log', () => {
   it('ATT-8.5: an attach that clears the workphase logs the workphase change beside the hierarchy entry, at PUT as at move, and a status it also names', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const p = await createItem({ projectId: project.id, workphaseId: inProgress.id, title: 'P' });
-    const ofType = (id: string, type: string) =>
-      db
-        .select()
-        .from(activityLog)
-        .where(eq(activityLog.itemId, id))
-        .all()
-        .filter(e => e.type === type)
-        .map(e => e.content);
+    const ofType = (id: string, type: string) => activityOf(id, type).map(e => e.content);
     for (const write of [put, move]) {
       const x = await createItem({ projectId: project.id, workphaseId: todo.id, title: 'X' });
       expect(x).toMatchObject({ status: 'active', workphaseId: todo.id });

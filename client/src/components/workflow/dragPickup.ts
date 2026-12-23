@@ -103,13 +103,11 @@ export function dragStartFor(
     const containingCardId = containingCardIdOf(activeId, tree, placements);
     if (!containingCardId) return null;
     // The drag takes the containing Card's drawn workphase, never the
-    // Stub's own stored one. That one can lag the Card's: it follows the
-    // Card's once the Card's write has landed
-    // (`itemWriteReconciliation.ts::completeItemWrite`), not before. It can
-    // also differ from the Card's by design, since an attached item may
-    // hold a workphase of its own that a write leaving the Card's as it
-    // was doesn't move. The Card's own move can be the write still in
-    // flight, so the Card is read as drawn too. A Quick Card is drawn in the
+    // Stub's own stored one. A write moves its own row alone
+    // (`itemWriteReconciliation.ts::completeItemWrite`), so an attached
+    // item's stored workphase can differ from its Card's. The Card's own
+    // move can be the write still in flight, so the Card is read as drawn
+    // too. A Quick Card is drawn in the
     // first workphase, so its Stubs count as in it
     // (wiki board-drag-interaction §5). Snapshotted onto
     // `activeItem` itself, once, here — every downstream

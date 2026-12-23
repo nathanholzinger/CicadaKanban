@@ -1,24 +1,25 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
-import { eq } from 'drizzle-orm';
 import { app } from '../../src/index.js';
 import { db } from '../../src/db/index.js';
-import { activityLog, items, notifications } from '../../src/db/schema.js';
+import { items, notifications } from '../../src/db/schema.js';
 import { callMcpTool, type ApiCaller } from '../../src/lib/mcpTools.js';
 import { connect } from '../http.js';
 import {
-  type BoardBody,
+  columnHolding,
   countItems,
   createBoard,
   createItem,
   createProject,
-  createWorkflow,
   createWorkphase,
+  entriesOf,
   getRow,
+  itemsOn,
   move,
   postItem,
   put,
   readBoard,
+  sendByEveryWrite,
   setItemPosition,
   setItemWorkphase,
   setupWorkflow,
@@ -28,8 +29,8 @@ import {
 // An item's saved Tracking choice and what a write does with it (wiki item-status §2.2, §2.3, §3.4, §4.7): the
 // field, its default and its refusals, the filing a change of tracking makes, what it keeps, and what it records.
 
-// The setup most cases name: P1 using WF, with Todo, Doing and Review, and a board of WF with a column covering
-// each. `X` is Free, saved as Workflow, Active in Doing.
+// The setup most cases name: P1 using WF, with Todo, In Progress (`doing`) and Review, and a board of WF with a
+// column covering each. `X` is Free, saved as Workflow, Active in `doing`.
 async function setupTracking(name = 'P1') {
   const { project, workflow, todo, inProgress: doing, review } = await setupWorkflow(name);
   const board = await createBoard(workflow.id);
@@ -37,26 +38,8 @@ async function setupTracking(name = 'P1') {
   return { project, workflow, board, todo, doing, review, x };
 }
 
-// A project using a workflow with no workphase.
-async function emptyWorkflowProject(name = 'PE') {
-  const project = await createProject({ name });
-  const workflow = await createWorkflow(project.id);
-  return { project, workflow };
-}
-
 const trackingOf = (id: string) => getRow(id).trackingMode;
 const readItem = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
-// The column whose sub-rows hold the item, by the first workphase it covers, or null when none does.
-const columnHolding = (board: BoardBody, id: string) =>
-  board.columns.find(column => column.subRows.some(row => row.items.some(item => item.id === id)))?.startWorkphaseId ??
-  null;
-const entriesOf = (id: string) =>
-  db
-    .select()
-    .from(activityLog)
-    .where(eq(activityLog.itemId, id))
-    .all()
-    .map(entry => ({ type: entry.type, content: entry.content }));
 // The Tracking, status and workphase entries, in the order they were recorded.
 const filingEntries = (id: string) =>
   entriesOf(id).filter(e => ['tracking_change', 'item_status_change', 'workphase_change'].includes(e.type));
@@ -64,7 +47,7 @@ const filingEntries = (id: string) =>
 describe('the saved Tracking choice', () => {
   it('STAT-2.2: an item’s trackingMode reads its saved choice, whatever its tracking in effect', async () => {
     const { project: p1 } = await workflowWithPhases(['Todo']);
-    const { project: pe } = await emptyWorkflowProject();
+    const { project: pe } = await workflowWithPhases([], { name: 'PE' });
     const f = await createItem({ projectId: p1.id, status: 'active', trackingMode: 'workflow', title: 'F' });
     const q = await createItem({ projectId: p1.id, status: 'active', trackingMode: 'quick', title: 'Q' });
     const a = await createItem({ projectId: p1.id, parentId: f.id, trackingMode: 'workflow', title: 'A' });
@@ -83,7 +66,7 @@ describe('the saved Tracking choice', () => {
 
   it('STAT-2.3: a create that names no tracking saves Workflow, wherever the item is made', async () => {
     const { project: p1 } = await workflowWithPhases(['Todo']);
-    const { project: pe } = await emptyWorkflowProject();
+    const { project: pe } = await workflowWithPhases([], { name: 'PE' });
     const p0 = await createProject({ name: 'P0' });
     const parent = await createItem({ projectId: p1.id, title: 'Parent' });
     const bodies = [
@@ -190,13 +173,9 @@ describe('the trackingMode field on a write', () => {
     const listed = (await request(app).get(`/api/workflows/${workflow.id}/items`)).body as Record<string, unknown>[];
     expect(listed.length).toBeGreaterThan(0);
     for (const item of listed) expect(item.trackingMode, String(item.id)).toMatch(/^(quick|workflow)$/);
-    const raw = (await request(app).get(`/api/boards/${board.id}`)).body;
-    const onBoard = [
-      ...raw.columns.flatMap((c: { subRows: { items: unknown[] }[] }) => c.subRows.flatMap(r => r.items)),
-      ...raw.attached,
-    ] as Record<string, unknown>[];
+    const onBoard = itemsOn(await readBoard(board.id));
     expect(onBoard.map(item => item.id)).toEqual(expect.arrayContaining([x.id, created.body.id]));
-    for (const item of onBoard) expect(item.trackingMode, String(item.id)).toMatch(/^(quick|workflow)$/);
+    for (const item of onBoard) expect(item.trackingMode, item.id).toMatch(/^(quick|workflow)$/);
   });
 
   it('STAT-3.13: a trackingMode that isn’t quick or workflow is refused', async () => {
@@ -204,11 +183,7 @@ describe('the trackingMode field on a write', () => {
     const before = getRow(x.id);
     const count = countItems();
     for (const trackingMode of ['Quick', 'WORKFLOW', 'manual', '', ' quick']) {
-      for (const [label, res] of [
-        ['create', await postItem({ title: 'T', projectId: project.id, trackingMode })],
-        ['edit', await put(x.id, { trackingMode })],
-        ['move', await move(x.id, { trackingMode })],
-      ] as const) {
+      for (const [label, res] of await sendByEveryWrite(project.id, x.id, { trackingMode })) {
         expect(res.status, `${label} ${JSON.stringify(trackingMode)}`).toBe(400);
         expect(res.body.error).toBe('trackingMode must be one of quick or workflow');
       }
@@ -222,11 +197,7 @@ describe('the trackingMode field on a write', () => {
     const before = getRow(x.id);
     const count = countItems();
     for (const trackingMode of [7, true, {}, ['quick'], null]) {
-      for (const [label, res] of [
-        ['create', await postItem({ title: 'T', projectId: project.id, trackingMode })],
-        ['edit', await put(x.id, { trackingMode })],
-        ['move', await move(x.id, { trackingMode })],
-      ] as const) {
+      for (const [label, res] of await sendByEveryWrite(project.id, x.id, { trackingMode })) {
         expect(res.status, `${label} ${JSON.stringify(trackingMode)}`).toBe(400);
         expect(res.body.error).toBe('trackingMode must be a string');
       }
@@ -302,10 +273,8 @@ describe('the trackingMode field on a write', () => {
 
     const named = { trackingMode: 'quick', workphaseId: review.id };
     for (const [label, res] of [
-      ['create', await postItem({ title: 'T', projectId: project.id, ...named })],
+      ...(await sendByEveryWrite(project.id, x.id, named)),
       ['create, Active', await postItem({ title: 'T', projectId: project.id, status: 'active', ...named })],
-      ['edit', await put(x.id, named)],
-      ['move', await move(x.id, named)],
       ['detach', await move(s.id, { isAttached: false, ...named })],
     ] as const) {
       expect(res.status, label).toBe(400);
@@ -334,7 +303,7 @@ describe('the trackingMode field on a write', () => {
   it('STAT-3.18: workflow is refused for an item that, after the write, has no workflow with a workphase', async () => {
     const { project: p1, x } = await setupTracking();
     const k = await createItem({ projectId: p1.id, trackingMode: 'quick', title: 'K' });
-    const { project: pe } = await emptyWorkflowProject();
+    const { project: pe } = await workflowWithPhases([], { name: 'PE' });
     const p0 = await createProject({ name: 'P0' });
     const e = await createItem({ projectId: pe.id, trackingMode: 'quick', status: 'active', title: 'E' });
     const n = await createItem({ projectId: p0.id, trackingMode: 'quick', title: 'N' });
@@ -374,13 +343,13 @@ describe('the trackingMode field on a write', () => {
 
   it('STAT-3.19: an edit or a move that names workflow for an item already saved as Workflow isn’t refused where Workflow can’t track it', async () => {
     const { x } = await setupTracking();
-    const { project: pe } = await emptyWorkflowProject();
+    const { project: pe } = await workflowWithPhases([], { name: 'PE' });
     const p0 = await createProject({ name: 'P0' });
     const w = await createItem({ projectId: pe.id, status: 'active', title: 'W' });
     const n = await createItem({ projectId: p0.id, trackingMode: 'quick', title: 'N' });
     const g = await createItem({ projectId: p0.id, parentId: n.id, title: 'G' });
     const u = await createItem({ title: 'U' });
-    const tracking = (id: string) => entriesOf(id).filter(e => e.type === 'tracking_change');
+    const tracking = (id: string) => entriesOf(id, 'tracking_change');
     const held = (id: string) => {
       const { status, workphaseId, isAttached, parentId, trackingMode } = getRow(id);
       return { status, workphaseId, isAttached, parentId, trackingMode };
@@ -522,7 +491,7 @@ describe('what a change of tracking records', () => {
   it('STAT-9.7: a write that changes the saved choice records an entry naming the choice it left and the one it entered', async () => {
     const { project, x: p } = await setupTracking();
     const x = await createItem({ projectId: project.id, title: 'BX' });
-    const tracking = (id: string) => entriesOf(id).filter(e => e.type === 'tracking_change');
+    const tracking = (id: string) => entriesOf(id, 'tracking_change');
     const logged = entriesOf(x.id).length;
 
     await move(x.id, { trackingMode: 'quick' });

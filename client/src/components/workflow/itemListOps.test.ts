@@ -367,36 +367,39 @@ describe('getUnknownWorkphaseItemsFrom', () => {
   const ids = (list: Item[]) => list.map(i => i.id);
 
   it('lists an item with no workphase and one with a foreign workphase, by position, and no known one', () => {
-    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW))).toEqual(['foreign', 'none', 'other-project']);
+    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW, 'todo'))).toEqual(['foreign', 'none', 'other-project']);
   });
 
   it('leaves out a Stub, which nests in its parent’s Card', () => {
-    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW))).not.toContain('stub');
+    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW, 'todo'))).not.toContain('stub');
   });
 
   it('applies the project filter when given', () => {
-    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW, 'p1'))).toEqual(['foreign', 'none']);
+    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW, 'todo', 'p1'))).toEqual(['foreign', 'none']);
   });
 
   it('reads the live items: an edit shows, and a deleted item is gone', () => {
     const edited = items.map(i => (i.id === 'none' ? { ...i, title: 'Renamed' } : i));
-    expect(getUnknownWorkphaseItemsFrom(edited, WORKFLOW).find(i => i.id === 'none')?.title).toBe('Renamed');
+    expect(getUnknownWorkphaseItemsFrom(edited, WORKFLOW, 'todo').find(i => i.id === 'none')?.title).toBe('Renamed');
 
     const deleted = items.filter(i => i.id !== 'none');
-    expect(ids(getUnknownWorkphaseItemsFrom(deleted, WORKFLOW))).toEqual(['foreign', 'other-project']);
+    expect(ids(getUnknownWorkphaseItemsFrom(deleted, WORKFLOW, 'todo'))).toEqual(['foreign', 'other-project']);
   });
 
   it('drops an item once it has a workphase of the workflow, and once a pending move places it in a column', () => {
     const given = items.map(i => (i.id === 'none' ? { ...i, workphaseId: 'todo' } : i));
-    expect(ids(getUnknownWorkphaseItemsFrom(given, WORKFLOW))).toEqual(['foreign', 'other-project']);
+    expect(ids(getUnknownWorkphaseItemsFrom(given, WORKFLOW, 'todo'))).toEqual(['foreign', 'other-project']);
 
     const pending = placements([['foreign', { workphaseId: 'doing', slot: 'last' }]]);
-    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW, undefined, pending))).toEqual(['none', 'other-project']);
+    expect(ids(getUnknownWorkphaseItemsFrom(items, WORKFLOW, 'todo', undefined, pending))).toEqual([
+      'none',
+      'other-project',
+    ]);
   });
 
   it('ATT-9.16: never counts an Attached item that holds no workphase', () => {
     const attached = [item('a'), item('s', { parentId: 'a', workphaseId: null })];
-    expect(getUnknownWorkphaseItemsFrom(attached, WORKFLOW)).toEqual([]);
+    expect(getUnknownWorkphaseItemsFrom(attached, WORKFLOW, 'todo')).toEqual([]);
   });
 
   it('lists Free, Active items only: a Backlog or Done item with no workphase is in its own list', () => {
@@ -405,16 +408,18 @@ describe('getUnknownWorkphaseItemsFrom', () => {
       item('b', { status: 'backlog', workphaseId: null }),
       item('d', { status: 'done', workphaseId: 'gone', position: null }),
     ];
-    expect(getUnknownWorkphaseItemsFrom(other, WORKFLOW)).toEqual([]);
+    expect(getUnknownWorkphaseItemsFrom(other, WORKFLOW, 'todo')).toEqual([]);
   });
 
   it('lists nothing in a workflow with no workphase, where an Active item is tracked by Quick and has none to be unknown against', () => {
-    expect(getUnknownWorkphaseItemsFrom([item('a', { workphaseId: null })], [])).toEqual([]);
+    expect(getUnknownWorkphaseItemsFrom([item('a', { workphaseId: null })], [], null)).toEqual([]);
   });
 
   it('lists nothing when every item has one of the workflow’s workphases, and when there are no items', () => {
-    expect(getUnknownWorkphaseItemsFrom([item('a'), item('b', { workphaseId: 'doing' })], WORKFLOW)).toEqual([]);
-    expect(getUnknownWorkphaseItemsFrom([], WORKFLOW)).toEqual([]);
+    expect(getUnknownWorkphaseItemsFrom([item('a'), item('b', { workphaseId: 'doing' })], WORKFLOW, 'todo')).toEqual(
+      [],
+    );
+    expect(getUnknownWorkphaseItemsFrom([], WORKFLOW, 'todo')).toEqual([]);
   });
 
   it('leaves out an item saved as Quick, which is drawn in the first workphase, whatever workphase its row holds', () => {
@@ -422,7 +427,7 @@ describe('getUnknownWorkphaseItemsFrom', () => {
       item('q', { trackingMode: 'quick', workphaseId: null }),
       item('r', { trackingMode: 'quick', workphaseId: 'gone' }),
     ];
-    expect(getUnknownWorkphaseItemsFrom(quick, WORKFLOW)).toEqual([]);
+    expect(getUnknownWorkphaseItemsFrom(quick, WORKFLOW, 'todo')).toEqual([]);
   });
 });
 
@@ -440,20 +445,20 @@ describe('getNoWorkphaseItemsFrom', () => {
   const ids = (list: Item[]) => list.map(i => i.id);
 
   it('lists each Free, Active item in the workflow’s order, whatever it’s saved as, and no Backlog, Done or Attached one', () => {
-    expect(ids(getNoWorkphaseItemsFrom(items, []))).toEqual(['q', 'x', 'o']);
+    expect(ids(getNoWorkphaseItemsFrom(items, [], null))).toEqual(['q', 'x', 'o']);
     expect(ids(getStatusItemsFrom(items, 'backlog'))).toEqual(['b']);
     expect(ids(getAttachedChildrenFrom(items, 'x'))).toEqual(['s']);
   });
 
   it('applies the project filter when given, and drops an item a pending move takes to Backlog', () => {
-    expect(ids(getNoWorkphaseItemsFrom(items, [], 'p1'))).toEqual(['q', 'x']);
+    expect(ids(getNoWorkphaseItemsFrom(items, [], null, 'p1'))).toEqual(['q', 'x']);
     const toBacklog = placements([['q', { status: 'backlog', slot: 'last' }]]);
-    expect(ids(getNoWorkphaseItemsFrom(items, [], undefined, toBacklog))).toEqual(['x', 'o']);
+    expect(ids(getNoWorkphaseItemsFrom(items, [], null, undefined, toBacklog))).toEqual(['x', 'o']);
   });
 
   it('lists nothing while the workflow has a workphase, and the Unknown-workphase list nothing while it has none', () => {
-    expect(getNoWorkphaseItemsFrom(items, ['todo'])).toEqual([]);
-    expect(getUnknownWorkphaseItemsFrom(items, [])).toEqual([]);
+    expect(getNoWorkphaseItemsFrom(items, ['todo'], 'todo')).toEqual([]);
+    expect(getUnknownWorkphaseItemsFrom(items, [], null)).toEqual([]);
   });
 });
 
@@ -518,7 +523,7 @@ describe('an item tracked by Quick', () => {
     // Expanded, or uncovered once A is deleted: Todo's own list, the one Unsorted's row for Todo draws.
     expect(getWorkphaseItemsFrom(items, 'todo', 'todo').map(i => i.id)).toEqual(['t', 'q']);
     expect(getWorkphaseItemsFrom(items, 'doing', 'todo')).toEqual([]);
-    expect(getUnknownWorkphaseItemsFrom(items, ['todo', 'doing', 'review'])).toEqual([]);
+    expect(getUnknownWorkphaseItemsFrom(items, ['todo', 'doing', 'review'], 'todo')).toEqual([]);
   });
 
   it('TC-4.6: is sorted among the first workphase’s region by the workflow’s order', () => {

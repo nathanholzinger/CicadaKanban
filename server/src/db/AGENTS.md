@@ -55,11 +55,11 @@ stays soft.
   `AnySQLiteColumn` callback. SQLite refuses a parent that doesn't exist, and refuses to
   delete a project that still has children, so a project's delete removes its descendants
   first, deepest first.
-- **`items.workphaseId` is a tolerated soft reference:** an item's workphase is view state,
-  and its home is its project. Deleting a workphase or a workflow never deletes or blocks
-  items. A misaligned workphase is computed at read time, never stored, so it heals if the
-  configuration reverts. Boards read items by project, not by workphase, so an item with a
-  null or misaligned workphase stays visible.
+- **`items.workphaseId` is a tolerated reference:** a foreign key that nulls on delete. An
+  item's workphase is view state, and its home is its project. Deleting a workphase or a
+  workflow never deletes or blocks items. A misaligned workphase is computed at read time,
+  never stored, so it heals if the configuration reverts. Boards read items by project, not
+  by workphase, so an item with a null or misaligned workphase stays visible.
 
 ## Assignment vs authorship
 

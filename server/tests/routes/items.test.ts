@@ -15,6 +15,7 @@ import {
   chatMessages,
 } from '../../src/db/schema.js';
 import {
+  activityOf,
   createProject,
   createWorkflow,
   createWorkphase,
@@ -168,12 +169,6 @@ describe('POST /api/items', () => {
     const res = await postItem({ title: 'Orphan' });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ projectId: null, status: 'backlog', workphaseId: null, positionScope: 'none' });
-  });
-
-  it('returns 400 for a non-existent workphaseId rather than an opaque FK 500', async () => {
-    const project = await createProject();
-    const res = await postItem({ title: 'Task', projectId: project.id, workphaseId: 'no-such-workphase' });
-    expect(res.status).toBe(400);
   });
 
   it('ATT-10.4: returns 400, not an opaque FK 500, for a projectId, type or agentId that names no row', async () => {
@@ -524,13 +519,6 @@ describe('PATCH /api/items/:id/move', () => {
     expect(res.status).toBe(400);
   });
 
-  it('returns 400 when moving to a non-existent workphaseId', async () => {
-    const project = await createProject();
-    const item = await createItem({ projectId: project.id });
-    const res = await move(item.id, { workphaseId: 'no-such-workphase' });
-    expect(res.status).toBe(400);
-  });
-
   it('TC-2.32: a move that names a final position is refused, and no endpoint sets several outright', async () => {
     const {
       project,
@@ -782,7 +770,7 @@ describe('DELETE /api/items/:id', () => {
     expect((await request(app).delete(`/api/items/${item.id}`)).status).toBe(204);
 
     // Item's own dependent rows are gone; the global label survives.
-    expect(db.select().from(activityLog).where(eq(activityLog.itemId, item.id)).all()).toHaveLength(0);
+    expect(activityOf(item.id)).toHaveLength(0);
     expect(db.select().from(itemLabels).where(eq(itemLabels.itemId, item.id)).all()).toHaveLength(0);
     expect(db.select().from(attachments).where(eq(attachments.itemId, item.id)).all()).toHaveLength(0);
     expect(db.select().from(notifications).where(eq(notifications.itemId, item.id)).all()).toHaveLength(0);

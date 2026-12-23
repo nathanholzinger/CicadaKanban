@@ -1,9 +1,9 @@
 import { expect } from 'vitest';
 import request from 'supertest';
-import { eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { app } from '../src/index.js';
 import { db, sqlite } from '../src/db/index.js';
-import { columns, items, projects } from '../src/db/schema.js';
+import { activityLog, columns, items, projects } from '../src/db/schema.js';
 import { connect } from './http.js';
 
 // The body of a setup request whose status is asserted. A refused create that handed back its
@@ -119,7 +119,14 @@ export async function setupWorkflow(name = 'P') {
   return { project, workflow, todo, inProgress, review };
 }
 
-type ItemRef = { id: string; positionScope: string; status: string; effectiveStatus: string; title?: string };
+type ItemRef = {
+  id: string;
+  positionScope: string;
+  status: string;
+  effectiveStatus: string;
+  trackingMode: string;
+  title?: string;
+};
 type SubRow = { workphase: { id: string }; items: ItemRef[] };
 export type ResolvedColumn = {
   id: string;
@@ -162,6 +169,11 @@ export function itemsOn(board: BoardBody): ItemRef[] {
 
 export const itemIdsOn = (board: BoardBody): Set<string> => new Set(itemsOn(board).map(item => item.id));
 
+// The column whose sub-rows hold the item, by the first workphase it covers, or null when none does.
+export const columnHolding = (board: BoardBody, id: string): string | null =>
+  board.columns.find(column => column.subRows.some(row => row.items.some(item => item.id === id)))?.startWorkphaseId ??
+  null;
+
 // A board as the route answers it; a read that isn't a 200 fails here, not a step later on a missing field.
 export async function readBoard(boardId: string) {
   const res = await connect(app).get(`/api/boards/${boardId}`);
@@ -193,6 +205,16 @@ export const move = (id: string, body: Record<string, unknown>) =>
   connect(app).patch(`/api/items/${id}/move`).send(body);
 export const put = (id: string, body: Record<string, unknown>) => connect(app).put(`/api/items/${id}`).send(body);
 
+// The same fields sent by a create in `projectId` and by an edit and a move of `itemId`, one after another, each
+// answer beside its write's label: for a test that holds the three writes to one answer.
+export async function sendByEveryWrite(projectId: string, itemId: string, fields: Record<string, unknown>) {
+  return [
+    ['create', await postItem({ title: 'T', projectId, ...fields })],
+    ['edit', await put(itemId, fields)],
+    ['move', await move(itemId, fields)],
+  ] as const;
+}
+
 // A project as the project routes return it, narrowed to the fields the project tests read.
 export type ProjectBody = { id: string; name: string; parentId: string | null; position: number | null };
 
@@ -221,6 +243,24 @@ export function getRow(id: string): ItemRow {
 }
 
 export const countItems = () => db.select().from(items).all().length;
+
+type ActivityRow = typeof activityLog.$inferSelect;
+
+// An item's activity entries, or those of one type, in the order they were recorded: by `rowid`, since no
+// other column orders two entries of the same moment.
+export function activityOf(itemId: string, type?: string): ActivityRow[] {
+  const ofItem = eq(activityLog.itemId, itemId);
+  return db
+    .select()
+    .from(activityLog)
+    .where(type === undefined ? ofItem : and(ofItem, eq(activityLog.type, type)))
+    .orderBy(sql`rowid`)
+    .all();
+}
+
+// The same entries as their type and content alone, for a test that compares them whole.
+export const entriesOf = (itemId: string, type?: string) =>
+  activityOf(itemId, type).map(entry => ({ type: entry.type, content: entry.content }));
 
 // Pins an item's position by writing the row. The API takes no final position
 // from any caller (wiki positioning §2), so a test that needs an exact

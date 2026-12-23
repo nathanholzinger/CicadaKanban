@@ -71,7 +71,7 @@ export const hierarchyFieldsSchema = z.looseObject({
   workphaseId: optionalReferenceSchema,
   /** undefined = the item's own status, unless the write names a workphase, which makes a Free item Active (wiki item-status §4.2). */
   status: itemStatusSchema.optional(),
-  /** undefined = the saved choice, unless the write names a workphase for an item that ends Free, which saves Workflow (wiki item-status §4.7). Quick with a workphase is refused, and so is Workflow where no workflow with a workphase can track the item (wiki item-status §3.4). */
+  /** undefined = the saved choice, unless the write names a workphase for an item that ends Free, which saves Workflow (wiki item-status §4.7). Quick with a workphase is refused, and so is Workflow where no workflow with a workphase can track the item (wiki item-status §3.4), unless the item is already saved as Workflow, which changes no choice. */
   trackingMode: trackingModeSchema.optional(),
   anchorId: anchorIdSchema,
   side: placementSideSchema,
@@ -94,8 +94,8 @@ export const hierarchyValueFields = [
 type HierarchyValueField = (typeof hierarchyValueFields)[number];
 
 // The hierarchy value fields as an edit's body holds them, one it leaves out undefined, or null when it
-// names none: an edit that names none takes no hierarchy path. A placement isn't part of an edit, so its
-// fields aren't taken.
+// names none: an edit that names none takes no hierarchy path (wiki item-status §3.2). A placement isn't part
+// of an edit, so its fields aren't taken.
 export function editHierarchyFields(body: Record<string, unknown>): Record<HierarchyValueField, unknown> | null {
   if (!hierarchyValueFields.some(field => body[field] !== undefined)) return null;
   return Object.fromEntries(hierarchyValueFields.map(field => [field, body[field]])) as Record<
@@ -235,6 +235,7 @@ export const itemSchema = z.strictObject({
   position: z.number().nullable(),
   isAttached: z.number().int(),
   status: itemStatusSchema,
+  /** The saved Tracking choice, which every item answer carries (wiki item-status §3.3). */
   trackingMode: trackingModeSchema,
   effectiveStatus: itemStatusSchema,
   assigneeType: z.string().nullable(),

@@ -226,8 +226,8 @@ export function validateHierarchyRequest(item: ItemRow, req: HierarchyRequest): 
 
   // Exists / not self / not a descendant / within the depth cap — the four
   // legality rules (wiki item-attachment §7), for a parent or the top level. No
-  // same-project check: cross-project is not a disqualifier; projectId is derived
-  // from the parent below.
+  // same-project check: cross-project is not a disqualifier; the project is the
+  // parent's below, or the item's own when the parent has none.
   if (req.parentId !== undefined) {
     const parentError = parentRefusal('item', item, req.parentId);
     if (parentError) return parentError;

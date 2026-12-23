@@ -11,14 +11,15 @@ import { COLUMN_TITLE_BASE, COUNT_BADGE, AttentionBadge, ColumnBody, ColumnHeade
 import WorkphaseCardList from './WorkphaseCardList';
 import { columnData } from './workflow/dragCollision';
 import { columnRegionKey, subrowContainerId, subrowRegionKey } from './workflow/dragRegions';
+import type { MergedColumnItemsOf, WorkphaseItemsOf } from './workflow/itemListOps';
 import { useDragSession, useIsCardBeingDragged } from './workflow/DragSessionContext';
 import InlineItemForm from './InlineItemForm';
 import { DragHandleIcon } from './icons';
 
 interface BoardColumnProps extends CardListRenderProps {
   column: Column;
-  getWorkphaseItems: (workphaseId: string) => Item[];
-  getMergedColumnItems: (coveredWorkphaseIds: readonly string[]) => Item[];
+  getWorkphaseItems: WorkphaseItemsOf;
+  getMergedColumnItems: MergedColumnItemsOf;
   /** The workflow's first workphase: the column covering it offers a Quick item in its add form. */
   firstWorkphaseId: string | null;
   onCreateItem: (workphaseId: string, title: string, type: string | null, quick: boolean) => void;

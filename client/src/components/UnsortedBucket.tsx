@@ -6,6 +6,7 @@ import type { Item, Workphase } from '../types';
 import type { CardListRenderProps } from './CardList';
 import { COUNT_BADGE, AttentionBadge } from './boardBadges';
 import WorkphaseCardList from './WorkphaseCardList';
+import type { WorkphaseItemsOf } from './workflow/itemListOps';
 
 interface UnsortedBucketProps extends CardListRenderProps {
   uncoveredWorkphases: Workphase[];
@@ -16,7 +17,7 @@ interface UnsortedBucketProps extends CardListRenderProps {
   // The live Free, Active items when the workflow has no workphase, whatever they're saved as: each is
   // tracked by Quick there. Already out of any filter, and with no Stub.
   noWorkphaseItems: Item[];
-  getWorkphaseItems: (workphaseId: string) => Item[];
+  getWorkphaseItems: WorkphaseItemsOf;
   // Whether a workphase is uncovered, or any live Free, Active item has an unknown workphase or is in a
   // workflow with none.
   needsAttention: boolean;

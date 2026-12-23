@@ -9,8 +9,9 @@
 // positionResolver.ts is, so this doesn't apply to projects or any other PositionedTable.
 // positionScopeFor is an items query over `items`, so it lives here rather than in
 // positionResolver.ts. This module is read by itemHierarchy.ts, itemCreate.ts,
-// `itemFacts.ts::itemFactsReader` (the classification, for every item answer) and the deep seed
-// (the append).
+// `itemFacts.ts::itemFactsReader` (the classification, for every item answer),
+// projectWorkflowArrival.ts (the append of a project's items arriving in a workflow) and the deep
+// seed (the append).
 import { and, eq, inArray, ne, not, type SQL } from 'drizzle-orm';
 import type { Tx } from '../db/index.js';
 import { items } from '../db/schema.js';

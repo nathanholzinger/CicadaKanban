@@ -155,22 +155,24 @@ export function useItemManagement(
   }
 
   function getUnknownWorkphaseItems(workflowWorkphaseIds: readonly string[]): Item[] {
-    return getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, filterProjectId, placements);
+    return getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, firstWorkphaseId, filterProjectId, placements);
   }
 
   function getNoWorkphaseItems(workflowWorkphaseIds: readonly string[]): Item[] {
-    return getNoWorkphaseItemsFrom(items, workflowWorkphaseIds, filterProjectId, placements);
+    return getNoWorkphaseItemsFrom(items, workflowWorkphaseIds, firstWorkphaseId, filterProjectId, placements);
   }
 
   // Whether Unsorted's Unknown-workphase list, or its Active (no workphases) list, holds anything, whatever
   // project the board is filtered to: the parts of the "needs attention" badge that read the live items, as
   // the API's `needsAttention` counts every project's (wiki boards-columns-unsorted §10).
   function hasUnknownWorkphaseItems(workflowWorkphaseIds: readonly string[]): boolean {
-    return getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, undefined, placements).length > 0;
+    return (
+      getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, firstWorkphaseId, undefined, placements).length > 0
+    );
   }
 
   function hasNoWorkphaseItems(workflowWorkphaseIds: readonly string[]): boolean {
-    return getNoWorkphaseItemsFrom(items, workflowWorkphaseIds, undefined, placements).length > 0;
+    return getNoWorkphaseItemsFrom(items, workflowWorkphaseIds, firstWorkphaseId, undefined, placements).length > 0;
   }
 
   function getAttachedChildren(parentId: string): Item[] {
@@ -196,7 +198,8 @@ export function useItemManagement(
   // drag or an inline create that lands after it leaves the positions it set. That holds while the board
   // sends nothing between a Sheet write and its answer, which the Sheet's covering the board makes so; a drag
   // finished in the moment after the Sheet closes could still be numbered after a write that went out before
-  // it.
+  // it. It also holds only while the Sheet has no other write out: each section disables only its own
+  // control, so two sections' writes can be out at once, and their answers can land in reverse.
   function foldSheetAnswer(response: ItemWriteResponse) {
     foldAnswer(response, positionWrites.current.send());
   }

@@ -3,13 +3,14 @@ import request from 'supertest';
 import { eq } from 'drizzle-orm';
 import { app } from '../../src/index.js';
 import { db } from '../../src/db/index.js';
-import { activityLog, notifications } from '../../src/db/schema.js';
+import { notifications } from '../../src/db/schema.js';
 import {
   createItem,
   createProject,
   createWorkflow,
   createWorkphase,
   countItems,
+  entriesOf,
   getRow,
   move,
   put,
@@ -24,14 +25,7 @@ import {
 // edit's and a move's, entering and leaving Active, effective status, completion, what a write records, the
 // notifications a write makes, and where a write places a Free item in its workflow's order.
 
-const activityOf = (itemId: string) =>
-  db
-    .select()
-    .from(activityLog)
-    .where(eq(activityLog.itemId, itemId))
-    .all()
-    .map(entry => ({ type: entry.type, content: entry.content }));
-const typesOf = (itemId: string) => activityOf(itemId).map(entry => entry.type);
+const typesOf = (itemId: string) => entriesOf(itemId).map(entry => entry.type);
 
 describe('the status field', () => {
   it('STAT-3.1: a create, an edit and a move each accept backlog, active and done', async () => {
@@ -427,9 +421,9 @@ describe('effective status', () => {
     const { project, todo } = await setupWorkflow();
     const parent = await createItem({ projectId: project.id, workphaseId: todo.id });
     const child = await createItem({ projectId: project.id, parentId: parent.id, status: 'active' });
-    const before = { row: getRow(child.id), activity: activityOf(child.id) };
+    const before = { row: getRow(child.id), activity: entriesOf(child.id) };
     for (const body of [{ status: 'done' }, { status: 'backlog' }, { status: 'active' }]) await put(parent.id, body);
-    expect({ row: getRow(child.id), activity: activityOf(child.id) }).toEqual(before);
+    expect({ row: getRow(child.id), activity: entriesOf(child.id) }).toEqual(before);
   });
 
   it('STAT-7.5, STAT-7.6: it is worked out from the ancestors when the answer leaves them out, and a write that carries it ignores it', async () => {
@@ -485,29 +479,29 @@ describe('what a write records', () => {
   it('STAT-9.1, STAT-9.2, STAT-9.3, STAT-9.4: a status entry, a workphase entry, both in that order, and one for a create', async () => {
     const { project, todo, inProgress } = await setupWorkflow();
     const item = await createItem({ projectId: project.id, status: 'backlog' });
-    expect(activityOf(item.id)).toEqual([{ type: 'created', content: 'Created' }]);
+    expect(entriesOf(item.id)).toEqual([{ type: 'created', content: 'Created' }]);
 
     await move(item.id, { status: 'done' });
-    expect(activityOf(item.id).slice(1)).toEqual([
+    expect(entriesOf(item.id).slice(1)).toEqual([
       { type: 'item_status_change', content: 'Status changed from backlog to done' },
     ]);
     // Done to Active in Todo: the status entry, then the workphase entry.
     await move(item.id, { workphaseId: todo.id });
-    expect(activityOf(item.id).slice(2)).toEqual([
+    expect(entriesOf(item.id).slice(2)).toEqual([
       { type: 'item_status_change', content: 'Status changed from done to active' },
       { type: 'workphase_change', content: 'Moved from no workphase to "Todo"' },
     ]);
     // A move between workphases is a workphase entry alone, and a clear writes `no workphase`.
     await move(item.id, { workphaseId: inProgress.id });
     await move(item.id, { workphaseId: null });
-    expect(activityOf(item.id).slice(4)).toEqual([
+    expect(entriesOf(item.id).slice(4)).toEqual([
       { type: 'workphase_change', content: 'Moved from "Todo" to "In Progress"' },
       { type: 'workphase_change', content: 'Moved from "In Progress" to no workphase' },
     ]);
     // A write that names the status it already has records nothing.
-    const count = activityOf(item.id).length;
+    const count = entriesOf(item.id).length;
     await put(item.id, { status: 'active' });
-    expect(activityOf(item.id)).toHaveLength(count);
+    expect(entriesOf(item.id)).toHaveLength(count);
   });
 
   it('STAT-9.4: a create that makes an item Active in a workphase records its creation alone', async () => {

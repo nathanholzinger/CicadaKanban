@@ -102,7 +102,7 @@ import {
 import type { ModalReading } from './modalPlacement';
 import { placementFor, placementRegion, resolvePlacementOver, type OverlayForm } from './placement';
 import { EVERY_LEVEL } from './descendantsSection';
-import type { AttachedChildrenOf, Placement, Placements } from './itemListOps';
+import type { AttachedChildrenOf, MergedColumnItemsOf, Placement, Placements, WorkphaseItemsOf } from './itemListOps';
 import type { ItemWriteTracker } from './useItemManagement';
 import type { DragSession } from './DragSessionContext';
 import {
@@ -131,8 +131,8 @@ export interface BoardDndDeps {
   firstWorkphaseId: string | null;
   previewPlacement: (itemId: string, placement: Placement | null) => void;
   writes: ItemWriteTracker;
-  getWorkphaseItems: (workphaseId: string) => Item[];
-  getMergedColumnItems: (coveredWorkphaseIds: readonly string[]) => Item[];
+  getWorkphaseItems: WorkphaseItemsOf;
+  getMergedColumnItems: MergedColumnItemsOf;
   getStatusItems: (status: StatusList) => Item[];
   /** A Descendants region's own "others" list — the parent's other attached children, placement-aware. */
   getAttachedChildren: AttachedChildrenOf;

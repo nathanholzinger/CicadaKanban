@@ -130,7 +130,7 @@ function overBoardState(
 ) {
   const deps = { ...depsWith(async () => {}), ...overrides };
   const { result } = renderHook(() => {
-    const management = useItemManagement(undefined, undefined, 'todo');
+    const management = useItemManagement(undefined, undefined, deps.firstWorkphaseId);
     const dnd = useBoardDnd({
       ...deps,
       items: management.items,

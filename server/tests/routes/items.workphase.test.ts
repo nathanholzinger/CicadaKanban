@@ -16,8 +16,8 @@ import {
 } from '../fixtures.js';
 
 // The workphase a write gives an item (ATT-9): an Attached item holds none, a detach files an Active
-// item in the one it was shown in, and a Free item can only be given a workphase its project's workflow
-// uses.
+// item tracked by Workflow in the one it was shown in, and a Free item can only be given a workphase
+// its project's workflow uses.
 
 // P1's workflow has workphases w1 (Todo), w2 (In Progress) and w3 (Review). `r` is top-level in w1,
 // `d` is a detached child of `r` in w2, `a` is attached to `d` and `x` to `a`, each with its own status
@@ -183,7 +183,7 @@ describe('the workphase a write gives an item', () => {
     expect(cleared.body.workphaseId).toBeNull();
   });
 
-  it('ATT-9.17: a detach that names no workphase files an Active item in the one it was shown in', async () => {
+  it('ATT-9.17: a detach that names no workphase files an Active item, tracked by Workflow, in the one its nearest Free ancestor was shown in', async () => {
     for (const [entryPoint, write] of [
       ['move', move],
       ['PUT', put],

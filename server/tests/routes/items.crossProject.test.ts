@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
-import { eq } from 'drizzle-orm';
 import { app } from '../../src/index.js';
-import { db } from '../../src/db/index.js';
-import { activityLog } from '../../src/db/schema.js';
 import {
+  activityOf,
   createProject,
   createItem,
   createBoard,
@@ -154,11 +152,7 @@ describe('cross-project reparenting', () => {
   });
 
   describe('into a project that uses a workflow, from one that uses none', () => {
-    const entriesOf = (id: string) => db.select().from(activityLog).where(eq(activityLog.itemId, id)).all();
-    const workphaseEntries = (id: string) =>
-      entriesOf(id)
-        .filter(e => e.type === 'workphase_change')
-        .map(e => e.content);
+    const workphaseEntries = (id: string) => activityOf(id, 'workphase_change').map(e => e.content);
 
     it('ATT-5.18: the moving item’s detached descendants arrive as the item does, whether it ends Free or Attached', async () => {
       for (const ends of ['Free', 'Attached'] as const) {
@@ -193,7 +187,7 @@ describe('cross-project reparenting', () => {
         expect([c1, g1].map(i => getRow(i.id).workphaseId)).toEqual([w.todo.id, w.todo.id]);
         expect([c2, g2].map(i => getRow(i.id).status)).toEqual(['backlog', 'backlog']);
         expect(getRow(s.id)).toMatchObject({ isAttached: 1, status: 'backlog', workphaseId: null });
-        const entriesBefore = Object.fromEntries([c1, c2, c3, g1, g2, s].map(i => [i.id, entriesOf(i.id).length]));
+        const entriesBefore = Object.fromEntries([c1, c2, c3, g1, g2, s].map(i => [i.id, activityOf(i.id).length]));
 
         const res = await move(x.id, { parentId: b.id, isAttached: ends === 'Attached' });
         expect(res.status, ends).toBe(200);
@@ -236,13 +230,10 @@ describe('cross-project reparenting', () => {
         // C1 and G1 gain one entry each, the workphase's; C2, G2, C3 and S gain no workphase or status entry.
         expect(workphaseEntries(c1.id)).toEqual(['Moved from "Todo" to no workphase']);
         expect(workphaseEntries(g1.id)).toEqual(['Moved from "Todo" to no workphase']);
-        for (const id of [c1.id, g1.id]) expect(entriesOf(id).length - entriesBefore[id], id).toBe(1);
+        for (const id of [c1.id, g1.id]) expect(activityOf(id).length - entriesBefore[id], id).toBe(1);
         for (const id of [c2.id, g2.id, c3.id, s.id]) {
           expect(workphaseEntries(id), id).toEqual([]);
-          expect(
-            entriesOf(id).filter(e => e.type === 'item_status_change'),
-            id,
-          ).toEqual([]);
+          expect(activityOf(id, 'item_status_change'), id).toEqual([]);
         }
 
         const board = await createBoard(v.workflow.id);

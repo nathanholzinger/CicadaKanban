@@ -13,8 +13,8 @@ import { makeItem } from '../test/itemFixture';
 // The bucket for a board whose workflow has the workphases `workphaseIds`, `w1` alone unless named, each
 // covered by a column: what `BoardView` hands it from the live items. `expanded` opens each Card's Stubs.
 function bucket(items: Item[], { workphaseIds = ['w1'], expanded = false } = {}) {
-  const unknown = getUnknownWorkphaseItemsFrom(items, workphaseIds);
-  const noWorkphase = getNoWorkphaseItemsFrom(items, workphaseIds);
+  const unknown = getUnknownWorkphaseItemsFrom(items, workphaseIds, workphaseIds[0] ?? null);
+  const noWorkphase = getNoWorkphaseItemsFrom(items, workphaseIds, workphaseIds[0] ?? null);
   return (
     <UnsortedBucket
       uncoveredWorkphases={[]}
