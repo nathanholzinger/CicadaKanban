@@ -27,7 +27,7 @@ import {
   startDrag,
   ZERO_CLOCKS,
 } from '../../test/boardDndHarness';
-import { column, rect, regionEl } from '../../test/dragFixtures';
+import { rect, regionEl } from '../../test/dragFixtures';
 import { held } from '../../test/heldPromise';
 import { makeItem } from '../../test/itemFixture';
 import { columnData, itemRowData } from './dragCollision';
@@ -281,7 +281,7 @@ describe.each([
     // ghost P's row slides to: it names P, after. A copy that grows under that same top leans below it.
     function dragOverP() {
       const { result } = startDrag({
-        board: boardWithCap(4, [column('a', ['todo'], { displayMode: 'merged' })]),
+        board: boardWithColumnA('merged'),
         items: [
           makeItem('x', { position: 1, ...listed }),
           makeItem('p', { position: 2, ...listed }),

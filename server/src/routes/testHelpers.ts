@@ -9,6 +9,7 @@ import { items, projects, workphases } from '../db/schema.js';
 import { resetTestDb } from '../db/resetTestDb.js';
 import { referenceShapeError } from '../domain/references.js';
 import { existsById } from '../lib/getOrNotFound.js';
+import { trackingModeSchema } from '../schemas/items.js';
 
 const router = Router();
 
@@ -63,6 +64,18 @@ router.patch('/items/:id/workphase', (req, res) => {
     return;
   }
   writeOrNotFound(res, items, req.params.id, { workphaseId }, 'Item not found');
+});
+
+// The same for an item's saved Tracking choice, `quick` or `workflow`, for an item
+// no write could leave saved as it: one with no project saved as Workflow, which a
+// create refuses or saves as Quick (wiki item-status §2.2, §3.4).
+router.patch('/items/:id/tracking-mode', (req, res) => {
+  const parsed = trackingModeSchema.safeParse(req.body.trackingMode);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0].message });
+    return;
+  }
+  writeOrNotFound(res, items, req.params.id, { trackingMode: parsed.data }, 'Item not found');
 });
 
 // The same for an item's creation time, so a test of an order by creation time,

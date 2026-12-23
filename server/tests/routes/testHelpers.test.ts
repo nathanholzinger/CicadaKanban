@@ -27,6 +27,7 @@ describe('the test routes that write one column', () => {
       await patch(`/items/${item.id}/position`, { position: 7.5 }),
       await patch(`/items/${item.id}/workphase`, { workphaseId: phase.id }),
       await patch(`/items/${item.id}/created-at`, { createdAt: 4321 }),
+      await patch(`/items/${item.id}/tracking-mode`, { trackingMode: 'workflow' }),
       await patch(`/projects/${project.id}/position`, { position: 3 }),
       await patch(`/projects/${project.id}/created-at`, { createdAt: 1234 }),
       await patch(`/projects/${project.id}/parent`, { parentId: parent.id }),
@@ -36,7 +37,12 @@ describe('the test routes that write one column', () => {
       expect(res.body).toEqual({ ok: true });
     }
 
-    expect(getRow(item.id)).toMatchObject({ position: 7.5, workphaseId: phase.id, createdAt: 4321 });
+    expect(getRow(item.id)).toMatchObject({
+      position: 7.5,
+      workphaseId: phase.id,
+      createdAt: 4321,
+      trackingMode: 'workflow',
+    });
     expect(projectRow(project.id)).toMatchObject({ position: 3, createdAt: 1234, parentId: parent.id });
   });
 
@@ -61,6 +67,7 @@ describe('the test routes that write one column', () => {
       [await patch('/items/no-such-item/position', { position: 1 }), 'Item not found'],
       [await patch('/items/no-such-item/workphase', { workphaseId: null }), 'Item not found'],
       [await patch('/items/no-such-item/created-at', { createdAt: 1 }), 'Item not found'],
+      [await patch('/items/no-such-item/tracking-mode', { trackingMode: 'quick' }), 'Item not found'],
       [await patch('/projects/no-such-project/position', { position: 1 }), 'Project not found'],
       [await patch('/projects/no-such-project/created-at', { createdAt: 1 }), 'Project not found'],
       [await patch('/projects/no-such-project/parent', { parentId: null }), 'Project not found'],
@@ -83,6 +90,9 @@ describe('the test routes that write one column', () => {
       await patch(`/items/${item.id}/workphase`, { workphaseId: 5 }),
       await patch(`/items/${item.id}/workphase`, { workphaseId: 'no-such-workphase' }),
       await patch(`/items/${item.id}/created-at`, { createdAt: null }),
+      await patch(`/items/${item.id}/tracking-mode`, { trackingMode: 'manual' }),
+      await patch(`/items/${item.id}/tracking-mode`, { trackingMode: null }),
+      await patch(`/items/${item.id}/tracking-mode`, {}),
       await patch(`/projects/${project.id}/position`, { position: 'high' }),
       await patch(`/projects/${project.id}/created-at`, { createdAt: null }),
       await patch(`/projects/${project.id}/parent`, { parentId: 5 }),
@@ -90,5 +100,26 @@ describe('the test routes that write one column', () => {
     for (const res of results) expect(res.status).toBe(400);
     expect(projectRow(project.id)).toEqual(before);
     expect(getRow(item.id)).toEqual(itemBefore);
+  });
+
+  it('save an item with no project as Workflow, which no write leaves, and back as Quick', async () => {
+    const item = await createItem({ projectId: null });
+    expect(getRow(item.id)).toMatchObject({ projectId: null, trackingMode: 'quick' });
+
+    expect((await patch(`/items/${item.id}/tracking-mode`, { trackingMode: 'workflow' })).body).toEqual({ ok: true });
+    expect(getRow(item.id).trackingMode).toBe('workflow');
+    expect((await patch(`/items/${item.id}/tracking-mode`, { trackingMode: 'quick' })).body).toEqual({ ok: true });
+    expect(getRow(item.id).trackingMode).toBe('quick');
+  });
+
+  it('name the Tracking choices a tracking-mode write takes, or the type it needs', async () => {
+    const item = await createItem({ projectId: null });
+
+    expect((await patch(`/items/${item.id}/tracking-mode`, { trackingMode: 'manual' })).body).toEqual({
+      error: 'trackingMode must be one of quick or workflow',
+    });
+    expect((await patch(`/items/${item.id}/tracking-mode`, { trackingMode: 7 })).body).toEqual({
+      error: 'trackingMode must be a string',
+    });
   });
 });
