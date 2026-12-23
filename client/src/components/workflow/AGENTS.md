@@ -180,8 +180,10 @@ The drag gesture's pure, unit-tested modules:
   measures the DOM.
 - `dragOverlayGeometry.ts` — the DragOverlay's own geometry: its width, its re-anchor
   across a form switch, and its clamp to the current context.
-- `itemListOps.ts` — list selectors and ordinal placements over the board's items, the workphase each
-  item is drawn under, the effective status each item is drawn by, and a Stub's checkbox.
+- `itemListOps.ts` — list selectors and ordinal placements over the board's items, and the workphase each
+  item is drawn under.
+- `effectiveStatusReaders.ts` — the effective status each item is drawn by, and a Stub's checkbox, over
+  each item's status, parent and attachment as drawn.
 - `descendantsSection.ts` — a Card's section: its flat rows (`hierarchyRows`), and the rows
   it draws (`sectionEntries`), cut at the last shown level with an overflow row under it,
   without the branch a carried item takes with it. It reads the children `itemListOps.ts`
@@ -278,13 +280,14 @@ the carried copy's second line and its wording).
   workphase is passed in (`firstWorkphaseId`, null for a workflow with none, where every Active item is in
   the Active (no workphases) list), from `BoardView.tsx`. Never test `trackingMode` by hand in a list or
   a drag.
-- **An item's effective status as the board draws it:** `itemListOps.ts::effectiveStatusReader`, the walk
-  in `lib/effectiveStatus.ts` over each item's status, parent and attachment as drawn, so a previewed item
-  counts with its preview's status. The carried item counts with the status its pickup drew it by wherever
-  its ghost's placement names none, and, at a Card's Descendants layer, with the parent its projection
-  resolves to (`itemListOps.ts::CarriedItem`). Rows read it through `EffectiveStatusContext.ts::useDrawnDone`.
-  Never the wire's `effectiveStatus`, which a parent's later write leaves stale (wiki item-attachment §12).
-  - **A Stub's checkbox:** `itemListOps.ts::stubCheckReader`,
+- **An item's effective status as the board draws it:** `effectiveStatusReaders.ts::effectiveStatusReader`,
+  the walk in `lib/effectiveStatus.ts` over each item's status, parent and attachment as drawn, so a
+  previewed item counts with its preview's status. The carried item counts with the status its pickup drew
+  it by wherever its ghost's placement names none, and, at a Card's Descendants layer, with the parent its
+  projection resolves to (`effectiveStatusReaders.ts::CarriedItem`). Rows read it through
+  `EffectiveStatusContext.ts::useDrawnDone`. Never the wire's `effectiveStatus`, which a parent's later
+  write leaves stale (wiki item-attachment §12).
+  - **A Stub's checkbox:** `effectiveStatusReaders.ts::stubCheckReader`,
     `client/src/lib/effectiveStatus.ts::stubCheckOf` over the same links, so the box and the done look
     agree on the parent. Rows read it through `EffectiveStatusContext.ts::useStubCheck`, and draw it with
     `StubRows.tsx::StubCheckbox`, in every Stub-row render.
@@ -396,8 +399,8 @@ the carried copy's second line and its wording).
 - **Short-card sizing:** `cardMetrics.ts::SHORT_CARD_METRICS`, the one value the pop
   machine and the band guides both pass to `dragBands.ts`.
 - **Which way dependencies run:** `placement.ts` reads the pop machine's session but
-  never writes it; `itemWriteReconciliation.ts` reads `itemListOps.ts`, never the
-  reverse.
+  never writes it; `itemWriteReconciliation.ts` and `effectiveStatusReaders.ts` read
+  `itemListOps.ts`, never the reverse.
 
 ## Testing conventions
 
@@ -422,6 +425,8 @@ the carried copy's second line and its wording).
   rendering the hook: `useBoardDnd.test.ts` starts a Free Card's drag on a board with no
   columns, which begins in no context, and calls the hook's handlers with the events they
   read. A Stub's drag begins in its containing Card's Descendants context whatever the columns.
+  The hook's writes over the board's own item state and write tracker are in
+  `useBoardDnd.writes.test.ts`. Both files render the hook through `client/src/test/boardDndHarness.ts`.
   The gesture itself is tested through the pure modules and the E2E specs.
 - The board root (`BoardDragRoot.tsx`) carries, for tests: `data-drag-state` (`locked`/`popped-out`),
   `data-drag-context`, `data-drag-band` (the hovered band, Board layer only),

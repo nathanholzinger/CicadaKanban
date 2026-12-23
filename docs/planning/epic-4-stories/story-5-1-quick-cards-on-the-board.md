@@ -460,10 +460,49 @@ Kept by the Coder from Phase 3.
 
 | Symbol | Carries |
 |---|---|
+| `components/workflow/effectiveStatusReaders.ts`: `CarriedItem`, `boardStatusLinks`, `effectiveStatusReader`, `stubCheckReader` | D8: the board's status readers, moved from `itemListOps.ts` unchanged. They read `itemListOps.ts::renderedParentId` and `renderedIsStub`, and `itemListOps.ts` imports nothing from them. Phase 4 adds D3's Card reader here. |
+| `components/workflow/effectiveStatusReaders.test.ts` | D8: the readers' tests, moved from `itemListOps.test.ts` unchanged, with the file's two local helpers (`item`, `placements`) restated. |
+| `client/src/test/boardDndHarness.ts`: `boardWithCap`, `pickupOf`, `itemPickup`, `itemRelease`, `depsWith`, `startDrag`, `heldMove`, `overBoardState`, `pointerTo` | D8, #24 and #32: the rendered-hook harness, shared by both hook test files. `startDrag` now takes the pickup event (default `itemPickup`), so a column's drag can begin through it. A file that calls `heldMove` mocks `api/items`. |
+| `client/src/test/boardDndHarness.ts`: `ZERO_CLOCKS`, `cardKey`, `awayFromP`, `insideP`, `overP`, `boardWithColumnA`, `mountColumnWithCardP` | D8: the fixture the re-drag describe shares with the zero-delay pop-cycle describe: column a's list with the Card P in its top. `mountColumnWithCardP` now takes `{ belowP, beside }`, so a further Card can sit in the list below P. |
+| `components/workflow/useBoardDnd.writes.test.ts` | D8: the hook's two write describes, "a Stub’s checkbox" and "a re-drag of a Card whose drop is still in flight". Phase 4's Card-box write tests join it. |
+| `useBoardDnd.test.ts`: `dragOverP`'s describe, `startColumnDrag` | #32: `dragOverP` samples through `pointerTo`, and its describe mounts through `mountColumnWithCardP`. `startColumnDrag` is `startDrag` with the column's pickup. |
 
 ## Results
 
+### Phase 3
+
+- **D8's two moves, with no behavior change.**
+  - The status readers, from `CarriedItem` through `stubCheckReader`, are in `effectiveStatusReaders.ts`, and their 11 tests in its test file. Every importer and every pointer to them follows.
+  - The hook's two write describes, 7 tests, are in `useBoardDnd.writes.test.ts`. The harness and the shared fixture are in `client/src/test/boardDndHarness.ts`, and `dragOverP` and `startColumnDrag` call `pointerTo`, `mountColumnWithCardP` and `startDrag`.
+  - Every moved test's title and assertions are as they were, by a diff of each block against the start tree. The one line that differs is the re-drag describe's mount call (the handoff).
+  - **Test counts:** `itemListOps.test.ts` 92 → 81 with `effectiveStatusReaders.test.ts` 11, and `useBoardDnd.test.ts` 48 → 41 with `useBoardDnd.writes.test.ts` 7, as run.
+- **Tree ids:** start `6484125d04e29d41c09d5f1fb994e6cf1d374af3`, end of code `c2283269b0c5e44af8c3a13fbe6937b4b3160886`.
+- **The gate:** `npm run check` passed, at `c2283269`.
+- **E2E,** at `c2283269`:
+  - **Smoke** (`tests/output/coder-s51-p3-smoke.json`): 28 passed, 0 failed, 0 flaky, 0 skipped.
+  - **Areas DRAG and ATT, `--only`** (`tests/output/coder-s51-p3-area.json`): 492 passed, 0 failed, 0 flaky, 20 skipped. The 20 are skipped in the baseline too.
+  - **Why those areas:** the readers draw the board's done look and each Stub's box, item-attachment §12's rules (ATT), and the drag's copies and the hook's tests read them (DRAG).
+  - **Times against `tests/output/baseline-s51-full.json`:** no test is noticeably slower, by more than half its baseline time and 3 s. The same tests sum to 40.1 s against 45.6 s for smoke, and 1,494 s against 1,575 s for the areas.
+  - **Playwright tests broken:** none. No known red.
+- **Decisions and questions** (for the Triage):
+  - **2b, taken:** `workflow/AGENTS.md`'s Testing conventions name `useBoardDnd.writes.test.ts` and the harness, beyond the brief's "where it names the readers' home". The line read as if every rendered-hook test were in `useBoardDnd.test.ts`. Options: keep it, revert it, or defer it. Cheap to undo, and nothing later builds on it.
+  - **2b, taken:** the harness's helper shapes. `startDrag` takes the pickup event, not an id and a point, so a column's drag can begin through it. `mountColumnWithCardP` takes `{ belowP, beside }`, since `dragOverP`'s Card Q sits inside the list. The cost is the setup lines the handoff lists, and one line of the moved re-drag describe. Options: keep them; or keep `startDrag`'s id form with a fourth pickup parameter and the rest-argument `mountColumnWithCardP` with a second helper; or leave it as shipped. Phase 4's write tests build on `overBoardState` and `heldMove`, not on these two shapes.
+  - **2a, open:** `dragOverP` still builds `boardWithCap(4, [column('a', ['todo'], { displayMode: 'merged' })])`, which is `boardWithColumnA('merged')`. #32 named only `pointerTo`, `mountColumnWithCardP` and `startDrag`, so it's left. Options: swap it in, defer it, or leave it as shipped.
+  - **2a, open:** the cleanup `/code-review` suggested, a guard in `heldMove` for a file that doesn't mock `api/items` (Review log).
+
 ## Review log
+
+### Phase 3
+
+- **`/code-review` at medium,** over the phase's 15 client files (start tree `6484125d`, reviewed at `f7a8641d`). No correctness finding. Four nits:
+  - **`workflow/AGENTS.md`'s Testing conventions** named only `useBoardDnd.test.ts` for the rendered hook. **Done:** the line now names `useBoardDnd.writes.test.ts` and `client/src/test/boardDndHarness.ts` (a 2b, below).
+  - **`effectiveStatusReaders.ts`'s header said what `itemListOps.ts` does** ("never reads this module"), against code-comments rule (e). **Done:** the header names the two readers it reads, and `itemListOps.ts`'s header says they're also read by `effectiveStatusReaders.ts::boardStatusLinks`. The direction rule stays in `workflow/AGENTS.md`.
+  - **`Placement.status`'s doc comment** had one line past 120 columns after the pointer change. **Done:** reflowed.
+  - **`heldMove` works only where the test file mocks `api/items`,** which the harness's header asks for in prose. **Left as it is:** a cleanup suggestion, not acted on mid-phase. A file that forgets the mock fails at once on its first `heldMove`.
+- **Code Reviewer, fresh,** on the diff from `6484125d` to `16437dec`. One Fix:
+  - **`itemListOps.ts`'s header said "the `rendered*` readers" are read by `boardStatusLinks`,** which reads only `renderedParentId` and `renderedIsStub`. **Fixed:** the header names the two.
+  - Checked with no finding: every pointer to the moved symbols, the AGENTS.md lines, the new headers, the moved titles and assertions, and the imports.
+- **Its confirming pass** on the fix (`16437dec` to `c2283269`): fixed, nothing new.
 
 ## Amendments
 
@@ -554,6 +593,36 @@ Kept by the Coder from Phase 3.
 
 ## Triage
 
+### From Phase 3
+
+Tags are set by the Orchestrator, from the Coder's return. No 2c was raised and Phase 3 has no known reds.
+
+- **2b: `workflow/AGENTS.md`'s Testing conventions name `useBoardDnd.writes.test.ts` and the harness.**
+  - **What's done:** the line read as if every rendered-hook test were in `useBoardDnd.test.ts`, so the Coder fixed it. That's beyond the brief's file list, which named only "where it names the readers' home".
+  - **The level:** the area's `AGENTS.md`, which is the Coder's to keep true.
+  - **The options:** keep it; revert it; or defer it.
+  - **Taken:** keep it. It's cheap to undo, and nothing later builds on it.
+- **2b: the harness's helper shapes** (`client/src/test/boardDndHarness.ts`).
+  - **What's done:**
+    - `startDrag` takes the pickup event, defaulting to an item's, so a column's drag can begin through it;
+    - `mountColumnWithCardP` takes `{ belowP, beside }`, since `dragOverP`'s Card Q sits inside the list.
+
+    The cost is a setup line in the tests the handoff lists, each building the same event or DOM as before, and one line of the moved re-drag describe.
+  - **The level:** tests.
+  - **The options:**
+    - keep them;
+    - keep `startDrag`'s id form with a pickup parameter, and `mountColumnWithCardP`'s rest argument with a second helper;
+    - leave it as shipped.
+  - **Taken:** keep them.
+  - **The Orchestrator's note:** Phase 4's write tests join this harness. Its mid-drag refusal test may call `startDrag` in the new shape. A ruling against the lean would then change those calls too. That's still mechanical, so the tag holds.
+- **2a: `dragOverP` still builds its board by hand,** as `boardWithCap(4, [column('a', ['todo'], { displayMode: 'merged' })])`, which is `boardWithColumnA('merged')`.
+  - **Why it's left:** #32 named only `pointerTo`, `mountColumnWithCardP` and `startDrag`.
+  - **The options:** swap it in; defer it; or leave it as shipped.
+- **2a: a guard in `heldMove` for a test file that doesn't mock `api/items`.** It's a cleanup `/code-review` suggested. Only the harness header's prose asks for the mock.
+  - **The options:** add the guard; keep the comment as the guard; or defer it.
+- **2a: two planning docs still name the old test files.** `drag-automation-hardening.md` names `useBoardDnd.test.ts` for two Stub-checkbox tests, and `testing-process-revisit.md` names `itemListOps.test.ts` for ATT-1.24. Neither is the Coder's, and the handoff notes both.
+  - **The options:** each doc's owner updates its pointer; or the pointer is left, since a planning doc's pointer goes stale until its story runs.
+
 ## Living-docs handoff
 
 - **Planned passages now built:**
@@ -561,7 +630,25 @@ Kept by the Coder from Phase 3.
 - **Implementation passages to place:**
 - **Test-plan cases affected:**
 - **Vitest tests whose assertions or setup changed:**
+  - **Phase 3:** no test's assertion, Given or expected value changed, and no ID was dropped. These tests' setup changed, each to a harness helper that builds the same event or DOM (test-coverage-workflow, "Which check a test change needs": a run of the file, which the gate gave):
+    - **`dragOverP`'s describe,** `useBoardDnd: the row a drag names in $list when only the carried copy changes`, both lists: its `beforeEach` mounts through `mountColumnWithCardP` with Q in `belowP`, and `dragOverP` samples through `pointerTo`. Its tests: "names the neighbor the line now names, and holds the zoom clock on that Card", "keeps the clock running when the name did not change", "DRAG-4.22" and "DRAG-4.41: a cancel leaves no clock counting toward a zoom in, and the next pickup starts with fresh clocks", and "names nothing for a column’s drag".
+    - **`startColumnDrag`'s callers,** now `startDrag` with the column's pickup: "DRAG-6.26: is reported with the cause "refresh" and no item when an armed stop fires, once, and spends the arm" and "DRAG-6.22: is not reported when the column is released before an armed stop fires, which stays armed".
+    - **`startDrag`'s callers that named an item's pickup,** now passing `pickupOf(...)`: `pickupSession`'s (DRAG-1.36 twice, "is the nearest Free ancestor when nothing is pending", DRAG-2.11 twice, and "DRAG-2.12, DRAG-2.23" twice), the branch describe's `pickup` (DRAG-8.1, DRAG-8.2, DRAG-8.8, three tests), and `dragNamingP`'s (DRAG-1.37 twice and DRAG-1.5, in both of its columns).
+    - **The moved re-drag describe's `beforeEach`:** `mountColumnWithCardP(listKey, { beside: [...] })` for the Done list beside column a. Its tests carry no ID.
 - **Tests moved, and their files** (Phase 3, for the Reconciler):
+  - **From `client/src/components/workflow/itemListOps.test.ts` to `client/src/components/workflow/effectiveStatusReaders.test.ts`,** titles and bodies unchanged:
+    - `effectiveStatusReader` › "ATT-1.24: reads Done for a Stub completed under an Active Card, below it, and under a Done Card, whatever its own; Active or Backlog otherwise"
+    - `effectiveStatusReader` › "reads no row’s own `effectiveStatus`, and a Free item by the status it is drawn with"
+    - `effectiveStatusReader` › "ATT-1.27: before an answer, a previewed item counts with the status its preview shows"
+    - `effectiveStatusReader` › "DRAG-3.44: the carried Stub reads by where its ghost is" › "S reads Done in P’s section, and Active once its ghost is in A’s", "T reads Done in A’s section, by its own status", "V reads Active in A’s section, and Done once its ghost is in P’s"
+    - `effectiveStatusReader` › "reads the carried item at a Card’s Descendants layer by the parent its projection resolves to, not its placement’s"
+    - `effectiveStatusReader` › "reads the carried item by the status its pickup drew it by while its ghost’s placement names none"
+    - `stubCheckReader` › "draws a checked Stub’s marker on its box and its descendants’ before the answer", "reads the carried item by the parent its ghost is under, and has no box for an item drawn Free", "draws the carried item’s box by the status its pickup drew it by, as its check left it"
+  - **From `client/src/components/workflow/useBoardDnd.test.ts` to `client/src/components/workflow/useBoardDnd.writes.test.ts`,** titles and assertions unchanged, none with an ID:
+    - "useBoardDnd: a Stub’s checkbox" › "sends a move naming only the status, and draws the box and its descendants’ boxes from the click", "drops the first answer when a second click lands before it, and draws the second click until its own answer", "keeps the parent and slot of the Stub’s drop still in flight, laying the status over them", "reloads the board on a refusal, silently with no drag running, and draws the box as stored", "stops a drag running when its refusal lands, with the failed write’s cause, before the reload"
+    - "useBoardDnd: a re-drag of a Card whose drop is still in flight" › "draws the ghost and its box Done in P’s section, where its placement names no status", "keeps the drop’s status on the release’s marker, through the drop’s stale answer, until its own answer lands"
+  - **No Automation line names an old file for a moved test** (checked 2026-12-23). ATT-1.24's, ATT-1.27's and DRAG-3.44's lines name only `tests/ui/stub-done-look.spec.ts`. The moved hook tests carry no ID. The lines that name `itemListOps.test.ts` and `useBoardDnd.test.ts` are for tests that stayed. So the Reconciler has no path to rewrite from this move, unless the coverage review maps these tests.
+  - **Planning docs that name a moved test's old file:** `docs/planning/tech-debt-stories/hardening/drag-automation-hardening.md` names `useBoardDnd.test.ts` for two of the Stub-checkbox tests, "stops a drag running when its refusal lands …" and "keeps the parent and slot of the Stub’s drop …". `docs/planning/tech-debt-stories/testing-process-revisit.md` names `itemListOps.test.ts` for ATT-1.24. Each now lives in the file above.
 - **Known reds** (Playwright tests the story breaks by design, for the QA Engineer):
 - **For Nathan, in `mvp-deferrals.md`:** two Stub-checkbox entries cite `useBoardDnd.ts::checkStub` and `EffectiveStatusContext.ts::StubCheckContext`, which D3 renames, with line numbers the phases move.
 - **Wiki sections added, changed, moved or removed** (PO, at close):

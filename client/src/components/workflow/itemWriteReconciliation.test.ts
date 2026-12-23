@@ -5,13 +5,8 @@ import { workedList, workedResponse } from '../../test/reindexFixtures';
 import type { ItemWriteResponse, MoveItemInput } from '../../api/items';
 import { sendItemMove, toRequest } from './dragRequest';
 import type { Item } from '../../types';
-import {
-  NO_PLACEMENTS,
-  effectiveStatusReader,
-  getAttachedChildrenFrom,
-  getWorkphaseItemsFrom,
-  type Placement,
-} from './itemListOps';
+import { effectiveStatusReader } from './effectiveStatusReaders';
+import { NO_PLACEMENTS, getAttachedChildrenFrom, getWorkphaseItemsFrom, type Placement } from './itemListOps';
 import type { ItemWriteTracker } from './useItemManagement';
 import {
   EMPTY_ITEM_LIST_STATE,
@@ -175,7 +170,7 @@ describe('completeItemWrite: the written row alone', () => {
   });
 });
 
-// The board draws a Stub by the statuses it holds (`itemListOps.ts::effectiveStatusReader`), so an answer
+// The board draws a Stub by the statuses it holds (`effectiveStatusReaders.ts::effectiveStatusReader`), so an answer
 // for a parent changes its Stubs' look with no reload, and an answer for a Stub, which carries the
 // `effectiveStatus` the server worked out then, can't put an older one back.
 describe('completeItemWrite: the effective status the Stubs are drawn by', () => {

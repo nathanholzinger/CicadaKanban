@@ -2,7 +2,7 @@
 // including the first Free one, the later at each step. The board's copy of `server/src/lib/effectiveStatus.ts`'s
 // walk: the board works a Stub's out from the statuses it holds, never from the `effectiveStatus` an answer
 // carried (wiki item-attachment §12). The caller says what each item's status, parent and attachment are,
-// so the board can pass them as it draws them (`components/workflow/itemListOps.ts::effectiveStatusReader`).
+// so the board can pass them as it draws them (`components/workflow/effectiveStatusReaders.ts::effectiveStatusReader`).
 // A corrupted parentId cycle in the data ends the walk where it re-reaches an item
 // (`hierarchy.ts::getAncestors`). A Stub's checkbox reads through the same walk (`stubCheckOf`). Pure.
 

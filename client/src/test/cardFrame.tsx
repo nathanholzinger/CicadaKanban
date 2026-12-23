@@ -10,7 +10,8 @@ import KanbanCard from '../components/KanbanCard';
 import { DragSessionContext, type DragSession } from '../components/workflow/DragSessionContext';
 import { EffectiveStatusContext, StubCheckContext } from '../components/workflow/EffectiveStatusContext';
 import { HierarchyModalContext } from '../components/workflow/HierarchyModalContext';
-import { NO_PLACEMENTS, effectiveStatusReader, stubCheckReader } from '../components/workflow/itemListOps';
+import { effectiveStatusReader, stubCheckReader } from '../components/workflow/effectiveStatusReaders';
+import { NO_PLACEMENTS } from '../components/workflow/itemListOps';
 
 export type CardProps = Partial<Parameters<typeof KanbanCard>[0]> & { item: Item };
 export type CardContext = {

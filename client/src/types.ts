@@ -72,7 +72,7 @@ export interface Item {
   // What the item reads as, as the server worked it out when it answered: an Attached item reads the later of
   // its own status and its parent's effective one (wiki item-status §5). The board never draws it, since a
   // parent's later write changes it without touching the item. It places a Free item by `status`, and works a
-  // Stub's out from the statuses it holds (`components/workflow/itemListOps.ts::effectiveStatusReader`).
+  // Stub's out from the statuses it holds (`components/workflow/effectiveStatusReaders.ts::effectiveStatusReader`).
   effectiveStatus: ItemStatus;
   // The saved Tracking choice, as stored.
   trackingMode: TrackingMode;

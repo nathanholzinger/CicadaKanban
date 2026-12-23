@@ -10,20 +10,13 @@
 //     `listHolds` (also read by `placement.ts::drawsInList`), over the workphase each item is rendered
 //     under, which is the first workphase for an item tracked by Quick (`renderedWorkphaseId`);
 //   - the attached children of a parent as the board draws them (`getAttachedChildrenFrom`), which
-//     `descendantsSection.ts` walks into a Card's section;
-//   - the effective status each item is drawn by (`effectiveStatusReader`), and a Stub's checkbox
-//     (`stubCheckReader`), over the same links.
-// A write's response is folded into these lists by `itemWriteReconciliation.ts`.
+//     `descendantsSection.ts` walks into a Card's section.
+// A write's response is folded into these lists by `itemWriteReconciliation.ts`. `renderedParentId` and
+// `renderedIsStub` are also read by `effectiveStatusReaders.ts::boardStatusLinks`, for the status each item
+// is drawn by and each Stub's checkbox.
 
 import type { Item, ItemStatus } from '../../types';
 import { byPositionThenCreatedAt, getDescendantIds } from '../../lib/hierarchy';
-import {
-  effectiveStatusOf,
-  stubCheckOf,
-  type EffectiveStatusOf,
-  type StatusLinkOf,
-  type StubCheckOf,
-} from '../../lib/effectiveStatus';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isStub } from '../../lib/isStub';
 import { trackingInEffect } from '../../lib/tracking';
@@ -55,12 +48,12 @@ export interface Placement {
   /**
    * The status the item is shown under, overriding its own for list membership (the list it
    * is in is its status, then its workphase) and for the effective status it and its Attached
-   * descendants are drawn by (`effectiveStatusReader`): `backlog` or `done` for those lists, `active`
-   * for a workphase list. A Stub is in no such list, so on a Stub's marker it is the status its
-   * checkbox set (`useBoardDnd.ts::checkStub`), or the status a re-drag's release keeps from the
-   * write still in flight before it (`useBoardDnd.ts::commitRelease`), until the answer lands.
-   * Omitted from a foreign item's ghost in a Card's section (`placement.ts::placementFor`), or
-   * when the status doesn't change.
+   * descendants are drawn by (`effectiveStatusReaders.ts::effectiveStatusReader`): `backlog` or
+   * `done` for those lists, `active` for a workphase list. A Stub is in no such list, so on a
+   * Stub's marker it is the status its checkbox set (`useBoardDnd.ts::checkStub`), or the status a
+   * re-drag's release keeps from the write still in flight before it (`useBoardDnd.ts::commitRelease`),
+   * until the answer lands. Omitted from a foreign item's ghost in a Card's section
+   * (`placement.ts::placementFor`), or when the status doesn't change.
    */
   status?: ItemStatus;
   /**
@@ -206,70 +199,6 @@ export function renderedIsStub(item: Item, placements: Placements): boolean {
   const placement = placements.get(item.id);
   if (placement && hasParentOpinion(placement)) return placement.parentId != null;
   return isStub(item);
-}
-
-/**
- * The dragged item, for the reads below, so its ghost and its carried copy read as where the ghost is
- * (wiki board-drag-interaction §5a). `EffectiveStatusContext.ts::useEffectiveStatusStore` builds it from the
- * drag's session.
- */
-export interface CarriedItem {
-  id: string;
-  /**
-   * The status the pickup drew it by (`dragPickup.ts::dragStartFor`'s `activeItem`), read while the ghost's
-   * placement names none, as a foreign item's ghost in a Card's section doesn't. On a re-drag the ghost has
-   * replaced the marker of the write still in flight, and this is the status that marker previewed.
-   */
-  status?: ItemStatus;
-  /**
-   * Its parent where its ghost is at a Card's Descendants layer: the projection's
-   * (`DragSessionContext.ts::DescendantsProjection`'s `resolved`), which the placement doesn't say mid-drag
-   * (`placement.ts::placementFor`). Omitted at any other layer, where the placement's parent is read.
-   */
-  parentId?: string;
-}
-
-// Each item's status, parent and attachment as the board draws them, for `lib/effectiveStatus.ts`'s walk:
-// so a previewed item counts with the status its preview shows (wiki board-drag-interaction §10), the live
-// ghost's and a checked Stub's pending marker included, and the carried item as `carried` says. Never the
-// `effectiveStatus` an answer carried. Undefined for an id the board doesn't hold. The effective status and
-// a Stub's checkbox both read through it, so the box and the done look agree.
-function boardStatusLinks(
-  items: readonly Item[],
-  placements: Placements,
-  carried: CarriedItem | null = null,
-): StatusLinkOf {
-  const byId = new Map(items.map(item => [item.id, item]));
-  return id => {
-    const item = byId.get(id);
-    if (!item) return undefined;
-    const here = carried?.id === id ? carried : null;
-    const status = placements.get(id)?.status ?? here?.status ?? item.status;
-    if (here?.parentId !== undefined) return { status, parentId: here.parentId, attached: true };
-    return { status, parentId: renderedParentId(item, placements), attached: renderedIsStub(item, placements) };
-  };
-}
-
-// The effective status each item is drawn by (wiki item-attachment §12): the walk over `boardStatusLinks`.
-export function effectiveStatusReader(
-  items: readonly Item[],
-  placements: Placements,
-  carried: CarriedItem | null = null,
-): EffectiveStatusOf {
-  const linkOf = boardStatusLinks(items, placements, carried);
-  return itemId => effectiveStatusOf(itemId, linkOf);
-}
-
-// What each Stub's checkbox shows and sets (wiki item-attachment §12): `stubCheckOf` over `boardStatusLinks`,
-// so the ghost's box and the carried copy's read the parent where the ghost is (wiki board-drag-interaction
-// §5a). Undefined for an id the board doesn't hold, or one it doesn't draw as a Stub.
-export function stubCheckReader(
-  items: readonly Item[],
-  placements: Placements,
-  carried: CarriedItem | null = null,
-): StubCheckOf {
-  const linkOf = boardStatusLinks(items, placements, carried);
-  return itemId => stubCheckOf(itemId, linkOf);
 }
 
 // Layers placements over an already-sorted list: every item with a

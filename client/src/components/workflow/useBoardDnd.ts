@@ -785,7 +785,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // is: the pending marker lays the new status over the marker of the Stub's write still in flight, so a
   // pending drop keeps its parent and slot, or, with none in flight, over `'existing'`, where the sort puts
   // it. The Stub and its Attached descendants are drawn by the marker's status until the answer lands
-  // (`itemListOps.ts::effectiveStatusReader`).
+  // (`effectiveStatusReaders.ts::effectiveStatusReader`).
   async function checkStub(itemId: string, status: ItemStatus) {
     const { placements, writes } = latest.current;
     const inFlight = writes.isPending(itemId) ? placements.get(itemId) : undefined;

@@ -2,101 +2,55 @@
 // a drag's targets are classified against, the branch a pickup takes with it (all three reached
 // through the hook's pickup, which `dragPickup.test.ts` also tests directly), the row a Stub's drag names
 // as the ghost's neighbor, a pointer sample that would cycle through the pop machine, a column reorder
-// whose save fails, a drag the board stops, an item's or a column's, a Stub's checkbox, whose write
-// the hook sends, and a re-drag of a Card whose drop is still in flight. The gesture itself is tested
-// through the pure modules it runs and the E2E drag specs.
+// whose save fails, and a drag the board stops, an item's or a column's. The hook's writes over the board's
+// own item state and write tracker are `useBoardDnd.writes.test.ts`'s. The gesture itself is tested through
+// the pure modules it runs and the E2E drag specs.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Active, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent, Over } from '@dnd-kit/core';
-import type { BoardWithDetails, Item } from '../../types';
+import type { Item } from '../../types';
 import { moveItem } from '../../api/items';
+import {
+  awayFromP,
+  boardWithCap,
+  boardWithColumnA,
+  cardKey,
+  depsWith,
+  insideP,
+  itemPickup,
+  itemRelease,
+  mountColumnWithCardP,
+  overP,
+  pickupOf,
+  pointerTo,
+  startDrag,
+  ZERO_CLOCKS,
+} from '../../test/boardDndHarness';
 import { column, rect, regionEl } from '../../test/dragFixtures';
 import { held } from '../../test/heldPromise';
 import { makeItem } from '../../test/itemFixture';
 import { columnData, itemRowData } from './dragCollision';
 import { columnRegionKey, descendantsRegionKey, statusRegionKey, subrowRegionKey } from './dragRegions';
-import { sendItemMove } from './dragRequest';
 import { DEFAULT_DRAG_TUNING } from './dragTuning';
-import { useEffectiveStatusStore } from './EffectiveStatusContext';
-import {
-  NO_PLACEMENTS,
-  getAttachedChildrenFrom,
-  stubCheckReader,
-  type Placement,
-  type Placements,
-} from './itemListOps';
+import { NO_PLACEMENTS, getAttachedChildrenFrom, type Placement, type Placements } from './itemListOps';
 import { useBoardDnd, type BoardDndDeps } from './useBoardDnd';
-import { useItemManagement } from './useItemManagement';
 
 vi.mock('../../api/items');
-
-// The board has no columns unless a test names them: a Free Card's drag then starts in no context, which is
-// all the session needs. A Stub's drag starts in its containing Card's Descendants context whatever the columns.
-const boardWithCap = (itemDepthCap: number, columns: ReturnType<typeof column>[] = []): BoardWithDetails =>
-  ({ columns, itemDepthCap }) as unknown as BoardWithDetails;
-const board = boardWithCap(4);
 
 const columnDrop = {
   active: { id: 'a', data: { current: columnData() } },
   over: { id: 'b' },
 } as unknown as DragEndEvent;
-// The pickup of `id`, with the pointer at `at`.
-const pickupOf = (id: string, at = { x: 5, y: 5 }): DragStartEvent =>
-  ({
-    active: { id, data: { current: {} } },
-    activatorEvent: { clientX: at.x, clientY: at.y },
-  }) as unknown as DragStartEvent;
-const itemPickup = pickupOf('x');
 const columnPickup = {
   active: { id: 'a', data: { current: columnData() } },
   activatorEvent: { clientX: 5, clientY: 5 },
 } as unknown as DragStartEvent;
-const itemRelease = { active: { id: 'x', data: { current: {} } }, over: null } as unknown as DragEndEvent;
-
-function depsWith(onColumnDrop: BoardDndDeps['onColumnDrop']): BoardDndDeps {
-  return {
-    board,
-    items: [makeItem('x')],
-    tuning: DEFAULT_DRAG_TUNING,
-    placements: NO_PLACEMENTS,
-    firstWorkphaseId: 'todo',
-    previewPlacement: vi.fn(),
-    writes: {
-      begin: () => 1,
-      complete: () => ({ applied: true, needsResync: false }),
-      fail: () => {},
-      isPending: () => false,
-    },
-    getWorkphaseItems: () => [],
-    getMergedColumnItems: () => [],
-    getStatusItems: () => [],
-    getAttachedChildren: () => [],
-    onColumnDrop,
-    loadBoard: vi.fn().mockResolvedValue(undefined),
-    onDragStopped: vi.fn(),
-    armedStop: null,
-    disarmStop: vi.fn(),
-    rootRef: { current: null },
-    hierarchyModalCardId: null,
-    openHierarchyModalAt: vi.fn(),
-    closeHierarchyModal: vi.fn(),
-  };
-}
-
-// The hook on `depsWith`'s board, with `overrides` over its deps, and the drag of `id` begun with the pointer
-// at `at`.
-function startDrag(overrides: Partial<BoardDndDeps> = {}, id = 'x', at?: { x: number; y: number }) {
-  const deps = { ...depsWith(async () => {}), ...overrides };
-  const { result } = renderHook(() => useBoardDnd(deps));
-  act(() => result.current.handleDragStart(pickupOf(id, at)));
-  return { deps, result };
-}
 
 // Picks `id` up on a board of `items` with `placements` still pending, and returns the session the
 // pickup began.
 function pickupSession(id: string, items: Item[], placements: Placements, cap = 4) {
-  return startDrag({ board: boardWithCap(cap), items, placements }, id).result.current.session;
+  return startDrag({ board: boardWithCap(cap), items, placements }, pickupOf(id)).result.current.session;
 }
 
 // A column save that fails once `failSave` is called, so an item drag can start in between.
@@ -107,42 +61,6 @@ function failingColumnSave() {
     await resync();
   });
   return { deps, failSave: () => save.resolve() };
-}
-
-// The next move sent, whose answer the test lands, or refuses, when it chooses.
-function heldMove() {
-  const move = held<Item>();
-  // A refusal of a move never sent is then no unhandled rejection; the hook's own await still sees it.
-  move.promise.catch(() => {});
-  vi.mocked(moveItem).mockReturnValueOnce(move.promise);
-  return {
-    answer: (response: Item) => act(async () => move.resolve(response)),
-    refuse: () => act(async () => move.reject(new Error('refused'))),
-  };
-}
-
-// The hook over the board's own item state and write tracker (`useItemManagement`), wired as `BoardView`
-// wires them, holding `items`, on `depsWith`'s board with `overrides` over its other deps. It also gives the
-// status and the box the board draws each item by (`useEffectiveStatusStore`).
-function overBoardState(
-  items: Item[],
-  overrides: Omit<Partial<BoardDndDeps>, 'items' | 'placements' | 'previewPlacement' | 'writes'> = {},
-) {
-  const deps = { ...depsWith(async () => {}), ...overrides };
-  const { result } = renderHook(() => {
-    const management = useItemManagement(undefined, undefined, deps.firstWorkphaseId);
-    const dnd = useBoardDnd({
-      ...deps,
-      items: management.items,
-      placements: management.placements,
-      previewPlacement: management.previewPlacement,
-      writes: management.writes,
-    });
-    const { statusOf, checkOf } = useEffectiveStatusStore(management.items, management.placements, dnd.session);
-    return { management, dnd, statusOf, checkOf };
-  });
-  act(() => result.current.management.replaceItems(items));
-  return { deps, result };
 }
 
 describe('useBoardDnd: the hierarchy modal reporting its placement', () => {
@@ -265,8 +183,8 @@ describe('useBoardDnd: the branch a pickup takes with it', () => {
     makeItem('g', { parentId: 'u', isAttached: 0 }),
   ];
   const pickup = (id: string) =>
-    startDrag({ items, getAttachedChildren: parentId => getAttachedChildrenFrom(items, parentId) }, id).result.current
-      .session;
+    startDrag({ items, getAttachedChildren: parentId => getAttachedChildrenFrom(items, parentId) }, pickupOf(id)).result
+      .current.session;
 
   it('DRAG-8.1, DRAG-8.2, DRAG-8.8: holds a Stub’s attached descendants and the two counts, a Free child left out', () => {
     const { branch } = pickup('x')!;
@@ -353,16 +271,9 @@ describe.each([
 
     beforeEach(() => {
       vi.mocked(moveItem).mockReset();
-      container = document.createElement('div');
-      container.append(
-        regionEl(
-          listKey,
-          rect(0, 0, 100, 400),
-          regionEl(descendantsRegionKey('p'), rect(10, 10, 80, 100)),
-          regionEl(descendantsRegionKey('q'), rect(10, 120, 80, 100)),
-        ),
-      );
-      document.body.append(container);
+      container = mountColumnWithCardP(listKey, {
+        belowP: [regionEl(descendantsRegionKey('q'), rect(10, 120, 80, 100))],
+      });
     });
     afterEach(() => container.remove());
 
@@ -388,9 +299,7 @@ describe.each([
         },
       } as unknown as Over;
       act(() => result.current.handleDragOver({ active, over } as unknown as DragOverEvent));
-      act(() => {
-        window.dispatchEvent(new MouseEvent('pointermove', { clientX: insideList.x, clientY: insideList.y }));
-      });
+      pointerTo(insideList);
       return { result, active, over, translated };
     }
 
@@ -456,42 +365,6 @@ describe.each([
   },
 );
 
-// Every clock at zero, so a sample inside a Card the drag names zooms into its Descendants layer at once.
-const ZERO_CLOCKS = {
-  ...DEFAULT_DRAG_TUNING,
-  cardZoomDwellMs: 0,
-  cardPopInDelayMs: 0,
-  popInDelayMs: 0,
-  popDelayMs: 0,
-  popDistancePx: 10,
-};
-
-// Column a's list, with the Card P in its top, for a drag of X carried over P. `awayFromP` is in the list,
-// far from P, and `insideP` inside it. `overP` names P as the ghost's neighbor with X's copy far below it.
-const cardKey = descendantsRegionKey('p');
-const awayFromP = { x: 50, y: 200 };
-const insideP = { x: 50, y: 100 };
-const overP = {
-  active: { id: 'x', data: { current: {} }, rect: { current: { translated: { top: 190, height: 26 } } } },
-  over: { id: 'p', rect: { top: 10, height: 100 }, data: { current: itemRowData('card') } },
-} as unknown as DragMoveEvent;
-const boardWithColumnA = (displayMode: 'merged' | 'expanded') =>
-  boardWithCap(4, [column('a', ['todo'], { displayMode })]);
-
-// Mounts the list's box, keyed `listKey`, with P in it, and `beside` it any other regions, as the board's DOM
-// has them. The caller removes it.
-function mountColumnWithCardP(listKey: string, ...beside: HTMLElement[]): HTMLElement {
-  const container = document.createElement('div');
-  container.append(regionEl(listKey, rect(0, 0, 100, 400), regionEl(cardKey, rect(10, 10, 80, 100))), ...beside);
-  document.body.append(container);
-  return container;
-}
-
-const pointerTo = (point: { x: number; y: number }) =>
-  act(() => {
-    window.dispatchEvent(new MouseEvent('pointermove', { clientX: point.x, clientY: point.y }));
-  });
-
 // A sample far from the Card the drag names, with every clock at zero: the machine zooms into the
 // Card and pops straight back out, which it used to repeat until the stack overflowed. The sample
 // settles in the column or sub-row, the drag goes on, and nothing is written.
@@ -518,8 +391,7 @@ describe.each([
         tuning: ZERO_CLOCKS,
         rootRef: { current: container },
       },
-      'x',
-      awayFromP,
+      pickupOf('x', awayFromP),
     );
     return { result, overP };
   }
@@ -684,12 +556,7 @@ describe('useBoardDnd: a drag the board stops', () => {
 
   // A column drag has no session, and no item to name: its stop is the cause alone.
   describe('a column drag', () => {
-    function startColumnDrag(overrides: Partial<BoardDndDeps> = {}) {
-      const deps = { ...depsWith(async () => {}), ...overrides };
-      const { result } = renderHook(() => useBoardDnd(deps));
-      act(() => result.current.handleDragStart(columnPickup));
-      return { deps, result };
-    }
+    const startColumnDrag = (overrides: Partial<BoardDndDeps> = {}) => startDrag(overrides, columnPickup);
 
     it('DRAG-6.25: a stopped column release writes nothing, and a fresh column drag can still reorder', async () => {
       const { deps, failSave } = failingColumnSave();
@@ -828,212 +695,5 @@ describe('useBoardDnd: a drag the board stops', () => {
         expect(deps.disarmStop).not.toHaveBeenCalled();
       });
     });
-  });
-});
-
-// A Stub's checkbox sends its write through the hook, over the board's own item state and write tracker
-// (`useItemManagement`). Card A is Active, with Stub S, Active, and S1, Backlog, and S2, Done, under S.
-// X is a Free Card, for a drag running while an answer lands.
-describe('useBoardDnd: a Stub’s checkbox', () => {
-  const ITEMS = [
-    makeItem('A'),
-    makeItem('S', { parentId: 'A', workphaseId: null, position: 1 }),
-    makeItem('S1', { parentId: 'S', status: 'backlog', workphaseId: null, position: 1 }),
-    makeItem('S2', { parentId: 'S', status: 'done', workphaseId: null, position: 2 }),
-    makeItem('x'),
-  ];
-  const sAnswer = (status: Item['status']) =>
-    makeItem('S', { parentId: 'A', status, workphaseId: null, position: 1, completedAt: status === 'done' ? 9 : null });
-
-  function boardWithChecks() {
-    const { deps, result } = overBoardState(ITEMS);
-    const checks = () => {
-      const { items, placements } = result.current.management;
-      const checkOf = stubCheckReader(items, placements);
-      return Object.fromEntries(['S', 'S1', 'S2'].map(id => [id, checkOf(id)]));
-    };
-    const click = (status: Item['status']) =>
-      act(() => {
-        void result.current.dnd.checkStub('S', status);
-      });
-    return { deps, result, checks, click };
-  }
-
-  beforeEach(() => {
-    vi.mocked(moveItem).mockReset();
-  });
-
-  it('sends a move naming only the status, and draws the box and its descendants’ boxes from the click', async () => {
-    const { result, checks, click } = boardWithChecks();
-    const move = heldMove();
-
-    click('done');
-
-    expect(moveItem).toHaveBeenCalledExactlyOnceWith('S', { status: 'done' });
-    expect(result.current.management.placements.get('S')).toEqual({ slot: 'existing', status: 'done' });
-    expect(checks()).toEqual({
-      S: { checked: true, canChange: true, sets: 'active' },
-      S1: { checked: true, canChange: false, sets: 'done' },
-      S2: { checked: true, canChange: false, sets: 'done' },
-    });
-
-    await move.answer(sAnswer('done'));
-
-    expect(result.current.management.placements.has('S')).toBe(false);
-    expect(result.current.management.items.find(i => i.id === 'S')?.status).toBe('done');
-    expect(checks().S).toEqual({ checked: true, canChange: true, sets: 'active' });
-  });
-
-  it('drops the first answer when a second click lands before it, and draws the second click until its own answer', async () => {
-    const { result, checks, click } = boardWithChecks();
-    const first = heldMove();
-    click('done');
-    const second = heldMove();
-    click('active');
-
-    expect(moveItem).toHaveBeenLastCalledWith('S', { status: 'active' });
-    await first.answer(sAnswer('done'));
-
-    expect(result.current.management.items.find(i => i.id === 'S')?.status).toBe('active');
-    expect(checks().S).toEqual({ checked: false, canChange: true, sets: 'done' });
-    expect(result.current.management.placements.get('S')).toEqual({ slot: 'existing', status: 'active' });
-
-    await second.answer(sAnswer('active'));
-
-    expect(result.current.management.placements.has('S')).toBe(false);
-    expect(checks().S1).toEqual({ checked: false, canChange: true, sets: 'done' });
-  });
-
-  it('keeps the parent and slot of the Stub’s drop still in flight, laying the status over them', async () => {
-    const drop: Placement = { parentId: 'A', slot: { anchorId: 'T', side: 'after' } };
-    const begin = vi.fn(() => 1);
-    const base = depsWith(async () => {});
-    const { result } = renderHook(() =>
-      useBoardDnd({
-        ...base,
-        items: ITEMS,
-        placements: new Map([['S', drop]]),
-        writes: { ...base.writes, begin, isPending: id => id === 'S' },
-      }),
-    );
-    vi.mocked(moveItem).mockResolvedValueOnce(sAnswer('done'));
-
-    await act(() => result.current.checkStub('S', 'done'));
-
-    expect(begin).toHaveBeenCalledExactlyOnceWith('S', { ...drop, status: 'done' });
-  });
-
-  it('reloads the board on a refusal, silently with no drag running, and draws the box as stored', async () => {
-    const { deps, result, checks, click } = boardWithChecks();
-    const move = heldMove();
-    click('done');
-
-    await move.refuse();
-
-    expect(deps.loadBoard).toHaveBeenCalledOnce();
-    expect(deps.onDragStopped).not.toHaveBeenCalled();
-    expect(result.current.management.placements.has('S')).toBe(false);
-    expect(checks().S).toEqual({ checked: false, canChange: true, sets: 'done' });
-  });
-
-  it('stops a drag running when its refusal lands, with the failed write’s cause, before the reload', async () => {
-    const { deps, result, click } = boardWithChecks();
-    const move = heldMove();
-    click('done');
-    act(() => result.current.dnd.handleDragStart(itemPickup));
-    expect(result.current.dnd.session).not.toBeNull();
-
-    await move.refuse();
-
-    expect(result.current.dnd.session).toBeNull();
-    expect(deps.onDragStopped).toHaveBeenCalledExactlyOnceWith({ cause: 'write-failed', itemId: 'x' });
-    expect(deps.loadBoard).toHaveBeenCalledOnce();
-    const [reported] = vi.mocked(deps.onDragStopped).mock.invocationCallOrder;
-    const [loaded] = vi.mocked(deps.loadBoard).mock.invocationCallOrder;
-    expect(reported).toBeLessThan(loaded);
-  });
-});
-
-// A re-drag before the earlier write's answer (wiki board-drag-interaction §5a, §10). X, stored Active in column
-// a, was dropped in the Done list, and that write is still in flight when X is picked up again where the board
-// draws it, in the Done list, popped out to column a and carried into the Active Card P's section, over the
-// board's own item state and write tracker (`useItemManagement`).
-describe('useBoardDnd: a re-drag of a Card whose drop is still in flight', () => {
-  const listKey = columnRegionKey('a');
-  const doneKey = statusRegionKey('done');
-  const ITEMS = [makeItem('x', { position: 1 }), makeItem('p', { position: 2 })];
-  // The Done list beside column a, a point inside it, and one on the board between the two.
-  const insideDone = { x: 250, y: 200 };
-  const betweenLists = { x: 150, y: 200 };
-  const xAnswer = (overrides: Partial<Item>) => makeItem('x', { completedAt: 9, ...overrides });
-  let container: HTMLElement;
-
-  beforeEach(() => {
-    vi.mocked(moveItem).mockReset();
-    container = mountColumnWithCardP(listKey, regionEl(doneKey, rect(200, 0, 100, 400)));
-  });
-  afterEach(() => container.remove());
-
-  // The drop in the Done list sent and held, then X picked up in the Done list, popped out to column a and
-  // carried into P's section.
-  function redragIntoP() {
-    const { deps, result } = overBoardState(ITEMS, {
-      board: boardWithColumnA('merged'),
-      tuning: ZERO_CLOCKS,
-      rootRef: { current: container },
-    });
-    const drop = heldMove();
-    act(() => {
-      const { writes } = result.current.management;
-      void sendItemMove(
-        moveItem,
-        'x',
-        { status: 'done' },
-        { status: 'done', slot: 'existing' },
-        writes,
-        deps.loadBoard,
-      );
-    });
-
-    act(() => result.current.dnd.handleDragStart(pickupOf('x', insideDone)));
-    expect(result.current.dnd.session?.pop.contextKey).toBe(doneKey);
-    pointerTo(betweenLists);
-    pointerTo(awayFromP);
-    expect(result.current.dnd.session?.pop.contextKey).toBe(listKey);
-    act(() => result.current.dnd.handleDragMove(overP));
-    pointerTo(insideP);
-    return { result, answerDrop: drop.answer };
-  }
-
-  it('draws the ghost and its box Done in P’s section, where its placement names no status', () => {
-    const { result } = redragIntoP();
-
-    expect(result.current.dnd.session?.pop.contextKey).toBe(cardKey);
-    expect(result.current.management.placements.get('x')).toEqual({ parentId: 'p', slot: 'last' });
-    expect(result.current.statusOf('x')).toBe('done');
-    expect(result.current.checkOf('x')).toEqual({ checked: true, canChange: true, sets: 'active' });
-  });
-
-  it('keeps the drop’s status on the release’s marker, through the drop’s stale answer, until its own answer lands', async () => {
-    const { result, answerDrop } = redragIntoP();
-    const attach = heldMove();
-
-    act(() => {
-      void result.current.dnd.handleDragEnd(itemRelease);
-    });
-
-    expect(moveItem).toHaveBeenLastCalledWith('x', expect.not.objectContaining({ status: expect.anything() }));
-    expect(result.current.management.placements.get('x')).toMatchObject({ parentId: 'p', status: 'done' });
-    expect(result.current.statusOf('x')).toBe('done');
-
-    await answerDrop(xAnswer({ status: 'done', workphaseId: null }));
-
-    expect(result.current.management.placements.get('x')).toMatchObject({ parentId: 'p', status: 'done' });
-    expect(result.current.statusOf('x')).toBe('done');
-
-    await attach.answer(xAnswer({ parentId: 'p', status: 'done', workphaseId: null, position: 1 }));
-
-    expect(result.current.management.placements.has('x')).toBe(false);
-    expect(result.current.statusOf('x')).toBe('done');
   });
 });
