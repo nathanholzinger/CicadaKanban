@@ -44,10 +44,10 @@
 | DRAG-3.48 | A Quick Card repositioned in the region holding the first workphase names no workphase, and stays Quick | P0 | Automated |
 | DRAG-3.49 | A Quick Card dropped in another workphase's region takes that workphase, and is saved as Workflow | P0 | Automated |
 | DRAG-3.50 | A Quick Card dropped on the Backlog or Done column keeps its saved choice | P1 | Automated |
-| DRAG-3.51 | A Quick Card from the Backlog column, dropped on the region holding the first workphase, names `active` and no workphase, and stays Quick | P0 | Planned |
-| DRAG-3.52 | A Quick Card from the Done column, dropped on the region holding the first workphase, names `active` and no workphase, stays Quick, and is placed last by the middle band | P0 | Planned |
-| DRAG-3.53 | Both shortCard copies draw a Card's box as the Card would where the ghost is | P1 | Planned |
-| DRAG-3.54 | A Stub saved as Quick, popped out of its Card to a column, swaps a Stub's box for a Card's | P1 | Planned |
+| DRAG-3.51 | A Quick Card from the Backlog column, dropped on the region holding the first workphase, names `active` and no workphase, and stays Quick | P0 | Open |
+| DRAG-3.52 | A Quick Card from the Done column, dropped on the region holding the first workphase, names `active` and no workphase, stays Quick, and is placed last by the middle band | P0 | Open |
+| DRAG-3.53 | Both shortCard copies draw a Card's box as the Card would where the ghost is | P1 | Open |
+| DRAG-3.54 | A Stub saved as Quick, popped out of its Card to a column, swaps a Stub's box for a Card's | P1 | Open |
 
 ---
 
@@ -55,7 +55,7 @@
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5
 
-*Given* Card `X` at Board layer over a region rendering `A, B, C`, *when* the cursor is above the top divider and the user releases without popping in, *then* the request is `{anchorId: A, side: before}`, plus a change to the region's workphase if `X` isn't already a covered member ([DRAG-3.6](drag-3-card-column-bands.md), [DRAG-3.7](drag-3-card-column-bands.md)). `A` is first in the client's rendered order under the tie-break ([TC-7.3](../item-positioning/part-7-board-placement-intents.md)). The server's result is [TC-7.1](../item-positioning/part-7-board-placement-intents.md).
+*Given* Card `X`, saved as Workflow, at Board layer over a region rendering `A, B, C`, *when* the cursor is above the top divider and the user releases without popping in, *then* the request is `{anchorId: A, side: before}`, plus a change to the region's workphase if `X` isn't already a covered member ([DRAG-3.6](drag-3-card-column-bands.md), [DRAG-3.7](drag-3-card-column-bands.md)). `A` is first in the client's rendered order under the tie-break ([TC-7.3](../item-positioning/part-7-board-placement-intents.md)). The server's result is [TC-7.1](../item-positioning/part-7-board-placement-intents.md). A Card saved as Quick is [DRAG-3.48](drag-3-card-column-bands.md)'s, [DRAG-3.49](drag-3-card-column-bands.md)'s and [DRAG-3.51](drag-3-card-column-bands.md)'s.
 
 **Automation test:** `tests/ui/drag-column-bands.spec.ts`, `client/src/components/workflow/dragRequest.test.ts`
 
@@ -71,7 +71,7 @@
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §7.5
 
-*Given* Card `X` with position `p` at Board layer over a region `X` isn't a covered member of, *when* the cursor is between the dividers and the user releases without popping in, *then* the request is a workphase-only move, with no `anchorId` and no `side`. After the response, `X.workphaseId` is the region's workphase and `X.position` is exactly `p` ([TC-2.24](../item-positioning/part-2-anchor-resolution.md)). An `X` with no position gets one by the append fallback ([TC-6.17](../item-positioning/part-6-active-done-split.md)), and previews last ([DRAG-6.10](drag-6-preview-reconciliation.md)).
+*Given* Card `X`, saved as Workflow, with position `p` at Board layer over a region `X` isn't a covered member of, *when* the cursor is between the dividers and the user releases without popping in, *then* the request is a workphase-only move, with no `anchorId` and no `side`. After the response, `X.workphaseId` is the region's workphase and `X.position` is exactly `p` ([TC-2.24](../item-positioning/part-2-anchor-resolution.md)). An `X` with no position gets one by the append fallback ([TC-6.17](../item-positioning/part-6-active-done-split.md)), and previews last ([DRAG-6.10](drag-6-preview-reconciliation.md)). A Card saved as Quick, released in the middle band of the region that holds the first workphase, takes no workphase ([DRAG-3.51](drag-3-card-column-bands.md), [DRAG-3.52](drag-3-card-column-bands.md)).
 
 **Automation test:** `tests/ui/drag-column-bands.spec.ts`, `client/src/components/workflow/placement.test.ts`, `server/tests/routes/items.positioning.test.ts`
 
@@ -244,7 +244,7 @@ The labels are asserted as text; their look is open. The Backlog column's and th
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki item-positioning §4, wiki item-status §4.2, wiki board-drag-interaction §5
 
-*Given* a board with a column covering workphase `Doing`, Free Backlog Card `B` at position `p`, and Free Done Card `D` with `completedAt` set, *when* `B` at Board layer is released in the middle band of `Doing`'s column, *then* after the response `B` is Active in `Doing`, and `B.position` is exactly `p`. *When* `D` is released the same way, *then* `D` is Active in `Doing`, its `completedAt` is null, and it previews last in the column and lands by the append fallback ([DRAG-6.10](drag-6-preview-reconciliation.md)). In a merged column such an item takes the column's entry workphase, since it holds no workphase to be a member of its covered set, and in an expanded column it takes the exact sub-row's.
+*Given* a board with a column covering workphase `Doing`, Free Backlog Card `B` at position `p`, and Free Done Card `D` with `completedAt` set, each saved as Workflow, *when* `B` at Board layer is released in the middle band of `Doing`'s column, *then* after the response `B` is Active in `Doing`, and `B.position` is exactly `p`. *When* `D` is released the same way, *then* `D` is Active in `Doing`, its `completedAt` is null, and it previews last in the column and lands by the append fallback ([DRAG-6.10](drag-6-preview-reconciliation.md)). In a merged column such an item takes the column's entry workphase, since it holds no workphase to be a member of its covered set, and in an expanded column it takes the exact sub-row's. A Card saved as Quick, dropped on the region that holds the first workphase, takes none ([DRAG-3.51](drag-3-card-column-bands.md), [DRAG-3.52](drag-3-card-column-bands.md)).
 
 **Automation test:** `tests/ui/drag-backlog-list.spec.ts`
 
@@ -344,7 +344,7 @@ At every point the ghost and the carried copy are drawn alike. The done look its
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12
 
-*Given* Card `P` in the Done column with attached Stubs `S`, whose own status is `active`, and `T`, whose own status is `done`, and Card `A`, Active in a workphase column, with attached Stub `V`, whose own status is `active`:
+*Given* Card `P` in the Done column with attached Stubs `S`, whose own status is `active`, and `T`, whose own status is `done`, and Card `A`, Active in a workphase column, with attached Stub `V`, whose own status is `active`, each Stub saved as Workflow:
 
 - *when* `S` is picked up, *then* its ghost and its carried copy, both Stub rows in `P`'s section, draw a checked box that can't be changed, since `P` is Done;
 - *when* `S` pops out to the Done column, *then* both copies are shortCard, and draw no box;
@@ -354,7 +354,7 @@ At every point the ghost and the carried copy are drawn alike. The done look its
 
 *Given* instead `V`'s box is clicked, and before that write's answer lands `V` is picked up and carried within `A`'s section, *then* from the pickup both copies draw a checked box, beside the done look: at the ghost `V` reads Done, by the status its pending write previews.
 
-At every point the ghost's box and the carried copy's are drawn alike. How a box looks, one that can't be changed included, is [ATT-13.9](../item-attachment/att-13-a-stubs-checkbox.md)'s; the case asserts whether each copy's box is checked and whether it's drawn as one that can be changed.
+At every point the ghost's box and the carried copy's are drawn alike. How a box looks, one that can't be changed included, is [ATT-13.9](../item-attachment/att-13-a-stubs-checkbox.md)'s; the case asserts whether each copy's box is checked and whether it's drawn as one that can be changed. A Stub saved as Quick, whose shortCard copies draw a Card's box, is [DRAG-3.54](drag-3-card-column-bands.md)'s.
 
 **Automation test:** `tests/ui/stub-done-look.spec.ts`
 
@@ -400,7 +400,7 @@ At every point the ghost's box and the carried copy's are drawn alike. How a box
 
 ## DRAG-3.51 — A Quick Card from the Backlog column, dropped on the region holding the first workphase, names `active` and no workphase, and stays Quick
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §4, wiki item-status §4.3, wiki item-status §4.7
+**Priority:** P0 · **Status:** Open · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §4, wiki item-status §4.3, wiki item-status §4.7
 
 *Given* a workflow with workphases `Todo`, `Doing` and `Review`, merged column `A` covering `Todo` and `Doing` and rendering `T1` (`Todo`, `1.0`) and `D1` (`Doing`, `3.0`), column `B` covering `Review` and rendering `R1`, and Free Backlog Card `K`, saved as Quick, at `2.0`, *when* `K` at Board layer is released in `A`'s top band, *then* the request names `status: active` and `{anchorId: T1, side: before}`, and no workphase. Once its answer lands, `K` is Active, still saved as Quick, with no workphase, and its Card is first in `A`, with its box unchecked. *Starting again each time, when* `K` is:
 
@@ -417,7 +417,7 @@ In each of the first four, `K` ends as the top band leaves it: Active, saved as 
 
 ## DRAG-3.52 — A Quick Card from the Done column, dropped on the region holding the first workphase, names `active` and no workphase, stays Quick, and is placed last by the middle band
 
-**Priority:** P0 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §10, wiki item-positioning §2.1, wiki item-positioning §4, wiki item-status §4.7
+**Priority:** P0 · **Status:** Open · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §10, wiki item-positioning §2.1, wiki item-positioning §4, wiki item-status §4.7
 
 *Given* the column of [DRAG-3.51](drag-3-card-column-bands.md), and Free Done Card `E`, saved as Quick, with `completedAt` set, *when* `E` at Board layer is released in `A`'s top band, *then* the request names `status: active` and `{anchorId: T1, side: before}`, and no workphase, and `E` ends first in `A`. *Starting again each time, when* it's released in `A`'s bottom band, *then* the request names `status: active` and `{anchorId: D1, side: after}`, and `E` ends last in `A`. *When* it's released in `A`'s middle band without popping in, *then* the request names `status: active` alone, with no anchor and no workphase, and `E` previews last in `A` and lands last, by the append ([DRAG-6.10](drag-6-preview-reconciliation.md)). *When* `A` is expanded and `E` is released in the `Todo` sub-row's middle band, *then* the request is the same, and `E` ends last in the `Todo` sub-row. After each answer, `E` is Active, still saved as Quick, with no workphase and `completedAt` null, and its Card has its box, unchecked.
 
@@ -425,7 +425,7 @@ In each of the first four, `K` ends as the top band leaves it: Active, saved as 
 
 ## DRAG-3.53 — Both shortCard copies draw a Card's box as the Card would where the ghost is
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12, wiki item-status §4.7
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12, wiki item-status §4.7
 
 *Given* the board of [DRAG-3.51](drag-3-card-column-bands.md), Free Active Card `Q`, saved as Quick, with no workphase, in `A`, and Card `W`, saved as Workflow, Active in `Doing`, in `A`:
 
@@ -441,7 +441,7 @@ In each of the first four, `K` ends as the top band leaves it: Active, saved as 
 
 ## DRAG-3.54 — A Stub saved as Quick, popped out of its Card to a column, swaps a Stub's box for a Card's
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12
 
 *Given* the board of [DRAG-3.51](drag-3-card-column-bands.md), and Card `P`, Active in `Todo`, in `A`, with attached Stubs `X`, saved as Quick, and `Y`, saved as Workflow, each with own status `active`:
 

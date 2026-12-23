@@ -20,7 +20,7 @@
 | ATT-1.25 | A parent's status write shows on its Stubs when its answer lands, with no reload | P1 | Automated |
 | ATT-1.26 | An older answer for a Stub can't undo the look a later parent status write gives it | P0 | Automated |
 | ATT-1.27 | Before an answer, a previewed item counts with the status its preview shows | P1 | Automated |
-| ATT-1.28 | A Card's status write by its checkbox shows on its Stubs when its answer lands, with no reload | P1 | Planned |
+| ATT-1.28 | A Card's status write by its checkbox shows on its Stubs when its answer lands, with no reload | P1 | Open |
 
 ---
 
@@ -180,7 +180,7 @@ No read shows one consequence flipped and another not.
 
 ## ATT-1.28 — A Card's status write by its checkbox shows on its Stubs when its answer lands, with no reload
 
-**Priority:** P1 · **Status:** Planned · **Rule:** wiki item-attachment §12, wiki item-status §5
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki item-status §5
 
 *Given* Card `P`, a Free Active item saved as Quick, with no workphase, shown where the board shows its first workphase's items, with attached Stubs `C`, whose own status is `active`, and `C2`, `done`, and `C1`, `backlog`, attached to `C`, *when* `P` is set to `done` by its checkbox, a write that isn't a drag ([ATT-14.3](att-14-a-cards-checkbox.md)), *then* once `P`'s answer lands, `C`, `C1` and `C2` are drawn as done, `C` and `C1` through `P` and `C2` by its own status, with no board reload between the write and that moment. *When* `P` is then set to `active` the same way ([ATT-14.4](att-14-a-cards-checkbox.md)), *then* once its answer lands `C` and `C1` are drawn plain again, and `C2` is still drawn as done. Neither write changes `C`, `C1` or `C2` on the server ([ATT-1.21](att-1-free-attached-state.md)). The done look itself is open; the case asserts which rows carry it.
 

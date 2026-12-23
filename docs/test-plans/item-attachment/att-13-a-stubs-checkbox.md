@@ -18,7 +18,7 @@
 | ATT-13.6 | Checking a Stub draws its Attached descendants checked, and their boxes can't be changed until it's unchecked | P1 | Automated |
 | ATT-13.7 | Under a Done Card every Stub's box is checked and can't be changed, until the Card leaves Done | P1 | Automated |
 | ATT-13.8 | A Stub's box is a control: a press on it starts no drag, and a click on it opens no Sheet | P1 | Automated |
-| ATT-13.9 | A Stub's box is the browser's own checkbox, and one that can't be changed is its disabled checkbox, greyed | P2 | Manual |
+| ATT-13.9 | A Stub's box and a Card's are the browser's own checkbox, and a Stub's that can't be changed is its disabled checkbox, greyed | P2 | Manual |
 
 ---
 
@@ -86,10 +86,10 @@
 
 **Automation test:** `tests/ui/stub-checkbox.spec.ts`
 
-## ATT-13.9 — A Stub's box is the browser's own checkbox, and one that can't be changed is its disabled checkbox, greyed
+## ATT-13.9 — A Stub's box and a Card's are the browser's own checkbox, and a Stub's that can't be changed is its disabled checkbox, greyed
 
 **Priority:** P2 · **Status:** Manual · **Rule:** wiki item-attachment §12
 
-*Given* the board, *when* a person looks at the Stub rows in `A`'s, `K`'s and `D`'s lists, *then* each box is drawn as the browser's own checkbox, checked or unchecked as [ATT-13.1](att-13-a-stubs-checkbox.md) asserts. `D`'s Stubs' boxes, which can't be changed ([ATT-13.7](att-13-a-stubs-checkbox.md)), are drawn as the browser's disabled checkbox, greyed, and so are `S1`'s, `S1a`'s and `S2`'s once `S` is checked ([ATT-13.6](att-13-a-stubs-checkbox.md)). The same look holds wherever the board draws a Stub row: in the hierarchy modal, and on a drag's ghost and carried copy. Which boxes are checked and which can be changed are the other cases' assertions; this case checks how they're painted.
+*Given* the board, *when* a person looks at the Stub rows in `A`'s, `K`'s and `D`'s lists, *then* each box is drawn as the browser's own checkbox, checked or unchecked as [ATT-13.1](att-13-a-stubs-checkbox.md) asserts. `D`'s Stubs' boxes, which can't be changed ([ATT-13.7](att-13-a-stubs-checkbox.md)), are drawn as the browser's disabled checkbox, greyed, and so are `S1`'s, `S1a`'s and `S2`'s once `S` is checked ([ATT-13.6](att-13-a-stubs-checkbox.md)). The same look holds wherever the board draws a Stub row: in the hierarchy modal, and on a drag's ghost and carried copy. *Given* the board of [ATT-14](att-14-a-cards-checkbox.md), *when* a person looks at `Q`'s, `K`'s and `D`'s Cards, *then* each Card's box is drawn as the browser's own checkbox, as a Stub's is, checked or unchecked as [ATT-14.1](att-14-a-cards-checkbox.md) asserts, and so is the box a drag's shortCard copies draw ([DRAG-3.53](../board-drag-interaction/drag-3-card-column-bands.md)). Which boxes are checked and which can be changed are the other cases' assertions; this case checks how they're painted.
 
-**Automation test:** none — manual: a person judges that each box is painted as the browser's own checkbox, and as its disabled checkbox, greyed, where it can't be changed; which boxes are checked and which can be changed are separate assertions.
+**Automation test:** none — manual: a person judges that each box, a Stub's or a Card's, is painted as the browser's own checkbox, and a Stub's as its disabled checkbox, greyed, where it can't be changed; which boxes are checked and which can be changed are separate assertions.

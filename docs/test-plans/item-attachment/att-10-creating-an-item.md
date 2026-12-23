@@ -17,7 +17,7 @@ The rules every write is held to hold for a create too. A parentless create's at
 | ATT-10.13 | The add form of the column covering the first workphase has a Quick option, off by default, that creates an Active item saved as Quick | P1 | Automated |
 | ATT-10.14 | No other column's add form has a Quick option, and none does when no column covers the first workphase | P2 | Automated |
 | ATT-10.15 | The Sheet's add-child form has a Quick option, off by default, that saves the new child as Quick | P1 | Automated |
-| ATT-10.16 | Where its project's workflow can't track it, the add-child form's child is saved as Quick, with the Quick option on or off | P2 | Planned |
+| ATT-10.16 | Where its project's workflow can't track it, the add-child form's child is saved as Quick, with the Quick option on or off | P2 | Open |
 
 ---
 
@@ -123,8 +123,8 @@ A parent alone is [ATT-5.6](att-5-cross-project-reparenting.md)'s, and a project
 
 ## ATT-10.16 — Where its project's workflow can't track it, the add-child form's child is saved as Quick, with the Quick option on or off
 
-**Priority:** P2 · **Status:** Planned · **Rule:** wiki item-attachment §14, wiki item-status §2.2
+**Priority:** P2 · **Status:** Open · **Rule:** wiki item-attachment §14, wiki item-status §2.2
 
-*Given* workflow `WE`, with no workphase, project `PE` using it, a board of `WE`, and Free item `P` in `PE`, Active with no workphase, *when* `P`'s Sheet is opened and a child is added with the form's Quick option off, and another with it on, *then* each is created Attached to `P`, with no workphase, and a fresh read shows each saved as Quick. How the form shows the option there is left open by the rule; the case asserts what each create saves.
+*Given* workflow `WE`, with no workphase, project `PE` using it, a board of `WE`, and Free item `P` in `PE`, Active with no workphase, *when* `P`'s Sheet is opened and a child is added with the form's Quick option off, and another with it on, *then* each is created Attached to `P`, with no workphase, and a fresh read shows each saved as Quick. How the form shows the option there isn't a rule yet (wiki item-sheet, Open questions), so the case asserts only what each create saves.
 
 **Automation test:** —
