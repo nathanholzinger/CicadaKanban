@@ -18,5 +18,6 @@ export function laterStatus(a: ItemStatus, b: ItemStatus): ItemStatus {
 export const trackingModes = ['quick', 'workflow'] as const;
 export type TrackingMode = (typeof trackingModes)[number];
 
-// What a create that names no tracking saves, on every surface (wiki item-status §2.2).
+// The table's column default, for a row inserted without the API. A create that names no tracking saves the
+// choice its project gives it instead (`itemWriteRules.ts::createTrackingDefault`).
 export const defaultTrackingMode: TrackingMode = 'workflow';

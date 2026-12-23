@@ -8,11 +8,12 @@
 import { items, workphases } from '../db/schema.js';
 import type { Tx } from '../db/index.js';
 import type { Placement } from '../domain/positioning.js';
-import { defaultItemStatus, defaultTrackingMode, type ItemStatus, type TrackingMode } from '../domain/itemStatus.js';
+import { defaultItemStatus, type ItemStatus, type TrackingMode } from '../domain/itemStatus.js';
 import { isAttachedChild } from './attachedChild.js';
 import { existsById } from './getOrNotFound.js';
 import {
   completedAtFor,
+  createTrackingDefault,
   firstWorkphaseFor,
   MISSING_WORKPHASE_ERROR,
   namedWorkphaseRefusal,
@@ -38,7 +39,7 @@ export type CreateRequest = {
   workphaseId?: string | null;
   /** undefined = the create's own default (wiki item-status §4.1). */
   status?: ItemStatus;
-  /** undefined = Workflow, the default (wiki item-status §2.2). */
+  /** undefined = the choice its project gives it: Workflow where Workflow can track it, else Quick (wiki item-status §2.2). */
   trackingMode?: TrackingMode;
   /** Where to place the new item; with no side, the create takes its scope's append fallback (wiki item-positioning §2). */
   placement: Placement;
@@ -87,7 +88,7 @@ function settleCreate(req: CreateRequest): SettledCreate | { error: string } {
   return {
     attached,
     status: statusFor(req.status, after, defaultItemStatus),
-    trackingMode: trackingModeFor(req.trackingMode, after, defaultTrackingMode),
+    trackingMode: trackingModeFor(req.trackingMode, after, createTrackingDefault(projectId)),
   };
 }
 

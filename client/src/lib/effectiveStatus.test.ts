@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemStatus } from '../types';
-import { effectiveStatusOf, laterStatus, stubCheckOf, type StatusLink } from './effectiveStatus';
+import { cardCheckOf, effectiveStatusOf, laterStatus, stubCheckOf, type StatusLink } from './effectiveStatus';
 
 // A tree as the walk reads it: each id's status, parent and whether it follows that parent.
 const tree = (links: Record<string, StatusLink>) => (id: string) => links[id];
@@ -106,5 +106,35 @@ describe('stubCheckOf', () => {
     expect(stubCheckOf('A', linkOf)).toBeUndefined();
     expect(stubCheckOf('nobody', linkOf)).toBeUndefined();
     expect(stubCheckOf('C', tree({ C: attached('active', 'missing') }))).toBeUndefined();
+  });
+});
+
+describe('cardCheckOf', () => {
+  // Free K Backlog, Q Active and D Done, each with a Stub; the Card's box reads none of its Stubs.
+  const linkOf = tree({
+    K: free('backlog'),
+    Q: free('active'),
+    Q1: attached('done', 'Q'),
+    D: free('done'),
+    D1: attached('backlog', 'D'),
+  });
+
+  it('is unchecked when the Card reads Backlog or Active, and a click sets it Done', () => {
+    expect(cardCheckOf('K', linkOf)).toEqual({ checked: false, canChange: true, sets: 'done' });
+    expect(cardCheckOf('Q', linkOf)).toEqual({ checked: false, canChange: true, sets: 'done' });
+  });
+
+  it('is checked when the Card reads Done, and a click sets it Active, never Backlog', () => {
+    expect(cardCheckOf('D', linkOf)).toEqual({ checked: true, canChange: true, sets: 'active' });
+  });
+
+  it('reads the Card’s own status, whatever its parent’s', () => {
+    const detached = tree({ P: free('done'), X: free('active', 'P') });
+    expect(cardCheckOf('X', detached)).toEqual({ checked: false, canChange: true, sets: 'done' });
+  });
+
+  it('has no check for an Attached item, or an id it does not know', () => {
+    expect(cardCheckOf('Q1', linkOf)).toBeUndefined();
+    expect(cardCheckOf('nobody', linkOf)).toBeUndefined();
   });
 });

@@ -11,6 +11,8 @@ import {
   createBoard,
   createItem,
   createProject,
+  createWorkflowItemIn,
+  createWorkflowItemWithNoWorkphase,
   createWorkphase,
   entriesOf,
   getRow,
@@ -21,6 +23,7 @@ import {
   readBoard,
   sendByEveryWrite,
   setItemPosition,
+  setItemTracking,
   setItemWorkphase,
   setupWorkflow,
   workflowWithPhases,
@@ -45,43 +48,104 @@ const filingEntries = (id: string) =>
   entriesOf(id).filter(e => ['tracking_change', 'item_status_change', 'workphase_change'].includes(e.type));
 
 describe('the saved Tracking choice', () => {
-  it('STAT-2.2: an item’s trackingMode reads its saved choice, whatever its tracking in effect', async () => {
+  it('STAT-2.6: an item’s trackingMode reads its saved choice, whatever its tracking in effect', async () => {
     const { project: p1 } = await workflowWithPhases(['Todo']);
-    const { project: pe } = await workflowWithPhases([], { name: 'PE' });
     const f = await createItem({ projectId: p1.id, status: 'active', trackingMode: 'workflow', title: 'F' });
     const q = await createItem({ projectId: p1.id, status: 'active', trackingMode: 'quick', title: 'Q' });
     const a = await createItem({ projectId: p1.id, parentId: f.id, trackingMode: 'workflow', title: 'A' });
     const b = await createItem({ projectId: p1.id, parentId: f.id, trackingMode: 'quick', title: 'B' });
-    const e = await createItem({ projectId: pe.id, status: 'active', title: 'E' });
     expect([a.isAttached, b.isAttached]).toEqual([1, 1]);
 
     const read = Object.fromEntries(
       await Promise.all(
-        Object.entries({ f, q, a, b, e }).map(async ([key, item]) => [key, (await readItem(item.id)).trackingMode]),
+        Object.entries({ f, q, a, b }).map(async ([key, item]) => [key, (await readItem(item.id)).trackingMode]),
       ),
     );
-    // A, Attached, and E, whose workflow has no workphase, are tracked by Quick, and read the choice they're saved as.
-    expect(read).toEqual({ f: 'workflow', q: 'quick', a: 'workflow', b: 'quick', e: 'workflow' });
+    // A is tracked by Quick while Attached, and reads the choice it's saved as.
+    expect(read).toEqual({ f: 'workflow', q: 'quick', a: 'workflow', b: 'quick' });
   });
 
-  it('STAT-2.3: a create that names no tracking saves Workflow, wherever the item is made', async () => {
+  it('STAT-2.7: a create that names no tracking saves Workflow where its project uses a workflow with a workphase, and Quick everywhere else', async () => {
     const { project: p1 } = await workflowWithPhases(['Todo']);
+    const pc = await createProject({ name: 'PC', parentId: p1.id });
     const { project: pe } = await workflowWithPhases([], { name: 'PE' });
+    const pf = await createProject({ name: 'PF', parentId: pe.id });
     const p0 = await createProject({ name: 'P0' });
-    const parent = await createItem({ projectId: p1.id, title: 'Parent' });
-    const bodies = [
-      ...['backlog', 'active', 'done'].map(status => ({ projectId: p1.id, status })),
-      { projectId: p1.id, parentId: parent.id },
-      { projectId: p1.id, parentId: parent.id, isAttached: false },
-      { projectId: pe.id },
-      { projectId: p0.id },
-      {},
+    const saves = (trackingMode: string, bodies: Record<string, unknown>[]) =>
+      bodies.map(body => ({ body, trackingMode }));
+    const creates = [
+      ...saves('workflow', [
+        ...['backlog', 'active', 'done'].map(status => ({ projectId: p1.id, status })),
+        { projectId: pc.id },
+      ]),
+      ...saves('quick', [{ projectId: pe.id }, { projectId: pf.id }, { projectId: p0.id }, {}]),
     ];
-    for (const body of bodies) {
+    for (const { body, trackingMode } of creates) {
       const res = await postItem({ title: 'T', ...body });
       expect(res.status, JSON.stringify(body)).toBe(201);
-      expect(res.body.trackingMode, JSON.stringify(body)).toBe('workflow');
+      expect(res.body.trackingMode, JSON.stringify(body)).toBe(trackingMode);
     }
+  });
+
+  it('STAT-2.8: a child that names no tracking takes its choice by its parent’s project, and keeps it once detached', async () => {
+    const {
+      project: p1,
+      phases: [, doing],
+    } = await workflowWithPhases(['Todo', 'Doing']);
+    const p0 = await createProject({ name: 'P0' });
+    const r = await createItem({ projectId: p1.id, workphaseId: doing.id, title: 'R' });
+    const n = await createItem({ projectId: p0.id, title: 'N' });
+    const children = {
+      ra: await postItem({ parentId: r.id, title: 'RA' }),
+      rd: await postItem({ parentId: r.id, isAttached: false, title: 'RD' }),
+      na: await postItem({ parentId: n.id, title: 'NA' }),
+      nd: await postItem({ parentId: n.id, isAttached: false, title: 'ND' }),
+    };
+    const saved = Object.fromEntries(
+      Object.entries(children).map(([key, res]) => [key, [res.status, res.body.isAttached, res.body.trackingMode]]),
+    );
+    expect(saved).toEqual({
+      ra: [201, 1, 'workflow'],
+      rd: [201, 0, 'workflow'],
+      na: [201, 1, 'quick'],
+      nd: [201, 0, 'quick'],
+    });
+
+    for (const child of [children.ra, children.na]) {
+      expect((await move(child.body.id, { isAttached: false })).status).toBe(200);
+    }
+    expect([trackingOf(children.ra.body.id), trackingOf(children.na.body.id)]).toEqual(['workflow', 'quick']);
+  });
+
+  it('STAT-2.9: the choice a create saves is kept when its project’s workflow changes, or it moves to another project', async () => {
+    const given = async () => {
+      const {
+        project: p1,
+        phases: [todo],
+      } = await workflowWithPhases(['Todo'], { name: 'P1' });
+      const { project: pe, workflow: we } = await workflowWithPhases([], { name: 'PE' });
+      const p0 = await createProject({ name: 'P0' });
+      const x = await createItem({ projectId: p1.id, title: 'X' });
+      const z = await createItem({ projectId: pe.id, title: 'Z' });
+      const y = await createItem({ projectId: p0.id, title: 'Y' });
+      return { p1, todo, we, p0, x, z, y };
+    };
+    const { todo, we, x, z, y } = await given();
+    expect([x, z, y].map(item => item.trackingMode)).toEqual(['workflow', 'quick', 'quick']);
+
+    expect((await request(app).delete(`/api/workphases/${todo.id}`)).status).toBeLessThan(300);
+    await createWorkphase(we.id, { name: 'Next' });
+    // X is now tracked by Quick, and Workflow could now track Z: each keeps the choice it was saved with.
+    expect([trackingOf(x.id), trackingOf(z.id)]).toEqual(['workflow', 'quick']);
+
+    const again = await given();
+    const inP0 = await createItem({ projectId: again.p0.id, title: 'In P0' });
+    const inP1 = await createItem({ projectId: again.p1.id, title: 'In P1' });
+    const movedX = await move(again.x.id, { parentId: inP0.id, isAttached: false });
+    const movedY = await move(again.y.id, { parentId: inP1.id, isAttached: false });
+    expect([movedX.status, movedY.status]).toEqual([200, 200]);
+    expect(movedX.body).toMatchObject({ projectId: again.p0.id, trackingMode: 'workflow' });
+    expect(movedY.body).toMatchObject({ projectId: again.p1.id, trackingMode: 'quick' });
   });
 
   it('STAT-2.4: a Free item is tracked by its saved choice, and by Quick where Workflow can’t track it', async () => {
@@ -117,8 +181,9 @@ describe('the saved Tracking choice', () => {
     expect(getRow(q.id)).toMatchObject({ status: 'active', workphaseId: null, trackingMode: 'quick' });
 
     const p0 = await createProject({ name: 'P0' });
-    const n = await createItem({ projectId: p0.id, title: 'N' });
+    const n = await createWorkflowItemIn(p0.id, { title: 'N' });
     const v = await createItem({ title: 'V' });
+    setItemTracking(v.id, 'workflow');
     for (const item of [n, v]) {
       const res = await move(item.id, { status: 'active' });
       expect(res.status).toBe(200);
@@ -300,7 +365,7 @@ describe('the trackingMode field on a write', () => {
     expect(moved.body).toMatchObject({ trackingMode: 'quick', status: 'active', workphaseId: null });
   });
 
-  it('STAT-3.18: workflow is refused for an item that, after the write, has no workflow with a workphase', async () => {
+  it('STAT-3.20: workflow is refused on a create, and for an item saved as Quick, that after the write has no workflow with a workphase', async () => {
     const { project: p1, x } = await setupTracking();
     const k = await createItem({ projectId: p1.id, trackingMode: 'quick', title: 'K' });
     const { project: pe } = await workflowWithPhases([], { name: 'PE' });
@@ -334,7 +399,7 @@ describe('the trackingMode field on a write', () => {
     for (const body of creates) {
       const res = await postItem({ title: 'T', ...body });
       expect(res.status, JSON.stringify(body)).toBe(201);
-      expect(res.body.trackingMode).toBe('workflow');
+      expect(res.body.trackingMode).toBe('quick');
     }
     const arrives = await move(n.id, { parentId: x.id, isAttached: false, trackingMode: 'workflow' });
     expect(arrives.status).toBe(200);
@@ -343,12 +408,14 @@ describe('the trackingMode field on a write', () => {
 
   it('STAT-3.19: an edit or a move that names workflow for an item already saved as Workflow isn’t refused where Workflow can’t track it', async () => {
     const { x } = await setupTracking();
-    const { project: pe } = await workflowWithPhases([], { name: 'PE' });
+    const { project: pe, workflow: we } = await workflowWithPhases([], { name: 'PE' });
     const p0 = await createProject({ name: 'P0' });
-    const w = await createItem({ projectId: pe.id, status: 'active', title: 'W' });
+    const w = await createWorkflowItemWithNoWorkphase(we.id, { projectId: pe.id, status: 'active', title: 'W' });
     const n = await createItem({ projectId: p0.id, trackingMode: 'quick', title: 'N' });
-    const g = await createItem({ projectId: p0.id, parentId: n.id, title: 'G' });
+    const g = await createWorkflowItemIn(p0.id, { title: 'G' });
+    expect((await move(g.id, { parentId: n.id, isAttached: true })).status).toBe(200);
     const u = await createItem({ title: 'U' });
+    setItemTracking(u.id, 'workflow');
     const tracking = (id: string) => entriesOf(id, 'tracking_change');
     const held = (id: string) => {
       const { status, workphaseId, isAttached, parentId, trackingMode } = getRow(id);

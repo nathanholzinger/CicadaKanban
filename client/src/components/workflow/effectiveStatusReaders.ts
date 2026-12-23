@@ -1,16 +1,17 @@
 // The board's status readers, over each item's status, parent and attachment as the board draws them
-// (`boardStatusLinks`): the effective status each item is drawn by (`effectiveStatusReader`), and what a
-// Stub's checkbox shows and sets (`stubCheckReader`), with the dragged item read as where its ghost is
-// (`CarriedItem`). The links read the parent and attachment as drawn from `itemListOps.ts::renderedParentId`
+// (`boardStatusLinks`): the effective status each item is drawn by (`effectiveStatusReader`), and what an
+// item's checkbox shows and sets, a Stub's or a Card's (`itemCheckReader`), with the dragged item read as
+// where its ghost is (`CarriedItem`). The links read the parent and attachment as drawn from `itemListOps.ts::renderedParentId`
 // and `itemListOps.ts::renderedIsStub`.
 
 import type { Item, ItemStatus } from '../../types';
 import {
+  cardCheckOf,
   effectiveStatusOf,
   stubCheckOf,
   type EffectiveStatusOf,
+  type ItemCheckOf,
   type StatusLinkOf,
-  type StubCheckOf,
 } from '../../lib/effectiveStatus';
 import { renderedIsStub, renderedParentId, type Placements } from './itemListOps';
 
@@ -39,7 +40,7 @@ export interface CarriedItem {
 // so a previewed item counts with the status its preview shows (wiki board-drag-interaction §10), the live
 // ghost's and a checked Stub's pending marker included, and the carried item as `carried` says. Never the
 // `effectiveStatus` an answer carried. Undefined for an id the board doesn't hold. The effective status and
-// a Stub's checkbox both read through it, so the box and the done look agree.
+// an item's checkbox both read through it, so the box and the done look agree.
 function boardStatusLinks(
   items: readonly Item[],
   placements: Placements,
@@ -66,14 +67,21 @@ export function effectiveStatusReader(
   return itemId => effectiveStatusOf(itemId, linkOf);
 }
 
-// What each Stub's checkbox shows and sets (wiki item-attachment §12): `stubCheckOf` over `boardStatusLinks`,
-// so the ghost's box and the carried copy's read the parent where the ghost is (wiki board-drag-interaction
-// §5a). Undefined for an id the board doesn't hold, or one it doesn't draw as a Stub.
-export function stubCheckReader(
+// What each item's checkbox shows and sets (wiki item-attachment §12), over `boardStatusLinks`, so the
+// ghost's box and the carried copy's read the item where the ghost is (wiki board-drag-interaction §5a): an
+// item drawn as a Stub reads `stubCheckOf`, and one drawn Free reads `cardCheckOf` when it's saved as Quick.
+// The Card's box follows the saved choice, not the tracking in effect, so a Card saved as Workflow has none,
+// on a board whose workflow has no workphase too (wiki item-status §2.2). Undefined for an id the board
+// doesn't hold, or one it draws with no box.
+export function itemCheckReader(
   items: readonly Item[],
   placements: Placements,
   carried: CarriedItem | null = null,
-): StubCheckOf {
+): ItemCheckOf {
+  const byId = new Map(items.map(item => [item.id, item]));
   const linkOf = boardStatusLinks(items, placements, carried);
-  return itemId => stubCheckOf(itemId, linkOf);
+  return itemId => {
+    if (linkOf(itemId)?.attached) return stubCheckOf(itemId, linkOf);
+    return byId.get(itemId)?.trackingMode === 'quick' ? cardCheckOf(itemId, linkOf) : undefined;
+  };
 }

@@ -182,8 +182,8 @@ The drag gesture's pure, unit-tested modules:
   across a form switch, and its clamp to the current context.
 - `itemListOps.ts` — list selectors and ordinal placements over the board's items, and the workphase each
   item is drawn under.
-- `effectiveStatusReaders.ts` — the effective status each item is drawn by, and a Stub's checkbox, over
-  each item's status, parent and attachment as drawn.
+- `effectiveStatusReaders.ts` — the effective status each item is drawn by, and an item's checkbox, a
+  Stub's or a Card's, over each item's status, parent and attachment as drawn.
 - `descendantsSection.ts` — a Card's section: its flat rows (`hierarchyRows`), and the rows
   it draws (`sectionEntries`), cut at the last shown level with an overflow row under it,
   without the branch a carried item takes with it. It reads the children `itemListOps.ts`
@@ -235,10 +235,10 @@ The board's own state, outside the gesture:
   during which an item answer was applied (`useItemManagement.ts`'s `answersApplied`) is read
   again, as part of the same load, so a snapshot that predates a write never undoes it and the
   stop cue's flash plays once, when the board is finally drawn.
-- `EffectiveStatusContext.ts` — the effective status the board draws each item by, and what each Stub's
-  checkbox shows and sets, from the statuses it holds (`useEffectiveStatusStore`, which `BoardView.tsx`
-  holds around the board and the carried copy). A Stub row's content reads them, for the done look
-  (`StubRows.tsx::StubBody`) and the box (`StubRows.tsx::StubCheckbox`).
+- `EffectiveStatusContext.ts` — the effective status the board draws each item by, and what each item's
+  checkbox shows and sets, a Stub's or a Card's, from the statuses it holds (`useEffectiveStatusStore`, which
+  `BoardView.tsx` holds around the board and the carried copy). A Stub row's content reads them for the done
+  look (`StubRows.tsx::StubBody`), and every box for what it shows (`ItemCheckbox.tsx::ItemCheckbox`).
 - `CardExpansionContext.ts` — which Cards' lists of Stubs the user has opened or closed by hand,
   by item id, above the Card remounts and board reloads that would lose a choice held in the Card.
   `BoardView.tsx` holds the store, in memory only.
@@ -287,10 +287,13 @@ the carried copy's second line and its wording).
   projection resolves to (`effectiveStatusReaders.ts::CarriedItem`). Rows read it through
   `EffectiveStatusContext.ts::useDrawnDone`. Never the wire's `effectiveStatus`, which a parent's later
   write leaves stale (wiki item-attachment §12).
-  - **A Stub's checkbox:** `effectiveStatusReaders.ts::stubCheckReader`,
-    `client/src/lib/effectiveStatus.ts::stubCheckOf` over the same links, so the box and the done look
-    agree on the parent. Rows read it through `EffectiveStatusContext.ts::useStubCheck`, and draw it with
-    `StubRows.tsx::StubCheckbox`, in every Stub-row render.
+  - **An item's checkbox, a Stub's or a Card's:** `effectiveStatusReaders.ts::itemCheckReader`, over the
+    same links, so the box and the done look agree. An item drawn as a Stub reads
+    `client/src/lib/effectiveStatus.ts::stubCheckOf`, and one drawn Free reads `cardCheckOf` when it's saved
+    as Quick: a Card's box follows the saved choice, never the tracking in effect, so never test
+    `trackingInEffect` for it. Every box reads it through `EffectiveStatusContext.ts::useItemCheck`, and is
+    drawn with `ItemCheckbox.tsx::ItemCheckbox`: in every Stub-row render, and on a live full Card's title
+    line. A click on either goes through the one handler, `CardList.tsx::CardListRenderProps`'s `onItemCheck`.
 - **Registering an element as a drag region:** `dragRegions.ts::dragRegionProps`,
   spread onto the region's own root element. An element that isn't inside its Card
   (the hierarchy modal's list) passes the Card's id as `parentCardId`. A test
@@ -393,8 +396,8 @@ the carried copy's second line and its wording).
   and a Stub's alike, from `dragPickup.ts::dragStartFor`'s item as the board draws it; `useBoardDnd.ts::endSession`
   is the one end.
 - **Sending a move:** `dragRequest.ts::sendItemMove`, the one "send, fold in, or
-  resync" block, reached through `useBoardDnd.ts::commitRelease`, and for a Stub's checkbox through
-  `useBoardDnd.ts::checkStub`, whose move names only the status. It tells `resync` why
+  resync" block, reached through `useBoardDnd.ts::commitRelease`, and for an item's checkbox, a Stub's or a
+  Card's, through `useBoardDnd.ts::checkItem`, whose move names only the status. It tells `resync` why
   the board reloads, a failed write or a refresh (`forcedStop.ts::StopCause`).
 - **Short-card sizing:** `cardMetrics.ts::SHORT_CARD_METRICS`, the one value the pop
   machine and the band guides both pass to `dragBands.ts`.
@@ -443,10 +446,12 @@ the carried copy's second line and its wording).
   `data-overflow-row` (its owner's id) and no `data-item-id`. A Stub-row title drawn as done, the
 carried copy's included, carries `data-done` (`StubRows.tsx::StubBody`), absent otherwise. Every Stub-row
   render, the ghost, the carried copy and the static rows under the hierarchy modal's backdrop included,
-  draws the Stub's checkbox (`StubRows.tsx::StubCheckbox`), a checkbox input named `Done: <title>`: `checked`
+  draws the Stub's checkbox (`ItemCheckbox.tsx::ItemCheckbox`), a checkbox input named `Done: <title>`: `checked`
   when the Stub is drawn as done, `disabled` when it can't be changed. Only a live row's that isn't being
   dragged takes input. A copy's or a static row's is `readonly` and out of the tab order, and a live
-  row's that can't be changed is `disabled`. The hierarchy modal is a
+  row's that can't be changed is `disabled`. A live full Card whose item is saved as Quick draws its own box,
+  the same input named `Done: <title>`, `checked` when the Card is drawn as done, on its title's line. It
+  always takes input, and a Card saved as Workflow draws none. The hierarchy modal is a
   `role=dialog` named `Hierarchy of <title>`, whose rows carry `data-item-id` (the section's
   rows under it draw with none). The carried copy carries
   `data-drag-overlay` (`dragRegions.ts::DRAG_OVERLAY_ATTR`, which the E2E helper's

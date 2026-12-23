@@ -153,7 +153,7 @@ export const mcpTools: McpTool[] = [
       tracking_mode: trackingModeSchema
         .optional()
         .describe(
-          "quick or workflow: how the item is tracked once it is Free. Optional: left out, it is saved as workflow. An Active quick item holds no workphase. quick with a workphase_id is refused, and so is workflow when the item's project uses no workflow with a workphase.",
+          "quick or workflow: how the item is tracked once it is Free. Optional: left out, it is saved as workflow when its project uses a workflow with a workphase, and as quick otherwise, or with no project. An Active quick item holds no workphase. quick with a workphase_id is refused, and so is workflow when the item's project uses no workflow with a workphase.",
         ),
       anchor_id: placementAnchor,
       side: placementSide,

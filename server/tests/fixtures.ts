@@ -293,6 +293,40 @@ export function setItemParent(id: string, parentId: string | null, isAttached?: 
     .run();
 }
 
+// Saves an item's Tracking choice by writing the row: for data no write produces, an item with no project
+// saved as Workflow, since a create with no project that names no tracking saves Quick, one that names
+// Workflow is refused (wiki item-status §2.2, §3.4), and no write takes an item's project away; and for a
+// test that builds its other rows by writing them too.
+export function setItemTracking(id: string, trackingMode: ItemRow['trackingMode']) {
+  db.update(items).set({ trackingMode }).where(eq(items.id, id)).run();
+}
+
+// An item saved as Workflow in a project whose workflow, `workflowId`, has no workphase. A create there that
+// names no tracking saves Quick, and one that names Workflow is refused (wiki item-status §2.2, §3.4), so the
+// item is created while the workflow holds a workphase, which is then deleted: an Active one is left with
+// none, as the workflow losing its last workphase leaves it (wiki item-status §2.3). Returned as read after.
+export async function createWorkflowItemWithNoWorkphase(workflowId: string, overrides: Record<string, unknown>) {
+  const phase = await createWorkphase(workflowId, { name: 'Interim' });
+  const { id } = await createItem({ trackingMode: 'workflow', ...overrides });
+  expect((await connect(app).delete(`/api/workphases/${phase.id}`)).status).toBeLessThan(300);
+  return created(await connect(app).get(`/api/items/${id}`), 'GET /items/:id');
+}
+
+// A top-level item saved as Workflow in `projectId`, a project that uses no workflow. A create there that
+// names no tracking saves Quick, and one that names Workflow is refused (wiki item-status §2.2, §3.4), so the
+// item is created in a project of its own whose workflow has a workphase, reparented Free under an item of
+// `projectId` made for the move, and made top-level, and that item is deleted. It arrives with no workphase
+// and no place (wiki item-attachment §9). Returned as read after.
+export async function createWorkflowItemIn(projectId: string, overrides: Record<string, unknown>) {
+  const { project } = await workflowWithPhases(['Todo'], { name: 'Origin' });
+  const { id } = await createItem({ projectId: project.id, trackingMode: 'workflow', ...overrides });
+  const host = await createItem({ projectId, title: 'Host' });
+  created(await move(id, { parentId: host.id, isAttached: false }), 'PATCH /items/:id/move');
+  created(await move(id, { parentId: null }), 'PATCH /items/:id/move');
+  expect((await connect(app).delete(`/api/items/${host.id}`)).status).toBe(204);
+  return created(await connect(app).get(`/api/items/${id}`), 'GET /items/:id');
+}
+
 // Sets a column's start or end by writing the row, for the tests of data no write produces: an end
 // in another workflow, or one that names no workphase. SQLite refuses the second with foreign keys
 // on, so they are off for the write.

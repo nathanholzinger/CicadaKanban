@@ -1,5 +1,5 @@
 // The drag hook's writes over the board's own item state and write tracker (`useItemManagement`): a Stub's
-// checkbox, and a re-drag of a Card whose drop is still in flight.
+// checkbox, a Card's, and a re-drag of a Card whose drop is still in flight.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
@@ -25,7 +25,7 @@ import { rect, regionEl } from '../../test/dragFixtures';
 import { makeItem } from '../../test/itemFixture';
 import { columnRegionKey, statusRegionKey } from './dragRegions';
 import { sendItemMove } from './dragRequest';
-import { stubCheckReader } from './effectiveStatusReaders';
+import { itemCheckReader } from './effectiveStatusReaders';
 import type { Placement } from './itemListOps';
 import { useBoardDnd } from './useBoardDnd';
 
@@ -49,12 +49,12 @@ describe('useBoardDnd: a Stub’s checkbox', () => {
     const { deps, result } = overBoardState(ITEMS);
     const checks = () => {
       const { items, placements } = result.current.management;
-      const checkOf = stubCheckReader(items, placements);
+      const checkOf = itemCheckReader(items, placements);
       return Object.fromEntries(['S', 'S1', 'S2'].map(id => [id, checkOf(id)]));
     };
     const click = (status: Item['status']) =>
       act(() => {
-        void result.current.dnd.checkStub('S', status);
+        void result.current.dnd.checkItem('S', status);
       });
     return { deps, result, checks, click };
   }
@@ -118,7 +118,7 @@ describe('useBoardDnd: a Stub’s checkbox', () => {
     );
     vi.mocked(moveItem).mockResolvedValueOnce(sAnswer('done'));
 
-    await act(() => result.current.checkStub('S', 'done'));
+    await act(() => result.current.checkItem('S', 'done'));
 
     expect(begin).toHaveBeenCalledExactlyOnceWith('S', { ...drop, status: 'done' });
   });
@@ -151,6 +151,198 @@ describe('useBoardDnd: a Stub’s checkbox', () => {
     const [reported] = vi.mocked(deps.onDragStopped).mock.invocationCallOrder;
     const [loaded] = vi.mocked(deps.loadBoard).mock.invocationCallOrder;
     expect(reported).toBeLessThan(loaded);
+  });
+});
+
+// A Card's checkbox sends its write through the hook as a Stub's does, and draws the Card where the write
+// lands it (wiki board-drag-interaction §10). Merged column A covers the first workphase, todo, and doing, and
+// lists T1 (todo), Q and D1 (doing). Q is Free, Active and saved as Quick, with no workphase, with Stubs Q1,
+// Active, and Q2, Done. The Done list holds D. X is a Free Card in review, for a drag running while an answer
+// lands.
+describe('useBoardDnd: a Card’s checkbox', () => {
+  const quick = { trackingMode: 'quick' as const, workphaseId: null };
+  const ITEMS = [
+    makeItem('T1', { position: 1 }),
+    makeItem('Q', { ...quick, position: 2 }),
+    makeItem('D1', { workphaseId: 'doing', position: 3 }),
+    makeItem('Q1', { parentId: 'Q', workphaseId: null, position: 1 }),
+    makeItem('Q2', { parentId: 'Q', status: 'done', workphaseId: null, position: 2 }),
+    makeItem('D', { status: 'done', workphaseId: null, completedAt: 5 }),
+    makeItem('x', { workphaseId: 'review', position: 4 }),
+  ];
+  const qAnswer = (status: Item['status']) =>
+    status === 'done'
+      ? makeItem('Q', { ...quick, status, completedAt: 9 })
+      : makeItem('Q', { ...quick, status, position: 5 });
+  const unchecked = { checked: false, canChange: true, sets: 'done' };
+  const checked = { checked: true, canChange: true, sets: 'active' };
+  const fixed = { checked: true, canChange: false, sets: 'done' };
+
+  function boardWithCard() {
+    const { deps, result } = overBoardState(ITEMS);
+    const ids = (list: Item[]) => list.map(i => i.id);
+    // Column A's list and the Done list as the board draws them, and Q's box and its Stubs'.
+    const drawn = () => {
+      const { items, placements, getMergedColumnItems, getStatusItems } = result.current.management;
+      const checkOf = itemCheckReader(items, placements);
+      return {
+        a: ids(getMergedColumnItems(['todo', 'doing'])),
+        done: ids(getStatusItems('done')),
+        boxes: Object.fromEntries(['Q', 'Q1', 'Q2'].map(id => [id, checkOf(id)])),
+      };
+    };
+    const click = (status: Item['status']) =>
+      act(() => {
+        void result.current.dnd.checkItem('Q', status);
+      });
+    return { deps, result, drawn, click };
+  }
+
+  beforeEach(() => {
+    vi.mocked(moveItem).mockReset();
+  });
+
+  it('sends a move naming only the status, and draws the Card first in the Done list, its Stubs checked, from the click', async () => {
+    const { result, drawn, click } = boardWithCard();
+    const move = heldMove();
+
+    click('done');
+
+    expect(moveItem).toHaveBeenCalledExactlyOnceWith('Q', { status: 'done' });
+    expect(result.current.management.placements.get('Q')).toEqual({ status: 'done', slot: 'existing' });
+    const preview = { a: ['T1', 'D1'], done: ['Q', 'D'], boxes: { Q: checked, Q1: fixed, Q2: fixed } };
+    expect(drawn()).toEqual(preview);
+
+    await move.answer(qAnswer('done'));
+
+    expect(result.current.management.placements.has('Q')).toBe(false);
+    expect(result.current.management.items.find(i => i.id === 'Q')?.status).toBe('done');
+    expect(drawn()).toEqual(preview);
+  });
+
+  it('draws an unchecked Card last where the board shows its Active items, its Stubs by their own status, from the click', async () => {
+    const { result, drawn, click } = boardWithCard();
+    const check = heldMove();
+    click('done');
+    await check.answer(qAnswer('done'));
+    const uncheck = heldMove();
+
+    click('active');
+
+    expect(moveItem).toHaveBeenLastCalledWith('Q', { status: 'active' });
+    expect(result.current.management.placements.get('Q')).toEqual({ status: 'active', slot: 'append' });
+    const preview = { a: ['T1', 'D1', 'Q'], done: ['D'], boxes: { Q: unchecked, Q1: unchecked, Q2: checked } };
+    expect(drawn()).toEqual(preview);
+
+    await uncheck.answer(qAnswer('active'));
+
+    expect(result.current.management.placements.has('Q')).toBe(false);
+    expect(drawn()).toEqual(preview);
+  });
+
+  it('drops the first answer when a second click lands before it, and draws the second click until its own answer', async () => {
+    const { result, drawn, click } = boardWithCard();
+    const first = heldMove();
+    click('done');
+    const second = heldMove();
+    click('active');
+
+    expect(vi.mocked(moveItem).mock.calls).toEqual([
+      ['Q', { status: 'done' }],
+      ['Q', { status: 'active' }],
+    ]);
+    await first.answer(qAnswer('done'));
+
+    expect(result.current.management.items.find(i => i.id === 'Q')?.status).toBe('active');
+    expect(result.current.management.placements.get('Q')).toEqual({ status: 'active', slot: 'append' });
+    expect(drawn()).toMatchObject({ a: ['T1', 'D1', 'Q'], done: ['D'], boxes: { Q: unchecked } });
+
+    await second.answer(qAnswer('active'));
+
+    expect(result.current.management.placements.has('Q')).toBe(false);
+    expect(drawn()).toMatchObject({ a: ['T1', 'D1', 'Q'], done: ['D'], boxes: { Q: unchecked } });
+  });
+
+  it('reloads the board on a refusal, silently with no drag running, and draws the Card as stored', async () => {
+    const { deps, result, drawn, click } = boardWithCard();
+    const move = heldMove();
+    click('done');
+
+    await move.refuse();
+
+    expect(deps.loadBoard).toHaveBeenCalledOnce();
+    expect(deps.onDragStopped).not.toHaveBeenCalled();
+    expect(result.current.management.placements.has('Q')).toBe(false);
+    expect(drawn()).toEqual({ a: ['T1', 'Q', 'D1'], done: ['D'], boxes: { Q: unchecked, Q1: unchecked, Q2: checked } });
+  });
+
+  it('stops a drag running when its refusal lands, with the failed write’s cause, before the reload', async () => {
+    const { deps, result, click } = boardWithCard();
+    const move = heldMove();
+    click('done');
+    act(() => result.current.dnd.handleDragStart(itemPickup));
+    expect(result.current.dnd.session).not.toBeNull();
+
+    await move.refuse();
+
+    expect(result.current.dnd.session).toBeNull();
+    expect(deps.onDragStopped).toHaveBeenCalledExactlyOnceWith({ cause: 'write-failed', itemId: 'x' });
+    expect(deps.loadBoard).toHaveBeenCalledOnce();
+    const [reported] = vi.mocked(deps.onDragStopped).mock.invocationCallOrder;
+    const [loaded] = vi.mocked(deps.loadBoard).mock.invocationCallOrder;
+    expect(reported).toBeLessThan(loaded);
+  });
+
+  it('keeps a Card whose detach is still in flight Free, drawn first in the Done list, and sends its status after the detach', async () => {
+    // Stub S, saved as Quick, under Card P, detached into column A, and its detach still in flight.
+    const { deps, result } = overBoardState([
+      makeItem('P', { position: 1 }),
+      makeItem('S', { parentId: 'P', ...quick, position: 1 }),
+      makeItem('D', { status: 'done', workphaseId: null, completedAt: 5 }),
+    ]);
+    const detach = heldMove();
+    act(() => {
+      void sendItemMove(
+        moveItem,
+        'S',
+        { isAttached: false, status: 'active' },
+        { parentId: null, workphaseId: 'todo', status: 'active', slot: 'append' },
+        result.current.management.writes,
+        deps.loadBoard,
+      );
+    });
+    const check = heldMove();
+
+    act(() => {
+      void result.current.dnd.checkItem('S', 'done');
+    });
+
+    const drawnS = () => {
+      const { items, placements, getStatusItems, getAttachedChildren } = result.current.management;
+      return {
+        done: getStatusItems('done').map(i => i.id),
+        underP: getAttachedChildren('P').map(i => i.id),
+        box: itemCheckReader(items, placements)('S'),
+      };
+    };
+    expect(vi.mocked(moveItem).mock.calls).toEqual([
+      ['S', { isAttached: false, status: 'active' }],
+      ['S', { status: 'done' }],
+    ]);
+    expect(result.current.management.placements.get('S')).toEqual({ parentId: null, status: 'done', slot: 'existing' });
+    expect(drawnS()).toEqual({ done: ['S', 'D'], underP: [], box: checked });
+
+    await detach.answer(makeItem('S', { parentId: 'P', isAttached: 0, ...quick, position: 2 }));
+    await check.answer(makeItem('S', { parentId: 'P', isAttached: 0, ...quick, status: 'done', completedAt: 9 }));
+
+    expect(result.current.management.placements.has('S')).toBe(false);
+    expect(result.current.management.items.find(i => i.id === 'S')).toMatchObject({
+      parentId: 'P',
+      isAttached: 0,
+      status: 'done',
+      trackingMode: 'quick',
+    });
+    expect(drawnS()).toEqual({ done: ['S', 'D'], underP: [], box: checked });
   });
 });
 

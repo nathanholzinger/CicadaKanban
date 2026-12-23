@@ -13,7 +13,7 @@
 //     `descendantsSection.ts` walks into a Card's section.
 // A write's response is folded into these lists by `itemWriteReconciliation.ts`. `renderedParentId` and
 // `renderedIsStub` are also read by `effectiveStatusReaders.ts::boardStatusLinks`, for the status each item
-// is drawn by and each Stub's checkbox.
+// is drawn by and each item's checkbox.
 
 import type { Item, ItemStatus } from '../../types';
 import { byPositionThenCreatedAt, getDescendantIds } from '../../lib/hierarchy';
@@ -42,15 +42,17 @@ export interface Placement {
   /**
    * Which workphase list the item is shown in, overriding its own workphaseId
    * for membership only. Omitted for a Stub (its list is its parent's), for the Backlog
-   * and Done lists, which hold no workphase, or when the list doesn't change.
+   * and Done lists, which hold no workphase, when the list doesn't change, or on a Card's
+   * checkbox marker, whose item `renderedWorkphaseId` draws by its tracking.
    */
   workphaseId?: string;
   /**
    * The status the item is shown under, overriding its own for list membership (the list it
    * is in is its status, then its workphase) and for the effective status it and its Attached
    * descendants are drawn by (`effectiveStatusReaders.ts::effectiveStatusReader`): `backlog` or
-   * `done` for those lists, `active` for a workphase list. A Stub is in no such list, so on a
-   * Stub's marker it is the status its checkbox set (`useBoardDnd.ts::checkStub`), or the status a
+   * `done` for those lists, `active` for a workphase list. On a Card's checkbox marker it is the status
+   * the box set (`useBoardDnd.ts::checkItem`). A Stub is in no such list, so on a
+   * Stub's marker it is the status its checkbox set, or the status a
    * re-drag's release keeps from the write still in flight before it (`useBoardDnd.ts::commitRelease`),
    * until the answer lands. Omitted from a foreign item's ghost in a Card's section
    * (`placement.ts::placementFor`), or when the status doesn't change.

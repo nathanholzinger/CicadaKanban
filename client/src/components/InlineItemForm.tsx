@@ -20,7 +20,7 @@ interface InlineItemFormProps {
   placeholder?: string;
   submitLabel?: string;
   /** Whether the form offers a Quick option, off when the form opens: the caller saves the item as Quick
-   *  when it's on, and as Workflow, the default a create saves, when it's off. Default false. */
+   *  when it's on, and names no Tracking choice when it's off. Default false. */
   offerQuick?: boolean;
   /** Return (or resolve to) true to clear the draft and fire `onDone`; false
    *  to leave the form open with the draft intact so the user can retry

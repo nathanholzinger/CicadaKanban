@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeItem } from '../../test/itemFixture';
-import { effectiveStatusReader, stubCheckReader } from './effectiveStatusReaders';
+import { effectiveStatusReader, itemCheckReader } from './effectiveStatusReaders';
 import { NO_PLACEMENTS, type Placement } from './itemListOps';
 
 const item = makeItem;
@@ -127,50 +127,107 @@ describe('effectiveStatusReader', () => {
   });
 });
 
-// A Stub's checkbox, read through the same links as the effective status: the placements the board draws,
-// and the carried item's parent where its ghost is.
-describe('stubCheckReader', () => {
+// An item's checkbox, read through the same links as the effective status: the placements the board draws,
+// and the carried item's parent where its ghost is. A Stub's first, then a Card's.
+describe('itemCheckReader', () => {
   // A is Active, with S (own Active) under it, and S1 (own Backlog) under S.
   const items = [item('A'), item('S', { parentId: 'A' }), item('S1', { parentId: 'S', status: 'backlog' })];
 
   it('draws a checked Stub’s marker on its box and its descendants’ before the answer', () => {
     const checked = placements([['S', { slot: 'existing', status: 'done' }]]);
 
-    expect(stubCheckReader(items, checked)('S')).toEqual({ checked: true, canChange: true, sets: 'active' });
-    expect(stubCheckReader(items, checked)('S1')).toEqual({ checked: true, canChange: false, sets: 'done' });
-    expect(stubCheckReader(items, NO_PLACEMENTS)('S1')).toEqual({ checked: false, canChange: true, sets: 'done' });
+    expect(itemCheckReader(items, checked)('S')).toEqual({ checked: true, canChange: true, sets: 'active' });
+    expect(itemCheckReader(items, checked)('S1')).toEqual({ checked: true, canChange: false, sets: 'done' });
+    expect(itemCheckReader(items, NO_PLACEMENTS)('S1')).toEqual({ checked: false, canChange: true, sets: 'done' });
   });
 
-  it('reads the carried item by the parent its ghost is under, and has no box for an item drawn Free', () => {
+  it('reads the carried item by the parent its ghost is under, and has no box for an item drawn Free and saved as Workflow', () => {
     const withDone = [...items, item('D', { status: 'done', workphaseId: null }), item('X')];
 
-    expect(stubCheckReader(withDone, NO_PLACEMENTS, { id: 'X', parentId: 'D' })('X')).toEqual({
+    expect(itemCheckReader(withDone, NO_PLACEMENTS, { id: 'X', parentId: 'D' })('X')).toEqual({
       checked: true,
       canChange: false,
       sets: 'done',
     });
-    expect(stubCheckReader(withDone, NO_PLACEMENTS, { id: 'X', parentId: 'A' })('X')).toEqual({
+    expect(itemCheckReader(withDone, NO_PLACEMENTS, { id: 'X', parentId: 'A' })('X')).toEqual({
       checked: false,
       canChange: true,
       sets: 'done',
     });
-    expect(stubCheckReader(withDone, NO_PLACEMENTS)('X')).toBeUndefined();
-    expect(stubCheckReader(withDone, placements([['S', { parentId: null, slot: 'last' }]]))('S')).toBeUndefined();
+    expect(itemCheckReader(withDone, NO_PLACEMENTS)('X')).toBeUndefined();
+    expect(itemCheckReader(withDone, placements([['S', { parentId: null, slot: 'last' }]]))('S')).toBeUndefined();
   });
 
   it('draws the carried item’s box by the status its pickup drew it by, as its check left it', () => {
     // S was checked, and picked up before the answer: its ghost in A's section names no status.
     const ghost = placements([['S', { parentId: 'A', slot: 'existing' }]]);
 
-    expect(stubCheckReader(items, ghost, { id: 'S', status: 'done' })('S')).toEqual({
+    expect(itemCheckReader(items, ghost, { id: 'S', status: 'done' })('S')).toEqual({
       checked: true,
       canChange: true,
       sets: 'active',
     });
-    expect(stubCheckReader(items, ghost, { id: 'S', status: 'done' })('S1')).toEqual({
+    expect(itemCheckReader(items, ghost, { id: 'S', status: 'done' })('S1')).toEqual({
       checked: true,
       canChange: false,
       sets: 'done',
+    });
+  });
+});
+
+// A Card's checkbox: on a Free item saved as Quick, in any status, and by its saved choice alone.
+describe('itemCheckReader: a Card’s box', () => {
+  const unchecked = { checked: false, canChange: true, sets: 'done' };
+  const checked = { checked: true, canChange: true, sets: 'active' };
+  // Saved as Quick: K Backlog, Q Active with no workphase, D Done with Stub D1, saved as Quick too. Saved as
+  // Workflow: W Active in todo, N Active in none, as on a board whose workflow has no workphase, B Backlog and
+  // F Done.
+  const items = [
+    item('K', { trackingMode: 'quick', status: 'backlog', workphaseId: null }),
+    item('Q', { trackingMode: 'quick', workphaseId: null }),
+    item('D', { trackingMode: 'quick', status: 'done', workphaseId: null }),
+    item('D1', { parentId: 'D', trackingMode: 'quick', workphaseId: null }),
+    item('W'),
+    item('N', { workphaseId: null }),
+    item('B', { status: 'backlog', workphaseId: null }),
+    item('F', { status: 'done', workphaseId: null }),
+  ];
+  const boxes = (read: (id: string) => unknown, ids: string[]) => Object.fromEntries(ids.map(id => [id, read(id)]));
+
+  it('is on every Card saved as Quick, whatever its status, checked when it is drawn as Done, and on no Card saved as Workflow', () => {
+    expect(boxes(itemCheckReader(items, NO_PLACEMENTS), ['K', 'Q', 'D', 'W', 'N', 'B', 'F'])).toEqual({
+      K: unchecked,
+      Q: unchecked,
+      D: checked,
+      W: undefined,
+      N: undefined,
+      B: undefined,
+      F: undefined,
+    });
+  });
+
+  it('gives a Stub saved as Quick a Stub’s box, not a Card’s', () => {
+    expect(itemCheckReader(items, NO_PLACEMENTS)('D1')).toEqual({ checked: true, canChange: false, sets: 'done' });
+  });
+
+  it('draws a Card’s box by the status of its write still in flight', () => {
+    const marked = placements([
+      ['Q', { status: 'done', slot: 'existing' }],
+      ['D', { status: 'active', slot: 'append' }],
+    ]);
+
+    expect(boxes(itemCheckReader(items, marked), ['Q', 'D'])).toEqual({ Q: checked, D: unchecked });
+  });
+
+  it('gives a Stub saved as Quick a Card’s box once it is drawn Free, and a Card saved as Quick a Stub’s once it is drawn as one', () => {
+    const moved = placements([
+      ['D1', { parentId: null, slot: 'append' }],
+      ['Q', { parentId: 'D', slot: 'last' }],
+    ]);
+
+    expect(boxes(itemCheckReader(items, moved), ['D1', 'Q'])).toEqual({
+      D1: unchecked,
+      Q: { checked: true, canChange: false, sets: 'done' },
     });
   });
 });

@@ -132,7 +132,8 @@ router.post('/', requireObjectBody, (req, res) => {
   // The flag is a boolean, or left out for the create's own default (wiki api-standards §2.2).
   const attachedField = parseTypedField(itemCreateSchema, 'isAttached', req.body.isAttached);
   if ('error' in attachedField) return refuse(res, attachedField.error);
-  // A Tracking choice is quick or workflow; left out, the item is saved as Workflow (wiki item-status §3.4).
+  // A Tracking choice is quick or workflow; left out, the item is saved as the choice its project gives it
+  // (wiki item-status §2.2).
   const trackingField = parseTypedField(itemCreateSchema, 'trackingMode', req.body.trackingMode);
   if ('error' in trackingField) return refuse(res, trackingField.error);
   // Where to place the new item: whether its anchor can place it is resolveCreate's check, made after

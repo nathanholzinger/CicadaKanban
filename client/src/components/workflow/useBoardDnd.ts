@@ -31,8 +31,9 @@
 // Position values are never computed here: the request carries relative
 // intent and the server's number lands through the write tracker. A column
 // dropped on another goes to `onColumnDrop`, which owns the reorder. A click
-// on a Stub's checkbox is sent here too (`checkStub`), through the same send
-// as a release, so its refusal stops a live drag as a drop's does.
+// on an item's checkbox, a Stub's or a Card's, is sent here too (`checkItem`),
+// through the same send as a release, so its refusal stops a live drag as a
+// drop's does.
 //
 // A reload the hook asks for (`resyncBoard`) ends a live drag, an item's or a column's, and reports it
 // once to `onDragStopped` as a `forcedStop.ts::ForcedStop`, for the cue `BoardView.tsx` holds. A column
@@ -102,7 +103,15 @@ import {
 import type { ModalReading } from './modalPlacement';
 import { placementFor, placementRegion, resolvePlacementOver, type OverlayForm } from './placement';
 import { EVERY_LEVEL } from './descendantsSection';
-import type { AttachedChildrenOf, MergedColumnItemsOf, Placement, Placements, WorkphaseItemsOf } from './itemListOps';
+import {
+  hasParentOpinion,
+  renderedIsStub,
+  type AttachedChildrenOf,
+  type MergedColumnItemsOf,
+  type Placement,
+  type Placements,
+  type WorkphaseItemsOf,
+} from './itemListOps';
 import type { ItemWriteTracker } from './useItemManagement';
 import type { DragSession } from './DragSessionContext';
 import {
@@ -155,6 +164,19 @@ export interface BoardDndDeps {
   /** Opens the modal for a hold during a drag, with the cursor where it was: the modal is placed under it. */
   openHierarchyModalAt: (cardId: string, cursor: Point) => void;
   closeHierarchyModal: () => void;
+}
+
+// The pending marker of a click on an item's checkbox, laid over `inFlight`, the marker of the item's write
+// still in flight, if any, so the click keeps what that write does (wiki board-drag-interaction §10). A Stub
+// stays where it is: the status goes over the marker's parent and slot, or over `'existing'`, where the sort
+// puts it. A Card is drawn where the write lands it, as a Free item whose status changes: first in the Done
+// list as the newest completion, where `'existing'` sorts an item with no `completedAt`, or last where the
+// board shows its Active items, the server's append (wiki item-positioning §2.1). It keeps only the marker's
+// parent, so a Card whose detach is in flight isn't drawn back as a Stub.
+function checkMarker(isStub: boolean, inFlight: Placement | undefined, status: ItemStatus): Placement {
+  if (isStub) return { ...(inFlight ?? { slot: 'existing' }), status };
+  const parent = inFlight && hasParentOpinion(inFlight) ? { parentId: inFlight.parentId } : {};
+  return { ...parent, status, slot: status === 'done' ? 'existing' : 'append' };
 }
 
 // The pop timer's teardown, at module scope taking its ref so the
@@ -779,17 +801,18 @@ export function useBoardDnd(deps: BoardDndDeps) {
     await sendItemMove(moveItem, activeId, input, marker, deps.writes, resyncBoard);
   }
 
-  // A click on a Stub's checkbox (wiki board-drag-interaction §10): a move that names only the status, sent
-  // through the one send as a release's is, so a second click is sequenced as a re-drag is, and a refusal
-  // reloads through `resyncBoard`, which first stops a drag running when it lands. The Stub stays where it
-  // is: the pending marker lays the new status over the marker of the Stub's write still in flight, so a
-  // pending drop keeps its parent and slot, or, with none in flight, over `'existing'`, where the sort puts
-  // it. The Stub and its Attached descendants are drawn by the marker's status until the answer lands
-  // (`effectiveStatusReaders.ts::effectiveStatusReader`).
-  async function checkStub(itemId: string, status: ItemStatus) {
-    const { placements, writes } = latest.current;
+  // A click on an item's checkbox, a Stub's or a Card's (wiki board-drag-interaction §10): a move that names
+  // only the status, sent through the one send as a release's is, so a second click is sequenced as a re-drag
+  // is, and a refusal reloads through `resyncBoard`, which first stops a drag running when it lands. It names
+  // no workphase and no placement: a Stub holds neither, and a Card's box is a Quick item's, which holds no
+  // workphase, and takes no place entering Done and the append leaving it. The pending marker draws the item
+  // where the write lands it (`checkMarker`), and the item and its Attached descendants by the marker's status
+  // until the answer lands (`effectiveStatusReaders.ts::effectiveStatusReader`).
+  async function checkItem(itemId: string, status: ItemStatus) {
+    const { items, placements, writes } = latest.current;
     const inFlight = writes.isPending(itemId) ? placements.get(itemId) : undefined;
-    const marker: Placement = { ...(inFlight ?? { slot: 'existing' }), status };
+    const item = items.find(i => i.id === itemId);
+    const marker = checkMarker(item !== undefined && renderedIsStub(item, placements), inFlight, status);
     await sendItemMove(moveItem, itemId, { status }, marker, writes, resyncBoard);
   }
 
@@ -887,6 +910,6 @@ export function useBoardDnd(deps: BoardDndDeps) {
     handleDragEnd,
     handleDragCancel,
     readModalPlacement,
-    checkStub,
+    checkItem,
   };
 }

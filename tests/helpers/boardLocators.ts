@@ -64,7 +64,7 @@ export function itemRowButton(scope: Page | Locator, id: string, title: string):
   return itemRow(scope, id).getByRole('button', { name: title, exact: true });
 }
 
-// A Stub's checkbox (`StubRows.tsx::StubCheckbox`), by the accessible name that names the Stub's title. Every
+// A Stub's checkbox (`ItemCheckbox.tsx::ItemCheckbox`), by the accessible name that names the Stub's title. Every
 // Stub-row render on the board draws one, so `scope` picks the render: a row (`itemRow`), the hierarchy modal, or the
 // carried copy (`dragOverlay`). Mid-drag, the carried Stub's ghost row and its carried copy each draw one by the same
 // name, so a lookup on the whole page finds two.

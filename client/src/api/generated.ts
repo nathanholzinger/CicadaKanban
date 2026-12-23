@@ -692,7 +692,7 @@ export interface components {
       status?: components['schemas']['ItemStatus'];
       /** @description A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused. */
       isAttached?: boolean;
-      /** @description quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4). */
+      /** @description quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow when its project owns or inherits a workflow with a workphase, and as Quick otherwise, with no project included (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4). */
       trackingMode?: components['schemas']['TrackingMode'];
       /** @description The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order. */
       anchorId?: components['schemas']['Id'] | null;

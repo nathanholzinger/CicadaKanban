@@ -122,14 +122,14 @@ describe('a Stub’s checkbox', () => {
   });
 
   it('sets what the click sets, through the handler, and opens no Sheet', () => {
-    const onStubCheck = vi.fn();
+    const onItemCheck = vi.fn();
     const onCardClick = vi.fn();
-    const rendered = renderWithBoxes({ ...sectionOf(A), onStubCheck, onCardClick });
+    const rendered = renderWithBoxes({ ...sectionOf(A), onItemCheck, onCardClick });
 
     fireEvent.click(box(rendered, 'Item S'));
     fireEvent.click(box(rendered, 'Item U'));
 
-    expect(onStubCheck.mock.calls).toEqual([
+    expect(onItemCheck.mock.calls).toEqual([
       ['S', 'done'],
       ['U', 'active'],
     ]);
@@ -137,13 +137,13 @@ describe('a Stub’s checkbox', () => {
   });
 
   it('writes nothing and opens no Sheet when it can’t be changed', () => {
-    const onStubCheck = vi.fn();
+    const onItemCheck = vi.fn();
     const onCardClick = vi.fn();
-    const rendered = renderWithBoxes({ ...sectionOf(D), item: D, onStubCheck, onCardClick });
+    const rendered = renderWithBoxes({ ...sectionOf(D), item: D, onItemCheck, onCardClick });
 
     fireEvent.click(box(rendered, 'Item D1'));
 
-    expect(onStubCheck).not.toHaveBeenCalled();
+    expect(onItemCheck).not.toHaveBeenCalled();
     expect(onCardClick).not.toHaveBeenCalled();
     expect(box(rendered, 'Item D1')).toBeChecked();
   });
@@ -151,12 +151,12 @@ describe('a Stub’s checkbox', () => {
   it('starts no drag, the Stub’s or its Card’s, on a press of the box, one that can’t be changed included', () => {
     const press = (element: Element) => fireEvent.pointerDown(element, { isPrimary: true, button: 0 });
     const onDragStart = vi.fn();
-    const active = renderWithBoxes({ ...sectionOf(A), onStubCheck: vi.fn() }, { onDragStart });
+    const active = renderWithBoxes({ ...sectionOf(A), onItemCheck: vi.fn() }, { onDragStart });
     press(box(active, 'Item S'));
     expect(onDragStart).not.toHaveBeenCalled();
     active.unmount();
 
-    const done = renderWithBoxes({ ...sectionOf(D), item: D, onStubCheck: vi.fn() }, { onDragStart });
+    const done = renderWithBoxes({ ...sectionOf(D), item: D, onItemCheck: vi.fn() }, { onDragStart });
     press(box(done, 'Item D1'));
     expect(onDragStart).not.toHaveBeenCalled();
 
@@ -167,8 +167,8 @@ describe('a Stub’s checkbox', () => {
   });
 
   it('takes no input on the dragged row, the ghost, which is drawn read-only', () => {
-    const onStubCheck = vi.fn();
-    const rendered = renderWithBoxes({ ...sectionOf(A), onStubCheck });
+    const onItemCheck = vi.fn();
+    const rendered = renderWithBoxes({ ...sectionOf(A), onItemCheck });
     fireEvent.pointerDown(rendered.getByText('Item S'), { isPrimary: true, button: 0 });
 
     const ghostBox = box(rendered, 'Item S');
@@ -179,7 +179,7 @@ describe('a Stub’s checkbox', () => {
   });
 
   it('is drawn read-only in the static rows under the hierarchy modal’s backdrop, and in the carried copy’s Stub form', () => {
-    const backdrop = renderWithBoxes({ ...sectionOf(A), onStubCheck: vi.fn() }, { modalCardId: 'A' });
+    const backdrop = renderWithBoxes({ ...sectionOf(A), onItemCheck: vi.fn() }, { modalCardId: 'A' });
     expect(box(backdrop, 'Item U')).toBeChecked();
     expect(box(backdrop, 'Item S')).toHaveAttribute('readonly');
     expect(box(backdrop, 'Item S')).toBeEnabled();

@@ -4,7 +4,8 @@
 // carried (wiki item-attachment §12). The caller says what each item's status, parent and attachment are,
 // so the board can pass them as it draws them (`components/workflow/effectiveStatusReaders.ts::effectiveStatusReader`).
 // A corrupted parentId cycle in the data ends the walk where it re-reaches an item
-// (`hierarchy.ts::getAncestors`). A Stub's checkbox reads through the same walk (`stubCheckOf`). Pure.
+// (`hierarchy.ts::getAncestors`). A Stub's checkbox reads through the same walk (`stubCheckOf`), and a
+// Card's reads the item's own status as drawn (`cardCheckOf`). Pure.
 
 import type { ItemStatus } from '../types';
 import { getAncestors } from './hierarchy';
@@ -48,27 +49,39 @@ export function effectiveStatusOf(id: string, linkOf: StatusLinkOf): ItemStatus 
   return attachedChain.reduce<ItemStatus>((effective, link) => laterStatus(effective, link.status), self.status);
 }
 
-// What a Stub's checkbox shows, and what a click on it sets (wiki item-attachment §12).
-export interface StubCheck {
-  /** Checked when the Stub's effective status is Done. */
+// What an item's checkbox shows, a Stub's or a Card's, and what a click on it sets (wiki item-attachment §12).
+export interface ItemCheck {
+  /** Checked when the item's effective status is Done. */
   checked: boolean;
-  /** False under a parent whose effective status is Done, where there's nothing to uncheck to (wiki item-status §4.6). */
+  /** False for a Stub under a parent whose effective status is Done, where there's nothing to uncheck to (wiki item-status §4.6). */
   canChange: boolean;
-  /** What a click sets as the Stub's own status: Done when unchecked, the parent's effective status when checked. */
+  /** What a click sets as the item's own status: Done when unchecked; when checked, a Stub's parent's effective status, and Active for a Card. */
   sets: ItemStatus;
 }
 
-// A reader of each Stub's checkbox, undefined for an id that has none.
-export type StubCheckOf = (itemId: string) => StubCheck | undefined;
+// A reader of each item's checkbox, undefined for an id that has none.
+export type ItemCheckOf = (itemId: string) => ItemCheck | undefined;
 
 // The checkbox of Stub `id`, through the same `linkOf` its effective status reads, so the box and the done
 // look agree on the parent. Undefined when `linkOf` doesn't know the item or its parent, or the item isn't
 // Attached or names no parent.
-export function stubCheckOf(id: string, linkOf: StatusLinkOf): StubCheck | undefined {
+export function stubCheckOf(id: string, linkOf: StatusLinkOf): ItemCheck | undefined {
   const self = linkOf(id);
   if (!self?.attached || self.parentId === null) return undefined;
   const parentStatus = effectiveStatusOf(self.parentId, linkOf);
   if (parentStatus === undefined) return undefined;
   const checked = effectiveStatusOf(id, linkOf) === 'done';
   return { checked, canChange: parentStatus !== 'done', sets: checked ? parentStatus : 'done' };
+}
+
+// The checkbox of a Free item drawn as a Card, through the same `linkOf`: checked when its own status is Done,
+// and always changeable, since a Free item's status follows no parent (wiki item-status §5). Checking sets
+// Done and unchecking sets Active, never Backlog (wiki item-attachment §12). Undefined when `linkOf` doesn't
+// know the item, or the item is Attached. Whether a Card has a box at all is its saved Tracking choice, which
+// the caller reads.
+export function cardCheckOf(id: string, linkOf: StatusLinkOf): ItemCheck | undefined {
+  const self = linkOf(id);
+  if (!self || self.attached) return undefined;
+  const checked = self.status === 'done';
+  return { checked, canChange: true, sets: checked ? 'active' : 'done' };
 }

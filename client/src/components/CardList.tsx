@@ -6,7 +6,7 @@
 import { SortableContext, verticalListSortingStrategy, type SortingStrategy } from '@dnd-kit/sortable';
 import type { Item, ItemType } from '../types';
 import KanbanCard from './KanbanCard';
-import type { StubCheckHandler } from './StubRows';
+import type { ItemCheckHandler } from './ItemCheckbox';
 import { DragCarveFrame } from './BandGuides';
 import { CARD_LIST_GAP_CLASS } from './cardMetrics';
 import { DROP_HIGHLIGHT_CLASS } from './boardBadges';
@@ -30,8 +30,8 @@ export interface CardListRenderProps {
   getAttachedChildren: AttachedChildrenOf;
   defaultExpanded: boolean;
   onCardClick: (id: string) => void;
-  /** A click on a checkbox in a Card's section of Stubs. Without it, the boxes take no input. */
-  onStubCheck?: StubCheckHandler;
+  /** A click on a checkbox, a Card's own or one in its section of Stubs. Without it, the boxes take no input. */
+  onItemCheck?: ItemCheckHandler;
 }
 
 /** What makes a card list the dnd-kit droppable itself, and draws its drop highlight. */
@@ -73,7 +73,7 @@ export default function CardList({
   getAttachedChildren,
   defaultExpanded,
   onCardClick,
-  onStubCheck,
+  onItemCheck,
   droppable = false,
   containerRef,
   isOver,
@@ -114,7 +114,7 @@ export default function CardList({
             getAttachedChildren={getAttachedChildren}
             defaultExpanded={defaultExpanded}
             onCardClick={onCardClick}
-            onStubCheck={onStubCheck}
+            onItemCheck={onItemCheck}
           />
         ))}
       </SortableContext>

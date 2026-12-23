@@ -48,7 +48,7 @@ export const LOCKED_BOX: BoxState = { checked: true, canChange: false };
 
 // Waits for `box`, a Stub's checkbox, to be drawn once, checked or not, and as one that can be changed or not. Reads
 // the input's own checked and disabled states, which the app sets from what the box shows
-// (`StubRows.tsx::StubCheckbox`), never the box's look. `name` says which row, in the message.
+// (`ItemCheckbox.tsx::ItemCheckbox`), never the box's look. `name` says which row, in the message.
 export async function expectBox(box: Locator, { checked, canChange }: BoxState, name: string) {
   await expect(box, `${name}'s box is drawn once`).toHaveCount(1);
   await expect(box, `${name}'s box is ${checked ? 'checked' : 'unchecked'}`).toBeChecked({ checked });

@@ -6,7 +6,9 @@ import {
   createProject,
   createItem,
   createBoard,
+  createWorkflowItemIn,
   setItemPosition,
+  setItemTracking,
   setItemWorkphase,
   readBoard,
   getRow,
@@ -176,6 +178,9 @@ describe('cross-project reparenting', () => {
         // C1 and G1 are given a workphase of a workflow N doesn't use by writing the rows, since a write can't name one there.
         setItemWorkphase(c1.id, w.todo.id);
         setItemWorkphase(g1.id, w.todo.id);
+        // X, C1 and G1 are saved as Workflow the same way: a create in N saves Quick, and refuses Workflow, and a
+        // board lists an item in invalidItems only while it's tracked by Workflow.
+        for (const item of [x, c1, g1]) setItemTracking(item.id, 'workflow');
         setItemPosition(c2.id, 2.0);
         setItemPosition(g2.id, 3.0);
         const sPosition = getRow(s.id).position;
@@ -302,7 +307,7 @@ describe('cross-project reparenting', () => {
     it('ATT-5.19: an Active item that arrives in a project that uses a workflow is tracked by its saved choice', async () => {
       const p0 = await createProject({ name: 'P0' });
       const x = await createItem({ projectId: p0.id, status: 'active', trackingMode: 'quick', title: 'X' });
-      const y = await createItem({ projectId: p0.id, status: 'active', title: 'Y' });
+      const y = await createWorkflowItemIn(p0.id, { status: 'active', title: 'Y' });
       const c = await createItem({
         projectId: p0.id,
         parentId: x.id,

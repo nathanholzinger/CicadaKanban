@@ -44,7 +44,7 @@ import { useLatest } from './workflow/useLatest';
 // and leaves the modal as it is.
 interface HierarchyModalProps extends Pick<
   CardListRenderProps,
-  'itemTypes' | 'getAttachedChildren' | 'onCardClick' | 'onStubCheck'
+  'itemTypes' | 'getAttachedChildren' | 'onCardClick' | 'onItemCheck'
 > {
   card: Item;
   /** Where the cursor was when a hold opened it during a drag; null for a click, which centers it. Read as it mounts. */
@@ -141,7 +141,7 @@ export default function HierarchyModal({
   anchor,
   onPlaced,
   onCardClick,
-  onStubCheck,
+  onItemCheck,
   sheetOpen,
   onClose,
 }: HierarchyModalProps) {
@@ -210,7 +210,7 @@ export default function HierarchyModal({
             projection={session && lockedHere ? session.projection : null}
             activeId={session?.activeItem.id}
             onCardClick={onCardClick}
-            onStubCheck={onStubCheck}
+            onItemCheck={onItemCheck}
           />
         </SortableContext>
       </div>

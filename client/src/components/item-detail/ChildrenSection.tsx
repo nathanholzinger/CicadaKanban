@@ -51,7 +51,8 @@ export function ChildrenSection({
     try {
       // An attached child holds no workphase, and naming one is refused
       // (wiki item-attachment §2a), so the create names none. The Quick option sets the tracking it has
-      // once it's detached, and naming none saves Workflow (wiki item-attachment §14).
+      // once it's detached, and naming none saves the choice the child's project gives it
+      // (wiki item-attachment §14).
       const tracking = quick ? { trackingMode: 'quick' as const } : {};
       const child = await createItem({
         type,

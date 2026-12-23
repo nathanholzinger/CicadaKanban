@@ -1,6 +1,7 @@
 // The rules a create and a move share, so the two can't decide or refuse differently: the status, the
 // Tracking choice and the workphase a write leaves (`statusFor`, `trackingModeFor`, `workphaseFor`,
-// `firstWorkphaseFor`), its `completedAt` (`completedAtFor`), how an item is tracked in effect
+// `firstWorkphaseFor`), the choice a create that names none saves (`createTrackingDefault`), its
+// `completedAt` (`completedAtFor`), how an item is tracked in effect
 // (`trackingInEffect`), and the refusals of a named workphase, a named Tracking choice and a placement
 // (`namedWorkphaseRefusal`, `trackingRefusal`, `placementRefusal`, and the two messages a create and a move
 // both return). `itemCreate.ts` and the hierarchy primitive (`itemHierarchy.ts`) apply them, and neither
@@ -135,6 +136,18 @@ export function namedWorkphaseRefusal(
   return "workphaseId belongs to a workflow this item's project does not use; name a workphase of that workflow";
 }
 
+// Whether Workflow can track a Free item of this project: the project owns or inherits a workflow with at
+// least one workphase. One with no project has none (wiki item-status §2.3).
+function workflowCanTrack(projectId: string | null, tx?: Tx): boolean {
+  return firstWorkphaseFor(effectiveWorkflowIdForProject(projectId, tx), tx) !== null;
+}
+
+// The Tracking choice a create that names none saves: Workflow where Workflow can track the item, and Quick
+// where it can't, so a new item is saved as the tracking in effect for it (wiki item-status §2.2).
+export function createTrackingDefault(projectId: string | null, tx?: Tx): TrackingMode {
+  return workflowCanTrack(projectId, tx) ? 'workflow' : 'quick';
+}
+
 // Why a Tracking choice named for an item is refused, or null when it isn't: Workflow, for an item that
 // after the write has no project, or whose project uses no workflow with a workphase, since Workflow can't
 // track it there (wiki item-status §3.4). It holds for an Attached item too. A write that names no choice is
@@ -147,8 +160,7 @@ export function trackingRefusal(
   tx?: Tx,
 ): string | null {
   if (named !== 'workflow' || saved === 'workflow') return null;
-  const workflowId = effectiveWorkflowIdForProject(after.projectId, tx);
-  return firstWorkphaseFor(workflowId, tx) === null ? NO_WORKFLOW_TRACKING_ERROR : null;
+  return workflowCanTrack(after.projectId, tx) ? null : NO_WORKFLOW_TRACKING_ERROR;
 }
 
 // Why a placement can't place an item, or null when it can: the check a create and a move share, made

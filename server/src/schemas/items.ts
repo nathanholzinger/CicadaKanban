@@ -193,7 +193,7 @@ export const itemCreateSchema = z.looseObject({
   trackingMode: trackingModeSchema
     .optional()
     .describe(
-      'quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4).',
+      'quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow when its project owns or inherits a workflow with a workphase, and as Quick otherwise, with no project included (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4).',
     ),
   anchorId: anchorIdSchema,
   side: placementSideSchema,

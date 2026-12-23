@@ -32,7 +32,7 @@ import { useForcedStop } from './workflow/useForcedStop';
 import ForcedStopCue from './ForcedStopCue';
 import { HierarchyModalContext, useHierarchyModalStore } from './workflow/HierarchyModalContext';
 import { CardExpansionContext, useCardExpansionStore } from './workflow/CardExpansionContext';
-import { EffectiveStatusContext, StubCheckContext, useEffectiveStatusStore } from './workflow/EffectiveStatusContext';
+import { EffectiveStatusContext, ItemCheckContext, useEffectiveStatusStore } from './workflow/EffectiveStatusContext';
 import DragTuningPanel from './DragTuningPanel';
 import { NamedAnchorSync } from './dragChrome';
 
@@ -184,7 +184,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     handleDragEnd,
     handleDragCancel,
     readModalPlacement,
-    checkStub,
+    checkItem,
   } = useBoardDnd({
     board,
     items,
@@ -263,7 +263,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     getAttachedChildren,
     defaultExpanded: attachedChildrenDefault,
     onCardClick: setSelectedItemId,
-    onStubCheck: checkStub,
+    onItemCheck: checkItem,
   };
 
   const workphaseIds = workphases.map(w => w.id);
@@ -328,7 +328,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
           <NamedAnchorSync onSync={syncNamedAnchor} />
           {/* Around the carried copy too, which draws by the same effective status and box as its ghost. */}
           <EffectiveStatusContext value={effectiveStatus.statusOf}>
-            <StubCheckContext value={effectiveStatus.checkOf}>
+            <ItemCheckContext value={effectiveStatus.checkOf}>
               <DragSessionContext value={session}>
                 <PlacementsContext value={placements}>
                   <DragTuningContext value={dragTuning}>
@@ -407,7 +407,7 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
                   />
                 ) : null}
               </DragOverlay>
-            </StubCheckContext>
+            </ItemCheckContext>
           </EffectiveStatusContext>
         </DndContext>
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, within } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import KanbanCard from './KanbanCard';
@@ -9,7 +9,7 @@ import { classifyDragTargets } from './workflow/dragClassification';
 import { DRAG_CARD_ATTR, DRAG_REGION_ATTR, descendantsRegionKey } from './workflow/dragRegions';
 import { getAttachedChildrenFrom } from './workflow/itemListOps';
 import { startPopSession } from './workflow/popSession';
-import { cardFrame, type CardContext, type CardProps } from '../test/cardFrame';
+import { cardFrame, withBoardStatuses, type CardContext, type CardProps } from '../test/cardFrame';
 import { freeOrigin, makeDragSession, stubOrigin } from '../test/dragFixtures';
 import { makeItem } from '../test/itemFixture';
 import { SHORT_CARD_HEIGHT_PX, descendantsIndentPx } from './cardMetrics';
@@ -411,5 +411,97 @@ describe('the carried copy of an item with a branch', () => {
     expect(line).toHaveClass('absolute', 'pointer-events-none');
     // It is a child of the box that indents to the depth, so the two step together.
     expect(line.parentElement).toHaveStyle({ marginLeft: `${descendantsIndentPx(2)}px` });
+  });
+});
+
+// A Card's own checkbox (wiki item-attachment §12), on a live Card: K, Q and D are saved as Quick, Backlog,
+// Active and Done, D with Stub D1; W, B and F are saved as Workflow, Active, Backlog and Done.
+describe('a Card’s checkbox', () => {
+  const quick = { trackingMode: 'quick' as const, workphaseId: null };
+  const ITEMS = [
+    makeItem('K', { ...quick, status: 'backlog' }),
+    makeItem('Q', quick),
+    makeItem('D', { ...quick, status: 'done' }),
+    makeItem('D1', { parentId: 'D', workphaseId: null, position: 1 }),
+    makeItem('W'),
+    makeItem('B', { status: 'backlog', workphaseId: null }),
+    makeItem('F', { status: 'done', workphaseId: null }),
+  ];
+  const byId = (id: string) => ITEMS.find(item => item.id === id)!;
+  const childrenOf = (parentId: string) => getAttachedChildrenFrom(ITEMS, parentId);
+  const drawCard = (id: string, props: Partial<CardProps> = {}, context: CardContext = {}) =>
+    render(
+      withBoardStatuses(
+        ITEMS,
+        cardFrame(
+          { item: byId(id), childCount: childrenOf(id).length, getAttachedChildren: childrenOf, ...props },
+          context,
+        ),
+      ),
+    );
+  const box = (rendered: ReturnType<typeof render>, id: string) =>
+    rendered.getByRole('checkbox', { name: `Done: Item ${id}` });
+  const press = (element: Element) => fireEvent.pointerDown(element, { isPrimary: true, button: 0 });
+
+  it('is on a Card saved as Quick in any status, checked when the Card is drawn as Done, and takes input', () => {
+    const drawn = Object.fromEntries(
+      ['K', 'Q', 'D'].map(id => {
+        const rendered = drawCard(id, { onItemCheck: vi.fn() });
+        const own = box(rendered, id);
+        const state = [own.matches(':checked'), own.matches(':disabled'), own.hasAttribute('readonly')];
+        rendered.unmount();
+        return [id, state];
+      }),
+    );
+
+    expect(drawn).toEqual({ K: [false, false, false], Q: [false, false, false], D: [true, false, false] });
+  });
+
+  it('is on no Card saved as Workflow, whatever its status', () => {
+    for (const id of ['W', 'B', 'F']) {
+      const rendered = drawCard(id, { onItemCheck: vi.fn() });
+      expect(rendered.queryByRole('checkbox'), id).toBeNull();
+      rendered.unmount();
+    }
+  });
+
+  it('leaves its Stubs their own boxes, checked and unchangeable under a Card drawn as Done', () => {
+    const rendered = drawCard('D', { onItemCheck: vi.fn() });
+
+    expect(box(rendered, 'D')).toBeEnabled();
+    expect(box(rendered, 'D1')).toBeChecked();
+    expect(box(rendered, 'D1')).toBeDisabled();
+  });
+
+  it('sets what the click sets, through the handler, and opens no Sheet', () => {
+    const onItemCheck = vi.fn();
+    const onCardClick = vi.fn();
+    for (const id of ['Q', 'K', 'D']) {
+      const rendered = drawCard(id, { onItemCheck, onCardClick });
+      fireEvent.click(box(rendered, id));
+      rendered.unmount();
+    }
+
+    expect(onItemCheck.mock.calls).toEqual([
+      ['Q', 'done'],
+      ['K', 'done'],
+      ['D', 'active'],
+    ]);
+    expect(onCardClick).not.toHaveBeenCalled();
+  });
+
+  it('starts no drag of the Card on a press, where a press on the rest of the Card starts it and a click opens its Sheet', () => {
+    const onDragStart = vi.fn();
+    const onCardClick = vi.fn();
+    const rendered = drawCard('Q', { onItemCheck: vi.fn(), onCardClick }, { onDragStart });
+
+    press(box(rendered, 'Q'));
+    expect(onDragStart).not.toHaveBeenCalled();
+
+    fireEvent.click(rendered.getByText('Item Q'));
+    expect(onCardClick).toHaveBeenCalledExactlyOnceWith('Q');
+    press(rendered.getByText('Item Q'));
+    expect(onDragStart).toHaveBeenCalledOnce();
+    expect(onDragStart.mock.calls[0][0].active.id).toBe('Q');
   });
 });

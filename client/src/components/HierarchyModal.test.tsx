@@ -51,7 +51,7 @@ function sessionOf(activeItem = D, projection: DescendantsProjection | null = PR
 const CURSOR: Point = { x: 400, y: 300 };
 
 type ModalOptions = Partial<
-  Pick<Parameters<typeof HierarchyModal>[0], 'onCardClick' | 'onStubCheck' | 'sheetOpen' | 'onClose'>
+  Pick<Parameters<typeof HierarchyModal>[0], 'onCardClick' | 'onItemCheck' | 'sheetOpen' | 'onClose'>
 > & { items?: Item[] };
 
 // P's modal, which draws no status. A test that names `items` gets the modal of the first of them instead,
@@ -60,7 +60,7 @@ function modal(
   session: DragSession | null,
   anchor: Point | null,
   onPlaced = vi.fn(),
-  { items, onCardClick = vi.fn(), onStubCheck, sheetOpen = false, onClose = vi.fn() }: ModalOptions = {},
+  { items, onCardClick = vi.fn(), onItemCheck, sheetOpen = false, onClose = vi.fn() }: ModalOptions = {},
 ) {
   const tree = items ?? ALL;
   const shown = (
@@ -71,7 +71,7 @@ function modal(
       anchor={anchor}
       onPlaced={onPlaced}
       onCardClick={onCardClick}
-      onStubCheck={onStubCheck}
+      onItemCheck={onItemCheck}
       sheetOpen={sheetOpen}
       onClose={onClose}
     />
@@ -215,17 +215,17 @@ describe('the modal’s rows carry each Stub’s checkbox', () => {
   ];
 
   it('sets what a click sets, opening no Sheet and leaving the modal as it is, and a box under a checked Stub can’t be changed', () => {
-    const onStubCheck = vi.fn();
+    const onItemCheck = vi.fn();
     const onCardClick = vi.fn();
     const onClose = vi.fn();
-    render(modal(null, null, vi.fn(), { items, onStubCheck, onCardClick, onClose }));
+    render(modal(null, null, vi.fn(), { items, onItemCheck, onCardClick, onClose }));
     const box = (id: string) => within(screen.getByRole('dialog')).getByRole('checkbox', { name: `Done: Item ${id}` });
 
     fireEvent.click(box('a'));
     fireEvent.click(box('r'));
     fireEvent.click(box('r1'));
 
-    expect(onStubCheck.mock.calls).toEqual([
+    expect(onItemCheck.mock.calls).toEqual([
       ['a', 'done'],
       ['r', 'active'],
     ]);

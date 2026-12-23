@@ -470,7 +470,7 @@ exports[`the MCP server over stdio > create_item: no project and no parent makes
   "position": null,
   "isAttached": 0,
   "status": "backlog",
-  "trackingMode": "workflow",
+  "trackingMode": "quick",
   "assigneeType": null,
   "agentId": null,
   "createdAt": 1800000060000,
@@ -1330,7 +1330,7 @@ exports[`the MCP server over stdio > lists the nine tools with their exact names
           "type": "string",
         },
         "tracking_mode": {
-          "description": "quick or workflow: how the item is tracked once it is Free. Optional: left out, it is saved as workflow. An Active quick item holds no workphase. quick with a workphase_id is refused, and so is workflow when the item's project uses no workflow with a workphase.",
+          "description": "quick or workflow: how the item is tracked once it is Free. Optional: left out, it is saved as workflow when its project uses a workflow with a workphase, and as quick otherwise, or with no project. An Active quick item holds no workphase. quick with a workphase_id is refused, and so is workflow when the item's project uses no workflow with a workphase.",
           "enum": [
             "quick",
             "workflow",

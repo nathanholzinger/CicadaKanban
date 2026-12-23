@@ -12,6 +12,8 @@ import {
   createBoard,
   createColumn,
   createItem,
+  createWorkflowItemIn,
+  createWorkflowItemWithNoWorkphase,
   readBoard,
   boardsOf,
   columnHolding,
@@ -681,8 +683,8 @@ describe('the board and an item’s Tracking choice', () => {
     const b = await createItem({ projectId: n.id, title: 'B' });
     const d = await createItem({ projectId: n.id, status: 'done', title: 'D' });
     const q = await createItem({ projectId: n.id, status: 'active', trackingMode: 'quick', title: 'Q' });
-    const x = await createItem({ projectId: n.id, status: 'active', title: 'X' });
-    const y = await createItem({ projectId: n1.id, status: 'active', title: 'Y' });
+    const x = await createWorkflowItemIn(n.id, { status: 'active', title: 'X' });
+    const y = await createWorkflowItemIn(n1.id, { status: 'active', title: 'Y' });
 
     expect((await request(app).patch(`/api/projects/${n.id}/move`).send({ parentId: u.id })).status).toBe(200);
 
@@ -695,7 +697,11 @@ describe('the board and an item’s Tracking choice', () => {
 
   it('BCU-4.9: a workflow that gains its first workphase files no item into it', async () => {
     const { project, workflow, board } = await workflowWithPhases([], { name: 'PE' });
-    const x = await createItem({ projectId: project.id, status: 'active', title: 'X' });
+    const x = await createWorkflowItemWithNoWorkphase(workflow.id, {
+      projectId: project.id,
+      status: 'active',
+      title: 'X',
+    });
     const q = await createItem({ projectId: project.id, status: 'active', trackingMode: 'quick', title: 'Q' });
     const [xBefore, qBefore] = [getRow(x.id), getRow(q.id)];
     const activity = async (id: string) => (await request(app).get(`/api/items/${id}`)).body.activity;
@@ -720,8 +726,12 @@ describe('the board and an item’s Tracking choice', () => {
   // The board of BCU-5.15: PE on WE, which has no workphase, holding Free Active X, saved as Workflow, and Q, saved
   // as Quick, Free Backlog B, Free Done D, and S, attached to X.
   async function noWorkphaseBoard() {
-    const { project, board } = await workflowWithPhases([], { name: 'PE' });
-    const x = await createItem({ projectId: project.id, status: 'active', title: 'X' });
+    const { project, workflow, board } = await workflowWithPhases([], { name: 'PE' });
+    const x = await createWorkflowItemWithNoWorkphase(workflow.id, {
+      projectId: project.id,
+      status: 'active',
+      title: 'X',
+    });
     const q = await createItem({ projectId: project.id, status: 'active', trackingMode: 'quick', title: 'Q' });
     const b = await createItem({ projectId: project.id, title: 'B' });
     const d = await createItem({ projectId: project.id, status: 'done', title: 'D' });
