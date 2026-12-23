@@ -84,8 +84,8 @@ for (const detached of [false, true]) {
       expect((await held.arrived()).status).toBe(200);
       held.release();
       const filed = article(column(page, 'Todo'), 'P');
-      await expect(filed).not.toHaveAttribute('data-pending', 'true');
       await expect(filed).toBeVisible();
+      await expect(filed).not.toHaveAttribute('data-pending', 'true');
       await expect(itemRow(filed, a.id)).toBeVisible();
       if (g) await expect(itemRow(filed, g.id)).toBeVisible();
       const saved = await Promise.all(

@@ -554,11 +554,7 @@ test('TC-2.59: a change of tracking keeps the item’s position, and reindexes n
   });
   expect(await fetchItem(request, b.id)).toMatchObject({ status: 'backlog', position: 3.0, trackingMode: 'workflow' });
 
-  const change = async (id: string, data: Record<string, unknown>) => {
-    const answer = await moveItemRaw(request, id, data);
-    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
-    return answer.body;
-  };
+  const change = (id: string, data: Record<string, unknown>) => writeOk('move', request, id, data);
   const toQuick = await change(x.id, { trackingMode: 'quick' });
   expect(toQuick).toMatchObject({ workphaseId: null, position: 2.37 });
   expect(toQuick.reindexed ?? []).toEqual([]);

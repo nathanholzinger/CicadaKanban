@@ -13,12 +13,7 @@ import {
   unsortedGroup,
 } from '../helpers/boardLocators';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
-import {
-  expectEmptyWorkflow,
-  seedActiveInDoing,
-  seedEmptyWorkflowProject,
-  seedStatusSetup,
-} from '../helpers/itemStatusSetup';
+import { seedActiveInDoing, seedEmptyWorkflowProject, seedStatusSetup } from '../helpers/itemStatusSetup';
 import { settledLoads, settledWrites, successfulWrite, watchBoardLoads, watchWrites } from '../helpers/requestHarness';
 import { fetchDefaultBoard, fetchItem, seedItem, seedWorkflowWithColumns } from '../helpers/seed';
 
@@ -140,7 +135,6 @@ test('STAT-11.7: a Tracking change the API refuses shows the API’s message in 
   projectSidebar,
 }) => {
   const { pe, we } = await seedEmptyWorkflowProject(request, 'STAT-11.7');
-  await expectEmptyWorkflow(request, we.id);
   const { id: boardId } = await fetchDefaultBoard(request, we.id);
   const q = await seedItem(request, { title: 'Q', projectId: pe.id, status: 'active', trackingMode: 'quick' });
   expect(await fetchItem(request, q.id)).toMatchObject({ status: 'active', trackingMode: 'quick', isAttached: 0 });

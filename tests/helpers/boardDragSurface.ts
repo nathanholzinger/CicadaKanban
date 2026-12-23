@@ -23,11 +23,11 @@ import {
   release,
   type Point,
 } from './dragGesture';
-import { holdNextWrite, movePath, successfulWrite, type WriteHold } from './requestHarness';
+import { holdNextDeferredWrite, holdNextWrite, movePath, successfulWrite, type WriteHold } from './requestHarness';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 import type { DragTuning } from '../../client/src/components/workflow/dragTuning';
 
-// Shared fixtures and screen observations for board drags, and the holds on a move's answer they share. Screen geometry
+// Shared fixtures and screen observations for board drags, and the holds on a move they share. Screen geometry
 // is measured from the DOM, independently of the app's placement and clamp results. A Stub's checkbox and its done look
 // are `checkboxSurface.ts`'s.
 export async function seedBoardFixture(request: APIRequestContext, name: string) {
@@ -140,22 +140,39 @@ export async function answerHeldMove(page: Page, held: Pick<WriteHold, 'release'
   await held.dispose();
 }
 
-// Releases the drag with the answer to item `id`'s move held. Until the answer lands, the item's row in `scope` is
-// marked pending and `whilePending` runs; then the answer is let through, and the row's mark clears. Reads the row's
-// `data-pending` attribute.
-export async function releaseHeld(
+// Where `withHeldMove` holds the move, its answer or its request, and the scope it reads the item's row in.
+export type HeldMoveOptions = { heldAt?: 'answer' | 'request'; scope?: Page | Locator };
+
+// Runs `act`, which sends item `id`'s move, with the move held: by default its answer, once the server has saved the
+// move (`holdMoveOf`), and with `heldAt: 'request'` the request, before the server sees it
+// (`requestHarness.ts::holdNextDeferredWrite`). Until the move is let through, the item's row in `scope` is marked
+// pending and `whilePending` runs; then the move is let through, and the row's mark clears. The hold is removed
+// whatever happens, so a failure inside leaves no request unanswered. Reads the row's `data-pending` attribute.
+export async function withHeldMove(
   page: Page,
   id: string,
+  act: () => Promise<void>,
   whilePending: () => Promise<void>,
-  scope: Page | Locator = page,
+  { heldAt = 'answer', scope = page }: HeldMoveOptions = {},
 ) {
-  const held = await holdMoveOf(page, id);
-  await release(page);
-  await held.arrived();
-  await expect(itemRow(scope, id)).toHaveAttribute('data-pending', 'true');
-  await whilePending();
-  await answerHeldMove(page, held, id);
-  await expect(itemRow(scope, id)).not.toHaveAttribute('data-pending');
+  const held =
+    heldAt === 'request' ? await holdNextDeferredWrite(page, 'PATCH', `**${movePath(id)}`) : await holdMoveOf(page, id);
+  try {
+    await act();
+    await held.arrived();
+    await expect(itemRow(scope, id)).toHaveAttribute('data-pending', 'true');
+    await whilePending();
+    await answerHeldMove(page, held, id);
+    await expect(itemRow(scope, id)).not.toHaveAttribute('data-pending');
+  } finally {
+    await held.dispose();
+  }
+}
+
+// Releases the drag with the answer to item `id`'s move held, as `withHeldMove` holds it: until the answer lands,
+// the item's row in `scope` is marked pending and `whilePending` runs, then the row's mark clears.
+export function releaseHeld(page: Page, id: string, whilePending: () => Promise<void>, scope: Page | Locator = page) {
+  return withHeldMove(page, id, () => release(page), whilePending, { scope });
 }
 
 export async function mergeRange(

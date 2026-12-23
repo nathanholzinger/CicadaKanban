@@ -18,7 +18,6 @@ import {
   center,
   dragMachine,
   hoverTo,
-  pickUp,
   pickUpAt,
   release,
   seedDragTuning,
@@ -39,6 +38,7 @@ import {
 } from '../helpers/boardLocators';
 import { dropLineOn, holdAt, sectionRows, seedGivenTree, seedOverflowTree } from '../helpers/overflowTree';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { expectPressStartsNoDrag, PAST_ACTIVATION } from '../helpers/checkboxSurface';
 
 import { descendantsIndentPx } from '../../client/src/components/cardMetrics';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
@@ -331,10 +331,7 @@ test(
     await expect(modal).toHaveCount(0);
 
     // A press that moves well past the distance that starts a drag anywhere else starts none.
-    const start = await pickUp(page, overflowRow(page, r.id));
-    await hoverTo(page, { x: start.x + 60, y: start.y + 80 });
-    await expect(dragMachine(page)).toHaveCount(0);
-    await expect(dragOverlay(page)).toHaveCount(0);
+    await expectPressStartsNoDrag(page, overflowRow(page, r.id));
     await release(page);
 
     expect(await sectionRows(page, p.id)).toEqual(before);
@@ -369,7 +366,7 @@ test(
 
     // A press that moves past the distance that starts a drag carries P.
     const start = await pickUpAt(page, indent);
-    await hoverTo(page, { x: start.x + 60, y: start.y + 80 });
+    await hoverTo(page, { x: start.x + PAST_ACTIVATION.x, y: start.y + PAST_ACTIVATION.y });
     await expect(dragMachine(page)).toHaveAttribute('data-drag-state', /./);
     await expect(dragOverlay(page)).toHaveCount(1);
     await expect(dragOverlay(page)).toHaveAttribute('aria-label', 'P');

@@ -210,9 +210,11 @@ test('ATT-5.16: a Free item reparented out into a project that uses no workflow 
     completedAt: z.completedAt,
   });
 
+  // A workphase named for any of them is refused: the item has no workflow to take one from.
   for (const item of [x, x2, y, z]) {
     const refused = await moveItemRaw(request, item.id, { workphaseId: wf1.w1.id });
     expect(refused.status, item.title).toBe(400);
+    expect(refused.body.error, item.title).toMatch(/no workflow to take a workphase from/);
   }
 });
 

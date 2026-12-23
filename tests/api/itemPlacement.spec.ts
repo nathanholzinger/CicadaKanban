@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { API } from '../helpers/api';
 import { resetAndSeedDb } from '../helpers/db';
 import { expectRefusal, readApiState } from '../helpers/apiSurfaceState';
+import { writeOk } from '../helpers/itemStatusSetup';
 import {
   addWorkphases,
   fetchItem,
@@ -118,8 +119,7 @@ test('TC-2.58: an unread scope field or a null placement supplies no move intent
     { anchorId: null },
   ]) {
     const item = await seedX();
-    const response = await request.patch(`${API}/items/${item.id}/move`, { data: { workphaseId: w2.id, ...extra } });
-    expect(response.status(), JSON.stringify(extra)).toBe(200);
+    await writeOk('move', request, item.id, { workphaseId: w2.id, ...extra });
     expect(await fetchItem(request, item.id), JSON.stringify(extra)).toMatchObject({
       workphaseId: w2.id,
       position: 2.37,

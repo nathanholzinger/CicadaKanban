@@ -1,13 +1,14 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { dragOverlay, expectSheetClosed, itemRow, stubBoxOf } from './boardLocators';
 import { dragMachine, hoverTo, pickUp, type Point } from './dragGesture';
-import { holdNextDeferredWrite, movePath, settledWrites, successfulWrite, watchWrites } from './requestHarness';
-import { answerHeldMove, holdMoveOf } from './boardDragSurface';
+import { movePath, settledWrites, successfulWrite, watchWrites } from './requestHarness';
+import { withHeldMove, type HeldMoveOptions } from './boardDragSurface';
 import type { SeededItem } from './seed';
 
 // A Stub's checkbox and the done look it shows, as the specs read and drive them: a row's done look and its box, a
-// click on a box and the write it sends, clicks on boxes that can't be changed, a press on a box that starts no drag,
-// and a recorder of a row's box and look on every frame. Each export says what it reads.
+// click on a box and the write it sends, clicks on boxes that can't be changed, and a recorder of a row's box and look
+// on every frame. Also a press that starts no drag, on a box or on any target such as an overflow row, and the
+// distance past the drag's activation it moves. Each export says what it reads.
 
 // Asserts which of `rows` are drawn as done in `scope`: `expected` holds one entry per row, by title, true for a row
 // drawn as done and false for one drawn plain. Reads the `data-done` attribute the app sets on a Stub row's title
@@ -79,34 +80,21 @@ export async function checkAndAnswer(page: Page, box: Locator, id: string, scope
   await expect(itemRow(scope, id)).not.toHaveAttribute('data-pending');
 }
 
-// Clicks `box`, Stub `id`'s checkbox, with the move the click sends held: by default its answer, once the server has
-// saved the move (`boardDragSurface.ts::holdMoveOf`), and with `heldAt: 'request'` the request, before the server sees
-// it (`requestHarness.ts::holdNextDeferredWrite`). Until the move is let through, the Stub's row in `scope` is marked
-// pending and `whilePending` runs; then the move is let through, and the row's mark clears. The hold is removed
-// whatever happens, so a failure inside leaves no request unanswered. The click twin of
+// Clicks `box`, Stub `id`'s checkbox, with the move the click sends held (`boardDragSurface.ts::withHeldMove`): by
+// default its answer, and with `heldAt: 'request'` the request. Until the move is let through, the Stub's row in
+// `scope` is marked pending and `whilePending` runs; then the row's mark clears. The click twin of
 // `boardDragSurface.ts::releaseHeld`. Reads the row's `data-pending` attribute.
-export async function clickHeld(
+export function clickHeld(
   page: Page,
   box: Locator,
   id: string,
   whilePending: () => Promise<void>,
-  { heldAt = 'answer', scope = page }: { heldAt?: 'answer' | 'request'; scope?: Page | Locator } = {},
+  options: HeldMoveOptions = {},
 ) {
-  const held =
-    heldAt === 'request' ? await holdNextDeferredWrite(page, 'PATCH', `**${movePath(id)}`) : await holdMoveOf(page, id);
-  try {
-    await box.click();
-    await held.arrived();
-    await expect(itemRow(scope, id)).toHaveAttribute('data-pending', 'true');
-    await whilePending();
-    await answerHeldMove(page, held, id);
-    await expect(itemRow(scope, id)).not.toHaveAttribute('data-pending');
-  } finally {
-    await held.dispose();
-  }
+  return withHeldMove(page, id, () => box.click(), whilePending, options);
 }
 
-// How far a press is moved, past the drag's activation distance, to show it starts no drag.
+// How far a press is moved, past the drag's activation distance.
 export const PAST_ACTIVATION = { x: 60, y: 80 };
 
 // Presses at `target`'s centre and moves the press `PAST_ACTIVATION` away, holding it: no drag starts, so there's no

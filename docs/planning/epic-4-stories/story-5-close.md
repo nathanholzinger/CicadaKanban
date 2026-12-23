@@ -1,6 +1,6 @@
 # Epic 4 Story 5 — the close
 
-**Type:** story plan, Story 5's second part · **Written:** 2026-12-22 by the Architect, from Phase 7 of [Story 5's plan](story-5-free-quick-items.md) · **Status:** approved (Nathan, 2026-12-22). Step 1 is done: the tag is on `76a71f05`, the audit's own commit, which changes docs only, so the next range holds the same code. Step 3's batches are next, under the orchestration trial (approved, Nathan, 2026-12-22)
+**Type:** story plan, Story 5's second part · **Written:** 2026-12-22 by the Architect, from Phase 7 of [Story 5's plan](story-5-free-quick-items.md) · **Status:** approved (Nathan, 2026-12-22). Step 1 is done: the tag is on `76a71f05`, the audit's own commit, which changes docs only, so the next range holds the same code. Step 3's batches have landed under the orchestration trial (approved, Nathan, 2026-12-22), and 7.3 took Step 4's full suite and coverage report. Next: Nathan rules the Triage, then Steps 2, 5 and 6
 
 [Story 5's plan](story-5-free-quick-items.md) holds everything up to the close:
 - the Goal and Scope;
@@ -387,6 +387,24 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 | `server/tests/routes/items.test.ts` | The two short workphase-refusal tests are deleted, and the cascade test reads `activityOf` |
 | `server/tests/routes/items.workphase.test.ts` | The header says an item tracked by Workflow, and ATT-9.17's title is the catalog's (A7) |
 
+### 7.3
+
+| File | Change |
+|---|---|
+| `tests/helpers/boardDragSurface.ts` | `withHeldMove(page, id, act, whilePending, { heldAt, scope })`, the one held-move core, with its hold disposed in a `finally`; `HeldMoveOptions` names its options. `releaseHeld` calls it with `release` (A18). The header says the holds on a move, not on its answer |
+| `tests/helpers/checkboxSurface.ts` | `clickHeld` calls `withHeldMove` with the box's click (A18). The header names the press that starts no drag on any target, such as an overflow row, and `PAST_ACTIVATION`'s comment no longer says it shows no drag starts |
+| `tests/helpers/itemStatusSetup.ts` | `seedEmptyWorkflowProject` checks its own Given, `WE`'s workphases read as none, and `expectEmptyWorkflow` is gone (A33). `seedNoWorkphaseBoard` returns `boardId`, not a board read before its items (A34). `writeOk`'s comment drops "for a step that sets a state up" (A10) |
+| `tests/helpers/seed.ts` | A module header listing its groups: projects, workflows and boards, items, and the test-only pins (A35) |
+| `tests/api/boards.spec.ts` | The shape test seeds through `seedItem` and finds the board through `fetchDefaultBoard`; the delete test's second board is `seedBoard` (A19). BCU-5.15 and BCU-5.16 read `boardId` (A34) |
+| `tests/api/itemTracking.spec.ts` | Its raw edits and moves with a 200 check call `writeOk`: STAT-3.10, STAT-3.11, STAT-3.12, STAT-3.17, STAT-3.18 and STAT-3.19 (A10, A33). The four `expectEmptyWorkflow` calls are gone (A33) |
+| `tests/api/itemTrackingChanges.spec.ts` | TC-2.59's `change` calls `writeOk` (A33) |
+| `tests/api/itemPlacement.spec.ts` | TC-2.58's accepted moves call `writeOk` (A33) |
+| `tests/api/itemReparenting.spec.ts` | ATT-5.16's last loop also asserts the refusal's message, `/no workflow to take a workphase from/` |
+| `tests/ui/drag-7-modal-sheet.spec.ts` | `openSheetFromRow(page, modal, id, title)` serves the four click-then-`sheetHeading` pairs, and the other row clicks call `itemRowButton`; DRAG-7.33's one-Sheet check reads `itemPanel` (A20, A33). DRAG-7.28's release is `releaseMove`, so R1's and R2's positions are read once the move's answer has landed |
+| `tests/ui/drag-7-overflow-row.spec.ts` | DRAG-7.22's no-drag check calls `expectPressStartsNoDrag`, with its two-frame wait, and DRAG-7.24's press moves `PAST_ACTIVATION` (A33) |
+| `tests/ui/unsorted-filing.spec.ts` | BCU-5.12 and BCU-5.13 check that the filed Card is visible before the negated `data-pending` check |
+| `tests/ui/quick-items-board.spec.ts`, `tests/ui/item-sheet-tracking.spec.ts` | BCU-4.9's and STAT-11.7's `expectEmptyWorkflow` calls are gone (A33) |
+
 ## Results
 
 ### 7.1 — Client tests and titles (Coder, 2026-12-22)
@@ -444,6 +462,41 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
   - No other test is slower than in the last green full run by more than half and 1.5 s.
 - **Playwright tests broken:** none known. Both failures passed when re-run alone, and the batch changes no drag behavior. That's for Nathan, since a red run is a stop.
 
+### 7.3 — E2E helpers and specs (QA Engineer, 2026-12-23)
+
+- **Trees:** start `445261d9f161cb508140768f337fdd60de3e1bd6`. The test files' end is `3864c1485e0a7c19e08842e24345e2a893d8c25e`, which the Test Reviewer judged and the full suite ran on. Between them the diff holds 7.3's helpers and specs only; this doc's 7.3 sections come after.
+- **Every change the batch lists is in** (Code map). The ways chosen are in the Orchestrator's Triage from 7.3's return:
+  - `seedNoWorkphaseBoard` returns `boardId`;
+  - `expectEmptyWorkflow` is folded into `seedEmptyWorkflowProject`;
+  - every raw edit and move with a 200 check in `itemTracking.spec.ts` calls `writeOk`;
+  - `clickHeld` and `releaseHeld` keep their signatures, so their callers' specs (`drag-backlog-list.spec.ts`, `stub-done-look.spec.ts` and `stub-checkbox-writes.spec.ts`) are unchanged;
+  - DRAG-7.28 releases through `releaseMove`.
+- **The overflow row's frame wait** (DRAG-7.22): with `expectPressStartsNoDrag`'s two-frame wait, the no-drag check passes, in the building run and the full suite. So the old check didn't pass early: no drag was starting.
+- **Each test change's row** (`.claude/guides/test-coverage-workflow.md`, "Which check a test change needs"):
+  - **The Test Reviewer, a confirming pass** (Review log): BCU-5.12 and BCU-5.13's swapped checks, DRAG-7.28's baseline and ATT-5.16's message. With them, 7.1's STAT-11.6, ATT-10.14, TREE-4.12 and ATT-10.15, and 7.2's STAT-3.12.
+  - **A run, with times compared:** the helper swaps, which keep every assertion:
+    - STAT-2.2, STAT-2.3, STAT-3.10–3.12, STAT-3.17–3.19, TC-2.58 and TC-2.59 (`writeOk`, and the Given check moved into `seedEmptyWorkflowProject`);
+    - BCU-4.9 and STAT-11.7 (the same Given check);
+    - BCU-5.15, BCU-5.16, BCU-5.17 and BCU-5.18 (`seedNoWorkphaseBoard`);
+    - the board shape and board delete tests (A19);
+    - DRAG-7.28's first test, DRAG-7.32, DRAG-7.33, DRAG-7.34 and DRAG-7.35 (`itemRowButton`, `openSheetFromRow`, `itemPanel`);
+    - DRAG-7.22 and DRAG-7.24 (`expectPressStartsNoDrag`, `PAST_ACTIVATION`);
+    - the `clickHeld` and `releaseHeld` callers (`withHeldMove`);
+    - STAT-4.5's and STAT-6.2's tests, whose files are unchanged, now also get `seedEmptyWorkflowProject`'s Given check.
+  - **The gate:** the comments: A10, A35 and the held-move and checkbox headers.
+- **The cases:** all authored and green. None is red, held off or unauthored. No case ID is added, dropped or moved, and no test is deleted.
+- **The gate** (`npm run check`): green.
+- **A building run** of the 16 changed or calling spec files (`npx playwright test …`, 4 workers): 182 passed, 1 skipped, 0 failed, 0 flaky. Report: `tests/output/qa-s5-7-3-files.json`.
+- **The full suite** (`npm run test:e2e`), on tree `3864c148`, from 03:30:49 to 03:39:14 UTC: **green**. Exit 0: 763 passed, 0 failed, 0 flaky, 20 skipped, the same counts as the last green full run (`tests/output/qa-s5-close-full.json`). It took 501.7 s, against 479.8 s. No test is slower than in that run by more than half and 1.5 s. The changed specs are within about 4% of their times there: for example, `drag-7-modal-sheet.spec.ts` took 19.3 s against 18.5 s, and `drag-7-overflow-row.spec.ts` 31.6 s against 30.3 s. Report: `tests/output/qa-s5-7-3-full.json`.
+- **The coverage report** (`npm run report:catalog`, saved as `tests/output/qa-s5-7-3-catalog-report.md`):
+  - no lost coverage, no stale Automation line, no Manual case carried and no field it can't read;
+  - one finding, STAT-3.19's two statuses (Step 2, the Test Planner's);
+  - 7.2's two deleted tests carried no ID, and 7.3 moves none, so no carrier is gone. ATT-9.12 is still carried by `items.workphase.test.ts`;
+  - totals: 635 Automated, 34 Open, 11 Manual and 4 Planned, of 684.
+- **The Test Reviewer's one regression:** STAT-11.6's Workflow half, in 7.1's `useItemManagement.test.ts`. It's outside 7.3's lock, and it's routed to Triage. The case's surface carrier is `item-sheet-tracking.spec.ts`, which is unchanged and green.
+- **The tree id at the reviewer's last pass:** `3864c1485e0a7c19e08842e24345e2a893d8c25e`.
+- **Next:** none in this batch. The Orchestrator's commit check, then the report to Nathan.
+
 ## Review log
 
 ### 7.1
@@ -464,6 +517,79 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
   - **Not acted on, a cleanup suggestion:** the selectors' `firstWorkphaseId` and their ids come in separately, and could disagree. That's A26's design, the siblings' shape. The one caller passes both from `BoardView`'s `workphases`.
 - **The Code Reviewer, fresh,** on the diff from `b1d696bb` to `a0ed12c8`, which holds `/code-review`'s fixes: no findings. It checked each changed comment, header, title and `AGENTS.md` line against the code and the wiki, and searched for the removed helpers' names.
 - **No confirming pass:** there was no finding to confirm.
+
+### 7.3
+
+- **`/code-review` at `medium`,** run inside the subagent on `tests/`, whose uncommitted changes were 7.3's files at tree `002d1970`. No blocking bugs; five nits:
+  - **`boards.spec.ts:51`** reads the default board twice: `fetchDefaultBoard` already GETs `/boards/:id`. **Not acted on:** `SeededBoard` types only the fields its callers read, and the shape test reads `displayName`, `broken` and `subRows`. The same idiom is already at BCU-5.15's end.
+  - **`withHeldMove`'s `finally`** disposes a hold `answerHeldMove` has already disposed, so a rejected dispose could hide the assertion that failed. **Not acted on:** `clickHeld`'s `finally` did the same before, and a dispose that repeats is harmless (the review says so too).
+  - **`expectPressStartsNoDrag` and `PAST_ACTIVATION`** live in `checkboxSurface.ts`, whose header names a Stub's checkbox. **Fixed** by the header, with the Code Reviewer's finding 1. Moving them would change two specs outside the lock (Triage).
+  - **`seed.ts`'s header** said every helper asserts its status, and four send no request. **Fixed:** "Each request's status is asserted". The groups name the workphases, columns and reads in general words.
+  - **`seedNoWorkphaseBoard`'s Given check** now runs before its items are seeded, where `expectEmptyWorkflow` ran after. **Not acted on:** an item's create adds no workphase, and the check still runs before every When.
+- **The Code Reviewer, fresh,** on the diff from `445261d9` to `002d1970`:
+  - **Fix:** `checkboxSurface.ts`'s header named a press on a box that starts no drag, and the overflow-row spec now presses an overflow row with it. **Fixed:** the header names a press on any target, such as an overflow row.
+  - **Consider:** ATT-5.16's new comment cited ATT-9.22. **Fixed:** the citation is dropped, and the reason stays.
+  - **Consider:** `PAST_ACTIVATION`'s comment said it shows no drag starts, and DRAG-7.24 uses it where a drag starts. **Fixed:** "How far a press is moved, past the drag's activation distance."
+  - **Consider:** `boards.spec.ts`'s double read (`/code-review`'s first nit). **Not acted on.**
+  - Everything else checked with no finding: the held-move comments, `seed.ts`'s header, the item-status setup's comments, `writeOk`'s and the imports. No stale reference to a removed name in code or comments.
+- **Its confirming pass,** on `002d1970` to `4fff4f0e`: each finding resolved, and nothing new. One wording nit: an overflow row's locator is the row, not its count. **Taken:** "such as an overflow row" (tree `3864c148`).
+- **The Test Reviewer, fresh, one confirming pass,** on tree `3864c1485e0a7c19e08842e24345e2a893d8c25e`, range `1e4adacc` to it. Its verdicts, word for word:
+
+  > **1. STAT-11.6:** regression on this carrier, the Workflow half.
+  > - Test: `client/src/components/workflow/useItemManagement.test.ts`, "STAT-11.6: made Quick, the item is drawn in the first workphase; made Workflow again, where the answer files it".
+  > - **The Quick half still holds.** After the Quick answer, the test still asserts `[['T', 'X'], []]`: X is drawn in `todo` and not in `doing`.
+  > - **The regressed clause is the Workflow half:** "Once its answer lands, X's Card is in the column covering Todo". Before, the test asserted X in `todo` after the Workflow answer. Now it feeds an answer that files X in `doing` and asserts `[['T'], ['X']]`. That clause is no longer asserted, and the expected value is no longer the Then's.
+  > - **The case's proof isn't affected.** It rests on `tests/ui/item-sheet-tracking.spec.ts`, which this pass didn't judge, and this Vitest test is an unmapped internal carrier.
+  >
+  > **Answer to the question in item 1:** the test contradicts the case at that step. It doesn't just follow the case or say more than it.
+  > - **Todo is not an example in this Then.** It's the value the rule fixes. Wiki item-status §4.7 says an item made tracked by Workflow is filed in the first workphase of its project's workflow, unless the write names a workphase. In STAT-11.6 the write names `trackingMode: workflow` alone, and the Then's fresh read pins "Active in Todo".
+  > - **So the case rules out an answer that files X in `doing`.** What the step now proves is a client property the case doesn't state: the board applies the answer's workphase and doesn't keep the Quick drawing. It proves that with an answer the case's When can't produce.
+  > - **A form that would resolve it:** the test carrying the ID keeps the case's answer (X filed in `todo`). The step with the `doing` answer moves to a test with no ID, as was done for TREE-4.12.
+  >
+  > **2. ATT-10.14:** still proves the case.
+  > - Test: `client/src/components/BoardColumn.test.tsx`, "ATT-10.14: no other column offers it, and none does when no column covers the first workphase".
+  > - **"B's add form … offers no Quick option":** asserted in the first render, with A (over `w1`) beside B and first workphase `w1`. Before, this clause was asserted only with B alone. A's form offering the option is extra, and is ATT-10.13's outcome.
+  > - **"When A is deleted … it offers none either":** asserted in the second render, B alone with first workphase `w1`. This is the earlier assertion, unchanged in substance.
+  >
+  > **3. TREE-4.12:** resolved.
+  > - Test: `client/src/lib/hierarchy.test.ts`, "TREE-4.12: does not change the nodes or the moves it is given".
+  > - It keeps the non-mutation half the earlier verdict credited to the case: `given` equals `nodes`, and `moves` is unchanged.
+  > - The gone-node assertions, which are in no Then, now sit unchanged in "skips a move of a node that is not there", which carries no ID.
+  > - No clause was lost. This is the split the coverage review sent to Triage.
+  >
+  > **4. ATT-10.15:** still proves the case.
+  > - Test: `client/src/components/ItemDetailPanel.test.tsx`, "ATT-10.15: is off when the form opens, and saves the child as Quick only when it's on".
+  > - Only the mocked answers changed: `N1` saved as Quick, then `N2`.
+  > - Every assertion is unchanged:
+  >   - the option is off on each open;
+  >   - the first create's body names `trackingMode: 'quick'`;
+  >   - the second create's body names no `trackingMode`.
+  >
+  > **5. STAT-3.12:** still proves the case.
+  > - Test: `server/tests/routes/items.tracking.test.ts`, "STAT-3.12: every answer that returns an item carries its saved trackingMode".
+  > - `itemsOn` (`server/tests/fixtures.ts`) still includes everything the old raw read covered: the columns' sub-row items and `attached`. It adds `unsorted.uncovered`, `invalidItems`, `noWorkphaseItems`, `backlog` and `done`.
+  > - `readBoard` also fails a read that isn't a 200.
+  > - The `arrayContaining([X, C])` check and the per-item `trackingMode` match are unchanged. Every other assertion in the test is unchanged too.
+  >
+  > **6. BCU-5.12 and BCU-5.13:** still prove the case.
+  > - Test: `tests/ui/unsorted-filing.spec.ts`, "…filing an Unknown-workphase parent reconciles exactly its attached branch without reloading", both variants.
+  > - Both assertions remain: P visible in Todo's column, and P not marked pending. The swap makes the pending check read a Card already found, where it could have passed before P was drawn.
+  > - Every other clause is unchanged.
+  >
+  > **7. DRAG-7.28:** still proves the case.
+  > - Test: `tests/ui/drag-7-modal-sheet.spec.ts`, "DRAG-7.28: carrying a row in the modal opens no Sheet, and the release still places by gap and depth".
+  > - `releaseMove` (`tests/helpers/boardDragSurface.ts`) starts waiting for R1's move answer before the release, and fails on an answer that isn't ok (`requestHarness.ts::successfulWrite`). So the single reads of both positions come after the saved move.
+  > - "R1 after R2" is still asserted, as are R1's parent R and R1a's parent R1.
+  > - "Opens no Sheet" is unchanged: `expectSheetClosed` runs while R1 is carried, before the release and after it.
+  >
+  > **8. ATT-5.16:** still proves the case.
+  > - Test: `tests/api/itemReparenting.spec.ts`, "ATT-5.16: a Free item reparented out into a project that uses no workflow keeps its status and loses its workphase and its place in an order".
+  > - The 400 for each of X, X2, Y and Z is still asserted.
+  > - The added message match `/no workflow to take a workphase from/` pins a detail the Then leaves open, which is allowed.
+  >
+  > **Regressions:** one, STAT-11.6's Workflow-half clause on the unmapped Vitest carrier (item 1). There are none in items 2 to 8.
+
+  **Routed:** STAT-11.6's regression is in 7.1's committed `useItemManagement.test.ts`, outside 7.3's lock, so it's a Triage item for the Orchestrator, not a fix here.
 
 ## Amendments
 
@@ -495,6 +621,7 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - defer it;
     - leave it as shipped, with no rule.
   - **Taken:** keep it as built. 7.3's Test Reviewer judges it, since the test's assertions changed.
+  - **Follow-up, from 7.3's Test Reviewer: the lean is overturned.** The reviewer found a regression on this carrier, in the Workflow half: "the test contradicts the case at that step… Todo is not an example in this Then. It's the value the rule fixes." The case's proof isn't affected, since `item-sheet-tracking.spec.ts` carries it. The open item is "From 7.3", item 1.
 - **ATT-10.14 renders both of its situations** (`BoardColumn.test.tsx`), the plan's first option.
   - **The options:**
     - render each situation;
@@ -585,7 +712,6 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     - leave it as a comment;
     - defer it.
 - **For 7.3's Test Reviewer: STAT-3.12's check now reaches further** (`items.tracking.test.ts`). It reads the board through `readBoard` and `itemsOn`, so "every item carries `trackingMode` quick or workflow" now covers Unsorted's lists, `backlog` and `done` too, and the read checks for a 200. Its `arrayContaining` check is unchanged. Not a decision, but an ID-bearing test whose assertion changed.
-
 - **2b, taken on its lean: A26's selector change reaches two test files the plan didn't list.** `getUnknownWorkphaseItemsFrom` and `getNoWorkphaseItemsFrom` take `firstWorkphaseId` third, as their siblings do. That changes their callers:
   - `itemListOps.test.ts`: about 22 calls;
   - `UnsortedBucket.test.tsx`: `bucket`'s two.
@@ -597,6 +723,79 @@ Each is a **2b, taken on its lean.** Each is cheap to undo, and nothing in 7.2 o
     3. defer A26's selector half;
     4. leave it as shipped, with no rule, which is the same as 3.
   - **Taken:** 1. The Orchestrator extended the lock: the change is mechanical and cheap to undo, and nothing in 7.3 builds on it. Since a string caught in the new third place still type-checks, the Coder finds every caller by search, not by the type-checker.
+- **2a, open: the E2E tooling holds a wake lock for each run** (Nathan asked for this item, 2026-12-22). 7.2's red area run was the machine in Modern Standby while the agent waited on the run. An agent that's thinking seems to keep the machine awake, and one waiting on a run doesn't.
+  - **The change:** the runner (`scripts/e2e-run/`) and Playwright's global setup and teardown, for `npm run test:e2e`, hold `SetThreadExecutionState` (system and display) for as long as the run lasts, and release it when it ends. A closed lid still sleeps the machine.
+  - **The options:**
+    - build it in a hardening story, such as Drag Automation Hardening or a tooling entry;
+    - keep the machine awake by hand: the screen-off setting, or PowerToys Awake;
+    - defer it;
+    - leave it as shipped.
+  - **The owners:** the global setup is the QA Engineer's. The runner script is tooling, so its owner is Nathan's call.
+
+### From 7.3 (written by the Orchestrator from the QA Engineer's return, 2026-12-22)
+
+- **2a, open: STAT-11.6's Workflow half contradicts its case** (`client/src/components/workflow/useItemManagement.test.ts`, 7.1's committed test). The Test Reviewer's verdict is in the Review log, 7.3. It reverses 7.1's lean (From 7.1, its follow-up). No case's proof depends on it, and nothing later in the session waits on it.
+  - **The options:**
+    - **the reviewer's form:** the test carrying the ID keeps the case's answer, X filed in `todo`, and the step with the `doing` answer moves to a test with no ID, as TREE-4.12's did;
+    - revert to the form before 7.1, which can pass even if the answer is never applied;
+    - drop the ID from the test;
+    - defer it;
+    - leave it as shipped, with no rule.
+  - **The QA Engineer's lean:** the reviewer's form. That's a small change in one client test, by the Coder or a QA session with the file in its lock. The Test Reviewer then confirms it.
+- **2b, taken on its lean: the `writeOk` swap goes further than the plan's "five sites"** (A10, A33).
+  - **Taken:** every raw edit or move with a 200 check in `itemTracking.spec.ts` (11 writes), plus TC-2.59 and TC-2.58. The audit names only moves.
+  - **Left:** STAT-3.15's table of write steps, which has its own 200 check, ATT-9.23's and ATT-9.24's moves in `itemTrackingChanges.spec.ts`, and checks like `writeOk`'s in other specs.
+  - **The options:**
+    - as built;
+    - moves only, as the audit words it;
+    - also swap the leftovers;
+    - add the leftovers to API Test Hardening;
+    - defer it;
+    - leave it as shipped, with no rule.
+- **2b, taken on its lean: A34's `seedNoWorkphaseBoard` returns `boardId`,** and its two callers in `boards.spec.ts` changed.
+  - **The options:**
+    - return the id;
+    - re-read the board after the last seed, which leaves the callers as they are;
+    - defer it;
+    - leave it as shipped, with no rule.
+  - **Taken:** return the id. It can't go stale, and no caller read the board's other fields.
+- **2b, taken on its lean: A33's `expectEmptyWorkflow` is folded into `seedEmptyWorkflowProject` and removed.** STAT-4.5 and STAT-6.2 never called it, and now get the check through the helper. Their files are unchanged.
+  - **The options:**
+    - as built;
+    - keep `expectEmptyWorkflow` exported beside the helper;
+    - defer it;
+    - leave it as shipped, with no rule.
+- **2b, taken on its lean: `openSheetFromRow` is local to `drag-7-modal-sheet.spec.ts`,** used at its four click-then-heading pairs. DRAG-7.28's first test and DRAG-7.33 call `itemRowButton` directly, since their next step isn't the heading check.
+  - **The options:**
+    - a local helper;
+    - a shared helper, beside the copies of "open a Sheet" that API Test Hardening already holds under A33;
+    - defer it;
+    - leave it as shipped, with no rule.
+- **2b, taken on its lean: DRAG-7.28's baseline uses `releaseMove`,** which waits for R1's move answer, then reads both positions once. `drag-7-hierarchy-modal.spec.ts` uses it for the same tree, and the Test Reviewer says DRAG-7.28's test "still proves the case".
+  - **The options:**
+    - `releaseMove`;
+    - keep `release`, and poll a read of both positions;
+    - defer it;
+    - leave it as shipped, with no rule.
+- **2b, taken on its lean: A19's shape test reads `GET /boards/:id` twice** (`fetchDefaultBoard`, then `readApiJson`), since `SeededBoard` types only the fields its callers read.
+  - **The options:**
+    - as built;
+    - widen `SeededBoard`, or add a seed helper that returns the full body;
+    - defer it;
+    - leave it as shipped, with no rule.
+- **2b, taken on its lean: A18's `clickHeld` and `releaseHeld` stay as one-line wrappers over `withHeldMove`,** so their seven calls in three specs are unchanged. `releaseHeld` now disposes its hold in a `finally`. `/code-review`'s nit about the second dispose wasn't acted on.
+  - **The options:**
+    - wrappers;
+    - callers call `withHeldMove` directly;
+    - also guard the `finally`'s dispose;
+    - defer it;
+    - leave it as shipped, with no rule.
+- **2a, open: `expectPressStartsNoDrag` and `PAST_ACTIVATION` stay in `checkboxSurface.ts`,** whose header now names a press on any target. Moving them to `dragGesture.ts` or `boardDragSurface.ts` changes files outside 7.3's lock: `dragGesture.ts`, `stub-checkbox.spec.ts` and `drag-7-modal-checkbox.spec.ts`.
+  - **The options:**
+    - move them in a later change;
+    - keep them, with the header;
+    - defer it to Drag Automation Hardening;
+    - leave it as shipped, with no rule.
 
 ## Living-docs handoff
 

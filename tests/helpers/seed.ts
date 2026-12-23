@@ -1,6 +1,17 @@
 import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { API } from './api';
 
+// The writes and reads the specs set their state up through. Each request's status is asserted (`checkedOk`,
+// `checkedJson`), so a refused one fails at its own line. The groups, which the file interleaves:
+// - projects: a create, one or a tree of them, a read, an edit, a move and a delete, and the depth cap;
+// - workflows and boards: a workflow, bare or from a template, its workphases and columns, a further board, and a
+//   board's read (`fetchBoard`, `fetchDefaultBoard`), with `columnForWorkphase` and `pickWorkphases` to look in one;
+// - items: a create (plain, Done, with an Unknown workphase, or at pinned positions), a move, an edit, a delete and
+//   a read, the activity since a read, and a wait for the clock to pass a completion stamp and a check of one; and
+//   beside them item types, agents, labels and attachments;
+// - the test-only pins, through the routes under `/api/test`, for a state no request leaves: a project's position,
+//   creation time and parent, and an item's position, workphase and creation time.
+
 type WorkflowTemplateName = 'flow' | 'quick';
 
 interface SeededProject {

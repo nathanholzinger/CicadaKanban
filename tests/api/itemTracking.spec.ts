@@ -14,13 +14,13 @@ import {
   countWorkflowItems,
   createItemRaw,
   editItemRaw,
-  expectEmptyWorkflow,
   expectNoWorkflow,
   moveItemRaw,
   seedActiveInDoing,
   seedEmptyWorkflowProject,
   seedStatusSetup,
   writeBy,
+  writeOk,
 } from '../helpers/itemStatusSetup';
 
 // An item's Tracking choice, `trackingMode`, and what a create, an edit and a move take for it (wiki item-status
@@ -49,8 +49,7 @@ test('STAT-2.2: an item’s trackingMode reads its saved Tracking choice, whatev
   request,
 }) => {
   const setup = await seedStatusSetup(request, 'STAT-2.2');
-  const { pe, we } = await seedEmptyWorkflowProject(request, 'STAT-2.2');
-  await expectEmptyWorkflow(request, we.id);
+  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-2.2');
   const f = await seedItem(request, { title: 'F', projectId: setup.p1.id, trackingMode: 'workflow' });
   const q = await seedItem(request, { title: 'Q', projectId: setup.p1.id, trackingMode: 'quick' });
   const a = await seedItem(request, { title: 'A', parentId: f.id, trackingMode: 'workflow' });
@@ -70,9 +69,8 @@ test('STAT-2.2: an item’s trackingMode reads its saved Tracking choice, whatev
 
 test('STAT-2.3: a create that names no tracking saves Workflow, wherever the item is made', async ({ request }) => {
   const setup = await seedStatusSetup(request, 'STAT-2.3');
-  const { pe, we } = await seedEmptyWorkflowProject(request, 'STAT-2.3');
+  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-2.3');
   const parent = await seedItem(request, { title: 'Parent', projectId: setup.p1.id });
-  await expectEmptyWorkflow(request, we.id);
   await expectNoWorkflow(request, setup.p0.id);
 
   const creates: Record<string, Record<string, unknown>> = {
@@ -118,8 +116,7 @@ test('STAT-3.10: an edit that names trackingMode is checked and applied as a mov
   expect(await fetchItem(request, q1.id)).toMatchObject({ parentId: q.id, isAttached: 0 });
 
   // The edit leaves X as a move naming quick does (STAT-11.2): saved as Quick, Active, with no workphase.
-  const edited = await editItemRaw(request, x.id, { trackingMode: 'quick' });
-  expect(edited.status).toBe(200);
+  await writeOk('edit', request, x.id, { trackingMode: 'quick' });
   expect(await fetchItem(request, x.id)).toMatchObject({ trackingMode: 'quick', status: 'active', workphaseId: null });
 
   // quick with a descendant as the parent is refused, as an edit and as a move, and Q is as it was.
@@ -145,11 +142,9 @@ test('STAT-3.11: a move that names only trackingMode is valid', async ({ request
   // Given: X is saved as Workflow.
   expect(await trackingOf(request, x.id)).toBe('workflow');
 
-  const toQuick = await moveItemRaw(request, x.id, { trackingMode: 'quick' });
-  expect(toQuick.status, JSON.stringify(toQuick.body)).toBe(200);
+  await writeOk('move', request, x.id, { trackingMode: 'quick' });
   expect(await trackingOf(request, x.id)).toBe('quick');
-  const toWorkflow = await moveItemRaw(request, x.id, { trackingMode: 'workflow' });
-  expect(toWorkflow.status, JSON.stringify(toWorkflow.body)).toBe(200);
+  await writeOk('move', request, x.id, { trackingMode: 'workflow' });
   expect(await trackingOf(request, x.id)).toBe('workflow');
 });
 
@@ -169,12 +164,8 @@ test('STAT-3.12: every answer that returns an item carries its saved trackingMod
   const created = await createItemRaw(request, { title: 'Created', projectId: setup.p1.id });
   expect(created.status).toBe(201);
   carries(created.body, 'create');
-  const edited = await editItemRaw(request, x.id, { title: 'X edited' });
-  expect(edited.status).toBe(200);
-  carries(edited.body, 'edit');
-  const moved = await moveItemRaw(request, x.id, { status: 'active' });
-  expect(moved.status).toBe(200);
-  carries(moved.body, 'move');
+  carries(await writeOk('edit', request, x.id, { title: 'X edited' }), 'edit');
+  carries(await writeOk('move', request, x.id, { status: 'active' }), 'move');
 
   // X, then C, read alone, each with its own saved choice; X's children carry theirs.
   const readX = await readApiJson(request, `/items/${x.id}`);
@@ -322,8 +313,7 @@ test('STAT-3.17: quick with a workphase is refused, and quick with workphaseId: 
   const created = await createItemRaw(request, { title: 'Quick', projectId: setup.p1.id, ...quickActiveNone });
   expect(created.status, JSON.stringify(created.body)).toBe(201);
   expect(await fetchItem(request, created.body.id)).toMatchObject(quickActiveNone);
-  const moved = await moveItemRaw(request, x.id, { trackingMode: 'quick', workphaseId: null });
-  expect(moved.status, JSON.stringify(moved.body)).toBe(200);
+  await writeOk('move', request, x.id, { trackingMode: 'quick', workphaseId: null });
   expect(await fetchItem(request, x.id)).toMatchObject(quickActiveNone);
 });
 
@@ -332,8 +322,7 @@ test('STAT-3.18: workflow is refused on a create, and for an item saved as Quick
 }) => {
   const setup = await seedStatusSetup(request, 'STAT-3.18');
   const x = await seedActiveInDoing(request, setup);
-  const { pe, we } = await seedEmptyWorkflowProject(request, 'STAT-3.18');
-  await expectEmptyWorkflow(request, we.id);
+  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-3.18');
   await expectNoWorkflow(request, setup.p0.id);
   const k = await seedItem(request, { title: 'K', projectId: setup.p1.id, trackingMode: 'quick' });
   const e = await seedItem(request, { title: 'E', projectId: pe.id, trackingMode: 'quick' });
@@ -396,8 +385,7 @@ test('STAT-3.18: workflow is refused on a create, and for an item saved as Quick
   }
 
   // N reparented under X, staying Free, naming workflow: it lands in P1, where WF tracks it.
-  const reparented = await moveItemRaw(request, n.id, { parentId: x.id, isAttached: false, trackingMode: 'workflow' });
-  expect(reparented.status, JSON.stringify(reparented.body)).toBe(200);
+  await writeOk('move', request, n.id, { parentId: x.id, isAttached: false, trackingMode: 'workflow' });
   expect(await fetchItem(request, n.id)).toMatchObject({
     projectId: setup.p1.id,
     parentId: x.id,
@@ -411,8 +399,7 @@ test('STAT-3.19: an edit or a move that names workflow for an item already saved
 }) => {
   const setup = await seedStatusSetup(request, 'STAT-3.19');
   const x = await seedActiveInDoing(request, setup);
-  const { pe, we } = await seedEmptyWorkflowProject(request, 'STAT-3.19');
-  await expectEmptyWorkflow(request, we.id);
+  const { pe } = await seedEmptyWorkflowProject(request, 'STAT-3.19');
   await expectNoWorkflow(request, setup.p0.id);
   const w = await seedItem(request, { title: 'W', projectId: pe.id, status: 'active' });
   const n = await seedItem(request, { title: 'N', projectId: setup.p0.id, trackingMode: 'quick' });
@@ -437,11 +424,9 @@ test('STAT-3.19: an edit or a move that names workflow for an item already saved
     ['U', u],
   ] as const) {
     const before = await fetchItem(request, item.id);
-    const edited = await editItemRaw(request, item.id, { title: `${name} edited`, trackingMode: 'workflow' });
-    expect(edited.status, `edit ${name}: ${JSON.stringify(edited.body)}`).toBe(200);
+    await writeOk('edit', request, item.id, { title: `${name} edited`, trackingMode: 'workflow' });
     expect((await fetchItem(request, item.id)).title).toBe(`${name} edited`);
-    const moved = await moveItemRaw(request, item.id, { trackingMode: 'workflow' });
-    expect(moved.status, `move ${name}: ${JSON.stringify(moved.body)}`).toBe(200);
+    await writeOk('move', request, item.id, { trackingMode: 'workflow' });
     const after = await fetchItem(request, item.id);
     for (const field of ['trackingMode', 'status', 'workphaseId', 'parentId', 'isAttached']) {
       expect(after[field], `${name}.${field}`).toEqual(before[field]);
@@ -451,8 +436,7 @@ test('STAT-3.19: an edit or a move that names workflow for an item already saved
 
   // X reparented under N, staying Free, naming workflow: accepted, in P0, still saved as Workflow.
   const xBefore = await fetchItem(request, x.id);
-  const reparented = await moveItemRaw(request, x.id, { parentId: n.id, isAttached: false, trackingMode: 'workflow' });
-  expect(reparented.status, JSON.stringify(reparented.body)).toBe(200);
+  await writeOk('move', request, x.id, { parentId: n.id, isAttached: false, trackingMode: 'workflow' });
   expect(await fetchItem(request, x.id)).toMatchObject({
     projectId: setup.p0.id,
     parentId: n.id,
@@ -461,8 +445,7 @@ test('STAT-3.19: an edit or a move that names workflow for an item already saved
   expect(await trackingEntriesSince(request, x.id, xBefore)).toEqual([]);
 
   // Made Quick there, X can't be named workflow again.
-  const toQuick = await moveItemRaw(request, x.id, { trackingMode: 'quick' });
-  expect(toQuick.status, JSON.stringify(toQuick.body)).toBe(200);
+  await writeOk('move', request, x.id, { trackingMode: 'quick' });
   expect(await trackingOf(request, x.id)).toBe('quick');
   for (const kind of KINDS) {
     const refused = await writeBy(kind, request, x.id, { trackingMode: 'workflow' });

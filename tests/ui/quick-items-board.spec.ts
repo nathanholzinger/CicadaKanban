@@ -5,7 +5,6 @@ import { placeOnBoard, readApiJson } from '../helpers/apiSurfaceState';
 import { article, column, dragRegion, itemRow, titlesIn, unsortedGroup } from '../helpers/boardLocators';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 import {
-  expectEmptyWorkflow,
   expectNoWorkflow,
   seedEmptyWorkflowProject,
   seedNoWorkphaseBoard,
@@ -169,7 +168,6 @@ test('BCU-4.9: a workflow that gains its first workphase files no item into it',
 }) => {
   const { pe, we } = await seedEmptyWorkflowProject(request, 'BCU-4.9');
   const { id: boardId } = await fetchDefaultBoard(request, we.id);
-  await expectEmptyWorkflow(request, we.id);
   const x = await seedItem(request, { title: 'X', projectId: pe.id, status: 'active' });
   const q = await seedItem(request, { title: 'Q', projectId: pe.id, ...QUICK_ACTIVE });
   const xBefore = await fetchItem(request, x.id);
