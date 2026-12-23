@@ -1396,3 +1396,4 @@ The close's ranked list, its fix batches 7.1–7.3 and the steps left to sign-of
   - **`server/tests/contracts/mcpTools.test.ts` and the stdio snapshot,** after the round's step 3: the expected `tracking_mode` description for `update_item` and `move_item` matches its new wording (Triage).
   - **Snapshots** (`server/tests/contracts/__snapshots__/`): every item gains `trackingMode`, every board's `unsorted` gains `noWorkphaseItems: []`, the move's missing-intent message names `trackingMode`, and the MCP tools advertise `tracking_mode`.
 - **Wiki sections added, changed, moved or removed** (PO, at close):
+  - **Ruled** (Nathan, 2026-12-22): not recorded, since the commit log holds it: `c18f3bee`, the planning; `9588e7b6`, Phase 6; and `88112590`, the Open questions' round.

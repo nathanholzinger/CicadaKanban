@@ -13,7 +13,7 @@ Decide how the MCP tools are specified and proved, then prove them that way. The
 
 ## Inbound deferrals
 
-From [Epic 4 Story 5](../../epic-4-stories/story-5-free-quick-items.md), Phase 6 (Nathan, 2026-12-22).
+From [Epic 4 Story 5](../../../archive/story-5-free-quick-items.md), Phase 6 (Nathan, 2026-12-22).
 
 - **STAT-3.16's test, held back: the MCP tools take the tracking as `tracking_mode`.**
   - **Where:** `server/src/mcp.ts:10` sends every call to `http://localhost:3001/api`, the dev server. A Playwright run's servers answer on 3010 and up (`tests/helpers/slots.ts`), so a Playwright test can't reach the tools.
@@ -26,7 +26,7 @@ From [Epic 4 Story 5](../../epic-4-stories/story-5-free-quick-items.md), Phase 6
     - or rule that the adapter test proves an MCP case.
   - **Level:** the test plan, then the tests. **Owner:** a question for Nathan and the PO first, then the Test Planner and the QA Engineer.
 
-From [Epic 4 Story 5's close](../../epic-4-stories/story-5-close.md) (Nathan, 2026-12-22): two findings from [its audit](../../../audits/code-quality-audit-epic-4-story-5.md), lines as of `88112590`.
+From [Epic 4 Story 5's close](../../../archive/story-5-close.md) (Nathan, 2026-12-22): two findings from [its audit](../../../archive/code-quality-audit-epic-4-story-5.md), lines as of `88112590`.
 
 - **STAT-3.16's adapter test copies the MCP-over-the-app caller, and the copy has lost the original's checks** (#13).
   - **Where:** the source is `server/tests/contracts/mcpTools.test.ts::httpApi` (535-544), with its result parse at 563, 570 and 575. The copy is `server/tests/routes/items.tracking.test.ts`'s `api` and `itemIn` (270-279), the test the entry above names.

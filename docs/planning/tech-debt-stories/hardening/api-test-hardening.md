@@ -68,7 +68,7 @@ From [Epic 4 Story 4's close](../../../archive/story-4-close.md) (2026-12-21), i
   - **Two fixtures don't check the read's status:** `fixtures.ts::listProjects` (`:196`) and `boardsOf` (`:168-170`), where `readBoard` and `getProject` do. Only a database failure reaches it.
   - **Fix:** add `expectReindexed`, `postProject`/`putProject` and `getProjectRow` to `server/tests/fixtures.ts`, replace the copies, and have the two reads check their status. **Level:** tests. **Owner:** Coder.
 
-From [Epic 4 Story 5's close](../../epic-4-stories/story-5-close.md) (2026-12-22), its code quality audit's #31, #33 and #35 ([the audit](../../../audits/code-quality-audit-epic-4-story-5.md)), lines as of `88112590`. Nathan deferred these parts here, and took the rest into that close's fix batches. Each is a test-quality concern: the copies agree, and nothing fails today.
+From [Epic 4 Story 5's close](../../../archive/story-5-close.md) (2026-12-22), its code quality audit's #31, #33 and #35 ([the audit](../../../archive/code-quality-audit-epic-4-story-5.md)), lines as of `88112590`. Nathan deferred these parts here, and took the rest into that close's fix batches. Each is a test-quality concern: the copies agree, and nothing fails today.
 - **The server tests' reads and writes, after Story 5's batch 7.2** (#31).
   - **The activity reader** from Epic 4 Story 1's entry above is taken by that batch: one `activityOf` in `fixtures.ts`, ordered by `rowid`, for each copy that entry and the audit list. Once it lands, that bullet is done for each copy it replaces.
   - **Read an item:** about 15 one-line `GET /api/items/:id` reads in 9 files now, which Story 1's entry above names. The fix is its `readItem`.

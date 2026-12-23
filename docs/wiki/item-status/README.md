@@ -196,7 +196,8 @@ Two values are refused with a 400, and nothing is written:
   null` names none, so `quick` with it is accepted.
 - **`workflow` for an item that, after the write, has no project, or
   whose project owns or inherits no workflow with at least one
-  workphase.** Workflow can't track it there (§2.3). The message says
+  workphase,** unless an edit or a move names it for an item already
+  saved as Workflow (below). Workflow can't track it there (§2.3). The message says
   the item has no workflow with a workphase to be tracked by. It holds
   for an Attached item too. A write that leaves `trackingMode` out is
   never refused for this, so a create there that names none is saved as
@@ -214,9 +215,7 @@ and a caller that sends an item back as it read it, with only its title
 changed, isn't refused for the tracking it read. Example: Free item `X`,
 saved as Workflow, is moved under an item of a project that uses no
 workflow, naming `workflow`: the move is accepted, and `X` is still
-saved as Workflow. Saved as Quick, the same move is refused. Replaces
-the second bullet above's refusal of every edit and move that names
-`workflow` there.
+saved as Workflow. Saved as Quick, the same move is refused.
 
 ## 4. What a write does with status and workphase
 
@@ -440,16 +439,11 @@ shows `Todo`'s items, at the same place in the workflow's order.
 `{ "trackingMode": "workflow" }` then files it in `Todo`. Moved instead
 with `{ "workphaseId": "<Review>" }`, it's saved as Workflow and Active
 in `Review`. `{ "trackingMode": "quick", "workphaseId": "<Review>" }` is
-refused (§3.4), and so is `{ "trackingMode": "workflow" }` once `X` is
-reparented into a project that uses no workflow.
-
-In the example, once `X` is reparented into a project that
-uses no workflow, `{ "trackingMode": "workflow" }` is accepted and
-changes nothing, since `X` is saved as Workflow (§3.4). Once `X` is
-made Quick there, by `{ "trackingMode": "quick" }`, a write that names
-`workflow` is refused. Replaces
-the example's "and so is `{ "trackingMode": "workflow" }` once `X` is
-reparented into a project that uses no workflow".
+refused (§3.4). Once `X` is reparented into a project that uses no
+workflow, `{ "trackingMode": "workflow" }` is accepted and changes
+nothing, since `X` is saved as Workflow (§3.4). Once `X` is made Quick
+there, by `{ "trackingMode": "quick" }`, a write that names `workflow`
+is refused.
 
 **In the UI, a Free item's tracking is changed in its
 Sheet, by its Tracking control,** which is shown only for a Free item.

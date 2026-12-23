@@ -319,26 +319,28 @@ These go in Triage, addressed to their role.
 
 ## Close-out
 
+Nathan's rulings are in [Story 5's close](../planning/epic-4-stories/story-5-close.md), "The close's list" (2026-12-22). Each row was checked against the code at `614cf799`: the fix is in the file the finding names, or the deferral's entry is in its destination.
+
 | # | Finding | Ruling | Landed |
 |---|---|---|---|
-| 1 | `dragPickup.ts` Stub workphase comment | | |
-| 2 | `foldSheetAnswer`'s premise | | |
-| 3 | `getUnknownWorkphaseItemsFrom` "at its release" | | |
-| 4 | `validateHierarchyRequest`'s project comment | | |
-| 5 | `hierarchyFieldsSchema.trackingMode` comment | | |
-| 6 | `itemPositionScope.ts` header | | |
-| 7 | ATT-9.17 title and header | | |
-| 8 | `useBoardDnd.test.ts` §5a pointer | | |
-| 9 | `items.tracking.test.ts` "Doing" | | |
-| 10 | `writeOk`'s comment | | |
-| 11 | `db/AGENTS.md` soft reference | | |
-| 12 | Four missing index pointers | | |
-| 13 | Copied MCP caller | | |
-| 14 | `columnHolding`, `emptyWorkflow` | | |
-| 15 | `placement.test.ts` pickup copies | | |
-| 16 | `ItemDetailPanel.test.tsx` add-child | | |
-| 17 | `columnWithForm` | | |
-| 18 | `clickHeld` / `releaseHeld` | | |
-| 19 | `boards.spec.ts` setup | | |
-| 20 | `itemRowButton` written out | | |
-| 36 | Project-less parent (Covered by Cross-Project Item Moves) | | |
+| 1 | `dragPickup.ts` Stub workphase comment | Taken | Batch 7.2, `9f94cde7` |
+| 2 | `foldSheetAnswer`'s premise | Taken | Batch 7.2, `9f94cde7` |
+| 3 | `getUnknownWorkphaseItemsFrom` "at its release" | Taken | Batch 7.2, `9f94cde7` |
+| 4 | `validateHierarchyRequest`'s project comment | Taken | Batch 7.2, `9f94cde7` |
+| 5 | `hierarchyFieldsSchema.trackingMode` comment | Taken | Batch 7.2, `9f94cde7` |
+| 6 | `itemPositionScope.ts` header | Taken | Batch 7.2, `9f94cde7` |
+| 7 | ATT-9.17 title and header | Taken | Batch 7.2, `9f94cde7` |
+| 8 | `useBoardDnd.test.ts` §5a pointer | Taken | Batch 7.1, `c2f11aa0` |
+| 9 | `items.tracking.test.ts` "Doing" | Taken | Batch 7.2, `9f94cde7` |
+| 10 | `writeOk`'s comment | Taken | Batch 7.3, `b684f0e9` |
+| 11 | `db/AGENTS.md` soft reference | Taken | Batch 7.2, `9f94cde7` |
+| 12 | Four missing index pointers | Taken | Batch 7.2, `9f94cde7` |
+| 13 | Copied MCP caller | Deferred (tier 2): STAT-3.16's test, which MCP Hardening already holds | [MCP Hardening](../planning/tech-debt-stories/hardening/mcp-hardening.md), Inbound deferrals, "From Epic 4 Story 5's close" |
+| 14 | `columnHolding`, `emptyWorkflow` | Taken | Batch 7.2, `9f94cde7` |
+| 15 | `placement.test.ts` pickup copies | Taken | Batch 7.1, `c2f11aa0` |
+| 16 | `ItemDetailPanel.test.tsx` add-child | Taken | Batch 7.1, `c2f11aa0` |
+| 17 | `columnWithForm` | Taken | Batch 7.1, `c2f11aa0` |
+| 18 | `clickHeld` / `releaseHeld` | Taken | Batch 7.3, `b684f0e9` |
+| 19 | `boards.spec.ts` setup | Taken, pulled forward from tier 2 | Batch 7.3, `b684f0e9` |
+| 20 | `itemRowButton` written out | Taken in `drag-7-modal-sheet.spec.ts`. The 13 spellings outside the scope deferred (tier 2) | Batch 7.3, `b684f0e9`; [Drag Automation Hardening](../planning/tech-debt-stories/hardening/drag-automation-hardening.md), "Epic 4 Story 5's close — two from its audit" |
+| 36 | Project-less parent (Covered by Cross-Project Item Moves) | No action: Covered by. Its comment, #4, was taken | [Cross-Project Item Moves](../planning/tech-debt-stories/hardening/cross-project-item-moves.md), entry 3, already there |

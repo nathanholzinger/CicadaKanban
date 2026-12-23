@@ -528,7 +528,7 @@ The line numbers are at the audit's tree, `821554cd`. No test changed with these
 
 ### Epic 4 Story 5's close — two from its audit
 
-**Deferred by Nathan, 2026-12-22,** from [Epic 4 Story 5's close](../../epic-4-stories/story-5-close.md)'s list, by [its audit](../../../audits/code-quality-audit-epic-4-story-5.md)'s finding numbers. The line numbers are at `88112590`. No test changed with these deferrals.
+**Deferred by Nathan, 2026-12-22,** from [Epic 4 Story 5's close](../../../archive/story-5-close.md)'s list, by [its audit](../../../archive/code-quality-audit-epic-4-story-5.md)'s finding numbers. The line numbers are at `88112590`. No test changed with these deferrals.
 
 - **`itemRowButton` is written out inline outside Story 5's scope** (#20). That close's batch 7.3 fixes `drag-7-modal-sheet.spec.ts`, and the same spelling, `itemRow(modal, X.id).getByRole('button', { name: 'X', exact: true })`, is in 13 more places:
   - `tests/ui/drag-7-modal-hold.spec.ts:605, 707`;

@@ -1,30 +1,457 @@
 # Epic 4 Story 5.1 — Quick Cards on the board
 
-**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub · **Status:** stub; groomed when the epic reaches this story · **Sequenced:** after Story 5, and before Story 6 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** planning. Phase 0 is done (Nathan, 2026-12-22): D1 is ruled, D2–D8 are approved, and D9 is his. Next: Phase 1, the wiki · **Sequenced:** after Story 5, and before Story 6 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
 A Quick Card has a checkbox that sets its status, and a drop sets an item's tracking by where it lands. While it's dragged, the item is drawn as it will land. The roadmap's Story 5.1 entry holds the scope.
 
-Split out of [Story 5](story-5-free-quick-items.md) by Nathan, 2026-12-21, and numbered 5.1 so the later stories keep their numbers. Story 5 stores the tracking, builds its create and move rules, and gives the board its minimum: a Quick Card drawn where G13 puts it, and Story 5's D6 Unsorted group. This story builds on it.
+Split out of [Story 5](../../archive/story-5-free-quick-items.md) by Nathan, 2026-12-21, and numbered 5.1 so the later stories keep their numbers. Story 5 stores the tracking, builds its create and move rules, and gives the board its minimum: a Quick Card drawn where G13 puts it, and Story 5's D6 Unsorted group. It left one interim, its D14. A Quick item dragged into the first workphase's column from Backlog or Done, or a Quick Stub detached into it, becomes Workflow. This story ends that.
+
+**One server and MCP change: D9, the Tracking choice a create saves when it names none.** Every rule the box and the drop rule need is built:
+- **a move that names only a status** (wiki item-positioning §2.2);
+- **a write that names no workphase** keeps a Quick item Quick, and files it in no workphase (wiki item-status §4.3, §4.7);
+- **a write that names one** saves the item as Workflow (§4.7);
+- **a Free item leaving Done** takes the end of the workflow's order (wiki item-positioning §2.1).
+
+So, but for D9, the work is the board's: the box, the drop's request and the drag's copies.
+
+**Out of scope:**
+- **A Card's done look,** beyond its box. Whether a Card has one is [Board Rework](../tech-debt-stories/board-rework.md)'s, beside the done look's final design.
+- **The Sheet's status.** The Sheet shows and sets none (Story 4's D3), and the Work Item Detail & Chat UI epic designs it.
+- **A Quick Item that completes itself** when its last Stub is checked: Story 6 (G19).
+- **A box on the hierarchy modal's Card.** The modal draws its Card's rows, and how it shows the Card at its root is an open question (wiki board-drag-interaction, Open questions).
+- **The box's two known windows.** The Card's box uses the Stub's send (D4), so it shares both:
+  - two quick clicks saved in reverse;
+  - an uncheck under a parent whose write is still in flight. The Card's box adds a way into it: a Stub unchecked while its Card's uncheck is in flight.
+
+  Both are in [`mvp-deferrals.md`](../mvp-deferrals.md), with the board's writes, which have no hardening story yet.
+- **One context for the effective status and the box, and `BoardView.tsx`'s provider stack,** in `mvp-deferrals.md` too. The Card's box reads the Stub box's context (D3), so the stack gains nothing.
+- **Retiring the seeded quick workflow template:** [its own story](../tech-debt-stories/retire-quick-workflow-template.md).
 
 ## Rulings carried here
 
-Each was ruled at Story 5's grooming, or before it, and left for this story. D2 and D3 are restated from Story 5's Phase 0, where they were ruled, so this plan stands alone once Story 5's moves to the archive.
+Each was ruled at Story 5's grooming, or before it, and left for this story. The first two are restated from Story 5's Phase 0, where they were ruled, so this plan stands alone once Story 5's moves to the archive.
 
-- **Story 5's D2. A drop keeps the item's saved tracking, except on a workphase column after the first, which makes it Workflow** (Nathan, 2026-12-21; Q15, with the Stub rule below). It holds for every drag, a Free Card's and a Stub's:
+- **The drop rule, Story 5's D2. A drop keeps the item's saved tracking, except on a workphase column after the first, which makes it Workflow** (Nathan, 2026-12-21; Q15, with the Stub rule below). It holds for every drag, a Free Card's and a Stub's:
   - **the first workphase's column, Backlog and Done** can each hold a Quick or a Workflow item, so a drop there keeps the saved tracking. That's where a Stub saved as Quick lands as a Quick Card;
   - **a drop onto a Card** attaches the item, which then behaves as Quick whatever it's saved as (G10), so it keeps the saved tracking too;
   - **a workphase column after the first** holds only Workflow items, so a Quick item dropped there becomes Workflow, in that column's workphase.
 
   So a Free Quick Card can be dropped on any column. **While it's dragged, the item is drawn as it will land:** as a Card with its checkbox over a place where it stays Quick, and as one without over a column that makes it Workflow. Touches wiki board-drag-interaction §5, §5a, §8 and §10.
-- **Story 5's D3. Every Quick Card has a checkbox,** whether it's Backlog, Active or Done (Nathan, 2026-12-21; G13). Checking it sets Done. Unchecking it sets Active, which shows the Card in the first workphase's column, at the end of the workflow's order (Q25). A Workflow Card has no checkbox. Touches wiki boards-columns-unsorted §3 and item-status §2.2.
-- **A Stub dragged out and set down in a column sets its tracking with it (Nathan, 2026-11-29).** The first workphase's column is the default landing zone for an Active Quick Item. A Stub set down in any workphase column other than the first becomes Workflow-tracked, so the move sets `trackingMode` to `workflow`. A Stub set down in the first column is read as a Quick landing and leaves its saved choice as it is, which Story 5's D2 confirms. Eventually a configuration option may pick another landing zone, and none exists yet. Story 1's wiki passage says only that the drop names the column's status and workphase (wiki board-drag-interaction §8), since it has no stored choice to set. Touches that section and item-status §2.3.
+- **The checkbox rule, Story 5's D3. Every Quick Card has a checkbox,** whether it's Backlog, Active or Done (Nathan, 2026-12-21; G13). Checking it sets Done. Unchecking it sets Active, which shows the Card in the first workphase's column, at the end of the workflow's order (Q25). A Workflow Card has no checkbox. Touches wiki boards-columns-unsorted §3 and item-status §2.2.
+- **The Stub rule. A Stub dragged out and set down in a column sets its tracking with it** (Nathan, 2026-11-29).
+  - **The first workphase's column is the landing zone for an Active Quick Item.** A Stub set down there is read as a Quick landing and keeps its saved choice, which the drop rule confirms. A configuration option may one day pick another landing zone. None exists yet.
+  - **Set down in any other workphase column,** it becomes Workflow-tracked, so the move sets `trackingMode` to `workflow`.
+  - Story 1's wiki passage says only that the drop names the column's status and workphase (wiki board-drag-interaction §8), since Story 1 had no stored choice to set. Touches that section and item-status §2.3.
 
-## Open questions
+## Scope
 
-None yet.
+- **Wiki passages** *(the PO, Phase 1; each a `**Planned:**` passage)*. The Architect's list, for the PO to confirm and add to:
+  - **wiki board-drag-interaction:**
+    - **§5:** the box is on the Card of a Free item saved as Quick, in any status (D1). §5 defines a Quick Card by the tracking in effect, and as Active only, and its drag rules read it so. So the box's passage names the saved choice, not that term. Also the drop rule's first-workphase half: an item saved as Quick, dropped on the region holding the first workphase from Backlog, from Done or by a Stub's detach, names no workphase and stays Quick (D6).
+    - **§5a:** a shortCard copy draws a Quick Card's box as the Card would draw it where the ghost is (D7). Replaces "A shortCard copy draws no box".
+    - **§8:** a detach by drag names its column's workphase only when the item lands tracked by Workflow (the Stub rule, D6). Replaces "`active` for a workphase column, with its workphase".
+    - **§10:**
+      - a click on a Card's box is previewed, reconciled and failed as a Stub's is (D4);
+      - the fourth resync is a refused checkbox write's, a Stub's or a Card's.
+  - **wiki item-attachment §14:** "a create made without it is saved as Workflow" follows D9. The add-child form's Quick option is unchanged (Open questions).
+  - **wiki item-attachment §12:** a Card's contents gain a Quick Card's box: what it shows and sets (D2), that it's a control (D5), and its look, the browser's own checkbox, as a Stub's is.
+  - **wiki boards-columns-unsorted §3:** a Card saved as Quick carries its box wherever the board shows it, Unsorted included (G13, D1). One saved as Workflow carries none, on a board whose workflow has no workphase too.
+  - **wiki item-status:**
+    - **§2.2:** the box is how the board checks a Quick item off. A create that names no Tracking choice saves one by its project (D9), replacing "A create that names none saves Workflow, on every surface" and its **Why Workflow**.
+    - **§3.4:** the same, replacing "A create that leaves it out saves Workflow (§2.2)", and "a create there that names none is saved as Workflow (§2.2), and is tracked by Quick".
+    - **§4.7:** "a drop on a workphase column" saves Workflow only on a workphase after the first (the drop rule).
+    - **§2.3,** which the Stub rule touches: the PO checks it.
+- **Test-plan cases** *(the Test Planner, Phase 2)*. Filled in then.
+
+## Inbound deferrals
+
+Moved here from the roadmap's Story 5.1 entry when the plan was written (2026-12-22). **Checked against the current code, 2026-12-22:** each still stands.
+
+**From Story 4's grooming** (Nathan, 2026-12-18, its plan's D3):
+- **ATT-1.25's Card half: a Card's status set by a write that isn't a drag.**
+  - **Why it waited:** Story 4 changed no Sheet, so a Stub's checkbox was the only such write, and ATT-1.25 closed there through a Stub with Stubs of its own. The case's Card, set Done and then Active, with its Stubs drawn by each answer, has had no write but a drag until this story's box.
+  - **Fix:** the Test Planner places the half in this story's cases, from Story 4's rewording of ATT-1.25. Under D1 the case's Card is saved as Quick, since only such a Card has the box.
+  - **Level:** the test plan, then a surface test. **Owner:** the Test Planner, then the QA Engineer. **Here:** Phases 2 and 6.
+
+**From Story 4's code quality audit** (Nathan, 2026-12-21, [Story 4's close](../../archive/story-4-close.md), its list's 3s). The Card's box joins the Stub's in the same code, so each split is named once both boxes are there.
+- **`useBoardDnd.test.ts`'s two write describes go to a test file of their own** (#24).
+  - **Where:** `client/src/components/workflow/useBoardDnd.test.ts`, 1,039 lines. The two are "useBoardDnd: a Stub's checkbox" and "useBoardDnd: a re-drag of a Card whose drop is still in flight". They run over the real `useItemManagement`, on a fixture Story 4's close gave them, which another describe shares.
+  - **Fix:** a `useBoardDnd.writes.test.ts`, which the Card box's write tests join, with the shared fixture in a shared test module.
+  - **Level:** tests. **Owner:** the Coder. **Here:** Phase 3 (D8), with Phase 4's tests.
+- **`itemListOps.ts`'s status readers go to their own module, if this story adds one** (#24).
+  - **Where:** `client/src/components/workflow/itemListOps.ts` holds the board's status readers (`effectiveStatusReader`, `stubCheckReader`) beside its list operations, and `workflow/AGENTS.md` names them there.
+  - **Fix:** split the block and its tests. The QA Engineer hands the move to the Reconciler, since Automation lines name the test file.
+  - **Level:** code. **Owner:** the Coder. **Here:** Phase 3 (D8). The condition holds: D3's reader of the Card's box is a new reader.
+
+**From Story 5's close** (Nathan, 2026-12-22, [Story 5's close](../../archive/story-5-close.md), its list's 3s and one item from its Triage). Each is in the Quick Card's code or its tests, which this story extends with its box and its drops, or in item-status §4.7, which the drop rule touches.
+- **The status readers above, as Story 5's audit found them** (#28).
+  - **Where:** `itemListOps.ts:216-279`, from `CarriedItem` through `boardStatusLinks` and `effectiveStatusReader` to `stubCheckReader`.
+  - **Fix:** they move to an `effectiveStatusReaders.ts` that imports the `rendered*` readers one way.
+  - **Level:** code. **Owner:** the Coder. **Here:** Phase 3 (D8).
+- **`useBoardDnd.test.ts`'s harness repeats its own helpers** (#32).
+  - **Where:** `dragOverP` copies `pointerTo` and `mountColumnWithCardP`, and `startColumnDrag` copies `startDrag`.
+  - **Fix:** the harness moves to `client/src/test/`, with the write test file above.
+  - **Level:** tests. **Owner:** the Coder. **Here:** Phase 3 (D8).
+- **The Quick Card specs repeat their shapes** (#33).
+  - **Where:** DRAG-5.25's gesture writes out `boardDragSurface.ts::popOutToColumn` (`tests/ui/drag-quick-card.spec.ts`), a judgment call since its names come from another seed. The merged-first-column board is built three times.
+  - **Fix:** a helper for each, when this story's specs extend them.
+  - **Level:** tests. **Owner:** the QA Engineer. **Here:** Phase 6.
+- **`quick-items-board.spec.ts` holds a second concept** (#35).
+  - **Where:** the column form's Quick option, ATT-10.13 and ATT-10.14, sits beside the board's drawing.
+  - **Fix:** they move to a `quick-item-create` spec with ATT-10.15. Automation lines name the file, so the QA Engineer hands the move to the Reconciler.
+  - **Level:** tests. **Owner:** the QA Engineer. **Here:** Phase 6.
+- **A candidate case: a Free Active item made Workflow as it arrives in a workflow is filed in its first workphase** (the coverage review).
+  - **Where:** `server/tests/routes/items.tracking.test.ts`'s test of that title asserts it, and no case states it. The rule is item-status §4.7 with item-attachment §9.
+  - **Fix:** the Test Planner writes the case, unless an existing Then should state it, and the test takes its ID.
+  - **Level:** the test plan. **Owner:** the Test Planner. **Here:** Phase 2.
+- **Where the E2E no-drag check lives** (the close's Triage, from batch 7.3).
+  - **Where:** `expectPressStartsNoDrag` and `PAST_ACTIVATION` are in `tests/helpers/checkboxSurface.ts`, whose header covers a press on any target, since `drag-7-overflow-row.spec.ts` presses an overflow row with them.
+  - **Fix:** this story's box is their next caller, since a press on it starts no drag of the Card. Once that caller lands, keep them there or move them to `tests/helpers/dragGesture.ts`. A move also changes `stub-checkbox.spec.ts`'s and `drag-7-modal-checkbox.spec.ts`'s imports.
+  - **Level:** tests. **Owner:** the QA Engineer. **Here:** Phase 6.
+
+## Approach and phases
+
+### Phase 0 — Decisions
+
+The three rulings above are Nathan's, and so are D1's ruling and D9. D2–D8 are the Architect's, for Nathan to approve or rule otherwise, and he approved D2–D8 as written. D1 and D2 read the checkbox rule onto the board, and D9 sets the choice a create saves. D3–D8 are the design.
+
+- **D1. Every Card of a Free item saved as Quick carries the box, whatever its status.**
+  - **Ruled** (Nathan, 2026-12-22): the box follows the saved choice, not the tracking in effect (wiki item-status §2.3). The Architect's proposal was the tracking in effect, which would have given every Card on a board whose workflow has no workphase a box.
+  - **So the box is on a Card saved as Quick, in any workflow:** in the Backlog column, wherever the board shows the first workphase's items, Unsorted's row for it included, in the Done column, and, when the workflow has no workphase, in the Active (no workphases) group.
+  - **And not on:**
+    - a Card saved as Workflow, wherever it's shown. That includes one on a board whose workflow has no workphase, which is tracked by Quick there (G21), and has a drag as its only way to Done;
+    - a Stub, which has its own box (Story 4).
+  - **A workflow that gains or loses its workphases changes no Card's box,** since it changes no saved choice.
+  - **"Quick Card"** in wiki board-drag-interaction §5 is read by the tracking in effect, and only for an Active item, and the drag's rules use it so. The box's rule names the saved choice instead (Scope).
+  - **D9 goes with it:** a create that names no choice in a project whose workflow can't track it is saved as Quick, so a Card created there has the box.
+- **D2. What a click sets, and where the Card goes.**
+  - **Approved as written** (Nathan, 2026-12-22).
+  - **The box is checked when the Card is drawn as Done.** A Free item's effective status is its own (wiki item-status §5). So the box reads the Card's status as drawn, a pending write's or the ghost's included.
+  - **It can always be changed.** A Free item has no parent whose status bounds its own, as G11 bounds a Stub's.
+  - **Checking sets `done`,** from Backlog or from Active. The Card goes first in the Done column, as the newest completion (wiki item-positioning §6), and holds no position.
+  - **Unchecking sets `active`, never `backlog`.**
+    - The Card takes the end of the workflow's order (wiki item-positioning §2.1) and holds no workphase (wiki item-status §4.3).
+    - So it's drawn last wherever the first workphase's items are (G13): their column or sub-row, Unsorted's row for the first workphase when no column covers it, or the Active (no workphases) group when the workflow has no workphase.
+  - **Its Stubs follow it** by their effective status (wiki item-attachment §12):
+    - checking draws them checked, and their boxes can't be changed;
+    - unchecking draws a Stub that isn't Done on its own unchecked.
+
+    That's ATT-1.25's Card half (Inbound).
+  - **A check is a status write like any other:** it sets or clears `completedAt` and records an activity entry, which the server already does.
+- **D3. One box, one reader, one handler and one send, for a Stub and a Card.** Story 4 built each for the Stub, and the Card's box joins them rather than copying them.
+  - **Approved as written** (Nathan, 2026-12-22).
+  - **The reader:** `stubCheckReader` becomes the reader of every box, over the same links (`boardStatusLinks`).
+    - An item drawn as a Stub reads `lib/effectiveStatus.ts::stubCheckOf`, as it does now.
+    - A Free item drawn with the Quick choice (D7's reader of the choice as drawn) reads a new `cardCheckOf` beside it, which applies D2.
+    - Any other item has no box.
+
+    So a box and the done look still agree, a copy's included.
+  - **The context:** `StubCheckContext` carries both. No context is added (Out of scope).
+  - **The box:** `StubRows.tsx::StubCheckbox` becomes one piece that both tiers draw. It moves out of `StubRows.tsx`, since a Card draws it too.
+  - **The handler:** `onStubCheck` becomes one handler on `CardListRenderProps`. It reaches every card list, Unsorted's included, and the Stub rows, through `KanbanCard.tsx`, `SectionRows` and `HierarchyModal.tsx`, as it does now.
+  - **The send:** `useBoardDnd.ts::checkStub` becomes one send for both, with D4's marker for each.
+  - **The names become the box's, not the Stub's:** the context, the hook, the reader and its type, the piece, the handler and the send.
+    - `stubCheckOf` keeps its name, since it's still the Stub's rule.
+    - The renames change no behavior, and `workflow/AGENTS.md`'s box lines follow them.
+    - Two of `mvp-deferrals.md`'s entries cite `checkStub` and `StubCheckContext` (Living-docs handoff).
+  - **Why:** a second box beside the first would bring a second context, handler, send and reader. Each would have to be kept in step with the Stub's.
+- **D4. The Card's box sends a move that names only its status, through the board's one send,** as the Stub's does (Story 4's D4).
+  - **Approved as written** (Nathan, 2026-12-22).
+  - **The request:** `PATCH /items/:id/move` with `{status}`.
+    - It names no workphase, since a Quick item holds none.
+    - It names no placement. A Free item entering Done holds no position, and one leaving it takes the append (wiki item-positioning §2.1).
+  - **The send:** `dragRequest.ts::sendItemMove`. So the box gets the per-item tracker, the numbering across items and the pending marker. A refusal reloads the board, silently with no drag running. A refusal that lands mid-drag stops the drag, with the failed write's cue (wiki board-drag-interaction §10).
+  - **The pending marker,** so the Card is drawn where it lands from the click:
+    - **a check:** `{status: 'done', slot: 'existing'}`. The Done list orders a pending item first, as the newest completion (§10).
+    - **an uncheck:** `{status: 'active', slot: 'append'}`, drawn last, where the server's append puts it.
+    - **over a write still in flight,** it keeps that write's parent opinion, so a Card whose detach is in flight isn't drawn back as a Stub. Its status and slot are the box's.
+  - **The answer is folded as a drag's is,** through the tracker. A Card's marker is a Free item's, so the inversion check reads it as it reads a drop's (`itemWriteReconciliation.ts::freeItemOrder`).
+- **D5. Where the box sits on a Card.**
+  - **Approved as written** (Nathan, 2026-12-22).
+  - **At the leading edge of the title's line,** in the full Card and in the shortCard, fitted to the line as a Stub row's box is.
+    - A shortCard's height is fixed (wiki board-drag-interaction §5a) and its title truncates, so the box changes no copy's height.
+    - A full Card's height isn't fixed, and nothing a drag measures reads it. So a title that wraps differently beside the box costs nothing.
+  - **Clear of the Card's center,** where `tests/helpers/dragGesture.ts::pickUp` presses.
+  - **A control, not part of the drag.** The Card's root carries the Card's drag listeners and its Sheet click. An element around the input stops a press and a click from reaching it, as around a Stub's box (ATT-13.8). So a press on the box starts no drag of the Card, and a click on it opens no Sheet.
+  - **A copy's box takes no input:** it's read-only and out of the tab order, as a Stub copy's is. A live Card's box always takes input (D2).
+  - **For tests:** the same input as a Stub's, named `Done: <title>`, `checked` when the Card is drawn as Done. It joins `workflow/AGENTS.md`'s test-surface list.
+  - **Its look:** the browser's own checkbox, as a Stub's is (wiki item-attachment §12). A checked Card has no other done look (Out of scope).
+- **D6. A drop's placement carries the tracking it lands with, and the request reads it.** It builds the drop rule and the Stub rule, and ends Story 5's D14.
+  - **Approved as written** (Nathan, 2026-12-22).
+  - **`Placement` gains `trackingMode`:** the saved choice the drop leaves, when the drop changes it.
+    - Only one drop changes it: an item saved as Quick, a Card or a Stub, dropped on a workphase after the first. That drop leaves it `workflow` (wiki item-status §4.7).
+    - Every other drop leaves the choice as it was, and the field is omitted.
+    - `placement.ts::regionListFor` sets it, beside the status and workphase it already claims. It reads the item's saved choice and the first workphase, which `BoardView.tsx` already passes to `useBoardDnd`.
+  - **The request names a workphase only for an item that lands tracked by Workflow** (`dragRequest.ts::requestFor`). That's the placement's `trackingMode`, or else the item's saved choice. An item that lands Quick in the first workphase names none, so the server keeps it Quick and files it nowhere. D14's drops then send:
+    - **from Backlog or Done:** `{status: 'active'}`, with the band's placement, or none for the middle band. A Backlog item keeps its position, and a Done one takes the append (wiki item-positioning §2.1);
+    - **a Stub's detach:** `{isAttached: false, status: 'active'}`, with its placement, or the append.
+  - **The placement's `workphaseId` stays as it is.** It's also the list the item is drawn in, which `listHolds`, `drawsInList` and `isIdentity` read.
+  - **Unchanged:**
+    - a drop on a workphase after the first, which saves Workflow as it does now;
+    - a drop on Backlog or Done, which names only a status;
+    - an attach, which names no workphase;
+    - every drop of a Workflow item, which names its workphase as it does now.
+  - **The pickup reads the choice as drawn** (`itemListOps.ts::drawnItem`): on a re-drag, a pending drop's `trackingMode` is the item's choice, as its status and workphase are.
+  - **Why a field, and not the workphase left off:** a Quick landing's placement without the first workphase would tell the request the same thing. But that workphase is also the placement's list, which three checks read. A field the request reads keeps the ghost's placement the request (`dragRequest.ts`), and changes nothing about which list holds the item.
+- **D7. The dragged item is drawn as it will land.**
+  - **Approved as written** (Nathan, 2026-12-22).
+  - **One reader of the choice as drawn,** `itemListOps.ts::renderedTracking`: the placement's `trackingMode`, or else the saved choice.
+    - `renderedWorkphaseId` reads `lib/tracking.ts::trackingInEffect` over it and the attachment as drawn, so a list and a box can't disagree.
+    - D3's reader reads it too, and gives a Card its box only while it's drawn Free with the Quick choice (D1).
+  - **So the copies draw what the ghost's placement says:**
+    - over the region holding the first workphase, over Backlog and over Done, the shortCard copies of a Card saved as Quick draw its box, checked over Done (D2);
+    - over a workphase after the first, they draw none;
+    - at a Card's Descendants layer, both copies are Stub rows with a Stub's box, as Story 4 built;
+    - a Stub saved as Quick, popped out of its Card, swaps a Stub's box for a Card's.
+  - **From the release to the answer,** the pending marker keeps the placement's `trackingMode`. So a Card saved as Quick, dropped on a later workphase, is drawn without its box from the release. The fold already holds a written row's tracking to a later-sent write's (`itemWriteReconciliation.ts::withPlacedFields`).
+- **D8. The moves the Inbound asks for come first, in a phase that changes no behavior.**
+  - **Approved as written** (Nathan, 2026-12-22).
+  - **The status readers** (Story 4's #24, Story 5's #28): `itemListOps.ts`'s block, from `CarriedItem` to `stubCheckReader`, moves to `components/workflow/effectiveStatusReaders.ts`. That module imports the `rendered*` readers one way, and the block's tests move with it. D3's reader of the Card's box is added there, in Phase 4.
+  - **`useBoardDnd.test.ts`'s two write describes** (#24, #32) move to `useBoardDnd.writes.test.ts`.
+    - The fixture they share with another describe, and the rendered-hook harness, move to `client/src/test/`.
+    - `dragOverP` and `startColumnDrag` call the helpers they copy.
+    - The Card box's write tests join the new file in Phase 4.
+  - **The catalog follows the moves.** Automation lines name both files: `useBoardDnd.test.ts` for DRAG-1.37, DRAG-2.11, DRAG-4.22 and DRAG-4.41, and `itemListOps.test.ts` for several cases more. So the Coder lists which tests moved, and the Reconciler rewrites the lines from the move's diff (`.claude/guides/test-coverage-workflow.md`, "What the Reconciler accepts"). The QA Engineer hands it over in Phase 6.
+  - **Why first:** both moves are in the code Phases 4 and 5 extend. Done later, they'd move the new code too, and done alone, the gate shows that a move kept every answer.
+- **D9. A create that names no Tracking choice saves one by its project** (Nathan, 2026-12-22). A create that names one is unchanged, and wiki item-status §3.4's refusals still hold.
+  - **The create's project owns or inherits a workflow with at least one workphase:** Workflow.
+  - **It owns or inherits no workflow, or one with no workphase:** Quick.
+  - **The create names no project:** Quick.
+  - **Read as:**
+    - "a valid workflow" is one with at least one workphase, the test item-status §2.3 and §3.4 already use (`itemWriteRules.ts::trackingRefusal`);
+    - a child's project is its parent's (`POST /items`), so a child created Attached takes its default from that project;
+    - a create that names a workphase still saves Workflow (§4.7), and only a workflow with one lets it name one.
+  - **Existing items keep the choice they're saved with,** with no data change. Each is switched by hand, from its Sheet (Nathan, 2026-12-22, Open questions).
+  - **The server:** `itemCreate.ts::resolveCreate` passes a default read from the project's effective workflow, where it passes `defaultTrackingMode` now. Then:
+    - the comments that say a create saves Workflow follow it: `itemCreate.ts`'s `CreateRequest`, `routes/items.ts`'s tracking field, and `client/src/components/item-detail/ChildrenSection.tsx`'s create;
+    - so do the contract's description (`server/src/schemas/items.ts`, the create's `trackingMode`) and the MCP tool's (`mcpTools.ts`, `create_item`'s `tracking_mode`), and `npm run contracts:generate`;
+    - `items.tracking_mode`'s column default (`schema.ts`) stays `workflow`, which needs no migration. The Coder confirms no insert relies on it.
+  - **The tests' Givens:** an item saved as Workflow in a project whose workflow can't track it can't be built by a create there any more. Naming `workflow` is refused there, and naming none now saves Quick. Such a Given is created where Workflow tracks it, then moved, or its workflow's workphases are deleted. About ten test files build such projects: the server's route tests, `tests/api`'s status and tracking specs, and three UI specs. The ones whose Given leans on the old default change.
+  - **Where:** Phase 4, beside the box, since D1 reads the choice it saves.
+
+### Phase 1 — The wiki *(PO)*
+
+The PO writes the three rulings, D1, D2, D5's control and look, D7 and D9 in as `**Planned:**` passages, and fills in Scope's wiki passages. D3, D4, D6 and D8 are the code's. Nothing in the code changes.
+
+- **The passages:** Scope's list.
+- **For the PO:**
+  - whether a Card's box goes in item-attachment §12, beside the Stub's, or with the Quick Card in board-drag-interaction §5 and boards-columns-unsorted §3;
+  - whether "Quick Card" gets a line in the wiki README's Vocabulary, beside Stub and Card.
+
+**Stop:** Nathan reviews the passages.
+
+### Phase 2 — The test plan *(Test Planner)*
+
+The Test Planner writes `Planned` cases for Phase 1's passages, and fills in Scope's cases.
+
+- **The box (D1, D2, D5):**
+  - where it's drawn: a Quick Card in Backlog, Active and Done, in a merged and an expanded column, in Unsorted's row for the first workphase, and in the Active (no workphases) group;
+  - where it isn't: a Card saved as Workflow, one on a board whose workflow has no workphase included;
+  - checking from Backlog and from Active: Done, first in the Done list, with `completedAt` and an activity entry;
+  - unchecking: Active, last where the first workphase's items are, and never Backlog;
+  - a press on the box starts no drag of the Card, and a click on it opens no Sheet.
+- **Its write (D4):**
+  - the preview from the click;
+  - the pending pulse;
+  - a second click;
+  - a refusal with no drag running;
+  - a refusal that lands mid-drag.
+
+  These are the Stub's DRAG-6.35–DRAG-6.38, for a Card.
+- **The drops (D6), the first-workphase drops Story 5's D14 left for this story:**
+  - a Quick Card from Backlog and from Done into the region holding the first workphase, by each band, in a merged column and in an expanded one's first sub-row: it names no workphase and stays Quick;
+  - a Stub saved as Quick detached in place under a Card shown in the first workphase, which lands as a Quick Card;
+  - the same Stub detached to a later workphase, which saves it as Workflow.
+- **Drawn as it lands (D7):**
+  - the copies' box over each kind of region;
+  - a Quick Stub popped out of its Card;
+  - the box gone from the release, after a drop on a later workphase.
+- **A create's default (D9):**
+  - a create that names no choice, in a project whose workflow has a workphase, one whose workflow has none, one with no workflow, and with no project, by the API and by the MCP tool;
+  - a child created Attached, by its parent's project;
+  - a create that names a choice, unchanged;
+  - revised: the existing cases that state a create saves Workflow when it names none (in STAT-2, STAT-4 and ATT-10 among others).
+- **ATT-1.25's Card half** (Inbound).
+- **The candidate case** on item-status §4.7 with item-attachment §9 (Inbound).
+- **Revised, if the PO widens §10's fourth resync:** the DRAG-6 cases that name a refused Stub-checkbox write.
+
+**Stop:** Nathan reviews the cases.
+
+### Phase 3 — Groundwork *(Coder)*
+
+D8's two moves. No behavior changes, so existing tests stay green, and only the files they're in change.
+
+- **The status readers** to `effectiveStatusReaders.ts`, with their tests.
+- **The write describes** to `useBoardDnd.writes.test.ts`, with the shared fixture and harness in `client/src/test/`, and `dragOverP` and `startColumnDrag` on the helpers they copy.
+- **The return lists the tests that moved, and their files,** for the Reconciler in Phase 6.
+
+**Gate, then continue** (The orchestration trial): the gate, the E2E run the stop takes and the commit check. Then the Orchestrator commits and starts Phase 4.
+
+### Phase 4 — The Card's box *(Coder)*
+
+- **D9's default,** its comments and descriptions, and the contract regenerated, with its server tests, and the tests whose Givens lean on the old default.
+- **D3's reader, context, box, handler and send,** with the renames, and `cardCheckOf` (D2) with its tests.
+- **D5's box** on a live Card. The shortCard draws its box in Phase 5, with D7, so a copy is never drawn with a box it won't land with.
+- **D4's write and its marker.**
+- **`workflow/AGENTS.md`:** the box lines, renamed, and the Card's box in the test-surface list.
+- **Vitest:**
+  - the box on each kind of Card D1 names, and on none other;
+  - what it shows and sets (D2);
+  - the preview from the click, a Card's Stubs drawn by it included;
+  - the answer folded;
+  - a stale answer dropped after a second click;
+  - a refusal's silent reload;
+  - a refusal that lands mid-drag stopping the drag with the `'write-failed'` cause, in `useBoardDnd.writes.test.ts`;
+  - a check over a pending detach, which keeps the Card Free;
+  - the control: a press on the box starts no drag of the Card, and a click opens no Sheet.
+
+**Stop for review** (The orchestration trial): the gate, the E2E run the stop takes and the commit check. The Orchestrator commits, and the session stops for Nathan's look at the box: checking and unchecking Quick Cards in each column and in Unsorted, and a Card created in a project whose workflow has no workphase. A finding goes to Triage. Phase 5 draws the box in the drag's copies, so its place and look are settled first.
+
+### Phase 5 — The drops, drawn as they land *(Coder)*
+
+- **D6:** `Placement.trackingMode`, set by `regionListFor` and read by `requestFor`, and the pickup's choice as drawn.
+- **D7:** `renderedTracking`, read by `renderedWorkphaseId` and the box's reader, and the shortCard copies' box.
+- **Vitest:**
+  - each of D14's drops, sending no workphase for a Quick landing and the workphase for a Workflow one;
+  - a Quick item on a later workphase, its placement leaving `workflow`;
+  - a Workflow item's every drop, unchanged;
+  - the copies' box over each kind of region, and a Quick Stub popped out;
+  - the pending marker's tracking from the release, and a re-drag before the answer.
+
+**Stop for review:** the gate, the E2E run the stop takes and the commit check. The Orchestrator commits, and the session stops for Nathan's hands-on pass:
+- D14's drops, and a Quick Stub's detach;
+- the copies as they cross the board;
+- the box, with the drags around it.
+
+A finding goes to Triage. A drag spec that fails once the drop change is in goes to Nathan, and the test isn't changed to make it pass.
+
+### Phase 6 — Handoff and verification *(Coder, PO, Test Planner, QA Engineer)*
+
+Steps 1–5 of `.claude/guides/story-done-checklist.md`.
+- **The Coder** writes the living-docs handoff.
+- **The PO** clears the built passages' markers, and deletes the passages they replace.
+- **The Test Planner** applies the handoff, and sets the Planned cases `Open`.
+- **The QA Engineer:**
+  - writes the Playwright tests for Phase 2's cases, ATT-1.25's Card half among them;
+  - takes its Inbound items: #33's helpers, #35's move, and the no-drag check's home, once the Card box's test calls it;
+  - hands the Reconciler the moves' diffs, Phase 3's and #35's, so it rewrites the Automation lines they change.
+
+Then the coverage review.
+
+### Phase 7 — Close
+
+Triage, the story's audit and its fix batches, and Nathan's sign-off (the checklist's steps 6–8). Every Inbound deferral is done, or re-routed to a destination that names it.
+
+## The orchestration trial
+
+Phases 3–5 run in one session, the **Orchestrator's**. It's the second trial. Story 5's close ran the first over its fix batches (2026-12-22), and its rules are in [Story 5's close](../../archive/story-5-close.md), "The orchestration trial". This section restates them for a build, so it stands alone now that doc is archived. What both trials teach goes into an Orchestrator persona. Until then, this section is the whole of the role for Phases 3–5.
+
+**What it tests** (Nathan, 2026-12-22): whether a marker at each phase's end is enough for one Orchestrator to follow both kinds of run, with no instructions for either. Each phase ends with one:
+- **Gate, then continue:** once the commit check passes, the Orchestrator commits and starts the next phase.
+- **Stop for review:** once the commit check passes, the Orchestrator commits, and the session ends with a report to Nathan. The next phase waits for his word.
+
+Phase 3 continues. Phases 4 and 5 stop.
+
+**The order:**
+1. **Phase 3:** a fresh Coder. The commit check, the commit, and on to Phase 4.
+2. **Phase 4:** a fresh Coder. The commit check, the commit, and a stop for review.
+3. **Phase 5,** once Nathan says so: a fresh Coder. The commit check, the commit, and a stop for review.
+
+A phase whose check fails isn't committed, and the session stops there. An idle writer is continued only to give it an answer it's waiting on.
+
+**What the Orchestrator does:**
+- **Briefs each writer** with its persona, its phase, the decisions the phase builds and this section. A writer reads root `AGENTS.md`, its persona, this plan's Goal, those decisions, its phase and this section, and the code its phase names, not the whole plan.
+- **Spawns only the writers the phases name,** and the reviewers the Coder's persona names. Neither the Orchestrator nor a writer brings in another role. A question for the PO, the Test Planner or the Architect is a Triage entry.
+- **Writes only this plan's Triage, and the commits.** The Coder keeps its own part of this plan, the Code map. The Orchestrator never edits code, tests or a living doc, and never settles a finding itself.
+- **Writes to this plan only while the writer is idle.** A writer with a question ends its turn. The Orchestrator writes the entry, then continues the writer with the answer.
+- **An interim notice isn't a return.** A writer waiting on a background run has ended its turn, but it isn't idle. The Orchestrator waits for its report.
+- **Checks the writer's claims itself:** the files the tree diff names, the E2E run's JSON report, and its own run of the gate.
+
+**Sorting what a Coder raises:** every question, decision point or disputed finding gets a Triage entry. The entry gives the options, "defer it" and "leave it as shipped, with no rule" among them, the level it touches and its lean. The writer suggests one of three tags, and the Orchestrator sets it:
+- **2a, open:** nothing later in the trial depends on it. The writer carries on without an answer, and Nathan rules it at review.
+- **2b, taken on its lean:** the writer goes ahead with its lean, and the entry records the options, the one taken and why. A 2b applies only where undoing it is cheap: a small change in the phase's own files, with nothing a later phase builds on that would come out differently. A ruling against the lean is a follow-up.
+- **2c, stop:** considerable work, in this phase or a later one, depends on the answer. The phase isn't committed, the writer's work stays in the tree, and the session stops for Nathan.
+
+**A question about the wiki or the test plan** is a 2b at most: the code says more than the doc, or reads it another way. The writer builds its best reading. The entry names the doc and its passage, and offers three options: amend the doc, rework the code, or leave both, where the code says more without disagreeing. No doc changes in the trial.
+
+**The plan's triggers for Nathan are stops (2c):**
+- **a red run, after the flake check:**
+  - the System log is read for standby during the run (Kernel-Power 506 and 507);
+  - an existing test with no flake history then gets five repeats and its whole spec file;
+  - a red test the phase changed is a stop at once;
+- **a test noticeably slower** than in its last green run;
+- **a drag spec that fails once the box or the drop change is in** (Phases 4 and 5).
+
+A test is never changed to make it pass.
+
+**The commit check.** A phase is committed only when all of these hold:
+- **The writer's return records:**
+  - its start and end tree ids;
+  - each review check, each finding and what was done with it;
+  - the ID-bearing Vitest tests whose assertions or setup changed, for the handoff;
+  - any Playwright test it broke;
+  - in Phase 3, the tests that moved and their files.
+- **The gate passes,** and the Orchestrator runs `npm run check` itself to confirm it.
+- **The phase's E2E run is green:** the area run the stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"). Smoke's report and the area's are kept apart, each run with `--only` and its own report name. The Orchestrator reads the JSON report itself, not the run's output.
+- **No 2c is open,** and every 2a and 2b has its entry.
+- **Every Fix finding is fixed.** A finding the writer disputes stays open in its return, with a 2a entry.
+
+**What the commit holds:** the files `git diff <start tree> <end tree>` names, and this plan. Nothing else in the tree. The message is `Story 5.1 Phase N - <the phase's title>`.
+
+**The review checks and runs:** the Coder runs its own, as its persona says: its Code Reviewer, `/code-review`, and its E2E runs in the background. The first trial showed that a subagent can do all three.
+
+**Outside the trial:** Phases 1, 2 and 6 and the close run as Approach and phases has them.
+
+## Code map
+
+Kept by the Coder from Phase 3.
+
+| Symbol | Carries |
+|---|---|
+
+## Results
+
+## Review log
 
 ## Amendments
 
 - **2026-12-21:** stub written at Story 5's split (Nathan). Its rulings came from Story 5's plan. Two items routed to Story 5 before the split are in the Inbound of the roadmap's Story 5.1 entry: ATT-1.25's Card half, and Story 4's audit #24's two splits. Whoever writes this plan moves them in.
+- **2026-12-22:** planned by the Architect.
+  - The roadmap entry's Inbound is moved in, each item checked against the code: the two from the stub's line above, and Story 5's close's six.
+  - Phase 0's D1–D8 are written, for Nathan.
+  - The orchestration trial's second run is planned over Phases 3–5, with a marker at each phase's end.
+- **2026-12-22:** Nathan rules D1: the box follows the saved choice. He adds D9, the choice a create saves when it names none, which brings the story its one server and MCP change. D3, D7, Scope, and Phases 1, 2 and 4 follow.
+- **2026-12-22:** Phase 0 is done. Nathan approves D2–D8 as written, and rules D9's two Open questions: existing items keep their choice, and the add-child form's Quick option stays as it is (`epic-7-decisions.md`, Q8).
+
+## Open questions
+
+- **For Nathan: Story 5's two leftovers in wiki item-status.**
+  - **What's left:** in §3.4 and §4.7, a passage's marker came off at Story 5's Open questions' round (`88112590`). Each passage still ends "Replaces …", with the text it replaces still beside it.
+  - **So the page contradicts itself:** §4.7's example says `{ "trackingMode": "workflow" }` is refused once `X` is reparented into a project that uses no workflow, and the paragraph after it says that write is accepted.
+  - **The code and the tests follow the new passages** (STAT-3.19, Automated).
+  - **The options:**
+    - a PO session folds both in before Story 5's archive, as its handoff asked;
+    - this story's Phase 1 takes them, since the PO works on item-status there.
+  - **Ruled** (Nathan, 2026-12-22): a PO session folds both in, in Story 5's archive commit.
+- **For Nathan: items already saved as Workflow where Workflow can't track them.** D9 sets only a new item's choice. Every item created before it that named none was saved as Workflow, those in projects with no workflow, or one with no workphase, included. Under D1 their Cards have no box.
+  - **The options:**
+    - leave them: each one's Sheet, by its Tracking control, sets it Quick. No drag does, since a drop keeps the saved choice but on a workphase after the first;
+    - a one-off data change sets them Quick, in this story or in Story 7, the migration's cleanup.
+  - **Ruled** (Nathan, 2026-12-22): leave them. Each is switched by hand, from its Sheet.
+- **For Nathan: the Sheet's add-child form's Quick option where D9 already saves Quick.** The option is off by default (wiki item-attachment §14). In a project whose workflow can't track the child, a create made without it is now saved as Quick too, so the option changes nothing there. Should it show checked there, show unchanged, or not show?
+  - **Ruled** (Nathan, 2026-12-22): leave it as it is. How the form shows a choice the project fixes goes to the Sheet's design.
+  - **Landed:** [`epic-7-decisions.md`](../epic-7-decisions.md), Q8. Checked in the working tree: §3.4's bullet names the exception for an item already saved as Workflow, and §4.7's example says the write is accepted, with no "Replaces" passage left in either.
+
+## Triage
+
+## Living-docs handoff
+
+- **Planned passages now built:**
+- **Passages superseded:**
+- **Implementation passages to place:**
+- **Test-plan cases affected:**
+- **Vitest tests whose assertions or setup changed:**
+- **For Nathan, in `mvp-deferrals.md`:** two Stub-checkbox entries cite `useBoardDnd.ts::checkStub` and `EffectiveStatusContext.ts::StubCheckContext`, which D3 renames, with line numbers the phases move.
+- **Wiki sections added, changed, moved or removed** (PO, at close):

@@ -30,7 +30,7 @@ The wiki holds this as item-positioning's first Open question.
 
 ### Q7. How does a Sheet section save a field and show a refusal?
 
-Deferred here by Nathan on 2026-12-22, from [Quick Items Story 5's close](epic-4-stories/story-5-close.md) (its code quality audit's #25, lines as of `88112590`). The Sheet is a working placeholder, so the handling is left as built until this epic designs the Sheet.
+Deferred here by Nathan on 2026-12-22, from [Quick Items Story 5's close](../archive/story-5-close.md) (its code quality audit's #25, lines as of `88112590`). The Sheet is a working placeholder, so the handling is left as built until this epic designs the Sheet.
 
 **Today** each section writes its own:
 - `client/src/components/item-detail/TrackingSection.tsx:21-35, 52` and `ParentSection.tsx:28-59` (two handlers), with `:88`, each hold a saving flag and an error, call `updateItem`, take the error's message or a fallback, and draw the same red paragraph. `TrackingSection`'s comment names `ParentSection` as its model;
@@ -42,6 +42,16 @@ Deferred here by Nathan on 2026-12-22, from [Quick Items Story 5's close](epic-4
 - one `item-detail/useItemFieldWrite(itemId, onSelfUpdated)` the sections share;
 - whether `AgentSection` and `ChildrenSection` show a refusal and guard a second save, as the others do. That's a behavior question;
 - one saving flag across the sections, which would also close the Sheet's half of the reversed answers.
+
+### Q8. How does the add-child form show a Tracking choice the project already fixes?
+
+Deferred here by Nathan on 2026-12-22, from [Quick Items Story 5.1's plan](epic-4-stories/story-5-1-quick-cards-on-the-board.md) (its D9, and its Open questions). The form is left as it is until this epic designs the Sheet.
+
+**Once that story's D9 is built,** a create that names no Tracking choice is saved as Workflow when its project owns or inherits a workflow with a workphase, and as Quick otherwise. The add-child form (`client/src/components/item-detail/ChildrenSection.tsx`, through `InlineItemForm.tsx`'s `offerQuick`) always shows its Quick option, unchecked (wiki item-attachment §14). In a project whose workflow can't track the child, the child is saved as Quick either way, and naming Workflow there is refused, so the option changes nothing.
+
+**For the design:**
+- whether the form shows the option checked and disabled there, or hides it, as the column form has no Quick option where no column covers the first workphase;
+- either needs the Sheet to know whether its item's project uses a workflow with a workphase. It doesn't today: the Tracking control lists both values and shows the server's refusal.
 
 ---
 

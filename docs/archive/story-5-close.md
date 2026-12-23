@@ -1,6 +1,6 @@
 # Epic 4 Story 5 — the close
 
-**Type:** story plan, Story 5's second part · **Written:** 2026-12-22 by the Architect, from Phase 7 of [Story 5's plan](story-5-free-quick-items.md) · **Status:** approved (Nathan, 2026-12-22). Step 1 is done: the tag is on `76a71f05`, the audit's own commit, which changes docs only, so the next range holds the same code. Step 3's batches have landed under the orchestration trial (approved, Nathan, 2026-12-22), and 7.3 took Step 4's full suite and coverage report. The Triage is ruled (Nathan, 2026-12-22). Next: 7.4, the Triage's follow-up, then Steps 2, 5 and 6
+**Type:** story plan, Story 5's second part · **Written:** 2026-12-22 by the Architect, from Phase 7 of [Story 5's plan](story-5-free-quick-items.md) · **Status:** approved (Nathan, 2026-12-22). Step 1 is done: the tag is on `76a71f05`, the audit's own commit, which changes docs only, so the next range holds the same code. Step 3's batches have landed under the orchestration trial (approved, Nathan, 2026-12-22), and 7.3 took Step 4's full suite and coverage report. The Triage is ruled (Nathan, 2026-12-22), and 7.4, its follow-up, is committed (`614cf799`). Step 2 is done: STAT-3.19 is Automated (the coverage review's Follow-up). The scope folder went in the same commit. Step 5 is done, and so are Step 6's checks, but for item-status's two leftover passages, which [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md) raises for Nathan (Open questions). Next: the full suite on 7.4's code, then sign-off
 
 [Story 5's plan](story-5-free-quick-items.md) holds everything up to the close:
 - the Goal and Scope;
@@ -51,7 +51,7 @@ They run in order, and each ends with a stop for Nathan.
 6. **The sign-off checks** (story-done checklist):
    - every Triage item in this doc and in Story 5's plan has Nathan's ruling, carried out;
    - every deferral has landed where this doc's list says;
-   - the handoff has been applied, and the PO records the wiki sections changed (Story 5's plan, the handoff's last line).
+   - the handoff has been applied, and the PO records the wiki sections changed (Story 5's plan, the handoff's last line). **Ruled** (Nathan, 2026-12-22): the record isn't needed, since the commit log holds it.
 7. **Sign-off** (Nathan). Story 5's plan, this doc, the audit and the coverage review go to `docs/archive/`. The audit's scope folder is deleted, not archived, since the tags rebuild it. The links to the four files from the docs this close's deferrals landed in (The close's list) are repointed to `docs/archive/` in the same change. `check:docs` doesn't read planning docs, so they're checked by hand.
 
 ## The orchestration trial
@@ -368,6 +368,7 @@ Two of the Triage's rulings are fixed now, in one session (Nathan, 2026-12-22). 
 - **The review checks** (`qa-engineer.md`, "Code Review"): the Code Reviewer, and `/code-review` too, since the holder is shared test infrastructure.
 - **The gate,** then **the area run** (`npm run test:e2e:area -- STAT`), the area of the test it changes. Every run starts the holder.
 - **The holder's proof** is an unattended run left idle past the screen-off time, with no standby entry in the System log (Kernel-Power 506) while it ran. The first such run gives it, Story 5.1's trial at the latest. Nathan can also check during the area run: `powercfg /requests`, in an administrator terminal, should list the holder's `powershell.exe` under both DISPLAY and SYSTEM.
+  - **Ruled** (Nathan, 2026-12-22): the proof isn't a condition of the close. It comes from the first unattended run that gives it.
 
 ## Code map
 
@@ -682,6 +683,13 @@ Two of the Triage's rulings are fixed now, in one session (Nathan, 2026-12-22). 
   - the A31 copies the first landing missed, in API Test Hardening;
   - whether `.describe()` gets a standard, as an open question in API Request Hardening;
   - where the E2E no-drag check lives, in the roadmap's Story 5.1.
+- **2026-12-22 — Steps 2, 5 and 6.**
+  - **Step 2:** STAT-3.19 is Automated.
+  - **Step 5:** the Auditor's Close-out is filled, rows #1–#20 and #36, each checked against the code at `614cf799`.
+  - **Two of Step 6's items, ruled by Nathan:**
+    - the PO's record of the wiki sections changed isn't needed, since the commit log holds it;
+    - 7.4's keep-awake proof isn't a condition of the close.
+  - **Step 6's checks** found two passages in item-status, §3.4 and §4.7, whose markers came off with the text they replace still beside them. [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md) raises them for Nathan (Open questions).
 
 ## Open questions
 

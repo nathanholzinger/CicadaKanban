@@ -39,7 +39,7 @@ From Epic 4 Story 3's Phase 1 (Nathan, 2026-12-14): the common rule for `null`.
 
   Fields whose page already rules on `null` need only a check against the code. Every other field is in the audit too, such as an item's title or assignment fields, a column's or board's fields, an agent's or an attachment's. A field that breaks the rule is a fix here, with its capture updated on purpose. The PO clears §2.2's marker when the audit and its fixes are done. A move's `anchorId` and `side` are Epic 4 Story 3's, which builds them.
 
-From [Epic 4 Story 5's close](../../epic-4-stories/story-5-close.md) (Nathan, 2026-12-22), from its Triage: a review's suggestion to describe one field in the contract.
+From [Epic 4 Story 5's close](../../../archive/story-5-close.md) (Nathan, 2026-12-22), from its Triage: a review's suggestion to describe one field in the contract.
 - **Whether `.describe()` gets a standard, or its suggestions are ignored.** This is an open question, not a fix. A review suggested a `.describe()` on the item edit's and move's `trackingMode`, so that the contract would state the exception its code comment states (`server/src/schemas/items.ts::hierarchyFieldsSchema`). Nathan left it as the comment.
   - **The case for a standard:** the schemas apply `.describe()` unevenly, and nothing writes down when to or checks it. Most request fields use it to state how they're sent: required or optional, the type, what leaving them out or sending null does, what they must name and what's refused, with a wiki pointer for a rule beyond that. Fourteen request fields have none, as of `b684f0e9`:
     - the item edit's and move's five hierarchy fields, which have a code comment instead;

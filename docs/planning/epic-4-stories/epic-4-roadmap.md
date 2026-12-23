@@ -596,10 +596,9 @@ deferrals when the plan was written (2026-12-18).
 
 **Depends on:** Stories 1–3, all done.
 
-### Story 5 — Free Quick Items
-**Plan:** [`story-5-free-quick-items.md`](story-5-free-quick-items.md)
-(planned 2026-12-21: Phase 0's D1–D16 are ruled, and Phase 1, the wiki,
-is next).
+### Story 5 — Free Quick Items ✅ (done 2026-12-22)
+**Plan:** [`story-5-free-quick-items.md`](../../archive/story-5-free-quick-items.md)
+(planned 2026-12-21), and [its close](../../archive/story-5-close.md).
 
 **Goal:** a Free item can be a Quick Item. Its tracking mode is stored. On a board
 with workphases it shows as a Card in the first workphase's column. The
@@ -643,7 +642,7 @@ coverage review.
 
 ### Story 5.1 — Quick Cards on the board
 **Plan:** [`story-5-1-quick-cards-on-the-board.md`](story-5-1-quick-cards-on-the-board.md)
-(a stub; it holds the rulings Story 5's Phase 0 leaves for it).
+(planned 2026-12-22: Phase 0's D1–D9 are settled, and Phase 1, the wiki, is next).
 
 **Goal:** a Quick Card has a checkbox, and a drop sets an item's tracking
 by where it lands. The dragged item is drawn as it will land.
@@ -655,89 +654,18 @@ and its board minimum.
 **Builds:** G13's checkbox and the answer to Q15: Story 5's D2 and D3
 (Nathan, 2026-12-21).
 
-**Inbound,** moved here from Story 5's entry at the split (2026-12-21).
-Each is about the Quick Card's checkbox.
+**For its plan, and Inbound:** moved into the plan when it was written
+(2026-12-22), each checked against the current code. Its Phase 0 carries
+Story 5's D2 and D3 and the Stub rule, and holds D1–D9: the Architect's
+design, and Nathan's rulings on it. One is a create's default Tracking
+choice, D9, the story's one server and MCP change. Its Inbound deferrals hold ATT-1.25's Card half from
+Story 4's grooming, the status-reader seam and the writes test file from
+Story 4's audit, and Story 5's close: the seam's range, the test harness,
+the Quick Card specs' shapes, `quick-items-board.spec.ts`'s second concept,
+the candidate case on the first workphase, and where the E2E no-drag check
+lives.
 
-**From Story 4's grooming** (Nathan, 2026-12-18, its plan's D3).
-- **ATT-1.25's Card half: a Card's status set by a write that isn't a
-  drag.** Story 4 changes no Sheet, so a Stub's checkbox is its only such
-  write, and ATT-1.25 closes there through a Stub with Stubs of its own.
-  The case's Card, set Done and then Active, with its Stubs drawn by each
-  answer, has no write but a drag until this story's Quick Card checkbox.
-  **Fix:** the Test Planner places the half in this story's cases, from
-  Story 4's rewording of ATT-1.25. **Level:** the test plan, then a
-  surface test. **Owner:** the Test Planner, then the QA Engineer.
-
-**From Story 4's code quality audit** (Nathan, 2026-12-21,
-[Story 4's close](../../archive/story-4-close.md), its list's 3s). This story's Quick
-Card checkbox joins Story 4's Stub checkbox in the same code, so each split
-is named once both checkboxes are there.
-- **`useBoardDnd.test.ts`'s two integration describes go to a test file of
-  their own** (#24). The checkbox's and the re-drag's describes
-  (`client/src/components/workflow/useBoardDnd.test.ts`, from "useBoardDnd:
-  a Stub's checkbox") run over the real `useItemManagement`, in a file of
-  about 1,040 lines. A Card checkbox's write tests would join them. Story
-  4's fix batch 7.1 gives them one fixture, which the zero-delay describe
-  shares, so the split needs it in a shared test module. **Fix:** a
-  `useBoardDnd.writes.test.ts`, with the Card checkbox's tests. **Level:**
-  tests. **Owner:** the Coder.
-- **`itemListOps.ts`'s status-reader block goes to its own module, if this
-  story grows it** (#24). `client/src/components/workflow/itemListOps.ts`
-  holds the board's status readers (`effectiveStatusReader`,
-  `stubCheckReader`) beside its list operations. `workflow/AGENTS.md` names
-  them there. The block is a clean seam toward a `boardEffectiveStatus.ts`.
-  Its tests are named in six test-plan files' Automation lines, so moving
-  them is a Reconciler step. **Fix:** if the Card checkbox adds a reader,
-  split the block and its tests, and the QA Engineer hands the move to the
-  Reconciler. **Level:** code. **Owner:** the Coder.
-
-**From Story 5's close** (Nathan, 2026-12-22,
-[Story 5's close](story-5-close.md), its list's 3s and one item from its
-Triage). Each is in the Quick
-Card's code or tests, which this story extends with its checkbox and its
-drops, or in item-status §4.7, which D2 touches.
-- **The status-reader block above, as Story 5's audit found it** (#28).
-  `itemListOps.ts:211-273` holds `CarriedItem`, `boardStatusLinks`,
-  `effectiveStatusReader` and `stubCheckReader`, which could move to an
-  `effectiveStatusReaders.ts` that imports the `rendered*` readers one
-  way. **Fix:** the split above, at the next rework of the status readers
-  or the selectors. **Level:** code. **Owner:** the Coder.
-- **`useBoardDnd.test.ts`'s harness repeats its own helpers** (#32).
-  `dragOverP` copies `pointerTo` and `mountColumnWithCardP`, and
-  `startColumnDrag` copies `startDrag`. At about 1,040 lines and ten
-  describes, the harness could move to `client/src/test/` when the next
-  feature adds a block. **Fix:** with the writes test file above. **Level:**
-  tests. **Owner:** the Coder.
-- **The Quick Card specs repeat their shapes** (#33). DRAG-5.25's gesture
-  writes out `popOutToColumn` (`tests/ui/drag-quick-card.spec.ts`), a
-  judgment call since its names come from another seed, and the
-  merged-first-column board is built three times. **Fix:** a helper for
-  each, when this story's specs extend them. **Level:** tests. **Owner:**
-  the QA Engineer.
-- **`quick-items-board.spec.ts` holds a second concept** (#35): the column
-  form's Quick option, ATT-10.13 and ATT-10.14, beside the board's
-  drawing. **Fix:** move them to a `quick-item-create` spec with
-  ATT-10.15. Automation lines name the file, so the QA Engineer hands the
-  move to the Reconciler. **Level:** tests. **Owner:** the QA Engineer.
-- **A candidate case: a Free Active item made Workflow as it arrives in a
-  workflow is filed in its first workphase** (the coverage review). The
-  rule is item-status §4.7 with item-attachment §9.
-  `server/tests/routes/items.tracking.test.ts`'s "a Free Active item made
-  Workflow as it arrives in a workflow is filed in the first workphase"
-  asserts it, and no case states it. **Fix:** the Test Planner writes the
-  case, unless an existing Then should state it, and the test takes its ID.
-  **Level:** the test plan. **Owner:** the Test Planner.
-- **Where the E2E no-drag check lives** (the close's Triage, from batch
-  7.3). `expectPressStartsNoDrag` and `PAST_ACTIVATION` are in
-  `tests/helpers/checkboxSurface.ts`, whose header covers a press on any
-  target, since `drag-7-overflow-row.spec.ts` presses an overflow row with
-  them. This story's Quick Card checkbox is their next caller: a press on
-  its box starts no drag of the Card. **Fix:** once that caller lands, keep
-  them there or move them to `tests/helpers/dragGesture.ts`, which also
-  changes `stub-checkbox.spec.ts`'s and `drag-7-modal-checkbox.spec.ts`'s
-  imports. **Level:** tests. **Owner:** the QA Engineer.
-
-**Depends on:** Story 5.
+**Depends on:** Story 5, done.
 
 ### Story 6 — A Quick Item that completes itself
 **Plan:** [`story-6-self-completing-quick-item.md`](story-6-self-completing-quick-item.md)
