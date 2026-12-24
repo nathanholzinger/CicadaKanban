@@ -105,7 +105,7 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
   - **Two rules today make a workphase write consider boards,** and both stay on the page until the rework weighs them against the principle (A5c's deduction h):
     - a terminal-flag change that would leave a column spanning done and active is refused. The Quick Items epic is expected to remove the terminal flag, which retires this rule;
     - a workphase delete shrinks the columns covering it, and deletes a column it was the only workphase of.
-    - *Since Epic 4 Story 1:* the first is retired, and a column spanning done and active workphases can't arise: a workphase has no Done setting, and nothing reads the terminal flag (wiki boards-columns-unsorted §6, item-status §2.1). Epic 4's Story 7 drops the flag's columns. The delete's rule is the one left.
+    - *Since Epic 4 Story 1:* the first is retired, and a column spanning done and active workphases can't arise: a workphase has no Done setting, and nothing reads the terminal flag (wiki boards-columns-unsorted §6, item-status §2.1). *Since Epic 4 Story 7:* the database holds no terminal flag. The delete's rule is the one left.
 - **The Unsorted bucket, the "needs attention" badge and the "broken" badge:** how they look, and their tooltips (A5c's G3(b)).
   - The badge is raised by anything in `unsorted`, so it can show over a bucket that lists nothing.
   - **An inherited view:** the badge counts every project's drift, but the bucket lists only the project's own.

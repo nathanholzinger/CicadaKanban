@@ -1627,7 +1627,6 @@ exports[`project compatibility corpus > delete: a project with a workflow of its
         {
           "created_at": 1800000000000,
           "id": "<foreignPhase>",
-          "is_terminal": 0,
           "name": "Foreign phase",
           "position": 1,
           "triggers_notification": 0,
@@ -1980,7 +1979,6 @@ exports[`project compatibility corpus > delete: a project with child projects, a
         {
           "created_at": 1800000000000,
           "id": "<todo>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -1989,7 +1987,6 @@ exports[`project compatibility corpus > delete: a project with child projects, a
         {
           "created_at": 1800000000000,
           "id": "<active>",
-          "is_terminal": 0,
           "name": "Active",
           "position": 2,
           "triggers_notification": 1,
@@ -1998,7 +1995,6 @@ exports[`project compatibility corpus > delete: a project with child projects, a
         {
           "created_at": 1800000000000,
           "id": "<done>",
-          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,

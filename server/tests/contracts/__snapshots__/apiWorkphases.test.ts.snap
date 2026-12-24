@@ -24,7 +24,6 @@ exports[`workphase compatibility corpus > create: a done setting of any type is 
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "New",
           "position": 4,
           "triggers_notification": 0,
@@ -81,7 +80,6 @@ exports[`workphase compatibility corpus > create: a name alone is appended after
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "New",
           "position": 4,
           "triggers_notification": 0,
@@ -235,7 +233,6 @@ exports[`workphase compatibility corpus > create: an id, a position, a timestamp
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "New",
           "position": 4,
           "triggers_notification": 0,
@@ -334,7 +331,6 @@ exports[`workphase compatibility corpus > create: no column covers a new workpha
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "New",
           "position": 4,
           "triggers_notification": 0,
@@ -374,7 +370,6 @@ exports[`workphase compatibility corpus > create: the notification flag on, and 
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "New",
           "position": 4,
           "triggers_notification": 1,
@@ -628,7 +623,6 @@ exports[`workphase compatibility corpus > delete: a boundary workphase shrinks t
         {
           "created_at": 1800000000000,
           "id": "<todo>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -709,7 +703,6 @@ exports[`workphase compatibility corpus > delete: a column's only workphase dele
         {
           "created_at": 1800000000000,
           "id": "<done>",
-          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -805,7 +798,6 @@ exports[`workphase compatibility corpus > delete: a workphase shrinks one column
         {
           "created_at": 1800000000000,
           "id": "<active>",
-          "is_terminal": 0,
           "name": "Active",
           "position": 2,
           "triggers_notification": 1,
@@ -911,7 +903,6 @@ exports[`workphase compatibility corpus > delete: a workphase with items: they l
         {
           "created_at": 1800000000000,
           "id": "<todo>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -941,7 +932,6 @@ exports[`workphase compatibility corpus > delete: the phase named Done: its item
         {
           "created_at": 1800000000000,
           "id": "<done>",
-          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,

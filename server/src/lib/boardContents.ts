@@ -14,7 +14,7 @@ import { itemFactsReader, type ItemWithFacts } from './itemFacts.js';
 import { ITEM_DEPTH_CAP } from './itemTree.js';
 import { trackingInEffect } from './itemWriteRules.js';
 import { getBoardScopeItems } from './workflowItems.js';
-import { getOrderedWorkphases, publicWorkphase } from './workphaseOrder.js';
+import { getOrderedWorkphases } from './workphaseOrder.js';
 
 type Workphase = typeof workphases.$inferSelect;
 type BoardRow = typeof boards.$inferSelect;
@@ -29,7 +29,7 @@ function displayNameFor(name: string | null, covered: Workphase[]): string {
 }
 
 function subRowsFor(phases: Workphase[], itemsByWorkphase: Map<string, ItemWithFacts[]>) {
-  return phases.map(w => ({ workphase: publicWorkphase(w), items: itemsByWorkphase.get(w.id) ?? [] }));
+  return phases.map(w => ({ workphase: w, items: itemsByWorkphase.get(w.id) ?? [] }));
 }
 
 // Each Free Active item is in one place, by how it's tracked in effect (wiki boards-columns-unsorted §3, §10).

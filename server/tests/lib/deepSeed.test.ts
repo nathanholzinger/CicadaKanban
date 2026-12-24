@@ -93,7 +93,6 @@ describe('seedDeepData', () => {
     expect(phases.length).toBeGreaterThan(0);
     // The workphases are the "flow" template's.
     expect(phases.map(p => p.name)).toEqual(['Todo', 'In Progress', 'Review']);
-    expect(phases.filter(p => p.isTerminal === 1)).toEqual([]);
     expect(phases.find(p => p.name === 'Review')?.triggersNotification).toBe(1);
     expect(board).toBeDefined();
     expect(db.select().from(columns).where(eq(columns.boardId, board!.id)).all()).toHaveLength(phases.length);

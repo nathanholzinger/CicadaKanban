@@ -41,12 +41,12 @@ Source material:
     its entry below). Story 5 owns the board's create and
     convert actions under Q21. Story 5.1, split out of Story 5 (Nathan,
     2026-12-21), builds the Quick Card's checkbox and its drops.
-- **Story 7, the migration cleanup,** can run at any point after Story 2.
+- **Story 7, the migration cleanup,** is done (2026-12-23, its entry below).
 - **Story 8, the revisit of the provisional decisions,** is folded into
   [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md),
   after the epic (Nathan, 2026-12-23; its entry below).
 - **What's left** (Nathan, 2026-12-23): Story 5.1's close, from its
-  audit on; then Story 7; then the close's epic-wide audit.
+  audit on; then the close's epic-wide audit.
 
 ---
 
@@ -700,9 +700,15 @@ between Backlog and Active. Nothing was left to build but G19's write,
 which the model takes back out. The model is in
 [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md).
 
-### Story 7 — The migration's cleanup
-**Plan:** [`story-7-migration-cleanup.md`](story-7-migration-cleanup.md)
-(a stub; no new wiki rule is expected).
+### Story 7 — The migration's cleanup ✅ (done 2026-12-23)
+**Plan:** [`story-7-migration-cleanup.md`](story-7-migration-cleanup.md),
+a stub that records how it was done. It's archived with Story 5.1's plan,
+as Story 6's is.
+
+**Done without a story workflow** (Nathan, 2026-12-23). Nathan cleaned
+his data by hand: the flagged workphase and its column are deleted, and
+so are the workphase copies attached items held. Migration 0016 drops
+the flag's columns. Wiki item-status §2.1 and STAT-1.4 stay as they are.
 
 **Goal:** the old model's leftovers go. The terminal workphases are
 deleted, so no board shows a double Done, and the terminal flag's

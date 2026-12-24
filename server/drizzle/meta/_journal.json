@@ -113,6 +113,13 @@
       "when": 1797918437403,
       "tag": "0015_free_items_outside_workflows_hold_no_place",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798091749713,
+      "tag": "0016_drop_terminal_flag",
+      "breakpoints": true
     }
   ]
 }

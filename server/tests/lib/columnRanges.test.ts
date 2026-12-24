@@ -18,7 +18,6 @@ function phase(id: string, position: number) {
     workflowId: 'w',
     agentId: null,
     triggersNotification: 0,
-    isTerminal: 0,
     createdAt: 0,
   };
 }

@@ -1,5 +1,5 @@
 // Workphase rank/order helpers: a workflow's workphases in order, and the rank map derived
-// from that order; and publicWorkphase, the row as the API returns it.
+// from that order.
 
 import { db, type Tx } from '../db/index.js';
 import { workphases } from '../db/schema.js';
@@ -21,14 +21,6 @@ export function buildRankMap(orderedWorkphases: Workphase[]): Map<string, number
   const map = new Map<string, number>();
   orderedWorkphases.forEach((w, i) => map.set(w.id, i));
   return map;
-}
-
-// A workphase as the API returns it. The stored terminal flag is kept but never read or answered:
-// whether an item is finished is its own status (wiki item-status §2.1).
-export function publicWorkphase<T extends { isTerminal: number }>(row: T): Omit<T, 'isTerminal'> {
-  const { isTerminal, ...rest } = row;
-  void isTerminal;
-  return rest;
 }
 
 // A workflow's workphases ordered by position: the one query every read of that

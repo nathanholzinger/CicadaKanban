@@ -827,7 +827,6 @@ exports[`workflow compatibility corpus > create: a source workflow copies its ph
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -836,7 +835,6 @@ exports[`workflow compatibility corpus > create: a source workflow copies its ph
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:2>",
-          "is_terminal": 0,
           "name": "Active",
           "position": 2,
           "triggers_notification": 1,
@@ -845,7 +843,6 @@ exports[`workflow compatibility corpus > create: a source workflow copies its ph
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:3>",
-          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -998,7 +995,6 @@ exports[`workflow compatibility corpus > create: a source workflow with a null t
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -1007,7 +1003,6 @@ exports[`workflow compatibility corpus > create: a source workflow with a null t
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:2>",
-          "is_terminal": 0,
           "name": "Active",
           "position": 2,
           "triggers_notification": 1,
@@ -1016,7 +1011,6 @@ exports[`workflow compatibility corpus > create: a source workflow with a null t
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:3>",
-          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -1129,7 +1123,6 @@ exports[`workflow compatibility corpus > create: a source workflow with one phas
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "Foreign phase",
           "position": 1,
           "triggers_notification": 0,
@@ -1266,7 +1259,6 @@ exports[`workflow compatibility corpus > create: a template copies its phases, a
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -1275,7 +1267,6 @@ exports[`workflow compatibility corpus > create: a template copies its phases, a
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:2>",
-          "is_terminal": 0,
           "name": "In Progress",
           "position": 2,
           "triggers_notification": 0,
@@ -1284,7 +1275,6 @@ exports[`workflow compatibility corpus > create: a template copies its phases, a
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:3>",
-          "is_terminal": 0,
           "name": "Review",
           "position": 3,
           "triggers_notification": 1,
@@ -1478,7 +1468,6 @@ exports[`workflow compatibility corpus > create: a template with a null source w
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -1487,7 +1476,6 @@ exports[`workflow compatibility corpus > create: a template with a null source w
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:2>",
-          "is_terminal": 0,
           "name": "In Progress",
           "position": 2,
           "triggers_notification": 0,
@@ -1496,7 +1484,6 @@ exports[`workflow compatibility corpus > create: a template with a null source w
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:3>",
-          "is_terminal": 0,
           "name": "Review",
           "position": 3,
           "triggers_notification": 1,
@@ -2386,7 +2373,6 @@ exports[`workflow compatibility corpus > create: the other template 1`] = `
         {
           "created_at": 1800000060000,
           "id": "<workphases:new:1>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -2540,7 +2526,6 @@ exports[`workflow compatibility corpus > delete: a workflow made from a template
         {
           "created_at": 1800000000000,
           "id": "<workphases:seed:1>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -2549,7 +2534,6 @@ exports[`workflow compatibility corpus > delete: a workflow made from a template
         {
           "created_at": 1800000000000,
           "id": "<workphases:seed:2>",
-          "is_terminal": 0,
           "name": "In Progress",
           "position": 2,
           "triggers_notification": 0,
@@ -2558,7 +2542,6 @@ exports[`workflow compatibility corpus > delete: a workflow made from a template
         {
           "created_at": 1800000000000,
           "id": "<workphases:seed:3>",
-          "is_terminal": 0,
           "name": "Review",
           "position": 3,
           "triggers_notification": 1,
@@ -2632,7 +2615,6 @@ exports[`workflow compatibility corpus > delete: a workflow of another project l
         {
           "created_at": 1800000000000,
           "id": "<foreignPhase>",
-          "is_terminal": 0,
           "name": "Foreign phase",
           "position": 1,
           "triggers_notification": 0,
@@ -2757,7 +2739,6 @@ exports[`workflow compatibility corpus > delete: a workflow with a notification,
         {
           "created_at": 1800000000000,
           "id": "<todo>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -2766,7 +2747,6 @@ exports[`workflow compatibility corpus > delete: a workflow with a notification,
         {
           "created_at": 1800000000000,
           "id": "<active>",
-          "is_terminal": 0,
           "name": "Active",
           "position": 2,
           "triggers_notification": 1,
@@ -2775,7 +2755,6 @@ exports[`workflow compatibility corpus > delete: a workflow with a notification,
         {
           "created_at": 1800000000000,
           "id": "<done>",
-          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -2885,7 +2864,6 @@ exports[`workflow compatibility corpus > delete: a workflow with items filed in 
         {
           "created_at": 1800000000000,
           "id": "<todo>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -2894,7 +2872,6 @@ exports[`workflow compatibility corpus > delete: a workflow with items filed in 
         {
           "created_at": 1800000000000,
           "id": "<active>",
-          "is_terminal": 0,
           "name": "Active",
           "position": 2,
           "triggers_notification": 1,
@@ -2903,7 +2880,6 @@ exports[`workflow compatibility corpus > delete: a workflow with items filed in 
         {
           "created_at": 1800000000000,
           "id": "<done>",
-          "is_terminal": 0,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,

@@ -67,11 +67,7 @@ projects (tree via parent_id self-ref, depth-capped)
   columns are scoped to one workflow. A view across workflows is a list, not a board.
 - **Status is an item's own field:** `items.status` (backlog, active or done) is outside the
   workflow, and a workphase holds an item only while it is Free and Active and tracked by
-  Workflow. Full rules: `docs/wiki/item-status/README.md`. The terminal flag
-  (`workphases.is_terminal`) stays in the database, and nothing reads or answers it: don't
-  read or extend it. Its rulings are in
-  <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
-  `docs/planning/epic-4-stories/epic-4-roadmap.md`.
+  Workflow. Full rules: `docs/wiki/item-status/README.md`.
 - **Workflow inheritance:** a project with no workflow of its own inherits its nearest
   ancestor's, and one with its own overrides it for its subtree (computed at runtime,
   `client/src/App.tsx` and `server/src/lib/workflowItems.ts`). Full rule:

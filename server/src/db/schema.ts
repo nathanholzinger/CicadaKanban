@@ -33,7 +33,6 @@ export const workflowTemplatePhases = sqliteTable('workflow_template_phases', {
   name: text('name').notNull(),
   position: real('position').notNull(),
   triggersNotification: integer('triggers_notification').notNull().default(0),
-  isTerminal: integer('is_terminal').notNull().default(0),
   createdAt: integer('created_at').notNull(),
 });
 
@@ -79,7 +78,6 @@ export const workphases = sqliteTable('workphases', {
   name: text('name').notNull(),
   position: real('position').notNull(),
   triggersNotification: integer('triggers_notification').notNull().default(0),
-  isTerminal: integer('is_terminal').notNull().default(0),
   createdAt: integer('created_at').notNull(),
 });
 

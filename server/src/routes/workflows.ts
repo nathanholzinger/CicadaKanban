@@ -4,7 +4,7 @@ import { workflows, workflowTemplates, workflowTemplatePhases, projects } from '
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { createDefaultBoard } from '../lib/defaultBoard.js';
-import { publicWorkphase, workphasesInOrder } from '../lib/workphaseOrder.js';
+import { workphasesInOrder } from '../lib/workphaseOrder.js';
 import { copyWorkphases } from '../lib/workflowWorkphases.js';
 import { effectiveWorkflowIdForProject, getBoardScopeItems } from '../lib/workflowItems.js';
 import { placeItemsArrivingInWorkflow } from '../lib/projectWorkflowArrival.js';
@@ -87,7 +87,7 @@ router.get('/:id', (req, res) => {
   const workflow = getByIdOrNotFound(workflows, req.params.id, res, 'Workflow not found');
   if (!workflow) return;
 
-  res.json({ ...workflow, workphases: workphasesInOrder(workflow.id).map(publicWorkphase) });
+  res.json({ ...workflow, workphases: workphasesInOrder(workflow.id) });
 });
 
 // Get a workflow's items: every item of every project that uses it, in every status and Attached ones
@@ -192,7 +192,7 @@ router.post('/', requireObjectBody, (req, res) => {
     return { created, createdWorkphases };
   });
 
-  res.status(201).json({ ...created, workphases: createdWorkphases.map(publicWorkphase) });
+  res.status(201).json({ ...created, workphases: createdWorkphases });
 });
 
 // Update a workflow

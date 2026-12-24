@@ -1,5 +1,4 @@
-// copyWorkphases: a new workflow's workphases, copied from a list of another's, the stored terminal flag
-// not among what's copied (wiki item-status §2.1).
+// copyWorkphases: a new workflow's workphases, copied from a list of another's.
 
 import { randomUUID } from 'crypto';
 import type { Tx } from '../db/index.js';

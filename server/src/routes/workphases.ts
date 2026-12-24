@@ -7,7 +7,7 @@ import { shrinkColumnsForDeletedWorkphase } from '../lib/columnRanges.js';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { leftOut } from '../domain/fieldTypes.js';
 import { referenceShapeMessage } from '../domain/references.js';
-import { publicWorkphase, workphasesInOrder } from '../lib/workphaseOrder.js';
+import { workphasesInOrder } from '../lib/workphaseOrder.js';
 import { applyReorderEntries, validateReorder } from '../lib/reorder.js';
 import { nextPosition } from '../lib/positionResolver.js';
 import { refuse } from '../lib/parseRequest.js';
@@ -56,7 +56,7 @@ router.post('/', requireObjectBody, (req, res) => {
     .run();
 
   const created = db.select().from(workphases).where(eq(workphases.id, id)).get()!;
-  res.status(201).json(publicWorkphase(created));
+  res.status(201).json(created);
 });
 
 // Update a workphase (name, notification flag)
@@ -81,7 +81,7 @@ router.put('/:id', requireObjectBody, (req, res) => {
     .run();
 
   const updated = db.select().from(workphases).where(eq(workphases.id, req.params.id)).get()!;
-  res.json(publicWorkphase(updated));
+  res.json(updated);
 });
 
 // Reorder workphases — accepts an array of { id, position } pairs

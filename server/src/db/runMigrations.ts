@@ -32,7 +32,6 @@ function seedWorkflowTemplates(now: number) {
         name: 'Todo',
         position: 1.0,
         triggersNotification: 0,
-        isTerminal: 0,
         createdAt: now,
       },
     ])
@@ -55,7 +54,6 @@ function seedWorkflowTemplates(now: number) {
         name: 'Todo',
         position: 1.0,
         triggersNotification: 0,
-        isTerminal: 0,
         createdAt: now,
       },
       {
@@ -64,7 +62,6 @@ function seedWorkflowTemplates(now: number) {
         name: 'In Progress',
         position: 2.0,
         triggersNotification: 0,
-        isTerminal: 0,
         createdAt: now,
       },
       {
@@ -73,7 +70,6 @@ function seedWorkflowTemplates(now: number) {
         name: 'Review',
         position: 3.0,
         triggersNotification: 1,
-        isTerminal: 0,
         createdAt: now,
       },
     ])
