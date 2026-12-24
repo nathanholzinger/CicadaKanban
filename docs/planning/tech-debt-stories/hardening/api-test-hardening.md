@@ -88,7 +88,7 @@ From [Epic 4 Story 5's close](../../../archive/story-5-close.md) (2026-12-22), i
   - **Owner:** QA Engineer.
 - **`tests/helpers/itemStatusSetup.ts` also holds the raw write transport that specs outside item status use** (#35). **Fix:** move the transport to a helper of its own, and leave `itemStatusSetup.ts` the item-status setups. **Owner:** QA Engineer.
 
-From [Epic 4 Story 5.1's close](../../epic-4-stories/story-5-1-close.md) (2026-12-23), its code quality audit's #31, #32, #43, #48 and #56 ([the audit](../../../audits/code-quality-audit-epic-4-story-5-1.md)), lines as of `66e37eab`. Nathan deferred these here. Each is a test-quality concern: the copies agree, and nothing fails today.
+From [Epic 4 Story 5.1's close](../../../archive/story-5-1-close.md) (2026-12-23), its code quality audit's #31, #32, #43, #48 and #56 ([the audit](../../../archive/code-quality-audit-epic-4-story-5-1.md)), lines as of `66e37eab`. Nathan deferred these here. Each is a test-quality concern: the copies agree, and nothing fails today.
 - **The server tests, after Story 5.1** (#31, #32, #48, #56).
   - **The activity log is still read several ways** (#31): `items.crossProject.test.ts:157`, `items.hierarchy.test.ts:935-937, 957, 1015`, and the route reads at `boards.test.ts:707` and `items.test.ts:559-566`. The fix is a `contentsOf(id, type?)` beside `fixtures.ts::entriesOf`.
   - **Read an item, two more** (#56): `fixtures.ts:312` and `:327`, in the two fixtures Story 5.1 added, read the created item inline. The local readers at `items.tracking.test.ts:45`, `boards.test.ts:442` and `items.crossProject.test.ts:231, 291` don't check for a 200. They join the reads above, whose fix is Story 1's `readItem`.

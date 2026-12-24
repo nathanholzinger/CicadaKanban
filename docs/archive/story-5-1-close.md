@@ -23,8 +23,8 @@ Story 5.1's plan takes only rulings and status changes from here on.
 |---|---|---|
 | This doc | The steps, the close's list, the fix batches, their Results and Review log, and new Triage | Every session from here to sign-off |
 | [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md) | The Goal, the decisions, the phases, the Code map of the story's own code, the trial section and the Living-docs handoff | A batch that needs a decision's reason, by section |
-| [The audit](../../audits/code-quality-audit-epic-4-story-5-1.md) | Findings #1–#56 and its notes for other roles, by the number this doc's list cites, and the Close-out table | Each batch, for its findings' Where and Fix |
-| [The coverage review](../../audits/coverage-review-story-5-1.md) | The verdicts, and the test quality concerns this list cites as CR | The QA Engineer, and the Test Reviewer's confirming pass in 7.2 |
+| [The audit](code-quality-audit-epic-4-story-5-1.md) | Findings #1–#56 and its notes for other roles, by the number this doc's list cites, and the Close-out table | Each batch, for its findings' Where and Fix |
+| [The coverage review](coverage-review-story-5-1.md) | The verdicts, and the test quality concerns this list cites as CR | The QA Engineer, and the Test Reviewer's confirming pass in 7.2 |
 
 **A batch session reads:**
 - root `AGENTS.md`;
@@ -129,7 +129,7 @@ Nathan's ranking, 2026-12-23: he approved the Architect's proposed ranks as they
 
 | ID | Item | Landed in |
 |---|---|---|
-| A24 | `boardStatusLinks` writes `renderedStatus`'s layering out again | [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md), "From Epic 4 Story 5.1's close" |
+| A24 | `boardStatusLinks` writes `renderedStatus`'s layering out again | [Quick Item Checkbox Behaviors](../planning/tech-debt-stories/quick-item-checkbox-behaviors.md), "From Epic 4 Story 5.1's close" |
 | A29 | `effectiveStatusReaders.test.ts` builds the carried item by hand, as the store does | The same |
 | A46 | `itemListOps.ts`'s rendered-reads layer, toward a `renderedItem.ts` | The same |
 | A12 | `KanbanCard.test.tsx::drawCard` copies `StubRows.test.tsx::sectionsOver`, without its wrapper | The same |
@@ -174,7 +174,7 @@ Nathan's ranking, 2026-12-23: he approved the Architect's proposed ranks as they
   - its Informational notes: the checker's spawn error, and STAT-2.4's two projects of one name;
   - its note for the Architect, on #3 and #13: each is one instance, which is evidence and not a pattern.
 - **The coverage review:**
-  - STAT-10.1 is `Planned` by design. Wiki item-status §7.2's passages stay Planned until Epic 8 confirms or replaces them ([`epic-8-decisions.md`](../epic-8-decisions.md)), so the check the Triage asked of the Test Planner is answered;
+  - STAT-10.1 is `Planned` by design. Wiki item-status §7.2's passages stay Planned until Epic 8 confirms or replaces them ([`epic-8-decisions.md`](../planning/epic-8-decisions.md)), so the check the Triage asked of the Test Planner is answered;
   - its 27 `Open` → `Automated` writes are applied in the working tree (checked 2026-12-23, all 27).
 
 ## Approach and phases
@@ -744,7 +744,7 @@ The reply, word for word:
      - (c) leave it as shipped, with no rule.
    - **Lean:** (b).
    - **Ruled** (Nathan, 2026-12-23): (b).
-   - **Landed:** [API Test Hardening](../tech-debt-stories/hardening/api-test-hardening.md), in its entry for this close's server tests.
+   - **Landed:** [API Test Hardening](../planning/tech-debt-stories/hardening/api-test-hardening.md), in its entry for this close's server tests.
 
 ### From 7.2 (written by the Orchestrator from the QA Engineer's return, 2026-12-23)
 
@@ -794,7 +794,7 @@ The reply, word for word:
      - (d) leave it as shipped, with no rule.
    - **Lean:** (a). The client leaves the field out today, and item-positioning §2.2 and item-status §4's tables treat `null` as a separate form.
    - **Ruled** (Nathan, 2026-12-23): (c), on the Architect's view. The end state is the same either way, and the fix needs a test-plan change, which the close's tiers lean to defer.
-   - **Landed:** [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md), in this close's section.
+   - **Landed:** [Drag Automation Hardening](../planning/tech-debt-stories/hardening/drag-automation-hardening.md), in this close's section.
 3. **A23: the comment's form.** **2b, taken on its lean.**
    - **What happened:** the Fix as written, that `whilePending` mustn't write the same item, would be false: DRAG-6.43's `whilePending` clicks X's box, which moves X. So the comment says the wait takes the next answer on the item's move path, and that a same-item move can end it, so the caller waits out its own writes. `withHeldMove`'s comment points to it.
    - **Level:** a test helper's comment (`tests/helpers/boardDragSurface.ts`).

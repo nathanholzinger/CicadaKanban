@@ -25,8 +25,8 @@
 - **How it was reconciled:** the passes ran cold, in four waves of about five, with each report saved as it arrived.
   - **Re-traced by hand:** #1 (the checkbox markers in `drawsInList`), #2 (`report`'s unmatched accepts) and #3 (DRAG-5.26's title), and every other Fix Now against its lines.
   - **Read at the merge:**
-    - [Story 5.1's plan](../planning/epic-4-stories/story-5-1-quick-cards-on-the-board.md): its Inbound deferrals, Triage, Open questions, Amendments and handoff;
-    - [Story 5's close](../archive/story-5-close.md), whose batches are in the range and had no audit of their own;
+    - [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md): its Inbound deferrals, Triage, Open questions, Amendments and handoff;
+    - [Story 5's close](story-5-close.md), whose batches are in the range and had no audit of their own;
     - for the findings that match their entries: [API Test Hardening](../planning/tech-debt-stories/hardening/api-test-hardening.md), [MCP Hardening](../planning/tech-debt-stories/hardening/mcp-hardening.md), [Drag Automation Hardening](../planning/tech-debt-stories/hardening/drag-automation-hardening.md) and [`mvp-deferrals.md`](../planning/mvp-deferrals.md).
   - **The coverage review:** [`coverage-review-story-5-1.md`](coverage-review-story-5-1.md). No finding merges into it. Its Test Quality Concerns are on other tests, and it counts DRAG-5.26 and DRAG-3.54 as proved by their Playwright tests, which the notes under Notes for other roles leave alone.
 - **Inbound deferrals:** each is done. Checked against the code:
@@ -328,4 +328,25 @@ For the plan's Triage, each addressed to its role:
 
 ## Close-out
 
-*Filled in as the audit closes: one row per required finding (#1–#15, #54–#56), with its ruling and, for a deferral, where it landed.*
+Nathan's rulings are in [Story 5.1's close](story-5-1-close.md), "The close's list" (2026-12-23), and #15's in its Triage, "From 7.2", entry 2. Each row was checked against the code at `7a98d5e4`: the fix is in the file the finding names, or the deferral's entry is in its destination.
+
+| # | Finding | Ruling | Landed |
+|---|---|---|---|
+| 1 | A re-drag during a checkbox write draws its ghost from the wrong placement | Deferred (tier 2), with #45 | [`mvp-deferrals.md`](../planning/mvp-deferrals.md), "Findings with no story yet" |
+| 2 | `verdict.mts::report`'s "matched no hit" | Taken | Batch 7.1, `fc7dd779` |
+| 3 | DRAG-5.26's Doing sub-row title | Taken | Batch 7.2, `0f4cb385` |
+| 4 | `eslintHits`'s comment | Taken | Batch 7.1, `fc7dd779` |
+| 5 | `docsOutput`'s "1 hits" | Taken, pulled forward from tier 2 | Batch 7.1, `fc7dd779` |
+| 6 | `BoardView.tsx`'s status-store comment | Taken | Batch 7.1, `fc7dd779` |
+| 7 | `cardCheckOf`'s fixture comment | Taken | Batch 7.1, `fc7dd779` |
+| 8 | `UnsortedBucket`'s prop comment | Taken | Batch 7.1, `fc7dd779` |
+| 9 | `StubRows` ghost test's title | Taken: the test now clicks the ghost's box | Batch 7.1, `fc7dd779` |
+| 10 | `items.test.ts:515`'s title | Taken | Batch 7.1, `fc7dd779` |
+| 11 | `placement.test.ts`'s Quick-drops board and `ghostOf` | Deferred (tier 2), with #44 | [Drag Automation Hardening](../planning/tech-debt-stories/hardening/drag-automation-hardening.md), "Epic 4 Story 5.1's close — from its audit" |
+| 12 | `KanbanCard.test.tsx::drawCard` copies `sectionsOver` | Deferred (tier 3) | [Quick Item Checkbox Behaviors](../planning/tech-debt-stories/quick-item-checkbox-behaviors.md), Inbound deferrals, "From Epic 4 Story 5.1's close" |
+| 13 | `openSheetFromRow` copies `openSheet` | Deferred (tier 2) | Drag Automation Hardening, "Epic 4 Story 5.1's close — from its audit" |
+| 14 | The copied `movesOf` | Taken, pulled forward from tier 2: exported from `requestHarness.ts` | Batch 7.2, `0f4cb385` |
+| 15 | "Names no workphase" checked three ways | Deferred (tier 2): the Test Planner's desk found each Then silent on `null`, so the helper waits on a Test Planner session | Drag Automation Hardening, "Epic 4 Story 5.1's close — from its audit", "From the close's Triage" |
+| 54 | STAT-3.16's copied MCP caller (Covered by MCP Hardening) | No action: Covered by | [MCP Hardening](../planning/tech-debt-stories/hardening/mcp-hardening.md), Inbound deferrals, "From Epic 4 Story 5's close", #13, already there |
+| 55 | STAT-3.2's and STAT-3.3's triples (Covered by API Test Hardening) | No action: Covered by | [API Test Hardening](../planning/tech-debt-stories/hardening/api-test-hardening.md), "From Epic 4 Story 5's close", #31, already there |
+| 56 | No shared server item read (Covered by API Test Hardening) | Deferred (tier 2): `fixtures.ts`'s two new reads, and the local readers that don't check for a 200, join #31's "Read an item" | API Test Hardening, "From Epic 4 Story 5.1's close" |

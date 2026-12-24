@@ -1,6 +1,6 @@
 # Epic 4 Story 7 — The Migration's Cleanup
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub · **Status:** done 2026-12-23, without a story workflow (Nathan); archived with Story 5.1's plan · **Sequenced:** any time after Story 2 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub · **Status:** done 2026-12-23, without a story workflow (Nathan); archived with Story 5.1's plan · **Sequenced:** any time after Story 2 ([`epic-4-roadmap.md`](../planning/epic-4-stories/epic-4-roadmap.md), Sequencing)
 
 ## Goal
 

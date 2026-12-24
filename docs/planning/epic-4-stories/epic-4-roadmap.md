@@ -657,8 +657,8 @@ coverage review.
 **Depends on:** Stories 1–3.
 
 ### Story 5.1 — Quick Cards on the board
-**Plan:** [`story-5-1-quick-cards-on-the-board.md`](story-5-1-quick-cards-on-the-board.md)
-(planned 2026-12-22), and [its close](story-5-1-close.md) (2026-12-23, under way).
+**Plan:** [`story-5-1-quick-cards-on-the-board.md`](../../archive/story-5-1-quick-cards-on-the-board.md)
+(planned 2026-12-22), and [its close](../../archive/story-5-1-close.md) (2026-12-23, under way).
 
 **Goal:** a Quick Card has a checkbox, and a drop sets an item's tracking
 by where it lands. The dragged item is drawn as it will land.
@@ -684,7 +684,7 @@ lives.
 **Depends on:** Story 5, done.
 
 ### Story 6 — A Quick Item that completes itself (cut 2026-12-23)
-**Plan:** [`story-6-self-completing-quick-item.md`](story-6-self-completing-quick-item.md),
+**Plan:** [`story-6-self-completing-quick-item.md`](../../archive/story-6-self-completing-quick-item.md),
 which records the cut.
 
 **Was:** a Free Quick Item with attached children becomes Done by
@@ -701,7 +701,7 @@ which the model takes back out. The model is in
 [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md).
 
 ### Story 7 — The migration's cleanup ✅ (done 2026-12-23)
-**Plan:** [`story-7-migration-cleanup.md`](story-7-migration-cleanup.md),
+**Plan:** [`story-7-migration-cleanup.md`](../../archive/story-7-migration-cleanup.md),
 a stub that records how it was done. It's archived with Story 5.1's plan,
 as Story 6's is.
 

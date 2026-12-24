@@ -235,7 +235,7 @@ Deferred out of [Epic 4 Story 2](../../archive/story-2-board-under-status-model.
 
 ### One case carried at two surface layers
 
-Deferred out of [Epic 4 Story 5.1's close](../epic-4-stories/story-5-1-close.md) (Nathan, 2026-12-23), from [its coverage review](../../audits/coverage-review-story-5-1.md)'s Duplication.
+Deferred out of [Epic 4 Story 5.1's close](../../archive/story-5-1-close.md) (Nathan, 2026-12-23), from [its coverage review](../../archive/coverage-review-story-5-1.md)'s Duplication.
 - **What's carried twice:** STAT-2.4, STAT-2.6 to 2.9, STAT-3.19, STAT-3.20 and STAT-11.9 are each carried by a server route test, in `server/tests/routes/items.tracking.test.ts`, and a Playwright API test, in `tests/api/itemTracking.spec.ts`, or `itemTrackingChanges.spec.ts` for STAT-2.4 and STAT-11.9. For STAT-3.20 and STAT-11.9 the two halves complement each other. For the rest they overlap fully.
 - **The review's cost verdict:** "keep both layers for now". The API spec reads through GET and `readApiState`, and the route test compares raw rows. Both are surface layers, so it's allowed, but it costs.
 - **The question here:** whether a case proved whole at one surface layer keeps a second, and which layer an item-status case's tests belong to.

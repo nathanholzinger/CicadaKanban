@@ -1,12 +1,12 @@
 # Epic 4 Story 5.1 — Quick Cards on the board
 
-**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** in its close. Phases 0–6 are done, and the orchestration trial built Phases 3–5 (`53254f78`, `a141a0c8`, `de1b94b1`). Phase 7 runs in [its close doc](story-5-1-close.md), whose list Nathan ruled (2026-12-23), and the Triage below is ruled from it. Its fix batches 7.1 and 7.2 are committed, and their Triage is ruled. Next: the close doc's 7.3 · **Sequenced:** after Story 5, and before Story 7 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** in its close. Phases 0–6 are done, and the orchestration trial built Phases 3–5 (`53254f78`, `a141a0c8`, `de1b94b1`). Phase 7 runs in [its close doc](story-5-1-close.md), whose list Nathan ruled (2026-12-23), and the Triage below is ruled from it. Its fix batches 7.1 and 7.2 are committed, and their Triage is ruled. Next: the close doc's 7.3 · **Sequenced:** after Story 5, and before Story 7 ([`epic-4-roadmap.md`](../planning/epic-4-stories/epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
 A Quick Card has a checkbox that sets its status, and a drop sets an item's tracking by where it lands. While it's dragged, the item is drawn as it will land. The roadmap's Story 5.1 entry holds the scope.
 
-Split out of [Story 5](../../archive/story-5-free-quick-items.md) by Nathan, 2026-12-21, and numbered 5.1 so the later stories keep their numbers. Story 5 stores the tracking, builds its create and move rules, and gives the board its minimum: a Quick Card drawn where G13 puts it, and Story 5's D6 Unsorted group. It left one interim, its D14. A Quick item dragged into the first workphase's column from Backlog or Done, or a Quick Stub detached into it, becomes Workflow. This story ends that.
+Split out of [Story 5](story-5-free-quick-items.md) by Nathan, 2026-12-21, and numbered 5.1 so the later stories keep their numbers. Story 5 stores the tracking, builds its create and move rules, and gives the board its minimum: a Quick Card drawn where G13 puts it, and Story 5's D6 Unsorted group. It left one interim, its D14. A Quick item dragged into the first workphase's column from Backlog or Done, or a Quick Stub detached into it, becomes Workflow. This story ends that.
 
 **One server and MCP change: D9, the Tracking choice a create saves when it names none.** Every rule the box and the drop rule need is built:
 - **a move that names only a status** (wiki item-positioning §2.2);
@@ -17,17 +17,17 @@ Split out of [Story 5](../../archive/story-5-free-quick-items.md) by Nathan, 202
 So, but for D9, the work is the board's: the box, the drop's request and the drag's copies.
 
 **Out of scope:**
-- **A Card's done look,** beyond its box. Whether a Card has one is [Board Rework](../tech-debt-stories/board-rework.md)'s, beside the done look's final design.
+- **A Card's done look,** beyond its box. Whether a Card has one is [Board Rework](../planning/tech-debt-stories/board-rework.md)'s, beside the done look's final design.
 - **The Sheet's status.** The Sheet shows and sets none (Story 4's D3), and the Work Item Detail & Chat UI epic designs it.
-- **A Quick Item that completes itself** when its last Stub is checked: was Story 6 (G19). Story 6 is cut, and an item assumed Done from its children is [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md)'s.
+- **A Quick Item that completes itself** when its last Stub is checked: was Story 6 (G19). Story 6 is cut, and an item assumed Done from its children is [Quick Item Checkbox Behaviors](../planning/tech-debt-stories/quick-item-checkbox-behaviors.md)'s.
 - **A box on the hierarchy modal's Card.** The modal draws its Card's rows, and how it shows the Card at its root is an open question (wiki board-drag-interaction, Open questions).
 - **The box's two known windows.** The Card's box uses the Stub's send (D4), so it shares both:
   - two quick clicks saved in reverse;
   - an uncheck under a parent whose write is still in flight. The Card's box adds a way into it: a Stub unchecked while its Card's uncheck is in flight.
 
-  Both are in [`mvp-deferrals.md`](../mvp-deferrals.md), with the board's writes, which have no hardening story yet.
+  Both are in [`mvp-deferrals.md`](../planning/mvp-deferrals.md), with the board's writes, which have no hardening story yet.
 - **One context for the effective status and the box, and `BoardView.tsx`'s provider stack,** in `mvp-deferrals.md` too. The Card's box reads the Stub box's context (D3), so the stack gains nothing.
-- **Retiring the seeded quick workflow template:** [its own story](../tech-debt-stories/retire-quick-workflow-template.md).
+- **Retiring the seeded quick workflow template:** [its own story](../planning/tech-debt-stories/retire-quick-workflow-template.md).
 
 ## Rulings carried here
 
@@ -121,7 +121,7 @@ Moved here from the roadmap's Story 5.1 entry when the plan was written (2026-12
   - **Fix:** the Test Planner places the half in this story's cases, from Story 4's rewording of ATT-1.25. Under D1 the case's Card is saved as Quick, since only such a Card has the box.
   - **Level:** the test plan, then a surface test. **Owner:** the Test Planner, then the QA Engineer. **Here:** Phases 2 and 6.
 
-**From Story 4's code quality audit** (Nathan, 2026-12-21, [Story 4's close](../../archive/story-4-close.md), its list's 3s). The Card's box joins the Stub's in the same code, so each split is named once both boxes are there.
+**From Story 4's code quality audit** (Nathan, 2026-12-21, [Story 4's close](story-4-close.md), its list's 3s). The Card's box joins the Stub's in the same code, so each split is named once both boxes are there.
 - **`useBoardDnd.test.ts`'s two write describes go to a test file of their own** (#24).
   - **Where:** `client/src/components/workflow/useBoardDnd.test.ts`, 1,039 lines. The two are "useBoardDnd: a Stub's checkbox" and "useBoardDnd: a re-drag of a Card whose drop is still in flight". They run over the real `useItemManagement`, on a fixture Story 4's close gave them, which another describe shares.
   - **Fix:** a `useBoardDnd.writes.test.ts`, which the Card box's write tests join, with the shared fixture in a shared test module.
@@ -131,7 +131,7 @@ Moved here from the roadmap's Story 5.1 entry when the plan was written (2026-12
   - **Fix:** split the block and its tests. The QA Engineer hands the move to the Reconciler, since Automation lines name the test file.
   - **Level:** code. **Owner:** the Coder. **Here:** Phase 3 (D8). The condition holds: D3's reader of the Card's box is a new reader.
 
-**From Story 5's close** (Nathan, 2026-12-22, [Story 5's close](../../archive/story-5-close.md), its list's 3s and one item from its Triage). Each is in the Quick Card's code or its tests, which this story extends with its box and its drops, or in item-status §4.7, which the drop rule touches.
+**From Story 5's close** (Nathan, 2026-12-22, [Story 5's close](story-5-close.md), its list's 3s and one item from its Triage). Each is in the Quick Card's code or its tests, which this story extends with its box and its drops, or in item-status §4.7, which the drop rule touches.
 - **The status readers above, as Story 5's audit found them** (#28).
   - **Where:** `itemListOps.ts:216-279`, from `CarriedItem` through `boardStatusLinks` and `effectiveStatusReader` to `stubCheckReader`.
   - **Fix:** they move to an `effectiveStatusReaders.ts` that imports the `rendered*` readers one way.
@@ -418,7 +418,7 @@ The story's audit, then one triage: the audit's findings, with the QA Engineer's
 
 ## The orchestration trial
 
-Phases 3–5 run in one session, the **Orchestrator's**. It's the second trial. Story 5's close ran the first over its fix batches (2026-12-22), and its rules are in [Story 5's close](../../archive/story-5-close.md), "The orchestration trial". This section restates them for a build, so it stands alone now that doc is archived. What both trials teach goes into an Orchestrator persona. Until then, this section is the whole of the role for Phases 3–5.
+Phases 3–5 run in one session, the **Orchestrator's**. It's the second trial. Story 5's close ran the first over its fix batches (2026-12-22), and its rules are in [Story 5's close](story-5-close.md), "The orchestration trial". This section restates them for a build, so it stands alone now that doc is archived. What both trials teach goes into an Orchestrator persona. Until then, this section is the whole of the role for Phases 3–5.
 
 **What it tests** (Nathan, 2026-12-22): whether a marker at each phase's end is enough for one Orchestrator to follow both kinds of run, with no instructions for either. Each phase ends with one:
 - **Gate, then continue:** once the commit check passes, the Orchestrator commits and starts the next phase.
@@ -984,7 +984,7 @@ One current packet, rewritten after each family of tests. Done: every test is in
   - **Ruled** (Nathan, 2026-12-22): leave them. Each is switched by hand, from its Sheet.
 - **For Nathan: the Sheet's add-child form's Quick option where D9 already saves Quick.** The option is off by default (wiki item-attachment §14). In a project whose workflow can't track the child, a create made without it is now saved as Quick too, so the option changes nothing there. Should it show checked there, show unchanged, or not show?
   - **Ruled** (Nathan, 2026-12-22): leave it as it is. How the form shows a choice the project fixes goes to the Sheet's design.
-  - **Landed:** [`epic-7-decisions.md`](../epic-7-decisions.md), Q8. Checked in the working tree: §3.4's bullet names the exception for an item already saved as Workflow, and §4.7's example says the write is accepted, with no "Replaces" passage left in either.
+  - **Landed:** [`epic-7-decisions.md`](../planning/epic-7-decisions.md), Q8. Checked in the working tree: §3.4's bullet names the exception for an item already saved as Workflow, and §4.7's example says the write is accepted, with no "Replaces" passage left in either.
   - **Landed** (PO, Phase 6's step 2, `c0bb3019`): item-attachment §14's last sentence now says how the form shows the choice isn't a rule yet, and points to wiki item-sheet's Open questions, whose "Adding a child" names it as part of the placeholder.
 - **For Nathan, from the PO: a reason for D9's default, in wiki item-status §2.2.**
   - **What's open:** §2.2's create default has a **Why Workflow** today, which D9's passage replaces. D9 came with no reason, so the Planned passage states the rule and gives none. A reader may well ask why the default depends on the project, when it could always be one value.
@@ -1312,12 +1312,12 @@ The QA Engineer's, from the saved report (`docs/audits/coverage-review-story-5-1
   - **ATT-14.7's contrast press** runs on `Q` after it's moved to Done. The Then doesn't tie the contrast to a status, so it proves the clause. The reviewer: "a note, not a gap."
   - **Lean:** defer the first and the last two to the item-attachment area's hardening entry, or to "Findings with no story yet" if it has none (`.claude/guides/deferral.md`), and the second to `drag-automation-hardening.md`.
   - **Ruled** (Nathan, 2026-12-23, by the close's list):
-    - **ATT-10.16's `addChild`:** deferred to [`epic-7-decisions.md`](../epic-7-decisions.md) Q8, where the add-child form's question is. **Landed** (Architect, 2026-12-23): Q8's "A test that waits on it";
+    - **ATT-10.16's `addChild`:** deferred to [`epic-7-decisions.md`](../planning/epic-7-decisions.md) Q8, where the add-child form's question is. **Landed** (Architect, 2026-12-23): Q8's "A test that waits on it";
     - **DRAG-5.24's read:** taken now, in the close's batch 7.2, since a seed that doesn't check its Given can hand a test the wrong state;
     - **ATT-14.5's and ATT-14.7's:** dropped, as the reviewer weighs them.
 - **Outside the range: STAT-10.1 is `Planned`, and `server/tests/routes/items.status.test.ts` carries its ID.** It has been listed so since Story 4's close, and no plan tracks it. The coverage report doesn't flag it, and no verdict covers it, so the Reconciler can't write it.
   - **Lean:** the Test Planner checks whether STAT-10.1's passage is built, so it's no longer `Planned`. Then a Test Reviewer verdict on the server test, in this story's follow-up round or the next close.
-  - **Ruled** (Nathan, 2026-12-23, by the close's list): no action. STAT-10.1's Rule, wiki item-status §7.2, is marked Planned until Epic 8 confirms or replaces it ([`epic-8-decisions.md`](../epic-8-decisions.md)), so the case stays `Planned`, and the check is answered.
+  - **Ruled** (Nathan, 2026-12-23, by the close's list): no action. STAT-10.1's Rule, wiki item-status §7.2, is marked Planned until Epic 8 confirms or replaces it ([`epic-8-decisions.md`](../planning/epic-8-decisions.md)), so the case stays `Planned`, and the check is answered.
 
 ## Living-docs handoff
 

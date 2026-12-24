@@ -474,9 +474,9 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
       - **The internal mapping was declined** (Nathan, 2026-12-21). The review proposed "stops a drag running when its refusal lands, with the failed write’s cause, before the reload", now in `useBoardDnd.writes.test.ts`, which covers part. The cause loop gaining the check proves the clause whole.
     - DRAG-6.15 and DRAG-6.16 stay `Open`, with the section and modal drags above.
   - **The fix:** add the refused check to the cause loops, or stamp DRAG-6.37's and DRAG-6.38's tests where the Test Reviewer finds they prove the clause.
-  - **A Card's box, from [Epic 4 Story 5.1's close](../../epic-4-stories/story-5-1-close.md)** (Nathan, 2026-12-23). The fourth resync now names a Card's checkbox write too: DRAG-6.15's When, DRAG-6.16's first cause bullet and DRAG-6.22's third bullet.
+  - **A Card's box, from [Epic 4 Story 5.1's close](../../../archive/story-5-1-close.md)** (Nathan, 2026-12-23). The fourth resync now names a Card's checkbox write too: DRAG-6.15's When, DRAG-6.16's first cause bullet and DRAG-6.22's third bullet.
     - **What tests it now:** the Card's own cases, in `tests/ui/card-checkbox-writes.spec.ts`. DRAG-6.41's test, with no drag running, asserts DRAG-6.22's clause for it. DRAG-6.42's item-drag run asserts DRAG-6.15's and DRAG-6.16's, in a column only.
-    - **What no test checks:** no test titled DRAG-6.15, 6.16 or 6.22 clicks a Card's box, and a Card's refused write doesn't stop a drag in a Card's section or in the hierarchy modal in any test. [Story 5.1's coverage review](../../../audits/coverage-review-story-5-1.md) (Gaps) keeps the three `Open`.
+    - **What no test checks:** no test titled DRAG-6.15, 6.16 or 6.22 clicks a Card's box, and a Card's refused write doesn't stop a drag in a Card's section or in the hierarchy modal in any test. [Story 5.1's coverage review](../../../archive/coverage-review-story-5-1.md) (Gaps) keeps the three `Open`.
     - **The fix:** the one above, for both boxes. The cause loops gain the Card's write, or DRAG-6.41's and 6.42's tests take the IDs where the Test Reviewer finds they prove the clause. Stamping them was the QA Engineer's lean at that close.
   - **Level:** the code's tests. **Owner:** the QA Engineer, with the Test Reviewer.
 
@@ -549,7 +549,7 @@ The line numbers are at the audit's tree, `821554cd`. No test changed with these
 
 ### Epic 4 Story 5.1's close — from its audit
 
-**Deferred by Nathan, 2026-12-23,** from [Epic 4 Story 5.1's close](../../epic-4-stories/story-5-1-close.md)'s list, by [its audit](../../../audits/code-quality-audit-epic-4-story-5-1.md)'s finding numbers. The line numbers are at `66e37eab`. Each is a copy that agrees today, or a file holding more than one concept. No test changed with these deferrals.
+**Deferred by Nathan, 2026-12-23,** from [Epic 4 Story 5.1's close](../../../archive/story-5-1-close.md)'s list, by [its audit](../../../archive/code-quality-audit-epic-4-story-5-1.md)'s finding numbers. The line numbers are at `66e37eab`. Each is a copy that agrees today, or a file holding more than one concept. No test changed with these deferrals.
 
 - **The Quick drops' Vitest board is built twice** (#11, with #44).
   - **Where:** `client/src/components/workflow/placement.test.ts` builds the six regions at `:716-721` and `:791-796`, and column A's list at `:730` and `:806`. The second describe's comment (`:787-789`) says its board is the first's. `ghostOf` (`:809-813`, about ten callers) repeats `dropsOver`'s `start` (`:687-691`), and `effectiveStatusReaders.test.ts:263-265, 355-361` repeat the same pickup-or-throw.
