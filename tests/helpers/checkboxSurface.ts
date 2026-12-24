@@ -36,10 +36,26 @@ export async function expectDoneLook(
 }
 
 // Waits for `row`, a row or a drag's carried copy, to be drawn as done if `done`, else plain, by the `data-done`
-// attribute the app sets on a Stub row's title (`StubRows.tsx::StubBody`). `name` says which row, in the message. A
-// shortCard draws no Stub-row title, so it never carries the attribute: it reads plain.
+// attribute the app sets on a Stub row's title (`StubRows.tsx::StubBody`). Counts only the row's own title: one
+// inside `row` whose nearest item row (`data-item-id`) is `row`'s own, as `recordRowFrames`'s `own()` reads it, so a
+// Stub row drawn inside it, with an item row of its own, isn't counted. A carried copy carries no `data-item-id`, so
+// its own title is one with no item row around it. `name` says which row, in the message. A shortCard draws no
+// Stub-row title, so it never carries the attribute: it reads plain. So does a row that isn't drawn, so a caller
+// checks that the row is drawn first.
 export async function expectDrawnDone(row: Locator, done: boolean, name: string) {
-  await expect(row.locator('[data-done]'), `${name} is drawn ${done ? 'as done' : 'plain'}`).toHaveCount(done ? 1 : 0);
+  await expect
+    .poll(
+      () =>
+        row.evaluateAll(elements =>
+          elements.reduce((count, element) => {
+            const owner = element.closest('[data-item-id]');
+            const titles = Array.from(element.querySelectorAll('[data-done]'));
+            return count + titles.filter(title => title.closest('[data-item-id]') === owner).length;
+          }, 0),
+        ),
+      { message: `${name} is drawn ${done ? 'as done' : 'plain'}` },
+    )
+    .toBe(done ? 1 : 0);
 }
 
 // An item's box as a spec reads it: checked or not, and drawn as one that can be changed or not (`expectBox`).

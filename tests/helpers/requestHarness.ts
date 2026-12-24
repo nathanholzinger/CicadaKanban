@@ -42,6 +42,10 @@ export function watchBoardLoads(page: Page): string[] {
 // The path of item `id`'s move, `PATCH /api/items/:id/move`, which the move helpers build their matches from.
 export const movePath = (id: string) => `/api/items/${id}/move`;
 
+// The moves the page sent for item `id`, in the order sent. Reads the requests `watchWrites` recorded.
+export const movesOf = (writes: readonly RecordedWrite[], id: string) =>
+  writes.filter(write => write.method === 'PATCH' && write.url.endsWith(movePath(id)));
+
 // Exactly one move request, for item `id`, with `body`. Reads the requests `watchWrites` recorded.
 export function expectOneMove(writes: readonly RecordedWrite[], id: string, body: Record<string, unknown>) {
   expect(writes).toEqual([{ method: 'PATCH', url: expect.stringMatching(new RegExp(`${movePath(id)}$`)), body }]);

@@ -31,7 +31,7 @@ import {
   recordStopCue,
   sentenceFor,
 } from '../helpers/stopRun';
-import { expectOneMove, movePath, settledWrites, watchWrites, type RecordedWrite } from '../helpers/requestHarness';
+import { expectOneMove, movesOf, settledWrites, watchWrites } from '../helpers/requestHarness';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // A click on a Stub's box as a board write (wiki board-drag-interaction §10): its preview from the click, a second
@@ -70,10 +70,6 @@ function expectRows(page: Page, b: PreviewBoard, expected: Readonly<Record<strin
   const rows = [b.s, b.s1, b.t].filter(row => row.title in expected);
   return expectChecks(itemRow(page, b.a.id), rows, expected);
 }
-
-// The moves the page sent for item `id`, in the order sent. Reads the requests `watchWrites` recorded.
-const movesOf = (writes: readonly RecordedWrite[], id: string) =>
-  writes.filter(write => write.method === 'PATCH' && write.url.endsWith(movePath(id)));
 
 test('DRAG-6.35: a click on S’s box is drawn from the click, before the request reaches the server, and S keeps its place', async ({
   page,

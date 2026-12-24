@@ -45,7 +45,7 @@ import {
   recordStopCue,
   sentenceFor,
 } from '../helpers/stopRun';
-import { expectOneMove, movePath, settledWrites, watchWrites, type RecordedWrite } from '../helpers/requestHarness';
+import { expectOneMove, movesOf, settledWrites, watchWrites } from '../helpers/requestHarness';
 import { columnRegionKey, statusRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
@@ -129,10 +129,6 @@ async function expectStubs(page: Page, b: CardWritesBoard, q1: BoxState) {
   await expectChecks(row, [b.q1], { Q1: q1 });
   await expect(stubBoxOf(row, b.q2), 'Q2’s box is checked').toBeChecked();
 }
-
-// The moves the page sent for item `id`, in the order sent. Reads the requests `watchWrites` recorded.
-const movesOf = (writes: readonly RecordedWrite[], id: string) =>
-  writes.filter(write => write.method === 'PATCH' && write.url.endsWith(movePath(id)));
 
 test('DRAG-6.39: a click on a Card’s box is drawn from the click, before the request reaches the server, with the Card where the write lands it', async ({
   page,

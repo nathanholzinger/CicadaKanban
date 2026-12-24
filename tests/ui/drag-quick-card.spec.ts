@@ -91,8 +91,8 @@ const QUICK_ACTIVE = { status: 'active', trackingMode: 'quick' } as const;
 
 // DRAG-3.47's board: workphases Todo, Doing and Review; merged column `A` over Todo and Doing, rendering T1 (Todo,
 // 1.0), Q (2.0) and D1 (Doing, 3.0), Q a Free Active item saved as Quick with no workphase; and column `B` over
-// Review, rendering R1. Every item is created before any is pinned. `expanded` draws A expanded. Asserts the Given
-// through the API, and A's drawn order once the board is open.
+// Review, rendering R1 (Review, 4.0). Every item is created before any is pinned. `expanded` draws A expanded.
+// Asserts the Given through the API, and A's drawn order once the board is open.
 async function seedQuickCardBoard(
   page: Page,
   request: APIRequestContext,
@@ -121,7 +121,7 @@ async function seedQuickCardBoard(
     position: 2,
   });
   expect(await fetchItem(request, d1.id)).toMatchObject({ status: 'active', workphaseId: doing.id, position: 3 });
-  expect(await fetchItem(request, r1.id)).toMatchObject({ status: 'active', workphaseId: review.id });
+  expect(await fetchItem(request, r1.id)).toMatchObject({ status: 'active', workphaseId: review.id, position: 4 });
 
   await openBoard(name);
   const colA = column(page, 'Todo – Doing');
@@ -1017,7 +1017,11 @@ const IN_PLACE = [
 
 for (const { stub: stubKey, card: cardKey, expanded, rest, lands } of IN_PLACE) {
   const how = `${stubKey.toUpperCase()}${expanded ? `, A expanded, in the ${stubKey === 'x' ? 'Todo' : 'Doing'} sub-row` : ''}`;
-  test(`DRAG-5.26: a Stub saved as Quick, detached in place in the region that holds the first workphase, names no workphase and lands as a Quick Card: ${how}`, async ({
+  const ending =
+    lands === 'quick'
+      ? 'in the region that holds the first workphase, names no workphase and lands as a Quick Card'
+      : 'in a region that doesn’t hold the first workphase, names Doing and lands saved as Workflow';
+  test(`DRAG-5.26: a Stub saved as Quick, detached in place ${ending}: ${how}`, async ({
     page,
     request,
     projectSidebar,

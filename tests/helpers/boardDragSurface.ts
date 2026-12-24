@@ -44,8 +44,9 @@ export async function seedBoardFixture(request: APIRequestContext, name: string)
 }
 
 // The board of a Stub detached into a column: P, a Free Active Card in Todo, with the Stub X (its own status the
-// default, Backlog), which it asserts is saved as Workflow, through the API, and Q beside it in Todo, over which the first pop is held. A and B are Free Active Cards in
-// Review, the column the band tests release the Stub in.
+// default, Backlog), and Q beside it in Todo, over which the first pop is held. A and B are Free Active Cards in
+// Review, the column the band tests release the Stub in. Asserts X through the API: attached to P, its own status
+// Backlog, and saved as Workflow.
 export async function seedDetachBoard(request: APIRequestContext, name: string) {
   const s = await seedBoardFixture(request, name);
   const p = await seedItem(request, { title: 'P', projectId: s.project.id, workphaseId: s.todo.id });
@@ -56,6 +57,7 @@ export async function seedDetachBoard(request: APIRequestContext, name: string) 
   expect(await fetchItem(request, x.id), 'X').toMatchObject({
     parentId: p.id,
     isAttached: 1,
+    status: 'backlog',
     trackingMode: 'workflow',
   });
   return { s, p, x, q, a, b };
@@ -167,7 +169,10 @@ export async function releaseMove(page: Page, id: string) {
 
 // Lets the held answer to item `id`'s move through, waits for the page to receive it, and removes the hold. `held` is
 // a hold on a move that succeeds, either the answer's (`holdMoveOf`) or the request's
-// (`requestHarness.ts::holdNextDeferredWrite`): a refusal's hold fails the wait, which expects a success.
+// (`requestHarness.ts::holdNextDeferredWrite`): a refusal's hold fails the wait, which expects a success. The wait
+// takes the next answer on item `id`'s move path, not the held move's own, so another move of the same item sent while
+// the hold stood, such as by `withHeldMove`'s `whilePending`, can answer first and end it. A caller that sends one
+// waits out its own writes after this.
 export async function answerHeldMove(page: Page, held: Pick<WriteHold, 'release' | 'dispose'>, id: string) {
   const answered = successfulWrite(page, 'PATCH', movePath(id));
   held.release();
@@ -181,7 +186,8 @@ export type HeldMoveOptions = { heldAt?: 'answer' | 'request'; scope?: Page | Lo
 // Runs `act`, which sends item `id`'s move, with the move held: by default its answer, once the server has saved the
 // move (`holdMoveOf`), and with `heldAt: 'request'` the request, before the server sees it
 // (`requestHarness.ts::holdNextDeferredWrite`). Until the move is let through, the item's row in `scope` is marked
-// pending and `whilePending` runs; then the move is let through, and the row's mark clears. The hold is removed
+// pending and `whilePending` runs; then the move is let through (`answerHeldMove`, which says what a `whilePending`
+// that moves the same item changes), and the row's mark clears. The hold is removed
 // whatever happens, so a failure inside leaves no request unanswered. Reads the row's `data-pending` attribute.
 export async function withHeldMove(
   page: Page,
