@@ -36,13 +36,17 @@ Source material:
     position (Q23, ruled 2026-12-14), and builds relative placement on
     create and the shared item/project move request. Q25 and Q27 apply
     them to writes and responses.
-  - **Stories 4–6** use those contracts for Stub checkboxes, Free Quick
-    Items and self-completion. Story 5 owns the board's create and
+  - **Stories 4 and 5** use those contracts for Stub checkboxes and Free
+    Quick Items. Story 6, self-completion, is cut (Nathan, 2026-12-23;
+    its entry below). Story 5 owns the board's create and
     convert actions under Q21. Story 5.1, split out of Story 5 (Nathan,
     2026-12-21), builds the Quick Card's checkbox and its drops.
 - **Story 7, the migration cleanup,** can run at any point after Story 2.
-- **Story 8 revisits the provisional decisions,** last before the close,
-  once the checkbox has been used through the Quick Item stories.
+- **Story 8, the revisit of the provisional decisions,** is folded into
+  [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md),
+  after the epic (Nathan, 2026-12-23; its entry below).
+- **What's left** (Nathan, 2026-12-23): Story 5.1's close, from its
+  audit on; then Story 7; then the close's epic-wide audit.
 
 ---
 
@@ -170,10 +174,14 @@ rule says otherwise. Each names the question it answers.
   its description, labels, comments, attachments and Sheet. Tracking mode changes
   only how its status is set and how it's drawn. The Sheet's epic may
   later make some new features specific to Workflow tracking.
-- **G19. A Free Quick Item with attached children becomes Done by itself
-  when the last of them is checked** (Q19, option (b)). A workflow-tracked item
-  never does, so no Card skips its later workphases. It's the last
-  story, and can be cut if the epic runs long.
+- **G19. Superseded (Nathan, 2026-12-23): nothing completes itself in
+  this epic.** It ruled that a Free Quick Item with attached children
+  becomes Done by itself when the last of them is checked (Q19, option
+  (b)), and that a workflow-tracked item never does. At Story 6's grooming
+  Nathan replaced it with an Assumed Done that a parent and its children
+  read from each other, which writes nothing to an item because of
+  another and needs a database change. He moved it out of the epic, to
+  [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md), and cut Story 6.
 
 **Requests**
 
@@ -194,8 +202,9 @@ the rules above. Nathan hasn't ruled them one by one.
 - **G10 changes every Stub.** Today a Stub shows an item holding a copy
   of its parent's workphase. Story 1 drops the workphase cascade, clears the
   phase on attachment and ignores existing copies. Story 7 clears those copies.
-- **G19 keeps self-completion to a Free Quick Item.** Under G10 every
-  item whose descendants are all attached would otherwise qualify.
+- **G19 kept self-completion to a Free Quick Item.** Under G10 every
+  item whose descendants are all attached would otherwise have
+  qualified. G19 is superseded (above).
 
 ---
 
@@ -222,8 +231,8 @@ builds the answer.
 | Q15 | A Free Quick Item on a board | Ruled: G13, and Story 5's D2 for its drops |
 | Q16 | Tracking modes for nested items | Ruled: G10 |
 | Q17 | Tracking mode through attachment | Ruled in G10. Attachment preserves the saved mode |
-| Q18 | Where a checked Stub shows | Ruled for Story 4: it stays. Story 8 revisits it |
-| Q19 | A parent that completes itself | Ruled: G19 |
+| Q18 | Where a checked Stub shows | Ruled for Story 4: it stays. Quick Item Checkbox Behaviors revisits it, after the epic |
+| Q19 | A parent that completes itself | Ruled: G19, superseded at Story 6's grooming. Out of the epic, to Quick Item Checkbox Behaviors |
 | Q20 | The start datetime | Ruled: out of this epic, to the Tags & Type System epic |
 | Q21 | Creating a Quick Item | Ruled in Story 5's D1, D4 and D5 |
 | Q22 | The names | Ruled in Story 1's D1 |
@@ -323,8 +332,10 @@ whose details weren't ruled one by one:
   D1). Sized at grooming, sinking adds a drag-layer phase: a rule for
   the gaps between checked rows, a preview that follows it, and a carried
   Stub that changes group mid-drag. Staying forecloses nothing, since
-  checking keeps the stored position either way (Q25). Story 8 weighs
-  whether to re-decide it.
+  checking keeps the stored position either way (Q25). Story 8 was to
+  weigh whether to re-decide it, and is folded into
+  [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md)
+  (Nathan, 2026-12-23).
 
 ### Group 5 — Scope
 
@@ -336,6 +347,9 @@ whose details weren't ruled one by one:
 - **For Story 6's plan:** does unchecking a child reopen the parent, and
   does a Free Quick Item child count, or only attached ones.
 - **Lands in:** Story 6.
+- **Superseded (Nathan, 2026-12-23),** at Story 6's grooming, and Story 6
+  is cut. The model that replaces G19 answers the first question, and
+  holds the second open: [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md).
 
 **Q20. The start datetime (§10)**
 - **Ruled (Nathan, 2026-11-12):** not in this epic. It's deferred to the
@@ -588,7 +602,9 @@ its parent's status allows.
 **Builds:** G11 and G12 at the surface, and the answer to Q18.
 
 **Ruled at grooming** (Nathan, 2026-12-18): Q18 and two more, its plan's
-D1–D3. Each holds for this story, and Story 8 revisits them.
+D1–D3. Each holds for this story, and
+[Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md)
+revisits them, after the epic. It took Story 8 (Nathan, 2026-12-23).
 
 **Inbound,** from Story 1's code quality audit (Nathan, 2026-12-03): the
 board's answer-fold, written three times. It moved to the plan's Inbound
@@ -667,17 +683,22 @@ lives.
 
 **Depends on:** Story 5, done.
 
-### Story 6 — A Quick Item that completes itself
-**Plan:** [`story-6-self-completing-quick-item.md`](story-6-self-completing-quick-item.md)
-(a stub; it holds the wiki ruling Story 1's Phase 1 leaves for it).
+### Story 6 — A Quick Item that completes itself (cut 2026-12-23)
+**Plan:** [`story-6-self-completing-quick-item.md`](story-6-self-completing-quick-item.md),
+which records the cut.
 
-**Goal:** a Free Quick Item with attached children becomes Done by
-itself when the last of them is checked. The last story, cut if the epic
-runs long.
+**Was:** a Free Quick Item with attached children becomes Done by
+itself when the last of them is checked (G19).
 
-**Builds:** G19.
-
-**Depends on:** Stories 4 and 5. Sequenced after Story 5.1.
+**Cut** (Nathan, 2026-12-23). At grooming he superseded G19 with an
+Assumed Done that a parent and its children read from each other, and
+that the user confirms or rejects. It needs a stored time for each
+status change, and Nathan keeps database changes out of the epic's
+dogfoodable version, so the epic ships the checkboxes as they are:
+unchecked for Backlog and Active, and checked for Done, with a drag
+between Backlog and Active. Nothing was left to build but G19's write,
+which the model takes back out. The model is in
+[Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md).
 
 ### Story 7 — The migration's cleanup
 **Plan:** [`story-7-migration-cleanup.md`](story-7-migration-cleanup.md)
@@ -705,37 +726,18 @@ safe at any point after Story 2.
 
 **Depends on:** Story 2.
 
-### Story 8 — Revisit the provisional decisions
-**Plan:** none yet. It's written when the epic reaches this story, and
-this entry holds its scope until then.
+### Story 8 — Revisit the provisional decisions (folded out of the epic 2026-12-23)
+**Folded into** [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md)
+(Nathan, 2026-12-23), which comes after the epic and is part of the MVP.
+Its inbound, Story 4's D1–D3, is that story's Inbound deferrals, each
+with its likely home if that story routes it on.
 
-**Goal:** a triage of the decisions Nathan ruled for one story's purposes
-and doesn't expect to be final (Nathan, 2026-12-18). For each, he rules
-either:
-- **re-decide it before the epic closes,** with the new answer built in
-  this story, by the standard order;
-- **or defer the decision** to a home outside the epic, where it lands
-  before the close.
-
-**Kept apart from Story 7** (Architect, 2026-12-18). Story 7 deletes user
-data and can run any time after Story 2. This triage needs the
-decisions used first, so it runs last.
-
-**Inbound,** from Story 4's grooming (Nathan, 2026-12-18), that plan's
-D1–D3. Each was ruled because it forecloses nothing: a fuller answer
-later needs no data change.
-- **A checked Stub stays where it is** (Q18). The alternative is that it
-  sinks below its unchecked siblings and returns to its place when
-  unchecked. **A likely home, if deferred:** Board Rework.
-- **Unchecking a Stub sets its own status to its parent's effective
-  status.** Under an Active parent G11 leaves no choice. Under a Backlog
-  parent the alternative is `active`, which the board draws the same.
-- **The Sheet shows and sets no status, and its children list has no
-  checkbox.** **A likely home, if deferred:** the Work Item Detail & Chat
-  UI epic, which designs the Sheet (`epic-7-decisions.md`).
-
-**Depends on:** Story 4. Sequenced after Stories 5, 5.1 and 6, so the triage
-weighs the checkbox once the Quick Item stories have used it.
+**Was:** a triage of the decisions Nathan ruled for one story's purposes
+and doesn't expect to be final (Nathan, 2026-12-18), each re-decided
+before the epic closed or deferred to a home outside it. It was
+sequenced last, so the triage would weigh the checkbox once the Quick
+Item stories had used it. Story 4's three were the only decisions routed
+here (checked 2026-12-23).
 
 ### The close
 The epic closes by the epic-done checklist: an epic-wide audit and a
@@ -791,6 +793,11 @@ For sizing. Each owner makes its own changes, from a story's handoff.
 
 ## Routed out of this epic
 
+- [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md):
+  an Assumed Done that a parent and its children read from each other,
+  which the user confirms or rejects, and Story 4's three provisional
+  checkbox decisions. It supersedes G19, so Story 6 is cut, and it takes
+  Story 8 (Nathan, 2026-12-23).
 - [Retire the seeded quick workflow template](../tech-debt-stories/retire-quick-workflow-template.md)
   follows Free Quick Items. Story 1 still removes the seeded Done phases under D6.
 - **The column merging-expanding rework** (`epic-4-decisions.md` §11):

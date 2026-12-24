@@ -102,7 +102,7 @@ A drag gesture to attach/detach directly on the board: dropping a card onto anot
 ### Epic 4 — Quick Items
 **Why fourth:** Checkbox tracking builds on the item model and board columns established in Epics 1–3.
 
-The UI calls the choice **Tracking**. The API field `trackingMode` takes `quick` or `workflow`. A Quick Item can be checked off. A Free Quick Item can appear as a Card on a board and moves to Done on completion. The [Quick Items roadmap](epic-4-stories/epic-4-roadmap.md) covers attached children and self-completion.
+The UI calls the choice **Tracking**. The API field `trackingMode` takes `quick` or `workflow`. A Quick Item can be checked off. A Free Quick Item can appear as a Card on a board and moves to Done on completion. The [Quick Items roadmap](epic-4-stories/epic-4-roadmap.md) covers attached children. An item assumed Done from its parent or its children is [Quick Item Checkbox Behaviors](tech-debt-stories/quick-item-checkbox-behaviors.md)'s, after this epic.
 
 Every item has one of three statuses (**Backlog**, **Active** or **Done**). Workflow tracking subdivides Active into workphases.
 

@@ -1,20 +1,22 @@
 # Epic 4 Story 6 — A Quick Item That Completes Itself
 
-**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub · **Status:** stub; groomed when the epic reaches this story; cut if the epic runs long · **Sequenced:** after Stories 4 and 5 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-11-29 by the Product Owner, as a stub; groomed 2026-12-23 by the Architect · **Status:** cut (Nathan, 2026-12-23) · **Sequenced:** was after Story 5.1 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
-A Free Quick Item with attached children becomes Done by itself when the last of them is checked. The roadmap's Story 6 entry holds the scope.
+Was: a Free Quick Item with Attached children becomes Done by itself when the last of them is checked (G19, Q19's option (b)). A workflow-tracked item never does, so no Card skips its later workphases.
 
-## Wiki rulings carried here
+## Cut
 
-- **Self-completion (G19, Q19 option (b)).** A Free Quick Item with attached children becomes Done by itself when the last of them is checked. A workflow-tracked item never does, so no Card skips its later workphases. Needs a section on wiki item-status, since it's a write the server makes on an item no caller named. That section also says what its `completedAt` and activity entry are, by item-status §6 and §7.1.
-
-## Open questions
-
-- **For Nathan (roadmap, Story 6's plan):** whether unchecking a child reopens the parent.
-- **For Nathan:** whether a Free Quick Item child counts toward completion, or only attached ones.
+- **G19 is superseded** (Nathan, 2026-12-23). At grooming Nathan replaced it with a model in which a parent and its children each show an Assumed Done the other implies, and the user confirms or rejects it. Nothing is written to an item because of another.
+- **The model waits for a later story.** It needs a stored time for each status change, and Nathan keeps database changes, the dash and the arrow buttons out of the epic's dogfoodable version. Epic 4 ships the checkboxes as they are: unchecked for Backlog and Active, and checked for Done, with a drag between Backlog and Active.
+- **So nothing was left to build** but G19's write itself, which the model takes back out, and Nathan cut the story.
+- **Where it went:** the model, the flaws found in it and its open questions are in [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md).
+  - The plan's Phase 0 had drafted G19's write: which item completes, which write completes it, the server's write to the parent, a `completedParent` field in the answer, and the board's fold of it. None is carried.
+  - Its first question, whether unchecking a child reopens its parent, is answered by the model. Its second, whether a Free child counts, is open there.
+- **No living doc changes.** No wiki page or test-plan case held G19 (checked 2026-12-23), since Story 1's Phase 1 left it for this story.
 
 ## Amendments
 
-- **2026-11-29:** stub written. The wiki ruling above was left out of Story 1's Phase 1 (Nathan: write Story 1's slice only).
+- **2026-11-29:** stub written. The wiki ruling was left out of Story 1's Phase 1 (Nathan: write Story 1's slice only).
+- **2026-12-23:** groomed by the Architect, then cut by Nathan the same day. G19 is superseded by [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md).
