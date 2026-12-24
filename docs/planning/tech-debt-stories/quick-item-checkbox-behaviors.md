@@ -32,6 +32,18 @@ It replaces G19 of the [Epic 4 roadmap](../epic-4-stories/epic-4-roadmap.md), un
   - whether unchecking a child reopens its parent. The model answers it: unchecking a child of an assumed-Done parent removes the parent's dash, and unchecking a child of a Done parent changes nothing on the parent;
   - whether a Free child counts, or only Attached ones. It's open (Open questions).
 
+**From [Epic 4 Story 5.1's close](../epic-4-stories/story-5-1-close.md)** (Nathan, 2026-12-23), by [its code quality audit](../../audits/code-quality-audit-epic-4-story-5-1.md)'s finding numbers. They're the checkbox's readers and its client tests' shapes. The third look and the uncheck rule change exactly these, so consolidating them first makes each change one site. The copies agree today. Line numbers are at `66e37eab`. No test changed with these deferrals.
+- **The readers** (`client/src/components/workflow/effectiveStatusReaders.ts`):
+  - **#24:** `boardStatusLinks` writes `renderedStatus`'s layering out again (`:55-62`, `:89-96`, against `itemListOps.ts:123-125`, `:179-181`). Its status line copies `renderedStatus`'s body with the carried layer added, its Tracking read builds an item to call `renderedTracking`, and `itemCheckReader` builds a second `byId`. **Fix:** build the carried base once, and call both helpers on it.
+  - **#29:** `effectiveStatusReaders.test.ts:262-272` and `:363` build the carried item by hand, as `EffectiveStatusContext.ts:45-57` does, and its `statuses` (`:18-19`) and `boxes` (`:201`) are one function. **Fix:** a pure `carriedItemOf(session)`, which the hook and the test both call.
+  - **#46:** `itemListOps.ts` (481 lines) holds a rendered-reads layer at `:119-223`. **Fix:** a `renderedItem.ts`. `removeItemAndDescendants` and `computeChildCounts` (`:455-481`) are outside its header too.
+- **The box's client tests:**
+  - **#12:** `KanbanCard.test.tsx::drawCard` (`:432-441`, about ten callers) copies `StubRows.test.tsx::sectionsOver` (`:16-30`), but drops its `DragTuningContext` wrapper. The box lookup by its `Done: …` name is written in `KanbanCard.test.tsx`, `StubRows.test.tsx` and `HierarchyModal.test.tsx`, and the press dnd-kit's sensor needs in the first two. **Fix:** `sectionsOver`, a `checkboxOf(rendered, title)` and a `press` in `client/src/test/cardFrame.tsx`, beside `withBoardStatuses`.
+  - **#26:** the box states `{ checked, canChange, sets }` are literals 34 times in three files, and `effectiveStatusReaders.test.ts::stubBox` equals its `unchecked`. The Quick fields, `{ trackingMode: 'quick', workphaseId: null }`, are defined four times and written inline about 20 times. **Fix:** export them from `client/src/test/itemFixture.ts`, with a `FIRST_WORKPHASE = 'todo'`.
+  - **#27:** `useBoardDnd.writes.test.ts`'s Stub and Card describes run in parallel (`:128-156` against `:268-296`), with the in-flight move's setup written twice (`:305-316`, `:379-390`). **Fix:** a `describe.each` over the two boxes, and an `inFlightMove` beside `heldMove`.
+- **The Card** (#25): `KanbanCard.tsx` writes its title line, box included, twice (`:118-121` in `ShortCard`, and `:338-341`). **Fix:** a `CardTitleLine` beside `CardPillsRow`. The box wrapper's class (`KanbanCard.tsx:59`, against `ItemCheckbox.tsx:11`) can ride along.
+- **Level:** code and its tests. **Owner:** the Coder.
+
 ## Decisions
 
 Not groomed. What's below is Assumed Done: Nathan's direction and the Architect's proposal for grooming, with what's still open. The three decisions from Story 8 are decided at grooming (Inbound deferrals).

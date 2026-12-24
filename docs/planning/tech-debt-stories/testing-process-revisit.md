@@ -17,7 +17,7 @@ Keep testing in proportion to building for the rest of the MVP. That means four 
 
 ## Inbound deferrals
 
-From the Architect's review with Nathan on 2026-12-01 of the QA Engineer's Phase 6 sessions for [Epic 4 Story 1](../epic-4-stories/story-1-status-model.md).
+From the Architect's review with Nathan on 2026-12-01 of the QA Engineer's Phase 6 sessions for [Epic 4 Story 1](../../archive/story-1-status-model.md).
 
 The dollar figures are API list-price equivalents, used to rank causes:
 - **Prices used:** Opus 5.5 at $4 in and $20 out per MTok, with cache reads at $0.20 and 5-minute cache writes at $5. Sonnet 5.5 at $2 and $10, with cache reads at $0.10 and 1-hour cache writes at $4.
@@ -198,7 +198,7 @@ Nathan asked whether any review cycles ran on, review after fix after review, ea
 
 ### A test title read from a table
 
-Deferred out of [Epic 4 Story 2](../epic-4-stories/story-2-board-under-status-model.md) (Nathan, 2026-12-09). The current behavior is acceptable; it would be nice for a table-driven title to work.
+Deferred out of [Epic 4 Story 2](../../archive/story-2-board-under-status-model.md) (Nathan, 2026-12-09). The current behavior is acceptable; it would be nice for a table-driven title to work.
 
 - **What happens now:** `scripts/check-docs/extract.mts` reads a test's title and tags from the `test(…)`, `it(…)` or `describe(…)` call's own arguments, without running anything.
   - It reads a string, a template with substitutions, a conditional and a sum.
@@ -214,7 +214,7 @@ Deferred out of [Epic 4 Story 2](../epic-4-stories/story-2-board-under-status-mo
 
 ### Supplementary case IDs that close no gap
 
-Deferred out of [Epic 4 Story 2](../epic-4-stories/story-2-board-under-status-model.md) (Nathan, 2026-12-09), which took the case IDs out of the compatibility corpus's names (`server/tests/contracts/compatibilityCases.ts`).
+Deferred out of [Epic 4 Story 2](../../archive/story-2-board-under-status-model.md) (Nathan, 2026-12-09), which took the case IDs out of the compatibility corpus's names (`server/tests/contracts/compatibilityCases.ts`).
 
 - **Nathan's direction:**
   - The catalog's mapping is there to show that every behavior case derived from the wiki is automated, marked manual, or tracked as still to be automated. It isn't there for code coverage.
@@ -228,10 +228,18 @@ Deferred out of [Epic 4 Story 2](../epic-4-stories/story-2-board-under-status-mo
   - DRAG-3.43: `client/src/components/StatusColumn.test.tsx`;
   - DRAG-4.42: `client/src/components/workflow/dragCollision.test.ts` and `client/src/components/workflow/popSession.test.ts`;
   - DRAG-7.36: `client/src/components/HierarchyModal.test.tsx` and `client/src/components/StubRows.test.tsx`;
-  - ATT-1.24: `client/src/components/StubRows.test.tsx` and `client/src/components/workflow/itemListOps.test.ts`;
+  - ATT-1.24: `client/src/components/StubRows.test.tsx` and `client/src/components/workflow/effectiveStatusReaders.test.ts`;
   - TC-6.21: `client/src/components/workflow/itemListOps.test.ts`.
 - **The rule to revisit:** `.claude/guides/testing-strategy.md`'s server-contracts row says "a case ID in a corpus is a supplementary claim." That allows the kind of mapping the direction removes.
 - **Related:** "Catalog tests and code-coverage tests" above, on which tests carry the catalog's cases at all.
+
+### One case carried at two surface layers
+
+Deferred out of [Epic 4 Story 5.1's close](../epic-4-stories/story-5-1-close.md) (Nathan, 2026-12-23), from [its coverage review](../../audits/coverage-review-story-5-1.md)'s Duplication.
+- **What's carried twice:** STAT-2.4, STAT-2.6 to 2.9, STAT-3.19, STAT-3.20 and STAT-11.9 are each carried by a server route test, in `server/tests/routes/items.tracking.test.ts`, and a Playwright API test, in `tests/api/itemTracking.spec.ts`, or `itemTrackingChanges.spec.ts` for STAT-2.4 and STAT-11.9. For STAT-3.20 and STAT-11.9 the two halves complement each other. For the rest they overlap fully.
+- **The review's cost verdict:** "keep both layers for now". The API spec reads through GET and `readApiState`, and the route test compares raw rows. Both are surface layers, so it's allowed, but it costs.
+- **The question here:** whether a case proved whole at one surface layer keeps a second, and which layer an item-status case's tests belong to.
+- **Related:** "Catalog tests and code-coverage tests" above.
 
 ## Decisions
 
@@ -318,3 +326,4 @@ To be groomed when it's scheduled. A likely order:
 
 - **2026-12-10:** Epic 4 Story 2's coverage review's list of supplementary case IDs added to "Supplementary case IDs that close no gap" (Nathan).
 - **2026-12-21:** the list names `StubRows.test.tsx` for DRAG-7.36's and ATT-1.24's tests, which Epic 4 Story 4's close moved there from `KanbanCard.test.tsx` (fix batch 7.1).
+- **2026-12-23:** Epic 4 Story 5.1's coverage review's cost verdict, one case carried at two surface layers, added as its own section (Nathan, at that story's close).

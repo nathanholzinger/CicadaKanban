@@ -53,6 +53,8 @@ Deferred here by Nathan on 2026-12-22, from [Quick Items Story 5.1's plan](epic-
 - whether the form shows the option checked and disabled there, or hides it, as the column form has no Quick option where no column covers the first workphase;
 - either needs the Sheet to know whether its item's project uses a workflow with a workphase. It doesn't today: the Tracking control lists both values and shows the server's refusal.
 
+**A test that waits on it** (Nathan, at [Story 5.1's close](epic-4-stories/story-5-1-close.md), 2026-12-23, from [its coverage review](../audits/coverage-review-story-5-1.md)'s Test Quality Concerns): ATT-10.16's test in `tests/ui/quick-item-create.spec.ts` adds the child through the spec's `addChild`, which asserts the Quick option is drawn and off. The case leaves that open. A ruling here that checks or hides the option would fail the test falsely, so `addChild`'s assertion narrows when this is ruled.
+
 ---
 
 ## The activity log

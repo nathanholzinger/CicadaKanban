@@ -471,9 +471,13 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
     - DRAG-6.22 is `Open`: no test runs the check with a drag picked up after the click and released or cancelled before the refusal lands. The clause may not bind a check, which no drag makes; that reading is a Story 4 Triage item for the Test Planner. Under it, DRAG-6.37's test stamped DRAG-6.22 proves the case.
       - **Deferred here** (Nathan, 2026-12-21): the reading is settled here, with the cause loops. If the Test Planner rules that the clause doesn't bind a check, DRAG-6.37's test takes DRAG-6.22's stamp, and the Reconciler writes the case from the Test Reviewer's verdict.
     - DRAG-6.27 is `Open`: no test runs the flash window for an item drag stopped by a refused check. DRAG-6.38's item-drag test reads only the flash on the reloaded board.
-      - **The internal mapping was declined** (Nathan, 2026-12-21). The review proposed `useBoardDnd.test.ts`'s "stops a drag running when its refusal lands, with the failed write’s cause, before the reload", which covers part. The cause loop gaining the check proves the clause whole.
+      - **The internal mapping was declined** (Nathan, 2026-12-21). The review proposed "stops a drag running when its refusal lands, with the failed write’s cause, before the reload", now in `useBoardDnd.writes.test.ts`, which covers part. The cause loop gaining the check proves the clause whole.
     - DRAG-6.15 and DRAG-6.16 stay `Open`, with the section and modal drags above.
   - **The fix:** add the refused check to the cause loops, or stamp DRAG-6.37's and DRAG-6.38's tests where the Test Reviewer finds they prove the clause.
+  - **A Card's box, from [Epic 4 Story 5.1's close](../../epic-4-stories/story-5-1-close.md)** (Nathan, 2026-12-23). The fourth resync now names a Card's checkbox write too: DRAG-6.15's When, DRAG-6.16's first cause bullet and DRAG-6.22's third bullet.
+    - **What tests it now:** the Card's own cases, in `tests/ui/card-checkbox-writes.spec.ts`. DRAG-6.41's test, with no drag running, asserts DRAG-6.22's clause for it. DRAG-6.42's item-drag run asserts DRAG-6.15's and DRAG-6.16's, in a column only.
+    - **What no test checks:** no test titled DRAG-6.15, 6.16 or 6.22 clicks a Card's box, and a Card's refused write doesn't stop a drag in a Card's section or in the hierarchy modal in any test. [Story 5.1's coverage review](../../../audits/coverage-review-story-5-1.md) (Gaps) keeps the three `Open`.
+    - **The fix:** the one above, for both boxes. The cause loops gain the Card's write, or DRAG-6.41's and 6.42's tests take the IDs where the Test Reviewer finds they prove the clause. Stamping them was the QA Engineer's lean at that close.
   - **Level:** the code's tests. **Owner:** the QA Engineer, with the Test Reviewer.
 
 ### Epic 4 Story 4's close — a candidate case, and four from its audit
@@ -486,7 +490,7 @@ The line numbers are at the audit's tree, `821554cd`. No test changed with these
 
 - **A candidate case: a check on a Stub whose drop is still in flight keeps the drop's place** (the coverage review, Candidate New Cases 1).
   - **The rule:** wiki board-drag-interaction §10, "The Stub's place in the list doesn't change", with the second write's sequencing. No case names a check on a Stub whose drop hasn't answered.
-  - **What tests it now:** `client/src/components/workflow/useBoardDnd.test.ts`'s "keeps the parent and slot of the Stub’s drop still in flight, laying the status over them", with no ID.
+  - **What tests it now:** `client/src/components/workflow/useBoardDnd.writes.test.ts`'s "keeps the parent and slot of the Stub’s drop still in flight, laying the status over them", with no ID.
   - **Reachable at the surface:** drop a Stub elsewhere in its section with the answer held, then click its box.
   - **Level:** the test plan, then a surface test. **Owner:** the Test Planner, then the QA Engineer.
 - **Two specs build the hierarchy modal's checked Given separately** (#19).
@@ -542,6 +546,33 @@ The line numbers are at the audit's tree, `821554cd`. No test changed with these
 
   **Fix:** call `itemRowButton`, in each spec as it's next touched, or with #21 above. A swap with every clause still asserted, so a run checks it. **Level:** tests. **Owner:** the QA Engineer.
 - **The hierarchy modal's checked Given, a third copy** (#33, beside Story 4's close's #19 above). `seedCheckedTree` and `openModal` are copied across `drag-7-hierarchy-modal.spec.ts` and `drag-7-modal-sheet.spec.ts` too. **Fix:** #19's `seedCheckedTree(pDone?)` in `tests/helpers/overflowTree.ts`, with an `openModal` beside it, called by all three specs. **Level:** tests. **Owner:** the QA Engineer.
+
+### Epic 4 Story 5.1's close — from its audit
+
+**Deferred by Nathan, 2026-12-23,** from [Epic 4 Story 5.1's close](../../epic-4-stories/story-5-1-close.md)'s list, by [its audit](../../../audits/code-quality-audit-epic-4-story-5-1.md)'s finding numbers. The line numbers are at `66e37eab`. Each is a copy that agrees today, or a file holding more than one concept. No test changed with these deferrals.
+
+- **The Quick drops' Vitest board is built twice** (#11, with #44).
+  - **Where:** `client/src/components/workflow/placement.test.ts` builds the six regions at `:716-721` and `:791-796`, and column A's list at `:730` and `:806`. The second describe's comment (`:787-789`) says its board is the first's. `ghostOf` (`:809-813`, about ten callers) repeats `dropsOver`'s `start` (`:687-691`), and `effectiveStatusReaders.test.ts:263-265, 355-361` repeat the same pickup-or-throw.
+  - **The split (#44):** the file is 998 lines, and `:682-998` is a pickup-to-request suite across `dragPickup`, `placement`, `dragRequest` and `itemListOps`.
+  - **Fix:** one board beside `dropsOver`, with a `ghost(id, pop, regions)` on its `start`. Then the suite moves to `placement.drops.test.ts`, when the next Quick drop case lands.
+  - **Level:** tests. **Owner:** the Coder.
+- **`useBoardDnd.test.ts` repeats its setups** (#28, older code): the failing column save six times (`:441-660`), the armed stop twice (`:523-531`, `:666-674`), and `pickupSession` against the local `pickup` (`:52-54`, `:185-187`). **Level:** tests. **Owner:** the Coder.
+- **`openSheetFromRow` copies `openSheet`** (#13). `tests/ui/drag-7-modal-sheet.spec.ts:42-46` is called at `:187, 244, 323, 369`, and the same two steps are inline at `:64`, `card-checkbox.spec.ts:430-431`, `stub-checkbox.spec.ts:467-468` and `drag-7-modal-checkbox.spec.ts:152-153`. **Fix:** call `tests/helpers/boardLocators.ts::openSheet` with `itemRowButton`, beside Story 5's #20 above. A swap, so a run checks it. **Level:** tests. **Owner:** the QA Engineer.
+- **The Quick Card specs' copies** (#38–#43):
+  - **the pop-by-clock tuning,** `POP_OUT_BY_CLOCK`, inline 11 times (#38): `drag-quick-card.spec.ts:345, 1000`, `card-checkbox-writes.spec.ts:343`, `drag-5-stub-detach.spec.ts:175, 235, 438, 803` and `drag-stub-column-drops.spec.ts:42, 83, 117`. Export it from `tests/helpers/dragGesture.ts`;
+  - **`aimAtBand`,** local at `drag-quick-card.spec.ts:577-581`, and written out at `:170-172`, `:289-291` and `drag-stub-column-drops.spec.ts:50-51, 128-129` (#39). Move it to `boardDragScenario.ts`;
+  - **the merged first column's name and regions,** `'Todo – Doing'` 13 times in four specs, and the regions at `drag-quick-card.spec.ts:127-129, 519-521` and `card-checkbox.spec.ts:190-191, 317` (#40). A `mergedBoardRegions` beside `seedMergedFirstColumnBoard`;
+  - **three seeders that build one Given,** T1, Q and D1 in A and R1 in B: `drag-quick-card.spec.ts:96-138` and `:431-550`, and `card-checkbox-writes.spec.ts:68-116` (#41). One builder that seeds, pins and checks them, which each extends. Story 5.1's close batch 7.2 adds the R1 check that `:124` lacked;
+  - **the Card's write tests beside the Stub's:** `card-checkbox-writes.spec.ts`'s DRAG-6.40–6.42 (`:185-325`) follow `stub-checkbox-writes.spec.ts`'s DRAG-6.36–6.38 (`:108-240`) line for line (#42). A scenario helper beside `stopRun.ts`;
+  - **the smaller copies** (#43): `expectOneMoveNaming`, local at `drag-quick-card.spec.ts:412-417`, with hand checks at `:353-359`, `:395-401` and `unsorted-filing.spec.ts:114-120`; `seedDoneItem` written out (`stub-done-look.spec.ts:299-300, 404-405`); the press past `PAST_ACTIVATION` four times, and the release below a Card twice; inline `Rect` types, and `'quick' | 'workflow'` where `TrackingMode` exists; two gap helpers, and `popOutQ` inline in DRAG-6.44.
+
+  Each is a swap with every clause still asserted, so a run checks it, apart from #41's builder: its Givens' checks change, so the Test Reviewer confirms it. **Level:** tests. **Owner:** the QA Engineer.
+- **Three E2E files each hold more than one concept** (#50–#52):
+  - `tests/ui/drag-quick-card.spec.ts` (1,268 lines): three clusters, each on its own seeder, and BCU-5.18. Three specs, with BCU-5.18 beside the Unsorted drags, when the next Quick Card drag cases land. A move, so the Reconciler rewrites the Automation lines from its diff;
+  - `tests/helpers/boardDragSurface.ts` (320 lines): setup, gesture composites, move holds and painted geometry. `checkboxSurface.ts` imports the holds, so they move out first;
+  - `tests/helpers/checkboxSurface.ts` (299 lines): the press-and-position group (`:173-209`) and `recordRowFrames` (`:224-298`) aren't the box's.
+
+  **Level:** tests. **Owner:** the QA Engineer.
 
 ## Work, in batches
 
@@ -648,3 +679,4 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
 - **2026-12-21 — One more bullet from Epic 4 Story 4's close (Nathan; written by the Architect).** Story 3's inline-helpers entry gains the move's path and its holds, written out where 7.3's `movePath` or `holdMoveOf` would serve. No test changed with this deferral.
 - **2026-12-21 — Batch 4d Stop 5's banner note marked done in part (Nathan; written by the Architect).** Story 4's fix batch 7.3 made the stop run check the banner's visibility on the reloaded board. The top-edge read stays open.
 - **2026-12-22 — Two entries from Epic 4 Story 5's close (Nathan; written by the Architect).** The catalog's new section holds them: the inline `itemRowButton` spellings outside that story's scope, and a third copy of the hierarchy modal's checked Given. No test changed with these deferrals.
+- **2026-12-23 — Entries from Epic 4 Story 5.1's close (Nathan; written by the Architect).** The catalog's new section holds five from its audit: the Quick drops' Vitest board, `useBoardDnd.test.ts`'s setups, `openSheetFromRow`, the Quick Card specs' copies and three files to split. The forced-stop entry gains a Card's box, from its coverage review. No test changed with these deferrals.

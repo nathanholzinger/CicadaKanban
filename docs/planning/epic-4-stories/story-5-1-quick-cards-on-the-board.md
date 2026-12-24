@@ -1,6 +1,6 @@
 # Epic 4 Story 5.1 — Quick Cards on the board
 
-**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** planning. Phase 0 is done (Nathan, 2026-12-22): D1 is ruled, D2–D8 are approved, and D9 is his. Phase 1's passages are written (PO, 2026-12-23), and so are Phase 2's cases (Test Planner, 2026-12-23). Next: Nathan reviews the cases · **Sequenced:** after Story 5, and before Story 6 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** in verification. Phases 0–2 are done, and the orchestration trial built Phases 3–5 (`53254f78`, `a141a0c8`, `de1b94b1`). Next: Phase 6, Nathan's triage of the build's entries, with a QA Engineer session alongside it · **Sequenced:** after Story 5, and before Story 6 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -104,6 +104,12 @@ Each was ruled at Story 5's grooming, or before it, and left for this story. The
     - **Pointers to the deleted cases:** STAT-3.12's to STAT-2.2 goes to STAT-2.6, and STAT-3.19's to STAT-3.18 go to STAT-3.20.
     - **ATT-13.9 takes the Card's box:** the browser's own checkbox, as a Stub's is. It stays `Manual`.
     - **The fourth resync** (board-drag-interaction §10): DRAG-6.15, DRAG-6.16 and DRAG-6.22, each `Open`, name a refused checkbox write, a Stub's or a Card's. DRAG-6.25 and DRAG-6.26 are `Automated`, so they keep the Stub's, and DRAG-6.42 holds the Card's column-drag half.
+  - **Applied at close** (Test Planner, Phase 6's step 2, 2026-12-23): every change above, and:
+    - **Every Planned case above is `Open`,** since its passage is unmarked: STAT-2.6–2.9, STAT-3.20, ATT-1.28, ATT-10.16, ATT-14.1–14.7, DRAG-3.51–3.54, DRAG-5.26, DRAG-5.27 and DRAG-6.39–6.44. STAT-2.2, STAT-2.3 and STAT-3.18 are deleted.
+    - **Two more Givens name a saved choice,** by board-drag-interaction §5's drop-bands table, whose Middle row now excepts an item saved as Quick on the region that holds the first workphase: DRAG-3.1's and DRAG-3.3's `X` is saved as Workflow, each with a pointer to the Quick cases. No Then changes.
+    - **The triage's two Givens** (Triage, "From Phase 4", the ATT-5.18 entry): ATT-5.18's `X`, `C1` and `G1`, and ATT-5.11's `X`, are saved as Workflow. No Then changes. ATT-5.19's Given already names each item's choice.
+    - **ATT-10.16's last sentence** says how the form shows the option isn't a rule yet, and points to wiki item-sheet's Open questions. What it asserts is unchanged.
+    - **No case is added, reopened, split, retired or renumbered** besides the three deletions.
 
 ## Inbound deferrals
 
@@ -146,6 +152,7 @@ Moved here from the roadmap's Story 5.1 entry when the plan was written (2026-12
   - **Where:** `server/tests/routes/items.tracking.test.ts`'s test of that title asserts it, and no case states it. The rule is item-status §4.7 with item-attachment §9.
   - **Fix:** the Test Planner writes the case, unless an existing Then should state it, and the test takes its ID.
   - **Level:** the test plan. **Owner:** the Test Planner. **Here:** Phase 2.
+  - **Ruled** (Nathan, 2026-12-23): the server test takes STAT-11.9's ID, as the fix above says. The QA Engineer stamps it before the coverage review's frozen run (Results, Phase 6 — QA Engineer, "For Nathan").
 - **Where the E2E no-drag check lives** (the close's Triage, from batch 7.3).
   - **Where:** `expectPressStartsNoDrag` and `PAST_ACTIVATION` are in `tests/helpers/checkboxSurface.ts`, whose header covers a press on any target, since `drag-7-overflow-row.spec.ts` presses an overflow row with them.
   - **Fix:** this story's box is their next caller, since a press on it starts no drag of the Card. Once that caller lands, keep them there or move them to `tests/helpers/dragGesture.ts`. A move also changes `stub-checkbox.spec.ts`'s and `drag-7-modal-checkbox.spec.ts`'s imports.
@@ -374,20 +381,40 @@ A finding goes to Triage. The stop's report names each drag spec the phase added
 
 ### Phase 6 — Handoff and verification *(Coder, PO, Test Planner, QA Engineer)*
 
-Steps 1–5 of `.claude/guides/story-done-checklist.md`.
-- **The Coder** writes the living-docs handoff.
-- **The PO** clears the built passages' markers, and deletes the passages they replace.
-- **The Test Planner** applies the handoff, and sets the Planned cases `Open`.
-- **The QA Engineer:**
-  - writes the Playwright tests for Phase 2's cases, ATT-1.25's Card half among them;
-  - takes its Inbound items: #33's helpers, #35's move, and the no-drag check's home, once the Card box's test calls it;
-  - hands the Reconciler the moves' diffs, Phase 3's and #35's, so it rewrites the Automation lines they change.
+Steps 1–5 of `.claude/guides/story-done-checklist.md`, with the build's Triage entries triaged first (Nathan, 2026-12-23). The phases already wrote the living-docs handoff. The QA Engineer's work comes last in the order, since it's complete only once the triage's changes to the wiki and the test plan are in. It starts at once, alongside the triage.
 
-Then the coverage review.
+1. **Nathan triages the build's entries,** Triage's "From Phase 3" to "From Phase 5", with the Architect.
+   - A taken item that changes the wiki or a case goes into the PO's or the Test Planner's pass in step 2.
+   - A deferral lands where it's routed, so the PO and the Test Planner can point to it and move on.
+2. **Once the triage is done,** in this order, under an Orchestrator (Running step 2, below):
+   - **The PO** clears the built passages' markers, deletes the passages they replace, and makes the wiki changes the triage took. It took none.
+   - **The Test Planner** then applies the handoff and the triage's case changes, and sets the Planned cases `Open`.
+   - **The Coder:** one batch, for the checker's support for accepted failures (Triage, "From Phase 4"), the triage's follow-ups for it, and any test hook the QA Engineer asks for. It adds to the handoff.
+3. **The QA Engineer,** from the start of step 1:
+   - **takes the build's 2b's as taken,** and holds back a test that depends on an entry still open: one whose case, Given or setup that entry's options would change. It finishes the test once the entry is ruled and its change is in;
+   - **may write tests for Planned cases** whose passages the handoff lists as built. Before the coverage review, it checks each of its tests against its case as the Test Planner's pass leaves it;
+   - **clears the known reds** and the stale test text listed with them (Triage, "From Phase 4"), and words `tests/helpers/boardLocators.ts:67`'s Stub box for both boxes;
+   - **writes the Playwright tests** for Phase 2's cases, ATT-1.25's Card half among them;
+   - **takes its Inbound items:** #33's helpers, #35's move, and the no-drag check's home, once the Card box's test calls it;
+   - **hands the Reconciler the moves' diffs,** Phase 3's and #35's, so it rewrites the Automation lines they change;
+   - **sends a defect or a test hook to the Coder** through Open questions, as it finds one, so it's fixed before the audit. A case gap or a question for the PO goes in Triage. One raised while step 1 is still open joins that triage, and the rest wait for the close.
+
+**Running step 2** (Nathan, 2026-12-23): an Orchestrator session spawns the PO, then the Test Planner, then the Coder, each once the one before it has returned and passed its check. The Coder keeps its E2E runs apart from the QA Engineer's. The trial section's rules hold for the run ("The orchestration trial"), with these changes, which are the Architect's:
+- **The QA Engineer's session runs alongside, outside the Orchestrator.** Nathan started it. The Orchestrator doesn't brief it or message it. No writer edits a file the QA Engineer has changed: a pointer the Coder's change breaks in such a file is listed for the QA Engineer instead.
+- **A writer's check:**
+  - **the PO's and the Test Planner's:** each file it changed is its own, `check:docs` passes, and its return covers what step 2 asks of it;
+  - **the Coder's:** the commit check.
+- **The QA Engineer's work in progress is its own.** A gate hit or an E2E red in a file under `tests/` that the Coder didn't change, apart from the known reds, is listed in the report for Nathan, and isn't a trigger. A red in a spec file nobody changed goes to the triggers.
+- **E2E runs don't overlap.** Every run starts slot 0's server on port 3010. Before each run, the Coder checks that nothing is listening there (`Get-NetTCPConnection -LocalPort 3010 -State Listen` in PowerShell), and waits while something is. A run that fails at its start on a taken port isn't a red run: it's run again once the port is free. Nathan asks the QA Engineer's session to check the same way.
+- **Each step's commit holds only its writer's files,** added by path, never by `git add -A` or `git commit -a`. The plan and `tests/` stay out, since the QA Engineer writes in both, and Nathan commits them with its work. The message is `Story 5.1 Phase 6 - <the step>`.
+- **The Orchestrator also writes Landed lines,** under the Triage follow-ups and the Open question its writers carry out. It re-reads the plan before each write to it, since the QA Engineer writes there too.
+- **The run ends with a stop for review,** after the Coder's commit. The report names each step's files and commit, the Landed lines, and what it listed for the QA Engineer. The log of the Orchestrator's messages with its writers is generated from its transcript, into `C:\Users\natha\Dev\orchestration-logs\story-5-1-phase-6.md`, shaped like the earlier two.
+
+Then the coverage review, once every test is in and the full suite is green.
 
 ### Phase 7 — Close
 
-Triage, the story's audit and its fix batches, and Nathan's sign-off (the checklist's steps 6–8). Every Inbound deferral is done, or re-routed to a destination that names it.
+The story's audit, then one triage: the audit's findings, with the QA Engineer's and the coverage review's entries still open. Then the fix batches and Nathan's sign-off (the checklist's steps 6–8, its two triages taken as one). Every Inbound deferral is done, or re-routed to a destination that names it.
 
 ## The orchestration trial
 
@@ -468,7 +495,7 @@ No writer crosses into another role's files, and none brings in another agent, b
 
 **The review checks and runs:** the Coder runs its own, as its persona says: its Code Reviewer, `/code-review`, and its E2E runs in the background. The first trial showed that a subagent can do all three.
 
-**Outside the trial:** Phases 1, 2 and 6 and the close run as Approach and phases has them.
+**Outside the trial:** Phases 1 and 2, the rest of Phase 6, and the close run as Approach and phases has them. Phase 6's step 2 runs under an Orchestrator too, with the changes Phase 6 gives ("Running step 2").
 
 ## Code map
 
@@ -499,6 +526,8 @@ Kept by the Coder from Phase 3.
 | `client/src/lib/effectiveStatus.ts::ItemCheckOf`, `EffectiveStatusContext.ts::useItemCheck`, `ItemCheckbox.tsx::ItemCheckbox` | D7: each takes `asCard`. The store passes the carried item's pickup choice into `itemCheckReader`. |
 | `client/src/test/dragFixtures.ts`: `makeDragSession`, `carriedItem`; `client/src/test/boardDndHarness.ts::releaseOf` | Phase 5's fixtures: the session's `firstWorkphaseId` (`todo`, its origin's), the carried item's choice (`workflow` by default), and a release over any item's id. |
 | Phase 5's tests: `placement.test.ts` "an item saved as Quick, dropped where it keeps its choice or becomes Workflow"; `itemListOps.test.ts` `renderedTracking`; `effectiveStatusReaders.test.ts` "itemCheckReader: the drag’s copies"; `useBoardDnd.writes.test.ts` "useBoardDnd: the Tracking choice a drop leaves"; `KanbanCard.test.tsx` "a Card’s checkbox", two tests | D14's drops, the copies' box and the pending marker (Results, Phase 5). |
+| `server/src/routes/testHelpers.ts`: `PATCH /api/test/items/:id/tracking-mode` | The row-write 2b's follow-up: an item's saved Tracking choice, written to the row, for STAT-2.4's V and STAT-3.19's U, an item with no project saved as Workflow. The body is checked by `schemas/items.ts::trackingModeSchema`. `routeDiscovery.test.ts` lists it with the other test routes. |
+| `scripts/check/`: `stages.mts::STAGE_NAMES`, `expandStage`; `hits.mts`' readers; `args.mts::parseArgs`; `verdict.mts::judgeStage`, `report`; `main.mts` | Phase 4's 2a for Phase 6: `npm run check` runs every command of the eight stages, each on its own, following each root script's `&&` chain through `npm run` and `npm --prefix`, and fails only on a hit no `--accept <stage>=<text>` matches. A reader answers `null` for output it can't read whole, which fails its stage. `test:unit` takes no accepted failure. |
 
 ## Results
 
@@ -569,6 +598,147 @@ Kept by the Coder from Phase 3.
   - **2a, leave it as shipped:** a Free, Active Quick item with no position, released in the first workphase region's middle band, now writes nothing, and its in-flight marker comes back. It has no position only while an uncheck's write is in flight, whose marker already draws the append. Options: keep it; or send a status alone so the server appends; or leave it as shipped, with no rule.
   - **2a:** `workflow/AGENTS.md`'s "Never test `trackingMode` by hand in a list or a drag" now says it's for the workphase an item is in, since `regionListFor` and `requestFor` read the saved choice for the drop's outcome (the `/code-review` nit).
 
+### Phase 6 — QA Engineer (step 3)
+
+One current packet, rewritten after each family of tests. Done: every test is in, and none is held.
+
+- **Tree ids:** start `7dd51a47` (`de1b94b1`'s tree; the plan's uncommitted edits are the triage's and mine). End of code `5a259110`, over `2881367f`, the Coder's step 2 commit, the tree the second full suite ran on. Only this plan's Results changed after it. The reviews' last passes read `df7fe227`, which differs only in `BOARD_TOUR`'s comment, reworded as the Test Reviewer asked.
+- **Files in scope:** the Playwright specs and helpers below, and this plan's Results, Review log, Open questions and Triage. Nothing else.
+- **Family 1, D9's known reds and the item-status cases** (`tests/api`, `tests/ui/quick-items-board.spec.ts`, `tests/helpers`):
+  - **12 of the 14 known reds pass.** Each Given that built an item saved as Workflow by a create naming no choice now builds it through two new helpers in `tests/helpers/itemStatusSetup.ts`, the API twins of the server's fixtures:
+    - `seedWorkflowItemWithNoWorkphase`: created while the workflow holds a workphase, which is then deleted;
+    - `seedWorkflowItemIn`: created in a project of its own, then moved into a project that uses no workflow.
+
+    They're used by `seedNoWorkphaseBoard`'s `X` (BCU-5.15, BCU-5.16, BCU-5.17, both BCU-5.18s), ATT-5.11's `X`, ATT-5.19's `Y`, BCU-1.14's `X` and `Y`, and BCU-4.9's `X`.
+  - **Held, the other 2:** STAT-2.4 (`itemTrackingChanges.spec.ts`) and STAT-3.19 (`itemTracking.spec.ts`), untouched and still red, waiting on the test hook (Open questions). Each needs an item with no project saved as Workflow: `V` and `U`.
+  - **Re-titled to the replacing cases, and rewritten to their Thens** (`itemTracking.spec.ts`):
+    - STAT-2.2 → STAT-2.6: `E`, in `PE`, is dropped;
+    - STAT-2.3 → STAT-2.7: the creates in `PC` and `PF` are added, the children are dropped (STAT-2.8 has them), and each create expects its project's choice;
+    - STAT-3.18 → STAT-3.20: the creates naming no choice expect `quick`.
+  - **New:** STAT-2.8 and STAT-2.9 (`itemTracking.spec.ts`), and STAT-11.9 (`itemTrackingChanges.spec.ts`). STAT-11.9's server test, "a Free Active item made Workflow as it arrives …" in `server/tests/routes/items.tracking.test.ts`, is now stamped `STAT-11.9: …`, the Vitest mapping Nathan approved (Inbound deferrals, the candidate case). It passed alone, by `npx vitest run -t "STAT-11.9"`.
+  - **The stale text:**
+    - `itemTracking.spec.ts:380`'s comment now says the creates are saved as Quick (STAT-2.7);
+    - `boardLocators.ts::stubBox`'s header now covers both boxes, a Stub's and a Card's, and so does `stubBoxOf`'s. The names are kept;
+    - `itemTrackingChanges.spec.ts:92`'s comment is STAT-2.4's Given, which stays true; the test is held.
+  - **The rows of the workflow's table:**
+    - the Givens built another way (BCU-1.14, BCU-4.9, BCU-5.15–5.18, ATT-5.19): a run of the file, with times;
+    - ATT-5.11, whose Given also gains an assertion that `X` is saved as Workflow, and STAT-2.6, 2.7, 3.20, 2.8, 2.9 and 11.9: the Test Reviewer;
+    - the comments: the gate.
+- **Runs** (`npx playwright test`, by file, at the tree before STAT-2.8, 2.9 and 11.9):
+  - `tests/output/qa-s51-p6-reds.json`: the six files holding the known reds, 71 passed and 2 failed, STAT-2.4 and STAT-3.19 at the lines the handoff lists. Against `tests/output/baseline-s51-full.json`, no test is slower by more than half its baseline time and 3 s. The compared tests sum to 53.3 s against 55.0 s.
+  - `tests/output/qa-s51-p6-tracking.json`: `itemTracking.spec.ts`, 12 passed, STAT-3.19 failed.
+  - `tests/output/qa-s51-p6-stat-11-9.json`: STAT-11.9 alone, passed.
+- **What proves each clause** (Weighing a Surface Test), for the cases still to write:
+  - **ATT-14.1–14.7, ATT-1.28 and ATT-10.16:** surface tests, by clicks and reads; ATT-14.7 by ATT-13.8's press. No signal.
+  - **DRAG-3.51, DRAG-3.52, DRAG-5.26 and DRAG-5.27:** one surface drop per variant, the gestures of DRAG-3.48, DRAG-3.49, DRAG-5.25 and DRAG-5.19. Each variant aims differently, so none repeats one gesture. No signal.
+  - **DRAG-6.39–DRAG-6.44:** surface tests with the move held, as DRAG-6.35–DRAG-6.38's are. The test lets each hold go, so nothing races. No signal.
+  - **Flagged, for Nathan: DRAG-3.53 and DRAG-3.54, the copies' box over each region.** Each Then follows one carry across five or six places: the Backlog, Done, `B`, `A` and its two sub-rows, and a Card's section. That means a pop-out, a pop-in and a zoom in a row, more than two of the app's clocks, and likely more than 4 s.
+    1. *What each wait buys:* each region is a clause, so every wait buys one.
+    2. *What its failure tells you:* that the copies draw the wrong box over a region. Phase 5's `effectiveStatusReaders.test.ts` tests "DRAG-3.53" and "DRAG-3.54" pin the reader per region, but not the drawn copies, or the box taking no input.
+    3. *The precision is the Then's:* both copies, at each place.
+
+    **The options:** keep it as one carry for each item; simplify it into short carries, one test for each kind of region, each with one clock (lean); or one carry at the surface with the matrix left to the Vitest reader tests, whose mapping you'd approve.
+
+    **Ruled** (Nathan, 2026-12-23): the lean, short carries, one test for each kind of region, if the split cuts the total run time and covers every clause of both cases.
+
+    **The estimate:** it doesn't. Each short carry still needs its own board, a pick-up, and the pop-outs that reach its region, so the split came to about 50 s against about 30 s for one carry per item. **Ruled** (Nathan, 2026-12-23): one carry per item.
+- **Family 2, the Card's box** (`tests/ui/card-checkbox.spec.ts`, new):
+  - **New:** ATT-14.1–ATT-14.7, on ATT-14's board, and ATT-1.28. Each is the Test Reviewer's.
+  - **Inbound #33's helpers** (`tests/helpers/boardDragSurface.ts`):
+    - `seedMergedFirstColumnBoard` builds the merged-first-column board, which `drag-quick-card.spec.ts` (`seedQuickCardBoard` and DRAG-5.25) and `quick-items-board.spec.ts` (BCU-1.13) built by hand. ATT-14 and ATT-1.28 use it too.
+    - `popStubOutToColumn` is `popOutToColumn` for any Stub, Card and neighbor, and DRAG-5.25's gesture calls it. `popOutToColumn` now calls it with the detach boards' names, so its four callers are unchanged.
+  - **The no-drag check's home:** kept in `tests/helpers/checkboxSurface.ts`. ATT-14.7 is its new caller, and both specs that press a box already import that file, whose header covers a press on any target. `stub-checkbox.spec.ts`'s `boardBoxes` and `expectSameBoxes` moved there too, for ATT-14.7's no row moves. The file's header and its comments now name an item's box, a Stub's or a Card's.
+  - **The rows of the workflow's table:** the new tests, the Test Reviewer. The helper swaps (DRAG-3.47–DRAG-3.50, DRAG-5.25, BCU-1.13, and ATT-13.4 and ATT-13.8 through the moved helpers): a run of the file, with times. The comments: the gate.
+  - **Run** (`tests/output/qa-s51-p6-family2.json`): `card-checkbox`, `stub-checkbox`, `drag-quick-card` and `quick-items-board`, 41 passed. Against the baseline, no test is slower by more than half and 3 s. DRAG-3.47 (merged) took 5.7 s against 3.0 s. It's the first test its worker runs, and it took 4.7 s in `qa-s51-p6-reds.json` too, before its setup changed. The rest of the file holds its times.
+- **Family 3, the add forms** (`tests/ui/quick-item-create.spec.ts`, new):
+  - **Inbound #35's move:** ATT-10.13 and ATT-10.14 move from `quick-items-board.spec.ts`, unchanged, with their board (`seedQuickFormBoard`). ATT-10.15 moves from `item-sheet-tracking.spec.ts`, and its add-a-child steps become the file's `addChild`, which ATT-10.16 calls too. `item-sheet-tracking.spec.ts`'s `openSheet` moves to `boardLocators.ts`, beside `closeSheet`, since both specs open a Sheet. Both old files' headers now say what they hold.
+  - **New:** ATT-10.16.
+  - **The rows of the workflow's table:** ATT-10.13 and ATT-10.14, a run, then the Reconciler, from the move's diff. ATT-10.15, the same, with its helper swap. STAT-11.6–11.8, which now call the moved `openSheet`: a run. ATT-10.16: the Test Reviewer.
+  - **Run** (`tests/output/qa-s51-p6-family3.json`): the new file and the two it came from, 13 passed. The moved tests' times, by title: ATT-10.13 2.2 s against 1.2 s (now its file's first test), ATT-10.14 1.0 s against 0.9 s, and ATT-10.15 1.2 s against 1.2 s. Nothing is slower by more than half and 3 s.
+- **Family 4, the drops** (`tests/ui/drag-quick-card.spec.ts`, appended):
+  - **New:**
+    - DRAG-3.51: ten tests, one for each variant, and K saved as Workflow in `A`'s middle band;
+    - DRAG-3.52: four tests, the middle band's preview read with the release held;
+    - DRAG-5.26: five tests, `X`, `Y` and `Z` merged, and `X` and `Y` with `A` expanded. Each asserts the request carries the placement the drop line shows ("with the release's placement");
+    - DRAG-5.27: `V` detached in place in `B`, and its four set-downs.
+
+    Each is the Test Reviewer's.
+  - **The gestures:** DRAG-3.48's, DRAG-3.49's, DRAG-5.25's and DRAG-5.19's, on the merged-first-column board.
+    - A Stub's pop out into a region that holds only its own Card rests outside the Card, since the whole Card is its own Descendants region. In `B` that's the column's empty body, through `boardDragScenario.ts::emptyBodyPoint`, which now takes any column. In the `Doing` sub-row it's just inside the sub-row's bottom edge.
+    - A set-down on the Done column leaves `B` by the gap between `B` and Done. Its first draft left by the gap before `B`, and crossing back over `B` popped it back in.
+  - **The rows of the workflow's table:** the new tests, the Test Reviewer. `emptyBodyPoint`'s wider type and comment: the gate, since its callers' calls are unchanged.
+  - **Run** (`tests/output/qa-s51-p6-family4.json`, after checking that port 3010 was free): the file, 40 passed. The 16 tests already in the baseline sum to 37.6 s against 41.4 s, and none is slower by more than half and 3 s. The new tests take 1.5–4.5 s; DRAG-5.27's set-downs are the longest, at 4.0–4.5 s, a pop out by the clock and then a second pop out. The side-highlight variant of DRAG-3.51 also passed three times of three alone (`qa-s51-p6-family4-beside.json`).
+- **Family 5, the Card box's writes:**
+  - **New:**
+    - `tests/ui/card-checkbox-writes.spec.ts`: DRAG-6.39–DRAG-6.43, the Stub's DRAG-6.35–DRAG-6.38 tests' shape on DRAG-6.39's board: DRAG-6.39, both orders of DRAG-6.40, DRAG-6.41, both drags of DRAG-6.42, and DRAG-6.43;
+    - `drag-quick-card.spec.ts`: DRAG-6.44's three, on DRAG-3.51's board with Q (`seedLandingBoard`'s new `withQ`).
+
+    Each is the Test Reviewer's.
+  - **Shared helper:** `checkboxSurface.ts::recordRowFrames` takes an options object, and with `inRegion` also counts the frames that draw the row inside a drag region. DRAG-6.40 uses it for "never drawn … in the Done column". `stub-done-look.spec.ts`'s one call that passed `withinId` now passes it in the options. A probe, run once and deleted, showed the count goes above 0 for a Card checked into the Done column (12 of 17 frames).
+  - **The rows of the workflow's table:** the new tests, the Test Reviewer. `recordRowFrames`' callers, whose calls keep the same state: a run, with times.
+  - **Run** (`tests/output/qa-s51-p6-family5.json`, after the port check): `card-checkbox-writes`, `drag-quick-card`, `stub-checkbox-writes` and `stub-done-look`, 67 passed. The tests in the baseline sum to 89.2 s against 86.5 s, and none is slower by more than half and 3 s.
+- **Against the Test Planner's pass** (`7fd443fb`): it set this step's cases Open, and changed no Then they assert. ATT-5.11's Given now names `X` saved as Workflow, which its test asserts (family 1). ATT-10.16's last sentence is reworded, and its test asserts only the creates, as before.
+- **The Test Planner's list** (Triage, "From Phase 6's step 2"):
+  - **The Givens that now name the saved choice as Workflow:** each test reads its item back saved as Workflow before its gesture. DRAG-3.1 and DRAG-3.3 through `boardDragScenario.ts::seed`'s `X`; DRAG-3.34's `B` and `D` (`drag-backlog-list.spec.ts`); DRAG-3.45's `S`, `T` and `V` (`stub-done-look.spec.ts::seedCarriedStubs`); DRAG-5.17, 5.18 and 5.24 in the B17 test (`drag-5-stub-detach.spec.ts`); DRAG-5.19 and 5.24 through `boardDragSurface.ts::seedDetachBoard`'s `X`; and ATT-5.11's `X` and `X2` (family 1). No build changed: each item was already saved as Workflow. `itemStatusSetup.ts::seedWorkflowItemIn` now also saves the moved item as Workflow whatever `data` names.
+  - **ATT-5.18** is a server Vitest test, `items.tracking.test.ts`, which already builds `X`, `C1` and `G1` saved as Workflow. No Playwright test carries it.
+  - **The fourth resync's Card checkbox write** (DRAG-6.15, 6.16, 6.22): DRAG-6.42's tests carry it, and DRAG-6.38's the Stub's. Whether the three cases' own tests should is left for the coverage review (Triage, "From Phase 6").
+  - **ATT-13.9** is Manual. **ATT-10.16, STAT-3.12 and STAT-3.19's** wording and pointers change nothing their tests assert.
+  - **Run** (`tests/output/qa-s51-p6-givens.json`, after the port check): the eight specs, 138 passed and 10 skipped, the earlier held-back tests. Two tests are 1.7 s slower than the baseline, under the bar.
+- **STAT-2.4 and STAT-3.19, un-held** on the Coder's route (Open questions, Used):
+  - **`tests/helpers/seed.ts::pinItemTracking`,** new, wraps `PATCH /api/test/items/:id/tracking-mode`. `seed.ts`'s header lists it.
+  - **STAT-2.4:** `N` is built by `seedWorkflowItemIn` into P0, and `V`'s choice by `pinItemTracking`. Both are read back Free, Backlog, with no workphase, saved as Workflow, before the write.
+  - **STAT-3.19:** under D9, `W` and `G` were saved as Quick too, not only `U`. `W` is built by `seedWorkflowItemWithNoWorkphase` in PE, `G` by `seedWorkflowItemIn` into P0 and then attached to `N` by a move, and `U`'s choice by `pinItemTracking`.
+  - **Runs:** `tests/output/qa-s51-p6-hook.json` and, after the review's changes, `qa-s51-p6-hook2.json`: `itemTracking.spec.ts` and `itemTrackingChanges.spec.ts`, 38 passed each.
+  - **A probe,** run once and deleted: a Free item moved under an item with no project keeps its project, so no write leaves an item with no project saved as Workflow today (Triage, "From Phase 6", for `cross-project-item-moves.md` §3).
+- **STAT-3.19's refusal, as STAT-3.20's** (Triage, "From Phase 6", the Test Planner's Then): each of the three refusals of `X` named `workflow` now also matches the `error` against "workflow" and "workphase", as STAT-3.20's test does, and reads `X` whole and the notifications' count before and after, so nothing is written. Runs: `tests/output/qa-s51-p6-stat-3-19.json`, STAT-3.19 three times, 3 passed; and, after the notifications' read, `qa-s51-p6-stat-3-19b.json`, `itemTracking.spec.ts` and `itemTrackingChanges.spec.ts`, 38 passed.
+- **DRAG-3.53 and DRAG-3.54, one carry per item** (`tests/ui/drag-quick-card.spec.ts`, appended, on `seedLandingBoard` with the new `withW` and `withP`):
+  - **New:**
+    - DRAG-3.53, merged, for `Q` and `W`: picked up in `A`, read there, zoomed into `T1`'s section, then popped out to Board and read over the Backlog, Done, `B` and `A` columns, then cancelled;
+    - DRAG-3.53, with `A` expanded, for `Q` and `W`: read in the item's own sub-row, then popped out and read over the `Todo` and `Doing` sub-rows;
+    - DRAG-3.54, for Stubs `X` (Quick) and `Y` (Workflow) of `P`: read in `P`, popped out to `A`, then to Board over the Done column and `B`, popped into `B`, zoomed into `R1`'s section, then cancelled.
+  - **Shared helpers** (`tests/helpers/checkboxSurface.ts`): `expectCopies`, moved from `stub-done-look.spec.ts`, now polls its ghost reads; `expectCopyBoxes` reads both copies' boxes over a region, with the form; `expectBoxTakesNoInput` reads a copy's box as taking no input; and `expectBoxesIn` now asserts the row is drawn once before it counts. `dragGesture.ts::CARD_ZOOM_CARRY` is the tuning DRAG-3.54 and `stub-done-look.spec.ts` share.
+  - **The rows of the workflow's table:** the new tests, the Test Reviewer. `stub-done-look.spec.ts`'s calls through the moved helpers, and `expectBoxesIn`'s callers: a run of each file, and the Test Reviewer's confirming pass.
+  - **Runs** (each after the port check):
+    - `tests/output/qa-s51-p6-353b.json` and `qa-s51-p6-354.json`: the new tests, three times each, 18 passed;
+    - `tests/output/qa-s51-p6-353-fixes.json`, after the review fixes: `drag-quick-card`, `stub-done-look`, `card-checkbox` and `card-checkbox-writes`, 75 passed. The new tests take 2.1–5.8 s, 24.7 s together. Nothing in the baseline is slower by more than half and 3 s;
+    - `tests/output/qa-s51-p6-boxes-in.json`, after `expectBoxesIn`'s change: `card-checkbox` and `drag-quick-card`, 57 passed.
+- **Held:** none.
+- **For Nathan:**
+  - **A cost verdict, "Simplify", DRAG-3.53's merged `W` test** (4.4 s). The Test Reviewer: for `W` the Then states only that its shortCard copies draw no box anywhere, so the zoom into `T1`'s section and the pop-out after it buy no clause. The option: drop the zoom for `W`, and pop straight out of `A` to Board. **Recommend:** take it. It saves the zoom's dwell and cue and one pop-out, about 1.5 s, and `Q`'s test still carries the zoom.
+    **Ruled** (Nathan, 2026-12-23): take it. **Done:** `W`'s carry pops straight out of `A` to Board, on `POP_OUT_ONLY_NO_SNAP`, and its title drops the zoom. `Q`'s is unchanged. Run (`tests/output/qa-s51-p6-353w.json`, after the port check): DRAG-3.53's four tests three times each, 12 passed. The merged `W` test takes 3.3 s, against 4.4–4.6 s.
+  - **A cost verdict, "Keep", DRAG-3.54** (5.8 s and 5.7 s), past the 4-second signal. Every route that covers the zoom into `R1` waits out the same seven clocks, and a split adds a board without saving a clock. **Recommend:** keep it. **Ruled** (Nathan, 2026-12-23): keep it.
+  - **A Consider, STAT-11.9's split:** the server test carries the case's first half and `itemTrackingChanges.spec.ts` the second (Review log). **Recommend:** leave it to the coverage review, which judges a case across its tests.
+  - **For the living docs:** STAT-2.2's, 2.3's and 3.18's tests are re-titled to STAT-2.6, 2.7 and 3.20 (family 1), and testing-strategy's "Setting up a state the API refuses" gains `pinItemTracking` (Living-docs handoff).
+- **The stop's checks:**
+  - **Reviews:** the Test Reviewer, the Code Reviewer and `/code-review` over `tests/helpers`, each with its confirming pass (Review log). The Reconciler rewrote ATT-10.13–10.15's Automation lines.
+  - **The gate:** `npm run check` passed in full, all eight stages, at `4aa8e2b9`, and `check:docs` again after this plan's edits, 0 hits. An earlier run failed `test:unit` on the server suite while another session's server Vitest run was live, and `check:docs` on one of my comments, which is fixed.
+  - **After the gate,** only `W`'s test and a comment changed, in `drag-quick-card.spec.ts`, which passed ESLint, Prettier and `npm run typecheck`.
+  - **Full suite** (`npm run test:e2e`, each after the port check): at `4aa8e2b9` (`tests/output/qa-s51-p6-full.json`), and again after `W`'s Simplify, at `5a259110` (`tests/output/qa-s51-p6-full2.json`). Each: 815 passed, 0 failed, 0 flaky and 20 skipped, the earlier held-back tests in drag files this step didn't touch. Against `tests/output/baseline-s51-full.json` (763 passed, 20 skipped), no test is slower by more than half and 3 s. In the second, the compared tests sum to 1,702 s against 1,795 s, and 58 are new.
+- **The coverage review's inputs** (Nathan committed `cc02b464`; `c559e2d2` is his next):
+  - **Tree judged:** `5a259110`, the second full suite's, over the range `2da72cb1` → `5a259110`. Uncommitted in it: this plan, and two catalog files, ATT-10.13–10.15's Automation lines (the Reconciler's, from #35's move) and STAT-3.19's Then (the Test Planner's).
+  - **The coverage report** (`npm run report:catalog`): no lost coverage, no Manual case a running test carries, no stale Automation line, no case with two statuses. 633 Automated, 61 Open, 11 Manual, 3 Planned, of 708.
+  - **The green run:** the full suite (`tests/output/qa-s51-p6-full2.json`), and server and client Vitest, all files, on the same tests: 1,711 passed (`tests/output/qa-s51-close-vitest-server.json`) and 1,327 passed (`tests/output/qa-s51-close-vitest-client.json`).
+  - **The range's diffs:** the test files', the catalog's and the file list, in the session's scratchpad.
+- **The coverage review:** reported at `5a259110` (Review log).
+  - **The Reconciler** saved it word for word as `docs/audits/coverage-review-story-5-1.md`. It wrote the 27 cases to `Automated`, both statuses and the Automation lines, in ten catalog files. It returned nothing for missing evidence.
+  - **Checked after:** the saved file matches the reviewer's message. `npm run report:catalog` finds no lost coverage, no Manual case a running test carries, no stale line and no case with two statuses. It gives 660 `Automated`, 34 `Open`, 11 `Manual` and 3 `Planned`, of 708, the review's totals. `check:docs`: 0 hits.
+- **Next:** Nathan decides Triage's "From the coverage review", then the one follow-up round: the gaps he sends back, the same reviewer's confirming pass, and the Reconciler's Follow-up section.
+
+### Phase 6 — Coder (step 2)
+
+- **The test route** (Open questions, the QA Engineer's ask): `PATCH /api/test/items/:id/tracking-mode`, body `{ "trackingMode": "quick" | "workflow" }`. It writes the row and answers 200 `{ "ok": true }`; 404 `{ "error": "Item not found" }` for no such item; 400 `{ "error": "trackingMode must be one of quick or workflow" }` for another string, and `{ "error": "trackingMode must be a string" }` for any other value or none, writing nothing. `testHelpers.test.ts` covers it, an item with no project saved as Workflow and back included, and `routeDiscovery.test.ts` lists it. The wrapper in `tests/helpers/seed.ts` is the QA Engineer's.
+- **The checker** (Triage, "From Phase 4", the 2a for Phase 6): `npm run check` is `node scripts/check/main.mts`. It runs the eight stages in order, and each stage's `&&` chain is followed through `npm run` and `npm --prefix … run` into its commands, which run one by one, each to its end, so no failure hides another (the seven `tsc` runs included). A plain `npm run check` fails on any failure. `npm run check -- --accept <stage>=<text>`, repeated, accepts every hit of that stage whose line holds the text. A hit is the tool's line rewritten from the repo root, such as `tests/helpers/boardLocators.ts:67:12 symbol-ref …`, so a path, a path and line, or a rule can be named. It ends with a table of the stages (pass, accepted, or FAIL), the failures not accepted, those accepted with the entry that took each, and any entry that matched no hit. A reader that can't read a failed command's output whole (a line it doesn't know, or a count that isn't its hits) fails the stage, and `test:unit` takes no `--accept`. Its tests are `scripts/check/*.test.mts`, in `test:scripts`.
+- **`dragOverP`'s board** (Triage, "From Phase 3"): `boardWithColumnA('merged')`, and `useBoardDnd.test.ts` no longer imports `column`.
+- **Probes:** a scratch `scripts/check/zz-probe.mts` with a type error, two lint errors, a format hit and a `check:docs` hit, run under `npm run check` with four `--accept`s naming its path: each stage read its hits from the real tools' output, the check passed with 5 accepted hits, and the file was deleted. The run before it, with no list, failed `test:unit` on `database is locked` in the server suite, a second server Vitest run at the same time (server `AGENTS.md`), and reported it as a failure with no hit read. The checker's tests weren't shown failing first.
+- **Tree ids:** start `58d0b032d2a071aebeee44a685b74e65c3656185`, end of code `5f415fa9fcdce286d6d47642a52a096401382605`.
+- **The gate:** `npm run check`, with no list, passed in full: all eight stages pass.
+- **E2E:**
+  - **Smoke** (`tests/output/coder-s51-p6-smoke.json`): 28 passed, 0 failed, 0 flaky, 0 skipped.
+  - **STAT and DRAG-4, `--only`** (`tests/output/coder-s51-p6-area.json`): 151 passed, 2 failed, 0 flaky, 0 skipped. The two are the known reds held for the route: STAT-3.19 (`tests/api/itemTracking.spec.ts:502`) and STAT-2.4 (`tests/api/itemTrackingChanges.spec.ts:100`), each expecting `trackingMode: 'workflow'` and receiving `quick`, until the QA Engineer's wrapper calls the route. No other red. No standby in the System log during either run.
+  - **Why those areas:** the route serves STAT-2.4 and STAT-3.19 (STAT); `dragOverP`'s describe carries DRAG-4.22 and DRAG-4.41 (DRAG-4). The checker is tooling, which no Playwright test reaches.
+  - **Times against `tests/output/baseline-s51-full.json`:** no test is noticeably slower. The same passing tests sum to 44.7 s against 45.6 s for smoke, and 276.2 s against 280.0 s for the area.
+- **Playwright tests broken:** none, and no pointer.
+
 ## Review log
 
 ### Phase 3
@@ -612,6 +782,114 @@ Kept by the Coder from Phase 3.
   - **`toRequest`'s header** called the Tracking choice a field worth sending. **Done:** it decides whether a workphase is named.
   - **`ItemCheckbox.tsx`'s header** had an unclear "It", and **`makeDragSession`'s comment** an overlong line. **Done,** both.
 - **Its confirming pass** on the fixes (`82dfc9d4` to `99a6cdbc`): all five settled, nothing new.
+
+### Phase 6 — the coverage review
+
+- **Test Reviewer, fresh and cold,** at `5a259110`, over the range `2da72cb1` → `5a259110`, from the inputs in Results ("The coverage review's inputs"). No test or catalog file has changed since. The report is saved word for word as `docs/audits/coverage-review-story-5-1.md`.
+  - **Newly proved, `Open` → `Automated` (27):** STAT-2.6–2.9, STAT-3.20, STAT-11.9, ATT-1.28, ATT-10.16, ATT-14.1–14.7, DRAG-3.51–3.54, DRAG-5.26, DRAG-5.27 and DRAG-6.39–6.44, each on its "whole Then".
+    - STAT-3.20's "no item is created" is carried by the server route test alone.
+    - STAT-11.9 is carried by `itemTrackingChanges.spec.ts` and the server test's first half: "The case is Automated across both. The Automation line should list both files."
+  - **Dissected, stay `Automated`:** STAT-3.19 (its Then revised), STAT-2.4 and ATT-5.11.
+  - **Stamps to add, internal mappings, Manual, reopenings, candidate new cases:** "None."
+  - **Gaps, three test gaps, for the QA Engineer:** DRAG-6.15's, 6.16's and 6.22's Card-write clauses, asserted only by DRAG-6.42's and DRAG-6.41's tests. Each "Stays Open." "There are no case gaps and no rule gaps in the range."
+  - **Review Log Answers:**
+    - STAT-3.20's "Can't tell": "settled";
+    - the Given gaps of ATT-5.11, ATT-1.28 and DRAG-5.27: "closed";
+    - STAT-3.19's Case gap: "Closed";
+    - `W`'s Simplify: "done";
+    - DRAG-3.54's and DRAG-3.51's Keep: stand;
+    - STAT-11.9's split: "resolved … No coverage effect, so it can stay as it is."
+  - **A cost verdict, duplication:** STAT-2.4, 2.6–2.9, 3.19, 3.20 and 11.9 are each carried by a server route test and a Playwright API test: "keep both layers for now … Revisit at the testing-process revisit."
+  - **A question of form, for Nathan:** "should the internal stamps stay in the titles?", in `placement.test.ts`, `effectiveStatusReaders.test.ts`, `itemListOps.test.ts` and `useBoardDnd.writes.test.ts`. "Their precedent, DRAG-3.47 to 3.50, keeps them."
+  - **Test quality concerns, "for Triage, and lean defer":** ATT-10.16's `addChild`, DRAG-5.24's `seedDetachBoard`, ATT-14.5's activity regex and ATT-14.7's contrast press (Triage, "From the coverage review").
+  - **Outside the range:** "STAT-10.1 is Planned and has a server carrier. The report didn't flag it and I haven't swept it."
+  - **Totals, after the writes:** 660 `Automated`, 34 `Open`, 11 `Manual` and 3 `Planned`, of 708.
+
+### Phase 6 — QA Engineer (step 3)
+
+- **Test Reviewer, first dissection,** over the working tree after family 5 (between `7c381a3a` and `7964ea92`; no id was taken at the pass). It judged the cases as `7fd443fb` leaves them.
+  - **Proves the case:** STAT-2.6, STAT-2.7, STAT-2.8, STAT-2.9, STAT-11.9, ATT-14.1–ATT-14.7, ATT-10.16, DRAG-3.51, DRAG-3.52, DRAG-5.26, DRAG-6.44 and DRAG-6.39–DRAG-6.43.
+  - **"proves the case, with a minor Given gap":** ATT-1.28 (C1's parent not read back) and DRAG-5.27 (A's order not read, so P as "the first Card in A" wasn't part of the Given). **Done,** both read.
+  - **"Test gap", STAT-3.20:** "the `error` says the item has no workflow with a workphase" wasn't asserted. **Done:** each refusal's `error` must match "workflow" and "workphase".
+  - **"Can't tell", STAT-3.20's "no item is created"** for the creates in `P0` and with no project: no API read lists those items. **Settled** in the confirming pass: `server/tests/routes/items.tracking.test.ts:368` carries STAT-3.20, and compares every item row.
+  - **"Test gap", ATT-5.11:** the clause naming `w2` for `X` ran on X2, saved as Quick, and X2 wasn't read back; and B's place and V's status weren't read in the Given. **Done:** X2 is built as X is and read back, and B and V are read.
+  - **Notes, not gaps:** ATT-14.7's contrast press runs on Q after it's moved to Done, which the clause doesn't depend on. ATT-10.16's `addChild` checks that the Quick option is drawn and off, which will fail if wiki item-sheet's open question is ruled another way.
+  - **Cost verdict:** "Keep" for DRAG-3.51's popped-in variant, the one test of the no-workphase write on the popped-in path. No other signal.
+  - **DRAG-6.39's "before the request leaves the client"** is read as before it reaches the server, the reading Nathan accepted for DRAG-6.35.
+- **Code Reviewer, fresh,** on the `tests/` diff over `7fd443fb` (no tree id supplied). Two Fix, six Consider:
+  - **Fix, `card-checkbox-writes.spec.ts` didn't reset the database,** and `seedMergedFirstColumnBoard` doesn't either. **Done:** a `beforeEach` reset.
+  - **Fix, `seedLandingBoard`'s comment** said E is saved as Quick, but it's saved as `trackingMode`. **Done.**
+  - **Consider, duplicated helpers:** `boxesIn` twice. **Done:** one, in `checkboxSurface.ts`. The rest are **left:** `expectOneBoxPerStubRow`'s loop inline in `stub-checkbox.spec.ts`, ATT-14.5's and ATT-13.5's shared block, and the workphase-left-out checks, two of which allow `null` and one doesn't.
+  - **Consider, `stubBox` and `stubBoxOf` read a Card's box too,** so `itemBox` would fit. **Left:** the names are kept, as family 1 records.
+  - **Consider, `boardDragSurface.ts`'s header** named only a Stub's box, and sat above `seedBoardFixture`. **Done:** it names both boxes, with a blank line after it.
+  - **Consider, ATT-10.16's `addChild`** checks the option is drawn: the Test Reviewer's note above. **Left.**
+  - **Consider, `drag-quick-card.spec.ts`'s header** didn't cover DRAG-6.44. **Done.**
+  - **Consider, the expanded `Y` variant of DRAG-5.26's title** says "lands as a Quick Card", the catalog's title. **Left.**
+- **Test Reviewer, confirming pass,** at `7964ea92`, over its gaps and the Code Reviewer's changes: every gap closed, no regression.
+- **`/code-review` at medium,** over `tests/helpers`. Two important, five nits:
+  - **Important, `boxesIn` read once,** with no retry, and gave 0 for a row not drawn. **Done:** `expectBoxesIn` waits for the row to be drawn, then for the count.
+  - **Important, `recordRowFrames` on a Card's row** could read a Stub's box or done look. **Done:** it reads only the row's own.
+  - **Nit, `seedWorkflowItemWithNoWorkphase`** never checked that the item ends with no workphase. **Done:** it asserts it.
+  - **Nit, `seedWorkflowItemIn`'s `data`** could override the origin project. **Done:** `data` is spread first.
+  - **Nit, `seedWorkflowItemIn` leaves the origin project.** **Done:** its comment says so.
+  - **Nit, `stubBoxOf` on a Card** matches a Stub with the same title. **Left:** no spec gives a Stub its Card's title.
+  - **Nit, `emptyBodyPoint` on an expanded column** reads the first sub-row. **Done:** its comment names a column drawn merged.
+- **Confirming passes on those fixes,** at `24da9cae`, the tree of `tests/` and `docs/test-plans/` over `7fd443fb`, leaving out the other writers' uncommitted files:
+  - **Test Reviewer,** over `expectBoxesIn`, `recordRowFrames` and the two seed helpers: "No regressions: each of the three helper changes leaves every clause that was proved still asserted." It checked DRAG-6.36's and `stub-done-look.spec.ts`'s recorder assertions only for this change.
+  - **Code Reviewer,** over every fix since its first pass: "Every earlier finding I was asked about is resolved, and the changes since my first pass introduce nothing new." Its Considers left above stand, not re-raised.
+- **The Reconciler,** from #35's move: ATT-10.13's, ATT-10.14's and ATT-10.15's Automation lines now name `tests/ui/quick-item-create.spec.ts`. No status changed. Phase 3's move has none to rewrite (Living-docs handoff).
+- **Confirming passes on the saved-as-Workflow Given reads** (the Test Planner's list):
+  - **Code Reviewer:** no finding, and one nit, `seedDetachBoard`'s comment. **Done:** it says the helper asserts `X` is saved as Workflow.
+  - **Test Reviewer,** at `5c469037`: "All seven cases still pass. Each case's Given now names its item saved as Workflow, and each test reads that back through the API before its gesture. None of the changes touches a gesture or an assertion on the Then, so no clause is lost." Regressions: "None." On DRAG-5.24: `seedDetachBoard` doesn't read `X`'s own status back, which "isn't a regression, since the read only gained a field", noted for the coverage review (Triage, "From Phase 6").
+- **STAT-2.4 and STAT-3.19, un-held on the test route:**
+  - **Test Reviewer, dissection** at `7d277c55`: STAT-2.4 "proves the case", and STAT-3.19 "proves the case".
+    - **"STAT-3.19: Case gap"** in "as STAT-3.20's writes are", for the Test Planner (Triage, "From Phase 6").
+    - **A note on the setup, not a verdict:** wiki item-attachment §9 and item-status §3.4 seem to let a reparent under an item with no project leave the state the route pins, so the comments' "no write leaves" may overstate. **Done:** a probe, run once and deleted, showed such a move keeps the item's project. Each comment now says only that no create leaves it. What such a reparent should do is open in `cross-project-item-moves.md` §3 (Triage, "From Phase 6").
+    - Cost verdicts: "None."
+  - **Code Reviewer** at `7d277c55`: one Fix. `seed.ts`'s header didn't list the new pin among the test-only pins. **Done.**
+  - **`/code-review` at medium,** over `tests/helpers/seed.ts`: one nit. `pinItemTracking`'s parameter spelled out `'quick' | 'workflow'`. **Done:** it's typed `TrackingMode`, from `client/src/types`.
+  - **Confirming passes** at `edbabac8`:
+    - **Code Reviewer:** "my earlier Fix is resolved and the changes since introduce nothing new."
+    - **Test Reviewer:** "Both tests still prove their cases, with no regression." Its setup note is "resolved" by the probe.
+- **DRAG-3.53 and DRAG-3.54, one carry per item,** at `8acf2e1c`:
+  - **Test Reviewer, dissection:** DRAG-3.53 "proves the case", and DRAG-3.54 "proves the case". `stub-done-look.spec.ts`, through the moved helpers: no regression, with the form, the height and the no-input checks "possibly new strictness". Cost verdicts: "Keep" for both. On DRAG-3.54: "If a run shows the test well past about 4 s, the cheaper option is to split the R1 zoom into its own test."
+  - **`/code-review` at medium,** over `tests/helpers/checkboxSurface.ts`. Two important, three nits:
+    - **Important, `expectCopies` read the ghost's form and height once.** **Done:** both are polled.
+    - **Important, a shortCard ghost could hold a nested `[data-done]`.** **Dismissed:** a shortCard draws no section rows (`KanbanCard.tsx`'s comment on `rows`).
+    - **Nit, `expectBoxesIn` with 0 passes at once.** **Left:** it waits for the row first.
+    - **Nit, `expectBoxesIn` counted every render.** **Done:** it counted the first, and then, on the Test Reviewer's caveat below, asserts the row is drawn once.
+    - **Pre-existing, `boardBoxes`.** **Left.**
+  - **Code Reviewer:** one Fix, two Consider. **Fix, `expectBoxTakesNoInput`'s comment** said "given no handler". **Done:** "given no `onCheck`". **Consider, the duplicated tuning** (`STUB_TOUR` and `CARRY`). **Done:** `dragGesture.ts::CARD_ZOOM_CARRY`. **Consider, both specs' headers.** **Done.**
+  - **Confirming passes** at `cfe9e90d`:
+    - **Code Reviewer:** "all four findings are resolved and the fixes introduce nothing new." One nit, a header line past 120 columns. **Done:** reflowed.
+    - **Test Reviewer:** "My verdicts on DRAG-3.53, DRAG-3.54 and the `stub-done-look.spec.ts` tests stand, with no regression." Cost verdicts with the run times: "Keep" for DRAG-3.53's merged `Q`, both expanded tests, and DRAG-3.54's `X` and `Y`; **"Simplify"** for DRAG-3.53's merged `W`: "For W the Then states only 'its shortCard copies draw no box anywhere'. The zoom into T1's section … and the extra pop-out it needs buy no clause of DRAG-3.53 for W." Recorded for Nathan (Results, "For Nathan"); the test is left as it is. **A caveat on `expectBoxesIn`:** with `.first()`, a second render would go unread. **Done:** it asserts the row is drawn once, then counts.
+- **STAT-3.19's refusal, as STAT-3.20's,** and the STAT-11.9 stamp, at `3fa461bd`:
+  - **Test Reviewer, dissection of the change:** STAT-3.19 "proves the case, apart from one test gap": "no notification read after the refusals", which the STAT-3 suite's refusal names. **Done:** the `/notifications` count is read before and after each. The `expectBoxesIn` caveat: "resolved".
+  - **Code Reviewer:** "No findings on the four changes." One Consider: STAT-11.9's server test covers the case's first half, "a Free Active item made Workflow as it arrives … is filed in its first workphase", and `itemTrackingChanges.spec.ts` the second. **Left:** a test that covers part of a case keeps its stamp, and the coverage review judges the case.
+  - **Confirming passes** at `4aa8e2b9`:
+    - **Test Reviewer:** "The STAT-3.19 test gap is closed, and the change broke nothing the test already proved." Regressions: "None."
+    - **Code Reviewer:** "No findings on the change."
+- **DRAG-3.53's merged `W`, simplified** on Nathan's ruling, at `df7fe227`:
+  - **Test Reviewer, dissection:** "W's merged test still proves its part of DRAG-3.53 without the zoom, and Q's merged test is unchanged." Regressions: "None." Cost: merged `W` at 3.3 s, "The Simplify is done"; merged `Q`, "Keep stands, but the time needs explaining", 5.8–5.9 s against 4.4 s at the last pass. **Settled:** `Q` takes 5.5–6.0 s wherever it's its worker's first test (`qa-s51-p6-353b.json`, `qa-s51-p6-353w.json`, and 5.3 s in the full suite), and 4.3–4.4 s only later in a whole-file run (`qa-s51-p6-353-fixes.json`, `qa-s51-p6-boxes-in.json`). Its path is unchanged.
+    - **A comment to correct:** `BOARD_TOUR`'s said a Workflow item "draws no box in the section's Stub rows by this case", where wiki board-drag-interaction §5a has its Stub-row copies draw a Stub's box. **Done:** "the case states no box for its Stub-row copies", the reviewer's wording.
+  - **Code Reviewer:** "No findings on the change."
+
+### Phase 6 — Coder (step 2)
+
+- **`/code-review` at medium,** over the batch's files at tree `a3acdfeb`. Eight findings:
+  - **Important, a `tsc` chained after an accepted one never runs,** so its errors go unread. **Done:** the checker follows each stage's chain into its commands and runs each on its own.
+  - **Important, a crash printed beside an accepted hit** would pass. **Done:** each reader answers `null` for a line it doesn't know or a count that isn't its hits, and the stage fails.
+  - **Important, one `--accept` accepts every hit holding its text.** **Left, by design:** an entry names a file, a line or a rule, and the report lists each hit it took (the 2b in the Coder's return).
+  - **Nit, stdout and stderr interleaved, and chunks decoded alone.** **Done:** kept apart, as UTF-8.
+  - **Nit, prettier's later unlocated `[error]` lines dropped.** **Done:** only code-frame lines are skipped.
+  - **Nit, an entry that matched no hit doesn't fail.** **Left:** it's listed (the 2b in the Coder's return).
+  - **Nit, a `tsc` path outside its directory** read `server/../…`. **Done:** normalized.
+  - **Pre-existing, `req.body` read with no body is a 500,** in every test route. **Left:** the new route reads it as its siblings do.
+- **Code Reviewer, fresh,** on the diff from `58d0b032` to `33be0c53`. One Fix, two Considers:
+  - **Fix, `stages.test.mts`'s title** promised a tie to `STAGE_NAMES` its test didn't check. **Done:** it asserts the stages against `lint`'s chain.
+  - **Consider, three `hits.test.mts` titles** named the second assertion. **Done:** reworded.
+  - **Consider, root `AGENTS.md`'s Gates line and testing-strategy** don't name `--accept`. **Left:** both are still true. The handoff names it.
+- **Its confirming pass** (`33be0c53` to `5f415fa9`): both settled, nothing new.
 
 ## Amendments
 
@@ -677,6 +955,16 @@ Kept by the Coder from Phase 3.
     - the two pointers are fixed now, by the Orchestrator with his leave;
     - the checker's support for accepted failures goes to Phase 6 (Triage).
 - **2026-12-23:** during Phase 5, Nathan allows the Coder and QA Engineer overlap ("A failure at the stop", rule 1): a Coder may fix a pointer in a Playwright comment that its own move or rename broke. Anything wider in the QA Engineer's files stays rule 2. Whether to write the overlap into an instruction file goes to the Triage. Phase 5 broke no pointer, so the rule wasn't used.
+- **2026-12-23:** Phases 6 and 7 are reordered.
+  - **Nathan:**
+    - the build's Triage entries are triaged at Phase 6's start, so the PO and the Test Planner have the answers, the deferrals among them, and a taken doc change lands in their one pass;
+    - the QA Engineer stays last in the order, and starts alongside the triage. It takes the delivered decisions as taken, and holds back a test that depends on an open entry, so a defect turns up sooner;
+    - keeping the E2E runs apart is settled if a Coder runs while the QA Engineer is still going.
+  - **The Architect, with it:** Phase 7 takes the QA Engineer's and the coverage review's remaining entries into the audit's triage, so the close has one triage. The story-done checklist changes only once this story has run the order.
+- **2026-12-23:** Phase 6's triage begins. Nathan takes the build's nine 2b's. The follow-ups: the Test Planner names the Workflow choice in ATT-5.18's and ATT-5.11's Givens, and the Coder adds a test hook that saves an item's Tracking choice, for STAT-2.4's V and STAT-3.19's U.
+- **2026-12-23:** Nathan rules the build's eight open 2a's on their leans (Triage). The Coder's batch gains `dragOverP`'s board, and the overlap goes into the Coder's and the QA Engineer's personas.
+- **2026-12-23:** Phase 6's step 2 runs under an Orchestrator (Nathan): the PO, then the Test Planner, then the Coder, each spawned once the one before it is done, with the Coder's E2E runs kept apart from the QA Engineer's. The Architect writes the run's changes to the trial's rules into Phase 6 ("Running step 2"): the port check for E2E runs, the QA Engineer's work in progress as its own, commits by path, and a stop for review at the end.
+- **2026-12-23:** Nathan takes the leans on what's left before the coverage review and the audit: STAT-3.19's Then takes STAT-3.20's refusal, STAT-11.9's server test takes its ID, and the PO's two unmarks and the Coder's six 2b's stand. testing-strategy takes the handoff's two lines. The rest of the Triage (the test routes' 500 with no body, the trial section's commit check, the route's premise for `cross-project-item-moves.md` §3, and `mvp-deferrals.md`'s two renamed pointers) is triaged with the audit's findings.
 
 ## Open questions
 
@@ -696,6 +984,7 @@ Kept by the Coder from Phase 3.
 - **For Nathan: the Sheet's add-child form's Quick option where D9 already saves Quick.** The option is off by default (wiki item-attachment §14). In a project whose workflow can't track the child, a create made without it is now saved as Quick too, so the option changes nothing there. Should it show checked there, show unchanged, or not show?
   - **Ruled** (Nathan, 2026-12-22): leave it as it is. How the form shows a choice the project fixes goes to the Sheet's design.
   - **Landed:** [`epic-7-decisions.md`](../epic-7-decisions.md), Q8. Checked in the working tree: §3.4's bullet names the exception for an item already saved as Workflow, and §4.7's example says the write is accepted, with no "Replaces" passage left in either.
+  - **Landed** (PO, Phase 6's step 2, `c0bb3019`): item-attachment §14's last sentence now says how the form shows the choice isn't a rule yet, and points to wiki item-sheet's Open questions, whose "Adding a child" names it as part of the placeholder.
 - **For Nathan, from the PO: a reason for D9's default, in wiki item-status §2.2.**
   - **What's open:** §2.2's create default has a **Why Workflow** today, which D9's passage replaces. D9 came with no reason, so the Planned passage states the rule and gives none. A reader may well ask why the default depends on the project, when it could always be one value.
   - **The options:**
@@ -713,6 +1002,18 @@ Kept by the Coder from Phase 3.
   - **Answered** (PO, 2026-12-23): the reading is written into wiki item-attachment §9, by the paragraph on a project that uses no workflow. A write that changes an arriving Active item's saved choice from Quick to Workflow, naming no workphase, files it in the new workflow's first workphase (item-status §4.7). One already saved as Workflow changes no choice by naming it, so it arrives with no workphase. The passage is unmarked, since it states what §4.7 and §9 already hold. So the Test Planner can remove STAT-11.9's **Beyond the wiki** note.
   - **Landed** (Test Planner, 2026-12-23): STAT-11.9's note is removed. Its Then is unchanged, and its Rule already cites wiki item-attachment §9.
 
+- **For the Coder, from the QA Engineer: a test hook that saves an item's Tracking choice.**
+  - **What's needed:** STAT-2.4's `V` and STAT-3.19's `U` are items with no project, saved as Workflow. The triage kept them (Triage, "From Phase 4", the row-write 2b). Under D9, no write makes such an item: a create with no project that names `workflow` is refused, and one that names nothing saves Quick. The server tests write the row (`server/tests/fixtures.ts::setItemTracking`). A Playwright test can't reach the database, and `/api/test` has no route for this (`server/src/routes/testHelpers.ts`).
+  - **The ask:** a route under `/api/test` that sets an item's `trackingMode` to `quick` or `workflow` by writing the row, as `PATCH /api/test/items/:id/workphase` does for a workphase. I write its wrapper in `tests/helpers/seed.ts`.
+  - **The options:**
+    - add the route (lean);
+    - drop `V` and `U` from the two cases, which is the Test Planner's call, and which the triage's 2b already passed over;
+    - defer it, leaving the two tests red until the route comes.
+  - **Held until it lands:** STAT-2.4 in `tests/api/itemTrackingChanges.spec.ts`, and STAT-3.19 in `tests/api/itemTracking.spec.ts`. Both stay known reds.
+  - **Ruled** (Nathan, 2026-12-23): add the route, in Phase 6's Coder batch (step 2). It follows from the row-write 2b, taken (Triage, "From Phase 4").
+  - **Landed** (Coder, Phase 6's step 2, `2881367f`): `PATCH /api/test/items/:id/tracking-mode`, with the body `{ "trackingMode": "quick" }` or `{ "trackingMode": "workflow" }`, in `server/src/routes/testHelpers.ts`, with server tests. It answers 200 `{ "ok": true }`, 404 for no such item, and 400 for any other value, and writes nothing on a 400. The QA Engineer writes its wrapper in `tests/helpers/seed.ts`. STAT-2.4 and STAT-3.19 stay known reds until the wrapper calls it.
+  - **Used** (QA Engineer, Phase 6's step 3): `tests/helpers/seed.ts::pinItemTracking` wraps it. STAT-2.4's `V` and STAT-3.19's `U` are saved as Workflow through it, and both tests pass. The test's other items saved as Workflow are built by real writes: STAT-2.4's `N`, and STAT-3.19's `W` and `G` (Results).
+
 ## Triage
 
 ### From Phase 3
@@ -724,6 +1025,7 @@ Tags are set by the Orchestrator, from the Coder's return. No 2c was raised and 
   - **The level:** the area's `AGENTS.md`, which is the Coder's to keep true.
   - **The options:** keep it; revert it; or defer it.
   - **Taken:** keep it. It's cheap to undo, and nothing later builds on it.
+  - **Ruled** (Nathan, 2026-12-23): taken.
 - **2b: the harness's helper shapes** (`client/src/test/boardDndHarness.ts`).
   - **What's done:**
     - `startDrag` takes the pickup event, defaulting to an item's, so a column's drag can begin through it;
@@ -737,13 +1039,19 @@ Tags are set by the Orchestrator, from the Coder's return. No 2c was raised and 
     - leave it as shipped.
   - **Taken:** keep them.
   - **The Orchestrator's note:** Phase 4's write tests join this harness. Its mid-drag refusal test may call `startDrag` in the new shape. A ruling against the lean would then change those calls too. That's still mechanical, so the tag holds.
+  - **Ruled** (Nathan, 2026-12-23): taken.
 - **2a: `dragOverP` still builds its board by hand,** as `boardWithCap(4, [column('a', ['todo'], { displayMode: 'merged' })])`, which is `boardWithColumnA('merged')`.
   - **Why it's left:** #32 named only `pointerTo`, `mountColumnWithCardP` and `startDrag`.
   - **The options:** swap it in; defer it; or leave it as shipped.
+  - **Ruled** (Nathan, 2026-12-23): swap it in, in Phase 6's Coder batch (step 2). `client/src/test/boardDndHarness.ts::boardWithColumnA` builds the same board.
+  - **Landed** (Coder, Phase 6's step 2, `2881367f`): `dragOverP` builds its board through `boardWithColumnA('merged')` in `useBoardDnd.test.ts`, and the unused `column` import is gone. It's a change of setup only, with no assertion changed; the handoff lists it.
 - **2a: a guard in `heldMove` for a test file that doesn't mock `api/items`.** It's a cleanup `/code-review` suggested. Only the harness header's prose asks for the mock.
   - **The options:** add the guard; keep the comment as the guard; or defer it.
+  - **Ruled** (Nathan, 2026-12-23): keep the comment as the guard. A test file that doesn't mock `api/items` already fails at its first `heldMove` call, since the real `moveItem` has no `mockReturnValueOnce`.
 - **2a: two planning docs still name the old test files.** `drag-automation-hardening.md` names `useBoardDnd.test.ts` for two Stub-checkbox tests, and `testing-process-revisit.md` names `itemListOps.test.ts` for ATT-1.24. Neither is the Coder's, and the handoff notes both.
   - **The options:** each doc's owner updates its pointer; or the pointer is left, since a planning doc's pointer goes stale until its story runs.
+  - **Ruled** (Nathan, 2026-12-23): the pointers are updated.
+  - **Landed** (Architect, 2026-12-23): `drag-automation-hardening.md`'s two now name `useBoardDnd.writes.test.ts`, and `testing-process-revisit.md`'s ATT-1.24 names `effectiveStatusReaders.test.ts`. Checked: each test is in its new file, and in neither old one.
 
 ### From Phase 4
 
@@ -766,6 +1074,7 @@ Tags are set by the Orchestrator, from the Coder's return. Phase 4 stopped on th
   - **What's missing:** `npm run check` stops at its first failure, so one accepted `check:docs` hit hides every stage after it. The writer and the Orchestrator run each stage on its own meanwhile (the commit check).
   - **The fix to plan:** the checker takes a list of accepted failures and runs every stage. It reports all their results, and fails only on a hit that isn't on the list.
   - **The level:** repo tooling (`scripts/`, `package.json`). **Owner:** the Coder. **Here:** Phase 6.
+  - **Landed** (Coder, Phase 6's step 2, `2881367f`): `npm run check` is `node scripts/check/main.mts`. It runs all eight stages, each command to its end, and is a strict gate with no list. `npm run check -- --accept <stage>=<text>` accepts each hit in that stage whose line contains the text. Its choices are 2b's in Triage, "From Phase 6's step 2".
 - **The known reds, for the QA Engineer in Phase 6:** 14 Playwright tests, all D9's. A create that names no choice now saves Quick where Workflow can't track the item. The Orchestrator checked each against the area run's JSON report, `tests/output/coder-s51-p4-area.json`. The handoff lists each, with its failing assertion.
   - **Replaced at close:** STAT-2.2 → STAT-2.6, STAT-2.3 → STAT-2.7 and STAT-3.18 → STAT-3.20, in `tests/api/itemTracking.spec.ts`.
   - **D9's Givens, each a Given that names no choice:**
@@ -790,20 +1099,30 @@ Tags are set by the Orchestrator, from the Coder's return. Phase 4 stopped on th
     The level is the test plan: Scope deletes the old cases only at close.
   - **The options:** keep them; keep the old IDs until Phase 6; or leave the old tests as shipped.
   - **Taken:** keep them.
+  - **Ruled** (Nathan, 2026-12-23): taken.
 - **2b: STAT-2.4's V and STAT-3.19's U are items with no project saved as Workflow.** No write can make one now, so the server tests write the row directly.
   - **What follows:** the Playwright tests will need the same, maybe through a new `/api/test` hook. The hook is the Coder's to add when the QA Engineer asks.
   - **The options:** keep the row write; drop V and U from the cases (a Test Planner question); or defer it.
   - **Taken:** keep the row write.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+  - **Follow-up, the Coder** (Phase 6's batch, step 2): a route under `/api/test` that saves an item's Tracking choice by a row write, so the Playwright tests can build STAT-2.4's V and STAT-3.19's U. It's the QA Engineer's ask in Open questions, and the two tests stay known reds until it lands.
+  - **Landed** (Coder, Phase 6's step 2, `2881367f`): `PATCH /api/test/items/:id/tracking-mode`, with the body `{ "trackingMode": "quick" }` or `{ "trackingMode": "workflow" }`. See Open questions, the QA Engineer's ask.
 - **2b: ATT-5.18's Then needs X, C1 and G1 saved as Workflow, and its Given doesn't say so.** The test sets them by a row write. ATT-5.11's Playwright X has the same gap.
   - **The options:** keep it, with the Given naming the choice (for the Test Planner); or rebuild each item through the API.
   - **Taken:** keep it.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+  - **Follow-up, the Test Planner** (Phase 6's pass, step 2): ATT-5.18's Given names `X`, `C1` and `G1` as saved as Workflow, and ATT-5.11's names its `X` so. ATT-5.19's Given already names each item's choice (checked).
+  - **Landed** (Test Planner, Phase 6's step 2, `7fd443fb`): ATT-5.18's Given names `X`, `C1` and `G1` as saved as Workflow, and ATT-5.11's names its `X` so, each with no Then changed.
 - **2a: the Card box's Vitest tests carry no case IDs,** as the Stub box's don't. ATT-14's cases are Planned, for the QA Engineer's Playwright tests.
   - **The options:** leave them; or ID the ones that cover a case.
+  - **Ruled** (Nathan, 2026-12-23): leave them. ATT-14's Playwright tests carry its cases, as the Stub box's tests do.
 - **2a: no Vitest test says the shortCard draws no box,** since Phase 5 reverses it.
   - **The options:** leave it to Phase 5; or add a test now and change it in Phase 5.
+  - **Ruled** (Nathan, 2026-12-23): dropped, as moot. Phase 5 draws the box on both copies (DRAG-3.53), with Vitest tests in `effectiveStatusReaders.test.ts`.
 - **2a: D3's names:** `ItemCheck`, `ItemCheckOf`, `itemCheckReader`, `ItemCheckContext`, `useItemCheck`, `ItemCheckbox`, `ItemCheckHandler`, `onItemCheck` and `checkItem`.
   - **The options:** keep them; or use another word, such as "Done box".
   - **Lean:** keep them.
+  - **Ruled** (Nathan, 2026-12-23): keep them.
 - **Ruled, was 2a: a stop trigger the Coder didn't stop at.** The first area run failed two `drag-layer-transitions.spec.ts` tests, "DRAG-1.5, DRAG-1.26, …: one hold from column enters populated P …" and its sub-row twin.
   - **What the trigger says:** "a drag spec that fails once the box or the drop change is in" goes to Nathan. The brief said the same.
   - **What the Coder did:** it read the failures as its own regression and fixed the code, not the tests. The new flex title line had shrunk the title, so a hover at its center landed near the Card's left edge. The fix is `flex-1` on the title. The reported area run postdates the fix, and both tests pass there. The Code Reviewer's confirming pass covered the fix.
@@ -822,20 +1141,27 @@ The Orchestrator set the tags from the Coder's return. No 2c was raised. Phase 5
   - **The level:** code.
   - **The options:** keep it; pass it to `placementFor` as a parameter; or mark each region with whether it holds the first workphase.
   - **Taken:** keep it.
+  - **Ruled** (Nathan, 2026-12-23): taken.
 - **2b, board-drag-interaction §10: a re-drag of a pending drop starts from the choice that drop leaves.**
   - **What's done:** D6 omits the choice on every other drop. Even so, a re-drag of a pending Workflow drop starts from Workflow (`drawnItem`), and a release that names no choice keeps the in-flight marker's (`commitRelease`).
   - **Why it's read so:** §10's Planned passage says "A re-drag before the answer starts from the choice the pending drop leaves", and status already works this way.
   - **The options:** keep it; drop the keep, so the stored Quick box shows until the second answer lands; or defer it.
   - **Taken:** keep it.
+  - **Ruled** (Nathan, 2026-12-23): taken. No wiki change follows: §10's Planned passage already says it (checked), so its marker comes off with the rest.
+  - **Landed** (PO, Phase 6's step 2, `c0bb3019`): §10's passage is unmarked, re-drag sentence included.
 - **2b, board-drag-interaction §5a: a shortCard copy draws a Card's box only** (`asCard`), so it draws no box for an item drawn as a Stub.
   - **Why:** `StubRows.test.tsx`'s "is not drawn on a shortCard copy, or on an overflow row" needs it. That test failed before `asCard`, and it passes unedited.
   - **The options:** keep it; draw a Stub's box on such a copy; or defer it.
   - **Taken:** keep it.
+  - **Ruled** (Nathan, 2026-12-23): taken. No wiki change follows: §5a's Planned passage has both copies draw "a Card's checkbox" (checked).
+  - **Landed** (PO, Phase 6's step 2, `c0bb3019`): §5a's passage is unmarked, and "A shortCard copy draws no box" is deleted.
 - **2b, retagged from 2a: `workflow/AGENTS.md`'s "Never test `trackingMode` by hand" is scoped to the workphase an item is in.** It's from a `/code-review` nit, since Phase 5's tests set the choice on purpose. The file is the Coder's to keep true, as in Phase 3.
   - **The options:** keep it; or revert it.
   - **Taken:** keep it.
+  - **Ruled** (Nathan, 2026-12-23): taken.
 - **2a: a Quick item with no position, released in the first workphase region's middle band, writes nothing.** The item is Free and Active. Its in-flight marker comes back, which already draws the append. It happens only while an uncheck's write is in flight.
   - **The options:** keep it; send a status alone; or leave it as shipped, with no rule.
+  - **Ruled** (Nathan, 2026-12-23): leave it as shipped, with no rule. It happens only while an uncheck's write is in flight, and the in-flight marker already draws the append.
 - **2a: writing the Coder and QA Engineer overlap into an instruction file** (Nathan, 2026-12-23).
   - **The overlap:**
     - the Vitest suites, which both share (already in `coder.md`);
@@ -843,7 +1169,137 @@ The Orchestrator set the tags from the Coder's return. No 2c was raised. Phase 5
     - now, a pointer in a Playwright comment that a Coder's move or rename broke (the trial section, "A failure at the stop", rule 1).
   - **Where:** `.claude/personas/coder.md` and `qa-engineer.md`, or `tests/AGENTS.md`. It's a `.claude/` change, so Nathan approves it.
   - **The options:** write it in after the trial; fold it into the Orchestrator persona's draft; or leave it in the plan only.
+  - **Ruled** (Nathan, 2026-12-23): write it into `.claude/personas/coder.md` and `qa-engineer.md` now, since it holds for any Coder session, not only an orchestrated one. The Architect brings Nathan the wording first.
+  - **Landed** (Architect, 2026-12-23, with Nathan's approval of the wording): `.claude/personas/coder.md` gives the Coder its one edit in `tests/`, a pointer its own move or rename broke, listed at its stop. `qa-engineer.md`'s "What's Yours" names it.
 - **For Phase 6's QA Engineer:** no Playwright test drives D14's drops or the copies' box yet.
+
+### From Phase 6's step 2
+
+The Orchestrator sets the tags, from each writer's return. Each step's commit holds only its writer's files, by path.
+
+- **The PO** (`c0bb3019`): every passage the handoff lists as built is unmarked, and the text it replaced is deleted, in wiki item-status, item-attachment, boards-columns-unsorted, board-drag-interaction and item-positioning. item-sheet's Open questions gain the add-child form's line. The handoff's wiki line is written. The Orchestrator checked: the six wiki files are the only files the PO changed, besides that line; `check:docs` gives 0 hits; and no Planned marker is left on a passage this story built. The markers left on those pages are other work's: notifications (item-status), and a Card's tags (item-attachment).
+- **2b: item-attachment §12's contents bullet, "a Card whose item is saved as Quick carries a checkbox that sets its status (below)", is unmarked.** It was marked Planned, but the handoff doesn't list it by name.
+  - **Why:** it says nothing beyond §12's "A Card carries a checkbox …" passage, which is built, and "(below)" points there.
+  - **The level:** the wiki.
+  - **The options:** keep it unmarked; put the marker back and ask the Architect; or defer it.
+  - **Taken:** keep it unmarked.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+- **2b: board-drag-interaction §5's "A Quick Card here is read by how its item is tracked in effect, and is Active. The checkbox a Card carries follows its item's saved choice instead, in any status" is unmarked.** It was marked Planned, and isn't in the handoff's built list.
+  - **Why:** its first sentence repeats §5's unmarked definition of a Quick Card, and its second repeats item-attachment §12's box rule, which is built.
+  - **The level:** the wiki.
+  - **The options:** keep it unmarked; put the marker back and ask the Architect; or defer it.
+  - **Taken:** keep it unmarked.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+- **For the Test Planner:** the PO also made wording changes in the drop-bands table's Middle row (board-drag-interaction §5), the detach sentences in §8, and item-positioning §4's entry-workphase sentence. Each now carries the exception for an item saved as Quick, on the region that holds the first workphase. The handoff's wiki line lists them.
+- **The Test Planner** (`7fd443fb`): the handoff and the PO's changes are applied, in 11 test-plan files. The handoff's "Test-plan cases affected" line and Scope's "Applied at close" are written. No question was raised. The Orchestrator checked: those files and lines are the only ones the Test Planner changed; `check:docs` gives 0 hits; and no deleted ID is still named in the test plans.
+  - **Set `Open`:** STAT-2.6–2.9, STAT-3.20, ATT-1.28, ATT-10.16, ATT-14.1–14.7, DRAG-3.51–3.54, DRAG-5.26, DRAG-5.27 and DRAG-6.39–6.44.
+  - **Deleted:** STAT-2.2, STAT-2.3 and STAT-3.18.
+  - **For Nathan to pass on to the QA Engineer, each case whose Given, When or Then changed:**
+    - **A Given now names the saved choice as Workflow, and no Then changed.** Each test should build its item saved as Workflow:
+      - DRAG-3.1 and DRAG-3.3 (`X`);
+      - DRAG-3.34 (`B` and `D`);
+      - DRAG-3.45 (`S`, `T` and `V`);
+      - DRAG-5.17, DRAG-5.18, DRAG-5.19 and DRAG-5.24 (Stub `X`);
+      - ATT-5.11 (`X`);
+      - ATT-5.18 (`X`, `C1` and `G1`).
+    - **The fourth resync names a Card's checkbox write too:**
+      - DRAG-6.15's When;
+      - DRAG-6.16's first cause bullet (the banner text is unchanged);
+      - DRAG-6.22's third bullet.
+    - **ATT-13.9** (`Manual`) now covers a Card's box too, its title included, with ATT-14's board and the shortCard copies' box.
+    - **Wording or pointers only, with nothing asserted changed:** ATT-10.16's last sentence, STAT-3.12's pointer to STAT-2.6, and STAT-3.19's two to STAT-3.20.
+  - **Beyond Phase 2's list:** DRAG-3.1's and DRAG-3.3's Givens, by the drop-bands table's new Middle row. Without the change, their Thens would be wrong for a Quick Card from Backlog dropped on the first workphase's region.
+- **The Coder** (`2881367f`): the batch's three items are built: the checker's accepted failures, the Tracking-choice test route and `dragOverP`'s board.
+  - **The Orchestrator checked:**
+    - the Coder's 19 files are the only ones it changed. The others the tree diff shows over its run are the QA Engineer's: `tests/` files, and an Automation-line rewrite in `att-10-creating-an-item.md`;
+    - its own runs of the gate, on the Coder's files unchanged since its return. Taken together, every stage passes, apart from one `check:docs` hit in the QA Engineer's work in progress, `tests/api/itemTracking.spec.ts:501` (a bare `§2.2`, listed below). Three runs were needed, and none of the failures was the Coder's:
+      - **run 1** failed `test:unit` on Vitest's "failed to find the runner": its shell started on a lowercase `c:\` drive. The old chain fails the same way from there (the Orchestrator checked with `npm run test:client`), so it isn't the checker's;
+      - **run 2**, from PowerShell on `C:\`, passed every stage but `check:docs`. That stage crashed reading `tests/api/zz-probe.spec.ts`, a scratch file that vanished mid-run, and named the hit above;
+      - **run 3**, with `--accept check:docs=tests/api/itemTracking.spec.ts`, accepted that hit, and failed `test:unit` on "database is locked", from another server Vitest run at the same time. Run 2's `test:unit` had passed on the same files;
+    - the E2E reports. Smoke, `tests/output/coder-s51-p6-smoke.json`: 28 passed. Area run `STAT DRAG-4 --only`, `tests/output/coder-s51-p6-area.json`: 151 passed and 2 failed. The two failures are the known reds STAT-3.19 (`itemTracking.spec.ts:502`) and STAT-2.4 (`itemTrackingChanges.spec.ts:100`), each expecting `workflow` and receiving `quick`. Nothing is red in the QA Engineer's work in progress. The System log shows no standby during the runs.
+  - **Review checks:** `/code-review` at medium found three Important findings and four nits. Two of the Important ones were fixed. The third, an entry that matches any number of hits, is Q1 below. A fresh Code Reviewer found one Fix, which was fixed, and its confirming pass settled it. The Results and the Review log have each finding.
+  - **Listed for the QA Engineer:** the Coder listed no pointer, no gate hit and no red in its files. The Orchestrator's gate found one, `tests/api/itemTracking.spec.ts:501`'s bare `§2.2` ("wiki item-status §2.2"). For its `seed.ts` wrapper: the route (Open questions, Landed).
+- **2b: an `--accept` entry is a text match, so it accepts every hit in its stage whose line contains it.**
+  - **The level:** repo tooling.
+  - **The options:** keep it, so an entry can name a file, a line or a rule; one entry per hit; an optional count; defer it; or leave it as shipped, with no rule.
+  - **Taken:** keep it. Several hits in one work-in-progress file is the case it's for, and the report lists each hit each entry took.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+- **2b: an entry that matches no hit is listed under "accepted failures that matched no hit", and doesn't fail the gate.**
+  - **The options:** keep it; fail the gate; defer it; or leave it as shipped, with no rule.
+  - **Taken:** keep it. Otherwise fixing a failure would fail the gate.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+- **2b: the list is given on the command line only.**
+  - **The options:** keep it; add `--accept-file <path>`; a committed file, which would outlive its phase; defer it; or leave it as shipped, with no rule.
+  - **Taken:** keep it. Plain `npm run check` stays strict, and a phase's accepted failures stay in its Triage.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+- **2b: `test:unit` takes no accepted failure,** and refuses `--accept`.
+  - **The options:** keep it; add Vitest and `node --test` failure readers; defer it; or leave it as shipped, with no rule.
+  - **Taken:** keep it. A failing unit test is the Coder's to fix, and no accepted-failure rule covers one.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+- **2b: plain `npm run check` now runs every stage after a failure,** where it used to stop at the first.
+  - **The options:** keep it; give the runner its own script and keep the old chain for `check`; defer it; or leave it as shipped, with no rule.
+  - **Taken:** keep it. It shows every failure in one run.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+- **2b: the route's path is `tracking-mode`,** the kebab case of the field, as `created-at` is.
+  - **The options:** keep it; rename it `tracking`; defer it; or leave it as shipped, with no rule.
+  - **Taken:** keep it. Until the wrapper exists, a rename touches only the route, its test and the route-discovery list.
+  - **Ruled** (Nathan, 2026-12-23): taken.
+- **2a: the trial section's commit check still says `npm run check` stops at its first failure,** and runs each stage on its own while an accepted failure is open.
+  - **The level:** the plan's trial section, which is the Architect's.
+  - **The options:** the Architect rewords it to use `--accept`; defer it; or leave it, since the trial is over.
+  - **Lean:** the Architect rewords it, or the Orchestrator persona's draft takes it.
+- **2a, from the Code Reviewer's Consider: root `AGENTS.md`'s Gates line and testing-strategy don't mention `--accept`.** Both are still true, and the handoff carries the implementation facts for testing-strategy.
+  - **The options:** add a line to each; leave them, since `--accept` is for an orchestrated run; or defer it.
+  - **Ruled** (Nathan, 2026-12-23): testing-strategy takes the handoff's two lines. Root `AGENTS.md`'s Gates line stays as it is, since it's still true and testing-strategy carries the detail.
+  - **Landed** (Architect, 2026-12-23): `.claude/guides/testing-strategy.md`'s "Running the tests" says `npm run check` runs every stage to its end, and gives `-- --accept <stage>=<text>`. "Setting up a state the API refuses" names `pinItemTracking`, and `setItemTracking` for the server tests.
+- **A cleanup note, from `/code-review`, about code that predates this batch:** every `/api/test` route answers 500 when a request has no body. The new route reads its body as the others do.
+  - **The options:** a guard for all of them; defer it; or leave it as shipped, with no rule.
+
+### From Phase 6
+
+The QA Engineer's, from step 3.
+
+- **For the Test Planner, from the Test Reviewer: a Case gap in STAT-3.19's "*then* it is refused with a 400, as STAT-3.20's writes are, and `X` is still saved as Quick".**
+  - **It reads two ways:**
+    - refused with a 400, as STAT-3.20's are. The test proves this;
+    - refused as STAT-3.20 refuses: its `error` says the item has no workflow with a workphase, and nothing is written. The test doesn't check the `error`, and reads only `X`'s `trackingMode` after.
+  - **The level:** the test plan.
+  - **The options:** say the first in the Then; say the second, and the QA Engineer adds STAT-3.20's error match and a before-and-after read of `X`; or leave it.
+  - **Lean:** the second, since "as STAT-3.20's writes are" points to a refusal the case describes in full.
+  - **Ruled** (Nathan, 2026-12-23): the second.
+  - **Follow-up:** the Test Planner words STAT-3.19's Then as STAT-3.20's refusal: its `error` says the item has no workflow with a workphase, and nothing is written. The QA Engineer then adds STAT-3.20's error match and a before-and-after read of `X`. Both land before the coverage review.
+  - **Done** (Test Planner, 2026-12-23): STAT-3.19's Then now says the refusal writes nothing, so `X` is still saved as Quick, and its `error` says the item has no workflow with a workphase to be tracked by, in STAT-3.20's words. Nothing else in the case changed. The QA Engineer's half is next.
+- **For the coverage review: two clauses carried by other cases' tests.**
+  - **The fourth resync's Card checkbox write** (DRAG-6.15's When, DRAG-6.16's first cause bullet, DRAG-6.22's third bullet). DRAG-6.42's tests carry it for a Card, and DRAG-6.38's for a Stub. DRAG-6.15's, 6.16's and 6.22's own tests press no Card's box.
+  - **DRAG-5.24's `X` with own status Backlog,** in `drag-stub-column-drops.spec.ts`'s tests. `boardDragSurface.ts::seedDetachBoard` reads `X`'s parent, attachment and choice back, but not its status. The B17 test in `drag-5-stub-detach.spec.ts` reads it.
+- **A note on the test route's premise, for the PO and Nathan when they rule `cross-project-item-moves.md` §3.** A probe moved a Free item of a project, saved as Workflow, under an item with no project. The move was accepted, and the item kept its project. So no write leaves an item with no project saved as Workflow today. If §3 is ruled to cascade the null project, such a move would leave that state, and STAT-2.4's `V` and STAT-3.19's `U` could be built by it. The route would then still serve, but would no longer set up a state the API refuses. If §3 is ruled to refuse the move, nothing changes.
+  - **Lean:** nothing now. §3's ruling decides.
+
+### From the coverage review
+
+The QA Engineer's, from the saved report (`docs/audits/coverage-review-story-5-1.md`). Nothing in it needs an approval: it proposes no internal mapping, no `Manual` and no reopening.
+
+- **Three test gaps, the fourth resync's Card checkbox write:** DRAG-6.15's "the drag ends at once … Nothing is written for X", DRAG-6.16's banner over "Loading board…" and on the reloaded board, and DRAG-6.22's no banner and no flash. DRAG-6.42's item-drag run asserts the first two, in a column only, and DRAG-6.41's test the third. No test titled with the three IDs clicks a Card's box. The three were `Open` before the range, for other clauses, and stay `Open`.
+  - **The options:**
+    - stamp DRAG-6.42's item-drag run with DRAG-6.15 and DRAG-6.16, and DRAG-6.41's test with DRAG-6.22, as partial carriers, and route the section and modal settings;
+    - leave the clause to DRAG-6.41's and 6.42's tests, and route all of it;
+    - write the section and modal tests now.
+  - **The home for the routed part:** `drag-automation-hardening.md`'s fourth-resync entry, which holds the Stub's write for the same cases.
+  - **Lean:** the first. A title change costs no run time, and the ID map then shows where the Card's write is proved. The section and modal drags are what keep DRAG-6.15 and 6.16 `Open` already. The stamps count only with the reviewer's confirming pass, in the follow-up round.
+- **A question of form: the internal stamps.** `placement.test.ts`, `effectiveStatusReaders.test.ts`, `itemListOps.test.ts` and `useBoardDnd.writes.test.ts` carry DRAG-3.51–3.54, 5.26, 5.27 and 6.44 IDs, unmapped.
+  - **The options:** keep them, as DRAG-3.47–3.50's are; or take them out of the titles.
+  - **Lean:** keep them. They run at gate speed, and they're the precedent.
+- **A cost verdict, "keep both layers for now":** STAT-2.4, 2.6–2.9, 3.19, 3.20 and 11.9, each carried by a server route test and a Playwright API test.
+  - **The options:** keep both, and route the question to `testing-process-revisit.md`; or drop one layer now.
+  - **Lean:** keep both, and route it.
+- **Four test quality concerns, leaning defer:**
+  - **ATT-10.16's `addChild`** asserts the Quick option is drawn and off, which wiki item-sheet's Open questions leave open. A ruling the other way would fail the test falsely. Lean: narrow it when the question is ruled.
+  - **DRAG-5.24's `seedDetachBoard`** reads `X`'s parent, attachment and Tracking choice back, but not its own status Backlog. The B17 test in `drag-5-stub-detach.spec.ts` reads it, so the case stays proved. Lean: add the read, in `drag-automation-hardening.md`.
+  - **ATT-14.5's activity entries** are matched only by regex order (`/active.*done/`, then `/done.*active/`). The reviewer: "Minor."
+  - **ATT-14.7's contrast press** runs on `Q` after it's moved to Done. The Then doesn't tie the contrast to a status, so it proves the clause. The reviewer: "a note, not a gap."
+  - **Lean:** defer the first and the last two to the item-attachment area's hardening entry, or to "Findings with no story yet" if it has none (`.claude/guides/deferral.md`), and the second to `drag-automation-hardening.md`.
+- **Outside the range: STAT-10.1 is `Planned`, and `server/tests/routes/items.status.test.ts` carries its ID.** It has been listed so since Story 4's close, and no plan tracks it. The coverage report doesn't flag it, and no verdict covers it, so the Reconciler can't write it.
+  - **Lean:** the Test Planner checks whether STAT-10.1's passage is built, so it's no longer `Planned`. Then a Test Reviewer verdict on the server test, in this story's follow-up round or the next close.
 
 ## Living-docs handoff
 
@@ -855,7 +1311,18 @@ The Orchestrator set the tags from the Coder's return. No 2c was raised. Phase 5
   - **Phase 5, the rest of Phase 4's parts:** item-attachment §12's "the ghost's included", and "A Card's box is a control, not part of the drag"'s last two sentences, the drag's copies. Its first passage's "The box follows the saved choice" now reads the choice as drawn, which a pending drop sets (board-drag-interaction §10's passage above).
 - **Passages superseded:** the text each built passage above names in its "Replaces", in item-status §2.2, §3.4 and §4.1, item-attachment §14, and board-drag-interaction §10. Phase 5: board-drag-interaction §5's table line "An item from elsewhere takes the column's workphase", §5a's "A shortCard copy draws no box", and §8's "Detaching in place files the Stub in the workphase its Card is shown in" and "`active` for a workphase column, with its workphase", each for an item saved as Quick on the region that holds the first workphase; item-positioning §4's "takes the column's entry workphase, or the exact sub-row's in expanded mode, and becomes Active there", for such an item; and item-status §4.7's "by a drop on a workphase column".
 - **Implementation passages to place:** none from Phase 4. The box's code facts are in `client/src/components/workflow/AGENTS.md`.
-- **Test-plan cases affected:**
+- **Implementation facts for a living doc** (Coder, Phase 6's step 2), in `.claude/guides/testing-strategy.md`, which isn't the Coder's:
+  - **"Running the tests"** could say that `npm run check` runs every stage to its end and reports each, and takes `-- --accept <stage>=<text>` (Results, Phase 6 — Coder). Its line stays true as it is.
+  - **"Setting up a state the API refuses"** lists the test routes' wrappers in `tests/helpers/seed.ts`. `PATCH /api/test/items/:id/tracking-mode` is new, and its wrapper is the QA Engineer's, so the line gains it with the wrapper. The wrapper is `pinItemTracking`, for an item's saved Tracking choice (QA Engineer, Phase 6's step 3).
+  - **Applied** (Architect, 2026-12-23): both lines above are in testing-strategy (Triage, "From Phase 6's step 2").
+  - **The trial section's commit check** still says `npm run check` stops at its first failure, and has each stage run on its own while an accepted failure is open. It's the Architect's.
+- **Test-plan cases affected** (Test Planner, at close; Scope, "Applied at close"):
+  - **Deleted:** STAT-2.2, STAT-2.3 and STAT-3.18, replaced by STAT-2.6, STAT-2.7 and STAT-3.20.
+  - **`Planned` to `Open`:** STAT-2.6–2.9, STAT-3.20, ATT-1.28, ATT-10.16, ATT-14.1–14.7, DRAG-3.51–3.54, DRAG-5.26, DRAG-5.27 and DRAG-6.39–6.44.
+  - **A Given names a saved choice, Workflow,** with no Then changed: DRAG-3.1, DRAG-3.3, DRAG-3.34, DRAG-3.45, DRAG-5.17, DRAG-5.18, DRAG-5.19, DRAG-5.24, ATT-5.11 and ATT-5.18.
+  - **The fourth resync names a Card's checkbox write too:** DRAG-6.15's When, and DRAG-6.16's and DRAG-6.22's cause bullets.
+  - **ATT-13.9** (`Manual`) takes the Card's box's look, its title included.
+  - **Pointers only:** STAT-3.12's to STAT-2.6, and STAT-3.19's two to STAT-3.20. **Wording only:** ATT-10.16's last sentence, and item-attachment's INDEX line for ATT-13.
 - **Vitest tests whose assertions or setup changed:**
   - **Phase 3:** no test's assertion, Given or expected value changed, and no ID was dropped. These tests' setup changed, each to a harness helper that builds the same event or DOM (test-coverage-workflow, "Which check a test change needs": a run of the file, which the gate gave):
     - **`dragOverP`'s describe,** `useBoardDnd: the row a drag names in $list when only the carried copy changes`, both lists: its `beforeEach` mounts through `mountColumnWithCardP` with Q in `belowP`, and `dragOverP` samples through `pointerTo`. Its tests: "names the neighbor the line now names, and holds the zoom clock on that Card", "keeps the clock running when the name did not change", "DRAG-4.22" and "DRAG-4.41: a cancel leaves no clock counting toward a zoom in, and the next pickup starts with fresh clocks", and "names nothing for a column’s drag".
@@ -878,6 +1345,7 @@ The Orchestrator set the tags from the Coder's return. No 2c was raised. Phase 5
       - **`placement.test.ts`'s `subject` helper,** which every `placementFor` test there builds its pickup through, gives the carried item the Tracking choice `workflow` and the session's `firstWorkphaseId`, the test's first workphase. A Workflow item's drop reads neither, so each test's request and placement are as they were (a run of the file).
       - **`dragFixtures.ts::makeDragSession`** holds the new `firstWorkphaseId`, `todo` by default, and `carriedItem` the choice, `workflow` by default. Every test that builds a session or a carried item through them gets these, which only an item saved as Quick reads.
     - **New, Phase 5:** `placement.test.ts`, DRAG-3.51 (three tests), DRAG-3.52, DRAG-5.26 and DRAG-5.27; `itemListOps.test.ts`, DRAG-6.44 (`drawnItem`) and `renderedTracking`'s two, with no ID; `effectiveStatusReaders.test.ts`, DRAG-3.53, DRAG-3.54 and DRAG-6.44, and one with no ID; `useBoardDnd.writes.test.ts`, DRAG-6.44 (three tests); `KanbanCard.test.tsx`, two with no ID.
+    - **Phase 6, the Coder's step 2:** no ID-bearing test's assertion, Given or expected value changed, and no ID was dropped. Setup only: `useBoardDnd.test.ts`'s `dragOverP` builds its board with `boardWithColumnA('merged')`, the same board (a run of the file), for "DRAG-4.22" and "DRAG-4.41: a cancel leaves no clock counting toward a zoom in, and the next pickup starts with fresh clocks" and the describe's three tests with no ID. New, with no ID: `testHelpers.test.ts`'s two tracking-mode tests, and the route's rows in its other three; the checker's 30 `node --test` tests in `scripts/check/`.
 - **Tests moved, and their files** (Phase 3, for the Reconciler):
   - **From `client/src/components/workflow/itemListOps.test.ts` to `client/src/components/workflow/effectiveStatusReaders.test.ts`,** titles and bodies unchanged:
     - `effectiveStatusReader` › "ATT-1.24: reads Done for a Stub completed under an Active Card, below it, and under a Done Card, whatever its own; Active or Backlog otherwise"
@@ -911,4 +1379,10 @@ The Orchestrator set the tags from the Coder's return. No 2c was raised. Phase 5
   - **Stale comments, no red:** `tests/api/itemTracking.spec.ts:380` ("accepted and saved as Workflow (STAT-2.3)") and `tests/api/itemTrackingChanges.spec.ts:92`, and `tests/helpers/boardLocators.ts:67` and `checkboxSurface.ts:51` (Results, the 2c).
   - **Phase 5:** none added. Each of Phase 4's 14 is still red, at the same line (`tests/output/coder-s51-p5-area.json`).
 - **For Nathan, in `mvp-deferrals.md`:** two Stub-checkbox entries cite `useBoardDnd.ts::checkStub` and `EffectiveStatusContext.ts::StubCheckContext`, which D3 renames, with line numbers the phases move.
-- **Wiki sections added, changed, moved or removed** (PO, at close):
+- **Wiki sections added, changed, moved or removed** (PO, at close): no section added, moved, renumbered or removed. Changed, each by its built passages' markers coming off and the text they replace deleted, the rest of each rule as it stood:
+  - **wiki item-status:** §2.2 (D9's create default and its **Why by its project** stand; "A create that names none saves Workflow …" and the **Why Workflow** are gone; the Card's box passage is unmarked); §3.4 (a create that leaves `trackingMode` out saves §2.2's choice, and the second bullet's create is saved as Quick); §4.1 (a create naming no choice saves §2.2's, so one with no project is Quick); §4.7 (a drop makes a Quick item Workflow only off the first workphase's region; "by a drop on a workphase column" now reads "by a drop", and the create sentence is §2.2's).
+  - **wiki item-attachment:** §12 (the contents bullet for a Quick Card's box, and the three Card-box passages, unmarked; the box passage also points to board-drag-interaction §10 for a pending drop's choice); §14 (a create without the Quick option saves item-status §2.2's choice; "so a create made without it is saved as Workflow" is gone; the last sentence now says how the form shows it isn't a rule yet, and points to the Sheet page's Open questions).
+  - **wiki item-sheet, Open questions:** "Adding a child" names how the form shows a choice the project fixes as part of the placeholder, and what it does today.
+  - **wiki boards-columns-unsorted §3:** a Card saved as Quick carries its box wherever the board shows it, unmarked.
+  - **wiki board-drag-interaction:** §5 (the drop-bands table's Middle row now excepts an item saved as Quick on the first workphase's region; the D6 passage and the "Quick Card here" passage unmarked); §5a ("A shortCard copy draws no box" gone; both shortCard copies draw a Card's box); §8 ("Detaching in place …" gains a sentence for a Quick Stub on the first workphase's region, and the detach's `active` names its workphase only when the item lands tracked by Workflow; the passage below unmarked); §10 (the fourth resync reads "a refused checkbox write's, a Stub's or a Card's"; the placement's Tracking choice and the Card checkbox's preview unmarked).
+  - **wiki item-positioning §4:** a non-member dropped in a column takes its entry workphase "unless it's saved as Quick and dropped on the region that holds the first workphase"; the passage for that item unmarked.

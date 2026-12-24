@@ -88,6 +88,15 @@ From [Epic 4 Story 5's close](../../../archive/story-5-close.md) (2026-12-22), i
   - **Owner:** QA Engineer.
 - **`tests/helpers/itemStatusSetup.ts` also holds the raw write transport that specs outside item status use** (#35). **Fix:** move the transport to a helper of its own, and leave `itemStatusSetup.ts` the item-status setups. **Owner:** QA Engineer.
 
+From [Epic 4 Story 5.1's close](../../epic-4-stories/story-5-1-close.md) (2026-12-23), its code quality audit's #31, #32, #43, #48 and #56 ([the audit](../../../audits/code-quality-audit-epic-4-story-5-1.md)), lines as of `66e37eab`. Nathan deferred these here. Each is a test-quality concern: the copies agree, and nothing fails today.
+- **The server tests, after Story 5.1** (#31, #32, #48, #56).
+  - **The activity log is still read several ways** (#31): `items.crossProject.test.ts:157`, `items.hierarchy.test.ts:935-937, 957, 1015`, and the route reads at `boards.test.ts:707` and `items.test.ts:559-566`. The fix is a `contentsOf(id, type?)` beside `fixtures.ts::entriesOf`.
+  - **Read an item, two more** (#56): `fixtures.ts:312` and `:327`, in the two fixtures Story 5.1 added, read the created item inline. The local readers at `items.tracking.test.ts:45`, `boards.test.ts:442` and `items.crossProject.test.ts:231, 291` don't check for a 200. They join the reads above, whose fix is Story 1's `readItem`.
+  - **BCU-4.9 repeats `noWorkphaseBoard`'s setup** (#32): `boards.test.ts:699-705`, against `:729-735`. An equivalent swap, so a run of the file checks it.
+  - **`server/tests/fixtures.ts` has four seams** (#48): HTTP creators, the board read model, row setters and scenario builders, in 346 lines with 44 exports. Story 5.1's close batch 7.1 gives it a header that lists them. **Fix:** split it at about 400 lines, or when it's next reworked. The reads above would add to it.
+  - **Owner:** Coder.
+- **The API specs' small copies** (#43): a 200 or 201 checked inline where `itemStatusSetup.ts::writeOk` serves, with no `createOk` beside it; the no-tracking-workflow refusal checked twice in `tests/api/itemTracking.spec.ts` (`:466-471`, `:553-558`); and `QUICK_ACTIVE` in three specs, one more than Story 5's #33 above names. **Owner:** QA Engineer.
+
 ## Approach and phases
 
 To be groomed when it's scheduled.
@@ -106,6 +115,7 @@ To be groomed when it's scheduled.
 - `server/tests/fixtures.ts` and the route tests that redeclare its helpers (`boards`, `items`, `items.crossProject`, `items.hierarchy`, `items.positioning`, `items.status`, `items.workphase`, `workflows`) and `server/tests/itemHierarchyFixtures.ts`: Epic 4 Story 1's code quality audit entry.
 - `server/tests/fixtures.ts`, `routes/projects.test.ts`, `routes/projects.placement.test.ts`, `routes/items.placement.test.ts`, `routes/testHelpers.test.ts` and `lib/positionResolver.test.ts`: Epic 4 Story 4's code quality audit entry.
 - `server/tests/fixtures.ts`, `routes/projects.test.ts`, `routes/boards.test.ts`, `routes/items.status.test.ts`, `routes/items.workphase.test.ts`, `tests/helpers/itemStatusSetup.ts`, `tests/api/itemTracking.spec.ts`, `itemStatusWrites.spec.ts`, `tests/ui/item-sheet-tracking.spec.ts` and `item-create-cap.spec.ts`: Epic 4 Story 5's close entries.
+- `server/tests/fixtures.ts`, `routes/items.crossProject.test.ts`, `routes/items.hierarchy.test.ts`, `routes/items.test.ts`, `routes/items.tracking.test.ts`, `routes/boards.test.ts`, `tests/helpers/itemStatusSetup.ts` and `tests/api/itemTracking.spec.ts`: Epic 4 Story 5.1's close entries.
 
 ## Amendments
 
@@ -120,6 +130,7 @@ To be groomed when it's scheduled.
 - **2026-12-21:** Received the server's project-test fixtures, and two unchecked reads, from Epic 4 Story 4's code quality audit (Nathan). No test changed with this deferral.
 - **2026-12-22:** Received three entries from Epic 4 Story 5's code quality audit (Nathan, at its close): what's left of the server tests' shared reads (#31), the API and Sheet specs' repeated shapes (#33), and `itemStatusSetup.ts`'s write transport (#35). ATT-9.16's entry notes that its test route now exists. No test changed with this deferral.
 - **2026-12-22:** Received two more of #31's parts from Epic 4 Story 5's close (Nathan, at its Triage): the create, edit and move triples in `items.status.test.ts` and the raw board reads in `items.workphase.test.ts`, which the first deferral left out. No test changed with this deferral.
+- **2026-12-23:** Received five entries from Epic 4 Story 5.1's code quality audit (Nathan, at its close): the server tests' activity reads (#31), BCU-4.9's setup (#32), the API specs' small copies (#43), `fixtures.ts`'s split (#48) and its two new item reads (#56). No test changed with this deferral.
 
 ## Open questions
 

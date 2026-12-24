@@ -658,7 +658,7 @@ coverage review.
 
 ### Story 5.1 — Quick Cards on the board
 **Plan:** [`story-5-1-quick-cards-on-the-board.md`](story-5-1-quick-cards-on-the-board.md)
-(planned 2026-12-22: Phase 0's D1–D9 are settled, and Phase 1, the wiki, is next).
+(planned 2026-12-22), and [its close](story-5-1-close.md) (2026-12-23, under way).
 
 **Goal:** a Quick Card has a checkbox, and a drop sets an item's tracking
 by where it lands. The dragged item is drawn as it will land.
