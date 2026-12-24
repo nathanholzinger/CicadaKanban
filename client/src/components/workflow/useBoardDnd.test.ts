@@ -303,7 +303,7 @@ describe.each([
       return { result, active, over, translated };
     }
 
-    it('names the neighbor the line now names, and holds the zoom clock on that Card', () => {
+    it(`${inBacklog ? 'DRAG-4.41: ' : ''}names the neighbor the line now names, and holds the zoom clock on that Card`, () => {
       const { result, active, over, translated } = dragOverP();
       expect(result.current.session?.pop.hover).toMatchObject({ regionKey: descendantsRegionKey('p'), side: 'after' });
 
@@ -313,7 +313,7 @@ describe.each([
       expect(result.current.session?.pop.hover).toMatchObject({ regionKey: descendantsRegionKey('q'), side: 'before' });
     });
 
-    it('keeps the clock running when the name did not change', () => {
+    it(`${inBacklog ? 'DRAG-4.41: ' : ''}keeps the clock running when the name did not change`, () => {
       const { result, active, over } = dragOverP();
       const hover = result.current.session?.pop.hover;
 

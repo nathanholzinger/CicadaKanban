@@ -186,7 +186,8 @@ for (const order of ['in the order sent', 'write 2’s first'] as const) {
   }) => {
     const name = `Card Box Second Click ${order === 'in the order sent' ? 'sent' : 'reversed'}`;
     const b = await seedCardWritesBoard(request, name);
-    // Q's section stays collapsed, so the recorder reads Q's own box.
+    // DRAG-6.40's Then names Q's box, place and saved status, and no Stub, so the board opens without expanding
+    // Q's section or reading its Stubs. The frame recorder reads only Q's own box, however the section is drawn.
     await openCardWritesBoard(page, request, n => projectSidebar.openBoard(n), b, name, { stubs: false });
     const writes = watchWrites(page);
 

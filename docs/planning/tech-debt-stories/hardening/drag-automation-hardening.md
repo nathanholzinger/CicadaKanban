@@ -574,6 +574,26 @@ The line numbers are at the audit's tree, `821554cd`. No test changed with these
 
   **Level:** tests. **Owner:** the QA Engineer.
 
+**From the close's Triage** (Nathan, 2026-12-23). The line numbers are at `0f4cb385`.
+
+- **What "names no workphase" means for `workphaseId: null`** (#15). BCU-5.18, ATT-10.13 and DRAG-5.26 each say the request names no workphase, and their checks disagree on `null`:
+  - `drag-quick-card.spec.ts:402-403` and `quick-item-create.spec.ts:75-76` accept the field left out or `null`, citing wiki row-references §2;
+  - `drag-quick-card.spec.ts:419-421` accepts only the field left out.
+
+  The Test Planner's desk read each Then as met by a body that leaves the field out, and as silent on `null`. The wiki uses the phrase both ways. Row-references §2, item-status §3.4, §4.3 and §4.7, and item-attachment §2a count `null` as naming none. Item-positioning §2.2 says `null` names a workphase, and item-status §4.1's and §4.2's tables give the two forms separate rows. The end state is the same either way, and the client leaves the field out on each path.
+  - **Fix:** a Test Planner session settles the three Thens' request clause. Then one `expectNamesNoWorkphase(body)` in `tests/helpers/requestHarness.ts`, in that form, is called at the three sites, and the two tolerant comments are rewritten.
+  - **Level:** the test plan, then tests. **Owner:** the Test Planner, then the QA Engineer, with the Test Reviewer.
+- **The Code Reviewer's nits from the close's batch 7.2,** each on a line that batch didn't write (the close's Review log, 7.2):
+  - `expectOneMove`'s and `movePath`'s comments;
+  - `withQ`'s cite in `seedLandingBoard`'s comment;
+  - `card-checkbox-writes.spec.ts`'s header on DRAG-6.43;
+  - `drag-quick-card.spec.ts`'s "each test is one gesture";
+  - `checkboxSurface.ts`'s "each export says what it reads";
+  - hand-rolled move-path regexes, and a pop-by-clock literal (#38, above);
+  - calls spread one argument per line.
+
+  **Level:** tests. **Owner:** the QA Engineer.
+
 ## Work, in batches
 
 Planned at grooming.
@@ -680,3 +700,4 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
 - **2026-12-21 — Batch 4d Stop 5's banner note marked done in part (Nathan; written by the Architect).** Story 4's fix batch 7.3 made the stop run check the banner's visibility on the reloaded board. The top-edge read stays open.
 - **2026-12-22 — Two entries from Epic 4 Story 5's close (Nathan; written by the Architect).** The catalog's new section holds them: the inline `itemRowButton` spellings outside that story's scope, and a third copy of the hierarchy modal's checked Given. No test changed with these deferrals.
 - **2026-12-23 — Entries from Epic 4 Story 5.1's close (Nathan; written by the Architect).** The catalog's new section holds five from its audit: the Quick drops' Vitest board, `useBoardDnd.test.ts`'s setups, `openSheetFromRow`, the Quick Card specs' copies and three files to split. The forced-stop entry gains a Card's box, from its coverage review. No test changed with these deferrals.
+- **2026-12-23 — Two more from Epic 4 Story 5.1's close, at its Triage (Nathan; written by the Architect).** The close's section gains what "names no workphase" means for `null` (#15), and the Code Reviewer's nits from batch 7.2. No test changed with these deferrals.

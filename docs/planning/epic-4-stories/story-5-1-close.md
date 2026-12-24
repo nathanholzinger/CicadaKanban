@@ -1,6 +1,6 @@
 # Epic 4 Story 5.1 — the close
 
-**Type:** story plan, Story 5.1's second part · **Written:** 2026-12-23 by the Architect, from Phase 7 of [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md) · **Status:** approved (Nathan, 2026-12-23). The close's list is ruled, and its deferrals have landed. Step 2 is done, and the audit and the coverage review are committed (`5f6c8d37`). Next: Step 1's tag, then 7.1
+**Type:** story plan, Story 5.1's second part · **Written:** 2026-12-23 by the Architect, from Phase 7 of [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md) · **Status:** approved (Nathan, 2026-12-23). The close's list is ruled, and its deferrals have landed. Steps 1 and 2 are done, 7.1 and 7.2 are committed (`fc7dd779`, `0f4cb385`), and their Triage is ruled. Next: 7.3
 
 [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md) holds everything up to the close:
 - the Goal and Scope;
@@ -38,6 +38,8 @@ Story 5.1's plan takes only rulings and status changes from here on.
 They run in order, and each ends with a stop for Nathan.
 
 1. **Nathan commits the audit and the coverage review, and tags that commit** `epic-4-story-5-1-audited`, before any batch lands. That way the fixes fall in the next audit's range (`.claude/guides/audit-workflow.md`). Nothing but docs has changed since the audit's range end, `66e37eab`, so the tag marks the same code.
+
+   **Done** (Nathan): the tag is on `ce24b1a9`. Its only changes past the audit's commit, `5f6c8d37`, are docs, so it marks the same code.
 2. **Story 5.1's plan takes its rulings** once the QA Engineer's session has left it (Nathan says when). The Architect writes:
    - a Ruled line on each Triage entry this list rules ("From Phase 6's step 2", "From Phase 6" and "From the coverage review");
    - the trial section's commit check, rewritten for `npm run check -- --accept <stage>=<text>` (the list's 4, T);
@@ -58,9 +60,9 @@ They run in order, and each ends with a stop for Nathan.
    - every deferral has landed where this doc's list says;
    - the handoff has been applied.
 7. **Sign-off** (Nathan).
-   - Story 5.1's plan, this doc, the audit and the coverage review go to `docs/archive/`.
+   - Story 5.1's plan, this doc, the audit and the coverage review go to `docs/archive/`, and so do the Story 6 and Story 7 stubs (Nathan, 2026-12-23).
    - The audit's scope folder is deleted, not archived, since the tags rebuild it.
-   - The links to the four files from the docs this close's deferrals landed in (The close's list) are repointed to `docs/archive/` in the same change. `check:docs` doesn't read planning docs, so they're checked by hand.
+   - The links to the four files from the docs this close's deferrals landed in (The close's list) are repointed to `docs/archive/` in the same change. The links to the two stubs are repointed the same way. `check:docs` doesn't read planning docs, so they're checked by hand.
 
 ## The close's list
 
@@ -241,7 +243,20 @@ A red run, or a test that's noticeably slower, goes to Nathan. A test is never c
 
 ### 7.3 — The Test Reviewer's follow-up *(only if needed)*
 
-Written once 7.2's verdicts and the Triage's rulings are in. A fix to a server or client test is the Coder's, and one to a Playwright test the QA Engineer's.
+Written once 7.2's verdicts and the Triage's rulings are in. A fix to a server or client test is the Coder's, and one to a Playwright test the QA Engineer's. No verdict asked for a fix, so 7.3 holds two of the Triage's rulings (From 7.2, entries 4 and 5). Line numbers are at `0f4cb385`.
+
+- **DRAG-4.41's two partial carriers** (entry 4): in `client/src/components/workflow/useBoardDnd.test.ts`, the Backlog variants of the tests at `:306` and `:316` take the `DRAG-4.41:` prefix, as the Test Reviewer proposed (Review log, 7.2). DRAG-4.41's Automation line already names the file, so no catalog line changes. §3's row is a new ID: the Test Reviewer confirms each.
+- **Three comments wrong about the code** (entry 5), from 7.2's Code Reviewer (Review log, 7.2). §3's row is a comment's wording: the gate.
+  - `tests/ui/card-checkbox-writes.spec.ts:189`'s reason for `{ stubs: false }`;
+  - `tests/ui/drag-quick-card.spec.ts`'s `SET_DOWNS` comment, which names fields the rows don't hold;
+  - `tests/helpers/requestHarness.ts`'s header, which names page writes only, where the file also holds the board-load and read holds.
+
+**Checks:**
+- the writer's review checks, as its persona has them;
+- `npm run check`;
+- the full suite, green, and the coverage report. 7.2's green run was on a tree without migration 0016 (Story 7), which has since changed server code, so this run covers both.
+
+**Stop:** Nathan reviews and commits, `Story 5.1 Close - Batch 7.3 - <the batch's title>`.
 
 ## Code map
 
@@ -271,6 +286,15 @@ Written once 7.2's verdicts and the Triage's rulings are in. A fix to a server o
 | `tests/ui/card-checkbox-writes.spec.ts`, `tests/ui/stub-checkbox-writes.spec.ts` | A14: each imports `movesOf`, and its local copy is gone |
 | `tests/helpers/checkboxSurface.ts` | A22: `expectDrawnDone` counts only a `[data-done]` whose nearest item row is the row's own, and its header says so |
 | `tests/helpers/boardDragSurface.ts` | DRAG-5.24: `seedDetachBoard` reads X's `status: 'backlog'`, and its header says what it asserts. A23: `answerHeldMove`'s comment, with a pointer from `withHeldMove`'s |
+
+### 7.3
+
+| File | Change |
+|---|---|
+| `client/src/components/workflow/useBoardDnd.test.ts` | Entry 4: in the `describe.each` "the row a drag names in $list when only the carried copy changes", the two tests "names the neighbor the line now names, and holds the zoom clock on that Card" and "keeps the clock running when the name did not change" open with ``${inBacklog ? 'DRAG-4.41: ' : ''}``, so the Backlog variant of each carries DRAG-4.41 and the merged-column variant carries no ID. The bodies are unchanged |
+| `tests/ui/card-checkbox-writes.spec.ts` | Entry 5: DRAG-6.40's comment on `{ stubs: false }` says the Then names Q's box, place and saved status and no Stub, and that the frame recorder reads only Q's own box, however the section is drawn |
+| `tests/ui/drag-quick-card.spec.ts` | Entry 5: `SET_DOWNS`'s comment names the three fields a row holds, and where V's Card ends from `where` and `status` |
+| `tests/helpers/requestHarness.ts` | Entry 5: the header names what the file records (writes and board loads) and how it holds, refuses or delays a write, and holds or refuses a read |
 
 ## Results
 
@@ -380,6 +404,53 @@ Every finding in 7.1's list is done, as Approach and phases has it, with one rea
   - It finds no lost coverage, no Manual case a running test carries, no stale Automation line, no case with two statuses, and no catalog field it can't read.
   - It counts 708 cases in 61 suites, and 199 test files declaring 2,468 tests, 11 of them skipped.
   - Its totals: 660 Automated, 34 Open, 11 Manual, 3 Planned and 0 Pending PO.
+
+### 7.3 — DRAG-4.41's partial carriers and three comments
+
+**State: ready for review.** Both of 7.3's items are done, every check passed, and nothing is open. Nathan assigned the batch to the QA Engineer, the Vitest stamps included (the persona's "whoever Nathan asks first").
+
+**Tree ids:**
+- start `a4897144`, over HEAD `79a281b9` (migration 0016 committed);
+- the Test Reviewer's pass judged `49100901`;
+- the gate, the full suite and the coverage report ran on the end tree `4c30dc7b`. The only change between the two is the three comments' rewording after `/code-review`, which the Code Reviewer confirmed (Review log, 7.3).
+
+**Each item:**
+- **Entry 4, DRAG-4.41's two partial carriers:** done. The Backlog variant of each of the two tests opens with `DRAG-4.41: `, as the cancel test's conditional title does, and the merged-column variant carries no ID. The coverage report's extractor reads each Backlog title as carrying DRAG-4.41 and each merged-column title as carrying none (checked against `scripts/check-docs/extract.mts::testDeclarations` and `scripts/report-catalog/carriers.mts::carriedIds`). DRAG-4.41's Automation line already names the file, so no catalog line changes. The Test Reviewer confirms both stamps.
+- **Entry 5, three comments wrong about the code:** done.
+  - `card-checkbox-writes.spec.ts`'s reason for `{ stubs: false }`: the old one said Q's section stays collapsed so the recorder reads Q's own box. But `recordRowFrames` reads only the row's own box whatever the section. The new one gives the Then's reason and says what the recorder reads.
+  - `SET_DOWNS`: the rows hold `where`, `body` and `status`, and the comment now names those three.
+  - `requestHarness.ts`'s header: it now covers the board-load records and the read holds.
+
+**Each test change's row** (`.claude/guides/test-coverage-workflow.md` §3):
+
+| Test | Change | Row |
+|---|---|---|
+| `useBoardDnd.test.ts`, the Backlog variants of "names the neighbor the line now names, and holds the zoom clock on that Card" and "keeps the clock running when the name did not change" | A case ID added to the title, DRAG-4.41 | The last: the Test Reviewer, which confirmed each as a partial carrier |
+| `card-checkbox-writes.spec.ts`, DRAG-6.40's two order variants | A comment | The first: the gate |
+| `drag-quick-card.spec.ts`, DRAG-5.27's `SET_DOWNS` variants | A comment | The first: the gate |
+| `requestHarness.ts`'s header | A comment | The first: the gate |
+
+**Runs:**
+- **`npm run check`, at `4c30dc7b`:** every stage passed, with no accepts. Server Vitest ran 1,711 tests and client 1,327.
+  - An earlier run, on `49100901`, failed `test:unit` in both packages with "Vitest failed to find the runner" in every suite and no test run. It was started from Git Bash, whose lowercase `c:/` path Vitest can't run from. Rerun from PowerShell, the gate passed. No test failed, so this isn't a red.
+- **The full suite** (`npm run test:e2e`, 4 workers), from 00:13:07 to 00:21:59 (532 s; 7.2's green run took 521 s): **green**, 815 passed, 20 skipped, 0 failed, 0 flaky. Its report is `tests/output/qae-s51-c73-full.json`. It covers migration 0016's server changes too, which 7.2's run didn't (Approach and phases, 7.3).
+  - **Times against 7.2's green run** (`tests/output/qae-s51-c72-full2.json`):
+    - Summed over the tests both runs passed under one title, the time is 1.7% longer.
+    - The two specs this batch changed: `card-checkbox-writes` +1.1% and `drag-quick-card` +1.3%, each summed over its tests. Their changes are comments.
+    - **Four tests are more than 25% and 300 ms slower.** None is in a file this batch changed:
+      - `attached-children.spec.ts`, BCU-5.11: 763 → 1,847 ms;
+      - `attached-children.spec.ts`, "unchecking 'Show attached children by default' collapses cards on the next load": 1,134 → 1,605 ms;
+      - `board-status-lists.spec.ts`, BCU-8.2: 2,168 → 2,921 ms;
+      - `drag-7-modal-sheet.spec.ts`, DRAG-7.32: 1,362 → 1,752 ms.
+
+      `attached-children.spec.ts` was also among 7.2's slow tests, against the run before it.
+- **The coverage report** (`npm run report:catalog -- --out tests/output/qae-s51-c73-catalog-report.md`), at `4c30dc7b`: no findings.
+  - It finds no lost coverage, no Manual case a running test carries, no stale Automation line, no case with two statuses, and no catalog field it can't read.
+  - It counts 708 cases in 61 suites, and 199 test files declaring 2,468 tests, 11 of them skipped.
+  - Its totals: 660 Automated, 34 Open, 11 Manual, 3 Planned and 0 Pending PO, as at 7.2.
+  - DRAG-4.41's files are unchanged: `popSession.test.ts`, `useBoardDnd.test.ts` and `drag-backlog-list.spec.ts`.
+
+**Next:** Nathan reviews and commits, `Story 5.1 Close - Batch 7.3 - DRAG-4.41's partial carriers and three comments`. Then Steps 5 to 7.
 
 ## Review log
 
@@ -592,6 +663,44 @@ The reply, word for word:
 
 **Routing:** no regression and no gap, so nothing for 7.3 from the verdicts. The DRAG-4.41 mapping is a proposal for Nathan (proposed Triage).
 
+### 7.3
+
+**The Test Reviewer (fresh), a confirming pass, at `49100901`.** The brief named DRAG-4.41 and the two tests, its 7.2 finding, Nathan's approval of the mapping, each title's before-and-after, and the files changed since `3a18efc1`. Its verdicts, word for word:
+
+> Test Reviewer, confirming pass, Epic 4 Story 5.1 close, batch 7.3. Tree `491009019b39c3d5ec333b2199e377984b4f15f6` over HEAD `79a281b9`. Read-only.
+>
+> I read the case first: DRAG-4.41 in `c:\Users\natha\Dev\KanbanApp\docs\test-plans\board-drag-interaction\drag-4-attach-and-stub-placement.md`, line 279 on. It is Automated, and its Automation line names `client/src/components/workflow/useBoardDnd.test.ts`. Then I read the `describe.each` "useBoardDnd: the row a drag names in $list when only the carried copy changes" in `c:\Users\natha\Dev\KanbanApp\client\src\components\workflow\useBoardDnd.test.ts`, lines 253–354. The brief gave no reasons for the change, only its before-and-after.
+>
+> **DRAG-4.41, "names the neighbor the line now names, and holds the zoom clock on that Card" (Backlog variant, `inBacklog: true`, now titled "DRAG-4.41: names the neighbor the line now names, and holds the zoom clock on that Card")**
+> Proves the case, as a partial carrier. The stamp is right.
+> - Clause: "the Card zoomed into is the one the side highlight names … whichever card the cursor is over", and "*when* the side highlight instead names `B2` (with `side: before`)".
+> - Test: with X, P and Q in the Backlog list (`statusRegionKey('backlog')`, items `status: 'backlog'`, `workphaseId: null`), it first asserts that the hover is `descendants:p` with side `after`. It then grows the carried copy while the pointer and `over` stay on P, and asserts that the hover moves to `descendants:q` with side `before`. So the zoom clock follows the named neighbor, not the row under the cursor.
+> - What it leaves out: it doesn't assert the full hold, the entry into the layer, or the cue. Those stay with the other carriers on the Automation line. So it carries part of the Then, as I found in 7.2.
+>
+> **DRAG-4.41, "keeps the clock running when the name did not change" (Backlog variant, `inBacklog: true`, now titled "DRAG-4.41: keeps the clock running when the name did not change")**
+> Proves the case, as a partial carrier. The stamp is right.
+> - Clause: "The stages, the cue and the resets are as in any column", meaning no reset while the named Card is unchanged.
+> - Test: a render-time sync with an unchanged name leaves the hover as the same object (`toBe(hover)`), so the hold isn't restarted.
+> - What it leaves out: it doesn't assert the zoom or the cue. It carries part of the Then, as I found in 7.2.
+>
+> **The titles as written:** each Backlog title now opens with `DRAG-4.41: `, and each merged-column title (`inBacklog: false`) carries no ID, which matches the approved mapping. The merged-column variants were never DRAG-4.41 carriers, since DRAG-4.41's Given is the Backlog column. The bodies match my 7.2 reading, so the stamps sit on the same assertions I judged. The cancel test in the same `describe.each`, `${inBacklog ? 'DRAG-4.41' : 'DRAG-4.22'}: …`, is unchanged. The comment at lines 256–257 still matches what the tests do.
+>
+> **Regressions:** none found.
+> - The two stamped tests are the only test-title change in scope.
+> - `server/tests/lib/columnRanges.test.ts`, `deepSeed.test.ts` and `partitionActiveItems.test.ts` carry no case IDs in their titles, and nothing in them still mentions the dropped `terminal` flag. So migration 0016 moves no case's carrier.
+> - I didn't diff `c:\Users\natha\Dev\KanbanApp\tests\helpers\requestHarness.ts`, `tests\ui\card-checkbox-writes.spec.ts` or `tests\ui\drag-quick-card.spec.ts` against `3a18efc1`, because I can't run git. I took the brief's word that the changes there are comments only. A title or body change in those files would need a pass of its own.
+
+**Routing:** no regression and no gap. On its last point: `git diff 3a18efc1 4c30dc7b` over those three files changes `//` lines only, so no title or body changed there.
+
+**The Code Reviewer (fresh)**, on the three comments, not the stamps (the persona's Code Review):
+- **First pass, on the first wording:** no fixes. All three were true and in form. One nit, on DRAG-6.40's comment: "names only Q's own box and place" left out the saved status, which the Then names and the test checks. **Taken** in the rewording below.
+- **Confirming pass, on the rewording:** no fixes, all three true and in form. One optional nit: "reads only Q's own box" leaves out that the recorder also counts the frames where Q's row is in the Done region. **Not taken:** the sentence is about the Stubs, and the reviewer calls it accurate as it stands.
+
+**`/code-review` at `medium`** (the three test files, since `requestHarness.ts` is shared infrastructure), on the first wording. Three nits, each taken, since this batch exists to make these comments true:
+1. **`requestHarness.ts`'s header:** "a read held before its answer" misdescribes `holdNextRead`'s default mode, which holds the real answer after the server produces it. And "answer … delayed, refused or held" leaves out `holdNextDeferredWrite`, which holds the write before it reaches the server. **Taken:** the header names each control as it acts.
+2. **DRAG-6.40's comment:** it gave only the case's reason and dropped what the nearby code relies on, the recorder's read. **Taken:** it now says the frame recorder reads only Q's own box, however the section is drawn. Its other point, that DRAG-6.42's `{ stubs: false }` at its own call has no comment, is outside the three comments ruled for 7.3, so it's left.
+3. **`SET_DOWNS`:** "the request that release sends" for what is only the move's body, and the comment dropped where V's Card ends, which the loop decides from `where` and `status`. **Taken:** "the move's body", and where the Card ends.
+
 ## Amendments
 
 - **2026-12-23:** written by the Architect, from the audit, the coverage review and Story 5.1's open Triage. Nathan approved the ranks as proposed. The deferrals landed the same day: Quick Item Checkbox Behaviors, Drag Automation Hardening, API Test Hardening, Gate Run Time, Cross-Project Item Moves, Testing Process Revisit, `epic-7-decisions.md` and `mvp-deferrals.md`.
@@ -602,6 +711,7 @@ The reply, word for word:
   - 7.1's changes to what ID-bearing Vitest tests assert join 7.2's confirming pass.
 
   The Orchestrator writes this doc's Triage and the commits. The writers keep the Code map, the Results, the Review log and the Living-docs handoff.
+- **2026-12-23:** 7.1's and 7.2's Triage is ruled (Nathan, on the Architect's view), and its deferrals have landed in API Test Hardening and Drag Automation Hardening. 7.3 is written from entries 4 and 5. Step 1 is marked done, and Step 7 archives the Story 6 and Story 7 stubs too (Nathan).
 
 ## Open questions
 
@@ -624,6 +734,7 @@ The reply, word for word:
      - (c) defer it;
      - (d) leave it as shipped, with no rule.
    - **Taken:** (a). An accept can still name the message. Undoing it is one line and one test.
+   - **Confirmed** (Nathan, 2026-12-23). The Architect checked `hits.mts::prettierHits` against it.
 2. **The two fixtures' `overrides` type.** **2a, open.**
    - **What happened:** `/code-review` noted that `createWorkflowItemIn` and `createWorkflowItemWithNoWorkphase` silently override a caller's `trackingMode` (and `projectId`, in the first), where a narrower type would make passing either a compile error. No caller passes either today.
    - **Level:** server test helpers.
@@ -632,6 +743,8 @@ The reply, word for word:
      - (b) defer it to API Test Hardening, beside A48's split of `fixtures.ts`;
      - (c) leave it as shipped, with no rule.
    - **Lean:** (b).
+   - **Ruled** (Nathan, 2026-12-23): (b).
+   - **Landed:** [API Test Hardening](../tech-debt-stories/hardening/api-test-hardening.md), in its entry for this close's server tests.
 
 ### From 7.2 (written by the Orchestrator from the QA Engineer's return, 2026-12-23)
 
@@ -680,6 +793,8 @@ The reply, word for word:
      - (c) defer the question and the helper to Drag Automation Hardening;
      - (d) leave it as shipped, with no rule.
    - **Lean:** (a). The client leaves the field out today, and item-positioning §2.2 and item-status §4's tables treat `null` as a separate form.
+   - **Ruled** (Nathan, 2026-12-23): (c), on the Architect's view. The end state is the same either way, and the fix needs a test-plan change, which the close's tiers lean to defer.
+   - **Landed:** [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md), in this close's section.
 3. **A23: the comment's form.** **2b, taken on its lean.**
    - **What happened:** the Fix as written, that `whilePending` mustn't write the same item, would be false: DRAG-6.43's `whilePending` clicks X's box, which moves X. So the comment says the wait takes the next answer on the item's move path, and that a same-item move can end it, so the caller waits out its own writes. `withHeldMove`'s comment points to it.
    - **Level:** a test helper's comment (`tests/helpers/boardDragSurface.ts`).
@@ -690,6 +805,7 @@ The reply, word for word:
      - (d) defer it;
      - (e) leave it as shipped, with no rule.
    - **Taken:** (a). Undoing it is a comment edit.
+   - **Confirmed** (Nathan, 2026-12-23).
 4. **DRAG-4.41's mapping, the Test Reviewer's proposal.** **2a, open.**
    - **What happened:** `useBoardDnd.test.ts:325`'s tag is right. The reviewer also proposes tagging the Backlog variants of the two untagged tests at `:306` and `:316` with DRAG-4.41, as partial carriers: "names the neighbor the line now names, and holds the zoom clock on that Card", and "keeps the clock running when the name did not change".
    - **Level:** Vitest stamps, and the catalog's mapping. It needs Nathan's approval.
@@ -699,6 +815,7 @@ The reply, word for word:
      - (c) defer it;
      - (d) leave it as shipped, with no rule.
    - **Lean:** (a). DRAG-4.41 is already `Automated`, with that file on its Automation line.
+   - **Ruled** (Nathan, 2026-12-23): (a), in 7.3.
 5. **The Code Reviewer's findings on lines 7.2 didn't write.** **2a, open.**
    - **What happened:** three findings it calls fixes, each a comment that's wrong about the code:
      - `card-checkbox-writes.spec.ts:189`'s reason for `{ stubs: false }`;
@@ -712,6 +829,8 @@ The reply, word for word:
      - (b) defer all of them to Drag Automation Hardening;
      - (c) leave them as shipped, with no rule.
    - **Lean:** (a) for the three, as tier 4's kind of finding, and (b) for the nits.
+   - **Ruled** (Nathan, 2026-12-23): (a) for the three, in 7.3, and (b) for the nits.
+   - **Landed:** the nits, in Drag Automation Hardening's section for this close.
 
 6. **`expectDrawnDone`'s polling may add a little wait.** **2a, open.**
    - **What happened:** in the rerun, the tests that read the helper ran 1–8% longer than in `qa-s51-p6-full2.json`. ATT-13.2 (`stub-checkbox.spec.ts`, through `expectChecks`) ran 1,144 → 1,455 ms, which is +27%.
@@ -724,6 +843,7 @@ The reply, word for word:
      - (b) defer it to Drag Automation Hardening;
      - (c) leave it as shipped, with no rule.
    - **Lean (the QA Engineer's):** (c). Take (a) if Nathan reads ATT-13.2's +311 ms as noticeably slower.
+   - **Ruled** (Nathan, 2026-12-23): (c).
 
 **The commit check, after the rerun:** passed.
 - **The full suite:** 815 passed, 20 skipped, 0 failed, 0 flaky (`tests/output/qae-s51-c72-full2.json`), on a tree of the six files over `fc7dd779`, each byte-identical to the reviewed tree.

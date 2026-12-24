@@ -1,6 +1,6 @@
 # Epic 4 Story 5.1 — Quick Cards on the board
 
-**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** in its close. Phases 0–6 are done, and the orchestration trial built Phases 3–5 (`53254f78`, `a141a0c8`, `de1b94b1`). Phase 7 runs in [its close doc](story-5-1-close.md), whose list Nathan ruled (2026-12-23), and the Triage below is ruled from it. Next: the close doc's fix batches · **Sequenced:** after Story 5, and before Story 7 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** in its close. Phases 0–6 are done, and the orchestration trial built Phases 3–5 (`53254f78`, `a141a0c8`, `de1b94b1`). Phase 7 runs in [its close doc](story-5-1-close.md), whose list Nathan ruled (2026-12-23), and the Triage below is ruled from it. Its fix batches 7.1 and 7.2 are committed, and their Triage is ruled. Next: the close doc's 7.3 · **Sequenced:** after Story 5, and before Story 7 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 

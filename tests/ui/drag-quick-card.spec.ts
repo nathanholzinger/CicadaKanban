@@ -1117,8 +1117,9 @@ test('DRAG-5.27: a Stub saved as Quick, detached in place in another workphaseâ€
   await expectBoxesIn(page, board.v.id, 0);
 });
 
-// DRAG-5.27's set-downs at Board layer, once V has popped out to B and on out to Board: where it's released, how it
-// gets there, the request, the status it ends with, and where its Card ends.
+// DRAG-5.27's set-downs at Board layer, once V has popped out to B and on out to Board. Each row holds where V is
+// released, the move's body that release sends, and the status V ends with. V's Card ends in the Backlog or
+// Done column its status names, or in A when it's Active, and first in A from A's top band.
 const SET_DOWNS = [
   {
     where: 'Aâ€™s top band',

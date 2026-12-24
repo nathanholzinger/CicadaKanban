@@ -1,7 +1,9 @@
 import { expect, type APIResponse, type Page, type Request, type Route } from '@playwright/test';
 
-// Observation and response controls for page writes. Request bodies are captured
-// at send time, independently of whether an answer is delayed, refused or held.
+// Observation and response controls for the page's requests. Its writes and its board
+// loads are recorded. A write can be refused or held before it reaches the server,
+// or saved with its answer delayed or held. A read can be refused, or its answer held.
+// A write's body is captured at send time, whatever is done with it after.
 export interface RecordedWrite {
   method: string;
   url: string;
