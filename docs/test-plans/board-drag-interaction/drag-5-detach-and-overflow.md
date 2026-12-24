@@ -19,8 +19,8 @@
 | DRAG-5.23 | Title and padding stay inside Descendants, and a release there commits gap and depth | P0 | Automated |
 | DRAG-5.24 | A Stub set down in a column ends in that column's status, whatever its own status was | P0 | Automated |
 | DRAG-5.25 | A Stub of a Quick Card counts as in the first workphase, so detached in place it's filed there | P1 | Automated |
-| DRAG-5.26 | A Stub saved as Quick, detached in place in the region that holds the first workphase, names no workphase and lands as a Quick Card | P0 | Open |
-| DRAG-5.27 | A Stub saved as Quick, set down in another column, keeps its choice on the region that holds the first workphase, the Backlog column and the Done column, and is saved as Workflow on any other workphase's region | P0 | Open |
+| DRAG-5.26 | A Stub saved as Quick, detached in place in the region that holds the first workphase, names no workphase and lands as a Quick Card | P0 | Automated |
+| DRAG-5.27 | A Stub saved as Quick, set down in another column, keeps its choice on the region that holds the first workphase, the Backlog column and the Done column, and is saved as Workflow on any other workphase's region | P0 | Automated |
 
 ---
 
@@ -139,15 +139,15 @@ This case asserts the clock's logic, with its threshold as a parameter; its pass
 
 ## DRAG-5.26 — A Stub saved as Quick, detached in place in the region that holds the first workphase, names no workphase and lands as a Quick Card
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki board-drag-interaction §8, wiki board-drag-interaction §5, wiki item-positioning §4, wiki item-status §4.3, wiki item-status §4.7
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §8, wiki board-drag-interaction §5, wiki item-positioning §4, wiki item-status §4.3, wiki item-status §4.7
 
 *Given* a workflow with workphases `Todo`, `Doing` and `Review`, merged column `A` covering `Todo` and `Doing`, column `B` covering `Review`, and in `A` Card `P`, Active in `Todo`, Card `R`, Active in `Doing`, and Card `Q`, a Free Active item saved as Quick, with no workphase; and Stubs `X` attached to `P`, `Y` attached to `R` and `Z` attached to `Q`, each saved as Quick, with own status `active`, *when* `X` is detached by popping out to `A` and releasing there ([DRAG-5.17](drag-5-detach-and-overflow.md)), *then* the request writes `isAttached: false` and names `status: active` and no workphase, with the release's placement, and `X.parentId` is still `P`. Once its answer lands, `X` is Free, Active, still saved as Quick, with no workphase, and its Card is in `A`, with its box unchecked. *When* `Y` is detached in place the same way, *then* the request names no workphase either, and `Y` ends as `X` does: it isn't filed in `Doing`, where `R` is shown. *When* `Z` is detached in place, *then* it ends the same way. *When* `A` is expanded, *then* `X`, detached in place in the `Todo` sub-row, ends the same way, while `Y`, detached in place in the `Doing` sub-row, is in a region that doesn't hold the first workphase: the request names `Doing`, and `Y` ends Active in `Doing`, saved as Workflow, its Card with no box. A Stub saved as Workflow, detached in place, is filed in the workphase its Card is shown in ([DRAG-5.18](drag-5-detach-and-overflow.md), [DRAG-5.25](drag-5-detach-and-overflow.md)).
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-quick-card.spec.ts`
 
 ## DRAG-5.27 — A Stub saved as Quick, set down in another column, keeps its choice on the region that holds the first workphase, the Backlog column and the Done column, and is saved as Workflow on any other workphase's region
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki board-drag-interaction §8, wiki board-drag-interaction §5, wiki item-status §4.7, wiki item-attachment §12
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §8, wiki board-drag-interaction §5, wiki item-status §4.7, wiki item-attachment §12
 
 *Given* the board of [DRAG-5.26](drag-5-detach-and-overflow.md), and Card `S`, Active in `Review`, in `B`, with attached Stub `V`, saved as Quick, with own status `active`, *when* `V` is detached in place in `B`, *then* the request names `status: active` and `Review`, and `V` ends Free, Active in `Review`, saved as Workflow, its Card with no box. *Starting again each time, when* `V` pops out to `B`, then out to Board ([DRAG-5.19](drag-5-detach-and-overflow.md)), and is:
 
@@ -156,4 +156,4 @@ This case asserts the clock's logic, with its threshold as a parameter; its pass
 - released in one of the Backlog column's bands, *then* the request names `status: backlog` and no workphase, and `V` ends Backlog, still saved as Quick, its Card with its box unchecked;
 - released on the Done column, *then* the request names `status: done` and no workphase, and `V` ends Done, still saved as Quick, its Card with its box checked.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-quick-card.spec.ts`

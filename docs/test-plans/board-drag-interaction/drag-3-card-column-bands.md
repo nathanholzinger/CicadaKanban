@@ -44,10 +44,10 @@
 | DRAG-3.48 | A Quick Card repositioned in the region holding the first workphase names no workphase, and stays Quick | P0 | Automated |
 | DRAG-3.49 | A Quick Card dropped in another workphase's region takes that workphase, and is saved as Workflow | P0 | Automated |
 | DRAG-3.50 | A Quick Card dropped on the Backlog or Done column keeps its saved choice | P1 | Automated |
-| DRAG-3.51 | A Quick Card from the Backlog column, dropped on the region holding the first workphase, names `active` and no workphase, and stays Quick | P0 | Open |
-| DRAG-3.52 | A Quick Card from the Done column, dropped on the region holding the first workphase, names `active` and no workphase, stays Quick, and is placed last by the middle band | P0 | Open |
-| DRAG-3.53 | Both shortCard copies draw a Card's box as the Card would where the ghost is | P1 | Open |
-| DRAG-3.54 | A Stub saved as Quick, popped out of its Card to a column, swaps a Stub's box for a Card's | P1 | Open |
+| DRAG-3.51 | A Quick Card from the Backlog column, dropped on the region holding the first workphase, names `active` and no workphase, and stays Quick | P0 | Automated |
+| DRAG-3.52 | A Quick Card from the Done column, dropped on the region holding the first workphase, names `active` and no workphase, stays Quick, and is placed last by the middle band | P0 | Automated |
+| DRAG-3.53 | Both shortCard copies draw a Card's box as the Card would where the ghost is | P1 | Automated |
+| DRAG-3.54 | A Stub saved as Quick, popped out of its Card to a column, swaps a Stub's box for a Card's | P1 | Automated |
 
 ---
 
@@ -400,7 +400,7 @@ At every point the ghost's box and the carried copy's are drawn alike. How a box
 
 ## DRAG-3.51 — A Quick Card from the Backlog column, dropped on the region holding the first workphase, names `active` and no workphase, and stays Quick
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §4, wiki item-status §4.3, wiki item-status §4.7
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki item-positioning §4, wiki item-status §4.3, wiki item-status §4.7
 
 *Given* a workflow with workphases `Todo`, `Doing` and `Review`, merged column `A` covering `Todo` and `Doing` and rendering `T1` (`Todo`, `1.0`) and `D1` (`Doing`, `3.0`), column `B` covering `Review` and rendering `R1`, and Free Backlog Card `K`, saved as Quick, at `2.0`, *when* `K` at Board layer is released in `A`'s top band, *then* the request names `status: active` and `{anchorId: T1, side: before}`, and no workphase. Once its answer lands, `K` is Active, still saved as Quick, with no workphase, and its Card is first in `A`, with its box unchecked. *Starting again each time, when* `K` is:
 
@@ -413,19 +413,19 @@ At every point the ghost's box and the carried copy's are drawn alike. How a box
 
 In each of the first four, `K` ends as the top band leaves it: Active, saved as Quick, with no workphase, a Card in `A` with its box unchecked. *Given* `K` saved as Workflow instead, *when* it's released in `A`'s middle band, *then* the request names `Todo`, `A`'s entry workphase, and `K` ends Active in `Todo` ([DRAG-3.34](drag-3-card-column-bands.md)).
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-quick-card.spec.ts`
 
 ## DRAG-3.52 — A Quick Card from the Done column, dropped on the region holding the first workphase, names `active` and no workphase, stays Quick, and is placed last by the middle band
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §10, wiki item-positioning §2.1, wiki item-positioning §4, wiki item-status §4.7
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5, wiki board-drag-interaction §10, wiki item-positioning §2.1, wiki item-positioning §4, wiki item-status §4.7
 
 *Given* the column of [DRAG-3.51](drag-3-card-column-bands.md), and Free Done Card `E`, saved as Quick, with `completedAt` set, *when* `E` at Board layer is released in `A`'s top band, *then* the request names `status: active` and `{anchorId: T1, side: before}`, and no workphase, and `E` ends first in `A`. *Starting again each time, when* it's released in `A`'s bottom band, *then* the request names `status: active` and `{anchorId: D1, side: after}`, and `E` ends last in `A`. *When* it's released in `A`'s middle band without popping in, *then* the request names `status: active` alone, with no anchor and no workphase, and `E` previews last in `A` and lands last, by the append ([DRAG-6.10](drag-6-preview-reconciliation.md)). *When* `A` is expanded and `E` is released in the `Todo` sub-row's middle band, *then* the request is the same, and `E` ends last in the `Todo` sub-row. After each answer, `E` is Active, still saved as Quick, with no workphase and `completedAt` null, and its Card has its box, unchecked.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-quick-card.spec.ts`
 
 ## DRAG-3.53 — Both shortCard copies draw a Card's box as the Card would where the ghost is
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12, wiki item-status §4.7
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12, wiki item-status §4.7
 
 *Given* the board of [DRAG-3.51](drag-3-card-column-bands.md), Free Active Card `Q`, saved as Quick, with no workphase, in `A`, and Card `W`, saved as Workflow, Active in `Doing`, in `A`:
 
@@ -437,11 +437,11 @@ In each of the first four, `K` ends as the top band leaves it: Active, saved as 
 
 *When* `W` is carried over the same places, *then* its shortCard copies draw no box anywhere. At every point the ghost and the carried copy are drawn alike, and neither copy's box takes input.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-quick-card.spec.ts`
 
 ## DRAG-3.54 — A Stub saved as Quick, popped out of its Card to a column, swaps a Stub's box for a Card's
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §5a, wiki item-attachment §12
 
 *Given* the board of [DRAG-3.51](drag-3-card-column-bands.md), and Card `P`, Active in `Todo`, in `A`, with attached Stubs `X`, saved as Quick, and `Y`, saved as Workflow, each with own status `active`:
 
@@ -452,4 +452,4 @@ In each of the first four, `K` ends as the top band leaves it: Active, saved as 
 
 *When* `Y` is carried the same way, *then* its copies draw a Stub's box as Stub rows, and no box as shortCard. At every point the ghost and the carried copy are drawn alike, and neither copy's box takes input.
 
-**Automation test:** —
+**Automation test:** `tests/ui/drag-quick-card.spec.ts`

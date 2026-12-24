@@ -25,7 +25,7 @@ A refusal here is a 400 that writes nothing: no item is created, and no row, act
 | STAT-3.16 | The MCP tools take the tracking as `tracking_mode` | P2 | Open |
 | STAT-3.17 | `quick` with a workphase is refused, and `quick` with `workphaseId: null` is accepted | P0 | Automated |
 | STAT-3.19 | An edit or a move that names `workflow` for an item already saved as Workflow isn't refused where Workflow can't track it | P1 | Automated |
-| STAT-3.20 | `workflow` is refused on a create, and for an item saved as Quick, that after the write has no workflow with a workphase | P0 | Open |
+| STAT-3.20 | `workflow` is refused on a create, and for an item saved as Quick, that after the write has no workflow with a workphase | P0 | Automated |
 
 ---
 
@@ -167,7 +167,7 @@ A refusal here is a 400 that writes nothing: no item is created, and no row, act
 
 ## STAT-3.20 — `workflow` is refused on a create, and for an item saved as Quick, that after the write has no workflow with a workphase
 
-**Priority:** P0 · **Status:** Open · **Rule:** wiki item-status §3.4, wiki item-status §2.3
+**Priority:** P0 · **Status:** Automated · **Rule:** wiki item-status §3.4, wiki item-status §2.3
 
 *Given* the setup, and in `P1` Free Backlog item `K`, saved as Quick; project `PE`, using workflow `WE`, which has no workphase, holding Free item `E`, saved as Quick; project `P0`, which uses no workflow, holding Free Backlog item `N`, saved as Quick, with `G`, saved as Quick, attached to it; and item `V` with no project, saved as Quick, *when* any of these writes is made:
 - a create names `trackingMode: workflow` in `PE`, in `P0`, under `N`, or with no project;
@@ -176,4 +176,4 @@ A refusal here is a 400 that writes nothing: no item is created, and no row, act
 
 *then* each is refused with a 400, and nothing is written. The `error` says the item has no workflow with a workphase to be tracked by, in words the case leaves open. *When* the same creates name no tracking, *then* each is accepted, and the item is saved as Quick ([STAT-2.7](stat-2-tracking.md)). *When* a move reparents `N` under `X`, staying Free, and names `workflow`, *then* it is accepted, and `N` is in `P1`, saved as Workflow. An edit or a move that names `workflow` for an item already saved as Workflow is [STAT-3.19](stat-3-status-field-and-writes.md)'s.
 
-**Automation test:** —
+**Automation test:** `server/tests/routes/items.tracking.test.ts`, `tests/api/itemTracking.spec.ts`
