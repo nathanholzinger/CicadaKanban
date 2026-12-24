@@ -110,7 +110,7 @@ describe('stubCheckOf', () => {
 });
 
 describe('cardCheckOf', () => {
-  // Free K Backlog, Q Active and D Done, each with a Stub; the Card's box reads none of its Stubs.
+  // Free K Backlog, Q Active and D Done, Q and D each with a Stub; the Card's box reads none of its Stubs.
   const linkOf = tree({
     K: free('backlog'),
     Q: free('active'),

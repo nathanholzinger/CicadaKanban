@@ -8,7 +8,8 @@ import { judgeStage, report, type StageResult } from './verdict.mts';
 const hitA = 'tests/a.ts:67:12 symbol-ref names x';
 const hitB = 'tests/b.ts:3:1 case-id names y';
 // check-docs' output, as it prints it: its hits, then the total.
-const docsOutput = (...hits: string[]) => [...hits, `check-docs: 9 files checked, ${hits.length} hits`].join('\n');
+const docsOutput = (...hits: string[]) =>
+  [...hits, `check-docs: 9 files checked, ${hits.length} ${hits.length === 1 ? 'hit' : 'hits'}`].join('\n');
 const docsCommand = { dir: '', command: 'node scripts/check-docs/main.mts', hits: checkDocsHits };
 const docs: Stage = { name: 'check:docs', commands: [docsCommand] };
 const twoCommands: Stage = { name: 'typecheck', commands: [docsCommand, { ...docsCommand, dir: 'server/' }] };
@@ -127,5 +128,16 @@ describe('report', () => {
     const { lines, status } = report([pass, accepted], [acceptA]);
     assert.equal(status, 0);
     assert.equal(lines.at(-1), 'check: passed, with 1 accepted hit');
+  });
+
+  it('lists no accept as matching no hit when another accept of its stage took the hit first', () => {
+    const narrower: Accept = { stage: 'check:docs', text: 'tests/a.ts:67' };
+    const accepts = [acceptA, narrower, { ...acceptA }];
+    const judged = judgeStage(docs, [{ status: 1, output: docsOutput(hitA) }], accepts, '');
+    assert.deepEqual(judged.accepted, [{ hit: hitA, by: acceptA }]);
+
+    const { lines, status } = report([judged], accepts);
+    assert.equal(status, 0);
+    assert.ok(!lines.includes('check: accepted failures that matched no hit'), lines.join('\n'));
   });
 });

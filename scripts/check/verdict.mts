@@ -5,6 +5,7 @@
 // its reader can't read, or that has no reader, since nothing it says can be matched. So with no
 // accepted failure, any failure fails the check.
 
+import { stripVTControlCharacters } from 'node:util';
 import type { Accept } from './args.mts';
 import type { Stage } from './stages.mts';
 
@@ -22,9 +23,6 @@ export interface StageResult {
   unread: string[];
 }
 
-// eslint-disable-next-line no-control-regex -- the escape that starts a terminal color
-const COLOR = /\x1b\[[0-9;]*m/g;
-
 /** `runs` holds a run of each of the stage's commands, in its order. */
 export function judgeStage(
   stage: Stage,
@@ -38,7 +36,7 @@ export function judgeStage(
     const run = runs[i];
     if (!run) throw new Error(`no run of ${command}`);
     if (run.status === 0) return;
-    const hits = reader?.(run.output.replace(COLOR, ''), root) ?? null;
+    const hits = reader?.(stripVTControlCharacters(run.output), root) ?? null;
     if (hits === null || hits.length === 0) {
       result.unread.push(`${dir}${dir ? ' ' : ''}${command} (exit ${run.status})`);
       return;
@@ -53,6 +51,9 @@ export function judgeStage(
   else if (result.accepted.length > 0) result.outcome = 'accepted';
   return result;
 }
+
+// `n` of `what`, with the plural `s` when `n` isn't 1: "1 hit", "2 hits".
+const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 
 /** The report's lines and the check's exit status: 1 if any stage failed, 0 otherwise. */
 export function report(
@@ -74,7 +75,13 @@ export function report(
   );
   if (accepted.length > 0) lines.push('check: failures accepted', ...accepted);
 
-  const unmatched = accepts.filter(accept => results.every(result => result.accepted.every(({ by }) => by !== accept)));
+  // An accept matched a hit when its text is in one its stage accepted, whichever accept took the hit first.
+  const unmatched = accepts.filter(
+    accept =>
+      !results.some(
+        result => result.stage === accept.stage && result.accepted.some(({ hit }) => hit.includes(accept.text)),
+      ),
+  );
   if (unmatched.length > 0)
     lines.push('check: accepted failures that matched no hit', ...unmatched.map(a => `  ${a.stage}=${a.text}`));
 
@@ -85,16 +92,11 @@ export function report(
     );
     return { lines, status: 1 };
   }
-  lines.push(
-    accepted.length > 0
-      ? `check: passed, with ${accepted.length} accepted ${accepted.length === 1 ? 'hit' : 'hits'}`
-      : 'check: passed',
-  );
+  lines.push(accepted.length > 0 ? `check: passed, with ${count(accepted.length, 'accepted hit')}` : 'check: passed');
   return { lines, status: 0 };
 }
 
 function outcomeOf(result: StageResult): string {
-  const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
   if (result.outcome === 'pass') return 'pass';
   if (result.outcome === 'accepted') return `accepted: ${count(result.accepted.length, 'hit')}, each accepted`;
   const parts = [

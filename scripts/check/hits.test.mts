@@ -52,7 +52,7 @@ describe('eslintHits', () => {
 });
 
 describe('prettierHits', () => {
-  it('reads each file it would reformat, each it cannot read once, and any other error, with no summary', () => {
+  it('reads each file it would reformat, each it cannot read once, and each pattern that matched no file, with no summary', () => {
     const output = [
       'Checking formatting...',
       '[warn] src/a.ts',
@@ -73,6 +73,16 @@ describe('prettierHits', () => {
 
   it('reads nothing from output with a line it does not know', () => {
     assert.equal(prettierHits('')('[warn] src/a.ts\nError: crashed', root), null);
+  });
+
+  it('reads nothing from a crash, whose message and stack are `[error]` lines naming no file', () => {
+    const crash = [
+      '[warn] src/a.ts',
+      "[error] Cannot find package 'prettier-plugin-x' imported from C:\\repo\\noop.js",
+      '[error]     at packageResolve (node:internal/modules/esm/resolve:873:9)',
+    ];
+    assert.equal(prettierHits('')(crash.join('\n'), root), null);
+    assert.equal(prettierHits('')([crash[0], crash[2]].join('\n'), root), null);
   });
 });
 

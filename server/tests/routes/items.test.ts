@@ -512,7 +512,7 @@ describe('PATCH /api/items/:id/move', () => {
     expect(res.status).toBe(404);
   });
 
-  it('returns 400 when no workphaseId, parentId, isAttached, status or placement is given', async () => {
+  it('returns 400 when no workphaseId, parentId, isAttached, status, trackingMode or placement is given', async () => {
     const project = await createProject();
     const item = await createItem({ projectId: project.id });
     const res = await move(item.id, {});

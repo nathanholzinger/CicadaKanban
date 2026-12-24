@@ -89,12 +89,22 @@ export function heldMove() {
   };
 }
 
-// The hook over the board's own item state and write tracker (`useItemManagement`), wired as `BoardView`
-// wires them, holding `items`, on `depsWith`'s board with `overrides` over its other deps. It also gives the
-// status and the box the board draws each item by (`useEffectiveStatusStore`).
+// The hook over the board's own item state, write tracker and list readers (`useItemManagement`), wired as
+// `BoardView` wires them, holding `items`, on `depsWith`'s board with `overrides` over its other deps. It also
+// gives the status and the box the board draws each item by (`useEffectiveStatusStore`).
 export function overBoardState(
   items: Item[],
-  overrides: Omit<Partial<BoardDndDeps>, 'items' | 'placements' | 'previewPlacement' | 'writes'> = {},
+  overrides: Omit<
+    Partial<BoardDndDeps>,
+    | 'items'
+    | 'placements'
+    | 'previewPlacement'
+    | 'writes'
+    | 'getWorkphaseItems'
+    | 'getMergedColumnItems'
+    | 'getStatusItems'
+    | 'getAttachedChildren'
+  > = {},
 ) {
   const deps = { ...depsWith(async () => {}), ...overrides };
   const { result } = renderHook(() => {
@@ -105,6 +115,10 @@ export function overBoardState(
       placements: management.placements,
       previewPlacement: management.previewPlacement,
       writes: management.writes,
+      getWorkphaseItems: management.getWorkphaseItems,
+      getMergedColumnItems: management.getMergedColumnItems,
+      getStatusItems: management.getStatusItems,
+      getAttachedChildren: management.getAttachedChildren,
     });
     const { statusOf, checkOf } = useEffectiveStatusStore(management.items, management.placements, dnd.session);
     return { management, dnd, statusOf, checkOf };

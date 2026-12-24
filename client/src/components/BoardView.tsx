@@ -208,7 +208,8 @@ export default function BoardView({ workflowId, projectId, filterProjectId, read
     closeHierarchyModal: hierarchyModal.state.close,
   });
 
-  // What each Stub is drawn by, and what its checkbox shows: worked out from the statuses the board holds.
+  // What each item is drawn by, and what its checkbox shows, a Stub's or a Card's: worked out from the
+  // statuses the board holds.
   const effectiveStatus = useEffectiveStatusStore(items, placements, session);
 
   // The next drag, of any kind, takes the cue away.

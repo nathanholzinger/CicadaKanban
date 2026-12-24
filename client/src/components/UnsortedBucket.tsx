@@ -10,9 +10,10 @@ import type { WorkphaseItemsOf } from './workflow/itemListOps';
 
 interface UnsortedBucketProps extends CardListRenderProps {
   uncoveredWorkphases: Workphase[];
-  // The live Free, Active items whose workphase is null or outside this workflow, as the board's items give
-  // them, when the workflow has any workphase: already out of any filter, and with no Stub (an attached
-  // child nests under its parent's Card).
+  // The live Free, Active items tracked by Workflow whose workphase is null or outside this workflow, as the
+  // board's items give them, when the workflow has any workphase: already out of any filter, and with no Stub
+  // (an attached child nests under its parent's Card). An item tracked by Quick is in the first workphase's
+  // list instead.
   unknownWorkphaseItems: Item[];
   // The live Free, Active items when the workflow has no workphase, whatever they're saved as: each is
   // tracked by Quick there. Already out of any filter, and with no Stub.

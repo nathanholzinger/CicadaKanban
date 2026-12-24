@@ -176,6 +176,8 @@ describe('a Stub’s checkbox', () => {
     expect(ghostBox).toHaveAttribute('tabindex', '-1');
     expect(ghostBox).toBeEnabled();
     expect(box(rendered, 'Item U')).not.toHaveAttribute('readonly');
+    fireEvent.click(ghostBox);
+    expect(onItemCheck).not.toHaveBeenCalled();
   });
 
   it('is drawn read-only in the static rows under the hierarchy modal’s backdrop, and in the carried copy’s Stub form', () => {

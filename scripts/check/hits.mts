@@ -32,8 +32,9 @@ export function tscHits(dir: string): HitReader {
 }
 
 // ESLint's stylish format: a file's absolute path on a line of its own, then one indented line per
-// problem, `3:7  error  <message>  <rule>`, and a count of the errors last. A warning fails no run,
-// so it's no hit.
+// problem, `3:7  error  <message>  <rule>`, and near the end a summary line,
+// `✖ N problems (E errors, W warnings)`, then an optional "potentially fixable" line. A warning fails
+// no run, so it's no hit.
 export const eslintHits: HitReader = (output, root) => {
   const prefix = `${slashes(root).replace(/\/$/, '')}/`;
   const hits: string[] = [];
@@ -66,7 +67,8 @@ function splitRule(rest: string): [string, string | null] {
 
 // `prettier --check`: `[warn] <file>` for each file it would reformat, from the directory it runs in,
 // `dir` from the repo root, and `[error] <file>: <message>` for one it can't read, whose code frame
-// follows on `[error]` lines of its own. Any other `[error]` line is a hit as it stands.
+// follows on `[error]` lines of its own. A pattern that matched no file is a hit as Prettier words it.
+// Any other `[error]` line, such as a crash's message or its stack, is output it can't read.
 export function prettierHits(dir: string): HitReader {
   return output => {
     const hits: string[] = [];
@@ -79,7 +81,8 @@ export function prettierHits(dir: string): HitReader {
       } else if (error) {
         const located = /^(\S+?\.[A-Za-z0-9]+): (.*)$/.exec(error[1]);
         if (located) hits.push(`${fromRoot(dir, located[1])} ${located[2]}`);
-        else if (!/^\s*(>\s*)?(\d+\s*)?\|/.test(error[1])) hits.push(error[1]);
+        else if (/^No files matching the pattern were found: /.test(error[1])) hits.push(error[1]);
+        else if (!/^\s*(>\s*)?(\d+\s*)?\|/.test(error[1])) return null;
       } else return null;
     }
     return hits;
