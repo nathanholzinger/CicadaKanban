@@ -1,6 +1,6 @@
 # Epic 4 Story 5.1 — Quick Cards on the board
 
-**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** in verification. Phases 0–2 are done, and the orchestration trial built Phases 3–5 (`53254f78`, `a141a0c8`, `de1b94b1`). Next: Phase 6, Nathan's triage of the build's entries, with a QA Engineer session alongside it · **Sequenced:** after Story 5, and before Story 6 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
+**Type:** story · **Written:** 2026-12-21 by the Architect, as a stub; planned 2026-12-22 by the Architect · **Status:** in its close. Phases 0–6 are done, and the orchestration trial built Phases 3–5 (`53254f78`, `a141a0c8`, `de1b94b1`). Phase 7 runs in [its close doc](story-5-1-close.md), whose list Nathan ruled (2026-12-23), and the Triage below is ruled from it. Next: the close doc's fix batches · **Sequenced:** after Story 5, and before Story 7 ([`epic-4-roadmap.md`](epic-4-roadmap.md), Sequencing)
 
 ## Goal
 
@@ -19,7 +19,7 @@ So, but for D9, the work is the board's: the box, the drop's request and the dra
 **Out of scope:**
 - **A Card's done look,** beyond its box. Whether a Card has one is [Board Rework](../tech-debt-stories/board-rework.md)'s, beside the done look's final design.
 - **The Sheet's status.** The Sheet shows and sets none (Story 4's D3), and the Work Item Detail & Chat UI epic designs it.
-- **A Quick Item that completes itself** when its last Stub is checked: Story 6 (G19).
+- **A Quick Item that completes itself** when its last Stub is checked: was Story 6 (G19). Story 6 is cut, and an item assumed Done from its children is [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md)'s.
 - **A box on the hierarchy modal's Card.** The modal draws its Card's rows, and how it shows the Card at its root is an open question (wiki board-drag-interaction, Open questions).
 - **The box's two known windows.** The Card's box uses the Stub's send (D4), so it shares both:
   - two quick clicks saved in reverse;
@@ -481,8 +481,8 @@ No writer crosses into another role's files, and none brings in another agent, b
   - in Phase 3, the tests that moved and their files.
 - **The Living-docs handoff holds those lists:** the tests that moved, the ID-bearing Vitest changes and the known reds. The Coder writes them in the phase, so they outlast the session.
 - **The gate passes, apart from accepted checker failures,** and the Orchestrator runs it itself to confirm.
-  - `npm run check` stops at its first failure. So while an accepted failure is open, the writer and the Orchestrator run each stage on its own: `typecheck`, `check:docs`, `check:e2e-areas`, `lint:client`, `lint:server`, `lint:root`, `format:check` and `test:unit`.
-  - A stage holding an accepted failure shows only the accepted hits. Every other stage is green.
+  - `npm run check` runs every stage to its end, and reports each. While an accepted failure is open, the writer and the Orchestrator run `npm run check -- --accept <stage>=<text>`, with one `--accept` for each, and the gate fails only on a hit no entry accepts. `test:unit` takes none (Triage, "From Phase 6's step 2").
+  - The report lists the hits each entry accepted. Every other stage is green.
 - **The phase's E2E run is green, apart from its known reds:** the area run the stop takes (`.claude/guides/testing-strategy.md`, "Which run each stop uses"). Smoke's report and the area's are kept apart, each run with `--only` and its own report name. The Orchestrator reads the JSON report itself, not the run's output.
   - **A known red** is a Playwright test the story's own change breaks, or one the writer judges out of date (rule 3 above): the Coder persona's "otherwise" case, which the QA Engineer updates. The Coder's return lists it, with the decision or the Scope case that changes it, such as D9's Givens, or a case Scope replaces at close.
   - **The Orchestrator ties each one to the plan,** and reads its failure in the JSON report. A red it can't tie to the plan goes to the triggers.
@@ -965,6 +965,7 @@ One current packet, rewritten after each family of tests. Done: every test is in
 - **2026-12-23:** Nathan rules the build's eight open 2a's on their leans (Triage). The Coder's batch gains `dragOverP`'s board, and the overlap goes into the Coder's and the QA Engineer's personas.
 - **2026-12-23:** Phase 6's step 2 runs under an Orchestrator (Nathan): the PO, then the Test Planner, then the Coder, each spawned once the one before it is done, with the Coder's E2E runs kept apart from the QA Engineer's. The Architect writes the run's changes to the trial's rules into Phase 6 ("Running step 2"): the port check for E2E runs, the QA Engineer's work in progress as its own, commits by path, and a stop for review at the end.
 - **2026-12-23:** Nathan takes the leans on what's left before the coverage review and the audit: STAT-3.19's Then takes STAT-3.20's refusal, STAT-11.9's server test takes its ID, and the PO's two unmarks and the Coder's six 2b's stand. testing-strategy takes the handoff's two lines. The rest of the Triage (the test routes' 500 with no body, the trial section's commit check, the route's premise for `cross-project-item-moves.md` §3, and `mvp-deferrals.md`'s two renamed pointers) is triaged with the audit's findings.
+- **2026-12-23:** Phase 7's triage. Nathan approves the close's ranked list, which combines the audit, the coverage review and the rest of the Triage. The close moves to [its own doc](story-5-1-close.md), since this plan passed 1,000 lines, and this plan takes only rulings and status changes from here. The Triage's last entries are ruled from the list, the trial section's commit check gives `--accept`, and Story 6, now cut, leaves the Goal and the Sequenced line.
 
 ## Open questions
 
@@ -1248,12 +1249,15 @@ The Orchestrator sets the tags, from each writer's return. Each step's commit ho
   - **The level:** the plan's trial section, which is the Architect's.
   - **The options:** the Architect rewords it to use `--accept`; defer it; or leave it, since the trial is over.
   - **Lean:** the Architect rewords it, or the Orchestrator persona's draft takes it.
+  - **Ruled** (Nathan, 2026-12-23, by [the close's list](story-5-1-close.md#the-closes-list)): the Architect rewords it.
+  - **Landed** (Architect, 2026-12-23): the trial section's commit check gives `npm run check -- --accept <stage>=<text>`.
 - **2a, from the Code Reviewer's Consider: root `AGENTS.md`'s Gates line and testing-strategy don't mention `--accept`.** Both are still true, and the handoff carries the implementation facts for testing-strategy.
   - **The options:** add a line to each; leave them, since `--accept` is for an orchestrated run; or defer it.
   - **Ruled** (Nathan, 2026-12-23): testing-strategy takes the handoff's two lines. Root `AGENTS.md`'s Gates line stays as it is, since it's still true and testing-strategy carries the detail.
   - **Landed** (Architect, 2026-12-23): `.claude/guides/testing-strategy.md`'s "Running the tests" says `npm run check` runs every stage to its end, and gives `-- --accept <stage>=<text>`. "Setting up a state the API refuses" names `pinItemTracking`, and `setItemTracking` for the server tests.
 - **A cleanup note, from `/code-review`, about code that predates this batch:** every `/api/test` route answers 500 when a request has no body. The new route reads its body as the others do.
   - **The options:** a guard for all of them; defer it; or leave it as shipped, with no rule.
+  - **Ruled** (Nathan, 2026-12-23, by the close's list): leave it as shipped, with no rule. They're test routes, and a bad call fails its own test, as Story 5's close ruled for its audit's #30.
 
 ### From Phase 6
 
@@ -1269,11 +1273,15 @@ The QA Engineer's, from step 3.
   - **Ruled** (Nathan, 2026-12-23): the second.
   - **Follow-up:** the Test Planner words STAT-3.19's Then as STAT-3.20's refusal: its `error` says the item has no workflow with a workphase, and nothing is written. The QA Engineer then adds STAT-3.20's error match and a before-and-after read of `X`. Both land before the coverage review.
   - **Done** (Test Planner, 2026-12-23): STAT-3.19's Then now says the refusal writes nothing, so `X` is still saved as Quick, and its `error` says the item has no workflow with a workphase to be tracked by, in STAT-3.20's words. Nothing else in the case changed. The QA Engineer's half is next.
+  - **Closed** (the coverage review): the QA Engineer's half is in. `tests/api/itemTracking.spec.ts`'s STAT-3.19 test matches the refusal's `error` against /workflow/ and /workphase/, reads `X` before and after, and counts the notifications (checked 2026-12-23). The review closes the gap, and STAT-3.19 stays `Automated`.
 - **For the coverage review: two clauses carried by other cases' tests.**
   - **The fourth resync's Card checkbox write** (DRAG-6.15's When, DRAG-6.16's first cause bullet, DRAG-6.22's third bullet). DRAG-6.42's tests carry it for a Card, and DRAG-6.38's for a Stub. DRAG-6.15's, 6.16's and 6.22's own tests press no Card's box.
   - **DRAG-5.24's `X` with own status Backlog,** in `drag-stub-column-drops.spec.ts`'s tests. `boardDragSurface.ts::seedDetachBoard` reads `X`'s parent, attachment and choice back, but not its status. The B17 test in `drag-5-stub-detach.spec.ts` reads it.
+  - **Answered** (the coverage review): the Card's write is three test gaps, and `seedDetachBoard`'s missing read a test quality concern, with DRAG-5.24 still proved by the B17 test. Both are ruled under "From the coverage review" below.
 - **A note on the test route's premise, for the PO and Nathan when they rule `cross-project-item-moves.md` §3.** A probe moved a Free item of a project, saved as Workflow, under an item with no project. The move was accepted, and the item kept its project. So no write leaves an item with no project saved as Workflow today. If §3 is ruled to cascade the null project, such a move would leave that state, and STAT-2.4's `V` and STAT-3.19's `U` could be built by it. The route would then still serve, but would no longer set up a state the API refuses. If §3 is ruled to refuse the move, nothing changes.
   - **Lean:** nothing now. §3's ruling decides.
+  - **Ruled** (Nathan, 2026-12-23, by the close's list): deferred to `cross-project-item-moves.md`, entry 3, where §3's choice is.
+  - **Landed** (Architect, 2026-12-23): entry 3's "A test route the choice affects".
 
 ### From the coverage review
 
@@ -1286,20 +1294,30 @@ The QA Engineer's, from the saved report (`docs/audits/coverage-review-story-5-1
     - write the section and modal tests now.
   - **The home for the routed part:** `drag-automation-hardening.md`'s fourth-resync entry, which holds the Stub's write for the same cases.
   - **Lean:** the first. A title change costs no run time, and the ID map then shows where the Card's write is proved. The section and modal drags are what keep DRAG-6.15 and 6.16 `Open` already. The stamps count only with the reviewer's confirming pass, in the follow-up round.
+  - **Ruled** (Nathan, 2026-12-23, by the close's list): the second. The clause stays with DRAG-6.41's and 6.42's tests, and all of it is routed. A stamp changes no case's status, and the Stub's same gap is already deferred there.
+  - **Landed** (Architect, 2026-12-23): `drag-automation-hardening.md`'s forced-stop entry gains a Card's box. The stamps are one of its fixes.
 - **A question of form: the internal stamps.** `placement.test.ts`, `effectiveStatusReaders.test.ts`, `itemListOps.test.ts` and `useBoardDnd.writes.test.ts` carry DRAG-3.51–3.54, 5.26, 5.27 and 6.44 IDs, unmapped.
   - **The options:** keep them, as DRAG-3.47–3.50's are; or take them out of the titles.
   - **Lean:** keep them. They run at gate speed, and they're the precedent.
+  - **Ruled** (Nathan, 2026-12-23, by the close's list): keep them.
 - **A cost verdict, "keep both layers for now":** STAT-2.4, 2.6–2.9, 3.19, 3.20 and 11.9, each carried by a server route test and a Playwright API test.
   - **The options:** keep both, and route the question to `testing-process-revisit.md`; or drop one layer now.
   - **Lean:** keep both, and route it.
+  - **Ruled** (Nathan, 2026-12-23, by the close's list): keep both, and route it.
+  - **Landed** (Architect, 2026-12-23): `testing-process-revisit.md`, "One case carried at two surface layers".
 - **Four test quality concerns, leaning defer:**
   - **ATT-10.16's `addChild`** asserts the Quick option is drawn and off, which wiki item-sheet's Open questions leave open. A ruling the other way would fail the test falsely. Lean: narrow it when the question is ruled.
   - **DRAG-5.24's `seedDetachBoard`** reads `X`'s parent, attachment and Tracking choice back, but not its own status Backlog. The B17 test in `drag-5-stub-detach.spec.ts` reads it, so the case stays proved. Lean: add the read, in `drag-automation-hardening.md`.
   - **ATT-14.5's activity entries** are matched only by regex order (`/active.*done/`, then `/done.*active/`). The reviewer: "Minor."
   - **ATT-14.7's contrast press** runs on `Q` after it's moved to Done. The Then doesn't tie the contrast to a status, so it proves the clause. The reviewer: "a note, not a gap."
   - **Lean:** defer the first and the last two to the item-attachment area's hardening entry, or to "Findings with no story yet" if it has none (`.claude/guides/deferral.md`), and the second to `drag-automation-hardening.md`.
+  - **Ruled** (Nathan, 2026-12-23, by the close's list):
+    - **ATT-10.16's `addChild`:** deferred to [`epic-7-decisions.md`](../epic-7-decisions.md) Q8, where the add-child form's question is. **Landed** (Architect, 2026-12-23): Q8's "A test that waits on it";
+    - **DRAG-5.24's read:** taken now, in the close's batch 7.2, since a seed that doesn't check its Given can hand a test the wrong state;
+    - **ATT-14.5's and ATT-14.7's:** dropped, as the reviewer weighs them.
 - **Outside the range: STAT-10.1 is `Planned`, and `server/tests/routes/items.status.test.ts` carries its ID.** It has been listed so since Story 4's close, and no plan tracks it. The coverage report doesn't flag it, and no verdict covers it, so the Reconciler can't write it.
   - **Lean:** the Test Planner checks whether STAT-10.1's passage is built, so it's no longer `Planned`. Then a Test Reviewer verdict on the server test, in this story's follow-up round or the next close.
+  - **Ruled** (Nathan, 2026-12-23, by the close's list): no action. STAT-10.1's Rule, wiki item-status §7.2, is marked Planned until Epic 8 confirms or replaces it ([`epic-8-decisions.md`](../epic-8-decisions.md)), so the case stays `Planned`, and the check is answered.
 
 ## Living-docs handoff
 
@@ -1316,6 +1334,7 @@ The QA Engineer's, from the saved report (`docs/audits/coverage-review-story-5-1
   - **"Setting up a state the API refuses"** lists the test routes' wrappers in `tests/helpers/seed.ts`. `PATCH /api/test/items/:id/tracking-mode` is new, and its wrapper is the QA Engineer's, so the line gains it with the wrapper. The wrapper is `pinItemTracking`, for an item's saved Tracking choice (QA Engineer, Phase 6's step 3).
   - **Applied** (Architect, 2026-12-23): both lines above are in testing-strategy (Triage, "From Phase 6's step 2").
   - **The trial section's commit check** still says `npm run check` stops at its first failure, and has each stage run on its own while an accepted failure is open. It's the Architect's.
+  - **Applied** (Architect, 2026-12-23): the commit check gives `--accept` (Triage, "From Phase 6's step 2").
 - **Test-plan cases affected** (Test Planner, at close; Scope, "Applied at close"):
   - **Deleted:** STAT-2.2, STAT-2.3 and STAT-3.18, replaced by STAT-2.6, STAT-2.7 and STAT-3.20.
   - **`Planned` to `Open`:** STAT-2.6–2.9, STAT-3.20, ATT-1.28, ATT-10.16, ATT-14.1–14.7, DRAG-3.51–3.54, DRAG-5.26, DRAG-5.27 and DRAG-6.39–6.44.
@@ -1379,6 +1398,7 @@ The QA Engineer's, from the saved report (`docs/audits/coverage-review-story-5-1
   - **Stale comments, no red:** `tests/api/itemTracking.spec.ts:380` ("accepted and saved as Workflow (STAT-2.3)") and `tests/api/itemTrackingChanges.spec.ts:92`, and `tests/helpers/boardLocators.ts:67` and `checkboxSurface.ts:51` (Results, the 2c).
   - **Phase 5:** none added. Each of Phase 4's 14 is still red, at the same line (`tests/output/coder-s51-p5-area.json`).
 - **For Nathan, in `mvp-deferrals.md`:** two Stub-checkbox entries cite `useBoardDnd.ts::checkStub` and `EffectiveStatusContext.ts::StubCheckContext`, which D3 renames, with line numbers the phases move.
+  - **Applied** (Architect, with Nathan's approval at the close, 2026-12-23): the three box entries name `useBoardDnd.ts::checkItem`, `effectiveStatus.ts::stubCheckOf` and `EffectiveStatusContext.ts::ItemCheckContext`, with no line numbers, and say a Card's box shares the first and the last.
 - **Wiki sections added, changed, moved or removed** (PO, at close): no section added, moved, renumbered or removed. Changed, each by its built passages' markers coming off and the text they replace deleted, the rest of each rule as it stood:
   - **wiki item-status:** §2.2 (D9's create default and its **Why by its project** stand; "A create that names none saves Workflow …" and the **Why Workflow** are gone; the Card's box passage is unmarked); §3.4 (a create that leaves `trackingMode` out saves §2.2's choice, and the second bullet's create is saved as Quick); §4.1 (a create naming no choice saves §2.2's, so one with no project is Quick); §4.7 (a drop makes a Quick item Workflow only off the first workphase's region; "by a drop on a workphase column" now reads "by a drop", and the create sentence is §2.2's).
   - **wiki item-attachment:** §12 (the contents bullet for a Quick Card's box, and the three Card-box passages, unmarked; the box passage also points to board-drag-interaction §10 for a pending drop's choice); §14 (a create without the Quick option saves item-status §2.2's choice; "so a create made without it is saved as Workflow" is gone; the last sentence now says how the form shows it isn't a rule yet, and points to the Sheet page's Open questions).

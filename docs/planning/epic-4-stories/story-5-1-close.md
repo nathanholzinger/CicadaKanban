@@ -1,6 +1,6 @@
 # Epic 4 Story 5.1 — the close
 
-**Type:** story plan, Story 5.1's second part · **Written:** 2026-12-23 by the Architect, from Phase 7 of [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md) · **Status:** approved (Nathan, 2026-12-23). The close's list is ruled, and its deferrals have landed. Next: Step 1, Nathan's tag
+**Type:** story plan, Story 5.1's second part · **Written:** 2026-12-23 by the Architect, from Phase 7 of [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md) · **Status:** approved (Nathan, 2026-12-23). The close's list is ruled, and its deferrals have landed. Step 2 is done, and the audit and the coverage review are committed (`5f6c8d37`). Next: Step 1's tag, then 7.1
 
 [Story 5.1's plan](story-5-1-quick-cards-on-the-board.md) holds everything up to the close:
 - the Goal and Scope;
@@ -43,6 +43,8 @@ They run in order, and each ends with a stop for Nathan.
    - the trial section's commit check, rewritten for `npm run check -- --accept <stage>=<text>` (the list's 4, T);
    - the Living-docs handoff's note for Nathan on `mvp-deferrals.md`, marked done;
    - the status line, and one Amendments line.
+
+   **Done** (Architect, 2026-12-23).
 3. **Fix batch 7.1, then 7.2** (Approach and phases). 7.2 starts once 7.1 is committed. **7.3 runs only if** a Test Reviewer verdict in 7.2 asks for a fix, or the Triage's rulings ask for one.
    - **Whether the batches run under an Orchestrator** is Nathan's, before 7.1. If they do, Story 5.1's plan's trial section holds the rules, with its commit check as Step 2 rewrites it.
 4. **7.2's stop takes the close's runs:**
@@ -277,6 +279,7 @@ Written once 7.2's verdicts and the Triage's rulings are in. A fix to a server o
 ## Amendments
 
 - **2026-12-23:** written by the Architect, from the audit, the coverage review and Story 5.1's open Triage. Nathan approved the ranks as proposed. The deferrals landed the same day: Quick Item Checkbox Behaviors, Drag Automation Hardening, API Test Hardening, Gate Run Time, Cross-Project Item Moves, Testing Process Revisit, `epic-7-decisions.md` and `mvp-deferrals.md`.
+- **2026-12-23:** Step 2 is done. Story 5.1's plan has a Ruled line on each entry this list rules, its trial section's commit check gives `--accept`, and its handoff's two notes for the Architect and for Nathan are applied.
 
 ## Open questions
 
