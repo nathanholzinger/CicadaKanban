@@ -13,7 +13,7 @@
 | TC-6.20 | An Attached child keeps its position whatever its own status                        | P1       | Automated |
 | TC-6.21 | Done items are ordered by completion, the newest first | P0 | Automated |
 | TC-6.22 | Done items completed at the same moment read newest created first | P2 | Automated |
-| TC-6.23 | A write that keeps a Free item's position reindexes nothing, though the next append would cross the magnitude threshold | P2 | Open |
+| TC-6.23 | A write that keeps a Free item's position reindexes nothing, though the next append would cross the magnitude threshold | P2 | Automated |
 
 ---
 
@@ -91,7 +91,7 @@
 
 ## TC-6.23 — A write that keeps a Free item's position reindexes nothing, though the next append would cross the magnitude threshold
 
-**Priority:** P2 · **Status:** Open · **Rule:** wiki item-positioning §2.1, wiki item-positioning §5.1, wiki positioning §6
+**Priority:** P2 · **Status:** Automated · **Rule:** wiki item-positioning §2.1, wiki item-positioning §5.1, wiki positioning §6
 
 *Given* workflow `WF` with workphases `Todo` and `Doing`, a project using it, and its Free Backlog and Active items, each saved as Workflow, sitting where the next append would cross the magnitude threshold, among them Free Active item `X` in `Todo` and Free Backlog item `Y`, *when* each of these writes is made in turn, each naming no placement:
 - a move names only `workphaseId` `Doing` for `X`;
@@ -101,4 +101,4 @@
 
 *then* after each, the written item's position is as it was before the write, no other item's position changes, and the answer discloses no reindex: `reindexed` is absent or empty. A write that drops a position is [TC-6.19](part-6-active-done-split.md)'s.
 
-**Automation test:** —
+**Automation test:** `tests/api/itemPlacement.spec.ts`

@@ -363,6 +363,147 @@ A52, A53 and A54 are Informational and ask for nothing.
   > - **The Given:** the per-item check that now names `expected` first asserts the same fields as before. The `positionsIn` check that WF lists exactly the four items, and the closing append's disclosure of all four ids, are unchanged.
   > - **The file header's new last sentence:** a comment change only.
 
+### The coverage review *(the QA Engineer)*
+
+*The QA Engineer, 2026-12-24.* Run as the amendment "How the batches run" gives it, with no follow-up round in this run.
+
+#### Results
+
+- **Trees:** start `90f13354c61f850249dce2670c1dd1c002ed4e4f`, which is `ced081be` plus the untracked `docs/audits/epic-4-scopes/`. The green run, the coverage report and the review all judged that tree. The range runs from `5a259110cef4af834b7921d44478a29a8269c1fe`, the tree Story 5.1's coverage review judged.
+- **The Scope's cases:**
+
+  | Case | Status after the review | The verdict |
+  |---|---|---|
+  | TC-6.23 | `Automated` (was `Open`) | Proves the case: `tests/api/itemPlacement.spec.ts`, dissected |
+  | ATT-1.16 | `Open` | Test gap: no test carries it. Its routing to Drag Automation Hardening stands |
+  | TREE-1.14 | `Open` | Test gap: the deferred Coder work in Drag Automation Hardening's Batch 4g is still undone |
+  | TREE-9.4 | `Open` | Test gap: two of the internal test's scenarios expect a value the Then contradicts, and the deferred fixture fix is still undone |
+  | DRAG-4.23 | `Open` | Test gap: the hold past the full zoom-in hold is unasserted, as Drag Automation Hardening's slice 3 says |
+
+  - **The whole catalog:** the coverage report flags nothing.
+  - **The Review log's open verdicts:** none. Batch 1's two test gaps are resolved, and the review agrees.
+- **The green run:**
+
+  | Run | Result | Report |
+  |---|---|---|
+  | `npm run test:e2e`, first | 815 passed, 1 failed, 0 flaky, 20 skipped | `tests/output/qae-e4a-cr-full-1.json` |
+  | DRAG-7.16 at the bottom edge, alone, five times | 5 passed | `tests/output/qae-e4a-cr-d716-repeat.json` |
+  | `tests/ui/drag-7-modal-hold.spec.ts`, whole | 29 passed, 2 skipped | `tests/output/qae-e4a-cr-d716-file.json` |
+  | `npm run test:e2e`, the green run | 816 passed, 0 failed, 0 flaky, 20 skipped, 533 s | `tests/output/qae-e4a-cr-full.json` |
+  | client Vitest, `npx vitest run` | 1,327 passed | `tests/output/qae-e4a-cr-vitest-client.json` |
+  | server Vitest, `npx vitest run` | 1,711 passed | `tests/output/qae-e4a-cr-vitest-server.json` |
+
+  - **The first run's red:** "DRAG-7.16: a modal kept inside the window at the bottom edge reads the ghost afresh from the cursor". It expected the projection `3:3:true` and read `8:3:true`.
+    - No standby in the System log during the run: no Kernel-Power events.
+    - The test has a flake history: it failed in six earlier reports in `tests/output/`, and Story 10's flake investigation reads it (`docs/archive/story-10-drag-flake-investigation.md`).
+    - Its spec file didn't change in the range.
+    - It isn't a known red. It's a proposed Triage entry in the return.
+  - **Times:** against `tests/output/qae-s51-c73-full.json`, the last green full run, the 815 tests in both sum to 1,978.9 s against 1,968.6 s. None is slower by more than half its time and 3 s. TC-6.23 is the one new test, at 2.2 s.
+- **The coverage report:** `tests/output/qae-e4a-cr-catalog.md`, on the green run's tree. It finds no lost coverage, no `Manual` case a running test carries, no stale Automation line, no case with two statuses and no field it can't read. Totals: 660 `Automated`, 35 `Open`, 11 `Manual` and 3 `Planned`, of 709.
+  - **After the Reconciler's writes:** `tests/output/qae-e4a-cr-catalog-after.md` flags nothing either. Totals: 661 `Automated`, 34 `Open`, 11 `Manual` and 3 `Planned`, of 709, the review's totals.
+- **The saved review:** `docs/audits/coverage-review-epic-4.md`, which matches the reviewer's report byte for byte, line endings aside.
+- **The Reconciler's writes:** TC-6.23's status, both on its own line and in its suite's table, and its Automation line, `tests/api/itemPlacement.spec.ts`, in `docs/test-plans/item-positioning/part-6-active-done-split.md`. It sent nothing back.
+- **Stamps:** none, since the review lists none to add.
+- **What it leaves open:** the review's gaps, test-quality concerns and notes are proposed Triage entries in the return, for Nathan after Batch 2. It proposes no internal mapping, no `Manual` call, no reopening and no candidate case.
+- **The gate, after the writes and this section:** `npm run check:docs`, 0 hits in 685 files. Then `npm run check` from the repo root passed all eight stages, with no accepts. Its 7,843 s include the machine's standby from 18:53 to 21:04 (Kernel-Power 506 and 507), which began before the run and paused it.
+- **Next:** the Orchestrator's commit check, then Batch 2.
+
+#### Review log
+
+- **The Test Reviewer, fresh and cold, the coverage review, tree `90f13354c61f850249dce2670c1dd1c002ed4e4f`.** The brief, word for word:
+
+  > **The coverage review at Epic 4's close.** You are a fresh Test Reviewer, spawned cold. Follow `.claude/agents/test-reviewer.md` and `.claude/guides/test-coverage-workflow.md` §4, §5 and §7. Your message back is the report, in §7's sections; the Reconciler saves it word for word as `docs/audits/coverage-review-epic-4.md`. Every path below is under `C:\Users\natha\Dev\KanbanApp` unless it's absolute.
+  >
+  > ## Tree
+  >
+  > - **The tree to judge:** `90f13354c61f850249dce2670c1dd1c002ed4e4f`, the green run's tree, taken through a temporary index so it counts untracked files. It is commit `ced081be` (tree `5db19d07`) plus the untracked folder `docs/audits/epic-4-scopes/`, which holds no test or catalog file.
+  > - **The range:** tree `5a259110cef4af834b7921d44478a29a8269c1fe` → `90f13354c61f850249dce2670c1dd1c002ed4e4f`. `5a259110` is the tree Story 5.1's coverage review judged (`docs/archive/coverage-review-story-5-1.md`). That review stands for its own range.
+  >
+  > ## The plan
+  >
+  > The plan is `docs/planning/epic-4-stories/epic-4-audit.md`. Read only these parts of it:
+  > - **The Scope:** the last Amendments entry, "2026-12-24 — How the batches run (Orchestrator)", its bullet "The coverage review" and the three under it. Word for word:
+  >   > **Its Scope:** TC-6.23 and ATT-1.16, which the test-plan pass added and revised; TREE-1.14, TREE-9.4 and DRAG-4.23 (the roadmap's close section); the whole catalog, through the coverage report; and the open verdicts in this plan's Review log.
+  >
+  >   "The roadmap's close section" is `docs/planning/epic-4-stories/epic-4-roadmap.md`, "### The close". Its paragraph on the three cases, word for word:
+  >   > The close's Reconciler run also settles three cases whose tests carry their IDs while the catalog shows them `Open` (Story 3's code quality audit, routed here by Nathan, 2026-12-17). Their tests predate Story 3, and no story's coverage review has judged them. Each needs the Test Reviewer's verdict first.
+  >   > - **TREE-1.14:** `client/src/components/sidebar/useProjectDragReorder.test.ts` and `client/src/App.pendingMove.test.tsx`.
+  >   > - **TREE-9.4:** `client/src/components/sidebar/useProjectCollection.test.ts`. Drag Automation Hardening's "Batch 4g — deferred Coder work" holds both TREE cases' deferred work. If the verdict finds it still undone, they stay `Open` with it.
+  >   > - **DRAG-4.23:** `client/src/components/workflow/dragCollision.test.ts` and `popSession.test.ts`.
+  >
+  >   "The test-plan pass" is `docs/planning/epic-4-stories/epic-4-test-plan-pass.md`, its "Cases added" and "Cases revised" bullets.
+  > - **The Review log:** "## Fix batches", "### Batch 1 — TC-6.23's test", "#### Review log" (lines 270–364 at this tree). It holds the Code Reviewer's notes, the Test Reviewer's dissection of TC-6.23's test at tree `f58a32017e930a7655555f7f5e0b0de57aec9855`, and its confirming pass at tree `4f7b7e10c3db28d0576879c848f1cc8125ea4516`. `tests/api/itemPlacement.spec.ts` hasn't changed since `4f7b7e10`.
+  > - **Mappings Nathan declined:** none in this plan.
+  >
+  > ## The coverage report
+  >
+  > `npm run report:catalog -- --out tests/output/qae-e4a-cr-catalog.md`, run on the tree above. The file is `tests/output/qae-e4a-cr-catalog.md`. Its command-line output:
+  >
+  > ```
+  > > kanbanapp@1.0.0 report:catalog
+  > > node scripts/report-catalog/main.mts --out tests/output/qae-e4a-cr-catalog.md
+  >
+  > report-catalog: wrote tests/output/qae-e4a-cr-catalog.md
+  > ```
+  >
+  > ## The record of the green run
+  >
+  > - **The full Playwright suite,** `npm run test:e2e`, at tree `90f13354c61f850249dce2670c1dd1c002ed4e4f`: exit 0, 816 passed, 0 failed, 0 flaky, 20 skipped. Report: `tests/output/qae-e4a-cr-full.json`.
+  > - **The client Vitest suite,** `npx vitest run` in `client/`, the same tree: exit 0, 1,327 tests passed, 0 failed. Report: `tests/output/qae-e4a-cr-vitest-client.json`.
+  > - **The server Vitest suite,** `npx vitest run` in `server/`, the same tree: exit 0, 1,711 tests passed, 0 failed. Report: `tests/output/qae-e4a-cr-vitest-server.json`.
+  > - **An earlier full run on the same tree,** `tests/output/qae-e4a-cr-full-1.json`, failed one test, "DRAG-7.16: a modal kept inside the window at the bottom edge reads the ghost afresh from the cursor" (`tests/ui/drag-7-modal-hold.spec.ts`), with 815 passed and 20 skipped. That test then passed five times of five alone (`tests/output/qae-e4a-cr-d716-repeat.json`), and its file passed whole, 29 passed and 2 skipped (`tests/output/qae-e4a-cr-d716-file.json`), before the green run above.
+  >
+  > ## The range's diffs
+  >
+  > In `C:\Users\natha\AppData\Local\Temp\claude\s\379388446928\scratchpad\`:
+  > - `cr-diff-files.txt`: `git diff --name-status 5a259110 90f13354`, every file;
+  > - `cr-diff-tests.patch`: the test files' diff, over `tests/`, `server/tests/`, `client/src/**/*.test.ts(x)` and `client/src/test/`;
+  > - `cr-diff-catalog.patch`: the catalog's diff, over `docs/test-plans/`.
+  >
+  > No file under `docs/wiki/` changed in the range.
+  >
+  > ## Held-off cases, corrections after a red run, and Vitest changes listed by the Coder
+  >
+  > None handed to this review.
+
+  **Its report** is saved word for word as `docs/audits/coverage-review-epic-4.md`, at tree `90f13354c61f850249dce2670c1dd1c002ed4e4f`. In short:
+  - **TC-6.23:** "Proves the case. Open → Automated."
+  - **ATT-1.16, TREE-1.14, TREE-9.4 and DRAG-4.23:** each a "Test gap. Stays Open." "All four are test gaps, routed to Drag Automation Hardening, which already holds each one." "There are no case gaps and no rule gaps in the range."
+  - **Review Log Answers:** "No verdict in the Review log is still open."
+  - **Stamps, internal mappings, `Manual`, reopenings and candidate cases:** "None."
+  - **Test Quality Concerns, "leaning defer":** TREE-9.4's X scenarios; TREE-1.14's App test observing through its own mock; DRAG-4.23's clock-test title; DRAG-7.16's red in the first run, "a note, not a verdict"; and Story 5.1's concern 2 on DRAG-5.24, "resolved in this range".
+  - **Totals:** 661 `Automated`, 34 `Open`, 11 `Manual`, 3 `Planned`, of 709.
+- **The Reconciler**, after the review. The brief, word for word:
+
+  > **A close's coverage review: Epic 4.** Follow `.claude/agents/test-reconciler.md` and `.claude/guides/test-coverage-workflow.md` §7 ("Then the Reconciler") and §8. Paths are under `C:\Users\natha\Dev\KanbanApp` unless absolute.
+  >
+  > ## 1. Save the report
+  >
+  > The fresh Test Reviewer's report, word for word as it sent it, is in `C:\Users\natha\AppData\Local\Temp\claude\s\379388446928\scratchpad\cr-report.md`. Save it word for word as `docs/audits/coverage-review-epic-4.md` (a new file). Change nothing in it.
+  >
+  > ## 2. The writes it lists
+  >
+  > The report's "Coverage Report Findings" lists one case's writes, and its "Coverage Mapping" gives the verdict:
+  >
+  > - **TC-6.23** (`docs/test-plans/item-positioning/part-6-active-done-split.md`):
+  >   - its status `Open` → `Automated`, on the case's own line and in its suite's summary table;
+  >   - its `**Automation test:**` line: `tests/api/itemPlacement.spec.ts`.
+  > - **Evidence:** the report's verdict "**TC-6.23 — Proves the case. Open → Automated.**", given by this coverage review at tree `90f13354c61f850249dce2670c1dd1c002ed4e4f` (the report's "## Tree"), on the test `tests/api/itemPlacement.spec.ts`, "TC-6.23: a write that keeps a Free item’s position reindexes nothing, though the next append would cross the magnitude threshold".
+  > - **The test since that tree:** unchanged. The working tree's snapshot id now is still `90f13354c61f850249dce2670c1dd1c002ed4e4f`, and `git status --short` shows only the untracked `docs/audits/epic-4-scopes/`, which holds no test.
+  >
+  > The report lists no other write: "Stamps to Add", "Proposed Internal Mappings", "Proposed Manual" and "Proposed Reopenings" are all "None", and the four other Scope cases (ATT-1.16, TREE-1.14, TREE-9.4, DRAG-4.23) stay `Open`, which is their status now.
+  >
+  > ## 3. The coverage report
+  >
+  > `npm run report:catalog -- --out tests/output/qae-e4a-cr-catalog.md` on that tree, read it at `tests/output/qae-e4a-cr-catalog.md`: no lost coverage, no Manual case a running test carries, no stale Automation line, no case with two statuses, no field it can't read. Totals 660 Automated, 35 Open, 11 Manual, 3 Planned, 0 Pending PO, of 709.
+  >
+  > ## Your message back
+  >
+  > What you wrote, with the evidence for each; anything you didn't write and why; and the totals after your writes.
+
+  **Its reply,** in short: it saved the report and made TC-6.23's three writes, the summary row, the case's own status line and the Automation line, citing the verdict at `90f13354`. It wrote nothing else, and it left STAT-10.1, a `Planned` case, to the Test Planner. Totals after its writes: 661, 34, 11, 3, of 709. It retyped the report instead of copying it, so the QA Engineer diffed the saved file against the source: they're identical.
+- **The desk wasn't asked,** since no reading question came up. **The Code Reviewer wasn't spawned,** since no test code changed.
+
 ### Batch 2 — Comments, rulings and the Sheet's description *(the Coder: client and server code, and Vitest)*
 
 Runs once the coverage review settles.
@@ -485,6 +626,61 @@ The Auditor's strategy review (2026-12-24) is resolved: Nathan accepted every pr
     - (d) leave it as shipped, with no rule.
   - **Lean (QA Engineer):** (a). It counts without an approval, and it costs about 2 s.
   - **Why a 2b:** undoing it is cheap, nothing later in the run builds on the file, and the coverage review dissects the test wherever it is.
+
+### From the coverage review
+
+*The Orchestrator, 2026-12-24.* **The commit check passed.**
+- **The files:** the tree diff names this plan, `docs/audits/coverage-review-epic-4.md` (new, the Reconciler's) and `docs/test-plans/item-positioning/part-6-active-done-split.md`. The catalog diff is TC-6.23's three fields only: its summary row, its status line and its Automation line.
+- **The green run:** `qae-e4a-cr-full.json`, 816 passed, 20 skipped, with no failures and no flakes. The first full run, `qae-e4a-cr-full-1.json`, had one red, DRAG-7.16's bottom edge (entry 1).
+- **Standby:** the System log shows none over either full run. The QA Engineer's gate later ran through one, from 18:53 to 21:04.
+- **The gate:** the Orchestrator's own `npm run check` passed every stage, with no accepts.
+- **Nothing is open:** no known reds, no accepted checker failures and no 2c.
+
+Every entry below is **2a, open**, for Nathan's pass after Batch 2 (Amendments, "How the batches run"). The options and leans are the QA Engineer's, from the review. The review itself, [`coverage-review-epic-4.md`](../../audits/coverage-review-epic-4.md), holds each verdict's clause, file and title.
+
+- **1. DRAG-7.16's bottom edge failed once in the first full run, then passed seven times.**
+  - **What happened:** "a modal kept inside the window at the bottom edge reads the ghost afresh from the cursor" (`tests/ui/drag-7-modal-hold.spec.ts`) expected the projection `3:3:true` and read `8:3:true`. No file in the range touches the spec.
+  - **The flake check:**
+    - there was no standby during the run;
+    - the test has failed before, in `qa-b8-files.json`, `qa-p6-full2.json` and `trace-b1d-run2-retain.json`, and Story 10's flake investigation covers it;
+    - it then passed five repeats alone (`qae-e4a-cr-d716-repeat.json`) and its whole file (`qae-e4a-cr-d716-file.json`, 29 passed, 2 skipped), and the green full run followed.
+  - **Level:** tests.
+  - **Options:** (a) note it on Drag Automation Hardening's watch list; (b) defer it; (c) leave it as shipped, with no rule; (d) investigate it now.
+  - **Lean:** (a). It has a flake history and an existing home.
+- **2. ATT-1.16 has no test.** It stays `Open`, routed to Drag Automation Hardening, and TP2 already gives that entry the forced stop. The reviewer suggests extending `tests/ui/attached-children.spec.ts`'s "unchecking … collapses cards on the next load", or stamping that test as a partial carrier.
+  - **Level:** tests, in the hardening plan.
+  - **Options:** (a) add the suggestion to the ATT-1.16 entry; (b) defer it as routed; (c) leave it as shipped.
+  - **Lean:** (b), with (a) as a note.
+- **3. TREE-1.14 stays `Open`.** Its deferred Coder work (Drag Automation Hardening, Batch 4g) is still undone. What no test asserts:
+  - Y as a candidate mid-drag;
+  - the gap one level deeper;
+  - the server's 400;
+  - a read of what the server saved;
+  - the create variant.
+
+  Its App test reads the saved positions through its own mock (a test-quality concern).
+  - **Level:** tests and Coder work, in the hardening plan.
+  - **Options:** (a) add the reviewer's list of missing clauses to the Batch 4g entry; (b) defer it as routed; (c) leave it as shipped.
+  - **Lean:** (b), with (a) as a note.
+- **4. TREE-9.4 stays `Open`.** In `client/src/components/sidebar/useProjectCollection.test.ts`, the two scenarios "X under P" and "X under C" expect X to survive the delete, which the Then contradicts. They also assert the value their own mock returns. The test of several answers checks only ids, and no real project read is made. The deferred fixture fix is still undone.
+  - **Level:** tests. They're Vitest tests, so the fix is the Coder's or the QA Engineer's, whoever Nathan asks first.
+  - **Options:** (a) fix them now, in a later batch; (b) defer it to the hardening entry, which already holds the fixture fix; (c) leave it as shipped.
+  - **Lean:** (b).
+- **5. DRAG-4.23 stays `Open`.** Its tests check only time 0, not a hold past the full zoom-in hold, and the clock test's title claims more than the test checks.
+  - **Level:** tests, in the hardening plan.
+  - **Options:** (a) defer it to the hardening plan's slice 3; (b) also retitle the test then; (c) leave it as shipped.
+  - **Lean:** (a) and (b) together, when slice 3 runs.
+- **6. STAT-10.1 is `Planned`, but a running server test carries its ID** (`server/tests/routes/items.status.test.ts`). Story 5.1's review noted it too.
+  - **Level:** the test plan.
+  - **Options:** (a) a Test Planner check of whether the wiki's `**Planned:**` marker still holds; (b) defer it; (c) leave it as shipped.
+  - **Lean:** (a), at the next pass.
+- **7. Three tests carry no ID, but test rules the catalog has.** The review proposes no mapping for any of them:
+  - `server/tests/routes/items.test.ts`: TC-2.58;
+  - `client/src/components/StubRows.test.tsx`: DRAG-3.53 and 3.54, at the component level;
+  - `tests/ui/attached-children.spec.ts`: part of ATT-1.16.
+  - **Level:** tests.
+  - **Options:** (a) map them, with Nathan's approval for the internal ones; (b) defer it; (c) leave them as shipped.
+  - **Lean:** (c). None would change a status.
 
 ## Handoff
 
