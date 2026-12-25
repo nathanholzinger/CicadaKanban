@@ -1,6 +1,6 @@
 # Epic 4 — the epic-wide audit
 
-**Type:** audit story: the epic close's code quality audit, in a plan of its own that also holds its fix batches · **Written:** 2026-12-24 by the Architect, from the strategy first recorded in the [Epic 4 roadmap](epic-4-roadmap.md)'s close section and a conversation with Nathan · **Sequenced:** after Story 5.1's sign-off (done 2026-12-24) and the epic-done checklist's Tests section: the end-of-epic test-plan pass, then one coverage review. Before the epic closes · **Status:** fix batches. The audit is reconciled, and Nathan approved the close's list (2026-12-24). Next: Batch 1, TC-6.23's test (the QA Engineer), then the coverage review, then Batch 2
+**Type:** audit story: the epic close's code quality audit, in a plan of its own that also holds its fix batches · **Written:** 2026-12-24 by the Architect, from the strategy first recorded in the [Epic 4 roadmap](epic-4-roadmap.md)'s close section and a conversation with Nathan · **Sequenced:** after Story 5.1's sign-off (done 2026-12-24) and the epic-done checklist's Tests section: the end-of-epic test-plan pass, then one coverage review. Before the epic closes · **Status:** close. Batch 1, the coverage review and Batch 2 are committed, and Nathan ruled every Triage entry (2026-12-25). Next: the Auditor's Close-out table, then the rest of the epic-done checklist
 
 ## Goal
 
@@ -116,8 +116,8 @@ That's 18 instances, as Epic 3.5 had: about two and a quarter usage windows, so 
 4. **Write the scope files by hand (the Auditor, D11)** in `docs/audits/epic-4-scopes/`: Drift and File Responsibility by area, every file read whole, with the range's deleted and renamed production files in each Drift scope; Duplication's jobs as whole files and sections, each header saying they're the job's code. Check that every chosen file has a Drift and a File Responsibility reader, and is in a job or the map.
 5. **Run the instances (the Auditor)** in the waves above, cold. Add the map's nominated sections to the job scopes before the jobs start. Keep a resume record, `execution.json` in the scope folder, with each instance's agent ID, status and result path, so a usage limit loses nothing.
 6. **Reconcile and report (the Auditor),** by §5 to §7, reading what D9 names. The report opens with the table and the features its files serve, and names the lens of each finding the story audits missed. The required findings go in this plan's Triage (D9).
-7. **Nathan triages.** The Architect ranks the list by Nathan's close tiers (4, fix now; 3, a later story, which for this epic means the next story that reworks the code; 2, a hardening story; 1, drop), and writes the fix batches below.
-8. **Work the batches:** a Coder session for code and Vitest, a QA Engineer session for Playwright. Each batch runs its writer's review checks, `npm run check`, the E2E run its stop takes, and a stop for Nathan's review and commit.
+7. **Done (2026-12-24 and 2026-12-25): Nathan triages.** The Architect ranks the list by Nathan's close tiers (4, fix now; 3, a later story, which for this epic means the next story that reworks the code; 2, a hardening story; 1, drop), and writes the fix batches below.
+8. **Done (2026-12-24): work the batches,** committed as `ced081be` (Batch 1), `75b2cf85` (the coverage review) and `ad5afef7` (Batch 2). The review raised no 4, so no Batch 3 ran. A Coder session takes code and Vitest, a QA Engineer session Playwright, and each batch runs its writer's review checks, `npm run check`, the E2E run its stop takes, and a stop for Nathan's review and commit.
 9. **Close.** The Auditor fills the report's Close-out table. Every required finding has a disposition (§9). This plan and the report move to `docs/archive/` at the epic's close, and the scope folder is deleted. Then the Handoff.
 
 ## Audit results
@@ -196,7 +196,7 @@ Each landed in its home.
 ### Covered by
 
 - **A43–A50:** no action. A47's detail (the ShortCard's description class) is added to Quick Item Checkbox Behaviors' #25. A48's (`drag-7-modal-hold.spec.ts:56-57` hard-codes `288 + 16`) is added to Board Rework's column-width entry.
-- **A51:** Nathan adds one clause to [MVP Deferrals](../mvp-deferrals.md)' "Dragging a project in the sidebar before the project cap is read": the tiers are classified at pickup with no cap, while the cue and the release read it live, so they disagree once the cap lands. No code changes.
+- **A51:** one clause added to [MVP Deferrals](../mvp-deferrals.md)' "Dragging a project in the sidebar before the project cap is read": the tiers are classified at pickup with no cap, while the cue and the release read it live, so they disagree once the cap lands. It's evidence added to an existing entry, which the landing role writes (`.claude/guides/deferral.md`); only adding or removing an entry is Nathan's. No code changes.
 - **A56's trim comment** (`schemas/projects.ts:90-91`) is API Request Hardening's OQ17.
 
 ### 1 — Dropped
@@ -678,6 +678,7 @@ The Auditor's strategy review (2026-12-24) is resolved: Nathan accepted every pr
   **Ruling (Nathan, 2026-12-24, the close's list):** no action. Both details are added to their entries.
 - **#51, the sidebar drag's tiers and over-cap cue disagree when the cap loads mid-drag** (Covered by MVP Deferrals, "Dragging a project in the sidebar before the project cap is read", with evidence it lacks). The tiers are classified at pickup with no cap, while the cue and the release read it live. **Lean: defer,** by adding one clause about the disagreement to that line. It needs a drag picked up before the app's first read of the cap answers. **Owner:** Nathan, who edits that catalog. No code changes.
   **Ruling (Nathan, 2026-12-24, the close's list):** deferred as covered. Nathan adds the clause.
+  **Correction (Architect, 2026-12-25):** the Owner above is wrong, and so is the report's reason for it. MVP Deferrals reserves adding or removing an entry for Nathan; evidence added to an existing entry is the landing role's. The clause is in the entry.
 - **TP1, TC-6.23 has no test** (raised by the Test Planner, at the end-of-epic pass, 2026-12-24). The pass added the case, `Open` and P2: a write that keeps a Free item's position reindexes nothing, though the next append would cross the magnitude threshold (wiki item-positioning §2.1). It needs a test before the coverage review, or routing by ID to a later story. **Highest level:** tests. **Options:** a test now, or a route to a hardening story by ID. The pass leaves the choice open.
   **Ruling (Nathan, 2026-12-24, the close's list):** taken, tier 4, as Batch 1 (the QA Engineer).
 - **TP2, ATT-1.16's hardening entry leaves out the forced stop** (raised by the Test Planner, at the end-of-epic pass, 2026-12-24). The pass widened the case to a drag's forced stop (wiki board-drag-interaction §10), and its routing stays. Drag Automation Hardening's entry describes the Then without the stop. **Highest level:** the plan. **Lean (Test Planner):** name it when the entry is next groomed.
@@ -722,10 +723,14 @@ Every entry below is **2a, open**, for Nathan's pass after Batch 2 (Amendments, 
   - **Level:** tests.
   - **Options:** (a) note it on Drag Automation Hardening's watch list; (b) defer it; (c) leave it as shipped, with no rule; (d) investigate it now.
   - **Lean:** (a). It has a flake history and an existing home.
+
+  **Ruling (Nathan, 2026-12-25):** (a). It's noted in [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md) as a single failure for 4i to weigh, with no test skipped. Batch 2's area-run red (the DRAG-1.5 group's column entry, in "From Batch 2" below) is noted beside it. The flake investigation doesn't name DRAG-7.16 or cite its three earlier reports, so the entry doesn't say it covers the test (the Architect).
 - **2. ATT-1.16 has no test.** It stays `Open`, routed to Drag Automation Hardening, and TP2 already gives that entry the forced stop. The reviewer suggests extending `tests/ui/attached-children.spec.ts`'s "unchecking … collapses cards on the next load", or stamping that test as a partial carrier.
   - **Level:** tests, in the hardening plan.
   - **Options:** (a) add the suggestion to the ATT-1.16 entry; (b) defer it as routed; (c) leave it as shipped.
   - **Lean:** (b), with (a) as a note.
+
+  **Ruling (Nathan, 2026-12-25):** (b), with (a). ATT-1.16 stays deferred as routed, and its [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md) entry gains a bullet naming that test and the one cell it asserts.
 - **3. TREE-1.14 stays `Open`.** Its deferred Coder work (Drag Automation Hardening, Batch 4g) is still undone. What no test asserts:
   - Y as a candidate mid-drag;
   - the gap one level deeper;
@@ -737,18 +742,26 @@ Every entry below is **2a, open**, for Nathan's pass after Batch 2 (Amendments, 
   - **Level:** tests and Coder work, in the hardening plan.
   - **Options:** (a) add the reviewer's list of missing clauses to the Batch 4g entry; (b) defer it as routed; (c) leave it as shipped.
   - **Lean:** (b), with (a) as a note.
+
+  **Ruling (Nathan, 2026-12-25):** (b), with nothing added. The Batch 4g entry already names all five missing clauses and calls the existing evidence partial (the Architect).
 - **4. TREE-9.4 stays `Open`.** In `client/src/components/sidebar/useProjectCollection.test.ts`, the two scenarios "X under P" and "X under C" expect X to survive the delete, which the Then contradicts. They also assert the value their own mock returns. The test of several answers checks only ids, and no real project read is made. The deferred fixture fix is still undone.
   - **Level:** tests. They're Vitest tests, so the fix is the Coder's or the QA Engineer's, whoever Nathan asks first.
   - **Options:** (a) fix them now, in a later batch; (b) defer it to the hardening entry, which already holds the fixture fix; (c) leave it as shipped.
   - **Lean:** (b).
+
+  **Ruling (Nathan, 2026-12-25):** (b), with nothing added. The Batch 4g entry already names the fixture fix, the per-answer checks and the real read (the Architect).
 - **5. DRAG-4.23 stays `Open`.** Its tests check only time 0, not a hold past the full zoom-in hold, and the clock test's title claims more than the test checks.
   - **Level:** tests, in the hardening plan.
   - **Options:** (a) defer it to the hardening plan's slice 3; (b) also retitle the test then; (c) leave it as shipped.
   - **Lean:** (a) and (b) together, when slice 3 runs.
+
+  **Ruling (Nathan, 2026-12-25):** (a), with (b) as a note. DRAG-4.23 stays deferred to slice 3, and its row in [Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md)'s cost table gains the title: extending the test makes it true, otherwise it's retitled.
 - **6. STAT-10.1 is `Planned`, but a running server test carries its ID** (`server/tests/routes/items.status.test.ts`). Story 5.1's review noted it too.
   - **Level:** the test plan.
   - **Options:** (a) a Test Planner check of whether the wiki's `**Planned:**` marker still holds; (b) defer it; (c) leave it as shipped.
   - **Lean:** (a), at the next pass.
+
+  **Ruling (Nathan, 2026-12-25):** (c), with nothing routed. STAT-10.1 stays `Planned` until Epic 8 builds §7.2. The marker holds by Nathan's ruling of 2026-11-29 ([Story 1's plan](../../archive/story-1-status-model.md), D5), and [Story 1's coverage review](../../archive/coverage-review-story-1-status-model.md) already found that the test proves neither case and counts as no carrier. Clearing the marker is the PO's, at that build's close (the Architect).
 - **7. Three tests carry no ID, but test rules the catalog has.** The review proposes no mapping for any of them:
   - `server/tests/routes/items.test.ts`: TC-2.58;
   - `client/src/components/StubRows.test.tsx`: DRAG-3.53 and 3.54, at the component level;
@@ -756,6 +769,8 @@ Every entry below is **2a, open**, for Nathan's pass after Batch 2 (Amendments, 
   - **Level:** tests.
   - **Options:** (a) map them, with Nathan's approval for the internal ones; (b) defer it; (c) leave them as shipped.
   - **Lean:** (c). None would change a status.
+
+  **Ruling (Nathan, 2026-12-25):** (c), with nothing routed. TC-2.58, DRAG-3.53 and DRAG-3.54 are `Automated` by surface tests, and the ATT-1.16 test is named in that case's hardening entry (entry 2).
 
 ### From Batch 2
 
@@ -785,10 +800,14 @@ Every entry below is **2a, open**, for Nathan's pass after Batch 2 (Amendments, 
     - (d) defer it;
     - (e) leave it as shipped, with no rule.
   - **Lean (Coder):** (a), with (c) as a note for Q7. Undoing it is a few lines in `ItemDetailPanel.tsx`.
+
+  **Ruling (Nathan, 2026-12-25):** (a), kept as shipped. The hazard is covered by [MVP Deferrals](../mvp-deferrals.md)' "Two Sheet answers landing in reverse restore an older parent, workphase, position and Tracking choice", which gains a clause naming the title and description saves. Epic 7's Q7 gets no note, so the hazard keeps one home (the Architect).
 - **2. A1's new test carries no case** (raised by the Coder). **2a, open.** `ItemDetailPanel.test.tsx` › "the Sheet's description" › "sends null for an emptied description, and draws it empty" failed on the old line and passes on the fix. The item-sheet catalog has no suites, and the API's half of the rule is wiki api-standards §2.2.
   - **Level:** the test plan.
   - **Options:** (a) leave it uncatalogued, as shipped; (b) the Test Planner adds a case, and the test takes its ID; (c) defer it.
   - **Lean (Coder):** (a).
+
+  **Ruling (Nathan, 2026-12-25):** (a), with nothing routed. The Sheet states no rules until Epic 7 designs it (Q7), and api-standards, a page of shared rules, has no catalog, so no case has a home yet.
 
 ## Handoff
 
@@ -825,3 +844,11 @@ Every entry below is **2a, open**, for Nathan's pass after Batch 2 (Amendments, 
     - **Its Scope:** TC-6.23 and ATT-1.16, which the test-plan pass added and revised; TREE-1.14, TREE-9.4 and DRAG-4.23 (the roadmap's close section); the whole catalog, through the coverage report; and the open verdicts in this plan's Review log.
     - **Its green run** is the full suite.
   - **What the review leaves for Nathan goes in the Triage, open:** its flagged mappings, its proposals and its candidate cases. Nathan works through the Triage after Batch 2, so none of it joins Batch 2.
+- **2026-12-25 — A51's owner corrected (Architect).** Nathan pointed out that he isn't the only one who edits MVP Deferrals. Its rule reserves only adding or removing an entry for him. The close's list and #51's Triage item now say so, and the clause is in the entry.
+- **2026-12-25 — The Triage after Batch 2 (Architect).** Nathan ruled the coverage review's seven entries and Batch 2's two:
+  - **Noted in Drag Automation Hardening:** DRAG-7.16's single failure, with Batch 2's DRAG-1.5 group failure beside it; ATT-1.16's nearest test; DRAG-4.23's clock-test title.
+  - **Deferred with nothing added:** TREE-1.14 and TREE-9.4, whose Batch 4g entry already holds the work.
+  - **Left as shipped:** STAT-10.1 (`Planned` until Epic 8), the three tests with no ID, and A1's uncatalogued test.
+  - **A24 kept:** MVP Deferrals' entry on Sheet answers landing in reverse gains a clause naming the title and description saves.
+
+  The Status line and Work steps 7 and 8 are brought up to date.

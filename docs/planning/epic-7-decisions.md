@@ -60,6 +60,12 @@ Deferred here by Nathan on 2026-12-22, from [Quick Items Story 5.1's plan](../ar
 
 **A test that waits on it** (Nathan, at [Story 5.1's close](../archive/story-5-1-close.md), 2026-12-23, from [its coverage review](../archive/coverage-review-story-5-1.md)'s Test Quality Concerns): ATT-10.16's test in `tests/ui/quick-item-create.spec.ts` adds the child through the spec's `addChild`, which asserts the Quick option is drawn and off. The case leaves that open. A ruling here that checks or hides the option would fail the test falsely, so `addChild`'s assertion narrows when this is ruled.
 
+### Action item: count the Sheet's attachments in client coverage again
+
+Nathan exempted the attachments section on 2026-12-25, at Epic 4's close, while it's a placeholder. `client/src/components/item-detail/AttachmentsSection.tsx` (30% of its lines covered then) is on `client/vite.config.ts`'s `test.coverage.exclude`.
+
+**When this epic builds out attachments:** take the section, or whatever replaces it, off that list, and give its logic Vitest tests. The rule for exempt files is open in [Unit Test Hardening](tech-debt-stories/hardening/unit-test-hardening.md).
+
 ---
 
 ## The activity log

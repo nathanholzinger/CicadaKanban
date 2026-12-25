@@ -241,6 +241,18 @@ names no destination. The start datetime only needs to trigger the write.
 - whether an attached item can have one, given it reads as at least its
   parent's status.
 
+## Action item: count the labels section in client coverage again
+
+Nathan exempted it on 2026-12-25, at Epic 4's close, while the labels
+are provisional and due to be replaced. `client/src/components/item-detail/LabelsSection.tsx`
+(31% of its lines covered then) is on `client/vite.config.ts`'s
+`test.coverage.exclude`.
+
+**When this epic rebuilds the labels as tags:** take the section, or
+whatever replaces it, off that list, and give its logic Vitest tests.
+The rule for exempt files is open in
+[Unit Test Hardening](tech-debt-stories/hardening/unit-test-hardening.md).
+
 ## Test-plan cases routed here by ID
 
 Nathan routed this here on 2026-11-06, from Epic 3.5's Story 10

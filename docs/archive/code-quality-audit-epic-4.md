@@ -1,6 +1,6 @@
 # Code quality audit — Epic 4
 
-**Started:** 2026-12-24 · **Status:** reconciled (Work step 6 of [the audit plan](../planning/epic-4-stories/epic-4-audit.md)). All 17 instances ran, and the required findings are in the plan's Triage · **Next owner:** Nathan, to triage (Work step 7)
+**Started:** 2026-12-24 · **Status:** closed (Work step 9 of [the audit plan](../planning/epic-4-stories/epic-4-audit.md)). Nathan ruled every required finding, and each ruling is carried out (Close-out) · **Next owner:** the Architect, to archive this report with the plan at the epic's close and delete the scope folder
 
 ## Scope
 
@@ -696,33 +696,33 @@ Evidence for each pass's next evaluation (`.claude/guides/persona-adherence-revi
 
 ## Close-out
 
-*Filled in as the audit closes. One row per required finding.*
+Nathan's rulings are in [the audit's plan](../planning/epic-4-stories/epic-4-audit.md): "The close's list" and its Triage (2026-12-24, with #51's owner corrected 2026-12-25). Each row was checked against the code at `ad5afef7`: the fix is in the file the finding names, or the deferral's entry is in its destination. No finding merged into the coverage review ([`coverage-review-epic-4.md`](coverage-review-epic-4.md)), so none has its home there.
 
 | # | Finding | Tier | Ruling | Landed |
 |---|---|---|---|---|
-| 1 | Clearing a description doesn't clear it | Fix Now (correctness) | | |
-| 2 | `BandGuides.tsx`'s ShortCard height | Fix Now (drift) | | |
-| 3 | `useProjectCollection.ts`'s §2 pointer | Fix Now (drift) | | |
-| 4 | `InlineItemForm`'s `onSubmit` doc | Fix Now (drift) | | |
-| 5 | `buildParentOptions`'s default | Fix Now (drift) | | |
-| 6 | `DragSessionContext.ts`'s field list | Fix Now (drift) | | |
-| 7 | `useIsLockedAtCard`'s "four ways" | Fix Now (drift) | | |
-| 8 | The drag layer's `AGENTS.md` "band" | Fix Now (drift) | | |
-| 9 | `seedFor`'s pointer | Fix Now (drift) | | |
-| 10 | `Placement`'s omission clauses | Fix Now (drift) | | |
-| 11 | `useBoardLoad.ts`'s `setBoard(null)` | Fix Now (drift) | | |
-| 12 | `foldSheetAnswer`'s premise | Fix Now (drift) | | |
-| 13 | `activity_log.type`'s unwritten types | Fix Now (drift) | | |
-| 14 | The workphase delete's comment | Fix Now (drift) | | |
-| 15 | Ruling: the Sheet's Attached controls | Fix Now (ruling) | | |
-| 16 | Ruling: `listHolds` beside `partitionActiveItems` | Fix Now (ruling) | | |
-| 17 | Unsorted's label classes | Fix Now (structural) | | |
-| 43 | The workflow order's predicates | Covered by Cross-Project Item Moves #21 | | |
-| 44 | The workflow-arrival bracket | Covered by Cross-Project Item Moves #22 | | |
-| 45 | `itemHierarchy.ts`'s concepts | Covered by Cross-Project Item Moves #24 | | |
-| 46 | `itemListOps.ts`'s split and header | Covered by Quick Item Checkbox Behaviors #46 | | |
-| 47 | The ShortCard's classes | Covered by Quick Item Checkbox Behaviors #25 | | |
-| 48 | The column width and frame | Covered by Board Rework | | |
-| 49 | The Sheet sections' write handler | Covered by Epic 7's Q7 | | |
-| 50 | `BoardView.tsx`'s provider stack | Covered by MVP Deferrals | | |
-| 51 | The sidebar's tiers and cue on a late cap | Covered by MVP Deferrals, with new evidence | | |
+| 1 | Clearing a description doesn't clear it | Fix Now (correctness) | Taken (tier 4), with A24 and A25 pulled forward | Batch 2, `ad5afef7`, with a Vitest that failed on the old line |
+| 2 | `BandGuides.tsx`'s ShortCard height | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 3 | `useProjectCollection.ts`'s §2 pointer | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 4 | `InlineItemForm`'s `onSubmit` doc | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 5 | `buildParentOptions`'s default | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 6 | `DragSessionContext.ts`'s field list | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 7 | `useIsLockedAtCard`'s "four ways" | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 8 | The drag layer's `AGENTS.md` "band" | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 9 | `seedFor`'s pointer | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 10 | `Placement`'s omission clauses | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 11 | `useBoardLoad.ts`'s `setBoard(null)` | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 12 | `foldSheetAnswer`'s premise | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 13 | `activity_log.type`'s unwritten types | Fix Now (drift) | Taken (tier 4), in the comment: both types are marked reserved and unwritten | Batch 2, `ad5afef7` |
+| 14 | The workphase delete's comment | Fix Now (drift) | Taken (tier 4) | Batch 2, `ad5afef7` |
+| 15 | Ruling: the Sheet's Attached controls | Fix Now (ruling) | Taken (tier 4): a comment at each control | Batch 2, `ad5afef7` |
+| 16 | Ruling: `listHolds` beside `partitionActiveItems` | Fix Now (ruling) | Taken (tier 4): a comment at `listHolds` | Batch 2, `ad5afef7` |
+| 17 | Unsorted's label classes | Fix Now (structural) | Deferred (tier 3), with #19, #32 and #38 | [Board Rework](../planning/tech-debt-stories/board-rework.md), Inbound deferrals, "From Epic 4's epic-wide audit" |
+| 43 | The workflow order's predicates | Covered by Cross-Project Item Moves #21 | No action: Covered by | [Cross-Project Item Moves](../planning/tech-debt-stories/hardening/cross-project-item-moves.md), Inbound deferrals, §2, "From Story 5's close", #21, already there |
+| 44 | The workflow-arrival bracket | Covered by Cross-Project Item Moves #22 | No action: Covered by | Cross-Project Item Moves, §2, "From Story 5's close", #22, already there |
+| 45 | `itemHierarchy.ts`'s concepts | Covered by Cross-Project Item Moves #24 | No action: Covered by | Cross-Project Item Moves, §2, "From Story 5's close", #24, already there |
+| 46 | `itemListOps.ts`'s split and header | Covered by Quick Item Checkbox Behaviors #46 | No action: Covered by | [Quick Item Checkbox Behaviors](../planning/tech-debt-stories/quick-item-checkbox-behaviors.md), Inbound deferrals, "From Epic 4 Story 5.1's close", #46, already there |
+| 47 | The ShortCard's classes | Covered by Quick Item Checkbox Behaviors #25 | No action: Covered by. The description class is added to #25 | Quick Item Checkbox Behaviors, Inbound deferrals: #25 in "From Epic 4 Story 5.1's close", and the detail in "From Epic 4's epic-wide audit" |
+| 48 | The column width and frame | Covered by Board Rework | No action: Covered by. The spec's `288 + 16` is added to the column-width entry | Board Rework, Inbound deferrals: the entry in "From Epic 4 Story 2", and the detail in "From Epic 4's epic-wide audit" |
+| 49 | The Sheet sections' write handler | Covered by Epic 7's Q7 | No action: Covered by | [Epic 7's decisions](../planning/epic-7-decisions.md), Q7, already there |
+| 50 | `BoardView.tsx`'s provider stack | Covered by MVP Deferrals | No action: Covered by | [MVP Deferrals](../planning/mvp-deferrals.md), "Findings with no story yet", the provider-stack entry, already there |
+| 51 | The sidebar's tiers and cue on a late cap | Covered by MVP Deferrals, with new evidence | Deferred as covered: the entry gains a clause on the disagreement | MVP Deferrals, "Findings with no story yet", "Dragging a project in the sidebar before the project cap is read" |
