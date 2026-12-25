@@ -13,6 +13,20 @@ import type { CompatibilityCase, FixtureIds, FixtureName, FixtureVariant } from 
 
 type Body = (ids: FixtureIds) => Record<string, unknown> | unknown[];
 
+// The workflow's items, which are a read of their own (wiki boards-columns-unsorted §3a).
+const items = (
+  name: string,
+  target: FixtureName | 'missing',
+  status = 200,
+  fixture: FixtureVariant = 'ordinary',
+): CompatibilityCase => ({
+  name: `items: ${name}`,
+  method: 'get',
+  path: ids => `/api/workflows/${target === 'missing' ? 'not-a-uuid' : ids[target]}/items`,
+  status,
+  fixture,
+});
+
 const read = (
   name: string,
   target: FixtureName | 'missing',
@@ -78,11 +92,22 @@ const named = (f: FixtureIds) => ({ name: 'New', projectId: f.movingProject });
 
 export const workflowCases: CompatibilityCase[] = [
   // ── Detail ──
-  read('a workflow with its workphases and every item filed in them', 'workflow'),
-  read('a workflow of another project holds only what is filed in it', 'foreignWorkflow'),
-  read('an item of a project that does not use the workflow has no scope', 'foreignWorkflow', 200, 'foreign-item'),
-  read('a workflow made from a template, with no items', 'templatedWorkflow', 200, 'workflow-templated'),
+  read('a workflow with its workphases, and no items', 'workflow'),
+  read('a workflow of another project holds only its own workphases', 'foreignWorkflow'),
+  read('a workflow made from a template', 'templatedWorkflow', 200, 'workflow-templated'),
   read('a missing workflow, with no id format check', 'missing', 404),
+
+  // ── Items ──
+  items('every item of the projects that use the workflow, in every status, attached ones included', 'workflow'),
+  items('a workflow of another project lists only the items of that project', 'foreignWorkflow'),
+  items(
+    "an item filed in another workflow's workphase belongs to its own project's workflow",
+    'foreignWorkflow',
+    200,
+    'foreign-item',
+  ),
+  items('a workflow with no item of any project that uses it', 'templatedWorkflow', 200, 'workflow-templated'),
+  items('a missing workflow, with no id format check', 'missing', 404),
 
   // ── Create: what it stores ──
   create('a name and a project make a bare workflow with a default board', named, 201),
@@ -92,13 +117,13 @@ export const workflowCases: CompatibilityCase[] = [
   create('a name is stored as it came, spaces included', f => ({ ...named(f), name: '  Padded  ' }), 201),
   create('OQ18: a name of only spaces is stored', f => ({ ...named(f), name: '   ' }), 201),
   create(
-    'a template copies its phases and flags, and the default board gets a column for each',
+    'a template copies its phases, and the default board gets a column for each',
     f => ({ ...named(f), templateId: f.flowTemplate }),
     201,
   ),
   create('the other template', f => ({ ...named(f), templateId: f.quickTemplate }), 201),
   create(
-    'a source workflow copies its phases and flags, and the default board gets a column for each',
+    'a source workflow copies its phases, and the default board gets a column for each',
     f => ({ ...named(f), sourceWorkflowId: f.workflow }),
     201,
   ),

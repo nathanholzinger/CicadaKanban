@@ -2,7 +2,9 @@
 
 **Test suite:** [`../../test-plans/board-drag-interaction/`](../../test-plans/board-drag-interaction/)
 
-**Related:** [`../item-attachment/`](../item-attachment/) (what the gesture
+**Related:** [`../item-status/`](../item-status/) (what a drop on a
+status writes) · [`../item-attachment/`](../item-attachment/) (what the
+gesture
 is allowed to produce) · [`../item-positioning/`](../item-positioning/)
 (what an item's position compares against) ·
 [`../positioning/`](../positioning/) (how the resulting position
@@ -42,6 +44,9 @@ something else. There are two kinds:
     context is **the individual sub-row**, not the column containing them.
     Sibling sub-rows are separate contexts, and moving between two sub-rows
     of the same column is a context change like any other.
+  - **The Backlog column and the Done column**
+    ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3b)
+    each have one region, their list box, as a merged column does.
 - **A Card's Descendants** — the context for its Stubs (its attached
   descendants, **at every depth** — one Descendants layer per Card, never
   one per Stub; §7.1's root), and for any item that zooms into the Card
@@ -90,7 +95,9 @@ one moment it most needs to.
 
 **Every Card has a Descendants layer, a childless one included.** A
 childless Card's has one state, which makes the item its only child
-(§7.1).
+(§7.1). The Backlog column and the Done column are at the Column/sub-row
+layer, so a Card in either list has its Descendants below that list, and
+popping out of it lands in the list.
 
 **The Card has no layer of its own** between its column and its
 Descendants. Why not: a release there could only make the item the last
@@ -189,6 +196,12 @@ While the item is in-context:
   column's full available-height box) — taller than, and never resized to
   match, the content-sized box §5's bands carve out of. Sub-rows have no such gap (a sub-row's
   box already is its full bound) and are unaffected either way.
+
+  The Backlog column and the Done column are bounded as a merged column
+  is. Each draws its cards as a content-sized list in a
+  full-height body, so the context holds over its outer body, and the
+  carried card follows the cursor up and down anywhere in it, held back
+  only sideways.
 - A **ghost** shows the slot it would land in, and a **side highlight** on
   a neighboring item shows which item it is anchoring to and on which side.
   In a column or sub-row, **a release lands the item exactly where the
@@ -217,16 +230,17 @@ While the item is in-context:
      release saves the named anchor, and the item may move relative to
      those unseen items. Only a card alone in its list, set back down, has
      nothing to name and writes nothing (§10).
-  6. **A done column or sub-row has no slot to choose.** Its Free items
-     carry no position and are ordered by completion (§5's done columns;
-     [`../item-positioning/`](../item-positioning/) §7.4), so the ghost
-     doesn't follow rule 1's shuffle. It stays where a release will land
-     the item (§10): an item from another column, as the newest
-     completion; a card already in the list, in its own slot. Released
-     there, that card is being set back down, and nothing is written.
-     A release here names no card, so rule 3's side highlight has no
-     slot to show. Which Card it names here, and how it's drawn, isn't a
-     rule yet (Open questions).
+  6. **The Done column has no slot to choose, and the Backlog column is
+     ordered as any column is.** The Backlog column's
+     items hold places in the workflow's order, and rules 1–5 hold there
+     as in any column. The Done column's Free items carry no position and
+     read newest completion first
+     ([`../item-positioning/`](../item-positioning/) §6), so its ghost
+     doesn't follow rule 1's shuffle: an item from another column rests
+     first, as the newest completion (§10), and a card already in the list
+     rests in its own slot. A card set back down in the Done list writes
+     nothing. A release there names no card, so the Done column draws no
+     side highlight, and the Card a drag zooms into there is §6.1's.
 
   **Why not the half of the hovered card:** the gap is drawn from list
   order, so choosing the side by which half of a card the carried card's
@@ -275,6 +289,11 @@ each way moves exactly one layer of §1.1's stack:
   toward its own pop-in, and sliding into the middle band after it pops in
   at once. The item is now positioned within the new context under its
   rules **and bounded by it**, exactly as it was bounded by the one before.
+
+For the Backlog column and the Done column, as for a merged column, "the
+context" is the outer body (§2). In the Done column, the
+Card a hold zooms into is the one under the cursor, not one the side
+highlight names (§6.1).
 
 A release while genuinely popped out to Board still resolves by whatever
 column/sub-row is under the cursor: its band (§5), or nothing at all
@@ -327,6 +346,8 @@ committed. Each edge of §1.1's stack has its own clock:
   sum. It's kept apart from `popInDelayMs` because this is the edge that
   can mean a reparent, so it can be tuned to a more deliberate hold than
   an ordinary column pop-in.
+  - In the Done column the two stages key on the Card under the cursor
+    (§6.1).
 
 **Whatever the values, zero included, a pointer sample settles.** With
 the clocks at 0 and `popDistancePx` small, a transition fires the
@@ -483,7 +504,7 @@ expanded mode; the bands are measured against whichever one applies:
 |---|---|
 | **Top** (above the top divider) | Position **before the first item** in the column. The ghost renders at the top of the list. |
 | **Bottom** (below the bottom divider) | Position **after the last item** in the column. The ghost renders at the bottom of the list. |
-| **Middle** (between the dividers) | **No position change.** An item from elsewhere takes the column's workphase and keeps the position it already has; the ghost renders wherever that existing position places it in this column's order. An item **already in this column or sub-row** — a covered-set member of the region it is released in (§8) — released here is simply being set back down — nothing is written. In an expanded column the region is the sub-row, so a member of sub-row `W2` released in sub-row `W3`'s middle band is a workphase change to `W3`, not a set-down. |
+| **Middle** (between the dividers) | **No position change.** An item from elsewhere takes the column's workphase and keeps the position it already has, except that one saved as Quick takes none on the region that holds the first workphase (below); the ghost renders wherever that existing position places it in this column's order. An item **already in this column or sub-row** — a covered-set member of the region it is released in (§8) — released here is simply being set back down — nothing is written. In an expanded column the region is the sub-row, so a member of sub-row `W2` released in sub-row `W3`'s middle band is a workphase change to `W3`, not a set-down. |
 
 **Bands are pixel carve-outs anchored to the region's real content, never a
 fraction of whatever's currently rendered.** Where the dividers sit is
@@ -496,7 +517,8 @@ about that component, never a value found by feel: its height (`h`) and
 the card lists' own shared gap (`gap`). Three shapes, read off the region's live
 content rect and live card count on every sample:
 
-- **A positional region (1 or more real cards, not terminal):** two zones
+- **A positional region (one or more real cards, in any column but the
+  Done column):** two zones
   of `(h + gap) / 2` each, outside the list, labeled **"Move Top"** /
   **"Move Bottom"** — not the live hover target. (No "Move Auto": a middle
   release needs no label of its own, since in-context hovering already
@@ -510,11 +532,9 @@ content rect and live card count on every sample:
 - **A genuinely empty region:** one zone of `h` alone, labeled **"Move to
   {name}"** — there's no "first" or "last" to carve two dead zones around,
   and the hovered list holds the ghost with no sibling to gap against.
-- **A terminal (done) region with cards:** one **bottom-only** zone of
-  `h + gap`, also labeled **"Move to {name}"** — a done region's ghost
-  always previews as the newest completion, i.e. last (§10), exactly where
-  this zone is. A terminal region with *no* cards collapses to the empty
-  case above.
+- **The Done column, with cards:** one **top-only** zone of `h + gap`,
+  labeled **"Move to Done"**, at the top, where an item from elsewhere
+  previews (§10). With *no* cards it collapses to the empty case above.
 
 The carve is measured against the region's real content, **never the
 visible-scrolled slice** — sharper than §1's "clipped to visible," which
@@ -587,20 +607,62 @@ that sub-row*. Because each sub-row is its own context (§1), landing in a
 different sub-row of the same column is a genuine workphase change reached
 by popping, not an in-context reposition that happens to cross a line.
 
-**Done columns** accept attach-drops and card-drops, but **not positioned
-inserts.** Free done items carry no position, so they cannot serve as
-anchors and there is no "first" or "last" to place against — the top and
-bottom bands have nothing to resolve to. A drop into a done column resolves
-as a workphase change; ordering there is by completion time.
-(A done *Card's* Stubs do keep positions, and **are** anchorable — §7
-applies inside a done card normally.)
+**A Quick Card counts as in the first workphase,** the one
+the board shows it in
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3), for a
+drop's resolution, as a Stub counts as in the workphase its Card is
+shown in (§8). A Quick Card is the Card of a Free, Active item tracked
+by Quick, and it holds no workphase. So it's a covered-set member of the
+region that holds the first workphase, the column in merged mode or the
+first workphase's sub-row in expanded mode
+([`../item-positioning/`](../item-positioning/) §4). Released there in
+the middle band, it's set back down, and nothing is written.
+Repositioned there, by a band or beside a neighbor, it's a position-only
+reorder that names no workphase, and it stays tracked by Quick
+([`../item-status/`](../item-status/) §4.7). A drop on another
+workphase's region names that workphase, and saves the item as
+Workflow. A drop on the Backlog or Done column names only a status, and
+leaves its saved choice as it was. The Stubs of a Quick Card count as in
+the first workphase too.
 
-**A terminal (done) region collapses to a single band on the board itself,
-unconditionally, regardless of card count** — the same single-band
-treatment as a genuinely empty region above, labeled by the workphase's own
-name. Done changes the *geometry* a carried card sees while hovering,
-not only what a release *resolves to* (the rule above), for the same
-reason: there's nothing to place a positioned insert against.
+**A drop of an item saved as Quick on the region that holds
+the first workphase keeps it Quick,** wherever it comes from: a Card from
+the Backlog or Done column, or a Stub detached there (§8). The drop
+names `active` and no workphase, so the item ends a Free, Active item
+tracked by Quick, shown with the first workphase's items, and isn't
+filed in the first workphase ([`../item-status/`](../item-status/)
+§4.3, §4.7). The bands place it as they place any item from elsewhere:
+the top first, the bottom last, and the middle at the position it keeps,
+or last with none to keep, as an item from the Done column has none
+([`../item-positioning/`](../item-positioning/) §2.1). On any other
+workphase's region, the drop names that region's workphase and saves the
+item as Workflow. So a drop keeps an item's saved choice everywhere but
+on a workphase after the first.
+
+A Quick Card here is read by how its item is tracked in
+effect, and is Active. The checkbox a Card carries follows its item's
+saved choice instead, in any status
+([`../item-attachment/`](../item-attachment/) §12).
+
+**The Backlog column takes a positional region's bands**,
+labeled "Move Top" and "Move Bottom": the top places an item first, the
+bottom last, and the middle keeps its position, or places it last with
+none to keep
+([`../item-positioning/`](../item-positioning/) §2.1 and §7.5). Each writes `status: backlog`, with the first or last Backlog
+item as the anchor for the top or the bottom, and none for the middle.
+An item already in the Backlog list, released in the column's middle
+band, is being set back down, as a covered-set member is in a workphase
+column (the table above), and nothing is written. An empty Backlog column takes the empty region's single zone, "Move to
+Backlog". **The Done column collapses to a single band**, labeled "Move
+to Done", whatever its card count, with a top-only zone of `h + gap`
+when it holds cards. A drop on it writes `status: done` with no anchor
+and holds no position, so an item from elsewhere previews first in the
+Done list (§10). A Card, a Stub or an item from Unsorted may be dropped
+on either column, and it becomes a Free item with that status. The Done
+column offers no positioned insert: Free done items carry no position,
+so they can't serve as anchors. That changes the geometry a carried card
+sees while hovering, not only what a release resolves to. A done Card's
+Stubs keep positions, and are anchorable (§7).
 
 ## 5a. The dragged card's own visual collapse
 
@@ -621,6 +683,35 @@ through the switch in both directions. **Why:** a shortCard held inside a
 Card's box covers most of the descendants section, hiding exactly the rows
 the user is placing among — and at Descendants layer (§7) the rows are
 where a depth is chosen.
+
+**Both Stub-row copies are drawn as done whenever the item
+would read Done where the ghost is**: its own status and the statuses of
+the Attached ancestors it would have there, up to and including the
+first Free one ([`../item-status/`](../item-status/) §5;
+[`../item-attachment/`](../item-attachment/) §12). The ghost previews
+where the release lands the item (§10), and the carried copy matches it,
+so one item never shows two looks side by side. A Done Stub carried
+from a Done Card into an Active Card's section loses the look as the
+drag zooms into that Card, unless its own status is Done. A shortCard
+copy draws no done look, since a Card has none.
+
+**Both Stub-row copies draw the Stub's checkbox** as a row
+where the ghost is would draw it
+([`../item-attachment/`](../item-attachment/) §12): checked whenever the
+copy is drawn as done, and one that can't be changed under a parent that
+would be Done there. Neither copy's box takes input.
+
+**Both shortCard copies draw a Card's checkbox as the Card
+would draw it where the ghost is**
+([`../item-attachment/`](../item-attachment/) §12), so the item is drawn
+as it will land. A Card saved as Quick has its box over the region that
+holds the first workphase, over the Backlog column and over the Done
+column, checked over the Done column, and none over another workphase's
+region, where the drop makes it Workflow
+([`../item-status/`](../item-status/) §4.7). A Card saved as Workflow
+has none anywhere. A Stub saved as Quick, popped out of its Card to a
+column, swaps a Stub's box for a Card's, and a Card zoomed into a
+section draws a Stub's box (above). Neither copy's box takes input.
 
 **Every Stub-sized row is one fixed height, with a type pill or
 without.** That's a section's rows, the ghost among them, an overflow
@@ -686,8 +777,10 @@ rule yet (Open questions).
 
 ## 6. Card → Card: attach
 
-**Dropping a Card onto another Card attaches it as a Stub, inheriting the
-new parent's workphase.** The drag zooms into the Card (§6.1), which
+**Dropping a Card onto another Card attaches it as a Stub, holding no
+workphase and keeping its own status**, and it reads as the later of its
+own and its new parent's
+([`../item-status/`](../item-status/) §5). The drag zooms into the Card (§6.1), which
 lands in the Card's Descendants layer, and a release there places the
 item by gap and depth among the Card's Stubs (§7). An item brought in
 **from outside** — a Free Card, or a Stub detached from another parent
@@ -695,7 +788,7 @@ item by gap and depth among the Card's Stubs (§7). An item brought in
 as the **last child**. Moving the cursor first places it anywhere else
 among the Card's Stubs, at any depth the gap offers (§7.1).
 
-An attach's consequences — the reparent, the workphase inheritance, the `projectId` cascade if the two
+An attach's consequences — the reparent, the `projectId` cascade if the two
 cards are in different projects, the legality of a done parent — are all
 [`../item-attachment/`](../item-attachment/)'s rules, applied unmodified.
 
@@ -764,6 +857,25 @@ still holds, and both are tunable, like every other threshold (§3.1).
 The Card's own box keeps its other jobs: bounding the carried copy once
 inside, and deciding when the drag pops back out. A ghost alone in its
 list names no card, so there is nothing to zoom into from there.
+
+**In the Backlog column, the Card zoomed into is the one
+the side highlight names**, as in any column (§2, rule 6). **In the
+Done column, it's the Card under the cursor**, and no side highlight is
+drawn. The Done list's cards don't make room for the carried card as it
+moves (§2, rule 6), so the Card under the cursor holds still, and
+resting on it has one meaning. The stages above hold, keyed on that
+Card in place of the named relation:
+- the dwell shows nothing new, as there's no side highlight;
+- the cue runs on the Card under the cursor;
+- both clocks reset whenever the Card under the cursor changes, the
+  cursor leaving every Card included, and on a pop-out and a cancel;
+- the cursor over the ghost, or over the list's empty body, is over no
+  Card, so nothing starts;
+- an invalid target never starts the dwell.
+
+A release before the pop commits the Done list's own within-action
+(§2, rule 6): `status: done` for an item from another column, and
+nothing for a card already in the list.
 
 ## 7. The Descendants layer: manual hierarchy placement
 
@@ -980,17 +1092,39 @@ a release places it among that Card's Stubs (§6, §7). See
 doesn't make it a Stub: it's drawn in its column, and its next drag
 starts there (§1), from the moment the detach is released.
 
-**Detaching in place keeps the inherited workphase.** A Stub's workphase is
-already its parent's, so it is already a member of the covered set of the
-column the parent sits in — which makes a drop there a position-only
-reorder with `workphaseId` untouched, by the existing covered-set rule in
-[`../item-positioning/`](../item-positioning/) §4. §5's "takes the first
-workphase in the range" applies only to a drop into a column the item
-wasn't already in. This matters for a parent sitting in a *non-entry*
-workphase of a merged column: detaching its child in place must not
-silently walk that child back to the entry workphase.
+**Detaching in place files the Stub in the workphase its Card is shown
+in.** A Stub holds no workphase, and counts, for a drop's resolution
+([`../item-positioning/`](../item-positioning/) §4), as in the workphase
+its Card is shown in. Set down in the column that holds its Card, it ends
+Free and Active in that workphase, as a position-only reorder, and isn't
+walked back to a merged column's entry workphase when its Card sits in
+another of the column's workphases. Set down in another workphase column
+it ends Active in that column's workphase, on the Backlog column it ends
+Backlog, and on the Done column Done
+([`../item-status/`](../item-status/) §4.2). A Stub saved as Quick, set
+down in the region that holds the first workphase, is filed in no
+workphase, in place or from another column (below). **Why Active in place:** it's
+set down in a column of Active items, and its own status, which may be
+Backlog, isn't what it showed under its Card
+([`../item-status/`](../item-status/) §5).
 
 **A detach writes `isAttached: false` and leaves `parentId` untouched.**
+A detach by drag also names the status of the column the item is set down
+in: `active` for a workphase column, with its workphase when the item
+lands tracked by Workflow (below), `backlog` for the Backlog column and
+`done` for the Done column.
+
+**A detach by drag names its region's workphase only when the
+item lands tracked by Workflow.** A Stub saved as Quick, set down in the
+region that holds the first workphase, in place or brought from another
+column, names `active` and no workphase, keeps its saved choice, and
+lands as a Card with its checkbox, shown with the first workphase's
+items (§5; [`../item-status/`](../item-status/) §4.3). That holds when
+it's set down in place in a merged column whose Card sits in another of
+the column's workphases: it isn't filed in that workphase. Set down in
+any other workphase's region, it names that workphase and is saved as
+Workflow ([`../item-status/`](../item-status/) §4.7). A Stub saved as
+Workflow is filed as above.
 
 ## 9. Depth overflow and the hierarchy modal
 
@@ -1043,6 +1177,11 @@ open, and closing the Sheet then returns to the board. **Why:** the
 hold keeps a gesture from closing a modal the user is still using, and
 an empty modal isn't one.
 
+**The modal also closes when the board draws its Card as a
+Stub,** such as once a Sheet gives the Card's item a parent and attaches
+it: the item has no Card any more, so the modal has no root to show. It's
+the close above, at once, with the Sheet still open.
+
 **A board reload leaves an open modal open,** while its Card still has
 attached descendants, showing the hierarchy as the reloaded board has
 it. That holds whatever caused the reload: a failed release in the
@@ -1051,6 +1190,16 @@ modal, or a reload that lands mid-drag and stops the drag (§10).
 **After a reload, a modal a hold opened is centered,** as one opened by
 a click is. The drag that placed it under the cursor has ended (§10),
 so nothing places it there again.
+
+The modal's rows draw a Stub as done as a Card's section
+does ([`../item-attachment/`](../item-attachment/) §12). The overflow row
+is a control, not an item, so it draws no done look.
+
+**The modal's rows carry each Stub's checkbox,** as a Card's
+section does ([`../item-attachment/`](../item-attachment/) §12). A click
+on a row's box sets its status and opens no Sheet, so the modal stays as
+it is, and a press on it starts no drag. The overflow row draws no box,
+since it's a control, not an item.
 
 How the overflow row and the modal look, including the modal's size,
 how it shows the Card at its root, and how a Sheet shows above it,
@@ -1117,11 +1266,13 @@ unreachable — an invalid target shouldn't have been poppable — so a
 rejection arriving at all means the two enforcement points have drifted.
 
 **A reload that lands mid-drag stops the drag,** an item's or a
-column's. Three resyncs can land while the user is dragging: the two
-above, a failed drop's and a stale response's, and a failed column
+column's. Four resyncs can land while the user is dragging: the two
+above, a failed drop's and a stale response's; a failed column
 reorder's, from a column drag released just before, which reloads the
 board as a failed drop does
-([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §7). The
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §7); and a
+refused checkbox write's, a Stub's or a Card's, from a click just before
+(below). The
 other reloads of the board, such as the workphase and column editors'
 and a board switch, need a click, which a held drag can't make, so none
 lands mid-drag. The drag ends at once and nothing is written. The item
@@ -1139,7 +1290,7 @@ had closed, or close one they had open
 ([`../item-attachment/`](../item-attachment/) §12).
 
 **A drag the board stops shows a cue that says so,** so the drag's end
-doesn't read as a slip of the user's hand. Each of the three resyncs
+doesn't read as a slip of the user's hand. Each of the four resyncs
 shows it, on an item's drag or a column's.
 - **It's a banner along the window's top edge,** over the board and over
   the "Loading board…" that replaces it, and it stays up across the
@@ -1198,10 +1349,47 @@ item.**
 The placement is the ghost during the drag and the pending marker after
 release; nothing in the item is touched until the response.
 
+**The placement carries the Tracking choice the drop leaves
+too** ([`../item-status/`](../item-status/) §4.7), so the item is drawn
+with it: its copies during the drag (§5a), and its pending Card from the
+release. A Card saved as Quick dropped on a workphase's region that
+doesn't hold the first workphase is drawn without its checkbox from the
+release. A re-drag before the answer starts from the choice the pending
+drop leaves.
+
 **A done list orders a previewed item as the newest completion, not the
-oldest.** A card dragged into a done column has no `completedAt` yet; the
-done list orders a missing one last, not first, matching the server's
-stamp on the write.
+oldest.** A card dragged into a done column has no `completedAt` yet. A
+done list reads newest completion first
+([`../item-positioning/`](../item-positioning/) §6), so it orders a
+missing `completedAt` first, matching the server's stamp on the write.
+
+**A click on a Stub's checkbox is previewed, reconciled and
+failed as a drop is.**
+- **The preview shows from the click,** before the request is sent: the
+  box, the Stub's done look, and the boxes and done looks of its Attached
+  descendants ([`../item-attachment/`](../item-attachment/) §12). The
+  Stub's place in the list doesn't change.
+- **The Stub is pending until the answer,** and pulses as a pending Stub
+  does.
+- **A second click before the answer sends a second write,** sequenced as
+  a re-drag's is, so the first answer can't be applied last.
+- **A refused write resyncs the board,** as a failed drop does. With no
+  drag running, that's silent. The answer can land after a drag has
+  started, and then the drag stops, with the failed write's cue (above).
+
+**A click on a Card's checkbox is previewed, reconciled and
+failed as a Stub's is** (above).
+- **The preview shows from the click,** before the request is sent: the
+  box, the Card where the write lands it, and the boxes and done looks
+  of its Stubs ([`../item-attachment/`](../item-attachment/) §12).
+  Checked, the Card is drawn first in the Done list, as the newest
+  completion. Unchecked, it's drawn last where the board shows an Active
+  item saved as Quick, matching the append fallback
+  ([`../item-positioning/`](../item-positioning/) §2.1).
+- **A click while an earlier write of the Card is in flight** keeps what
+  that write does, so a Card whose detach is still pending stays a Card.
+- **The Card is pending until the answer,** and pulses as a pending Card
+  does. A second click, and a refused write, are a Stub's (above).
 
 ---
 
@@ -1236,14 +1424,6 @@ Not settled. Don't derive test cases from anything in this section. Everything o
   row is a muted count in a row the size of a Stub's, and the modal is a
   box headed by the Card's title, with an X button. A Sheet opened from
   it draws over it, and the Sheet's backdrop dims the modal.
-- **Zooming into a Card in a done column (§2, rule 6; §6.1).** The Card
-  zoomed into is the one the side highlight names, a neighbor of the
-  ghost. A done list's ghost doesn't move, so only the Cards beside it
-  could be named. What the highlight shows in a done list is decided
-  with this: a done list's release names no card, so naming the Card to
-  zoom into is the highlight's only job there. Today it's drawn as if
-  the ghost had slid: carrying `X` over `D1` in `D1, X, D2` draws it at
-  `D1`'s top, where `X` isn't.
 - **Free-item reparent as a board gesture.** Would add a third
   drop-meaning to disambiguate here. See
   [`../item-attachment/`](../item-attachment/) Open questions.

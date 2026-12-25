@@ -36,7 +36,7 @@
     "format:check:root": "prettier --check \"tests/**/*.ts\" \"scripts/**/*.{mts,json}\" \"*.{ts,js,mjs,json}\"",
     "format:check:contracts": "prettier --check \"tools/api-contracts/**/*.{ts,json}\"",
     "format:check": "npm run format:check:client && npm run format:check:server && npm run format:check:root && npm run format:check:contracts",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:unit",
+    "check": "node scripts/check/main.mts",
     "check:docs": "node scripts/check-docs/main.mts",
     "check:e2e-areas": "node scripts/e2e-run/check-reachability.mts",
     "audit:scope": "node scripts/audit-scope/main.mts",

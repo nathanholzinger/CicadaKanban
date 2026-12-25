@@ -5,6 +5,7 @@ import {
   projectDepthCapSchema,
   projectDetailSchema,
   projectListSchema,
+  projectMoveFieldsSchema,
   projectMoveSchema,
   projectSchema,
   projectUpdateSchema,
@@ -92,6 +93,7 @@ const operations: Operation[] = [
 
 export const projectContract = {
   schemas: {
+    ProjectMoveFields: projectMoveFieldsSchema,
     ProjectMove: projectMoveSchema,
     ProjectCreate: projectCreateSchema,
     ProjectUpdate: projectUpdateSchema,
@@ -101,6 +103,6 @@ export const projectContract = {
     ProjectDepthCap: projectDepthCapSchema,
     ProjectWrite: projectWriteSchema,
   },
-  inputOnly: [],
+  inputOnly: ['ProjectMoveFields'],
   operations,
 } satisfies ContractModule;

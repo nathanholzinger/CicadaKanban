@@ -7,7 +7,9 @@ tests these rules in its own catalog:
 [`../../test-plans/project-tree/`](../../test-plans/project-tree/) and
 [`../../test-plans/boards-columns-unsorted/`](../../test-plans/boards-columns-unsorted/).
 
-**Related:** [`../item-attachment/`](../item-attachment/) §2a, §7, §14
+**Related:** [`../item-status/`](../item-status/) §4 (what a write does
+with an item's status and workphase) ·
+[`../item-attachment/`](../item-attachment/) §2a, §7, §14
 (an item's workphase, and what leaving it out or naming `null` means; an
 item's parent; a create's project) ·
 [`../project-tree/`](../project-tree/) §3, §10 (a project's parent;
@@ -56,9 +58,9 @@ leaves the parent out makes a top-level item in that project
 `null` where the field can be cleared.** An empty string is never none:
 it names no row, so it's refused (§1). What leaving a reference out and
 naming `null` each mean is the field's page's. For an item's workphase,
-`null` leaves the item with no workphase, and leaving it out keeps the
-item where it's shown ([`../item-attachment/`](../item-attachment/)
-§2a).
+`null` names none, and leaving it out takes the default its status gives
+it, or keeps the workphase the item holds
+([`../item-status/`](../item-status/) §4).
 
 ---
 

@@ -32,7 +32,7 @@ All tables defined in `server/src/db/schema.ts` (source of truth for columns/typ
 projects (tree via parent_id self-ref, depth-capped)
   └── workflows   (one per project, or inherited from parent)
         ├── workphases  (data layer: flat ordered stages — position REAL NOT NULL)
-        │     └── items (also a tree via parent_id; position REAL nullable)
+        │     └── items (also a tree via parent_id; position REAL nullable; filed in a workphase only while Free, Active and tracked by Workflow)
         └── boards       (UI layer: named views of the workflow)
               └── columns  (each covers a contiguous range of workphases)
 ```
@@ -46,10 +46,11 @@ projects (tree via parent_id self-ref, depth-capped)
 | `workphases` | Workflow stages (data layer) |
 | `boards` | Named UI views of a workflow |
 | `columns` | A board's columns — each covers a contiguous range of workphases |
-| `items` | Kanban cards — tree via `parent_id`, derive workflow via `workphase → workflow` (no `workflow_id` on items directly) |
+| `items` | Kanban cards — tree via `parent_id`, with a `status` (backlog, active or done) and a `tracking_mode` (quick or workflow), derive workflow via the project's effective workflow (no `workflow_id` on items directly) |
 | `item_types` | Descriptive labels: Epic, Story, Task (seeded) |
 | `agents` | Claude agent registrations (`claude_project_id`, `surface`, `repo_path`) |
-| `labels` / `item_labels` | Flat global tags, many-to-many. Provisional: the tag system is due to be replaced, so fix bugs here but don't consolidate or refactor it || `chat_threads` / `chat_messages` | Agent conversation threads — **schema only, no API/UI yet** |
+| `labels` / `item_labels` | Flat global tags, many-to-many. Provisional: the tag system is due to be replaced, so fix bugs here but don't consolidate or refactor it |
+| `chat_threads` / `chat_messages` | Agent conversation threads — **schema only, no API/UI yet** |
 | `attachments` | External file links per item (a label, a type and an optional URL), added and deleted in the item's Sheet |
 | `activity_log` | Audit trail on items |
 | `notifications` | Created when an item moves to a `triggers_notification` workphase, polled by frontend every 15s |
@@ -64,12 +65,9 @@ projects (tree via parent_id self-ref, depth-capped)
   team-scale. Don't add hierarchy to workphases.
 - **No cross-workflow kanban:** workflows' stage sets don't combine, so a board and its
   columns are scoped to one workflow. A view across workflows is a list, not a board.
-- **Status is due to change:** the Quick Items epic replaces the terminal workphase
-  (`workphases.is_terminal`) with an item status outside the workflow. Until it's built,
-  fix cheap bugs in the terminal flag and the active/done split, but don't consolidate or
-  extend that code. Its rulings are in
-  <!-- check-docs-ignore-next-line transient-link -- names where open work is tracked -->
-  `docs/planning/epic-4-stories/epic-4-roadmap.md`.
+- **Status is an item's own field:** `items.status` (backlog, active or done) is outside the
+  workflow, and a workphase holds an item only while it is Free and Active and tracked by
+  Workflow. Full rules: `docs/wiki/item-status/README.md`.
 - **Workflow inheritance:** a project with no workflow of its own inherits its nearest
   ancestor's, and one with its own overrides it for its subtree (computed at runtime,
   `client/src/App.tsx` and `server/src/lib/workflowItems.ts`). Full rule:
@@ -80,8 +78,9 @@ projects (tree via parent_id self-ref, depth-capped)
 - **Positioning:** `workphases.position`/`columns.position` are simple append-at-end
   math (`nextPosition` in `server/src/lib/positionResolver.ts`). `items.position`/
   `projects.position` share a table-generic, server-resolved anchor+side system in the
-  same file — a caller sends relative intent (insert before/after an anchor, by id),
-  never a final number: no item or project write takes one. Shared rules:
+  same file — a caller sends relative intent (insert before/after an anchor, by id, or
+  a side alone for the start or end), never a final number: no item or project write
+  takes one. Shared rules:
   `docs/wiki/positioning/README.md`; an item's own scopes and the board's placements:
   `docs/wiki/item-positioning/README.md`.
 - **Attach/detach, hierarchy limits, boards/columns/Unsorted:** see the Conventions
@@ -111,14 +110,16 @@ contract, server tests), `server/src/db/` (designing a table or a relationship),
   and the project sidebar share. Table-generic the same way (`{id, parentId, depth}`
   rows, a `childrenOf` callback) — extend it, never duplicate its walk inline either.
 - **One hierarchy-write primitive.** Every write that changes an existing item's parent,
-  attachment or workphase (`PUT /items/:id`, `PATCH /items/:id/move`) routes through
-  `server/src/lib/itemHierarchy.ts` (`validateHierarchyRequest`, then
-  `applyHierarchyRequest`). `POST /items` has no existing item to validate, so it checks
-  a new item's parent at the route (`itemTree.ts::parentRefusal`: it exists and the
-  depth cap holds; the project is the parent's), but takes its attachment flag and
-  workphase from the primitive's `itemHierarchy.ts::resolveCreate`, so a create and a
-  move can't disagree. Don't reimplement reparent/attach/workphase/depth-cap logic at
-  the route level.
+  attachment, status, Tracking choice or workphase (`PUT /items/:id`,
+  `PATCH /items/:id/move`) routes through `server/src/lib/itemHierarchy.ts`
+  (`validateHierarchyRequest`, then `applyHierarchyRequest`). `POST /items` has no existing
+  item to validate, so it checks a new item's parent at the route
+  (`itemTree.ts::parentRefusal`: it exists and the depth cap holds; the project is the
+  parent's), but takes its attachment flag, status, Tracking choice, workphase and
+  placement from `itemCreate.ts` (`resolveCreate`, then `resolveCreatePlacement`), which
+  applies the rules it shares with the primitive (`itemWriteRules.ts`), so a create and a
+  move can't disagree. Don't reimplement
+  reparent/attach/status/tracking/workphase/placement/depth-cap logic at the route level.
 - **Reindex disclosure must be folded in, never merged alone.** Any item-write or
   project-write response may carry `reindexed: {id, position}[]`, and every client write
   path folds it through `client/src/lib/positionedWrite.ts::applyWriteResponse`.
@@ -191,9 +192,9 @@ KanbanApp/
 │   ├── planning/        ← roadmaps, story plans, decisions docs — open work (transient)
 │   ├── audits/          ← open audit, coverage and Reconciler reports (transient)
 │   ├── archive/         ← closed plans, audits, reports and walkthroughs (frozen — skip unless asked)
-│   ├── wiki/            ← feature-organized source of truth (hardened, testable rules) — read before touching positioning, attachment, board drag, hierarchy placement, the project tree, or boards/columns/Unsorted
+│   ├── wiki/            ← feature-organized source of truth (hardened, testable rules) — read before touching item status, positioning, attachment, board drag, hierarchy placement, the project tree, or boards/columns/Unsorted
 │   └── test-plans/      ← feature-organized test-case catalog, folder-aligned with wiki/ (a page of shared rules has none)
-├── scripts/             ← repo tooling (check-docs, audit-scope)
+├── scripts/             ← repo tooling (check, check-docs, audit-scope, e2e-run, report-catalog)
 ├── tools/               ← API contract generation and checks (api-contracts/, see its README); developer-only, never imported at runtime
 ├── server/              ← src/ and tests/; its AGENTS.md holds the server's rules and the API route table, src/db/AGENTS.md how a table is designed
 ├── client/src/          ← its AGENTS.md holds the client's rules; components/workflow/AGENTS.md the board's drag layer

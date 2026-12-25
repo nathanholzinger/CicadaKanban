@@ -418,7 +418,10 @@ export const boardReload = (page: Page) =>
 
 // A threshold seeded far longer than any single hover in these gestures
 // could last, so an accidental pop under a slow run never fires — never a
-// value anything computes a wait *from*.
+// value anything computes a wait *from*. A Card zoom runs two clocks of its
+// own, `cardZoomDwellMs` and then the cue's `cardPopInDelayMs`, and every
+// preset that doesn't zoom into a Card sets the cue to this, so a gesture that
+// holds still beside a Card before its release can't zoom into it.
 const NEVER_MS = 60_000;
 
 // One named slack, added atop however many of the configured clocks a wait
@@ -460,6 +463,14 @@ export const POP_OUT_ONLY: Partial<DragTuning> = {
 // Short enough for both clocks to run out while the cursor rests: pop out
 // of the origin context, then in to whichever one it's resting over.
 export const SUSTAINED: Partial<DragTuning> = { popDelayMs: 150, popInDelayMs: 150, cardPopInDelayMs: NEVER_MS };
+// NO_POP and POP_OUT_ONLY with the pop's travel off, so the carried card jumps to the cursor.
+export const NO_POP_NO_SNAP: Partial<DragTuning> = { ...NO_POP, popSnapMs: 0 };
+export const POP_OUT_ONLY_NO_SNAP: Partial<DragTuning> = { ...POP_OUT_ONLY, popSnapMs: 0 };
+// A Card zoom short enough to wait out, its dwell and then its cue, with the pop's travel off.
+export const CARD_ZOOM: Partial<DragTuning> = { cardZoomDwellMs: 650, cardPopInDelayMs: 350, popSnapMs: 0 };
+// Every clock a carry across regions and into a Card's section waits out, each short: the pops out and in, and the
+// zoom's dwell and cue, with the pop's travel off.
+export const CARD_ZOOM_CARRY: Partial<DragTuning> = { ...CARD_ZOOM, popDelayMs: 350, popInDelayMs: 350 };
 
 // Waits for a Card drag to actually reach Board layer — a band only ever
 // resolves a release from there. The cursor doesn't

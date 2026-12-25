@@ -31,6 +31,26 @@ From the post-migration story's Batch 4 close (Nathan, 2026-11-21): what a 500 a
 - **A compressed body that won't decompress is a 500.** `Content-Encoding: gzip` with a body that isn't gzip: the JSON parser refuses it as a 400 marked safe to send ("incorrect header check"), but gives it no type, and `lib/requestBody.ts::bodyParserRefusal` recognizes the parser's refusals by a list of types, so the error handler logs it and answers 500. **Fix:** recognize a refusal by http-errors' `expose` flag with a 4xx status, keep the two messages the error handler words itself (`Request body must be a JSON object`, `Request body is too large`), and add the case to `server/tests/contracts/requestEnforcement.test.ts`'s body probe. Wiki api-standards §2.1 rules the answer, once the PO's update below is in.
 - **The follow-ups of the PO's update to wiki api-standards.** Nathan had the PO add the parser's other refusals to §2.1 (a 415 for a charset or encoding it can't decode, the parser's 400 for a body it can't decompress or that ends early) and leave a 500's message open in §5. Any test-plan case, automation or code change the update calls for comes here, not to the post-migration story.
 
+From Epic 4 Story 3's Phase 1 (Nathan, 2026-12-14): the common rule for `null`.
+- **An audit of every existing endpoint against wiki api-standards §2.2's rule for `null`.** The rule says `null` means none wherever a field has a none, and is the wrong type where it doesn't. It was written as a Planned bullet without checking the code. For each field every write reads, the audit checks three things:
+  - a stored value that can be none takes `null` as none, and leaving it out still keeps the value or takes its default;
+  - a field no row stores takes `null` as left out wherever leaving it out is valid;
+  - a value that's never none refuses `null` with a 400 that names the field's type.
+
+  Fields whose page already rules on `null` need only a check against the code. Every other field is in the audit too, such as an item's title or assignment fields, a column's or board's fields, an agent's or an attachment's. A field that breaks the rule is a fix here, with its capture updated on purpose. The PO clears §2.2's marker when the audit and its fixes are done. A move's `anchorId` and `side` are Epic 4 Story 3's, which builds them.
+
+From [Epic 4 Story 5's close](../../../archive/story-5-close.md) (Nathan, 2026-12-22), from its Triage: a review's suggestion to describe one field in the contract.
+- **Whether `.describe()` gets a standard, or its suggestions are ignored.** This is an open question, not a fix. A review suggested a `.describe()` on the item edit's and move's `trackingMode`, so that the contract would state the exception its code comment states (`server/src/schemas/items.ts::hierarchyFieldsSchema`). Nathan left it as the comment.
+  - **The case for a standard:** the schemas apply `.describe()` unevenly, and nothing writes down when to or checks it. Most request fields use it to state how they're sent: required or optional, the type, what leaving them out or sending null does, what they must name and what's refused, with a wiki pointer for a rule beyond that. Fourteen request fields have none, as of `b684f0e9`:
+    - the item edit's and move's five hierarchy fields, which have a code comment instead;
+    - the item create's `type`, `parentId`, `projectId` (a code comment), `agentId` and `workphaseId`;
+    - the item edit's `agentId`;
+    - a project's `parentId`, on its create, edit and move.
+  - **The case against:** a describe may add little over a comment. The REST contract's main reader is the client's generated types. The MCP tools, which external agents read, carry their own descriptions, written by hand, and those already state `trackingMode`'s exception.
+  - **To decide:** either a standard, or none.
+    - **A standard** would be a guide line saying when a field gets one, describes for the fields above, a contract test that every request field has one, and how the MCP tools' copy relates to the REST one.
+    - **No standard** means a review's or an audit's `.describe()` suggestion is ignored.
+
 ## Approach and phases
 
 To be groomed when it's scheduled. The post-migration story's Batch 4 will have refused every field of the wrong type and settled CF2's and CF7's rules, so each item here is likely a schema or route change in that pattern, with its capture updated on purpose. OQ18's names are strings by then, so only the empty ones are left. The catch-up items are a probe, whatever the audit finds, and cases, so they can be scheduled apart from the content rulings. So can the parser's untyped refusal, a fix in one function.
@@ -43,11 +63,14 @@ To be groomed when it's scheduled. The post-migration story's Batch 4 will have 
 - **2026-11-21:** OQ19 notes that a reorder id naming no row moves to a 400 in Batch 4 (wiki api-standards §2.4). What else a reorder may contain stays here.
 - **2026-11-21:** Nathan kept the post-migration story to the items the migration captured, and sent the catch-up on wiki api-standards beyond them here: a path probe across every operation, any 500 that input can still reach and nothing captured, and per-resource cases if the Test Planner wants them. The Goal states the split.
 - **2026-11-21:** Three items from the post-migration story's Batch 4 close (Nathan): which message a 500 sends, the parser's untyped refusal that answers 500, and the follow-ups of the PO's update to wiki api-standards §2.1 and §5.
+- **2026-12-14:** The audit against wiki api-standards §2.2's common rule for `null` (Nathan, from Epic 4 Story 3's Phase 1), in Inbound deferrals.
+- **2026-12-22:** Whether `.describe()` gets a standard (Nathan, from Epic 4 Story 5's close's Triage), in Inbound deferrals, as an open question.
 
 ## Open questions
 
 - **For the PO:** the rulings, one per OQ above.
 - **For Nathan:** whether a 500's own message may carry internals (SQL, a path, a stack); the wiki permits either message and says nothing on this.
+- **For Nathan:** whether `.describe()` gets a standard, or its suggestions are ignored (Inbound deferrals, from Epic 4 Story 5's close).
 - The catch-up items and the parser's untyped refusal need none: wiki api-standards rules them.
 
 ## Living-docs handoff

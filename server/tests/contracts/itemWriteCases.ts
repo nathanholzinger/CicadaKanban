@@ -74,10 +74,20 @@ const rawCreate = (name: string, rawBody: string, status: number): Compatibility
 export const itemWriteCases: CompatibilityCase[] = [
   // ── Create: what it stores ──
   create('root item in a workphase', f => ({ projectId: f.project, title: 'New', workphaseId: f.todo }), 201),
-  create('root item without a workphase is Unsorted', f => ({ projectId: f.project, title: 'New' }), 201),
+  create('root item without a workphase is Backlog', f => ({ projectId: f.project, title: 'New' }), 201),
   create(
-    'root item in a terminal workphase takes completion and no position',
+    'root item in the phase named Done is Active there, with no completion',
     f => ({ projectId: f.project, title: 'New', workphaseId: f.done }),
+    201,
+  ),
+  create(
+    'root item that is Done takes completion, no position and no workphase',
+    f => ({ projectId: f.project, title: 'New', status: 'done' }),
+    201,
+  ),
+  create(
+    'root item that is Active alone starts at the first workphase',
+    f => ({ projectId: f.project, title: 'New', status: 'active' }),
     201,
   ),
   create(
@@ -86,7 +96,7 @@ export const itemWriteCases: CompatibilityCase[] = [
     201,
   ),
   create(
-    'child attaches by default and takes its parent project and workphase',
+    "child attaches by default and takes its parent's project, and no workphase",
     f => ({ parentId: f.parentItem, title: 'New' }),
     201,
   ),
@@ -97,8 +107,13 @@ export const itemWriteCases: CompatibilityCase[] = [
   ),
   create('child naming its parent project', f => ({ parentId: f.parentItem, projectId: f.project, title: 'New' }), 201),
   create(
-    'detached child takes the workphase its parent is shown in',
+    'detached child takes no workphase from its parent, and is Backlog',
     f => ({ parentId: f.movingItem, isAttached: false, title: 'New' }),
+    201,
+  ),
+  create(
+    "detached child that is Active alone starts at the first workphase, not its parent's",
+    f => ({ parentId: f.movingItem, isAttached: false, status: 'active', title: 'New' }),
     201,
   ),
   create(
@@ -107,9 +122,9 @@ export const itemWriteCases: CompatibilityCase[] = [
     201,
   ),
   create(
-    'attached child naming its parent workphase',
+    'attached child naming its parent workphase is refused, as an Attached item holds none',
     f => ({ parentId: f.parentItem, workphaseId: f.todo, title: 'New' }),
-    201,
+    400,
   ),
   create('attached child under a parent with no workphase', f => ({ parentId: f.unsortedItem, title: 'New' }), 201),
   create(
@@ -143,14 +158,12 @@ export const itemWriteCases: CompatibilityCase[] = [
     201,
   ),
   create(
-    'a position, anchor, side, legacy scope, id, timestamp and unknown field are ignored',
+    'a position, legacy scope, id, timestamp and unknown field are ignored',
     f => ({
       projectId: f.project,
       title: 'New',
       workphaseId: f.todo,
       position: 5,
-      anchorId: f.nextItem,
-      side: 'after',
       scopeWorkphaseIds: [f.todo],
       id: 'chosen-id',
       createdAt: 1,
@@ -164,6 +177,60 @@ export const itemWriteCases: CompatibilityCase[] = [
     201,
     'item-reindex',
   ),
+  create(
+    'an anchor and a side place the new item beside the anchor',
+    f => ({ projectId: f.project, title: 'New', anchorId: f.prevItem, side: 'after' }),
+    201,
+  ),
+  create('a side alone places the new item first', f => ({ projectId: f.project, title: 'New', side: 'before' }), 201),
+  create(
+    'a null anchor and a null side are left out',
+    f => ({ projectId: f.project, title: 'New', anchorId: null, side: null }),
+    201,
+  ),
+  create(
+    'a null anchor with a side is a side alone',
+    f => ({ projectId: f.project, title: 'New', anchorId: null, side: 'before' }),
+    201,
+  ),
+  create(
+    'an attached child placed by a side alone is first among its siblings',
+    f => ({ parentId: f.parentItem, title: 'New', side: 'before' }),
+    201,
+  ),
+  create(
+    'a side alone past a large position discloses its reindex',
+    f => ({ projectId: f.project, title: 'New', side: 'after' }),
+    201,
+    'item-reindex',
+  ),
+  create('an anchor with no side is refused', f => ({ projectId: f.project, title: 'New', anchorId: f.prevItem })),
+  create('a side that is neither value is refused', f => ({ projectId: f.project, title: 'New', side: 'middle' })),
+  create('a numeric side is refused as mistyped', f => ({ projectId: f.project, title: 'New', side: 7 })),
+  create('a numeric anchor is refused as mistyped', f => ({
+    projectId: f.project,
+    title: 'New',
+    anchorId: 7,
+    side: 'after',
+  })),
+  create('an empty anchor is a missing row', f => ({
+    projectId: f.project,
+    title: 'New',
+    anchorId: '',
+    side: 'after',
+  })),
+  create("an anchor outside the new item's order is refused", f => ({
+    projectId: f.project,
+    title: 'New',
+    anchorId: f.foreignItem,
+    side: 'after',
+  })),
+  create('a placement for an item created Done is refused', f => ({
+    projectId: f.project,
+    title: 'New',
+    status: 'done',
+    side: 'after',
+  })),
   create('a numeric title is refused as mistyped', f => ({ projectId: f.project, title: 7 })),
   create('a numeric-looking title is a string and stays one', f => ({ projectId: f.project, title: '7' }), 201),
   create(
@@ -187,7 +254,7 @@ export const itemWriteCases: CompatibilityCase[] = [
     assigneeType: {},
   })),
 
-  // ── Create: the attachment flag, a boolean (OQ1) ──
+  // ── Create: the attachment flag, a boolean ──
   create('string "false" is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: 'false', title: 'New' })),
   create('string "true" is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: 'true', title: 'New' })),
   create('a null flag is refused as mistyped', f => ({ parentId: f.parentItem, isAttached: null, title: 'New' })),
@@ -220,8 +287,8 @@ export const itemWriteCases: CompatibilityCase[] = [
   create('parentId is an array holding an id', f => ({ projectId: f.project, title: 'New', parentId: [f.parentItem] })),
   create('parentId is empty', f => ({ projectId: f.project, title: 'New', parentId: '' })),
   create('parentId names no row', f => ({ projectId: f.project, title: 'New', parentId: 'missing' })),
-  create('no project and no parent', () => ({ title: 'New' })),
-  create('null project and no parent', () => ({ title: 'New', projectId: null })),
+  create('no project and no parent makes an item with no project', () => ({ title: 'New' }), 201),
+  create('null project and no parent makes an item with no project', () => ({ title: 'New', projectId: null }), 201),
   create('projectId names no row', () => ({ title: 'New', projectId: 'missing' })),
   create('projectId is empty', () => ({ title: 'New', projectId: '' })),
   create('projectId is a number', () => ({ title: 'New', projectId: 7 })),
@@ -256,16 +323,44 @@ export const itemWriteCases: CompatibilityCase[] = [
     workphaseId: f.active,
     title: 'New',
   })),
-  create('attached child naming null under a parent in a workphase', f => ({
-    parentId: f.parentItem,
-    workphaseId: null,
+  create(
+    'attached child naming null under a parent in a workphase',
+    f => ({
+      parentId: f.parentItem,
+      workphaseId: null,
+      title: 'New',
+    }),
+    201,
+  ),
+  create(
+    'detached child under a parent with no workphase',
+    f => ({
+      parentId: f.unsortedItem,
+      isAttached: false,
+      title: 'New',
+    }),
+    201,
+  ),
+  create('a workphase with Backlog is refused as contradicting', f => ({
+    projectId: f.project,
+    workphaseId: f.todo,
+    status: 'backlog',
     title: 'New',
   })),
-  create('detached child under a parent with no workphase', f => ({
-    parentId: f.unsortedItem,
-    isAttached: false,
+  create('a workphase with Done is refused as contradicting', f => ({
+    projectId: f.project,
+    workphaseId: f.todo,
+    status: 'done',
     title: 'New',
   })),
+  create('a status of a wrong type is refused', f => ({ projectId: f.project, status: 7, title: 'New' })),
+  create('a null status is refused as another type', f => ({ projectId: f.project, status: null, title: 'New' })),
+  create('a status that is not one of the three is refused', f => ({
+    projectId: f.project,
+    status: 'Done',
+    title: 'New',
+  })),
+  create('a workphase for an item with no project is refused', f => ({ workphaseId: f.todo, title: 'New' })),
   create('detached child naming a foreign workphase', f => ({
     parentId: f.parentItem,
     isAttached: false,
@@ -371,7 +466,7 @@ export const itemWriteCases: CompatibilityCase[] = [
   edit('an array body is refused as not an object', () => [], 400),
   edit('an array body wins over a missing target', () => [], 400, 'missing'),
   edit(
-    'unknown fields, a workphase, an anchor, a position and a project are ignored',
+    'unknown fields, an anchor, a position and a project are ignored, and a workphase files the item',
     f => ({
       title: 'Renamed',
       workphaseId: f.active,
@@ -401,17 +496,17 @@ export const itemWriteCases: CompatibilityCase[] = [
     'attachedChild',
     'item-reindex',
   ),
+  edit('an anchor is not part of an edit', f => ({ parentId: f.parentItem, anchorId: 'missing' }), 200),
+  edit('a workphase that names no row is refused by an edit', () => ({ workphaseId: 'missing' })),
+  edit('a workphase names the item Active there', f => ({ workphaseId: f.active }), 200, 'detachedChild'),
+  edit('a status alone is an edit of the hierarchy values', () => ({ status: 'done' }), 200),
+  edit('a status of a wrong type is refused', () => ({ status: ['done'] })),
+  edit('a workphase with Done is refused as contradicting', f => ({ workphaseId: f.active, status: 'done' })),
   edit(
-    'a workphase and an anchor are not part of an edit',
-    f => ({ parentId: f.parentItem, workphaseId: 'missing', anchorId: 'missing' }),
-    200,
-  ),
-  edit(
-    'OQ2: a rename and a move into a notifying workphase name the old title',
-    f => ({ title: 'Renamed', parentId: f.parentItem, isAttached: true }),
+    'a rename and a move into a notifying workphase name the new title',
+    f => ({ title: 'Renamed', workphaseId: f.active }),
     200,
     'detachedChild',
-    'parent-in-active',
   ),
   edit('parentId is a number', () => ({ parentId: 4 })),
   edit('parentId is an object', () => ({ parentId: {} })),

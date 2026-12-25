@@ -3,8 +3,12 @@
 // A create reads its workflow through its schema, at the stage its 400 has always come at: that 400
 // interleaves with a lookup. A name is a string and the flag a boolean, refused when sent as anything else
 // (wiki api-standards §2.2). A read's items are
-// `Item`s, which carry the position scope; a board's membership is by project, not by where an item is
-// stored, so an item with no workphase, or one of another workflow's, is an invalid item here.
+// `Item`s, which carry the position scope and the effective status; a board's membership is by project,
+// not by where an item is stored. Each item is in one place: an Attached item in `attached`, a Free
+// Backlog or Done item in the list of its status, and a Free Active item in a workphase's sub-row, the first
+// workphase's when it's tracked by Quick, or, tracked by Workflow with no workphase of the workflow's, in
+// `invalidItems`, or, in a workflow with no workphase, in `noWorkphaseItems` (wiki boards-columns-unsorted
+// §3, §3b, §10).
 
 import * as z from 'zod';
 import { booleanField, idSchema, stringField, timestampSchema } from './common.js';
@@ -37,11 +41,15 @@ export const resolvedColumnSchema = columnRowSchema.extend({
 export const boardUnsortedSchema = z.strictObject({
   uncovered: z.array(columnSubRowSchema),
   invalidItems: z.array(itemSchema),
+  noWorkphaseItems: z.array(itemSchema),
   needsAttention: z.boolean(),
 });
 export const boardDetailSchema = boardSchema.extend({
   columns: z.array(resolvedColumnSchema),
   unsorted: boardUnsortedSchema,
+  backlog: z.array(itemSchema),
+  done: z.array(itemSchema),
+  attached: z.array(itemSchema),
   itemDepthCap: z.number().int(),
 });
 

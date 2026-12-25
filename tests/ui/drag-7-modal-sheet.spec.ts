@@ -10,13 +10,24 @@ import {
   dragMachine,
   hoverTo,
   paintedBoxOf,
-  pickUp,
-  release,
   seedDragTuning,
   topQuarter,
   NO_POP,
 } from '../helpers/dragGesture';
-import { article, hierarchyModal, itemPanel, itemRow, overflowRow, dragRegion } from '../helpers/boardLocators';
+import {
+  article,
+  closeSheet,
+  expectSheetClosed,
+  expectSheetOpen,
+  hierarchyModal,
+  itemPanel,
+  itemRow,
+  itemRowButton,
+  overflowRow,
+  dragRegion,
+  sheetHeading,
+} from '../helpers/boardLocators';
+import { pickUpRow, releaseMove } from '../helpers/boardDragSurface';
 import { expectInside, modalState, sectionRows, seedOverflowTree } from '../helpers/overflowTree';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 
@@ -28,11 +39,11 @@ test.beforeEach(async () => {
   await resetAndSeedDb();
 });
 
-// Picks a row of the modal up by its title.
-const pickUpRow = (page: Page, modal: Locator, id: string, title: string) =>
-  pickUp(page, itemRow(modal, id).getByRole('button', { name: title, exact: true }));
-
-const sheetHeading = (page: Page, title: string) => itemPanel(page).getByRole('heading', { name: title, exact: true });
+// Clicks item `id`'s row in the modal, by its title, and waits for the Sheet to show that title in its heading.
+async function openSheetFromRow(page: Page, modal: Locator, id: string, title: string) {
+  await itemRowButton(modal, id, title).click();
+  await expect(sheetHeading(page, title)).toBeVisible();
+}
 
 test(
   'DRAG-7.28: a click on a row in the modal opens that item’s Sheet above it',
@@ -50,11 +61,11 @@ test(
     const before = await modalState(modal, p.id);
     const writes = watchWrites(page);
 
-    await itemRow(modal, r1.id).getByRole('button', { name: 'R1', exact: true }).click();
+    await itemRowButton(modal, r1.id, 'R1').click();
 
     // R1's Sheet, not P's, the modal as it was under it, and nothing written.
     const sheet = itemPanel(page);
-    await expect(sheet).toHaveClass(/translate-x-0/);
+    await expectSheetOpen(page);
     await expect(sheetHeading(page, 'R1')).toBeVisible();
     await expect(sheetHeading(page, 'P')).toHaveCount(0);
     await expect(modal).toBeVisible();
@@ -93,7 +104,7 @@ test(
     await expect(sheet.getByRole('textbox')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sheet.getByRole('textbox')).toHaveCount(0);
-    await expect(sheet).toHaveClass(/translate-x-0/);
+    await expectSheetOpen(page);
     await expect(modal).toBeVisible();
 
     expect(await settledWrites(page, writes)).toEqual([]);
@@ -111,13 +122,12 @@ test(
     await expect(article(page, 'P')).toBeVisible();
     await overflowRow(page, r.id).click();
     const modal = hierarchyModal(page, 'P');
-    const sheet = itemPanel(page);
 
     // R1, the row a click opens a Sheet for, is pressed and carried to the gap after R2, at R2's level:
     // no Sheet opens while it is carried, nor on the release that follows.
     const from = await pickUpRow(page, modal, r1.id, 'R1');
     await awaitDragContext(page, descendantsRegionKey(p.id));
-    await expect(sheet).toHaveClass(/translate-x-full/);
+    await expectSheetClosed(page);
     // Carried down, an aim at the row after the gap reads the gap after that row, so the aim is at R2.
     await expect
       .poll(async () => {
@@ -125,16 +135,14 @@ test(
         return dragMachine(page).getAttribute('data-drag-projection');
       })
       .toBe('4:3:true');
-    await expect(sheet).toHaveClass(/translate-x-full/);
-    await release(page);
+    await expectSheetClosed(page);
+    await releaseMove(page, r1.id);
 
     // R1 is R's last child, after R2, with R1a still its child, and the Sheet stayed shut.
-    await expect
-      .poll(async () => (await fetchItem(request, r1.id)).position)
-      .toBeGreaterThan((await fetchItem(request, r2.id)).position);
+    expect((await fetchItem(request, r1.id)).position).toBeGreaterThan((await fetchItem(request, r2.id)).position);
     expect((await fetchItem(request, r1.id)).parentId).toBe(r.id);
     expect((await fetchItem(request, r1a.id)).parentId).toBe(r1.id);
-    await expect(sheet).toHaveClass(/translate-x-full/);
+    await expectSheetClosed(page);
     await expect(modal).toBeVisible();
   },
 );
@@ -176,9 +184,8 @@ for (const way of CLOSE_WAYS) {
 
       // R1's Sheet opens above the modal, and is in place.
       const sheet = itemPanel(page);
-      await itemRow(modal, r1.id).getByRole('button', { name: 'R1', exact: true }).click();
-      await expect(sheetHeading(page, 'R1')).toBeVisible();
-      await expect(sheet).toHaveClass(/translate-x-0/);
+      await openSheetFromRow(page, modal, r1.id, 'R1');
+      await expectSheetOpen(page);
       await expect
         .poll(async () => {
           const box = await paintedBoxOf(sheet);
@@ -189,10 +196,10 @@ for (const way of CLOSE_WAYS) {
       // The modal's own X, its backdrop and Escape don't dismiss the modal while the Sheet is open: each way
       // of closing the Sheet closes only it.
       if (way === 'Escape') await page.keyboard.press('Escape');
-      else if (way === 'its X') await sheet.getByRole('button', { name: 'Close panel' }).click();
+      else if (way === 'its X') await closeSheet(page);
       else if (way === 'its backdrop') await page.mouse.click(5, 200);
       else await page.mouse.click(modalX.x, modalX.y);
-      await expect(sheet).toHaveClass(/translate-x-full/);
+      await expectSheetClosed(page);
 
       // The same modal, at its prior place, with the same rows, indents and scroll offset; nothing written.
       await expect(modal).toBeVisible();
@@ -234,14 +241,13 @@ test(
     const animations = await page.context().newCDPSession(page);
     await animations.send('Animation.setPlaybackRate', { playbackRate: 0.05 });
     const sheet = itemPanel(page);
-    await itemRow(modal, r1.id).getByRole('button', { name: 'R1', exact: true }).click();
-    await expect(sheetHeading(page, 'R1')).toBeVisible();
+    await openSheetFromRow(page, modal, r1.id, 'R1');
     const entering = await paintedBoxOf(sheet);
     expect(entering.x + entering.width, 'the Sheet is still sliding in').toBeGreaterThan(SCROLLING_WINDOW.width);
     expect(entering.x, 'and is on the screen').toBeLessThan(SCROLLING_WINDOW.width);
 
     await page.keyboard.press('Escape');
-    await expect(sheet).toHaveClass(/translate-x-full/);
+    await expectSheetClosed(page);
     await animations.send('Animation.setPlaybackRate', { playbackRate: 1 });
 
     // Only the Sheet closed: the same modal, at its prior place, with the same rows, indents and scroll offset.
@@ -276,7 +282,7 @@ test(
     const onlyShows = async (title: string) => {
       await expect(sheetHeading(page, title)).toBeVisible();
       // One Sheet, showing the named item, over the same modal.
-      await expect(page.getByRole('complementary', { name: 'Item details', exact: true })).toHaveCount(1);
+      await expect(sheet).toHaveCount(1);
       await expect(sheet.getByRole('heading', { level: 2 })).toHaveText(title);
       await expect(modal).toBeVisible();
       expect(await boxOf(modal)).toEqual(placed);
@@ -284,7 +290,7 @@ test(
     };
 
     // R's Sheet from its row, then its child R1, then R1's child R1a.
-    await itemRow(modal, r.id).getByRole('button', { name: 'R', exact: true }).click();
+    await itemRowButton(modal, r.id, 'R').click();
     await onlyShows('R');
     await followChild('R1');
     await onlyShows('R1');
@@ -293,7 +299,7 @@ test(
 
     // Closing the last Sheet returns to the modal.
     await page.keyboard.press('Escape');
-    await expect(sheet).toHaveClass(/translate-x-full/);
+    await expectSheetClosed(page);
     await expect(modal).toBeVisible();
     expect(await modalState(modal, p.id)).toEqual(before);
     expect(await settledWrites(page, writes)).toEqual([]);
@@ -314,7 +320,7 @@ test(
     await expect(modal).toBeVisible();
     const before = await modalState(modal, p.id);
 
-    await itemRow(modal, r1.id).getByRole('button', { name: 'R1', exact: true }).click();
+    await openSheetFromRow(page, modal, r1.id, 'R1');
     await sheetHeading(page, 'R1').click();
     await itemPanel(page).getByRole('textbox').fill('Renamed child');
     await itemPanel(page).getByRole('textbox').press('Enter');
@@ -333,7 +339,7 @@ test(
     expect((await fetchItem(request, r1.id)).parentId).toBe(r.id);
     expect((await fetchItem(request, r1a.id)).parentId).toBe(r1.id);
     await page.keyboard.press('Escape');
-    await expect(itemPanel(page)).toHaveClass(/translate-x-full/);
+    await expectSheetClosed(page);
     await expect(modal).toBeVisible();
     await expect(itemRow(modal, r1.id)).toContainText('Renamed child');
     expect(await modalState(modal, p.id)).toEqual(during);
@@ -341,7 +347,7 @@ test(
 );
 
 for (const [way, close] of [
-  ['its X', (page: Page) => itemPanel(page).getByRole('button', { name: 'Close panel' }).click()],
+  ['its X', closeSheet],
   ['its backdrop', (page: Page) => page.mouse.click(5, 200)],
   ['Escape', (page: Page) => page.keyboard.press('Escape')],
 ] as const) {
@@ -360,21 +366,20 @@ for (const [way, close] of [
       await overflowRow(page, r.id).click();
       const modal = hierarchyModal(page, 'P');
       await expect(modal).toBeVisible();
-      await itemRow(modal, a.id).getByRole('button', { name: 'A', exact: true }).click();
-      await expect(sheetHeading(page, 'A')).toBeVisible();
+      await openSheetFromRow(page, modal, a.id, 'A');
       const writes = watchWrites(page);
 
       // A successful edit detaches A: P has no attached descendants left, and the modal goes at once,
       // with A's Sheet still open.
       await itemPanel(page).getByLabel('Attached').click();
       await expect(modal).toHaveCount(0);
-      await expect(itemPanel(page)).toHaveClass(/translate-x-0/);
+      await expectSheetOpen(page);
       await expect(sheetHeading(page, 'A')).toBeVisible();
       expect((await fetchItem(request, a.id)).isAttached).toBe(0);
 
       // Closing the Sheet shows the board, and the modal does not come back.
       await close(page);
-      await expect(itemPanel(page)).toHaveClass(/translate-x-full/);
+      await expectSheetClosed(page);
       await expect(modal).toHaveCount(0);
       await expect(article(page, 'P')).toBeVisible();
       expect(await sectionRows(page, p.id)).toEqual([]);

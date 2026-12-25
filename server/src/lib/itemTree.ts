@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { db, type Tx } from '../db/index.js';
 import { items, projects } from '../db/schema.js';
+import { existsById } from './getOrNotFound.js';
 
 type SelfRefTable = SQLiteTable & { id: SQLiteColumn; parentId: SQLiteColumn };
 
@@ -106,7 +107,7 @@ export function hierarchyDepth(itemId: string, tx?: Tx): number {
 
 // Levels *below* the entry — a leaf is 0. Counts the full descendant subtree
 // (for items, detached descendants included: a detached child doesn't follow its
-// parent's workphase, but it does still sit under it in the hierarchy and
+// parent's status, but it does still sit under it in the hierarchy and
 // moves with it, wiki item-attachment §8). One level per BFS generation, so
 // the height is just how many generations the walk produced.
 function selfRefSubtreeHeight(table: SelfRefTable, id: string, tx?: Tx): number {
@@ -176,8 +177,7 @@ export function parentRefusal(
 ): string | null {
   const { table, capError } = TREES[tree];
   if (parentId !== null) {
-    const parent = (tx ?? db).select({ id: table.id }).from(table).where(eq(table.id, parentId)).get();
-    if (!parent) return `parentId does not reference an existing ${tree}`;
+    if (!existsById(table, parentId, tx)) return `parentId does not reference an existing ${tree}`;
     if (moving) {
       const reparentError = assertValidReparent(table, moving.id, parentId, tree, tx);
       if (reparentError) return reparentError;

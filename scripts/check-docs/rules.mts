@@ -16,6 +16,8 @@ export const RULE_IDS = [
   'transient-link',
   'wiki-code-name',
   'case-id',
+  // A test's title or tags the catalog tooling can't read: `check.mts` reports it, never a segment.
+  'test-title',
 ] as const;
 
 export type RuleId = (typeof RULE_IDS)[number];

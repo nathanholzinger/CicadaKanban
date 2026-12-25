@@ -47,7 +47,7 @@ const answerProjectCap = (page: Page, cap: number) =>
   page.route('**/api/projects/depth-cap', route => route.fulfill({ json: { projectDepthCap: cap } }));
 
 test(
-  'ATT-10.6: the Sheet allows adding a child that reaches exactly the item cap',
+  'ATT-10.12: the Sheet allows adding a child that reaches exactly the item cap',
   { tag: ['@area-item-sheet'] },
   async ({ page, request, projectSidebar }) => {
     const { project, deepest, cap } = await seedChain(request, 'Item Cap Boundary Project', cap => cap - 1);
@@ -62,7 +62,7 @@ test(
     await page.getByPlaceholder('Child title...').fill('Final level');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
 
-    // The child is stored at exactly the cap, attached to its parent, in the parent's workphase.
+    // The child is stored at exactly the cap, attached to its parent, holding no workphase.
     await expect
       .poll(async () => (await fetchItem(request, deepest.id)).children.map((c: { title: string }) => c.title))
       .toEqual(['Final level']);
@@ -70,11 +70,7 @@ test(
     const stored = await fetchItem(request, child.id);
     // The API counts a root as 0.
     expect(stored.depth + 1).toBe(cap);
-    expect([stored.parentId, stored.isAttached, stored.workphaseId]).toEqual([
-      deepest.id,
-      1,
-      (await fetchItem(request, deepest.id)).workphaseId,
-    ]);
+    expect([stored.parentId, stored.isAttached, stored.workphaseId]).toEqual([deepest.id, 1, null]);
   },
 );
 

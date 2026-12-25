@@ -90,7 +90,7 @@ test.describe('2: extreme boundary moves into column 2', () => {
 });
 
 test.describe('3: interior moves that stay in column 1 ("drop it back where it was")', () => {
-  test('TC-2.10, TC-2.28: 3.a — move C to after A', async ({ request }) => {
+  test('TC-2.38, TC-2.28: 3.a — move C to after A', async ({ request }) => {
     await moveItem(request, scenario.items.C.id, { anchorId: scenario.items.A.id, side: 'after' });
 
     const updated = await fetchItem(request, scenario.items.C.id);

@@ -32,7 +32,8 @@ import { DRAG_OVERLAY_ATTR, descendantsRegionKey } from './workflow/dragRegions'
 // Stub leaving its Card into a column, exactly the case it most needs to
 // show. In a column the anchor is a neighbor of the ghost, not necessarily
 // the card dnd-kit says is `over`, so every row asks whether it's the one
-// named.
+// named. Expects `over` to be a bare container in the Done list
+// (`dragCollision.ts::resolveBoardCollisions`), which names no row, so no line is drawn there.
 //
 // Deliberately separate from the sidebar's line (`SortableProjectRow.tsx`):
 // a release there names the gap and the depth, not a side, so its line rides
@@ -49,9 +50,10 @@ function useLiveDropSide(itemId: string): DropSide | null {
 // Hands the pop machine the name the live line reads, after every render of the drag. The line
 // reads dnd-kit's state at render, while the machine (`useBoardDnd.ts`) hears of it through
 // `onDragMove` and `onDragOver`, which a change to the carried copy's rect alone, with the pointer
-// and the row `over` where they were, fires neither of. Rendered once under `DndContext`, so the
-// Card the zoom clock holds and the row the line names are one answer (wiki board-drag-interaction
-// §2 rule 3; wiki board-drag-interaction §6.1).
+// and the row `over` where they were, fires neither of. Rendered once under `DndContext`, so,
+// wherever the zoom clock keys on the named relation (outside the Done list), the Card it holds
+// and the row the line names are one answer (wiki board-drag-interaction §2 rule 3;
+// wiki board-drag-interaction §6.1).
 export function NamedAnchorSync({ onSync }: { onSync: (active: Active, over: Over | null) => void }) {
   const { active, over } = useDndContext();
   useEffect(() => {
@@ -64,7 +66,7 @@ export function NamedAnchorSync({ onSync }: { onSync: (active: Active, over: Ove
 // (`lib/dragTargets.ts::DropTier`): a legal parent at full strength, an anchor that is
 // not a parent at mid opacity, a target that is not even an anchor at low. By opacity only, no
 // color. The two levels and the carried item's own row (the ghost's) are CSS custom properties
-// BoardView sets from the dev/test panel. The project sidebar draws with the same classes and sets
+// BoardDragRoot sets from the dev/test panel. The project sidebar draws with the same classes and sets
 // the same properties on its own list, from its own values (`useProjectDragReorder.ts`). The
 // classification itself is settled and exposed as `data-drop-state` and `data-drop-tier` for
 // tests; the look is a working placeholder.
@@ -131,10 +133,11 @@ const DROP_INDICATOR_AFTER = `${DROP_INDICATOR_LINE} -bottom-1`;
 // choice would exceed the cap. A placeholder look.
 export const INVALID_PLACEMENT_CLASS = 'outline-2 outline-dashed outline-red-500/70';
 
-// Whichever region — column, sub-row, or Card — is the pop machine's current
+// Whichever region — a card list (column, sub-row, or the Backlog or Done list)
+// or a Card — is the pop machine's current
 // `contextKey` gets this ring, so the locked layer is legible without reading
 // the dev panel (wiki board-drag-interaction §1.1). A Card applies it to its own
-// element (`KanbanCard.tsx`); a column or sub-row draws it on an overlay div
+// element (`KanbanCard.tsx`); a card list draws it on an overlay div
 // (`BandGuides.tsx::DragCarveFrame`).
 export const ACTIVE_CONTEXT_OUTLINE = 'ring-2 ring-(--active-context-outline)';
 
@@ -239,11 +242,12 @@ export function CarriedBranchLine({ branch }: { branch: Pick<CarriedBranch, 'chi
 }
 
 // The cue of a hold, shown only once the hold's dwell has elapsed (the dwell
-// itself shows nothing new beyond the blue line). Two holds draw it, each with
+// itself shows nothing new beyond the blue line, where there is one). Two holds draw it, each with
 // its own clock, phase and reset:
 //   - a Card's zoom-in, which ends in a layer change (wiki board-drag-interaction
 //     §6.1): `cardPopInDelayMs`, `useZoomCandidatePhase`, restarted at `'dwell'`
-//     by any change to the named relation (`popSession.ts::namedCardCandidate`);
+//     by any change to the named relation, or in the Done list to the Card under the
+//     cursor (`popSession.ts::zoomCandidate`);
 //   - the hold on an overflow row that opens the hierarchy modal, which is no
 //     layer change — the drag stays in the same Descendants layer, drawn in
 //     another presentation (wiki board-drag-interaction §7.3): `modalHoldCueMs`,

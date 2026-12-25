@@ -4,7 +4,7 @@ import { resolveName } from './areas.mts';
 import { parseArgs } from './args.mts';
 
 describe('parseArgs', () => {
-  it('hands every argument after smoke to Playwright', () => {
+  it('hands every argument after smoke to Playwright, except a grep, which is refused below', () => {
     assert.deepEqual(parseArgs(['smoke', '--headed', 'tests/ui/a.spec.ts']), {
       mode: 'smoke',
       passthrough: ['--headed', 'tests/ui/a.spec.ts'],

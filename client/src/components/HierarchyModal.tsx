@@ -6,7 +6,8 @@
 // (`KanbanCard.tsx`, `StubRows.tsx::SectionRows`). A drag in it is placed by gap and depth as in
 // the section; leaving its box pops out of the layer and closes it (`useBoardDnd.ts`). A click on
 // a row opens that item's Sheet, which draws above the modal and leaves it open: Escape closes the
-// Sheet first, then the modal.
+// Sheet first, then the modal. A click on a row's checkbox sets the Stub's status, opens no Sheet, and
+// leaves the modal as it is.
 //
 // Opened by a click it is centered. Opened by a hold during a drag it is placed under the cursor
 // (`workflow/modalPlacement.ts`): once mounted it measures itself, moves so that the spot the
@@ -18,9 +19,10 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import type { Item, ItemType } from '../types';
+import type { Item } from '../types';
 import ModalShell from './ModalShell';
 import { SectionRows } from './StubRows';
+import type { CardListRenderProps } from './CardList';
 import { useDragSession, useIsLockedAtCard, type DragSession } from './workflow/DragSessionContext';
 import { DRAG_BOUNDS_ATTR, descendantsRegionKey, dragRegionProps, type Point } from './workflow/dragRegions';
 import { EVERY_LEVEL, hierarchyRows, sectionEntries, type SectionEntry } from './workflow/descendantsSection';
@@ -37,16 +39,18 @@ import {
 } from './workflow/modalPlacement';
 import { useLatest } from './workflow/useLatest';
 
-interface HierarchyModalProps {
+// What every card list hands its Cards (`CardList.tsx::CardListRenderProps`), for the modal's rows: a
+// row's click opens its Sheet, which draws above the modal, and a click on a row's checkbox opens no Sheet
+// and leaves the modal as it is.
+interface HierarchyModalProps extends Pick<
+  CardListRenderProps,
+  'itemTypes' | 'getAttachedChildren' | 'onCardClick' | 'onItemCheck'
+> {
   card: Item;
-  itemTypes: ItemType[];
-  getAttachedChildren: (parentId: string) => readonly Item[];
   /** Where the cursor was when a hold opened it during a drag; null for a click, which centers it. Read as it mounts. */
   anchor: Point | null;
   /** Called once, when a modal opened by a hold is placed, with its Card and what the cursor reads against it. */
   onPlaced: (cardId: string, reading: ModalReading) => void;
-  /** Opens a row's Sheet, which draws above the modal. */
-  onCardClick: (itemId: string) => void;
   /** True while a Sheet is open over it: Escape, the X and a click outside close the Sheet's layer, not this one. */
   sheetOpen: boolean;
   onClose: () => void;
@@ -137,6 +141,7 @@ export default function HierarchyModal({
   anchor,
   onPlaced,
   onCardClick,
+  onItemCheck,
   sheetOpen,
   onClose,
 }: HierarchyModalProps) {
@@ -205,6 +210,7 @@ export default function HierarchyModal({
             projection={session && lockedHere ? session.projection : null}
             activeId={session?.activeItem.id}
             onCardClick={onCardClick}
+            onItemCheck={onItemCheck}
           />
         </SortableContext>
       </div>

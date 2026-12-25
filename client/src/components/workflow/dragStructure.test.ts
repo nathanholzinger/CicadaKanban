@@ -6,6 +6,7 @@ import {
   DRAG_REGION_ATTR,
   columnRegionKey,
   descendantsRegionKey,
+  statusRegionKey,
   subrowRegionKey,
   type CardListRegion,
   type Rect,
@@ -55,6 +56,32 @@ describe('resolveDragStructure / measureRegions', () => {
     const regions = measureRegions(structure, null); // Board scope: every column/sub-row
     expect(regions).toHaveLength(1);
     expect(regions[0].rect).toMatchObject({ top: 150, bottom: 200, height: 50 });
+  });
+
+  it('the Backlog and Done lists register as regions of no column, naming a status and no workphase', () => {
+    document.body.append(regionEl(statusRegionKey('backlog')), regionEl(statusRegionKey('done')));
+    // Not a column's: they resolve with no column definition for them.
+    const structure = resolveDragStructure(document, []);
+    const regions = measureRegions(structure, null);
+
+    expect(regions.map(r => r.key)).toEqual([statusRegionKey('backlog'), statusRegionKey('done')]);
+    expect(regions[0]).toMatchObject({
+      kind: 'status',
+      columnId: null,
+      containerId: 'status::backlog',
+      coveredWorkphaseIds: [],
+      targetWorkphaseId: null,
+      statusList: 'backlog',
+      parentRegionKey: null,
+    });
+    expect(regions[1]).toMatchObject({ kind: 'status', statusList: 'done', containerId: 'status::done' });
+  });
+
+  it('a workphase list names no status', () => {
+    document.body.append(regionEl(columnRegionKey('col-1')));
+    const [region] = measureRegions(resolveDragStructure(document, [column('col-1', ['w1'])]), null);
+
+    expect(region).toMatchObject({ kind: 'column', statusList: null, coveredWorkphaseIds: ['w1'] });
   });
 
   it('DRAG-1.10: a sub-row scrolled fully out of view registers no region at all', () => {
@@ -157,6 +184,19 @@ describe('resolveDragStructure / measureRegions', () => {
     expect(region.rect).toMatchObject({ top: 0, bottom: 120 });
     expect(region.boundsRect).toMatchObject({ top: 0, bottom: 400 });
   });
+
+  it.each(['backlog', 'done'] as const)(
+    "DRAG-1.38: the %s list's boundsRect is its own outer body, as a merged column's is",
+    status => {
+      const outerBody = rect(0, 0, 300, 400); // y 0..400
+      const contentSized = rect(0, 0, 300, 120); // the list itself — y 0..120
+      document.body.append(scrollBoxEl(outerBody, regionEl(statusRegionKey(status), contentSized)));
+
+      const [region] = measureRegions(resolveDragStructure(document, []), null) as [CardListRegion];
+      expect(region.rect).toMatchObject({ top: 0, bottom: 120 });
+      expect(region.boundsRect).toMatchObject({ top: 0, bottom: 400 });
+    },
+  );
 
   it("DRAG-1.25: a sub-row's boundsRect is undefined — its own rect already is its full bound, nothing to add", () => {
     buildScrolledSubrow(rect(0, 0, 300, 150), rect(0, 0, 300, 200));

@@ -160,6 +160,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/workflows/{id}/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['listWorkflowItems'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/workphases': {
     parameters: {
       query?: never;
@@ -585,8 +601,12 @@ export interface components {
       parentId?: components['schemas']['Id'] | null;
       isAttached?: boolean;
       workphaseId?: components['schemas']['Id'] | null;
-      anchorId?: components['schemas']['Id'];
-      side?: unknown;
+      status?: components['schemas']['ItemStatus'];
+      trackingMode?: components['schemas']['TrackingMode'];
+      /** @description The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order. */
+      anchorId?: components['schemas']['Id'] | null;
+      /** @description before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none. */
+      side?: components['schemas']['Side'] | null;
       position?: unknown;
     } & {
       [key: string]: unknown;
@@ -595,11 +615,6 @@ export interface components {
       (
         | ({
             workphaseId: unknown;
-          } & {
-            [key: string]: unknown;
-          })
-        | ({
-            anchorId: unknown;
           } & {
             [key: string]: unknown;
           })
@@ -613,10 +628,44 @@ export interface components {
           } & {
             [key: string]: unknown;
           })
+        | ({
+            status: unknown;
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            trackingMode: unknown;
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            anchorId:
+              | string
+              | number
+              | boolean
+              | unknown[]
+              | {
+                  [key: string]: unknown;
+                };
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            side:
+              | string
+              | number
+              | boolean
+              | unknown[]
+              | {
+                  [key: string]: unknown;
+                };
+          } & {
+            [key: string]: unknown;
+          })
       ) &
       (
         | ({
-            anchorId?: unknown;
+            anchorId?: null;
           } & {
             [key: string]: unknown;
           })
@@ -639,8 +688,16 @@ export interface components {
       projectId?: components['schemas']['Id'] | null;
       agentId?: components['schemas']['Id'] | null;
       workphaseId?: components['schemas']['Id'] | null;
+      /** @description Left out, the create is Backlog, or Active when it names a workphase (wiki item-status §4.1). */
+      status?: components['schemas']['ItemStatus'];
       /** @description A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused. */
       isAttached?: boolean;
+      /** @description quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow when its project owns or inherits a workflow with a workphase, and as Quick otherwise, with no project included (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4). */
+      trackingMode?: components['schemas']['TrackingMode'];
+      /** @description The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order. */
+      anchorId?: components['schemas']['Id'] | null;
+      /** @description before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none. */
+      side?: components['schemas']['Side'] | null;
     } & {
       [key: string]: unknown;
     };
@@ -654,6 +711,9 @@ export interface components {
       agentId?: components['schemas']['Id'] | null;
       parentId?: components['schemas']['Id'] | null;
       isAttached?: boolean;
+      workphaseId?: components['schemas']['Id'] | null;
+      status?: components['schemas']['ItemStatus'];
+      trackingMode?: components['schemas']['TrackingMode'];
     } & {
       [key: string]: unknown;
     };
@@ -667,6 +727,10 @@ export interface components {
       /** @constant */
       success: true;
     };
+    /** @enum {string} */
+    ItemStatus: 'backlog' | 'active' | 'done';
+    /** @enum {string} */
+    TrackingMode: 'quick' | 'workflow';
     Item: {
       id: components['schemas']['Id'];
       type: components['schemas']['Id'] | null;
@@ -677,6 +741,9 @@ export interface components {
       description: string | null;
       position: number | null;
       isAttached: number;
+      status: components['schemas']['ItemStatus'];
+      trackingMode: components['schemas']['TrackingMode'];
+      effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -694,6 +761,9 @@ export interface components {
       description: string | null;
       position: number | null;
       isAttached: number;
+      status: components['schemas']['ItemStatus'];
+      trackingMode: components['schemas']['TrackingMode'];
+      effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -712,6 +782,9 @@ export interface components {
       description: string | null;
       position: number | null;
       isAttached: number;
+      status: components['schemas']['ItemStatus'];
+      trackingMode: components['schemas']['TrackingMode'];
+      effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -719,7 +792,7 @@ export interface components {
       completedAt: number | null;
       positionScope: components['schemas']['PositionScope'];
       depth: number;
-      workflowId: components['schemas']['Id'] | null;
+      effectiveWorkflowId: components['schemas']['Id'] | null;
       children: components['schemas']['ItemChild'][];
       activity: components['schemas']['Activity'][];
     };
@@ -733,6 +806,9 @@ export interface components {
       description: string | null;
       position: number | null;
       isAttached: number;
+      status: components['schemas']['ItemStatus'];
+      trackingMode: components['schemas']['TrackingMode'];
+      effectiveStatus: components['schemas']['ItemStatus'];
       assigneeType: string | null;
       agentId: components['schemas']['Id'] | null;
       createdAt: number;
@@ -749,19 +825,70 @@ export interface components {
       metadata: string | null;
       createdAt: number;
     };
-    ProjectMove: {
+    ProjectMoveFields: {
       parentId?: components['schemas']['Id'] | null;
-      prevId?: components['schemas']['Id'] | null;
-      nextId?: components['schemas']['Id'] | null;
+      /** @description The sibling to place this project beside. Left out or null, it names none: a side alone places the project first or last among its siblings. */
+      anchorId?: components['schemas']['Id'] | null;
+      /** @description before or after: which side of the anchor, or with no anchor, first or last among the siblings. Required with an anchor. Left out or null, it names none. */
+      side?: components['schemas']['Side'] | null;
       position?: unknown;
     } & {
       [key: string]: unknown;
     };
+    ProjectMove: components['schemas']['ProjectMoveFields'] &
+      (
+        | ({
+            parentId: unknown;
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            anchorId:
+              | string
+              | number
+              | boolean
+              | unknown[]
+              | {
+                  [key: string]: unknown;
+                };
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            side:
+              | string
+              | number
+              | boolean
+              | unknown[]
+              | {
+                  [key: string]: unknown;
+                };
+          } & {
+            [key: string]: unknown;
+          })
+      ) &
+      (
+        | ({
+            anchorId?: null;
+          } & {
+            [key: string]: unknown;
+          })
+        | ({
+            anchorId: unknown;
+            side: components['schemas']['Side'];
+          } & {
+            [key: string]: unknown;
+          })
+      );
     ProjectCreate: {
       name: string;
       /** @description A string or null; an empty one is stored as null. */
       description?: string | null;
       parentId?: components['schemas']['Id'] | null;
+      /** @description The sibling to place this project beside. Left out or null, it names none: a side alone places the project first or last among its siblings. */
+      anchorId?: components['schemas']['Id'] | null;
+      /** @description before or after: which side of the anchor, or with no anchor, first or last among the siblings. Required with an anchor. Left out or null, it names none. */
+      side?: components['schemas']['Side'] | null;
     } & {
       [key: string]: unknown;
     };
@@ -860,8 +987,8 @@ export interface components {
       createdAt: number;
       updatedAt: number;
       workphases: components['schemas']['Workphase'][];
-      items: components['schemas']['ItemChild'][];
     };
+    WorkflowItemList: components['schemas']['ItemChild'][];
     WorkphaseCreate: {
       /** @description Required: an existing workflow. */
       workflowId: components['schemas']['Id'];
@@ -869,8 +996,6 @@ export interface components {
       name: string;
       /** @description A boolean. Left out, it is off. */
       triggersNotification?: boolean;
-      /** @description A boolean. Left out, it is off. */
-      isTerminal?: boolean;
     } & {
       [key: string]: unknown;
     };
@@ -879,8 +1004,6 @@ export interface components {
       name?: string;
       /** @description A boolean. */
       triggersNotification?: boolean;
-      /** @description A boolean. A change of status re-files the workphase's items as done or active, and is refused when a column would then span a terminal and a non-terminal workphase. */
-      isTerminal?: boolean;
     } & {
       [key: string]: unknown;
     };
@@ -896,12 +1019,7 @@ export interface components {
       name: string;
       position: number;
       triggersNotification: number;
-      isTerminal: number;
       createdAt: number;
-    };
-    WorkphaseConflict: {
-      error: string;
-      conflictingColumnId?: components['schemas']['Id'];
     };
     WorkphaseDeleteReport: {
       shrunkColumns: components['schemas']['ColumnRow'][];
@@ -1008,6 +1126,7 @@ export interface components {
     BoardUnsorted: {
       uncovered: components['schemas']['ColumnSubRow'][];
       invalidItems: components['schemas']['Item'][];
+      noWorkphaseItems: components['schemas']['Item'][];
       needsAttention: boolean;
     };
     BoardDetail: {
@@ -1020,6 +1139,9 @@ export interface components {
       updatedAt: number;
       columns: components['schemas']['ResolvedColumn'][];
       unsorted: components['schemas']['BoardUnsorted'];
+      backlog: components['schemas']['Item'][];
+      done: components['schemas']['Item'][];
+      attached: components['schemas']['Item'][];
       itemDepthCap: number;
     };
     AgentCreate: {
@@ -1152,7 +1274,6 @@ export interface components {
       name: string;
       position: number;
       triggersNotification: number;
-      isTerminal: number;
       createdAt: number;
     };
     WorkflowTemplate: {
@@ -2043,6 +2164,46 @@ export interface operations {
       };
     };
   };
+  listWorkflowItems: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['schemas']['Id'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Existing success response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkflowItemList'];
+        };
+      };
+      /** @description Existing error response */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Existing error response */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
   createWorkphase: {
     parameters: {
       query?: never;
@@ -2118,13 +2279,13 @@ export interface operations {
           'application/json': components['schemas']['Workphase'];
         };
       };
-      /** @description The body is refused, or the flip would leave a column spanning both kinds, which it names */
+      /** @description Existing error response */
       400: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['WorkphaseConflict'];
+          'application/json': components['schemas']['Error'];
         };
       };
       /** @description Existing error response */

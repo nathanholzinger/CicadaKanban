@@ -21,13 +21,15 @@ import {
   seedDragTuning,
   NO_POP,
 } from '../helpers/dragGesture';
-import { holdNextWrite, settledWrites, watchBoardLoads, watchWrites } from '../helpers/requestHarness';
+import { holdMoveOf } from '../helpers/boardDragSurface';
+import { settledWrites, watchBoardLoads, watchWrites } from '../helpers/requestHarness';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 1900, height: 1000 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 for (const detached of [false, true]) {
   test(
-    `${detached ? 'BCU-5.7' : 'BCU-5.6'}: filing an Unknown parent reconciles exactly its attached branch without reloading`,
+    `${detached ? 'BCU-5.13' : 'BCU-5.12'}: filing an Unknown-workphase parent reconciles exactly its attached branch without reloading`,
     { tag: [...(!detached ? ['@smoke'] : []), '@area-board-drag-interaction', '@area-item-attachment'] },
     async ({ page, request, projectSidebar }) => {
       await resetAndSeedDb();
@@ -43,10 +45,13 @@ for (const detached of [false, true]) {
         : null;
       const d1 = d ? await seedItem(request, { title: 'D1', parentId: d.id }) : null;
       await deleteWorkphase(request, obsolete.id);
+      // Given: every Stub holds no workphase, and filing P writes nothing to any of them.
+      const stubs = [a, g, d1].filter((item): item is NonNullable<typeof item> => item !== null);
+      const stubsBefore = await Promise.all(stubs.map(item => fetchItem(request, item.id)));
+      for (const stub of stubsBefore) expect(stub, stub.title).toMatchObject({ isAttached: 1, workphaseId: null });
       const board = await fetchDefaultBoard(request, workflow.id);
-      const ids = [p, a, g, d, d1]
-        .filter((item): item is NonNullable<typeof item> => item !== null)
-        .map(item => item.id);
+      // Only a Free, Active item with no workphase is invalid: an Attached item never is, and it holds none.
+      const ids = [p, d].filter((item): item is NonNullable<typeof item> => item !== null).map(item => item.id);
       expect(board.unsorted.invalidItems.map(item => item.id).sort()).toEqual([...ids].sort());
       expect(board.unsorted.uncovered).toEqual([]);
       expect(board.unsorted.needsAttention).toBe(true);
@@ -70,7 +75,7 @@ for (const detached of [false, true]) {
         if (frame === page.mainFrame()) navigations.push(frame.url());
       });
       const writes = watchWrites(page);
-      const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${p.id}/move`, outcome: 'succeed' });
+      const held = await holdMoveOf(page, p.id);
       await pickUp(page, article(unsorted, 'P'));
       await awaitDragState(page, 'popped-out');
       await awaitDragContext(page, null);
@@ -79,8 +84,8 @@ for (const detached of [false, true]) {
       expect((await held.arrived()).status).toBe(200);
       held.release();
       const filed = article(column(page, 'Todo'), 'P');
-      await expect(filed).not.toHaveAttribute('data-pending', 'true');
       await expect(filed).toBeVisible();
+      await expect(filed).not.toHaveAttribute('data-pending', 'true');
       await expect(itemRow(filed, a.id)).toBeVisible();
       if (g) await expect(itemRow(filed, g.id)).toBeVisible();
       const saved = await Promise.all(
@@ -88,13 +93,15 @@ for (const detached of [false, true]) {
           .filter((item): item is NonNullable<typeof item> => item !== null)
           .map(item => fetchItem(request, item.id)),
       );
-      expect(saved.map(item => item.workphaseId)).toEqual(saved.map(() => w1.id));
+      // Filing the parent writes nothing to its Stubs: they hold no workphase before or after, and every row is as it was.
+      expect(saved.map(item => item.workphaseId)).toEqual(saved.map(item => (item.id === p.id ? w1.id : null)));
+      expect(await Promise.all(stubs.map(item => fetchItem(request, item.id)))).toEqual(stubsBefore);
       expect(saved.find(item => item.id === a.id)).toMatchObject({ parentId: p.id, isAttached: 1 });
       if (g) expect(saved.find(item => item.id === g.id)).toMatchObject({ parentId: a.id, isAttached: 1 });
       const fresh = await fetchBoard(request, board.id);
       expect(fresh.unsorted.uncovered).toEqual([]);
       expect(fresh.unsorted.needsAttention).toBe(detached);
-      expect(fresh.unsorted.invalidItems.map(item => item.id).sort()).toEqual(d && d1 ? [d.id, d1.id].sort() : []);
+      expect(fresh.unsorted.invalidItems.map(item => item.id).sort()).toEqual(d ? [d.id] : []);
       if (d && d1) {
         await expect(article(unsorted, 'D')).toBeVisible();
         await expect(itemRow(article(unsorted, 'D'), d1.id)).toBeVisible();

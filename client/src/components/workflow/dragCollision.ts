@@ -75,10 +75,15 @@ export function isSectionRow(data: Record<string, unknown> | undefined): boolean
 // read-only view its caller builds from the session on each call
 // (`useBoardDnd.ts::collisionDetection`).
 export interface CollisionSession {
-  /** Board layer, hovering a column/sub-row: that region's droppable container. Never set for a Card hover: a mere hover never drives `over`. */
+  /** Board layer, hovering a card list: that region's droppable container. Never set for a Card hover: a mere hover never drives `over`. */
   hoverContainerId: string | null;
-  /** The context region — in-context candidates are its container and the cards inside it. Null when the drag began outside any region (Unsorted), is locked at a Descendants layer (`descendantsSectionRect`), or is genuinely popped out (Board layer). */
-  context: { containerId: string; rect: Rect } | null;
+  /**
+   * The context region — in-context candidates are its container and the cards inside it, or its
+   * container alone in a list that offers no placement (`rowsNamed: false`, the Done list,
+   * `dragRegions.ts::offersNoPlacement`). Null when the drag began outside any region (Unsorted), is
+   * locked at a Descendants layer (`descendantsSectionRect`), or is genuinely popped out (Board layer).
+   */
+  context: { containerId: string; rect: Rect; rowsNamed: boolean } | null;
   /**
    * Locked at a Descendants context, that region's own measured rect — the Card's box on
    * the board, the modal's list in the modal. Candidates are every section row (a Stub at any
@@ -108,6 +113,9 @@ export interface CollisionSession {
 //     closestCorners over the context's container and the cards (or, at a
 //     Descendants context, the section's rows) whose rect lies inside it — the
 //     in-context reorder.
+//   - Card or Stub drag, locked in the Done list: its container alone. The list
+//     has no slot to choose, so `over` names no row, no side highlight is drawn
+//     and a release names no anchor (wiki board-drag-interaction §2 rule 6).
 //   - Card or Stub drag, Board layer (popped out), hovering a region:
 //     `over` is that region's container and never a card in it, so the
 //     target column's sortable doesn't shift against a hover the band
@@ -161,10 +169,19 @@ export function resolveBoardCollisions(
     // candidate, as in stock dnd-kit sortable: over its own slot, `over` is
     // itself and nothing shuffles (the lean still names a neighbor,
     // `dropAnchorFor`). Excluded, the ghost would jump to a neighbor's slot,
-    // even at pickup. A column drag still never collides with itself.
-    if (!session) return container.id !== args.active.id; // column drag, or no machine in play
+    // even at pickup. A column drag still never collides with itself, and
+    // only with other columns: the Backlog and Done lists lie past the first
+    // and last column outside the columns' sortable context, so a column
+    // released over one of them would name a container the drop ignores.
+    if (!session) {
+      // A column drag, which reaches columns only, or an item's with no machine in play, which
+      // keeps every other container.
+      if (container.id === args.active.id) return false;
+      return isItemData(args.active.data.current) || isColumnData(data);
+    }
     if (!session.context) return false;
     if (container.id === session.context.containerId) return true;
+    if (!session.context.rowsNamed) return false;
     const rect = args.droppableRects.get(container.id);
     return isCardRow(data) && rect !== undefined && rectCenterInside(rect, session.context.rect);
   });
@@ -283,9 +300,9 @@ export function dropAnchorFor(active: Pick<Active, 'id' | 'rect'>, over: Over): 
 }
 
 // The row a drop names right now, in the one call shape its readers share —
-// the blue line (`dragChrome.tsx`), the pop machine's zoom-in candidate and
-// the Descendants gap (`useBoardDnd.ts::nameAnchorFrom`), and the release —
-// so they all name the same row. No `over`, no anchor.
+// the blue line (`dragChrome.tsx`), the pop machine's zoom-in candidate outside
+// the Done list and the Descendants gap (`useBoardDnd.ts::nameAnchorFrom`), and
+// the release — so they all name the same row. No `over`, no anchor.
 //
 // Deliberately separate from `projectTreeUtils.ts::resolveGap`: the sidebar
 // has the same ghost and shuffle, but a release there names the gap and the

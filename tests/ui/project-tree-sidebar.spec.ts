@@ -307,9 +307,13 @@ test('TREE-4.9: the branch appears between A1 and A2 before the answer and never
     await expectProjectGhost(projectSidebar, ['A', 'A1', 'A2', 'B'], ['A1', 'A2'], 1);
     await release(page);
     const held = await gate.arrived();
-    const sent = held.request.body as { parentId: string; prevId: string | null; nextId: string | null };
+    const sent = held.request.body as { parentId: string; anchorId?: string; side?: string };
     expect(sent.parentId).toBe(ids.A);
-    expect(sent.prevId === ids.A1 || sent.nextId === ids.A2).toBe(true);
+    const besideTheGap = [
+      [ids.A1, 'after'],
+      [ids.A2, 'before'],
+    ];
+    expect(besideTheGap).toContainEqual([sent.anchorId, sent.side]);
     expect(held.request.body).not.toHaveProperty('position');
     const expected = ['A', 'A1', 'X', 'X1', 'A2', 'B'];
     await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(expected);

@@ -1,6 +1,6 @@
 // The pop machine's placement rules — the ghost's own placement at every
-// layer (placementRegion/placementFor, with regionWorkphaseFor, the workphase
-// a card-list drop takes), what a release's `over` resolves to
+// layer (placementRegion/placementFor, with regionListFor, the status, workphase and
+// Tracking choice a card-list drop takes), what a release's `over` resolves to
 // (resolvePlacementOver), and which form the carried copy draws as
 // (overlayFormFor). A release commits the locked layer's own
 // within-action, and the ghost always shows exactly that
@@ -9,8 +9,8 @@
 
 import type { Item } from '../../types';
 import type { AnchorRelation } from '../../lib/hierarchyPlacement';
-import { hasParentOpinion, workphaseOnlySlot, type Placement } from './itemListOps';
-import type { CardListRegion, DragRegion } from './dragRegions';
+import { hasParentOpinion, listHolds, workphaseOnlySlot, type ListMembers, type Placement } from './itemListOps';
+import { offersNoPlacement, type CardListRegion, type DragRegion } from './dragRegions';
 import type { DescendantsProjection } from './DragSessionContext';
 import type { PopSession } from './popSession';
 
@@ -41,9 +41,9 @@ export function overlayFormFor(region: DragRegion | undefined): OverlayForm {
 }
 
 // The no-anchor fallback within a card-list region (no specific card
-// hovered — a bare container, a done region, or mid-drag before `over`
-// resolves). A terminal region's own rule always wins (nothing is
-// anchorable there either way). Otherwise, a position that isn't
+// hovered — a bare container, the Done list, or mid-drag before `over`
+// resolves). The Done list's own rule always wins (`dragRegions.ts::offersNoPlacement`: nothing is
+// anchorable there, and its items sort by completion). Otherwise, a position that isn't
 // comparable in *this* list's order — `nonComparable`, true for a Stub's
 // own kept slot once it's previewing into a workflow-wide list (its
 // `origin` carries a `parentId`, never a `workphaseId`) — rests at the
@@ -54,27 +54,28 @@ export function overlayFormFor(region: DragRegion | undefined): OverlayForm {
 // anchor, where `'last'` is the bottom band's anchor after the list's last
 // row. A Free Card's origin gets `workphaseOnlySlot`'s answer.
 function noAnchorSlot(
-  region: Pick<CardListRegion, 'isTerminal'>,
+  region: Pick<CardListRegion, 'statusList'>,
   nonComparable: boolean,
   activeItemPosition: number | null,
 ): 'existing' | 'append' {
-  if (region.isTerminal) return 'existing';
+  if (offersNoPlacement(region)) return 'existing';
   return nonComparable ? 'append' : workphaseOnlySlot(activeItemPosition);
 }
 
 // What a real drop in-context resolved to, distinct from "nothing computed
-// yet" (mid-drag: the sortable strategy draws the slot, and the ghost just
-// sits at 'existing'). `null` is the mid-drag case, or release over
-// genuinely nothing. `'container'` is release onto the bare column/sub-row
-// container — no specific card to anchor beside. `{anchorId, side}` is
-// release onto a specific card: `dropAnchorFor`'s own anchor and side.
+// yet" (mid-drag: the sortable strategy draws the slot, and the ghost sits
+// at the no-anchor fallback, `noAnchorSlot`). `null` is the mid-drag case,
+// or release over genuinely nothing. `'container'` is release onto the bare
+// card list container — no specific card to anchor beside. `{anchorId, side}`
+// is release onto a specific card: `dropAnchorFor`'s own anchor and side.
 export type PlacementOver = AnchorRelation | 'container' | null;
 
 // The drag a placement is for — the slice of a `DragSession` `placementFor`
 // reads, so a session passes as it is.
 export interface PlacementSubject {
   pop: PopSession;
-  activeItem: Pick<Item, 'workphaseId' | 'position'>;
+  activeItem: Pick<Item, 'workphaseId' | 'position' | 'trackingMode'>;
+  firstWorkphaseId: string | null;
   origin: Placement;
   containingCardId: string | null;
   priorPlacement: Placement | null;
@@ -82,9 +83,13 @@ export interface PlacementSubject {
 }
 
 // The ghost: always the *locked* context's own within-action when there is
-// one — Column/sub-row: the slot a real drop resolved to (`over`), or
-// 'existing' while that's still unknown (mid-drag); Board layer: the
-// hovered band's slot; a Card's Descendants layer: the Card's last child for
+// one — Column/sub-row: the slot a real drop resolved to (`over`), or, while that's still
+// unknown (mid-drag), the no-anchor fallback (`noAnchorSlot`): 'existing', or 'append' for a
+// Stub previewing Free and for an item with no position. The Done list offers no
+// placement by drag, so it draws that fallback, unless a pending prior placement already
+// draws the item there; Board layer: the
+// hovered band's slot, or the Done list's one fallback whatever the band; a Card's Descendants
+// layer: the Card's last child for
 // an item arriving from outside, or the drag's own slot for the drag's own
 // containing Card. Never previews a foreign region a mere hover hasn't
 // actually reached: the ghost only ever shows what a drop right now would
@@ -115,7 +120,7 @@ export function placementFor(
   over: PlacementOver = null,
 ): Placement | null {
   const { pop: session, origin, containingCardId, priorPlacement } = subject;
-  const { workphaseId: activeWorkphaseId, position: activeItemPosition } = subject.activeItem;
+  const { position: activeItemPosition } = subject.activeItem;
   const region = placementRegion(session, regions);
   if (!region) return null;
 
@@ -133,7 +138,8 @@ export function placementFor(
   //   - **A foreign item** (a Free Card, or a Stub detached from a
   //     *different* Card, zooming into this section for the first time):
   //     there's no `origin`/`priorPlacement` restore point here, so the
-  //     ghost previews attaching as `region.cardId`'s last child. So does a
+  //     ghost previews attaching as `region.cardId`'s last child
+  //     (wiki board-drag-interaction §6). So does a
   //     Stub of this Card whose own slot the section doesn't draw
   //     (`projection.slotHidden`): a ghost can't be drawn in a slot that
   //     isn't there.
@@ -155,7 +161,7 @@ export function placementFor(
   // to guard against.
   const cardListPlacement = (slot: Placement['slot']): Placement => ({
     ...detach,
-    workphaseId: regionWorkphaseFor(region, activeWorkphaseId),
+    ...regionListFor(region, subject.activeItem, subject.firstWorkphaseId),
     slot,
   });
 
@@ -164,35 +170,59 @@ export function placementFor(
     if (over === null) {
       return priorPlacement && drawsInList(priorPlacement, region) ? priorPlacement : cardListPlacement(fallback);
     }
-    if (over === 'container' || region.isTerminal) return cardListPlacement(fallback);
+    if (over === 'container' || offersNoPlacement(region)) return cardListPlacement(fallback);
     return cardListPlacement({ anchorId: over.anchorId, side: over.side });
   }
 
   // Board layer (popped out): the hovered band decides
-  // (wiki board-drag-interaction §5).
+  // (wiki board-drag-interaction §5; for the Backlog and Done lists and the
+  // middle band, wiki item-positioning §7.4 and §7.5, through `noAnchorSlot`).
   const band = session.hover?.band;
   if (!band && priorPlacement) return priorPlacement;
 
-  if (region.isTerminal || !band || band === 'middle') {
+  if (offersNoPlacement(region) || !band || band === 'middle') {
     return cardListPlacement(noAnchorSlot(region, nonComparable, activeItemPosition));
   }
   return cardListPlacement(band === 'top' ? 'first' : 'last');
 }
 
-// Whether `placement` draws the item in this card list: Free (no parent
-// opinion, or detaching to none) under a workphase the region covers.
-// Every card-list placement names its workphase (`cardListPlacement`).
-function drawsInList(placement: Placement, region: CardListRegion): boolean {
-  if (hasParentOpinion(placement) && placement.parentId !== null) return false;
-  return placement.workphaseId !== undefined && region.coveredWorkphaseIds.includes(placement.workphaseId);
+// What a card-list region holds, in `itemListOps.ts::listHolds`'s terms: its status for the Backlog or Done
+// list, else the workphases it covers.
+function membersOf(region: CardListRegion): ListMembers {
+  return region.statusList ? { status: region.statusList } : { workphaseIds: region.coveredWorkphaseIds };
 }
 
-// A drop keeps the item's own workphase when the region already covers it,
-// so it's a position-only reorder; otherwise it takes the region's target
-// workphase (wiki item-positioning §4).
-export function regionWorkphaseFor(region: CardListRegion, activeWorkphaseId: string | null): string {
-  const member = activeWorkphaseId !== null && region.coveredWorkphaseIds.includes(activeWorkphaseId);
-  return member ? activeWorkphaseId : region.targetWorkphaseId;
+// Whether `placement` draws the item in this card list: Free (no parent
+// opinion, or detaching to none) and `listHolds` says the region's list holds it. Every card-list placement names its status
+// (`cardListPlacement`).
+function drawsInList(placement: Placement, region: CardListRegion): boolean {
+  if (hasParentOpinion(placement) && placement.parentId !== null) return false;
+  return listHolds(membersOf(region), placement.status, placement.workphaseId);
+}
+
+// What a drop on a card list claims for the item (wiki item-status §4.2), as `activeItem` is drawn. The
+// Backlog or Done list claims its status and no workphase. A workphase list claims Active in a workphase:
+// the item's own when the region already covers it, so it's a position-only reorder; otherwise the region's
+// target workphase (wiki item-positioning §4). The list's workphase is also where the item is drawn, even
+// for an item that lands Quick and is filed in none.
+//
+// An item saved as Quick keeps its choice on the region that holds the first workphase, `firstWorkphaseId`,
+// where the board shows it, and on the Backlog or Done list. On any other workphase's region it's saved as
+// Workflow, which the claim's `trackingMode` says (wiki board-drag-interaction §5, wiki item-status §4.7).
+// The request names a workphase only for an item that lands tracked by Workflow (`dragRequest.ts::toRequest`).
+export function regionListFor(
+  region: CardListRegion,
+  activeItem: Pick<Item, 'workphaseId' | 'trackingMode'>,
+  firstWorkphaseId: string | null,
+): Required<Pick<Placement, 'status'>> & Pick<Placement, 'workphaseId' | 'trackingMode'> {
+  if (region.statusList) return { status: region.statusList };
+  const members = membersOf(region);
+  const { workphaseId: activeWorkphaseId } = activeItem;
+  const member = activeWorkphaseId !== null && listHolds(members, 'active', activeWorkphaseId);
+  const workphaseId = member ? activeWorkphaseId : (region.targetWorkphaseId ?? undefined);
+  const savedWorkflow =
+    activeItem.trackingMode === 'quick' && workphaseId !== undefined && !listHolds(members, 'active', firstWorkphaseId);
+  return { status: 'active', workphaseId, ...(savedWorkflow ? { trackingMode: 'workflow' } : {}) };
 }
 
 // The anchor/bare-container distinction a release resolves, beside

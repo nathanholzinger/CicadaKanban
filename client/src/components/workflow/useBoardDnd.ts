@@ -1,6 +1,6 @@
 // The board drag's gesture layer, for the board's DndContext. The rules live in
 // pure modules (popSession.ts, placement.ts, dragStructure.ts, dragBands.ts,
-// dragCollision.ts, dragRequest.ts, dragClassification.ts, dragOverlayGeometry.ts,
+// dragCollision.ts, dragRequest.ts, dragClassification.ts, dragPickup.ts, dragOverlayGeometry.ts,
 // descendantsProjection.ts, descendantsSection.ts, itemListOps.ts, forcedStop.ts, lib/hierarchyPlacement.ts); this hook
 // owns the clocks, the DOM measurements, and the dnd-kit plumbing, with the hooks
 // usePendingGhostGuard.ts, useSnapTween.ts and useLatest.ts:
@@ -18,19 +18,22 @@
 //   - the ghost is an ordinal placement over the list selectors — nothing
 //     in `items` is mutated during a drag, so cancel is just clearing it;
 //   - a release resolves in-context through `dropAnchorFor`'s own anchor +
-//     lean (a column/sub-row), through the gap + depth rule against the
+//     lean (a card list), through the gap + depth rule against the
 //     session's own live projection (a Descendants section,
 //     `releaseDescendants`), or, popped out, through that region's band —
 //     and the write goes out with its pending placement attached.
 //
 // The hold that opens the hierarchy modal (`popSession.ts::advanceModalHold`) is advanced here,
 // after the projection it keys on; when it has run its length the modal opens with the cursor
-// (`BoardView.tsx::openHierarchyModalAt`), places itself under it, and reports what the cursor
+// (`HierarchyModalContext.ts::useHierarchyModalStore`'s `openAt`), places itself under it, and reports what the cursor
 // reads against its rows (`readModalPlacement`), which the projection carries on from.
 //
 // Position values are never computed here: the request carries relative
 // intent and the server's number lands through the write tracker. A column
-// dropped on another goes to `onColumnDrop`, which owns the reorder.
+// dropped on another goes to `onColumnDrop`, which owns the reorder. A click
+// on an item's checkbox, a Stub's or a Card's, is sent here too (`checkItem`),
+// through the same send as a release, so its refusal stops a live drag as a
+// drop's does.
 //
 // A reload the hook asks for (`resyncBoard`) ends a live drag, an item's or a column's, and reports it
 // once to `onDragStopped` as a `forcedStop.ts::ForcedStop`, for the cue `BoardView.tsx` holds. A column
@@ -50,10 +53,9 @@ import {
   type Modifier,
   type Over,
 } from '@dnd-kit/core';
-import type { BoardWithDetails, Item } from '../../types';
+import type { BoardWithDetails, Item, ItemStatus } from '../../types';
 import { moveItem } from '../../api/items';
-import { findNearestAncestor } from '../../lib/hierarchy';
-import { carriedBranchOf, type AnchorRelation } from '../../lib/hierarchyPlacement';
+import type { AnchorRelation } from '../../lib/hierarchyPlacement';
 import { isColumnData, namedAnchorFor, resolveBoardCollisions, type CollisionSession } from './dragCollision';
 import { sendItemMove, toRequest } from './dragRequest';
 import {
@@ -63,17 +65,20 @@ import {
   reanchorOverlayTransform,
   type OverlayRect,
 } from './dragOverlayGeometry';
-import { classifyDragTargets, isValidParent } from './dragClassification';
+import { isValidParent } from './dragClassification';
+import { dragStartFor, type DragStart } from './dragPickup';
 import type { DragClassification } from '../../lib/dragTargets';
 import {
   cardListAt,
   descendantsCardIdOf,
   descendantsRegionKey,
   isCardList,
+  offersNoPlacement,
   type CardListRegion,
   type DescendantsRegion,
   type DragRegion,
   type Point,
+  type StatusList,
 } from './dragRegions';
 import {
   cardWidthOf,
@@ -97,14 +102,15 @@ import {
 } from './popSession';
 import type { ModalReading } from './modalPlacement';
 import { placementFor, placementRegion, resolvePlacementOver, type OverlayForm } from './placement';
-import { EVERY_LEVEL, descendantsChildrenOf } from './descendantsSection';
+import { EVERY_LEVEL } from './descendantsSection';
 import {
+  hasParentOpinion,
   renderedIsStub,
-  renderedParentId,
-  renderedWorkphaseId,
-  withPendingParents,
+  type AttachedChildrenOf,
+  type MergedColumnItemsOf,
   type Placement,
   type Placements,
+  type WorkphaseItemsOf,
 } from './itemListOps';
 import type { ItemWriteTracker } from './useItemManagement';
 import type { DragSession } from './DragSessionContext';
@@ -124,35 +130,21 @@ import { usePendingGhostGuard } from './usePendingGhostGuard';
 import { useSnapTween } from './useSnapTween';
 import { SHORT_CARD_METRICS } from '../cardMetrics';
 
-// A Stub's drag starts at its *containing Card's* Descendants layer: the
-// nearest Free ancestor, whatever the Stub's own depth beneath it. Built on
-// `hierarchy.ts::findNearestAncestor` (cycle-safe) rather than a bespoke
-// parentId walk, so a corrupted parentId cycle in the data degrades the
-// same way it already does everywhere else in the hierarchy math. `tree` is
-// the pickup's items with the parents their pending writes leave
-// (`withPendingParents`), and Stub status is read as drawn (`renderedIsStub`):
-// an ancestor whose attachment is still in flight is already a Stub under its
-// new parent, and the Free ancestor it stopped being has no region to start
-// in. `null` only if every ancestor up to a dangling/missing parentId is
-// itself a Stub, which the depth cap makes unreachable in practice.
-function containingCardIdOf(itemId: string, tree: readonly Item[], placements: Placements): string | null {
-  const start = tree.find(i => i.id === itemId);
-  if (!start) return null;
-  return findNearestAncestor(start, tree, n => !renderedIsStub(n, placements))?.id ?? null;
-}
-
 export interface BoardDndDeps {
   board: BoardWithDetails | null;
   items: Item[];
   tuning: DragTuning;
   /** The live ordinal placements — read at drag start to stash a re-dragged item's pending marker. */
   placements: Placements;
+  /** The workflow's first workphase, or null when it has none: where a Quick Card is drawn, and so where its drag starts. */
+  firstWorkphaseId: string | null;
   previewPlacement: (itemId: string, placement: Placement | null) => void;
   writes: ItemWriteTracker;
-  getWorkphaseItems: (workphaseId: string, isTerminal?: boolean) => Item[];
-  getMergedColumnItems: (coveredWorkphaseIds: readonly string[], isTerminal?: boolean) => Item[];
+  getWorkphaseItems: WorkphaseItemsOf;
+  getMergedColumnItems: MergedColumnItemsOf;
+  getStatusItems: (status: StatusList) => Item[];
   /** A Descendants region's own "others" list — the parent's other attached children, placement-aware. */
-  getAttachedChildren: (parentId: string) => Item[];
+  getAttachedChildren: AttachedChildrenOf;
   /**
    * A column dropped on another column: the reorder, optimistic and saved
    * (`useColumnManagement.ts::onColumnDrop`), which calls `resync` if the save fails.
@@ -172,6 +164,19 @@ export interface BoardDndDeps {
   /** Opens the modal for a hold during a drag, with the cursor where it was: the modal is placed under it. */
   openHierarchyModalAt: (cardId: string, cursor: Point) => void;
   closeHierarchyModal: () => void;
+}
+
+// The pending marker of a click on an item's checkbox, laid over `inFlight`, the marker of the item's write
+// still in flight, if any, so the click keeps what that write does (wiki board-drag-interaction §10). A Stub
+// stays where it is: the status goes over the marker's parent and slot, or over `'existing'`, where the sort
+// puts it. A Card is drawn where the write lands it, as a Free item whose status changes: first in the Done
+// list as the newest completion, where `'existing'` sorts an item with no `completedAt`, or last where the
+// board shows its Active items, the server's append (wiki item-positioning §2.1). It keeps only the marker's
+// parent, so a Card whose detach is in flight isn't drawn back as a Stub.
+function checkMarker(isStub: boolean, inFlight: Placement | undefined, status: ItemStatus): Placement {
+  if (isStub) return { ...(inFlight ?? { slot: 'existing' }), status };
+  const parent = inFlight && hasParentOpinion(inFlight) ? { parentId: inFlight.parentId } : {};
+  return { ...parent, status, slot: status === 'done' ? 'existing' : 'append' };
 }
 
 // The pop timer's teardown, at module scope taking its ref so the
@@ -194,7 +199,7 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // Mirrors for the closures that run outside React's render of this hook.
   const sessionRef = useRef<DragSession | null>(null);
   const columnDragRef = useRef(false);
-  const { setGhost, restorePriorPlacement } = usePendingGhostGuard(sessionRef, deps);
+  const { setGhost, pendingPriorOf, restorePriorPlacement } = usePendingGhostGuard(sessionRef, deps);
   const regionsRef = useRef<DragRegion[]>([]);
   // The board's structural facts (elements, kinds, parent chains, scroll
   // ancestors, column facts) — resolved once per drag, again after each
@@ -499,13 +504,16 @@ export function useBoardDnd(deps: BoardDndDeps) {
       const descendantsSectionRect = context?.kind === 'descendants' ? context.rect : null;
       const descendantsCardId = context?.kind === 'descendants' ? context.cardId : null;
       live = {
-        // A zoom-in candidate (a locked column/sub-row's hover on a Card's
+        // A zoom-in candidate (a locked card list's hover on a Card's
         // Descendants layer) never forces `over` — a mere hover, not yet a
         // pop, must never drive anything a release would act on.
         hoverContainerId: hover && isCardList(hover) ? hover.containerId : null,
         // Descendants has its own branch above instead (a card-list
         // container concept doesn't apply to it).
-        context: context && isCardList(context) ? { containerId: context.containerId, rect: context.rect } : null,
+        context:
+          context && isCardList(context)
+            ? { containerId: context.containerId, rect: context.rect, rowsNamed: !offersNoPlacement(context) }
+            : null,
         descendantsSectionRect,
         descendantsCardId,
       };
@@ -588,25 +596,27 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // Card lists only: a Descendants release resolves from its projection
   // (`releaseDescendants`), never from the region's rendered items.
   //
-  // A call of its own, never merged with `BoardColumn.tsx`'s render lists:
-  // both already read the same selectors (`getMergedColumnItems`,
-  // `getWorkphaseItems`), so the release list and the rendered list can't
+  // A call of its own, never merged with the render lists (`BoardColumn.tsx`'s,
+  // and the Backlog and Done lists', which `BoardView.tsx` renders through
+  // `StatusColumn.tsx`): both read the same selectors (`getMergedColumnItems`,
+  // `getWorkphaseItems`, `getStatusItems`), so the release list and the rendered list can't
   // disagree.
   function regionItems(region: CardListRegion): Item[] {
-    const { getMergedColumnItems, getWorkphaseItems } = latest.current;
+    const { getMergedColumnItems, getWorkphaseItems, getStatusItems } = latest.current;
+    if (region.statusList) return getStatusItems(region.statusList);
     return region.kind === 'column'
-      ? getMergedColumnItems(region.coveredWorkphaseIds, region.isTerminal)
-      : getWorkphaseItems(region.targetWorkphaseId, region.isTerminal);
+      ? getMergedColumnItems(region.coveredWorkphaseIds)
+      : getWorkphaseItems(region.coveredWorkphaseIds[0]);
   }
 
   // Where a drag starts, and its session (wiki board-drag-interaction §1). A
   // Stub's drag starts at its containing Card's Descendants layer —
-  // deterministic, not hit-tested; a Free Card's in the column or sub-row
+  // deterministic, not hit-tested; a Free Card's in the card list
   // under the cursor (a hit test), or in none from Unsorted. The rest is the
   // same for both: resolve the structure, start
   // the pop machine there, seed the projection (a Stub's drag enters its own
   // section), and set the ghost from the session's own placement.
-  function beginDragAt(start: Omit<DragSession, 'pop' | 'projection' | 'entryPlacementHeld'>) {
+  function beginDragAt(start: DragStart) {
     const { containingCardId, classification } = start;
     originCardIdRef.current = containingCardId;
     ownSlotRef.current = containingCardId
@@ -634,105 +644,32 @@ export function useBoardDnd(deps: BoardDndDeps) {
     setGhost(session.activeItem.id, placementFor(session, regions));
   }
 
+  // The drag starts from the item as the board draws it (`dragPickup.ts::dragStartFor`); this adds the
+  // per-drag state the pop machine and the pointer need.
   function handleDragStart(event: DragStartEvent) {
     const isColumn = isColumnData(event.active.data.current);
     updateColumnDrag(isColumn);
     if (isColumn || !board) return;
-    const activeId = String(event.active.id);
-    const stored = deps.items.find(i => i.id === activeId);
-    if (!stored) return;
 
     // Reset alongside the other per-drag state, though the next
     // `onDragMove` overwrites it regardless of what a previous drag left.
     namedAnchorRef.current = null;
     pickupRectRef.current = null;
 
-    // Whatever this item's placement was *before* this drag — non-null
-    // only for a re-drag of an item whose earlier write is still pending
-    // (its marker is sitting right there). Read before the ghost below
-    // overwrites it; restored, instead of cleared, if that write is still
-    // in flight when this drag ends without writing anything.
-    const priorPlacement = deps.placements.get(activeId) ?? null;
-
-    // The drag starts from the item as the board draws it, through the same
-    // placement-aware reads the render uses, never from the stored row
-    // alone. The two differ only for a re-drag of an item whose earlier
-    // write is still in flight (`priorPlacement`), and there the stored row
-    // is where it *used* to be: a stale workphase would make "move it back"
-    // look like no change (nothing sent, or an anchor-only request the
-    // server applies in the new workphase), and a Stub whose detach or
-    // attach hadn't landed yet would start in the wrong layer.
-    const { placements } = deps;
-    const activeItem = { ...stored, workphaseId: renderedWorkphaseId(stored, placements) };
-    const parentId = renderedParentId(stored, placements);
-
-    // Depths and cycles are counted over the tree as the writes still in
-    // flight leave it, not the stored one: an attach pending above this item
-    // shifts everything under it a level, and the server will judge any write
-    // against that tree. Built once here for the classification and the walk
-    // to a Stub's containing Card below. The cap comes off the board response
-    // (never hard-coded client-side) so the server's constant governs both
-    // enforcement points.
-    const tree = withPendingParents(deps.items, placements);
-    const classification = classifyDragTargets(activeId, tree, board.itemDepthCap, item =>
-      renderedIsStub(item, placements),
+    const start = dragStartFor(
+      String(event.active.id),
+      deps.items,
+      deps.placements,
+      deps.firstWorkphaseId,
+      board.itemDepthCap,
+      deps.getAttachedChildren,
     );
+    if (!start) return;
 
     const activator = event.activatorEvent as Partial<PointerEvent>;
     pointerRef.current = { x: activator.clientX ?? 0, y: activator.clientY ?? 0 };
 
-    // What the carried item takes with it, a Card's children as well as a Stub's branch: read from
-    // the board's own placement-aware children, as the lists draw them (wiki board-drag-interaction §7.2).
-    const branch = carriedBranchOf(activeId, descendantsChildrenOf(deps.getAttachedChildren));
-
-    // `renderedIsStub` reads the item as drawn (above) — never dnd-kit's own
-    // `data.role` off the active row, which can lag a mid-drag remount. The role
-    // is registered by `dragChrome.tsx::useItemRow` and read only off droppable
-    // rows, where the collision filters rely on it.
-    if (renderedIsStub(stored, placements)) {
-      const containingCardId = containingCardIdOf(activeId, tree, placements);
-      if (!containingCardId) return; // malformed data — every ancestor is itself a Stub
-      // The drag takes the containing Card's drawn workphase, never the
-      // Stub's own stored one. That one can lag the Card's: it follows the
-      // Card's once the Card's write has landed
-      // (`itemWriteReconciliation.ts::completeItemWrite`), not before. It can
-      // also differ from the Card's by design, since an attached item may
-      // hold a workphase of its own that a write leaving the Card's as it
-      // was doesn't move. The Card's own move can be the write still in
-      // flight, so the Card is read as drawn too. Snapshotted onto
-      // `activeItem` itself, once, here — every downstream
-      // `placementFor`/`toRequest` call in this drag (mid-drag and at release
-      // alike) reads `session.activeItem.workphaseId` and gets that value
-      // for free.
-      const containingCard = deps.items.find(i => i.id === containingCardId);
-      beginDragAt({
-        activeItem: containingCard
-          ? { ...activeItem, workphaseId: renderedWorkphaseId(containingCard, placements) }
-          : activeItem,
-        classification,
-        priorPlacement,
-        // Where the drag started: the Stub's own direct parent (not
-        // necessarily `containingCardId` — a grandchild's direct parent is
-        // another Stub), at its sorted slot. What `placementFor`'s Descendants
-        // branch and `isIdentity` compare a release against.
-        origin: { parentId, slot: 'existing' },
-        containingCardId,
-        branch,
-      });
-      return;
-    }
-
-    beginDragAt({
-      activeItem,
-      classification,
-      priorPlacement,
-      // Where the drag started: the Card's own list, at the ordinal the
-      // sort already gives it. What `isIdentity` compares a release against,
-      // at every layer.
-      origin: { workphaseId: activeItem.workphaseId ?? undefined, slot: 'existing' },
-      containingCardId: null,
-      branch,
-    });
+    beginDragAt(start);
   }
 
   // dnd-kit's notice that `active`/`over` changed this frame — one of this hook's
@@ -845,6 +782,14 @@ export function useBoardDnd(deps: BoardDndDeps) {
   // goes and the item is where it was, or, if it had a pending marker from
   // an earlier write still in flight, that comes back instead. The restore
   // sits here with the send so no release path can drop it.
+  //
+  // A release that names no status, as one in a Card's section doesn't, keeps the status the stashed
+  // marker previewed (a re-drag's `priorPlacement`) on the marker it leaves, while that earlier write is
+  // still in flight. Its answer, which would set that status, now lands stale and is dropped, so without it
+  // the item would be drawn by its stored status until this write's answer lands
+  // (wiki board-drag-interaction §5a). A release that leaves the Tracking choice as it was keeps the choice
+  // that marker left the same way, so a Card the earlier drop saved as Workflow isn't drawn with its stored
+  // choice's box until this answer lands (wiki board-drag-interaction §10).
   async function commitRelease(session: DragSession, placement: Placement | null, targetRows: readonly Item[]) {
     const activeId = session.activeItem.id;
     const others = targetRows.filter(i => i.id !== activeId);
@@ -853,7 +798,30 @@ export function useBoardDnd(deps: BoardDndDeps) {
       restorePriorPlacement(session);
       return;
     }
-    await sendItemMove(moveItem, activeId, input, placement, deps.writes, resyncBoard);
+    const prior = pendingPriorOf(session);
+    const keptStatus = placement.status === undefined ? prior?.status : undefined;
+    const keptTracking = placement.trackingMode === undefined ? prior?.trackingMode : undefined;
+    const marker: Placement = {
+      ...placement,
+      ...(keptStatus === undefined ? {} : { status: keptStatus }),
+      ...(keptTracking === undefined ? {} : { trackingMode: keptTracking }),
+    };
+    await sendItemMove(moveItem, activeId, input, marker, deps.writes, resyncBoard);
+  }
+
+  // A click on an item's checkbox, a Stub's or a Card's (wiki board-drag-interaction §10): a move that names
+  // only the status, sent through the one send as a release's is, so a second click is sequenced as a re-drag
+  // is, and a refusal reloads through `resyncBoard`, which first stops a drag running when it lands. It names
+  // no workphase and no placement: a Stub holds neither, and a Card's box is a Quick item's, which holds no
+  // workphase, and takes no place entering Done and the append leaving it. The pending marker draws the item
+  // where the write lands it (`checkMarker`), and the item and its Attached descendants by the marker's status
+  // until the answer lands (`effectiveStatusReaders.ts::effectiveStatusReader`).
+  async function checkItem(itemId: string, status: ItemStatus) {
+    const { items, placements, writes } = latest.current;
+    const inFlight = writes.isPending(itemId) ? placements.get(itemId) : undefined;
+    const item = items.find(i => i.id === itemId);
+    const marker = checkMarker(item !== undefined && renderedIsStub(item, placements), inFlight, status);
+    await sendItemMove(moveItem, itemId, { status }, marker, writes, resyncBoard);
   }
 
   async function handleDragEnd(event: DragEndEvent) {
@@ -877,9 +845,9 @@ export function useBoardDnd(deps: BoardDndDeps) {
     // No fresh geometry at release — `regionsRef` already holds exactly
     // what the machine's own final state needs, scoped to `current.pop`'s
     // own contextKey/hover by the last sample. `over` only means anything
-    // while locked in a column/sub-row or a Descendants layer (the Board-layer
-    // band is `placementFor`'s own branch); a bare container hover or
-    // a done region's own card both fall back to the same no-anchor slot
+    // while locked in a column/sub-row/status list or a Descendants layer (the Board-layer
+    // band is `placementFor`'s own branch); a bare container hover, which
+    // is all the Done list's `over` ever is, falls back to the same no-anchor slot
     // `placementFor`'s in-context branch already uses mid-drag, so `over`
     // only ever narrows toward a specific anchor, never introduces a new
     // kind of answer. A Stub's drag ends the same way: `origin` is what
@@ -950,5 +918,6 @@ export function useBoardDnd(deps: BoardDndDeps) {
     handleDragEnd,
     handleDragCancel,
     readModalPlacement,
+    checkItem,
   };
 }

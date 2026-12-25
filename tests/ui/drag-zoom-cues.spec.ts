@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { columnForWorkphase, fetchItem, seedItem } from '../helpers/seed';
+import { fetchItem, seedItem } from '../helpers/seed';
 import { dragOverlay, dragRegion, itemRow, zoomCue } from '../helpers/boardLocators';
 import {
   awaitDragContext,
@@ -13,20 +13,16 @@ import {
   pickUp,
   seedDragTuning,
   NO_POP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
-import {
-  dragBoxOf,
-  expectOneMove,
-  leanAtGhost,
-  paintedItemIds,
-  releaseMove,
-  seedBoardFixture,
-} from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { dragBoxOf, leanAtGhost, paintedItemIds, releaseMove, seedBoardFixture } from '../helpers/boardDragSurface';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
-import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
+import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf } from '../helpers/boardDragScenario';
 
-test.use({ viewport: { width: 1800, height: 1100 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 for (const target of ['A/after', 'B/before'] as const) {
   test(
@@ -43,9 +39,7 @@ for (const target of ['A/after', 'B/before'] as const) {
       await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
-        cardZoomDwellMs: 650,
-        cardPopInDelayMs: 350,
-        popSnapMs: 0,
+        ...CARD_ZOOM,
       });
       await projectSidebar.openBoard(name);
       const writes = watchWrites(page);
@@ -143,7 +137,7 @@ for (const end of ['dwell', 'cue', 'complete'] as const) {
           anchorId: a1.id,
           side: 'after',
         });
-        expect(await fetchItem(request, x.id)).toMatchObject({ parentId: a.id, isAttached: 1, workphaseId: s.todo.id });
+        expect(await fetchItem(request, x.id)).toMatchObject({ parentId: a.id, isAttached: 1, workphaseId: null });
         expect((await fetchItem(request, x.id)).position).toBeGreaterThan((await fetchItem(request, a1.id)).position);
       } else {
         await releaseMove(page, x.id);
@@ -166,7 +160,7 @@ for (const reset of ['card', 'side', 'pop-return', 'cancel-pickup'] as const) {
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
       const b = await seedItem(request, { title: 'B', projectId: s.project.id, workphaseId: s.todo.id });
       await seedItem(request, { title: 'Q', projectId: s.project.id, workphaseId: s.todo.id });
-      const key = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+      const key = columnKeyOf(s.board, s.todo.id);
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
         popDelayMs: 350,
@@ -194,7 +188,7 @@ for (const reset of ['card', 'side', 'pop-return', 'cancel-pickup'] as const) {
         await hoverTo(page, await center(itemRow(page, a.id)));
         await expect.poll(() => dropLineOn(page)).toEqual({ row: a.id, side: 'before' });
       } else if (reset === 'pop-return') {
-        const other = dragRegion(page, columnRegionKey(columnForWorkphase(s.board, s.doing.id).id));
+        const other = dragRegion(page, columnKeyOf(s.board, s.doing.id));
         await hoverTo(page, await gapBetween(dragRegion(page, key), other));
         await awaitPoppedOut(page, tuning);
         await expect(zoomCue(page)).toHaveCount(0);

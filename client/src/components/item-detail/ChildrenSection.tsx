@@ -47,11 +47,20 @@ export function ChildrenSection({
     }
   }
 
-  async function handleCreate(title: string, type: string | null): Promise<boolean> {
+  async function handleCreate(title: string, type: string | null, quick: boolean): Promise<boolean> {
     try {
-      // An attached child takes its parent's workphase, and naming another is
-      // refused (wiki item-attachment §2a), so the create names none.
-      const child = await createItem({ type, title, parentId: item.id, projectId: item.projectId ?? undefined });
+      // An attached child holds no workphase, and naming one is refused
+      // (wiki item-attachment §2a), so the create names none. The Quick option sets the tracking it has
+      // once it's detached, and naming none saves the choice the child's project gives it
+      // (wiki item-attachment §14).
+      const tracking = quick ? { trackingMode: 'quick' as const } : {};
+      const child = await createItem({
+        type,
+        title,
+        parentId: item.id,
+        projectId: item.projectId ?? undefined,
+        ...tracking,
+      });
       onChildCreated(child);
       return true;
     } catch (err) {
@@ -86,6 +95,8 @@ export function ChildrenSection({
                 )}
                 <span className="truncate text-xs text-zinc-300">{child.title}</span>
               </button>
+              {/* The child's stored flag, not whether it renders as a Stub (`isStub`): the toggle edits the flag,
+                  so it shows that flag. */}
               <button
                 onClick={() => handleChildAttachedToggle(child, !child.isAttached)}
                 className={attachToggleClass(Boolean(child.isAttached))}
@@ -107,6 +118,7 @@ export function ChildrenSection({
         <InlineItemForm
           itemTypes={itemTypes}
           placeholder="Child title..."
+          offerQuick
           onSubmit={handleCreate}
           onDone={() => setAdding(false)}
           onCancel={() => setAdding(false)}

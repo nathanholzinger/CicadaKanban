@@ -1,6 +1,7 @@
 // Drizzle table definitions — source of truth for the data model.
 
 import { sqliteTable, text, integer, real, primaryKey, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { defaultItemStatus, defaultTrackingMode, itemStatuses, trackingModes } from '../domain/itemStatus.js';
 
 // ============================================================
 // Item Types (user-defined, purely descriptive)
@@ -32,7 +33,6 @@ export const workflowTemplatePhases = sqliteTable('workflow_template_phases', {
   name: text('name').notNull(),
   position: real('position').notNull(),
   triggersNotification: integer('triggers_notification').notNull().default(0),
-  isTerminal: integer('is_terminal').notNull().default(0),
   createdAt: integer('created_at').notNull(),
 });
 
@@ -78,7 +78,6 @@ export const workphases = sqliteTable('workphases', {
   name: text('name').notNull(),
   position: real('position').notNull(),
   triggersNotification: integer('triggers_notification').notNull().default(0),
-  isTerminal: integer('is_terminal').notNull().default(0),
   createdAt: integer('created_at').notNull(),
 });
 
@@ -115,7 +114,7 @@ export const columns = sqliteTable('columns', {
   createdAt: integer('created_at').notNull(),
 });
 
-// No board or column field: boards and columns are views over `workphaseId`
+// No board or column field: a column is a view over workphases, and a board reads its items by project
 // (wiki boards-columns-unsorted §2).
 export const items = sqliteTable('items', {
   id: text('id').primaryKey(),
@@ -128,20 +127,24 @@ export const items = sqliteTable('items', {
   title: text('title').notNull(),
   description: text('description'),
   position: real('position'), // one scalar per item, never per board (wiki item-positioning §1)
-  // Set only on a child that follows its parent (nested render, parent's workphase);
+  // Set only on a child that follows its parent (nested render, its parent's status);
   // a top-level item's is clear (wiki item-attachment §1). The column default is
   // set, which only a child wants, so every insert states the flag.
   isAttached: integer('is_attached').notNull().default(1),
+  // The item's own status, never null (wiki item-status §1). An insert that states none gets
+  // `defaultItemStatus`.
+  status: text('status', { enum: itemStatuses }).notNull().default(defaultItemStatus),
+  // The item's saved Tracking choice, Free or Attached, never null (wiki item-status §2.2). How it's tracked in
+  // effect isn't stored: it's worked out from this, the attachment and the workflow (wiki item-status §2.3).
+  trackingMode: text('tracking_mode', { enum: trackingModes }).notNull().default(defaultTrackingMode),
   assigneeType: text('assignee_type'), // app-level: 'human' | 'agent'
   agentId: text('agent_id').references(() => agents.id, { onDelete: 'set null' }),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
-  // Set when this item's workphase becomes terminal (done); cleared if it's
-  // reopened into a non-terminal workphase. Detached/root items in a
-  // terminal workphase have no meaningful `position` — ordering is derived
-  // from this field instead (wiki item-positioning §6).
-  // Attached children keep their position regardless (parent-scoped, not
-  // workphase-scoped).
+  // Set when the item's own status becomes Done, kept while it stays Done and clear otherwise,
+  // Free or Attached (wiki item-status §6). A Free Done item has no `position`: ordering is
+  // derived from this field instead (wiki item-positioning §6). An Attached child keeps its
+  // position whatever its status.
   completedAt: integer('completed_at'),
 });
 
@@ -222,7 +225,11 @@ export const activityLog = sqliteTable('activity_log', {
   itemId: text('item_id')
     .notNull()
     .references(() => items.id, { onDelete: 'cascade' }),
-  type: text('type').notNull(), // app-level: 'status_change' | 'assignment' | 'hierarchy_change' | 'attachment_added' | 'comment' | 'action_triggered'
+  // app-level: 'created' | 'item_status_change' | 'tracking_change' | 'workphase_change' | 'assignment' |
+  // 'hierarchy_change' | 'attachment_added' | 'comment' | 'action_triggered'. 'attachment_added' and
+  // 'action_triggered' are reserved, and nothing writes either. 'status_change' is legacy: a row written before items
+  // had a status holds it for a creation or a workphase move, and reads as it was recorded.
+  type: text('type').notNull(),
   content: text('content').notNull(),
   metadata: text('metadata'), // JSON string
   createdAt: integer('created_at').notNull(),

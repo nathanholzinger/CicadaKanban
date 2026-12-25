@@ -52,8 +52,7 @@ const brunoRequests: {
     file: 'projects/move-project.bru',
     variables: f => ({
       projectId: f.movingProject,
-      prevProjectId: f.prevProject,
-      nextProjectId: f.nextProject,
+      anchorProjectId: f.prevProject,
     }),
     request: 'ProjectMove',
     status: 200,
@@ -61,6 +60,7 @@ const brunoRequests: {
   { file: 'projects/delete-project.bru', variables: f => ({ projectId: f.movingProject }), status: 204 },
   { file: 'workflows/list-workflows.bru', variables: f => ({ projectId: f.project }), status: 200 },
   { file: 'workflows/get-workflow.bru', variables: f => ({ workflowId: f.workflow }), status: 200 },
+  { file: 'workflows/list-workflow-items.bru', variables: f => ({ workflowId: f.workflow }), status: 200 },
   {
     file: 'workflows/create-workflow.bru',
     variables: f => ({ projectId: f.movingProject, templateId: f.quickTemplate }),
@@ -222,13 +222,13 @@ describe('the authored Bruno collection is the table', () => {
     return found.sort();
   };
 
-  // The counts are the figures M1's independent inventory recorded (26 request files, 13 with a body). The first
+  // The counts are the collection's inventory (27 request files, 13 with a body). The first
   // comparison catches a request and a row that drift apart; these hold the inventory to what was accounted for, and
   // show that the body is found at all.
-  it('every authored request is a row, and every row is an authored request: 26 of them, 13 with a body', async () => {
+  it('every authored request is a row, and every row is an authored request: 27 of them, 13 with a body', async () => {
     const files = await requestFiles();
     expect(files).toEqual(brunoRequests.map(row => row.file).sort());
-    expect(files).toHaveLength(26);
+    expect(files).toHaveLength(27);
     const withBody = [];
     for (const file of files) if (/^body:json \{/m.test(await readFile(bruno(file), 'utf8'))) withBody.push(file);
     expect(withBody).toHaveLength(13);
@@ -252,12 +252,10 @@ describe('the authored Bruno collection is the table', () => {
     });
   }
 
-  // What a request needs from the environment that the environment doesn't declare. The collection's environment
-  // names some variables and leaves them empty; the four below are in no environment, so run by hand in Bruno the
-  // three requests that use them (items/move-item, items/update-item, projects/move-project) send them unresolved
-  // until the collection's author sets them. The table supplies each from the fixture, so the automated check is
-  // reproducible; the hand run is a limitation that the collection's author closes by declaring the four.
-  it('names the variables the environment leaves undeclared, which the table supplies from the fixture', async () => {
+  // Every variable a request uses is declared in the environment, most of them left empty for the person running
+  // it by hand to set, so none is sent unresolved. The table still supplies each from the fixture, so the
+  // automated check is reproducible.
+  it('finds every variable the requests use declared in the environment', async () => {
     const environment = await readFile(bruno('environments/local.bru'), 'utf8');
     // Only the `vars { ... }` block declares, one `name: value` to a line.
     const block = environment.match(/^vars \{([^}]*)\}/m)?.[1] ?? '';
@@ -268,7 +266,7 @@ describe('the authored Bruno collection is the table', () => {
       const source = await readFile(bruno(scenario.file), 'utf8');
       for (const [, name] of source.matchAll(/\{\{(\w+)\}\}/g)) if (!declared.has(name)) needed.add(name);
     }
-    expect([...needed].sort()).toEqual(['anchorId', 'nextProjectId', 'parentItemId', 'prevProjectId']);
+    expect([...needed].sort()).toEqual([]);
   });
 
   // Positive controls, on the real files read in memory: each way an authored request can come apart from the

@@ -40,14 +40,26 @@ diverges from the server on exact ties.
 Example: `A` and `B` both at `2.0`, `A` created first, and `C` with no
 position, read `C, A, B`.
 
-## 2. A write names a neighbor and a side, never a number
+## 2. A write names a neighbor or a side, never a number
 
-**A write that places an entry names a neighbor and a side, never a
-final number.** The caller sends relative intent: place this entry
-immediately `before` or `after` a named entry, the anchor. The server
-resolves the number against that anchor's **true current** neighbors (a
-fresh query, never a value the caller supplies), inside the same
-transaction as the write (§3).
+**A write that places an entry names a neighbor and a side, or a side
+alone, never a final number.** The caller sends relative intent: place
+this entry immediately `before` or `after` a named entry, the anchor.
+The server resolves the number against that anchor's **true current**
+neighbors (a fresh query, never a value the caller supplies), inside the
+same transaction as the write (§3).
+
+**A write may name a side with no neighbor,** to place the entry at the
+start or end of its whole scope: `before` puts it ahead of every entry
+in its *resulting* scope (below), and `after` behind every one. A
+neighbor or a side of `null` is one left out
+([`../api-standards/`](../api-standards/) §2.2), so a side alone and a
+side with a `null` neighbor are the same request. A side other than
+`before` or `after` is refused with a 400, whether or not a neighbor is
+named.
+
+**A neighbor named with no side is refused with a 400,** since the write
+doesn't say which side of it the entry goes.
 
 **The API takes no final position from any caller.** A move that names
 a `position` is refused with a 400 whose message says to name a neighbor
@@ -70,6 +82,12 @@ neighbor:
   write, which differs from its current one when the same write also
   changes its scope;
 - is the entry itself (below).
+
+A neighbor can fail more than one way at once, such as one with no
+position that's also outside the entry's scope. The message then names
+one of its faults, and which one isn't
+ruled: a caller can't rely on it, as with faults in different fields
+([`../api-standards/`](../api-standards/) §7).
 
 There's no fallback that ignores the neighbor and places the entry at
 the end instead. A write that names a neighbor means that neighbor.
@@ -96,8 +114,12 @@ Counting `X`'s own place as `A`'s neighbor would give a value below
    `after`, or its true first for `before`: the **append fallback**
    (below).
 5. A write that places an entry with no anchor resolves the same way,
-   treating the scope's true last entry as an implicit anchor, or takes
-   the **bootstrap fallback** if the scope is empty.
+   treating the scope's true last entry as an implicit anchor for
+   `after`, or when the write names no side, and its true first for
+   `before`. An empty scope takes the **bootstrap fallback** either way.
+
+Example of step 5: in a scope at `1.0` and `2.0`, a side alone of
+`before` gives `0.5`, and `after` gives `3`.
 
 **Coarsest-fit rounding** (step 3): not the raw arithmetic midpoint. The
 search tries increasing decimal precision, 0 places, then 1, then 2 and
@@ -128,12 +150,13 @@ retried.
 
 **A position changes only when a write places the entry, or changes its
 scope:**
-- **A write that places the entry** names a neighbor (§2), or names
-  none, and the entry goes after its scope's true last entry, or starts
-  an empty scope (§3, step 5).
-- **A write that changes the entry's scope without naming a neighbor**
-  places it the same way, after its new scope's true last entry. Its old
-  position means nothing among its new neighbors.
+- **A write that places the entry** names a neighbor and a side, or a
+  side alone (§2). One that places it and names neither goes after its
+  scope's true last entry, or starts an empty scope (§3, step 5).
+- **A write that changes the entry's scope** places it the same way, by
+  the neighbor and side or the side it names, or after its new scope's
+  true last entry when it names neither. Its old position means nothing
+  among its new neighbors.
 - **Any other write keeps the entry's position,** even one that changes
   something else about it, except where a feature's page says otherwise:
   an item made done loses its position
@@ -209,6 +232,11 @@ never a sweep beyond the scope a write places in:
 
 **A reindex renumbers the whole scope it fires in, and nothing outside
 it.** Each feature's page says what its scopes hold.
+
+**A reindex changes only positions.** A renumbered entry
+keeps its `updatedAt`, since its order and its data are as they were.
+The write that set the reindex off still sets its own entry's
+`updatedAt`.
 
 Example: entries at `1500` and `1600`, and one placed after the last.
 The append would give `1601`, past the threshold of `1000`, so the scope

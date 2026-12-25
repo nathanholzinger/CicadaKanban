@@ -1,0 +1,22 @@
+meta {
+  name: List Workflow Items
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/workflows/{{workflowId}}/items
+  body: none
+  auth: none
+}
+
+docs {
+  # List Workflow Items
+
+  Every item of every project that owns or inherits the workflow, in every
+  status, Attached items included, each with `status`, `effectiveStatus`,
+  `positionScope` and `depth`. Unfiltered, and in no promised order. The
+  workflow itself, with its workphases, is Get Workflow.
+
+  See wiki boards-columns-unsorted §3a.
+}

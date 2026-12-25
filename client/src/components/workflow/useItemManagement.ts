@@ -1,21 +1,23 @@
 // Item state atom + per-item write tracker: the tracker sequences writes so a
-// stale response can't clobber a newer one, and folds a current one in through
-// `itemWriteReconciliation.ts::completeItemWrite`. Writes of different items aren't sequenced, so every write
+// stale response can't clobber a newer one. Writes of different items aren't sequenced, so every write
 // the board sends is also numbered across items (`lib/positionedWrite.ts::positionRecord`): an answer that
 // lands after a later-sent write's leaves the positions that write set, whether a disclosed pair or its own
-// row, and the workphases it set, its own row's and its attached descendants' through the cascade (the
-// number goes into `completeItemWrite`, which keeps that record in the list state). It also counts the
-// answers it applies (`answersApplied`), which a board read compares before and after it runs
-// (`useBoardLoad.ts`).
+// row, and the status, workphase and tracking it set (the number goes into `completeItemWrite`, which keeps that
+// record in the list state). Every answer applied, a tracked write's, an inline create's and the Sheet's,
+// lands through one fold (`foldAnswer`). The hook counts the answers it applies and the deletes
+// (`answersApplied`), which a board read compares before and after it runs (`useBoardLoad.ts`).
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Item } from '../../types';
+import type { StatusList } from './dragRegions';
 import { createItem, type ItemWriteResponse } from '../../api/items';
 import {
   computeChildCounts,
   getAttachedChildrenFrom,
   getMergedColumnItemsFrom,
-  getUnknownStatusItemsFrom,
+  getNoWorkphaseItemsFrom,
+  getStatusItemsFrom,
+  getUnknownWorkphaseItemsFrom,
   getWorkphaseItemsFrom,
   removeItemAndDescendants,
   type Placement,
@@ -44,12 +46,16 @@ export interface ItemWriteTracker {
   isPending(itemId: string): boolean;
 }
 
-// The pure list operations live in itemListOps.ts; this hook only closes
-// over state. State is one atom — items, ordinal placements, and the
-// inversion log — so a write's reconciliation (pairs → row → clear the
-// placement → tripwire) is a single pure reducer step rather than three
-// setStates that could interleave with another response.
-export function useItemManagement(projectId: string | undefined, filterProjectId: string | undefined) {
+// The pure list operations live in itemListOps.ts; this hook only closes over state, and over
+// `firstWorkphaseId`: the workflow's first workphase, where the lists draw an item tracked by Quick, or null
+// when it has none (`itemListOps.ts::renderedWorkphaseId`). State is one atom — items, ordinal placements,
+// and the inversion log — so a write's reconciliation (pairs → row → clear the placement → tripwire) is a
+// single pure reducer step rather than three setStates that could interleave with another response.
+export function useItemManagement(
+  projectId: string | undefined,
+  filterProjectId: string | undefined,
+  firstWorkphaseId: string | null,
+) {
   const [list, setList] = useState(EMPTY_ITEM_LIST_STATE);
   const { items, placements, inversions } = list;
   // Each item's latest tracked write: its sequence among that item's writes, and the number it was sent with
@@ -86,6 +92,17 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     setList(s => withPlacement(s, itemId, placement));
   }, []);
 
+  // The one fold for an applied item write's answer: it asks `positionWrites` which rows a write sent after
+  // write number `sent` has already set, counts the answer, and folds it in through
+  // `itemWriteReconciliation.ts::completeItemWrite`. `recorded` is the pending placement a tracked write
+  // recorded at `begin`, and undefined for a write that recorded none. It reads only refs and the setter, so
+  // it is the same function for the life of the hook.
+  const foldAnswer = useCallback((response: ItemWriteResponse, sent: number, recorded?: Placement | null) => {
+    const newer = positionWrites.current.answer(sent, response);
+    answerCount.current++;
+    setList(s => completeItemWrite(s, response, recorded, newer, sent));
+  }, []);
+
   const writes = useMemo<ItemWriteTracker>(
     () => ({
       begin(itemId, pending) {
@@ -109,9 +126,7 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
         inFlight.current.delete(itemId);
         const recorded = recordedPlacement.current.get(itemId) ?? null;
         recordedPlacement.current.delete(itemId);
-        const newer = positionWrites.current.answer(latest.sent, response);
-        answerCount.current++;
-        setList(s => completeItemWrite(s, response, recorded, newer, latest.sent));
+        foldAnswer(response, latest.sent, recorded);
         return { applied: true, needsResync: false };
       },
       fail(itemId, seq) {
@@ -124,50 +139,70 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
         return inFlight.current.has(itemId);
       },
     }),
-    [],
+    [foldAnswer],
   );
 
-  function getWorkphaseItems(workphaseId: string, isTerminal?: boolean): Item[] {
-    return getWorkphaseItemsFrom(items, workphaseId, filterProjectId, isTerminal, placements);
+  function getWorkphaseItems(workphaseId: string): Item[] {
+    return getWorkphaseItemsFrom(items, workphaseId, firstWorkphaseId, filterProjectId, placements);
   }
 
-  function getMergedColumnItems(coveredWorkphaseIds: readonly string[], isTerminal?: boolean): Item[] {
-    return getMergedColumnItemsFrom(items, coveredWorkphaseIds, filterProjectId, isTerminal, placements);
+  function getMergedColumnItems(coveredWorkphaseIds: readonly string[]): Item[] {
+    return getMergedColumnItemsFrom(items, coveredWorkphaseIds, firstWorkphaseId, filterProjectId, placements);
   }
 
-  function getUnknownStatusItems(workflowWorkphaseIds: readonly string[]): Item[] {
-    return getUnknownStatusItemsFrom(items, workflowWorkphaseIds, filterProjectId, placements);
+  function getStatusItems(status: StatusList): Item[] {
+    return getStatusItemsFrom(items, status, filterProjectId, placements);
+  }
+
+  function getUnknownWorkphaseItems(workflowWorkphaseIds: readonly string[]): Item[] {
+    return getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, firstWorkphaseId, filterProjectId, placements);
+  }
+
+  function getNoWorkphaseItems(workflowWorkphaseIds: readonly string[]): Item[] {
+    return getNoWorkphaseItemsFrom(items, workflowWorkphaseIds, firstWorkphaseId, filterProjectId, placements);
+  }
+
+  // Whether Unsorted's Unknown-workphase list, or its Active (no workphases) list, holds anything, whatever
+  // project the board is filtered to: the parts of the "needs attention" badge that read the live items, as
+  // the API's `needsAttention` counts every project's (wiki boards-columns-unsorted §10).
+  function hasUnknownWorkphaseItems(workflowWorkphaseIds: readonly string[]): boolean {
+    return (
+      getUnknownWorkphaseItemsFrom(items, workflowWorkphaseIds, firstWorkphaseId, undefined, placements).length > 0
+    );
+  }
+
+  function hasNoWorkphaseItems(workflowWorkphaseIds: readonly string[]): boolean {
+    return getNoWorkphaseItemsFrom(items, workflowWorkphaseIds, firstWorkphaseId, undefined, placements).length > 0;
   }
 
   function getAttachedChildren(parentId: string): Item[] {
     return getAttachedChildrenFrom(items, parentId, placements);
   }
 
-  // Every write path lands through completeItemWrite so a reindex the server
-  // disclosed is applied the same way whether the write came from the
-  // board, the Sheet, or an inline create.
-  async function handleCreateItem(workphaseId: string, title: string, type: string | null) {
+  // An inline create is numbered as it is sent, as a drag's write is, and records no placement. Made Quick, it
+  // names Active and Quick and no workphase, since naming one with Quick is refused: it shows in the first
+  // workphase's column (wiki item-attachment §14).
+  async function handleCreateItem(workphaseId: string, title: string, type: string | null, quick: boolean) {
     try {
       const sent = positionWrites.current.send();
-      const newItem = await createItem({ type: type ?? undefined, title, projectId, workphaseId });
-      const newer = positionWrites.current.answer(sent, newItem);
-      answerCount.current++;
-      setList(s => completeItemWrite(s, newItem, undefined, newer, sent));
+      const filing = quick ? { status: 'active' as const, trackingMode: 'quick' as const } : { workphaseId };
+      const newItem = await createItem({ type: type ?? undefined, title, projectId, ...filing });
+      foldAnswer(newItem, sent);
     } catch (err) {
       console.error('Failed to create item:', err);
     }
   }
 
   // The Sheet sends its own writes and passes only the answer up, so its answers are numbered as they land:
-  // each is the latest write there is, and an answer for a drag or an inline create that lands after it
-  // leaves the positions it set. That holds while the board sends nothing between a Sheet write and its
-  // answer, which the Sheet's covering the board makes so; a drag finished in the moment after the Sheet
-  // closes could still be numbered after a write that went out before it.
+  // each is the latest write there is, so no later-sent write has set a row it carries, and an answer for a
+  // drag or an inline create that lands after it leaves the positions it set. That holds while the board
+  // sends nothing between a Sheet write and its answer, which the Sheet's covering the board makes so; a drag
+  // finished in the moment after the Sheet closes could still be numbered after a write that went out before
+  // it. It also holds only while the Sheet has no other write out: each section disables at most its own
+  // control (a child's Attached toggle disables none), so two writes can be out at once, and their answers
+  // can land in reverse.
   function foldSheetAnswer(response: ItemWriteResponse) {
-    const sent = positionWrites.current.send();
-    positionWrites.current.answer(sent, response);
-    answerCount.current++;
-    setList(s => completeItemWrite(s, response, undefined, undefined, sent));
+    foldAnswer(response, positionWrites.current.send());
   }
 
   function handleItemUpdated(updated: ItemWriteResponse) {
@@ -200,7 +235,11 @@ export function useItemManagement(projectId: string | undefined, filterProjectId
     childCounts,
     getWorkphaseItems,
     getMergedColumnItems,
-    getUnknownStatusItems,
+    getStatusItems,
+    getUnknownWorkphaseItems,
+    getNoWorkphaseItems,
+    hasUnknownWorkphaseItems,
+    hasNoWorkphaseItems,
     getAttachedChildren,
     handleCreateItem,
     handleItemUpdated,

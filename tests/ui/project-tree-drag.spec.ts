@@ -41,7 +41,9 @@ test('TREE-1.1: the ghost shows the gap and depth, and a release saves exactly t
   projectSidebar,
 }) => {
   const ids = await seedProjects(request, TREE_1);
+  await expectSavedProjectTree(request, ids, TREE_1);
   await page.goto('/');
+  await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(['A', 'A1', 'A1a', 'B', 'X']);
   const restAt = async (name: string) => paintedBoxOf(projectSidebar.row(name));
   const rest = { A: await restAt('A'), A1: await restAt('A1'), A1a: await restAt('A1a'), B: await restAt('B') };
 
@@ -52,8 +54,7 @@ test('TREE-1.1: the ghost shows the gap and depth, and a release saves exactly t
   await expect.poll(() => ghostSlot(projectSidebar, TREE_1_ROWS)).toEqual(['A1a', 'B']);
   await expect(projectSidebar.ghost).toHaveAttribute('data-drag-ghost', '2');
   // The line rides the ghost's top edge, and starts where a name at its depth starts.
-  await expect(projectSidebar.dropLine).toHaveCount(1);
-  await expect(projectSidebar.ghost.locator('[data-drop-line]')).toHaveCount(1);
+  await expectProjectLine(projectSidebar);
   await expect(projectSidebar.dropLine).toHaveAttribute('data-drop-line', '2');
   await expect(projectSidebar.dropLine).toHaveCSS('margin-left', `${projectNameIndentPx(2)}px`);
 
@@ -64,11 +65,12 @@ test('TREE-1.1: the ghost shows the gap and depth, and a release saves exactly t
 
   await release(page);
 
-  // X is saved as A1's child, after A1a, where the ghost was.
+  // X is saved as A1's child, after A1a, where the ghost was, and drawn there.
   await expect.poll(async () => (await fetchProject(request, ids.X)).parentId).toBe(ids.A1);
   const x = await fetchProject(request, ids.X);
   const a1a = await fetchProject(request, ids.A1a);
   expect(x.position).toBeGreaterThan(a1a.position!);
+  await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(['A', 'A1', 'A1a', 'X', 'B']);
   await expect(projectSidebar.row('X')).toHaveCSS('padding-left', `${projectRowIndentPx(2)}px`);
 });
 
@@ -77,16 +79,16 @@ test('TREE-1.1: a release with no movement after the last row was crossed saves 
   request,
   projectSidebar,
 }) => {
-  const ids = await seedProjects(request, [
+  const leaves = [
     ['A', null],
     ['B', null],
     ['C', null],
-  ]);
+  ] as const;
+  const ids = await seedProjects(request, leaves);
+  await expectSavedProjectTree(request, ids, leaves);
   await page.goto('/');
-  const moves: unknown[] = [];
-  page.on('request', req => {
-    if (req.method() === 'PATCH' && req.url().endsWith('/move')) moves.push(req.postDataJSON());
-  });
+  await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(['A', 'B', 'C']);
+  const writes = watchWrites(page);
   const pitch = (await paintedBoxOf(projectSidebar.row('B'))).y - (await paintedBoxOf(projectSidebar.row('A'))).y;
 
   // One movement, the last, takes the copy past the point where B is the nearest row. dnd-kit names the
@@ -95,11 +97,19 @@ test('TREE-1.1: a release with no movement after the last row was crossed saves 
   await moveOnce(page, { x: from.x, y: from.y + pitch * 0.75 });
   await expect.poll(() => ghostSlot(projectSidebar, ['B', 'C'])).toEqual(['B', 'C']);
 
+  const answer = page.waitForResponse(response => response.url().endsWith(`/projects/${ids.A}/move`));
   await release(page);
 
-  // A is saved after B at the top level, where the ghost was.
-  await expect.poll(() => moves.length).toBe(1);
-  expect(moves[0]).toEqual({ parentId: null, prevId: ids.B, nextId: null });
+  // A is saved after B at the top level, where the ghost was, in one write. The sidebar has no mark for a folded
+  // answer, so its order is read once the writes have gone quiet after the answer.
+  expect((await answer).status()).toBe(200);
+  expect(await settledWrites(page, writes)).toEqual([
+    {
+      method: 'PATCH',
+      url: expect.stringContaining(`/projects/${ids.A}/move`),
+      body: { parentId: null, anchorId: ids.B, side: 'after' },
+    },
+  ]);
   await expect(projectSidebar.projectNames('B', 'A', 'C')).toHaveText(['B', 'A', 'C']);
   expect((await fetchProject(request, ids.A)).parentId).toBeNull();
   // And the order is the stored one.
@@ -131,7 +141,7 @@ test('TREE-1.12: a release saves the placement as a move naming a neighbor, neve
   await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(TREE_1.map(([name]) => name));
   await dragX('B', 2);
   await expect.poll(() => moves.length).toBe(1);
-  expect(moves[0]).toEqual({ parentId: first.A1, prevId: first.A1a, nextId: null });
+  expect(moves[0]).toEqual({ parentId: first.A1, anchorId: first.A1a, side: 'after' });
   // Saved where the ghost was: A1's child, after A1a.
   await expect.poll(async () => (await fetchProject(request, first.X)).parentId).toBe(first.A1);
   const a1aPosition = (await fetchProject(request, first.A1a)).position!;
@@ -145,7 +155,7 @@ test('TREE-1.12: a release saves the placement as a move naming a neighbor, neve
   await expect.poll(() => drawnProjectNames(projectSidebar)).toEqual(TREE_1.map(([name]) => name));
   await dragX('A', 0);
   await expect.poll(() => moves.length).toBe(2);
-  expect(moves[1]).toEqual({ parentId: null, prevId: null, nextId: second.A });
+  expect(moves[1]).toEqual({ parentId: null, anchorId: second.A, side: 'before' });
 
   // Saved where the ghost was: the stored position puts X before A, and
   // the sidebar shows it first.

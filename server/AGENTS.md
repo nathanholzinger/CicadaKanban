@@ -11,12 +11,13 @@ owns: read the header before assuming a helper doesn't exist yet.
   `src/lib/`; route files stay thin.
 - **A route returns the updated record on success,** not just `{ success: true }`, except a
   delete (204), a batch reorder, a comment's create, a label's assignment to an item, and
-  marking notifications read, which return `{ success: true }`.
+  marking notifications read, which return `{ success: true }`. A workphase's delete answers 204, or
+  200 with `{ shrunkColumns, deletedColumns }` when it changed columns.
 - **A meaningful change to an item's state is logged** with `lib/activityLog.ts::logActivity`.
 - **Batch reorders:** workphases' and columns' `PATCH /reorder` takes `[{ id, position }]`,
   validated by `reorder.ts::validateReorder` and applied by `reorder.ts::applyReorderEntries`.
-  Items and projects have none: their moves name a neighbor instead (root `AGENTS.md`,
-  "Positioning").
+  Items and projects have none: their moves name a placement instead, an anchor and a side or
+  a side alone (root `AGENTS.md`, "Positioning").
 - **A helper that sometimes joins a caller's transaction takes an optional last parameter,
   `tx?: Tx`.** Pass `tx` to fold the call into the caller's `db.transaction()`; omit it to run
   standalone, as `getOrNotFound.ts::getByIdOrNotFound`, `itemTree.ts`'s helpers and
@@ -26,8 +27,8 @@ owns: read the header before assuming a helper doesn't exist yet.
 - **A global Express error middleware, registered last in `src/index.ts`, is the backstop**
   for a failure no route handles (`.claude/guides/routes-and-errors.md`).
 - **Contract import direction:** `src/domain/` is neutral: it imports neither Zod nor the
-  database, and the shared tuples live there (`positioning.ts`, `columns.ts`). `schemas/`
-  imports only its own modules, `domain/` and Zod; `generationBoundary.test.ts` enforces
+  database, and the shared tuples live there (`positioning.ts`, `columns.ts`, `itemStatus.ts`,
+  `agents.ts`). `schemas/` imports only its own modules, `domain/` and Zod; `generationBoundary.test.ts` enforces
   both. Position arithmetic and the hierarchy primitive take neutral types rather than HTTP
   schemas. Generation and response validation tooling stay developer-only. Contract tests
   discover actual mounted routes and compare them with the registrations, so a new route is
@@ -88,18 +89,18 @@ Base URL: `http://localhost:3001`
 |---|---|
 | `GET /api/health` | Health check |
 | `/api/projects` | Project CRUD + hierarchy move + depth cap |
-| `/api/workflows` | Workflow CRUD + full detail |
+| `/api/workflows` | Workflow CRUD + its workphases, and its item list (`GET /:id/items`) |
 | `/api/workflow-templates` | Read-only system templates |
 | `/api/workphases` | Workphase CRUD + reorder |
-| `/api/boards` | Board CRUD (resolved columns + Unsorted) |
+| `/api/boards` | Board CRUD (resolved columns, Unsorted, and the Backlog, Done and Attached item lists) |
 | `/api/columns` | Column CRUD + reorder |
 | `/api/items` | Item CRUD + move + comments |
 | `/api/agents` | Agent CRUD |
-| `/api/notifications` | Mark read / mark all read |
+| `/api/notifications` | List, mark read, mark all read |
 | `/api/labels` | Labels (global): list, create, delete; an item's labels: list, assign, remove |
 | `/api/attachments` | An item's attachments: list, create; delete |
 | `/api/item-types` | Item type CRUD |
-| `/api/test` | Reset + seed DB; pin an item's position, or a project's position, created-at or parent — only when `ENABLE_TEST_ROUTES=true` |
+| `/api/test` | Reset + seed DB; pin an item's position, workphase, Tracking choice or created-at, or a project's position, created-at or parent — only when `ENABLE_TEST_ROUTES=true` |
 
 ## Domain guides
 

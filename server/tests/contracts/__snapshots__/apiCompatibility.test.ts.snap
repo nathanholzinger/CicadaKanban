@@ -1,415 +1,44 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`HTTP compatibility corpus > ATT-1.3, ATT-1.6, TC-2.24: item workphase-only cascades attached descendants and notifies 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Moved from "Todo" to "Active"",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<movingItem>",
-          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
-          "type": "status_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-            "workphase_id": "<active>",
-          },
-          "before": {
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<movingItem>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-            "workphase_id": "<active>",
-          },
-          "before": {
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<attachedChild>",
-        },
-      ],
-    },
-    "notifications": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<notifications:new:1>",
-          "is_read": 0,
-          "item_id": "<movingItem>",
-          "message": ""Moving" moved to "Active"",
-          "type": "item_in_workphase",
-          "workflow_id": "<workflow>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "workphaseId": "<active>",
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 2,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<active>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > ATT-1.8: item parentless attach refused 1`] = `
+exports[`HTTP compatibility corpus > an Active item with no workphase reads its project's workflow and the workflow scope 1`] = `
 {
   "changes": {},
   "request": {
-    "body": {
-      "isAttached": true,
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
+    "body": undefined,
+    "method": "get",
+    "path": "/api/items/<unsortedItem>",
   },
   "response": {
-    "error": "isAttached requires a parentId",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > ATT-3.11: item reparent without flag stays free 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Parented under "Parent" (detached)",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<movingItem>",
-          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":false}",
-          "type": "hierarchy_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "parent_id": "<parentItem>",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "parent_id": null,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "parentId": "<parentItem>",
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
+    "activity": [
+      {
+        "content": "Created",
+        "createdAt": 1800000000000,
+        "id": "<activity_log:seed:11>",
+        "itemId": "<unsortedItem>",
+        "metadata": null,
+        "type": "created",
+      },
+    ],
     "agentId": null,
     "assigneeType": null,
+    "children": [],
     "completedAt": null,
     "createdAt": 1800000000000,
+    "depth": 0,
     "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": "<parentItem>",
-    "position": 2,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > ATT-7.1, ATT-9.4: item detach keeps parent and takes shown workphase 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Detached from "Moving"",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<attachedChild>",
-          "metadata": "{"fromParentId":"<movingItem>","toParentId":"<movingItem>","fromAttached":true,"toAttached":false}",
-          "type": "hierarchy_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "is_attached": 0,
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "is_attached": 1,
-            "position": 1,
-            "updated_at": 1800000000000,
-          },
-          "id": "<attachedChild>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "isAttached": false,
-    },
-    "method": "patch",
-    "path": "/api/items/<attachedChild>/move",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<attachedChild>",
-    "isAttached": 0,
-    "parentId": "<movingItem>",
-    "position": 6,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "Attached child",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > ATT-7.7, ATT-9.5: item null parent clears attachment 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Made top-level (was under "Moving")",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<attachedChild>",
-          "metadata": "{"fromParentId":"<movingItem>","toParentId":null,"fromAttached":true,"toAttached":false}",
-          "type": "hierarchy_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "is_attached": 0,
-            "parent_id": null,
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "is_attached": 1,
-            "parent_id": "<movingItem>",
-            "position": 1,
-            "updated_at": 1800000000000,
-          },
-          "id": "<attachedChild>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "parentId": null,
-    },
-    "method": "patch",
-    "path": "/api/items/<attachedChild>/move",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<attachedChild>",
+    "effectiveStatus": "active",
+    "effectiveWorkflowId": "<workflow>",
+    "id": "<unsortedItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 6,
     "positionScope": "workflow",
     "projectId": "<project>",
-    "title": "Attached child",
+    "status": "active",
+    "title": "Unsorted",
+    "trackingMode": "workflow",
     "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > ATT-9.1: item attached child rejects explicit null workphase 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "workphaseId": null,
-    },
-    "method": "patch",
-    "path": "/api/items/<attachedChild>/move",
-  },
-  "response": {
-    "error": "an attached item inherits its parent's workphase; omit workphaseId or match the parent's",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > ATT-9.8: item foreign workphase refused 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "workphaseId": "<foreignPhase>",
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "error": "workphaseId belongs to a workflow this item's project does not use; name a workphase of that workflow",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > ATT-9.11: item explicit null workphase clears it 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Moved from "Todo" to "unknown"",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<movingItem>",
-          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":null}",
-          "type": "status_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-            "workphase_id": null,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<movingItem>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-            "workphase_id": null,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<attachedChild>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "workphaseId": null,
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 2,
-    "positionScope": "none",
-    "projectId": "<project>",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
+    "updatedAt": 1800000000000,
     "workphaseId": null,
   },
   "status": 200,
@@ -417,58 +46,96 @@ exports[`HTTP compatibility corpus > ATT-9.11: item explicit null workphase clea
 }
 `;
 
-exports[`HTTP compatibility corpus > TC-2.5: item before anchor resolves position 1`] = `
+exports[`HTTP compatibility corpus > an item filed in a foreign workphase reads its project's workflow and the workflow scope 1`] = `
 {
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 0.5,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 2,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
-    "body": {
-      "anchorId": "<prevItem>",
-      "side": "before",
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
+    "body": undefined,
+    "method": "get",
+    "path": "/api/items/<movingItem>",
   },
   "response": {
+    "activity": [
+      {
+        "content": "Created",
+        "createdAt": 1800000000000,
+        "id": "<activity_log:seed:2>",
+        "itemId": "<movingItem>",
+        "metadata": null,
+        "type": "created",
+      },
+    ],
     "agentId": null,
     "assigneeType": null,
+    "children": [
+      {
+        "agentId": null,
+        "assigneeType": null,
+        "completedAt": null,
+        "createdAt": 1800000000000,
+        "depth": 1,
+        "description": null,
+        "effectiveStatus": "active",
+        "id": "<attachedChild>",
+        "isAttached": 1,
+        "parentId": "<movingItem>",
+        "position": 1,
+        "positionScope": "attached-siblings",
+        "projectId": "<project>",
+        "status": "active",
+        "title": "Attached child",
+        "trackingMode": "workflow",
+        "type": null,
+        "updatedAt": 1800000000000,
+        "workphaseId": null,
+      },
+      {
+        "agentId": null,
+        "assigneeType": null,
+        "completedAt": null,
+        "createdAt": 1800000000000,
+        "depth": 1,
+        "description": null,
+        "effectiveStatus": "active",
+        "id": "<detachedChild>",
+        "isAttached": 0,
+        "parentId": "<movingItem>",
+        "position": 5,
+        "positionScope": "workflow",
+        "projectId": "<project>",
+        "status": "active",
+        "title": "Detached child",
+        "trackingMode": "workflow",
+        "type": null,
+        "updatedAt": 1800000000000,
+        "workphaseId": "<todo>",
+      },
+    ],
     "completedAt": null,
     "createdAt": 1800000000000,
+    "depth": 0,
     "description": null,
+    "effectiveStatus": "active",
+    "effectiveWorkflowId": "<workflow>",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
-    "position": 0.5,
+    "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "updatedAt": 1800000000000,
+    "workphaseId": "<foreignPhase>",
   },
   "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > TC-2.13: attached item detail has sibling scope and depth 1`] = `
+exports[`HTTP compatibility corpus > attached item detail has sibling scope and depth 1`] = `
 {
   "changes": {},
   "request": {
@@ -483,8 +150,8 @@ exports[`HTTP compatibility corpus > TC-2.13: attached item detail has sibling s
         "createdAt": 1800000000000,
         "id": "<activity_log:seed:5>",
         "itemId": "<attachedChild>",
-        "metadata": "{"workphaseId":"<todo>"}",
-        "type": "status_change",
+        "metadata": null,
+        "type": "created",
       },
       {
         "content": "Created under "Moving" (attached)",
@@ -502,24 +169,27 @@ exports[`HTTP compatibility corpus > TC-2.13: attached item detail has sibling s
     "createdAt": 1800000000000,
     "depth": 1,
     "description": null,
+    "effectiveStatus": "active",
+    "effectiveWorkflowId": "<workflow>",
     "id": "<attachedChild>",
     "isAttached": 1,
     "parentId": "<movingItem>",
     "position": 1,
     "positionScope": "attached-siblings",
     "projectId": "<project>",
+    "status": "active",
     "title": "Attached child",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000000000,
-    "workflowId": "<workflow>",
-    "workphaseId": "<todo>",
+    "workphaseId": null,
   },
   "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > TC-2.15: done item detail has completion and no scope 1`] = `
+exports[`HTTP compatibility corpus > done item detail has completion and no scope 1`] = `
 {
   "changes": {},
   "request": {
@@ -534,8 +204,8 @@ exports[`HTTP compatibility corpus > TC-2.15: done item detail has completion an
         "createdAt": 1800000000000,
         "id": "<activity_log:seed:12>",
         "itemId": "<doneItem>",
-        "metadata": "{"workphaseId":"<done>"}",
-        "type": "status_change",
+        "metadata": null,
+        "type": "created",
       },
     ],
     "agentId": null,
@@ -545,59 +215,19 @@ exports[`HTTP compatibility corpus > TC-2.15: done item detail has completion an
     "createdAt": 1800000000000,
     "depth": 0,
     "description": null,
+    "effectiveStatus": "done",
+    "effectiveWorkflowId": "<workflow>",
     "id": "<doneItem>",
     "isAttached": 0,
     "parentId": null,
     "position": null,
     "positionScope": "none",
     "projectId": "<project>",
+    "status": "done",
     "title": "Completed",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000000000,
-    "workflowId": "<workflow>",
-    "workphaseId": "<done>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TC-2.16: unsorted item detail has null workflow and no scope 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "get",
-    "path": "/api/items/<unsortedItem>",
-  },
-  "response": {
-    "activity": [
-      {
-        "content": "Created",
-        "createdAt": 1800000000000,
-        "id": "<activity_log:seed:11>",
-        "itemId": "<unsortedItem>",
-        "metadata": "{"workphaseId":null}",
-        "type": "status_change",
-      },
-    ],
-    "agentId": null,
-    "assigneeType": null,
-    "children": [],
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "depth": 0,
-    "description": null,
-    "id": "<unsortedItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": null,
-    "positionScope": "none",
-    "projectId": "<project>",
-    "title": "Unsorted",
-    "type": null,
-    "updatedAt": 1800000000000,
-    "workflowId": null,
     "workphaseId": null,
   },
   "status": 200,
@@ -605,837 +235,19 @@ exports[`HTTP compatibility corpus > TC-2.16: unsorted item detail has null work
 }
 `;
 
-exports[`HTTP compatibility corpus > TC-2.32: item explicit position wins over other faults 1`] = `
+exports[`HTTP compatibility corpus > item Done anchor refused for missing position 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "isAttached": "yes",
-      "parentId": 4,
-      "position": null,
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "error": "position is not accepted: name an anchorId and side to place the item instead",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TC-2.34: item empty anchor is a missing row 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "anchorId": "",
+      "anchorId": "<doneItem>",
       "side": "after",
     },
     "method": "patch",
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId does not reference an existing item",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TC-5.2, TC-5.9: item append after large anchor discloses reindex 1`] = `
-{
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevItem>",
-        },
-        {
-          "after": {
-            "position": 5,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 2,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-        {
-          "after": {
-            "position": 4,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 1600,
-            "updated_at": 1800000000000,
-          },
-          "id": "<nextItem>",
-        },
-        {
-          "after": {
-            "position": 2,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 4,
-            "updated_at": 1800000000000,
-          },
-          "id": "<parentItem>",
-        },
-        {
-          "after": {
-            "position": 3,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 5,
-            "updated_at": 1800000000000,
-          },
-          "id": "<detachedChild>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "anchorId": "<nextItem>",
-      "side": "after",
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 5,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "reindexed": [
-      {
-        "id": "<prevItem>",
-        "position": 1,
-      },
-      {
-        "id": "<parentItem>",
-        "position": 2,
-      },
-      {
-        "id": "<detachedChild>",
-        "position": 3,
-      },
-      {
-        "id": "<nextItem>",
-        "position": 4,
-      },
-      {
-        "id": "<movingItem>",
-        "position": 5,
-      },
-    ],
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TC-6.1, TC-6.3: item terminal workphase clears position and sets completion 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Moved from "Todo" to "Done"",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<movingItem>",
-          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<done>"}",
-          "type": "status_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "completed_at": 1800000060000,
-            "position": null,
-            "updated_at": 1800000060000,
-            "workphase_id": "<done>",
-          },
-          "before": {
-            "completed_at": null,
-            "position": 2,
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<movingItem>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-            "workphase_id": "<done>",
-          },
-          "before": {
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<attachedChild>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "workphaseId": "<done>",
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": 1800000060000,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": null,
-    "positionScope": "none",
-    "projectId": "<project>",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<done>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TC-6.2, TC-6.9: item reopening appends and clears completion 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Moved from "Done" to "Todo"",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<doneItem>",
-          "metadata": "{"fromWorkphaseId":"<done>","toWorkphaseId":"<todo>"}",
-          "type": "status_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "completed_at": null,
-            "position": 6,
-            "updated_at": 1800000060000,
-            "workphase_id": "<todo>",
-          },
-          "before": {
-            "completed_at": 1800000000000,
-            "position": null,
-            "updated_at": 1800000000000,
-            "workphase_id": "<done>",
-          },
-          "id": "<doneItem>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "workphaseId": "<todo>",
-    },
-    "method": "patch",
-    "path": "/api/items/<doneItem>/move",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<doneItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 6,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "Completed",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TC-7.10: item foreign anchor refused by scope 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "anchorId": "<foreignItem>",
-      "side": "after",
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "error": "anchorId is not in this item's resulting position scope",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TC-7.11: item attach and anchor use resulting sibling scope 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Parented under "Parent" (attached)",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<movingItem>",
-          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
-          "type": "hierarchy_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "is_attached": 1,
-            "parent_id": "<parentItem>",
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "is_attached": 0,
-            "parent_id": null,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "anchorId": "<anchorChild>",
-      "isAttached": true,
-      "parentId": "<parentItem>",
-      "side": "after",
-    },
-    "method": "patch",
-    "path": "/api/items/<movingItem>/move",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 1,
-    "parentId": "<parentItem>",
-    "position": 2,
-    "positionScope": "attached-siblings",
-    "projectId": "<project>",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TC-7.18: foreign item detail derives stored workflow but no scope 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": undefined,
-    "method": "get",
-    "path": "/api/items/<movingItem>",
-  },
-  "response": {
-    "activity": [
-      {
-        "content": "Created",
-        "createdAt": 1800000000000,
-        "id": "<activity_log:seed:2>",
-        "itemId": "<movingItem>",
-        "metadata": "{"workphaseId":"<todo>"}",
-        "type": "status_change",
-      },
-    ],
-    "agentId": null,
-    "assigneeType": null,
-    "children": [
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 1,
-        "description": null,
-        "id": "<attachedChild>",
-        "isAttached": 1,
-        "parentId": "<movingItem>",
-        "position": 1,
-        "positionScope": "attached-siblings",
-        "projectId": "<project>",
-        "title": "Attached child",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
-      },
-      {
-        "agentId": null,
-        "assigneeType": null,
-        "completedAt": null,
-        "createdAt": 1800000000000,
-        "depth": 1,
-        "description": null,
-        "id": "<detachedChild>",
-        "isAttached": 0,
-        "parentId": "<movingItem>",
-        "position": 5,
-        "positionScope": "workflow",
-        "projectId": "<project>",
-        "title": "Detached child",
-        "type": null,
-        "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
-      },
-    ],
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "depth": 0,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 2,
-    "positionScope": "none",
-    "projectId": "<project>",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000000000,
-    "workflowId": "<foreignWorkflow>",
-    "workphaseId": "<foreignPhase>",
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-3.10: project empty parent names missing row 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "parentId": "",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "parentId does not reference an existing project",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-4.5: project append after large neighbor discloses reindex 1`] = `
-{
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<project>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<foreignProject>",
-        },
-        {
-          "after": {
-            "position": 5,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-        {
-          "after": {
-            "position": 3,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 4,
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevProject>",
-        },
-        {
-          "after": {
-            "position": 4,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 1600,
-            "updated_at": 1800000000000,
-          },
-          "id": "<nextProject>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "prevId": "<nextProject>",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 5,
-    "reindexed": [
-      {
-        "id": "<project>",
-        "position": 1,
-      },
-      {
-        "id": "<foreignProject>",
-        "position": 2,
-      },
-      {
-        "id": "<prevProject>",
-        "position": 3,
-      },
-      {
-        "id": "<nextProject>",
-        "position": 4,
-      },
-      {
-        "id": "<movingProject>",
-        "position": 5,
-      },
-    ],
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-6.1: project null prev permits next neighbor 1`] = `
-{
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 4.5,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "nextId": "<nextProject>",
-      "prevId": null,
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 4.5,
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-6.2: project both null neighbors append 1`] = `
-{
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "nextId": null,
-      "prevId": null,
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 6,
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-6.2: project empty body appends 1`] = `
-{
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {},
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 6,
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-6.2: project reparent appends in resulting sibling group 1`] = `
-{
-  "changes": {
-    "projects": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "parent_id": "<project>",
-            "position": 2,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "parent_id": null,
-            "position": 3,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-      ],
-    },
-  },
-  "request": {
-    "body": {
-      "parentId": "<project>",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": "<project>",
-    "position": 2,
-    "updatedAt": 1800000060000,
-  },
-  "status": 200,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-6.3: project neighbor outside resulting scope refused 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "parentId": "<project>",
-      "prevId": "<prevProject>",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "prevId is not a sibling in the target scope",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-6.3: project neighbor without position refused 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "prevId": "<prevProject>",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "prevId has no position to anchor against",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-6.5: project self neighbor refused 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "prevId": "<movingProject>",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "prevId names the project itself: name a sibling to place it next to",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > TREE-6.6: project explicit position wins over all field shapes 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "nextId": 4,
-      "parentId": 5,
-      "position": null,
-      "prevId": 3,
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "position is not accepted: name a prevId or nextId to place the project instead",
+    "error": "anchorId has no position to anchor against: it is a Done item",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1490,6 +302,25 @@ exports[`HTTP compatibility corpus > item a missing body is a 400 1`] = `
 }
 `;
 
+exports[`HTTP compatibility corpus > item anchor with a null side is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevItem>",
+      "side": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after' when anchorId is given",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > item anchor-only intent requires side 1`] = `
 {
   "changes": {},
@@ -1508,6 +339,122 @@ exports[`HTTP compatibility corpus > item anchor-only intent requires side 1`] =
 }
 `;
 
+exports[`HTTP compatibility corpus > item append after large anchor discloses reindex 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 6,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 2,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+        {
+          "after": {
+            "position": 5,
+          },
+          "before": {
+            "position": 1600,
+          },
+          "id": "<nextItem>",
+        },
+        {
+          "after": {
+            "position": 2,
+          },
+          "before": {
+            "position": 4,
+          },
+          "id": "<parentItem>",
+        },
+        {
+          "after": {
+            "position": 3,
+          },
+          "before": {
+            "position": 5,
+          },
+          "id": "<detachedChild>",
+        },
+        {
+          "after": {
+            "position": 4,
+          },
+          "before": {
+            "position": 6,
+          },
+          "id": "<unsortedItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<nextItem>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 6,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "reindexed": [
+      {
+        "id": "<prevItem>",
+        "position": 1,
+      },
+      {
+        "id": "<parentItem>",
+        "position": 2,
+      },
+      {
+        "id": "<detachedChild>",
+        "position": 3,
+      },
+      {
+        "id": "<unsortedItem>",
+        "position": 4,
+      },
+      {
+        "id": "<nextItem>",
+        "position": 5,
+      },
+      {
+        "id": "<movingItem>",
+        "position": 6,
+      },
+    ],
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > item array anchor is refused as mistyped 1`] = `
 {
   "changes": {},
@@ -1522,7 +469,7 @@ exports[`HTTP compatibility corpus > item array anchor is refused as mistyped 1`
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId must be a string",
+    "error": "anchorId must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1561,6 +508,290 @@ exports[`HTTP compatibility corpus > item array body wins over a missing target 
 }
 `;
 
+exports[`HTTP compatibility corpus > item attach and anchor use resulting sibling scope 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Parented under "Parent" (attached)",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
+          "type": "hierarchy_change",
+        },
+        {
+          "content": "Moved from "Todo" to no workphase",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":null}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "is_attached": 1,
+            "parent_id": "<parentItem>",
+            "updated_at": 1800000060000,
+            "workphase_id": null,
+          },
+          "before": {
+            "is_attached": 0,
+            "parent_id": null,
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<anchorChild>",
+      "isAttached": true,
+      "parentId": "<parentItem>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 1,
+    "parentId": "<parentItem>",
+    "position": 2,
+    "positionScope": "attached-siblings",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item attached child accepts explicit null workphase 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+          },
+          "id": "<attachedChild>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "workphaseId": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<attachedChild>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<attachedChild>",
+    "isAttached": 1,
+    "parentId": "<movingItem>",
+    "position": 1,
+    "positionScope": "attached-siblings",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Attached child",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item attached child rejects a named workphase 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseId": "<todo>",
+    },
+    "method": "patch",
+    "path": "/api/items/<attachedChild>/move",
+  },
+  "response": {
+    "error": "an attached item holds no workphase; omit workphaseId or send null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item before anchor resolves position 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 0.5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 2,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<prevItem>",
+      "side": "before",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 0.5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item detach keeps parent and takes shown workphase 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Detached from "Moving"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<attachedChild>",
+          "metadata": "{"fromParentId":"<movingItem>","toParentId":"<movingItem>","fromAttached":true,"toAttached":false}",
+          "type": "hierarchy_change",
+        },
+        {
+          "content": "Moved from no workphase to "Todo"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<attachedChild>",
+          "metadata": "{"fromWorkphaseId":null,"toWorkphaseId":"<todo>"}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "is_attached": 0,
+            "position": 7,
+            "updated_at": 1800000060000,
+            "workphase_id": "<todo>",
+          },
+          "before": {
+            "is_attached": 1,
+            "position": 1,
+            "updated_at": 1800000000000,
+            "workphase_id": null,
+          },
+          "id": "<attachedChild>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "isAttached": false,
+    },
+    "method": "patch",
+    "path": "/api/items/<attachedChild>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<attachedChild>",
+    "isAttached": 0,
+    "parentId": "<movingItem>",
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Attached child",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > item detail includes children activity workflow and depths 1`] = `
 {
   "changes": {},
@@ -1576,8 +807,8 @@ exports[`HTTP compatibility corpus > item detail includes children activity work
         "createdAt": 1800000000000,
         "id": "<activity_log:seed:2>",
         "itemId": "<movingItem>",
-        "metadata": "{"workphaseId":"<todo>"}",
-        "type": "status_change",
+        "metadata": null,
+        "type": "created",
       },
     ],
     "agentId": null,
@@ -1590,16 +821,19 @@ exports[`HTTP compatibility corpus > item detail includes children activity work
         "createdAt": 1800000000000,
         "depth": 1,
         "description": null,
+        "effectiveStatus": "active",
         "id": "<attachedChild>",
         "isAttached": 1,
         "parentId": "<movingItem>",
         "position": 1,
         "positionScope": "attached-siblings",
         "projectId": "<project>",
+        "status": "active",
         "title": "Attached child",
+        "trackingMode": "workflow",
         "type": null,
         "updatedAt": 1800000000000,
-        "workphaseId": "<todo>",
+        "workphaseId": null,
       },
       {
         "agentId": null,
@@ -1608,13 +842,16 @@ exports[`HTTP compatibility corpus > item detail includes children activity work
         "createdAt": 1800000000000,
         "depth": 1,
         "description": null,
+        "effectiveStatus": "active",
         "id": "<detachedChild>",
         "isAttached": 0,
         "parentId": "<movingItem>",
         "position": 5,
         "positionScope": "workflow",
         "projectId": "<project>",
+        "status": "active",
         "title": "Detached child",
+        "trackingMode": "workflow",
         "type": null,
         "updatedAt": 1800000000000,
         "workphaseId": "<todo>",
@@ -1624,16 +861,19 @@ exports[`HTTP compatibility corpus > item detail includes children activity work
     "createdAt": 1800000000000,
     "depth": 0,
     "description": null,
+    "effectiveStatus": "active",
+    "effectiveWorkflowId": "<workflow>",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000000000,
-    "workflowId": "<workflow>",
     "workphaseId": "<todo>",
   },
   "status": 200,
@@ -1641,19 +881,120 @@ exports[`HTTP compatibility corpus > item detail includes children activity work
 }
 `;
 
-exports[`HTTP compatibility corpus > item done anchor in scope refused for missing position 1`] = `
+exports[`HTTP compatibility corpus > item done status clears position and workphase and sets completion 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Status changed from active to done",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromStatus":"active","toStatus":"done"}",
+          "type": "item_status_change",
+        },
+        {
+          "content": "Moved from "Todo" to no workphase",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":null}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "completed_at": 1800000060000,
+            "position": null,
+            "status": "done",
+            "updated_at": 1800000060000,
+            "workphase_id": null,
+          },
+          "before": {
+            "completed_at": null,
+            "position": 2,
+            "status": "active",
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "status": "done",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": 1800000060000,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "done",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": null,
+    "positionScope": "none",
+    "projectId": "<project>",
+    "status": "done",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item done with an anchor is refused, since it holds no place in an order 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "anchorId": "<doneItem>",
+      "anchorId": "<prevItem>",
+      "side": "after",
+      "status": "done",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "anchorId cannot place a Done item: it holds no place in an order",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item empty anchor is a missing row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "",
       "side": "after",
     },
     "method": "patch",
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId has no position to anchor against (it may be a done item)",
+    "error": "anchorId does not reference an existing item",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1669,7 +1010,7 @@ exports[`HTTP compatibility corpus > item empty body 1`] = `
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, trackingMode, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1687,7 +1028,94 @@ exports[`HTTP compatibility corpus > item empty legacy scope array does not prov
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, trackingMode, and/or side (with or without anchorId) required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item explicit null workphase clears it 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Moved from "Todo" to no workphase",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":null}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+            "workphase_id": null,
+          },
+          "before": {
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "workphaseId": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 2,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item explicit position wins over other faults 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isAttached": "yes",
+      "parentId": 4,
+      "position": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "position is not accepted: name an anchorId and side to place the item instead",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1713,6 +1141,43 @@ exports[`HTTP compatibility corpus > item flag shape wins over phase shape 1`] =
 }
 `;
 
+exports[`HTTP compatibility corpus > item foreign anchor refused by scope 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<foreignItem>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "anchorId is not in this item's resulting position scope",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item foreign workphase refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseId": "<foreignPhase>",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "workphaseId belongs to a workflow this item's project does not use; name a workphase of that workflow",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > item invalid legacy scope ignored with explicit intent 1`] = `
 {
   "changes": {
@@ -1722,7 +1187,7 @@ exports[`HTTP compatibility corpus > item invalid legacy scope ignored with expl
       "updated": [
         {
           "after": {
-            "position": 6,
+            "position": 7,
             "updated_at": 1800000060000,
           },
           "before": {
@@ -1748,13 +1213,16 @@ exports[`HTTP compatibility corpus > item invalid legacy scope ignored with expl
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -1764,27 +1232,9 @@ exports[`HTTP compatibility corpus > item invalid legacy scope ignored with expl
 }
 `;
 
-exports[`HTTP compatibility corpus > item invalid side ignored without anchor 1`] = `
+exports[`HTTP compatibility corpus > item invalid side refused without anchor 1`] = `
 {
-  "changes": {
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "position": 6,
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "position": 2,
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-      ],
-    },
-  },
+  "changes": {},
   "request": {
     "body": {
       "side": "sideways",
@@ -1794,23 +1244,9 @@ exports[`HTTP compatibility corpus > item invalid side ignored without anchor 1`
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<movingItem>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": 6,
-    "positionScope": "workflow",
-    "projectId": "<project>",
-    "title": "Moving",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "error": "side must be 'before' or 'after'",
   },
-  "status": 200,
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1826,7 +1262,7 @@ exports[`HTTP compatibility corpus > item legacy scope array beside a workphase 
           "id": "<activity_log:new:1>",
           "item_id": "<movingItem>",
           "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
-          "type": "status_change",
+          "type": "workphase_change",
         },
       ],
       "removed": [],
@@ -1846,17 +1282,6 @@ exports[`HTTP compatibility corpus > item legacy scope array beside a workphase 
             "workphase_id": "<todo>",
           },
           "id": "<movingItem>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-            "workphase_id": "<active>",
-          },
-          "before": {
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<attachedChild>",
         },
       ],
     },
@@ -1892,13 +1317,16 @@ exports[`HTTP compatibility corpus > item legacy scope array beside a workphase 
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<active>",
@@ -1921,7 +1349,7 @@ exports[`HTTP compatibility corpus > item legacy scope array holding a null name
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, trackingMode, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1941,7 +1369,7 @@ exports[`HTTP compatibility corpus > item legacy scope array holding an id names
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, trackingMode, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -1959,7 +1387,7 @@ exports[`HTTP compatibility corpus > item legacy scope string does not provide i
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, trackingMode, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2058,9 +1486,45 @@ exports[`HTTP compatibility corpus > item nonexistent phase wins over nonexisten
 }
 `;
 
-exports[`HTTP compatibility corpus > item null anchor is not omission 1`] = `
+exports[`HTTP compatibility corpus > item null anchor alone is not intent 1`] = `
 {
   "changes": {},
+  "request": {
+    "body": {
+      "anchorId": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "workphaseId, parentId, isAttached, status, trackingMode, and/or side (with or without anchorId) required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item null anchor is omission 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 7,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 2,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
   "request": {
     "body": {
       "anchorId": null,
@@ -2070,7 +1534,123 @@ exports[`HTTP compatibility corpus > item null anchor is not omission 1`] = `
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId must be a string",
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item null parent clears attachment 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Made top-level (was under "Moving")",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<attachedChild>",
+          "metadata": "{"fromParentId":"<movingItem>","toParentId":null,"fromAttached":true,"toAttached":false}",
+          "type": "hierarchy_change",
+        },
+        {
+          "content": "Moved from no workphase to "Todo"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<attachedChild>",
+          "metadata": "{"fromWorkphaseId":null,"toWorkphaseId":"<todo>"}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "is_attached": 0,
+            "parent_id": null,
+            "position": 7,
+            "updated_at": 1800000060000,
+            "workphase_id": "<todo>",
+          },
+          "before": {
+            "is_attached": 1,
+            "parent_id": "<movingItem>",
+            "position": 1,
+            "updated_at": 1800000000000,
+            "workphase_id": null,
+          },
+          "id": "<attachedChild>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<attachedChild>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<attachedChild>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Attached child",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item null side alone is not intent 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "side": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "workphaseId, parentId, isAttached, status, trackingMode, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2089,7 +1669,7 @@ exports[`HTTP compatibility corpus > item numeric anchor is refused as mistyped 
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId must be a string",
+    "error": "anchorId must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2108,7 +1688,7 @@ exports[`HTTP compatibility corpus > item object anchor is refused as mistyped 1
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "anchorId must be a string",
+    "error": "anchorId must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2135,6 +1715,24 @@ exports[`HTTP compatibility corpus > item parent shape wins over flag and phase 
 }
 `;
 
+exports[`HTTP compatibility corpus > item parentless attach refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "isAttached": true,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "isAttached requires a parentId",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > item phase shape wins over missing side 1`] = `
 {
   "changes": {},
@@ -2150,6 +1748,154 @@ exports[`HTTP compatibility corpus > item phase shape wins over missing side 1`]
     "error": "workphaseId must be a string or null",
   },
   "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item reopening appends and clears completion 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Status changed from done to active",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<doneItem>",
+          "metadata": "{"fromStatus":"done","toStatus":"active"}",
+          "type": "item_status_change",
+        },
+        {
+          "content": "Moved from no workphase to "Todo"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<doneItem>",
+          "metadata": "{"fromWorkphaseId":null,"toWorkphaseId":"<todo>"}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "completed_at": null,
+            "position": 7,
+            "status": "active",
+            "updated_at": 1800000060000,
+            "workphase_id": "<todo>",
+          },
+          "before": {
+            "completed_at": 1800000000000,
+            "position": null,
+            "status": "done",
+            "updated_at": 1800000000000,
+            "workphase_id": null,
+          },
+          "id": "<doneItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "workphaseId": "<todo>",
+    },
+    "method": "patch",
+    "path": "/api/items/<doneItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<doneItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Completed",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item reparent without flag stays free 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Parented under "Parent" (detached)",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":false}",
+          "type": "hierarchy_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "parent_id": "<parentItem>",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "parent_id": null,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": "<parentItem>",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": "<parentItem>",
+    "position": 2,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
@@ -2173,9 +1919,99 @@ exports[`HTTP compatibility corpus > item self anchor refused 1`] = `
 }
 `;
 
-exports[`HTTP compatibility corpus > item side alone is not intent 1`] = `
+exports[`HTTP compatibility corpus > item side alone for an item made Done is refused 1`] = `
 {
   "changes": {},
+  "request": {
+    "body": {
+      "side": "after",
+      "status": "done",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "side cannot place a Done item: it holds no place in an order",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item side alone places it first in its order 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 0.5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 2,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "side": "before",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 0.5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item side alone places it last in its order 1`] = `
+{
+  "changes": {
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 7,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 2,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
   "request": {
     "body": {
       "side": "after",
@@ -2184,7 +2020,155 @@ exports[`HTTP compatibility corpus > item side alone is not intent 1`] = `
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item status alone is intent 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Status changed from active to backlog",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromStatus":"active","toStatus":"backlog"}",
+          "type": "item_status_change",
+        },
+        {
+          "content": "Moved from "Todo" to no workphase",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":null}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "status": "backlog",
+            "updated_at": 1800000060000,
+            "workphase_id": null,
+          },
+          "before": {
+            "status": "active",
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "status": "backlog",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 2,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item status null is refused as another type 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "status": null,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "status must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item status of a wrong type is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "status": 7,
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "status must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item status that is not one of the three is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "status": "finished",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "status must be one of backlog, active or done",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2202,7 +2186,7 @@ exports[`HTTP compatibility corpus > item unknown fields alone do not express in
     "path": "/api/items/<movingItem>/move",
   },
   "response": {
-    "error": "workphaseId, parentId, isAttached, and/or anchorId+side required",
+    "error": "workphaseId, parentId, isAttached, status, trackingMode, and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2220,7 +2204,7 @@ exports[`HTTP compatibility corpus > item unknown fields ignored alongside workp
           "id": "<activity_log:new:1>",
           "item_id": "<movingItem>",
           "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
-          "type": "status_change",
+          "type": "workphase_change",
         },
       ],
       "removed": [],
@@ -2240,17 +2224,6 @@ exports[`HTTP compatibility corpus > item unknown fields ignored alongside workp
             "workphase_id": "<todo>",
           },
           "id": "<movingItem>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-            "workphase_id": "<active>",
-          },
-          "before": {
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<attachedChild>",
         },
       ],
     },
@@ -2284,13 +2257,117 @@ exports[`HTTP compatibility corpus > item unknown fields ignored alongside workp
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<active>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item workphase with Backlog is refused as contradicting 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "status": "backlog",
+      "workphaseId": "<active>",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "error": "a workphase applies only to an Active item: omit status or send active, or omit workphaseId",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > item workphase-only writes nothing to its descendants and notifies 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Moved from "Todo" to "Active"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+            "workphase_id": "<active>",
+          },
+          "before": {
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+    "notifications": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<notifications:new:1>",
+          "is_read": 0,
+          "item_id": "<movingItem>",
+          "message": ""Moving" moved to "Active"",
+          "type": "item_in_workphase",
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "workphaseId": "<active>",
+    },
+    "method": "patch",
+    "path": "/api/items/<movingItem>/move",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 2,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<active>",
@@ -2332,6 +2409,270 @@ exports[`HTTP compatibility corpus > project a missing body is a 400 1`] = `
 }
 `;
 
+exports[`HTTP compatibility corpus > project anchor after places it 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 4.5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 4.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor before places it 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 4.5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<nextProject>",
+      "side": "before",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 4.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor outside resulting scope refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "parentId": "<project>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId is not a sibling in the target scope",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor shape wins over side 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": false,
+      "side": 4,
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor with a null side is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "side": null,
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after' when anchorId is given",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor with no side is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after' when anchorId is given",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project anchor without position refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId has no position to anchor against",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project append after large anchor discloses reindex 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+        {
+          "after": {
+            "position": 3,
+          },
+          "before": {
+            "position": 4,
+          },
+          "id": "<prevProject>",
+        },
+        {
+          "after": {
+            "position": 4,
+          },
+          "before": {
+            "position": 1600,
+          },
+          "id": "<nextProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<nextProject>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 5,
+    "reindexed": [
+      {
+        "id": "<project>",
+        "position": 1,
+      },
+      {
+        "id": "<foreignProject>",
+        "position": 2,
+      },
+      {
+        "id": "<prevProject>",
+        "position": 3,
+      },
+      {
+        "id": "<nextProject>",
+        "position": 4,
+      },
+      {
+        "id": "<movingProject>",
+        "position": 5,
+      },
+    ],
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`HTTP compatibility corpus > project array body is refused as not an object 1`] = `
 {
   "changes": {},
@@ -2358,6 +2699,59 @@ exports[`HTTP compatibility corpus > project array body wins over a missing targ
   },
   "response": {
     "error": "Request body must be a JSON object",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project empty anchor names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project empty body is not intent 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {},
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "parentId and/or side (with or without anchorId) required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project empty parent names missing row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "parentId does not reference an existing project",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -2408,32 +2802,91 @@ exports[`HTTP compatibility corpus > project explicit null parent makes root 1`]
 }
 `;
 
-exports[`HTTP compatibility corpus > project invalid selected prev does not fall back to next 1`] = `
+exports[`HTTP compatibility corpus > project explicit position wins over all field shapes 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "nextId": "<nextProject>",
-      "prevId": "missing",
+      "anchorId": 3,
+      "parentId": 5,
+      "position": null,
+      "side": 4,
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "prevId does not reference an existing project",
+    "error": "position is not accepted: name an anchorId and side to place the project instead",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project missing parent wins over missing neighbor 1`] = `
+exports[`HTTP compatibility corpus > project invalid side refused with anchor 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
+      "anchorId": "<prevProject>",
+      "side": "middle",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after'",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project invalid side refused without anchor 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "side": "middle",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after'",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project missing anchor refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "missing",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project missing parent wins over missing anchor 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "missing",
       "parentId": "missing",
-      "prevId": "missing",
+      "side": "after",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
@@ -2451,8 +2904,8 @@ exports[`HTTP compatibility corpus > project missing target wins over malformed 
   "changes": {},
   "request": {
     "body": {
+      "anchorId": false,
       "position": null,
-      "prevId": false,
     },
     "method": "patch",
     "path": "/api/projects/missing/move",
@@ -2465,26 +2918,7 @@ exports[`HTTP compatibility corpus > project missing target wins over malformed 
 }
 `;
 
-exports[`HTTP compatibility corpus > project next shape wins over parent 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "nextId": false,
-      "parentId": 5,
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "nextId must be a string or null",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > project prev selects neighbor and ignores a next that names a project 1`] = `
+exports[`HTTP compatibility corpus > project naming only its current parent keeps its place 1`] = `
 {
   "changes": {
     "projects": {
@@ -2493,33 +2927,30 @@ exports[`HTTP compatibility corpus > project prev selects neighbor and ignores a
       "updated": [
         {
           "after": {
-            "position": 4.5,
             "updated_at": 1800000060000,
           },
           "before": {
-            "position": 3,
             "updated_at": 1800000000000,
           },
-          "id": "<movingProject>",
+          "id": "<childProject>",
         },
       ],
     },
   },
   "request": {
     "body": {
-      "nextId": "<nextProject>",
-      "prevId": "<prevProject>",
+      "parentId": "<project>",
     },
     "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
+    "path": "/api/projects/<childProject>/move",
   },
   "response": {
     "createdAt": 1800000000000,
     "description": null,
-    "id": "<movingProject>",
-    "name": "Moving project",
-    "parentId": null,
-    "position": 4.5,
+    "id": "<childProject>",
+    "name": "Child project",
+    "parentId": "<project>",
+    "position": 1,
     "updatedAt": 1800000060000,
   },
   "status": 200,
@@ -2527,65 +2958,26 @@ exports[`HTTP compatibility corpus > project prev selects neighbor and ignores a
 }
 `;
 
-exports[`HTTP compatibility corpus > project prev shape wins over next and parent 1`] = `
+exports[`HTTP compatibility corpus > project null anchor and null side are not intent 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "nextId": 4,
-      "parentId": 5,
-      "prevId": false,
+      "anchorId": null,
+      "side": null,
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "prevId must be a string or null",
+    "error": "parentId and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`HTTP compatibility corpus > project prev with a next that names no row is refused 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "nextId": "missing",
-      "prevId": "<prevProject>",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "nextId does not reference an existing project",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > project prev with an empty next is refused 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "nextId": "",
-      "prevId": "<prevProject>",
-    },
-    "method": "patch",
-    "path": "/api/projects/<movingProject>/move",
-  },
-  "response": {
-    "error": "nextId does not reference an existing project",
-  },
-  "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`HTTP compatibility corpus > project unknown fields alone still append 1`] = `
+exports[`HTTP compatibility corpus > project null anchor with a side is a side alone 1`] = `
 {
   "changes": {
     "projects": {
@@ -2608,7 +3000,8 @@ exports[`HTTP compatibility corpus > project unknown fields alone still append 1
   },
   "request": {
     "body": {
-      "surprise": true,
+      "anchorId": null,
+      "side": "after",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
@@ -2627,19 +3020,350 @@ exports[`HTTP compatibility corpus > project unknown fields alone still append 1
 }
 `;
 
-exports[`HTTP compatibility corpus > project unused next still gets type checked 1`] = `
+exports[`HTTP compatibility corpus > project numeric side refused as mistyped 1`] = `
 {
   "changes": {},
   "request": {
     "body": {
-      "nextId": 42,
+      "side": 7,
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "side must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project old neighbor fields alone are not intent 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "nextId": "missing",
       "prevId": "<prevProject>",
     },
     "method": "patch",
     "path": "/api/projects/<movingProject>/move",
   },
   "response": {
-    "error": "nextId must be a string or null",
+    "error": "parentId and/or side (with or without anchorId) required",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project old neighbor fields are ignored beside a parent 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "parent_id": "<project>",
+            "position": 2,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "parent_id": null,
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "nextId": "missing",
+      "parentId": "<project>",
+      "prevId": "<prevProject>",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": "<project>",
+    "position": 2,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project parent shape wins over anchor and side 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": false,
+      "parentId": 5,
+      "side": 4,
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "parentId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project reparent appends in resulting sibling group 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "parent_id": "<project>",
+            "position": 2,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "parent_id": null,
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": "<project>",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": "<project>",
+    "position": 2,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project self anchor refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<movingProject>",
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "anchorId names the project itself: name a sibling to place it next to",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project side alone past a large position discloses reindex 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+        {
+          "after": {
+            "position": 3,
+          },
+          "before": {
+            "position": 4,
+          },
+          "id": "<prevProject>",
+        },
+        {
+          "after": {
+            "position": 4,
+          },
+          "before": {
+            "position": 1600,
+          },
+          "id": "<nextProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 5,
+    "reindexed": [
+      {
+        "id": "<project>",
+        "position": 1,
+      },
+      {
+        "id": "<foreignProject>",
+        "position": 2,
+      },
+      {
+        "id": "<prevProject>",
+        "position": 3,
+      },
+      {
+        "id": "<nextProject>",
+        "position": 4,
+      },
+      {
+        "id": "<movingProject>",
+        "position": 5,
+      },
+    ],
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project side alone places it first 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 0.5,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "side": "before",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 0.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project side alone places it last 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 6,
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "position": 3,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "side": "after",
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "createdAt": 1800000000000,
+    "description": null,
+    "id": "<movingProject>",
+    "name": "Moving project",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`HTTP compatibility corpus > project unknown fields alone are not intent 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "surprise": true,
+    },
+    "method": "patch",
+    "path": "/api/projects/<movingProject>/move",
+  },
+  "response": {
+    "error": "parentId and/or side (with or without anchorId) required",
   },
   "status": 400,
   "unhandledErrorLogged": false,

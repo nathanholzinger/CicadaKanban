@@ -1,4 +1,4 @@
-// The whole drag's context: activeItem, classification, pop, priorPlacement, origin,
+// The whole drag's context: activeItem, firstWorkphaseId, classification, pop, priorPlacement, origin,
 // containingCardId, projection, entryPlacementHeld, branch, plus PlacementsContext. useDropTargetState/
 // useIsPending read it without prop drilling.
 
@@ -63,6 +63,11 @@ export interface DescendantsProjection {
 // UnsortedBucket for values only the leaves need.
 export interface DragSession {
   activeItem: Item;
+  /**
+   * The workflow's first workphase at pickup, or null when it has none: an item saved as Quick, dropped on
+   * a workphase's region that doesn't hold it, is saved as Workflow (`placement.ts::regionListFor`).
+   */
+  firstWorkphaseId: string | null;
   classification: DragClassification;
   /** The pop machine — every item drag runs it (a Stub's own sibling reorder is the Descendants layer's within-action, not a bypass). */
   pop: PopSession;
@@ -71,13 +76,16 @@ export interface DragSession {
    * for most drags, but a re-drag of an item whose earlier write is still
    * in flight starts with its pending marker already there. Restored on
    * cancel or a release that writes nothing, in place of clearing it
-   * outright, when that write is still outstanding.
+   * outright, when that write is still outstanding. On the same condition, a
+   * release that writes without naming a status keeps its status, and one
+   * that names no Tracking choice its choice (`useBoardDnd.ts::commitRelease`).
    */
   priorPlacement: Placement | null;
   /**
-   * Where the item genuinely started — `{workphaseId, slot: 'existing'}`
-   * for a Free Card, `{parentId, slot: 'existing'}` for a Stub — its own
-   * real, direct `parentId`, not necessarily `containingCardId` below (a
+   * Where the item genuinely started — `{workphaseId, status, slot: 'existing'}`
+   * for a Free Card (the workphase as drawn: none for an item drawn Backlog or
+   * Done, though its row may still hold one, `dragPickup.ts::dragStartFor`),
+   * `{parentId, slot: 'existing'}` for a Stub — its own real, direct `parentId`, not necessarily `containingCardId` below (a
    * grandchild's direct parent is another Stub). Unlike `priorPlacement` (a
    * *pending* marker from an earlier, still-in-flight write), this is
    * always set, and is what `isIdentity` compares a resolved release
@@ -152,24 +160,27 @@ export function useOverflowTier(ownerId: string | null | undefined): DropTier | 
 
 // Whether the drag is locked at this Card's Descendants layer. Merely being
 // hovered toward a zoom-in (before the threshold fires) doesn't count: a
-// release right now would still commit the column's within-action. KanbanCard
-// reads it four ways:
+// release right now would still commit the column's within-action. A Card
+// reads it for:
 //   - forced open while the layer is locked (a collapsed Card can't show the
 //     ghost landing inside it, nor keep a Stub's own section drawn);
 //   - the projected depth in the section;
 //   - no transition on the Card's root, so it doesn't slide while the drag
 //     measures the rows it mounts;
-//   - the active-context outline and `data-active-context`.
+//   - the active-context outline and `data-active-context`;
+//   - the item it zoomed in with (`zoomedItem`), so a drop that attaches that
+//     item here leaves the Card open.
+// Also read by `HierarchyModal.tsx`, for the projected depth in the modal's list.
 export function useIsLockedAtCard(itemId: string): boolean {
   return useContext(DragSessionContext)?.pop.contextKey === descendantsRegionKey(itemId);
 }
 
-// Whether this Card is the locked column/sub-row's current zoom-in
-// candidate — the one the blue line names — and which stage of the hold
-// it's in. `'dwell'` shows nothing new (the blue line already draws the
-// relation); `'cue'` is when the dashed outline + fill bar appear.
+// Whether this Card is the locked card list's current zoom-in
+// candidate — the one the blue line names, or in the Done list the one under the cursor — and
+// which stage of the hold it's in. `'dwell'` shows nothing new (the blue line, where there is one,
+// already draws the relation); `'cue'` is when the dashed outline + fill bar appear.
 // `hover.phase` is only ever set by this candidate kind
-// (`popSession.ts::namedCardCandidate`), never by a Board-layer band hover,
+// (`popSession.ts::zoomCandidate`), never by a Board-layer band hover,
 // so no extra check is needed to tell them apart.
 export function useZoomCandidatePhase(itemId: string): 'dwell' | 'cue' | null {
   const hover = useContext(DragSessionContext)?.pop.hover;

@@ -21,3 +21,14 @@ body:json {
 vars:pre-request {
   baseUrl: http://localhost:3001
 }
+
+docs {
+  # Create Project
+
+  A top-level project, or a child of `parentId`, placed after its siblings'
+  true last. `anchorId` + `side` ("before" | "after") places it beside a
+  sibling instead, and `side` alone first or last among its siblings; either
+  field left out or `null` names none, and an anchor with no side is a 400.
+  An anchor that isn't a sibling there, or has no position, is a 400, and
+  nothing is created (wiki project-tree §5).
+}

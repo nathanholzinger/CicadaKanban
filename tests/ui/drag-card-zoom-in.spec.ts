@@ -12,26 +12,22 @@ import {
   pickUp,
   seedDragTuning,
   NO_POP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
-import {
-  dragBoxOf,
-  expectOneMove,
-  mergeRange,
-  paintedItemIds,
-  releaseMove,
-  seedBoardFixture,
-} from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { dragBoxOf, mergeRange, paintedItemIds, releaseMove, seedBoardFixture } from '../helpers/boardDragSurface';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
 import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf } from '../helpers/boardDragScenario';
 
-test.use({ viewport: { width: 1800, height: 1100 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 // Both former skipped zoom paths pass through Board. The own-column return
-// proves DRAG-4.1; only the foreign-column setup has DRAG-4.15's premises.
+// proves DRAG-4.36; only the foreign-column setup has DRAG-4.39's premises.
 for (const foreign of [false, true]) {
   test(
-    `${foreign ? 'DRAG-4.1, DRAG-4.15' : 'DRAG-4.1'}: B01 ${foreign ? 'cross-column' : 'own-column return'} zoom immediately attaches last with the parent workphase`,
+    `${foreign ? 'DRAG-4.36, DRAG-4.39' : 'DRAG-4.36'}: B01 ${foreign ? 'cross-column' : 'own-column return'} zoom immediately attaches last and holds no workphase`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = `B01 ${foreign ? 'Cross' : 'Return'}`;
@@ -44,6 +40,8 @@ for (const foreign of [false, true]) {
       const s1 = await seedItem(request, { title: 'S1', parentId: p.id });
       const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
+      // Given: X is a Free Active Card in a workphase.
+      expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id, isAttached: 0 });
       const targetColumn = await mergeRange(
         request,
         s.board,
@@ -59,18 +57,16 @@ for (const foreign of [false, true]) {
       const beforeS2 = await fetchItem(request, s2.id);
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
+        ...CARD_ZOOM,
         popDelayMs: 650,
         popInDelayMs: 350,
-        cardZoomDwellMs: 650,
-        cardPopInDelayMs: 350,
-        popSnapMs: 0,
       });
       await projectSidebar.openBoard(name);
       const writes = watchWrites(page);
       await pickUp(page, itemRow(page, x.id));
       await awaitDragContext(page, originKey);
       const targetRegion = dragRegion(page, targetKey);
-      const outsideRegion = dragRegion(page, columnRegionKey(columnForWorkphase(s.board, s.done.id).id));
+      const outsideRegion = dragRegion(page, columnKeyOf(s.board, s.shipped.id));
       await hoverTo(page, await gapBetween(targetRegion, outsideRegion));
       await awaitPoppedOut(page, tuning);
       await awaitDragContext(page, null);
@@ -93,7 +89,7 @@ for (const foreign of [false, true]) {
         side: 'after',
       });
       const saved = await fetchItem(request, x.id);
-      expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: p.workphaseId });
+      expect(saved).toMatchObject({ parentId: p.id, isAttached: 1, status: 'active', workphaseId: null });
       expect(saved.position).toBeGreaterThan(beforeS2.position);
       expect(beforeS2.position).toBeGreaterThan(beforeS1.position);
       const { children: previousChildren, ...previousFields } = beforeP;
@@ -117,7 +113,7 @@ for (const foreign of [false, true]) {
 }
 
 test(
-  'DRAG-4.15, DRAG-4.22: B27 a cleared cue followed by a Board release over P uses the merged column band, not attachment',
+  'DRAG-4.39, DRAG-4.22: B27 a cleared cue followed by a Board release over P uses the merged column band, not attachment',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'B27 Board Contrast';
@@ -128,7 +124,7 @@ test(
     await seedItem(request, { title: 'S1', parentId: p.id });
     await seedItem(request, { title: 'S2', parentId: p.id });
     const target = await mergeRange(request, s.board, s.doing.id, s.review.id, 'merged');
-    const originKey = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    const originKey = columnKeyOf(s.board, s.todo.id);
     const targetKey = columnRegionKey(target);
     const before = await fetchItem(request, x.id);
     const tuning = await seedDragTuning(page, {

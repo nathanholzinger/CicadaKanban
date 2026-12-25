@@ -4,6 +4,7 @@
 follow these rules tests them in its own catalog:
 [`../../test-plans/item-attachment/`](../../test-plans/item-attachment/),
 [`../../test-plans/item-positioning/`](../../test-plans/item-positioning/),
+[`../../test-plans/item-status/`](../../test-plans/item-status/),
 [`../../test-plans/project-tree/`](../../test-plans/project-tree/) and
 [`../../test-plans/boards-columns-unsorted/`](../../test-plans/boards-columns-unsorted/).
 
@@ -11,6 +12,8 @@ follow these rules tests them in its own catalog:
 reference that names no row, and how a write names none) ·
 [`../item-attachment/`](../item-attachment/) §7–§9 (an item's
 hierarchy refusals) ·
+[`../item-status/`](../item-status/) §3, §4 (an item write's status and
+workphase) ·
 [`../project-tree/`](../project-tree/) §3, §10 (a project's hierarchy
 refusals; a project's one workflow) ·
 [`../boards-columns-unsorted/`](../boards-columns-unsorted/) §1, §5, §6,
@@ -96,6 +99,24 @@ stays one, and `"false"` is refused where a boolean belongs.
   `workphaseId` it files in Unsorted
   ([`../row-references/`](../row-references/) §2). Everywhere else it's
   the wrong type, and it isn't read as "left out".
+- **Planned:** **`null` means none wherever a field has a none, and is
+  the wrong type where it doesn't.** Replaces the bullet above.
+  - **A value a row stores** takes `null` where the row can hold none:
+    `null` clears a `description`, makes a `parentId` top-level, and
+    leaves an item with no workphase
+    ([`../row-references/`](../row-references/) §2). That differs from
+    leaving the field out, which keeps the value, or takes the default
+    its feature's page gives it (§2.3a).
+  - **A field a write reads but no row stores,** such as a move's anchor
+    and side, or the template a workflow create copies, has a none
+    wherever leaving it out is valid. `null` then means the same as
+    leaving it out.
+  - **A value that's never none,** such as an item's `status` or
+    `isAttached`, or a project's `name`, refuses `null` as the wrong
+    type, and doesn't read it as left out.
+  - **Why:** `null` says "none". Where a field can be none, the caller
+    means that, and where it can't, the caller is asking for something
+    the field can't hold.
 - **The type is checked, not the content.** Whether a string is blank,
   padded or on an allowed list is the field's own rule, and this one
   doesn't change it.
@@ -111,6 +132,29 @@ stays one, and `"false"` is refused where a boolean belongs.
 
 **A field a write requires is refused when it's left out.** Whether a
 field is required is its feature's page's.
+
+### 2.3a A field that's left out, and fields that contradict
+
+**A field a write doesn't require, when left out, takes the
+default its feature's rules give it.** The feature's page says what the
+default is. Example: an item create that names neither a status nor a
+workphase makes a Backlog item
+([`../item-status/`](../item-status/) §4.1).
+
+**A request whose fields contradict each other is refused
+with a 400, and nothing changes** (§2.5). Neither field is applied. The
+message names the fields in conflict and says what to change. Example: an
+item create that names a workphase and `status: backlog` is refused,
+since a workphase applies only to an Active item.
+
+**Why the two differ:** a default is a documented choice the caller can
+read, and a contradiction has no documented answer. The server can't know
+which field the caller meant, and picking one would give the caller
+something they didn't ask for, with nothing to say so.
+
+**A default is for a field left out, never for one that's wrong.** A
+field of the wrong type, or one that names no row, is refused on its own
+(§2.2, §2.4), and isn't replaced by a default.
 
 ### 2.4 A reference that names no row
 
@@ -134,7 +178,8 @@ Example: assigning a label is `POST /api/labels/item/{itemId}` with a
 reparent that makes a cycle, one past the depth cap, or a move that
 would strand a Free item in another workflow
 ([`../item-attachment/`](../item-attachment/) §7–§9,
-[`../project-tree/`](../project-tree/) §3). It's a 400 even when the
+[`../project-tree/`](../project-tree/) §3), or one whose fields
+contradict each other (§2.3a). It's a 400 even when the
 rule reads rows the request doesn't name, such as the subtree a move
 carries: what the request asked for is what's refused.
 

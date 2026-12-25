@@ -106,14 +106,15 @@ export async function holdFreeAt(
   return Object.assign(aim, { at: () => last });
 }
 
-// Where a release would put the ghost in the hierarchy modal, read off what the modal paints:
-// the ghost's row at its indent among the other rows, as the user sees them. `parentId` is null
-// when the ghost sits at the first level, under the Card itself, and `prevId` and `nextId` are the
-// siblings the ghost lies between under that parent (null at either end). A spec compares this
-// with what the release wrote, so it holds the ghost's place on screen to the committed one. Throws
-// for a ghost at a level with no row one level up above it, which the modal never draws.
-export async function placementShown(modal: Locator, ghostId: string) {
-  const rows = await modal.locator('[data-item-id]').evaluateAll(
+// Where a release would put the ghost in `scope`, the hierarchy modal or a Card's Stubs section,
+// read off what it paints: the ghost's row at its indent among the other rows, as the user sees
+// them. `parentId` is null when the ghost sits at the first level, under the Card itself, and
+// `prevId` and `nextId` are the siblings the ghost lies between under that parent (null at either
+// end). A spec compares this with what the release wrote, so it holds the ghost's place on screen
+// to the committed one. Throws for a ghost at a level with no row one level up above it, which
+// the board never draws.
+export async function placementShown(scope: Locator, ghostId: string) {
+  const rows = await scope.locator('[data-item-id]').evaluateAll(
     (els, indent) =>
       els
         .map(el => ({
@@ -125,7 +126,7 @@ export async function placementShown(modal: Locator, ghostId: string) {
     { base: descendantsIndentPx(0), step: DESCENDANTS_INDENT_PX },
   );
   const at = rows.findIndex(row => row.id === ghostId);
-  if (at < 0) throw new Error(`the ghost ${ghostId} has no row in the modal`);
+  if (at < 0) throw new Error(`the ghost ${ghostId} has no row in its scope`);
   const { depth } = rows[at];
   const above = rows.slice(0, at).reverse();
   const below = rows.slice(at + 1);
@@ -149,6 +150,13 @@ export async function placementShown(modal: Locator, ghostId: string) {
   };
 }
 
+// How far `point` lies outside `box`, the straight line to its nearest edge; 0 inside it.
+export function distanceOutside(box: { x: number; y: number; width: number; height: number }, point: Point): number {
+  const gapX = Math.max(box.x - point.x, 0, point.x - (box.x + box.width));
+  const gapY = Math.max(box.y - point.y, 0, point.y - (box.y + box.height));
+  return Math.hypot(gapX, gapY);
+}
+
 // A point inside `owner`'s box and outside `other`'s, at least `clearPx` from it, found on a grid inside
 // `owner`'s box; null when none lies there. Reads the screen, in layout space (`boxOf`).
 export async function pointOutsideModal(owner: Locator, other: Locator, clearPx: number): Promise<Point | null> {
@@ -157,9 +165,7 @@ export async function pointOutsideModal(owner: Locator, other: Locator, clearPx:
   for (const fy of [0.08, 0.5, 0.92]) {
     for (const fx of [0.04, 0.5, 0.96]) {
       const point = { x: box.x + box.width * fx, y: box.y + box.height * fy };
-      const gapX = Math.max(m.x - point.x, 0, point.x - (m.x + m.width));
-      const gapY = Math.max(m.y - point.y, 0, point.y - (m.y + m.height));
-      if (Math.hypot(gapX, gapY) >= clearPx) return point;
+      if (distanceOutside(m, point) >= clearPx) return point;
     }
   }
   return null;

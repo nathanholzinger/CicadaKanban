@@ -15,9 +15,11 @@ import { LabelsSection } from './item-detail/LabelsSection';
 import { AgentSection } from './item-detail/AgentSection';
 import { AttachmentsSection } from './item-detail/AttachmentsSection';
 import { ParentSection } from './item-detail/ParentSection';
+import { TrackingSection } from './item-detail/TrackingSection';
 import { ChildrenSection } from './item-detail/ChildrenSection';
 import { ActivityLog } from './item-detail/ActivityLog';
 import { XIcon } from './icons';
+import { isStub } from '../lib/isStub';
 import { useEscapeKey } from './useEscapeKey';
 
 // The Sheet draws above every modal (`ModalShell` is z-50), so one opened from the hierarchy modal
@@ -89,17 +91,7 @@ export default function ItemDetailPanel({ itemId, onClose, ...contentProps }: It
   );
 }
 
-interface ItemDetailPanelContentProps {
-  itemId: string;
-  items: Item[];
-  itemTypes: ItemType[];
-  itemDepthCap: number;
-  onClose: () => void;
-  onUpdate: (item: ItemWriteResponse) => void;
-  onDelete: (id: string) => void;
-  onNavigate: (id: string) => void;
-  onChildCreated: (item: ItemWriteResponse) => void;
-}
+type ItemDetailPanelContentProps = Omit<ItemDetailPanelProps, 'itemId'> & { itemId: string };
 
 function ItemDetailPanelContent({
   itemId,
@@ -174,8 +166,7 @@ function ItemDetailPanelContent({
     setSaving(true);
     try {
       const updated = await updateItem(detail.id, { title: titleDraft.trim() });
-      setDetail(prev => (prev ? { ...prev, title: updated.title, updatedAt: updated.updatedAt } : prev));
-      onUpdate(updated);
+      handleItemUpdated(updated);
     } catch (err) {
       console.error('Failed to update title:', err);
     } finally {
@@ -196,9 +187,8 @@ function ItemDetailPanelContent({
     }
     setSaving(true);
     try {
-      const updated = await updateItem(detail.id, { description: newDesc ?? undefined });
-      setDetail(prev => (prev ? { ...prev, description: updated.description, updatedAt: updated.updatedAt } : prev));
-      onUpdate(updated);
+      const updated = await updateItem(detail.id, { description: newDesc });
+      handleItemUpdated(updated);
     } catch (err) {
       console.error('Failed to update description:', err);
     } finally {
@@ -225,8 +215,9 @@ function ItemDetailPanelContent({
   // The three below take the write's whole response and hand it on as it came:
   // its `reindexed` pairs are what the board folds in.
 
-  // Called by AgentSection when the item's agent/assigneeType fields change, and by
-  // ParentSection when its parent or attach state does.
+  // Called by the title and description saves above, by AgentSection when the item's agent/assigneeType
+  // fields change, by ParentSection when its parent or attach state does, and by TrackingSection when its
+  // Tracking choice does.
   function handleItemUpdated(updated: ItemWriteResponse) {
     setDetail(prev => (prev ? { ...prev, ...updated } : prev));
     onUpdate(updated);
@@ -366,6 +357,9 @@ function ItemDetailPanelContent({
         <AgentSection item={detail} onUpdate={handleItemUpdated} />
         <AttachmentsSection itemId={detail.id} />
         <ParentSection item={detail} allItems={items} onSelfUpdated={handleItemUpdated} />
+        {/* Shown for a Free item only: an Attached one is tracked by Quick whatever it's saved as, and the
+            Attached checkbox above detaches it (wiki item-status §4.7). */}
+        {!isStub(detail) && <TrackingSection item={detail} onSelfUpdated={handleItemUpdated} />}
         <ChildrenSection
           item={detail}
           itemTypes={itemTypes}

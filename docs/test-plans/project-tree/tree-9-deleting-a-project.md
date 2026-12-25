@@ -29,7 +29,7 @@
 
 **Priority:** P1 · **Status:** Automated · **Rule:** wiki project-tree §9, wiki boards-columns-unsorted §10
 
-*Given* top-level project `P`, owning workflow `W`, with workphase `w1`; `P`'s child `Q`, with no workflow of its own, holding item `q` in `w1`; and top-level project `R`, on workflow `WR`, *when* `Q` is moved under `R`, so `q` still holds `w1` ([BCU-1.6](../boards-columns-unsorted/bcu-1-boards-and-what-they-show.md)), and `P` is then deleted, *then* `q` still exists, with no `workphaseId`, and a board of `WR` lists it in `unsorted.invalidItems` ([BCU-5.2](../boards-columns-unsorted/bcu-5-unsorted.md)). `Q` and `R` are unchanged.
+*Given* top-level project `P`, owning workflow `W`, with workphase `w1`; `P`'s child `Q`, with no workflow of its own, holding item `q` in `w1`; and top-level project `R`, on workflow `WR`, which has workphases, *when* `Q` is moved under `R`, so `q` still holds `w1` ([BCU-1.6](../boards-columns-unsorted/bcu-1-boards-and-what-they-show.md)), and `P` is then deleted, *then* `q` still exists, with no `workphaseId`, and a board of `WR` lists it in `unsorted.invalidItems` ([BCU-5.8](../boards-columns-unsorted/bcu-5-unsorted.md)). `Q` and `R` are unchanged.
 
 **Automation test:** `server/tests/routes/projects.test.ts`
 

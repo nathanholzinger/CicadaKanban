@@ -138,20 +138,21 @@ try {
       vitestOutput: response.output,
     });
 
-  // The example is chosen by its case ID in the title. A retitled example runs nothing, so require a
-  // real pass on the unedited code first: a skipped run cannot then pass for a detection.
+  // The example is chosen by its corpus entry's name. A renamed entry runs nothing, so require a real
+  // pass on the unedited code first: a skipped run cannot then pass for a detection.
+  const nullWorkphaseExample = 'item explicit null workphase clears it';
   await writeFile(source, original);
   const nonNullOld = compileConsumer(baselineTypes, basicConsumer);
-  const baseline = test('tests/contracts/apiCompatibility.test.ts', ['-t', 'ATT-9.11']);
+  const baseline = test('tests/contracts/apiCompatibility.test.ts', ['-t', nullWorkphaseExample]);
   if (baseline.status !== 0 || !/\b[1-9]\d* passed\b/.test(baseline.output) || nonNullOld.length)
-    fail('Nullability drill baseline is not clean: ATT-9.11 must pass and the consumer must compile', {
+    fail(`Nullability drill baseline is not clean: "${nullWorkphaseExample}" must pass and the consumer must compile`, {
       oldDiagnostics: nonNullOld,
       vitestOutput: baseline.output,
     });
   const nonNullTypes = await regenerate(
     original.replace('workphaseId: optionalReferenceSchema,', 'workphaseId: z.string().optional(),'),
   );
-  const nonNull = test('tests/contracts/apiCompatibility.test.ts', ['-t', 'ATT-9.11']);
+  const nonNull = test('tests/contracts/apiCompatibility.test.ts', ['-t', nullWorkphaseExample]);
   const nonNullNew = compileConsumer(nonNullTypes, basicConsumer);
   const expected200Received400 = /expected 400 to be 200/.test(nonNull.output);
   report.nullability = {

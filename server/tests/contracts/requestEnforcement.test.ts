@@ -15,7 +15,7 @@ import {
   itemUpdateSchema,
   commentCreateSchema,
 } from '../../src/schemas/items.js';
-import { projectCreateSchema, projectMoveSchema, projectUpdateSchema } from '../../src/schemas/projects.js';
+import { projectCreateSchema, projectMoveFieldsSchema, projectUpdateSchema } from '../../src/schemas/projects.js';
 import { workflowCreateSchema, workflowUpdateSchema } from '../../src/schemas/workflows.js';
 import { agentCreateSchema, agentUpdateSchema } from '../../src/schemas/agents.js';
 import { itemTypeCreateSchema, itemTypeUpdateSchema } from '../../src/schemas/itemTypes.js';
@@ -82,7 +82,7 @@ const requests: Requests[] = [
   },
   {
     schemaName: 'ProjectMove',
-    fields: Object.keys(projectMoveSchema.shape),
+    fields: Object.keys(projectMoveFieldsSchema.shape),
     method: 'patch',
     path: ids => `/api/projects/${ids.movingProject}/move`,
     base: () => ({}),

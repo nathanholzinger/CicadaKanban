@@ -10,21 +10,7 @@ import {
   fetchItem,
   fetchDefaultBoard,
 } from '../helpers/seed';
-import {
-  center,
-  pickUp,
-  hoverTo,
-  release,
-  seedDragTuning,
-  awaitPoppedOut,
-  POP_OUT_ONLY,
-  bottomQuarter,
-  gapBetween,
-  awaitProjection,
-} from '../helpers/dragGesture';
-import { setSectionExpanded } from '../helpers/boardDragSurface';
-import { holdAt } from '../helpers/overflowTree';
-import { holdNextWrite, successfulWrite, watchWrites } from '../helpers/requestHarness';
+import { center, pickUp, hoverTo, release, seedDragTuning, awaitPoppedOut } from '../helpers/dragGesture';
 import { article, column, itemPanel, itemRow, titlesIn, dragRegion } from '../helpers/boardLocators';
 
 test.describe('attached children on the board', () => {
@@ -32,121 +18,7 @@ test.describe('attached children on the board', () => {
     await resetAndSeedDb();
   });
 
-  test(
-    'ATT-1.15: an older child reorder answer leaves the later parent cascade in its new workphase',
-    { tag: ['@area-board-drag-interaction'] },
-    async ({ page, request, projectSidebar }) => {
-      const { project, workflow } = await seedTemplatedWorkflow(request, 'Cascade Answer Order Project');
-      const [w1, w2] = pickWorkphases(workflow, 'Todo', 'In Progress');
-      const p = await seedItem(request, { title: 'P', projectId: project.id, workphaseId: w1.id });
-      const c = await seedItem(request, { title: 'C', parentId: p.id });
-      const s = await seedItem(request, { title: 'S', parentId: p.id });
-      const g = await seedItem(request, { title: 'G', parentId: c.id });
-      expect(c.position).toBeLessThan(s.position!);
-      expect([p, c, s, g].map(item => item.workphaseId)).toEqual([w1.id, w1.id, w1.id, w1.id]);
-      const tuning = await seedDragTuning(page, POP_OUT_ONLY);
-      await projectSidebar.openBoard(project.name);
-      const first = column(page, 'Todo');
-      const second = column(page, 'In Progress');
-      await expect(article(first, 'P')).toBeVisible();
-      await setSectionExpanded(itemRow(page, p.id), true);
-      await expect(itemRow(page, c.id)).toBeVisible();
-      await expect(itemRow(page, s.id)).toBeVisible();
-
-      const older = await holdNextWrite(page, {
-        method: 'PATCH',
-        url: '**/api/items/*/move',
-        outcome: 'succeed',
-      });
-      await holdAt(page, c, p, () => bottomQuarter(itemRow(page, s.id)), 0);
-      await awaitProjection(page, '1:0:true');
-      await release(page);
-      expect((await older.arrived()).status).toBe(200);
-      await expect.poll(async () => (await fetchItem(request, c.id)).position).toBeGreaterThan(s.position!);
-      expect((await fetchItem(request, c.id)).workphaseId).toBe(w1.id);
-
-      const newer = await holdNextWrite(page, {
-        method: 'PATCH',
-        url: '**/api/items/*/move',
-        outcome: 'succeed',
-      });
-      const writes = watchWrites(page);
-      await pickUp(page, article(first, 'P').getByText('P', { exact: true }));
-      await hoverTo(page, await gapBetween(first, second));
-      await awaitPoppedOut(page, tuning);
-      await hoverTo(page, await center(dragRegion(second)));
-      await release(page);
-      expect(await newer.arrived()).toMatchObject({ status: 200, body: { workphaseId: w2.id } });
-      expect(writes).toEqual([
-        expect.objectContaining({
-          url: expect.stringContaining(`/api/items/${p.id}/move`),
-          body: expect.objectContaining({ workphaseId: w2.id }),
-        }),
-      ]);
-      newer.release();
-      await expect(article(second, 'P')).toBeVisible();
-      const olderAnswered = successfulWrite(page, 'PATCH', `/api/items/${c.id}/move`);
-      older.release();
-      await olderAnswered;
-      await expect(article(second, 'P').getByText('C', { exact: true })).toBeVisible();
-      await expect(article(second, 'P').getByText('G', { exact: true })).toBeVisible();
-      await expect(article(first, 'P')).toHaveCount(0);
-      for (const item of [p, c, s, g]) {
-        await expect.poll(async () => (await fetchItem(request, item.id)).workphaseId).toBe(w2.id);
-      }
-    },
-  );
-
-  test(
-    'ATT-1.15: child then parent answers reach the same cascaded workphase',
-    { tag: ['@area-board-drag-interaction'] },
-    async ({ page, request, projectSidebar }) => {
-      const { project, workflow } = await seedTemplatedWorkflow(request, 'Cascade Answer Order Forward Project');
-      const [w1, w2] = pickWorkphases(workflow, 'Todo', 'In Progress');
-      const p = await seedItem(request, { title: 'P', projectId: project.id, workphaseId: w1.id });
-      const c = await seedItem(request, { title: 'C', parentId: p.id });
-      const s = await seedItem(request, { title: 'S', parentId: p.id });
-      const g = await seedItem(request, { title: 'G', parentId: c.id });
-      expect(c.position).toBeLessThan(s.position!);
-      expect([p, c, s, g].map(item => item.workphaseId)).toEqual([w1.id, w1.id, w1.id, w1.id]);
-      const tuning = await seedDragTuning(page, POP_OUT_ONLY);
-      await projectSidebar.openBoard(project.name);
-      const first = column(page, 'Todo');
-      const second = column(page, 'In Progress');
-      await expect(article(first, 'P')).toBeVisible();
-      await setSectionExpanded(itemRow(page, p.id), true);
-
-      const older = await holdNextWrite(page, { method: 'PATCH', url: '**/api/items/*/move', outcome: 'succeed' });
-      await holdAt(page, c, p, () => bottomQuarter(itemRow(page, s.id)), 0);
-      await awaitProjection(page, '1:0:true');
-      await release(page);
-      expect((await older.arrived()).request.url).toContain(`/api/items/${c.id}/move`);
-
-      const newer = await holdNextWrite(page, { method: 'PATCH', url: '**/api/items/*/move', outcome: 'succeed' });
-      await pickUp(page, article(first, 'P').getByText('P', { exact: true }));
-      await hoverTo(page, await gapBetween(first, second));
-      await awaitPoppedOut(page, tuning);
-      await hoverTo(page, await center(dragRegion(second)));
-      await release(page);
-      expect((await newer.arrived()).request.url).toContain(`/api/items/${p.id}/move`);
-      const olderAnswered = successfulWrite(page, 'PATCH', `/api/items/${c.id}/move`);
-      older.release();
-      await olderAnswered;
-      const newerAnswered = successfulWrite(page, 'PATCH', `/api/items/${p.id}/move`);
-      newer.release();
-      await newerAnswered;
-      await expect(article(second, 'P')).toBeVisible();
-      await expect(article(second, 'P').getByText('C', { exact: true })).toBeVisible();
-      await expect(article(second, 'P').getByText('G', { exact: true })).toBeVisible();
-      for (const item of [p, c, s, g]) {
-        await expect.poll(async () => (await fetchItem(request, item.id)).workphaseId).toBe(w2.id);
-      }
-      await older.dispose();
-      await newer.dispose();
-    },
-  );
-
-  test('ATT-1.1, ATT-1.9: shows attached children nested under the parent card, and the toggle collapses them', async ({
+  test('ATT-1.17, ATT-1.9: shows attached children nested under the parent card, and the toggle collapses them', async ({
     page,
     request,
     projectSidebar,
@@ -168,7 +40,7 @@ test.describe('attached children on the board', () => {
     await expect(card.getByText('Attached Kid')).not.toBeVisible();
   });
 
-  test('ATT-1.2: a detached child renders as its own top-level card, not nested', async ({
+  test('ATT-1.18: a detached child renders as its own top-level card, not nested', async ({
     page,
     request,
     projectSidebar,
@@ -192,59 +64,56 @@ test.describe('attached children on the board', () => {
   });
 
   test(
-    'BCU-5.5: an attached child whose workphaseId goes invalid still renders only nested, never duplicated in Unknown status',
+    'BCU-5.11: a Free item left in Unknown workphase renders with its attached child only nested, never duplicated',
     { tag: ['@area-item-attachment'] },
     async ({ page, request, projectSidebar }) => {
-      // The attach cascade only re-syncs a child's workphaseId when its PARENT
-      // moves — it never fires just because a workphase disappears out from
-      // under the child. Reproduce that: a Free (detached) child sits in a temp
-      // workphase with its own attached grandchild; deleting the workphase
-      // SET-NULLs both. The Free child legitimately lands in "Unknown status";
-      // the attached grandchild — an attached+parented row with an invalid
-      // workphase — must render nested inside it and nowhere else.
-      //
-      // (Real workphase deletion is how a row that had a workphase ends up in
-      // this shape: moving an attached child to a different workphase than its
-      // parent via PATCH /move is a 400, since an attached item inherits its
-      // parent's workphase. Creating a Free child with no workphase and an
-      // attached grandchild under it would reach the same shape, but not by the
-      // path a user takes.)
-      const { project, workflow } = await seedTemplatedWorkflow(request, 'Invalid Workphase Child Project');
+      // A top-level Free item sits in a temp workphase with its own attached
+      // child; deleting the workphase leaves the item Active with no
+      // workphase, so it lands in "Unknown workphase". The attached child holds
+      // no workphase either, and must render nested inside it and nowhere else.
+      const { project, workflow } = await seedTemplatedWorkflow(request, 'Unknown Workphase Project');
       const [todo] = pickWorkphases(workflow, 'Todo');
-      const parent = await seedItem(request, { title: 'Diverged Parent', projectId: project.id, workphaseId: todo.id });
+      const bystander = await seedItem(request, { title: 'Bystander', projectId: project.id, workphaseId: todo.id });
       const [temp] = await addWorkphases(request, workflow.id, ['Temp']);
-      const child = await seedItem(request, {
-        title: 'Diverged Free Kid',
-        parentId: parent.id,
-        isAttached: false,
+      const free = await seedItem(request, {
+        title: 'Diverged Free Item',
+        projectId: project.id,
         workphaseId: temp.id,
       });
-      const grandchild = await seedItem(request, { title: 'Diverged Attached Grandkid', parentId: child.id });
+      const stub = await seedItem(request, { title: 'Diverged Stub', parentId: free.id });
       await deleteWorkphase(request, temp.id);
 
-      const reloaded = await fetchItem(request, grandchild.id);
-      expect(reloaded.workphaseId).toBeNull(); // confirms the invalid reference actually landed
-      expect(reloaded.isAttached).toBe(1);
+      // The deleted workphase left the top-level item Active with none, which is what Unknown workphase holds.
+      expect(await fetchItem(request, free.id)).toMatchObject({
+        status: 'active',
+        workphaseId: null,
+        isAttached: 0,
+        parentId: null,
+      });
+      expect(await fetchItem(request, stub.id)).toMatchObject({
+        parentId: free.id,
+        workphaseId: null,
+        isAttached: 1,
+      });
 
-      await projectSidebar.openBoard('Invalid Workphase Child Project');
+      await projectSidebar.openBoard('Unknown Workphase Project');
 
-      // The client excludes attached+parented rows from the "Unknown status"
-      // list, so the grandchild never doubles up: it shows
-      // once, nested under the Free child's Unknown-status card.
+      // The client excludes attached+parented rows from the "Unknown workphase"
+      // list, so the Stub never doubles up: it shows once, nested under the
+      // Free item's Unknown-workphase card.
       const unsorted = page.getByRole('group', { name: 'Unsorted' });
       await expect(unsorted).toBeVisible();
       await expect(unsorted.getByText('needs attention')).toBeVisible();
-      await expect(unsorted.getByText('Unknown status')).toBeVisible();
+      await expect(unsorted.getByText('Unknown workphase')).toBeVisible();
 
-      const childCard = unsorted.getByRole('article', { name: 'Diverged Free Kid' });
-      await expect(childCard).toBeVisible();
-      await expect(childCard.getByText('Diverged Attached Grandkid')).toBeVisible();
-      await expect(page.getByRole('article', { name: 'Diverged Attached Grandkid' })).not.toBeVisible();
+      const freeCard = unsorted.getByRole('article', { name: 'Diverged Free Item' });
+      await expect(freeCard).toBeVisible();
+      await expect(freeCard.getByText('Diverged Stub')).toBeVisible();
+      await expect(page.getByRole('article', { name: 'Diverged Stub' })).not.toBeVisible();
 
-      // The parent is untouched in its own column.
-      await expect(
-        page.getByRole('group', { name: 'Todo' }).getByRole('article', { name: 'Diverged Parent' }),
-      ).toBeVisible();
+      // An item that holds a workphase is untouched in its own column.
+      expect((await fetchItem(request, bystander.id)).workphaseId).toBe(todo.id);
+      await expect(page.getByRole('group', { name: 'Todo' }).getByRole('article', { name: 'Bystander' })).toBeVisible();
     },
   );
 
@@ -323,7 +192,7 @@ test.describe('attached children on the board', () => {
   });
 
   test(
-    'dragging a parent card across columns cascades its attached child',
+    'dragging a parent card across columns writes nothing to its attached child',
     { tag: ['@area-board-drag-interaction', '@area-item-attachment'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedTemplatedWorkflow(request, 'Drag Cascade Project');
@@ -364,8 +233,9 @@ test.describe('attached children on the board', () => {
       await expect(movedCard).toBeVisible();
       await expect(movedCard.getByText('Cascading Kid')).toBeVisible();
 
-      // Server: the cascade actually ran, not just optimistic client state.
-      await expect.poll(async () => (await fetchItem(request, child.id)).workphaseId).toBe(inProgress.id);
+      // Server: the parent landed in the new workphase, and the child still holds none.
+      await expect.poll(async () => (await fetchItem(request, parent.id)).workphaseId).toBe(inProgress.id);
+      expect((await fetchItem(request, child.id)).workphaseId).toBeNull();
     },
   );
 });
@@ -376,13 +246,14 @@ test.describe('reparent and attach/detach controls', () => {
   });
 
   test(
-    'ATT-9.4: detaching a child via the detail panel keeps it in place when the parent moves',
+    'ATT-9.17: detaching a child via the detail panel keeps it in place when the parent moves',
     { tag: ['@area-item-sheet'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedTemplatedWorkflow(request, 'Detach Control Project');
       const [todo, inProgress] = pickWorkphases(workflow, 'Todo', 'In Progress');
       const parent = await seedItem(request, { title: 'Movable Parent', projectId: project.id, workphaseId: todo.id });
-      const child = await seedItem(request, { title: 'Toggle Child', parentId: parent.id });
+      // Active, so the detach files it in its parent's workphase, where it was shown (a detach keeps its own status).
+      const child = await seedItem(request, { title: 'Toggle Child', parentId: parent.id, status: 'active' });
 
       await projectSidebar.openBoard('Detach Control Project');
 
@@ -392,8 +263,12 @@ test.describe('reparent and attach/detach controls', () => {
       await panel.getByRole('button', { name: 'Attached' }).click();
       await expect(panel.getByRole('button', { name: 'Detached' })).toBeVisible();
 
-      const detached = await fetchItem(request, child.id);
-      expect(detached.isAttached).toBe(0);
+      // Free and Active, filed in the workphase it was shown in.
+      expect(await fetchItem(request, child.id)).toMatchObject({
+        isAttached: 0,
+        status: 'active',
+        workphaseId: todo.id,
+      });
 
       // Move the parent — the now-detached child should stay in its workphase.
       await moveItem(request, parent.id, { workphaseId: inProgress.id });
@@ -444,7 +319,7 @@ test.describe('reparent and attach/detach controls', () => {
   );
 
   test(
-    "ATT-1.7: unchecking Attached in the item's own panel detaches it onto the board",
+    "ATT-1.23: unchecking Attached in the item's own panel detaches it onto the board",
     { tag: ['@area-item-sheet'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedTemplatedWorkflow(request, 'Own Panel Project');
@@ -454,7 +329,9 @@ test.describe('reparent and attach/detach controls', () => {
         projectId: project.id,
         workphaseId: todo.id,
       });
-      const child = await seedItem(request, { title: 'Own Panel Child', parentId: parent.id });
+      const child = await seedItem(request, { title: 'Own Panel Child', parentId: parent.id, status: 'active' });
+      // Given: the child is an Active Stub, holding no workphase.
+      expect(await fetchItem(request, child.id)).toMatchObject({ status: 'active', isAttached: 1, workphaseId: null });
 
       await projectSidebar.openBoard('Own Panel Project');
 
@@ -473,13 +350,18 @@ test.describe('reparent and attach/detach controls', () => {
       // The board updates live: the child becomes its own top-level card.
       await expect(page.getByRole('article', { name: 'Own Panel Child' })).toBeVisible();
 
-      const detached = await fetchItem(request, child.id);
-      expect(detached.isAttached).toBe(0);
+      // In the same change it keeps its own status, is filed where it was shown, and has a workflow position.
+      expect(await fetchItem(request, child.id)).toMatchObject({
+        isAttached: 0,
+        status: 'active',
+        workphaseId: todo.id,
+        positionScope: 'workflow',
+      });
     },
   );
 
   test(
-    "ATT-1.7: checking Attached in a detached child's own panel makes it a Stub in its nearest Free ancestor's Card",
+    "ATT-1.23: checking Attached in a detached child's own panel makes it a Stub in its nearest Free ancestor's Card",
     { tag: ['@area-item-sheet'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedTemplatedWorkflow(request, 'Attach Control Project');
@@ -487,7 +369,18 @@ test.describe('reparent and attach/detach controls', () => {
       // G is a Free Card and P its Stub. X, P's detached child, is a Card of its own in another column.
       const g = await seedItem(request, { title: 'Ancestor Card', projectId: project.id, workphaseId: todo.id });
       const p = await seedItem(request, { title: 'Stub Parent', parentId: g.id });
-      await seedItem(request, { title: 'Loose Child', parentId: p.id, isAttached: false, workphaseId: inProgress.id });
+      const loose = await seedItem(request, {
+        title: 'Loose Child',
+        parentId: p.id,
+        isAttached: false,
+        workphaseId: inProgress.id,
+      });
+      // Given: X is a Free Active Card in its own column.
+      expect(await fetchItem(request, loose.id)).toMatchObject({
+        isAttached: 0,
+        status: 'active',
+        workphaseId: inProgress.id,
+      });
 
       await projectSidebar.openBoard('Attach Control Project');
 
@@ -505,11 +398,18 @@ test.describe('reparent and attach/detach controls', () => {
       // The board updates live: X is a Stub in G's Card, and no Card of its own.
       await expect(ancestorCard.getByText('Loose Child')).toBeVisible();
       await expect(childCard).toHaveCount(0);
+      // In the same change its workphase is cleared and its own status is as it was.
+      expect(await fetchItem(request, loose.id)).toMatchObject({
+        isAttached: 1,
+        status: 'active',
+        workphaseId: null,
+        positionScope: 'attached-siblings',
+      });
     },
   );
 
   test(
-    'ATT-3.9: reparenting a detached child from its own panel keeps it a Card',
+    'ATT-3.14: reparenting a detached child from its own panel keeps it a Card',
     { tag: ['@area-item-sheet'] },
     async ({ page, request, projectSidebar }) => {
       const { project, workflow } = await seedTemplatedWorkflow(request, 'Free Reparent Project');
@@ -523,6 +423,9 @@ test.describe('reparent and attach/detach controls', () => {
         workphaseId: inProgress.id,
       });
 
+      // Given: X is a Free Active detached child of the first parent.
+      expect(await fetchItem(request, kid.id)).toMatchObject({ parentId: first.id, isAttached: 0, status: 'active' });
+
       await projectSidebar.openBoard('Free Reparent Project');
 
       // Reparenting a child that already has a parent, the picker sends only the new parent, never
@@ -532,6 +435,7 @@ test.describe('reparent and attach/detach controls', () => {
       await expect.poll(async () => (await fetchItem(request, kid.id)).parentId).toBe(second.id);
       expect(await fetchItem(request, kid.id)).toMatchObject({
         isAttached: 0,
+        status: 'active',
         workphaseId: inProgress.id,
         positionScope: 'workflow',
       });

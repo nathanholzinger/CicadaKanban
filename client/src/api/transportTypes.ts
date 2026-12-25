@@ -6,14 +6,12 @@ import type { components } from './generated';
 import type { PositionedWriteResponse } from './shared';
 
 type Schemas = components['schemas'];
-type UiItem = Omit<Schemas['Item'], 'positionScope'> &
-  Partial<Pick<Schemas['Item'], 'positionScope'>> &
-  Partial<Pick<Schemas['ItemDetail'], 'depth'>>;
+type UiItem = Schemas['Item'] & Partial<Pick<Schemas['ItemDetail'], 'depth'>>;
 
 export type ItemWriteResponse = PositionedWriteResponse<UiItem>;
 export type ItemDetailResponse = UiItem &
   Pick<Schemas['ItemDetail'], 'activity'> &
-  Partial<Pick<Schemas['ItemDetail'], 'workflowId'>> & { children: UiItem[] };
+  Pick<Schemas['ItemDetail'], 'effectiveWorkflowId'> & { children: UiItem[] };
 type CreateFields = Schemas['ItemCreate'];
 type UpdateFields = Schemas['ItemUpdate'];
 // A create's and an edit's request aliases. They name what this client sends: a string, or null where an
@@ -24,17 +22,25 @@ export type CreateItemInput = Pick<CreateFields, 'type'> & {
   description?: string;
   assigneeType?: string;
   isAttached?: boolean;
+  status?: Schemas['ItemStatus'];
+  trackingMode?: Schemas['TrackingMode'];
 } & { [Field in 'projectId' | 'workphaseId' | 'parentId' | 'agentId']?: NonNullable<CreateFields[Field]> };
 export type UpdateItemInput = {
   title?: string;
   description?: string | null;
   assigneeType?: string | null;
-} & Pick<UpdateFields, 'agentId' | 'parentId' | 'isAttached'>;
-export type MoveItemInput = Pick<Schemas['ItemMoveFields'], 'parentId' | 'isAttached'> & {
-  workphaseId?: NonNullable<Schemas['ItemMoveFields']['workphaseId']>;
+} & Pick<UpdateFields, 'agentId' | 'parentId' | 'isAttached' | 'status' | 'trackingMode'>;
+// Where a move puts an item or a project among its siblings: beside `anchorId` on `side`, or with a side
+// alone first or last. Never null: a move that names no place leaves both out.
+export type PlacementInput = {
   anchorId?: Schemas['Id'];
   side?: Schemas['Side'];
 };
+export type MoveItemInput = Pick<Schemas['ItemMoveFields'], 'parentId' | 'isAttached' | 'status'> &
+  PlacementInput & {
+    // A workphase to file the item in, or null to hold none (a Quick-tracked Active item).
+    workphaseId?: Schemas['ItemMoveFields']['workphaseId'];
+  };
 type ProjectCreateFields = Schemas['ProjectCreate'];
 type ProjectUpdateFields = Schemas['ProjectUpdate'];
 // A project's request aliases. They name what this client sends: a string, or null where an edit clears
@@ -46,7 +52,10 @@ export type CreateProjectInput = Pick<ProjectCreateFields, 'name'> & {
 };
 export type UpdateProjectInput = Pick<ProjectUpdateFields, 'name' | 'parentId'> & { description?: string | null };
 export type ProjectWriteResponse = PositionedWriteResponse<Omit<Schemas['ProjectWrite'], 'reindexed'>>;
-export type MoveProjectInput = Pick<Schemas['ProjectMove'], 'parentId' | 'prevId' | 'nextId'>;
+// A project move's request alias: the parent it goes under, and where among its siblings there, beside an
+// anchor or, with a side alone, first or last. Neither keeps its place under the same parent, and puts
+// it last under a new one.
+export type MoveProjectInput = Pick<Required<Schemas['ProjectMoveFields']>, 'parentId'> & PlacementInput;
 export type WorkflowListResponse = Schemas['WorkflowList'];
 type WorkflowCreateFields = Schemas['WorkflowCreate'];
 // A workflow create's request alias. A template or a source workflow is a string, or left out when the
@@ -61,7 +70,6 @@ type WorkphaseCreateFields = Schemas['WorkphaseCreate'];
 export type CreateWorkphaseInput = Pick<WorkphaseCreateFields, 'workflowId'> & {
   name: string;
   triggersNotification?: boolean;
-  isTerminal?: boolean;
 };
 export type UpdateWorkphaseInput = { name?: string };
 export type WorkphaseOrder = Pick<Schemas['ReorderEntry'], 'id' | 'position'>;

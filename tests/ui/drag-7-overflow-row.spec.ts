@@ -18,16 +18,27 @@ import {
   center,
   dragMachine,
   hoverTo,
-  pickUp,
   pickUpAt,
   release,
   seedDragTuning,
   clocksMargin,
   topQuarter,
   NO_POP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
-import { article, dragOverlay, hierarchyModal, itemPanel, itemRow, overflowRow } from '../helpers/boardLocators';
+import {
+  article,
+  dragOverlay,
+  expectSheetClosed,
+  expectSheetOpen,
+  hierarchyModal,
+  itemPanel,
+  itemRow,
+  overflowRow,
+} from '../helpers/boardLocators';
 import { dropLineOn, holdAt, sectionRows, seedGivenTree, seedOverflowTree } from '../helpers/overflowTree';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { expectPressStartsNoDrag, PAST_ACTIVATION } from '../helpers/checkboxSurface';
 
 import { descendantsIndentPx } from '../../client/src/components/cardMetrics';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
@@ -315,15 +326,12 @@ test(
     // A click opens the modal, and P's Sheet stays shut.
     await overflowRow(page, r.id).click();
     await expect(modal).toBeVisible();
-    await expect(itemPanel(page)).toHaveClass(/translate-x-full/);
+    await expectSheetClosed(page);
     await page.keyboard.press('Escape');
     await expect(modal).toHaveCount(0);
 
     // A press that moves well past the distance that starts a drag anywhere else starts none.
-    const start = await pickUp(page, overflowRow(page, r.id));
-    await hoverTo(page, { x: start.x + 60, y: start.y + 80 });
-    await expect(dragMachine(page)).toHaveCount(0);
-    await expect(dragOverlay(page)).toHaveCount(0);
+    await expectPressStartsNoDrag(page, overflowRow(page, r.id));
     await release(page);
 
     expect(await sectionRows(page, p.id)).toEqual(before);
@@ -350,15 +358,15 @@ test(
 
     // A click there opens P's Sheet, and the modal stays shut.
     await page.mouse.click(indent.x, indent.y);
-    await expect(itemPanel(page)).toHaveClass(/translate-x-0/);
+    await expectSheetOpen(page);
     await expect(itemPanel(page).getByRole('heading', { name: 'P', exact: true })).toBeVisible();
     await expect(modal).toHaveCount(0);
     await page.mouse.click(8, 8);
-    await expect(itemPanel(page)).toHaveClass(/translate-x-full/);
+    await expectSheetClosed(page);
 
     // A press that moves past the distance that starts a drag carries P.
     const start = await pickUpAt(page, indent);
-    await hoverTo(page, { x: start.x + 60, y: start.y + 80 });
+    await hoverTo(page, { x: start.x + PAST_ACTIVATION.x, y: start.y + PAST_ACTIVATION.y });
     await expect(dragMachine(page)).toHaveAttribute('data-drag-state', /./);
     await expect(dragOverlay(page)).toHaveCount(1);
     await expect(dragOverlay(page)).toHaveAttribute('aria-label', 'P');
@@ -497,7 +505,7 @@ test('DRAG-7.27: P carried and zoomed into another Card’s section draws no ove
   projectSidebar,
 }) => {
   const name = 'Overflow Row Card Carried Project';
-  await page.setViewportSize({ width: 1800, height: 1100 });
+  await page.setViewportSize(BOARD_VIEWPORT);
   const { project, workflow, todo, r, t } = await seedGivenTree(request, name);
   await seedItem(request, { title: 'T1', parentId: t.id });
   // The Given: P's tree, six levels deep, fits under another Card.
@@ -506,7 +514,7 @@ test('DRAG-7.27: P carried and zoomed into another Card’s section draws no ove
   // Another Card with an attached child, for P to zoom into.
   const other = await seedItem(request, { title: 'Other', projectId: project.id, workphaseId: todo.id });
   await seedItem(request, { title: 'OtherChild', parentId: other.id });
-  const tuning = await seedDragTuning(page, { ...NO_POP, cardZoomDwellMs: 650, cardPopInDelayMs: 350, popSnapMs: 0 });
+  const tuning = await seedDragTuning(page, { ...NO_POP, ...CARD_ZOOM });
   await projectSidebar.openBoard(name);
   await expect(article(page, 'P')).toBeVisible();
 

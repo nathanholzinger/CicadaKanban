@@ -20,10 +20,10 @@ should be able to delete a project and keep its items. This mirrors the
 workphase tolerate-and-surface model one level up: at every level a reference
 degrades gracefully and a catch-all surface exposes the strays.
 
-| Broken reference | Where it surfaces | Fix |
+| Item condition | Where it surfaces | Available action |
 |---|---|---|
-| `workphaseId` null/misaligned | board Unsorted, as "Unknown status" | reassign status (done — Epic 3) |
-| `projectId` null | **root-level inbox** | reassign project (or leave orphaned) — **Epic 6** |
+| Active, workflow-tracked item on a board with a missing or foreign workphase | Unsorted’s **Unknown workphase** group under the status model | Choose a workphase |
+| `projectId` null | Any Inbox whose filter matches, including one saved for items without a project | Assign a project when wanted |
 
 ### 2. Project delete → "reassign or orphan", not forced cascade
 Today `deleteProjectById` hard-deletes a project's items (subtree semantics, kept
@@ -33,11 +33,26 @@ Same FK-with-`ON DELETE SET NULL` treatment already applied to `workphaseId` —
 capability is the same tool (see `server/src/db/AGENTS.md`), just applied to
 `projectId`. Don't destroy items over a project deletion.
 
-### 3. The root inbox is just a saved filter (`projectId IS NULL`)
-Not a hardcoded special surface — consistent with "My Attention is a saved
-filter" (§5). Falls out of Epic 6's inbox model for free. An
-orphan has no project → no effective workflow → its `workphaseId` reads Unknown
-everywhere; it lives only in that inbox.
+### 3. A saved Inbox can filter for items without a project
+
+Inbox names the cross-project query view. A saved filter can select only
+items with `projectId IS NULL`. A broader Inbox can include the same item
+alongside items from several projects and workflows. For example, an Inbox
+filtered only by a tag includes every matching item, whatever its project.
+
+When this epic builds the query UI, label the view **Inbox** and use
+**No Project** for an empty item project and **No Workflow** for a project
+that neither owns nor inherits a workflow. A child project inheriting a
+workflow has that workflow for filtering purposes.
+
+The status model allows creation without a project and imposes no project
+prerequisite on Active. Selecting Workflow tracking requires an effective
+workflow with at least one workphase. An empty workflow gives the item Quick
+behavior regardless of its saved mode. This epic designs viewing and managing an item without a project,
+including its status controls, and the option to keep items on project deletion.
+One open question is whether an item can go straight from Backlog to Done
+in the Inbox while it has no project. Nathan favors allowing it.
+[Status model, Phase 0](epic-4-stories/story-1-status-model.md#phase-0--decisions)
 
 ### 4. "Move item to a new project" is an explicit, subtree-aware action
 The sanctioned way to relocate an item across projects (contrast finding #11,

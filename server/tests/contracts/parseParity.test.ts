@@ -50,8 +50,11 @@ describe('bounded structural parse parity', () => {
 
   it('project stages preserve aggregate/document acceptance and refuse an array body', () => {
     const emitted = documentValidator(createContractDocument(), 'ProjectMove');
-    const bodies = probes(['position', 'parentId', 'prevId', 'nextId', 'surprise'], [{}, { prevId: 'row' }]);
-    expect(bodies).toHaveLength(134);
+    const bodies = probes(
+      ['position', 'parentId', 'anchorId', 'side', 'prevId', 'surprise'],
+      [{}, { parentId: null }, { anchorId: 'row', side: 'after' }],
+    );
+    expect(bodies).toHaveLength(248);
     for (const body of bodies) {
       const before = structuredClone(body);
       const accepted = contractSchemas.ProjectMove.safeParse(body).success;
@@ -89,13 +92,19 @@ describe('bounded structural parse parity', () => {
         schema: contractSchemas.ItemUpdate,
         bodies: probes([...update, 'surprise'], [{}]).filter(body => !Array.isArray(body)),
         accepts: (body: Record<string, unknown>) =>
-          !parseHierarchyShape({ parentId: body.parentId, isAttached: body.isAttached }).error &&
+          !parseHierarchyShape({
+            parentId: body.parentId,
+            isAttached: body.isAttached,
+            workphaseId: body.workphaseId,
+            status: body.status,
+            trackingMode: body.trackingMode,
+          }).error &&
           (['title', 'description', 'assigneeType', 'agentId'] as const).every(field =>
             accepts(itemUpdateSchema, field, body[field]),
           ),
       },
     ];
-    expect(stages.map(stage => stage.bodies.length)).toEqual([156, 99]);
+    expect(stages.map(stage => stage.bodies.length)).toEqual([246, 156]);
     for (const { name, schema, bodies, accepts } of stages) {
       const emitted = documentValidator(createContractDocument(), name);
       for (const body of bodies as Record<string, unknown>[]) {
@@ -130,16 +139,14 @@ describe('bounded structural parse parity', () => {
       ...stage,
       bodies: stage.bodies.filter(body => !Array.isArray(body)) as Record<string, unknown>[],
     }));
-    expect(stages.map(stage => stage.bodies.length)).toEqual([71, 71]);
+    expect(stages.map(stage => stage.bodies.length)).toEqual([112, 71]);
     for (const { name, schema, bodies } of stages) {
       const emitted = documentValidator(createContractDocument(), name);
       const fieldSchema = name === 'ProjectCreate' ? projectCreateSchema : projectUpdateSchema;
       for (const body of bodies) {
         const before = structuredClone(body);
         const accepted = schema.safeParse(body).success;
-        const staged = (Object.keys(fieldSchema.shape) as ('name' | 'description' | 'parentId')[]).every(field =>
-          accepts(fieldSchema, field, body[field]),
-        );
+        const staged = Object.keys(fieldSchema.shape).every(field => accepts(fieldSchema, field, body[field]));
         expect(staged, `${name} ${JSON.stringify(body)}`).toBe(accepted);
         expect(emitted(body), `${name} ${JSON.stringify(body)}`).toBe(accepted);
         expect(body).toEqual(before);
@@ -173,7 +180,7 @@ describe('bounded structural parse parity', () => {
     }
   });
 
-  // A workphase's create reads its fields through its schema, the name and flags as typed fields and the
+  // A workphase's create reads its fields through its schema, the name and its flag as typed fields and the
   // workflow as a reference, so each field's own parse is compared with the aggregate and the document,
   // the way a workflow's is.
   it('workphase create fields preserve aggregate/document acceptance and do not mutate JSON inputs', () => {
@@ -181,7 +188,7 @@ describe('bounded structural parse parity', () => {
     const bodies = probes([...fields, 'surprise'], [{ name: 'row', workflowId: 'row' }]).filter(
       body => !Array.isArray(body),
     ) as Record<string, unknown>[];
-    expect(bodies).toHaveLength(66);
+    expect(bodies).toHaveLength(51);
     const emitted = documentValidator(createContractDocument(), 'WorkphaseCreate');
     for (const body of bodies) {
       const before = structuredClone(body);

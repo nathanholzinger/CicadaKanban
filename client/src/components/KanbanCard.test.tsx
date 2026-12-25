@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, within } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import KanbanCard from './KanbanCard';
-import { HierarchyModalContext } from './workflow/HierarchyModalContext';
 import { CardExpansionContext, useCardExpansionStore } from './workflow/CardExpansionContext';
 import { DragSessionContext, type DescendantsProjection, type DragSession } from './workflow/DragSessionContext';
 import { classifyDragTargets } from './workflow/dragClassification';
 import { DRAG_CARD_ATTR, DRAG_REGION_ATTR, descendantsRegionKey } from './workflow/dragRegions';
+import { getAttachedChildrenFrom } from './workflow/itemListOps';
 import { startPopSession } from './workflow/popSession';
+import { cardFrame, withBoardStatuses, type CardContext, type CardProps } from '../test/cardFrame';
 import { freeOrigin, makeDragSession, stubOrigin } from '../test/dragFixtures';
 import { makeItem } from '../test/itemFixture';
 import { SHORT_CARD_HEIGHT_PX, descendantsIndentPx } from './cardMetrics';
@@ -27,23 +28,9 @@ function lockedAtP(): DragSession {
   });
 }
 
-type CardProps = Partial<Parameters<typeof KanbanCard>[0]>;
-type CardContext = { session?: DragSession | null; modalCardId?: string | null };
-
-function cardFrame(props: CardProps, { session = null, modalCardId = null }: CardContext = {}) {
-  return (
-    <DndContext>
-      <DragSessionContext value={session}>
-        <HierarchyModalContext value={{ openCardId: modalCardId, open: () => {}, close: () => {} }}>
-          <KanbanCard item={CARD} {...props} />
-        </HierarchyModalContext>
-      </DragSessionContext>
-    </DndContext>
-  );
-}
-
-function renderCard(props: CardProps = {}, context: CardContext = {}) {
-  return render(cardFrame(props, context));
+// The Card P, unless `props` names another item.
+function renderCard(props: Partial<CardProps> = {}, context: CardContext = {}) {
+  return render(cardFrame({ item: CARD, ...props }, context));
 }
 
 // What `BoardView` is to the Cards: the one holder of which lists the user has set, through the same
@@ -241,7 +228,7 @@ describe('a zoomed Card retaining its expansion after attachment', () => {
 describe('a Card’s list of Stubs, as the user set it', () => {
   const shown = (container: HTMLElement) => container.querySelector('[data-item-id="c"]') !== null;
   // `instance` names the Card's instance: a new one is a Card drawn again, under the same store.
-  const frame = (props: CardProps, instance = 'first') => (
+  const frame = (props: Partial<CardProps>, instance = 'first') => (
     <BoardStore>
       <DndContext>
         <KanbanCard key={instance} item={CARD} childCount={1} getAttachedChildren={attachedChildren} {...props} />
@@ -296,7 +283,7 @@ describe('a Card whose section holds the branch of a carried item', () => {
     makeItem('c', { parentId: 'p', position: 3 }),
   ];
   const BRANCH = { ids: new Set(['d1', 'd1a']), children: 1, descendants: 2 };
-  const childrenOf = (parentId: string) => ROWS.filter(i => i.parentId === parentId);
+  const childrenOf = (parentId: string) => getAttachedChildrenFrom(ROWS, parentId);
   const carrying = (kind: 'stub' | 'free') =>
     makeDragSession({
       activeItem: D,
@@ -334,7 +321,7 @@ describe('a Card whose section holds the branch of a carried item', () => {
     const { container, rerender } = renderCard(props, { session: carrying('free') });
     expect(rowIds(container)).toEqual(['p', 'a', 'd', 'c']);
 
-    rerender(cardFrame(props));
+    rerender(cardFrame({ item: CARD, ...props }));
 
     expect(rowIds(container)).toEqual(['p', 'a', 'd', 'd1', 'd1a', 'c']);
   });
@@ -343,7 +330,7 @@ describe('a Card whose section holds the branch of a carried item', () => {
 // The carried copy is as wide as dnd-kit holds it, the row it was picked up from, unless the drag gives it
 // a width: a row's for the Stub form, a Card's for a Stub's drag drawn as a shortCard.
 describe('the carried copy’s width', () => {
-  const copy = (props: CardProps) =>
+  const copy = (props: Partial<CardProps>) =>
     renderCard({ item: CARRIED, isOverlay: true, ...props }).getByRole('article', { name: CARRIED.title });
 
   it.each(['stub', 'short-card'] as const)('is the width the drag gives its %s form', form => {
@@ -367,7 +354,8 @@ describe('the carried copy’s width', () => {
 describe('the carried copy of an item with a branch', () => {
   const BRANCH = { children: 2, descendants: 5 };
   const LINE = '+ 2 children, 5 total descendants';
-  const overlay = (props: CardProps) => renderCard({ item: CARRIED, isOverlay: true, overlayBranch: BRANCH, ...props });
+  const overlay = (props: Partial<CardProps>) =>
+    renderCard({ item: CARRIED, isOverlay: true, overlayBranch: BRANCH, ...props });
 
   it.each(['stub', 'short-card'] as const)(
     'DRAG-3.19, DRAG-3.22, DRAG-8.8, DRAG-8.9: says the branch’s counts in its %s form',
@@ -423,5 +411,127 @@ describe('the carried copy of an item with a branch', () => {
     expect(line).toHaveClass('absolute', 'pointer-events-none');
     // It is a child of the box that indents to the depth, so the two step together.
     expect(line.parentElement).toHaveStyle({ marginLeft: `${descendantsIndentPx(2)}px` });
+  });
+});
+
+// A Card's own checkbox (wiki item-attachment §12), on a live Card: K, Q and D are saved as Quick, Backlog,
+// Active and Done, D with Stub D1; W, B and F are saved as Workflow, Active, Backlog and Done.
+describe('a Card’s checkbox', () => {
+  const quick = { trackingMode: 'quick' as const, workphaseId: null };
+  const ITEMS = [
+    makeItem('K', { ...quick, status: 'backlog' }),
+    makeItem('Q', quick),
+    makeItem('D', { ...quick, status: 'done' }),
+    makeItem('D1', { parentId: 'D', workphaseId: null, position: 1 }),
+    makeItem('W'),
+    makeItem('B', { status: 'backlog', workphaseId: null }),
+    makeItem('F', { status: 'done', workphaseId: null }),
+  ];
+  const byId = (id: string) => ITEMS.find(item => item.id === id)!;
+  const childrenOf = (parentId: string) => getAttachedChildrenFrom(ITEMS, parentId);
+  const drawCard = (id: string, props: Partial<CardProps> = {}, context: CardContext = {}) =>
+    render(
+      withBoardStatuses(
+        ITEMS,
+        cardFrame(
+          { item: byId(id), childCount: childrenOf(id).length, getAttachedChildren: childrenOf, ...props },
+          context,
+        ),
+      ),
+    );
+  const box = (rendered: ReturnType<typeof render>, id: string) =>
+    rendered.getByRole('checkbox', { name: `Done: Item ${id}` });
+  const press = (element: Element) => fireEvent.pointerDown(element, { isPrimary: true, button: 0 });
+
+  it('is on a Card saved as Quick in any status, checked when the Card is drawn as Done, and takes input', () => {
+    const drawn = Object.fromEntries(
+      ['K', 'Q', 'D'].map(id => {
+        const rendered = drawCard(id, { onItemCheck: vi.fn() });
+        const own = box(rendered, id);
+        const state = [own.matches(':checked'), own.matches(':disabled'), own.hasAttribute('readonly')];
+        rendered.unmount();
+        return [id, state];
+      }),
+    );
+
+    expect(drawn).toEqual({ K: [false, false, false], Q: [false, false, false], D: [true, false, false] });
+  });
+
+  it('is on no Card saved as Workflow, whatever its status', () => {
+    for (const id of ['W', 'B', 'F']) {
+      const rendered = drawCard(id, { onItemCheck: vi.fn() });
+      expect(rendered.queryByRole('checkbox'), id).toBeNull();
+      rendered.unmount();
+    }
+  });
+
+  it('leaves its Stubs their own boxes, checked and unchangeable under a Card drawn as Done', () => {
+    const rendered = drawCard('D', { onItemCheck: vi.fn() });
+
+    expect(box(rendered, 'D')).toBeEnabled();
+    expect(box(rendered, 'D1')).toBeChecked();
+    expect(box(rendered, 'D1')).toBeDisabled();
+  });
+
+  it('sets what the click sets, through the handler, and opens no Sheet', () => {
+    const onItemCheck = vi.fn();
+    const onCardClick = vi.fn();
+    for (const id of ['Q', 'K', 'D']) {
+      const rendered = drawCard(id, { onItemCheck, onCardClick });
+      fireEvent.click(box(rendered, id));
+      rendered.unmount();
+    }
+
+    expect(onItemCheck.mock.calls).toEqual([
+      ['Q', 'done'],
+      ['K', 'done'],
+      ['D', 'active'],
+    ]);
+    expect(onCardClick).not.toHaveBeenCalled();
+  });
+
+  it('starts no drag of the Card on a press, where a press on the rest of the Card starts it and a click opens its Sheet', () => {
+    const onDragStart = vi.fn();
+    const onCardClick = vi.fn();
+    const rendered = drawCard('Q', { onItemCheck: vi.fn(), onCardClick }, { onDragStart });
+
+    press(box(rendered, 'Q'));
+    expect(onDragStart).not.toHaveBeenCalled();
+
+    fireEvent.click(rendered.getByText('Item Q'));
+    expect(onCardClick).toHaveBeenCalledExactlyOnceWith('Q');
+    press(rendered.getByText('Item Q'));
+    expect(onDragStart).toHaveBeenCalledOnce();
+    expect(onDragStart.mock.calls[0][0].active.id).toBe('Q');
+  });
+
+  it('is drawn read-only and out of the tab order on both shortCard copies, which keep their one height', () => {
+    const onItemCheck = vi.fn();
+    const copy = drawCard('D', { isOverlay: true, overlayForm: 'short-card', onItemCheck });
+    expect(copy.getByRole('article', { name: 'Item D' })).toHaveStyle({ height: `${SHORT_CARD_HEIGHT_PX}px` });
+    expect(box(copy, 'D')).toBeChecked();
+    expect(box(copy, 'D')).toHaveAttribute('readonly');
+    expect(box(copy, 'D')).toHaveAttribute('tabindex', '-1');
+    copy.unmount();
+
+    // The in-list ghost: the Card's own row, once its drag has begun.
+    const ghost = drawCard('Q', { onItemCheck });
+    press(ghost.getByText('Item Q'));
+    expect(ghost.getByRole('article', { name: 'Item Q' })).toHaveStyle({ height: `${SHORT_CARD_HEIGHT_PX}px` });
+    expect(box(ghost, 'Q')).not.toBeChecked();
+    expect(box(ghost, 'Q')).toHaveAttribute('readonly');
+    fireEvent.click(box(ghost, 'Q'));
+    expect(onItemCheck).not.toHaveBeenCalled();
+  });
+
+  it('is on no shortCard copy of a Card saved as Workflow', () => {
+    const copy = drawCard('F', { isOverlay: true, overlayForm: 'short-card' });
+    expect(copy.queryByRole('checkbox')).toBeNull();
+    copy.unmount();
+
+    const ghost = drawCard('F');
+    press(ghost.getByText('Item F'));
+    expect(ghost.getByRole('article', { name: 'Item F' })).toHaveStyle({ height: `${SHORT_CARD_HEIGHT_PX}px` });
+    expect(ghost.queryByRole('checkbox')).toBeNull();
   });
 });

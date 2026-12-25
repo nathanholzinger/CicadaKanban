@@ -29,6 +29,10 @@ import { assertResponse, document } from './contractResponses.js';
 import { connect } from '../http.js';
 
 const toolNamed = (name: string) => mcpTools.find(tool => tool.name === name)!;
+// An argument's advertised kind and values. A nullable enumeration is advertised as a choice of its values or
+// null, so its kind is the first branch that isn't null.
+type Property = { type?: string; enum?: string[]; anyOf?: Property[] };
+const kindOf = (property: Property) => property.anyOf?.find(branch => branch.type !== 'null') ?? property;
 
 // ── Where each tool's arguments go ──
 type Target =
@@ -47,6 +51,7 @@ const mappings: Record<string, Mapping> = {
     args: { project_id: { in: 'query', schema: 'WorkflowQuery', name: 'projectId' } },
   },
   get_workflow: { operation: 'get /api/workflows/{id}', args: { workflow_id: path() } },
+  list_workflow_items: { operation: 'get /api/workflows/{id}/items', args: { workflow_id: path() } },
   get_item: { operation: 'get /api/items/{id}', args: { item_id: path() } },
   create_item: {
     operation: 'post /api/items',
@@ -54,10 +59,14 @@ const mappings: Record<string, Mapping> = {
       title: body('ItemCreate', 'title'),
       project_id: body('ItemCreate', 'projectId'),
       workphase_id: body('ItemCreate', 'workphaseId'),
+      status: body('ItemCreate', 'status'),
       type: { in: 'lookup', schema: 'ItemCreate', name: 'type' },
       description: body('ItemCreate', 'description'),
       parent_id: body('ItemCreate', 'parentId'),
       is_attached: body('ItemCreate', 'isAttached'),
+      tracking_mode: body('ItemCreate', 'trackingMode'),
+      anchor_id: body('ItemCreate', 'anchorId'),
+      side: body('ItemCreate', 'side'),
     },
   },
   update_item: {
@@ -68,11 +77,21 @@ const mappings: Record<string, Mapping> = {
       description: body('ItemUpdate', 'description'),
       parent_id: body('ItemUpdate', 'parentId'),
       is_attached: body('ItemUpdate', 'isAttached'),
+      status: body('ItemUpdate', 'status'),
+      workphase_id: body('ItemUpdate', 'workphaseId'),
+      tracking_mode: body('ItemUpdate', 'trackingMode'),
     },
   },
   move_item: {
     operation: 'patch /api/items/{id}/move',
-    args: { item_id: path(), workphase_id: body('ItemMoveFields', 'workphaseId') },
+    args: {
+      item_id: path(),
+      workphase_id: body('ItemMoveFields', 'workphaseId'),
+      status: body('ItemMoveFields', 'status'),
+      tracking_mode: body('ItemMoveFields', 'trackingMode'),
+      anchor_id: body('ItemMoveFields', 'anchorId'),
+      side: body('ItemMoveFields', 'side'),
+    },
   },
   add_item_comment: {
     operation: 'post /api/items/{id}/comments',
@@ -86,17 +105,15 @@ const lookupOperation = 'get /api/item-types';
 // A field the REST schema leaves unknown claims no kind: it is skipped for kind and nullability, though its
 // requiredness is still compared. No mapped field is one today.
 const documented = {
-  requiredness: {
-    'move_item.workphase_id':
-      'The tool always names a workphase; the REST move may name an anchor or a parent instead, so each field is optional there.',
-  } as Record<string, string>,
+  // None stands: every field of a tool is optional where its REST request's is.
+  requiredness: {} as Record<string, string>,
   // None stands: every field whose REST request takes null advertises it (OQ23), so a tool that disagrees fails
   // here until its difference is named.
   nullability: {} as Record<string, string>,
   exposure: {
     ItemCreate: ['agentId', 'assigneeType'],
     ItemUpdate: ['agentId', 'assigneeType'],
-    ItemMoveFields: ['anchorId', 'isAttached', 'parentId', 'position', 'side'],
+    ItemMoveFields: ['isAttached', 'parentId', 'position'],
     CommentCreate: [],
     WorkflowQuery: [],
   } as Record<string, string[]>,
@@ -143,8 +160,11 @@ function compare(schemas: RestSchemas, operations: readonly Operation[]) {
       if (required !== (components[target.schema].required ?? []).includes(target.name))
         differences.requiredness.push(where);
       if (isOpen(field)) continue;
-      const kind = (advertised.properties as Record<string, { type: string }>)[arg].type;
-      const sample = kind === 'boolean' ? true : 'sample';
+      const kinded = kindOf((advertised.properties as Record<string, Property>)[arg]);
+      const kind = kinded.type;
+      // A value the advertisement allows: an enumerated field's first value, `true` for a flag, and a string for
+      // the rest.
+      const sample = kind === 'boolean' ? true : (kinded.enum?.[0] ?? 'sample');
       if (!field.safeParse(sample).success)
         problems.push(`${where}: ${target.schema}.${target.name} refuses a ${kind}`);
       if (field.safeParse(null).success && !(tool.input.shape[arg] as z.ZodType).safeParse(null).success)
@@ -240,20 +260,25 @@ function recorder() {
 }
 
 // A value for each argument that its destination can't mistake for another's: a path value that needs
-// escaping, a distinct string for the rest, and `true` for a flag.
+// escaping, a distinct string for the rest, `true` for a flag, and an enumerated field's first value.
 function sentinels(name: string) {
-  const properties = mcpInputSchema(toolNamed(name)).properties as Record<string, { type: string }>;
+  const properties = mcpInputSchema(toolNamed(name)).properties as Record<string, Property>;
   return Object.fromEntries(
-    Object.entries(properties).map(([arg, { type }]) => [
-      arg,
-      type === 'boolean'
-        ? true
-        : arg === 'type'
-          ? 'sentinel TYPE'
-          : mappings[name].args[arg]?.in === 'path'
-            ? 'a/b?c#d'
-            : `value-of-${arg}`,
-    ]),
+    Object.entries(properties).map(([arg, property]) => {
+      const { type, enum: values } = kindOf(property);
+      return [
+        arg,
+        type === 'boolean'
+          ? true
+          : values
+            ? values[0]
+            : arg === 'type'
+              ? 'sentinel TYPE'
+              : mappings[name].args[arg]?.in === 'path'
+                ? 'a/b?c#d'
+                : `value-of-${arg}`,
+      ];
+    }),
   );
 }
 
@@ -422,6 +447,7 @@ describe('the adapters forward raw arguments and keep their exceptions', () => {
   it('a call without arguments throws the TypeError of the first one it reads', async () => {
     const reads: Record<string, string> = {
       get_workflow: 'workflow_id',
+      list_workflow_items: 'workflow_id',
       get_item: 'item_id',
       create_item: 'type',
       update_item: 'title',
@@ -465,9 +491,30 @@ describe('the advertisements and the result shape', () => {
     });
     expect(mcpInputSchema(toolNamed('move_item'))).toEqual({
       type: 'object',
-      // Required, and a null is allowed: it files the item in Unsorted (OQ23).
-      properties: { item_id, workphase_id: { type: ['string', 'null'], description: 'Target workphase ID' } },
-      required: ['item_id', 'workphase_id'],
+      // Only the item is required: a move names at least one more thing, which the REST move checks
+      // (wiki item-positioning §2.2). A null workphase is allowed, and names none, as a null anchor or side does.
+      properties: {
+        item_id,
+        workphase_id: { type: ['string', 'null'], description: 'Target workphase ID; null names none.' },
+        status: {
+          type: 'string',
+          enum: ['backlog', 'active', 'done'],
+          description: 'Target status: backlog, active or done.',
+        },
+        tracking_mode: {
+          type: 'string',
+          enum: ['quick', 'workflow'],
+          description:
+            "quick or workflow: the item's saved tracking. Left out, it is kept, except that naming a workphase saves workflow. Changed to quick, a Free Active item holds no workphase; changed to workflow, it is filed in its workflow's first workphase, or in the workphase_id this call names. An attached item keeps the choice for when it is detached. quick with a workphase_id is refused, and so is workflow for an item saved as quick whose project uses no workflow with a workphase; workflow for an item already saved as workflow changes nothing and is accepted.",
+        },
+        anchor_id: { type: ['string', 'null'], description: 'The item to place this one beside. Needs side.' },
+        side: {
+          anyOf: [{ type: 'string', enum: ['before', 'after'] }, { type: 'null' }],
+          description:
+            "before or after: which side of anchor_id, or with no anchor_id, the start or end of the item's whole order.",
+        },
+      },
+      required: ['item_id'],
     });
     // A tool with nothing required still advertises an empty list, and none allows no unknown property.
     expect(mcpInputSchema(toolNamed('list_projects'))).toEqual({ type: 'object', properties: {}, required: [] });
@@ -524,14 +571,22 @@ describe('the tools against the integrated endpoints', () => {
       title: 'Renamed',
       description: 'Notes',
     });
-    expect(text(await callMcpTool('move_item', { item_id: item.id, workphase_id: ids.active }, httpApi))).toBe(
-      `Moved item ${item.id} to workphase ${ids.active}`,
-    );
+    const moved = text(await callMcpTool('move_item', { item_id: item.id, workphase_id: ids.active }, httpApi));
+    expect(JSON.parse(moved.replace('Moved item: ', ''))).toMatchObject({ id: item.id, workphaseId: ids.active });
+    // A move may name only a status.
+    const completed = text(await callMcpTool('move_item', { item_id: item.id, status: 'done' }, httpApi));
+    expect(JSON.parse(completed.replace('Moved item: ', ''))).toMatchObject({
+      status: 'done',
+      workphaseId: null,
+      position: null,
+    });
+    const listed = JSON.parse(text(await callMcpTool('list_workflow_items', { workflow_id: ids.workflow }, httpApi)));
+    expect(listed.map((row: { id: string }) => row.id)).toContain(item.id);
     expect(text(await callMcpTool('add_item_comment', { item_id: item.id, content: 'A note' }, httpApi))).toBe(
       `Comment added to item ${item.id}`,
     );
     const detail = JSON.parse(text(await callMcpTool('get_item', { item_id: item.id }, httpApi)));
-    expect(detail.workphaseId).toBe(ids.active);
+    expect(detail).toMatchObject({ status: 'done', effectiveWorkflowId: ids.workflow });
     expect(detail.activity.map((a: { content: string }) => a.content)).toContain('A note');
   });
 

@@ -1,11 +1,11 @@
 import { test, expect } from '../fixtures';
 import {
   seedItem,
+  seedUnknownWorkphaseItem,
   seedPositionedItems,
   seedProject,
   fetchItem,
   reorderWorkphases,
-  columnForWorkphase,
 } from '../helpers/seed';
 import { article, column, dragOverlay, dragRegion, itemRow, itemRowButton } from '../helpers/boardLocators';
 import {
@@ -35,24 +35,21 @@ import {
   leanAtGhost,
   paintedCardOrder,
   expectFollowing,
-  expectOneMove,
   expectWithin,
   dragBoxOf,
 } from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn } from '../helpers/overflowTree';
-import {
-  columnRegionKey,
-  descendantsRegionKey,
-  subrowRegionKey,
-} from '../../client/src/components/workflow/dragRegions';
+import { descendantsRegionKey, subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf, gapBeside } from '../helpers/boardDragScenario';
 
-test.use({ viewport: { width: 1800, height: 1000 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 for (const kind of ['merged', 'expanded', 'unsorted', 'nested Stub'] as const) {
   test(`DRAG-1.1: pickup chooses exactly the ${kind} starting context`, async ({ page, request, projectSidebar }) => {
     const s = await seedBoardFixture(request, 'Pickup Context');
-    let key: string | null = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+    let key: string | null = columnKeyOf(s.board, s.todo.id);
     let sourceId: string;
     if (kind === 'expanded') {
       const id = await mergeRange(request, s.board, s.todo.id, s.doing.id, 'expanded');
@@ -64,12 +61,11 @@ for (const kind of ['merged', 'expanded', 'unsorted', 'nested Stub'] as const) {
       sourceId = (await seedItem(request, { title: 'X', parentId: a.id })).id;
       key = descendantsRegionKey(p.id);
     } else {
+      const source = { title: 'X', projectId: s.project.id };
       sourceId = (
-        await seedItem(request, {
-          title: 'X',
-          projectId: s.project.id,
-          ...(kind === 'merged' ? { workphaseId: s.todo.id } : {}),
-        })
+        kind === 'merged'
+          ? await seedItem(request, { ...source, workphaseId: s.todo.id })
+          : await seedUnknownWorkphaseItem(request, source)
       ).id;
       if (kind === 'unsorted') key = null;
     }
@@ -218,9 +214,9 @@ for (const reenter of [false, true]) {
       });
       await projectSidebar.openBoard('Return to Origin');
       const writes = watchWrites(page);
-      const key = columnRegionKey(columnForWorkphase(s.board, s.todo.id).id);
+      const key = columnKeyOf(s.board, s.todo.id);
       await pickUp(page, itemRow(page, rows.X.id));
-      const neutral = await gapBetween(column(page, 'Todo'), column(page, 'In Progress'));
+      const neutral = await gapBeside(page, 'Todo');
       await hoverTo(page, neutral);
       await awaitPoppedOut(page, tuning);
       await awaitDragContext(page, null);
@@ -277,12 +273,12 @@ for (const place of [
     let mergedId: string | undefined;
     if (place === 'sub-row gap' || place === 'below sub-rows')
       mergedId = await mergeRange(request, s.board, s.doing.id, s.review.id, 'expanded');
-    if (place === 'Unsorted') await seedItem(request, { title: 'U', projectId: s.project.id });
+    if (place === 'Unsorted') await seedUnknownWorkphaseItem(request, { title: 'U', projectId: s.project.id });
     if (place === 'broken column') {
       await mergeRange(request, s.board, s.doing.id, s.review.id, 'merged');
       await reorderWorkphases(
         request,
-        [s.todo, s.review, s.doing, s.done].map((phase, position) => ({ id: phase.id, position })),
+        [s.todo, s.review, s.doing, s.shipped].map((phase, position) => ({ id: phase.id, position })),
       );
     }
     const before = await fetchItem(request, x.id);

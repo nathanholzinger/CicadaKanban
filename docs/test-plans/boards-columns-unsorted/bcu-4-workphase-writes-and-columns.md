@@ -1,8 +1,8 @@
 # BCU-4 — What a workphase write does to columns
 
-**Next ID:** BCU-4.8
+**Next ID:** BCU-4.10
 
-**The setup,** for the cases that name it: workflow `WF` with non-terminal workphases `W1`, `W2`, `W3` and `W4`, in that order, and a board of `WF` with two columns: `A`, from `W1` to `W3`, and `B`, covering `W4` alone.
+**The setup,** for the cases that name it: workflow `WF` with workphases `W1`, `W2`, `W3` and `W4`, in that order, and a board of `WF` with two columns: `A`, from `W1` to `W3`, and `B`, covering `W4` alone.
 
 | ID | Case | Priority | Status |
 |---|---|---|---|
@@ -12,7 +12,8 @@
 | BCU-4.4 | A deleted workphase's items lose it, and show in Unsorted | P1 | Automated |
 | BCU-4.5 | After a workphase reorder, what each column covers follows the new order | P1 | Automated |
 | BCU-4.6 | A reorder that puts a column's start after its end leaves it broken, worked out on every read | P1 | Automated |
-| BCU-4.7 | A workphase reorder isn't checked against a board's columns | P2 | Automated |
+| BCU-4.8 | A workphase reorder isn't checked against a board's columns | P2 | Automated |
+| BCU-4.9 | A workflow that gains its first workphase files no item into it | P1 | Automated |
 
 ---
 
@@ -64,10 +65,18 @@
 
 **Automation test:** `server/tests/routes/workphases.test.ts`
 
-## BCU-4.7 — A workphase reorder isn't checked against a board's columns
+## BCU-4.8 — A workphase reorder isn't checked against a board's columns
 
 **Priority:** P2 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §8, wiki boards-columns-unsorted §6
 
-*Given* workflow `WF` with non-terminal workphases `W1`, `W2`, `W3` and `W4`, and terminal workphase `D1`, in that order, and a board of `WF` with columns `A`, from `W1` to `W2`, and `C`, from `W3` to `W4`, *when* the workphases are reordered to `W1, W3, W2, W4, D1`, *then* it's accepted, and `A` and `C` both cover `W3` and `W2`. *Starting again, when* they're reordered to `W1, D1, W2, W3, W4`, *then* it's accepted, and `A` covers `W1`, `D1` and `W2`, terminal and non-terminal workphases both. What the board shows in either state isn't asserted.
+*Given* workflow `WF` with workphases `W1`, `W2`, `W3`, `W4` and `Done`, in that order, where `Done` is an ordinary workphase, and a board of `WF` with columns `A`, from `W1` to `W2`, and `C`, from `W3` to `W4`, *when* the workphases are reordered to `W1, W3, W2, W4, Done`, *then* it's accepted, and `A` and `C` both cover `W3` and `W2`. *Starting again, when* they're reordered to `W1, Done, W2, W3, W4`, *then* it's accepted, and `A` covers `W1`, `Done` and `W2`. What the board shows in either state isn't asserted.
 
 **Automation test:** `server/tests/routes/workphases.test.ts`
+
+## BCU-4.9 — A workflow that gains its first workphase files no item into it
+
+**Priority:** P1 · **Status:** Automated · **Rule:** wiki boards-columns-unsorted §8, wiki boards-columns-unsorted §10, wiki item-status §2.3
+
+*Given* workflow `WE`, with no workphase, a project using it, a board of `WE`, and in the project Free Active items `X`, saved as Workflow, and `Q`, saved as Quick, each with no workphase and its activity noted, *when* workphase `W1` is created in `WE`, *then* `X` and `Q` still hold no workphase, each is still saved as it was, and neither's activity gains an entry. The board lists `X` in `unsorted.invalidItems`, under Unknown workphase, and shows `Q` in Unsorted's row for `W1`, which no column covers. `unsorted.noWorkphaseItems` is empty. *When* a column covering `W1` is then created, *then* `Q` is in that column, and `X` is still in `invalidItems`.
+
+**Automation test:** `tests/ui/quick-items-board.spec.ts`, `server/tests/routes/boards.test.ts`

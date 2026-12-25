@@ -23,6 +23,7 @@ import {
   tabBy,
   topQuarter,
   NO_POP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import { article, hierarchyModal, itemRow, overflowRow, dragRegion } from '../helpers/boardLocators';
 import { releaseMove } from '../helpers/boardDragSurface';
@@ -40,6 +41,7 @@ import {
 import { columnRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { DEFAULT_DRAG_TUNING } from '../../client/src/components/workflow/dragTuning';
 import { MODAL_EDGE_MARGIN_PX } from '../../client/src/components/workflow/modalPlacement';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // The hold that opens the hierarchy modal during a drag: while the ghost sits directly above or
 // below an overflow row, at its level, a silent dwell and then a cue end in the modal opening
@@ -50,6 +52,15 @@ import { MODAL_EDGE_MARGIN_PX } from '../../client/src/components/workflow/modal
 // Where a case drags `X`, `B` or `W`, it's a Stub of `P` picked up in its own section, which starts
 // at the Descendants layer with no pop. Any item at that layer can open the modal. `X` and `B`
 // come up to the overflow row from below it; `W`, first in `P`, comes down to it from above.
+
+// A board list's width and the gap beside it, as the board draws them (`w-72` and `gap-4`).
+const BACKLOG_LIST_PX = 288 + 16;
+
+// The board's Backlog and Done lists add two columns to the board, which a window of the default width
+// would scroll the Card's column out of.
+// The hierarchy modal is at most 80vh tall, so its size follows the window's height: the cases here size the modal's
+// list, and where it lies against the window's edges, against a window 720 px tall.
+test.use({ viewport: { ...BOARD_VIEWPORT, height: 720 } });
 
 test.beforeEach(async () => {
   await resetAndSeedDb();
@@ -164,10 +175,9 @@ test(
   },
 );
 
-// A Free Card zoomed into P from outside (DRAG-7.13): the Terms' `X`, held where the hold runs. The zoom
-// seeds its ghost at the first level, and the aim moves it beside R's overflow row from there.
-const ZOOM_IN = { cardZoomDwellMs: 650, cardPopInDelayMs: 350, popSnapMs: 0 };
-
+// Seeds the Terms' `X` for DRAG-7.13's Free Card tests: a Free Card Z, which the tests zoom into P from outside with
+// `CARD_ZOOM` and hold where the hold runs. The zoom seeds its ghost at the first level, and the aim moves it beside
+// R's overflow row from there.
 async function seedFreeCard(
   request: Parameters<typeof seedItem>[0],
   tree: Awaited<ReturnType<typeof seedOverflowTree>>,
@@ -190,7 +200,7 @@ test('DRAG-7.13: a Free Card zoomed into P and held above R’s overflow row: a 
   const tree = await seedOverflowTree(request, name);
   const { p, r } = tree;
   const z = await seedFreeCard(request, tree);
-  const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...HOLD });
+  const tuning = await seedDragTuning(page, { ...NO_POP, ...CARD_ZOOM, ...HOLD });
   await projectSidebar.openBoard(name);
   await expect(article(page, 'P')).toBeVisible();
   const modal = hierarchyModal(page, 'P');
@@ -220,7 +230,7 @@ test(
     const tree = await seedOverflowTree(request, name);
     const { p, r, r2, t } = tree;
     const z = await seedFreeCard(request, tree);
-    const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...QUICK });
+    const tuning = await seedDragTuning(page, { ...NO_POP, ...CARD_ZOOM, ...QUICK });
     await projectSidebar.openBoard(name);
     await expect(article(page, 'P')).toBeVisible();
 
@@ -244,7 +254,7 @@ for (const gap of ['above', 'below'] as const) {
       const tree = await seedOverflowTree(request, name);
       const { p, r, r1, r2, t } = tree;
       const z = await seedFreeCard(request, tree);
-      const tuning = await seedDragTuning(page, { ...NO_POP, ...ZOOM_IN, ...LONG_CUE });
+      const tuning = await seedDragTuning(page, { ...NO_POP, ...CARD_ZOOM, ...LONG_CUE });
       await projectSidebar.openBoard(name);
       await expect(article(page, 'P')).toBeVisible();
 
@@ -801,7 +811,10 @@ test(
   { tag: ['@area-item-attachment'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Modal Hold Right Edge Project';
-    await page.setViewportSize({ width: 700, height: 720 });
+    // A window narrow enough that a modal under the cursor would cross its right edge. The Backlog list stands
+    // before P's column now, so the window is as much wider as that list is.
+    const width = 700 + BACKLOG_LIST_PX;
+    await page.setViewportSize({ width, height: 720 });
     const { p, r2, t, x } = await seedOverflowTree(request, name);
     const tuning = await seedDragTuning(page, { ...NO_POP, ...QUICK });
     await projectSidebar.openBoard(name);
@@ -816,7 +829,7 @@ test(
     await expect(modal).toBeVisible(opens(tuning));
     const box = await boxOf(modal);
     expect(box.x).toBeGreaterThanOrEqual(MODAL_EDGE_MARGIN_PX - 0.5);
-    expect(box.x + box.width).toBeLessThanOrEqual(700 - MODAL_EDGE_MARGIN_PX + 0.5);
+    expect(box.x + box.width).toBeLessThanOrEqual(width - MODAL_EDGE_MARGIN_PX + 0.5);
     await expectInside(modal, last.at());
     await awaitProjection(page, '6:4:true');
     await release(page);
@@ -912,7 +925,7 @@ for (const kind of ['stub', 'free'] as const) {
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = `Modal Hold Reopen ${kind} Project`;
-      await page.setViewportSize({ width: 1800, height: 1100 });
+      await page.setViewportSize(BOARD_VIEWPORT);
       const tree = await seedOverflowTree(request, name);
       const { workflow, todo, p, r, r1, f, x } = tree;
       const z = kind === 'free' ? await seedFreeCard(request, tree) : null;

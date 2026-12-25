@@ -23,13 +23,13 @@
 
 ## DRAG-8.1 — Every pickup removes the attached branch from every list for the whole drag
 
-**Priority:** P1 · **Status:** Automated · **Rule:** wiki board-drag-interaction §7.2, wiki board-drag-interaction §7.3, wiki board-drag-interaction §1.1, wiki hierarchy-placement §8
+**Priority:** P1 · **Status:** Open · **Rule:** wiki board-drag-interaction §7.2, wiki board-drag-interaction §7.3, wiki board-drag-interaction §1.1, wiki hierarchy-placement §8
 
 *Given* the setup, *when* Stub `X` is picked up in `P`'s section or its open hierarchy modal, *then* `A`, `A1`, `A1a`, `B` and `B1` are absent from every list that would draw them: the section, the modal and the static section rows under its backdrop. They are not merely dimmed. They stay absent while the drag changes gaps, pops out to the column and zooms into another Card's section or modal. Unrelated rows remain drawn.
 
 *Given* instead Free Card `X` is picked up, *then* the same five descendants leave its section. *When* `X` zooms into another Card, *then* its branch is absent from that section and its modal too. No layer switch draws the branch again before the drag ends. The Card's own list returns collapsed or expanded as the user set it when the drag ends; the pickup does not change that preference.
 
-**Automation test:** `tests/ui/drag-8-carried-branch.spec.ts`
+**Automation test:** —
 
 ## DRAG-8.2 — A Free descendant and everything under it stay drawn and out of the count
 

@@ -7,7 +7,7 @@ test.beforeAll(async () => {
 });
 
 test(
-  'POST /api/items creates item with projectId; GET returns derived workflowId',
+  'POST /api/items creates item with projectId; GET returns the effective workflowId',
   { tag: ['@area-item-attachment'] },
   async ({ request }) => {
     const projectRes = await request.post(`${BASE}/projects`, { data: { name: 'Item Test Project' } });
@@ -32,7 +32,7 @@ test(
 
     const getRes = await request.get(`${BASE}/items/${item.id}`);
     const detail = await getRes.json();
-    expect(detail.workflowId).toBe(workflow.id);
+    expect(detail.effectiveWorkflowId).toBe(workflow.id);
   },
 );
 

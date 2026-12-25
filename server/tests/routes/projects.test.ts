@@ -14,6 +14,7 @@ import {
   chatMessages,
   boards,
   columns,
+  items,
   projects,
   workphases,
 } from '../../src/db/schema.js';
@@ -24,29 +25,27 @@ import {
   createWorkphase,
   createItem,
   createColumn,
+  getProject,
+  getRow,
   boardsOf,
   readBoard,
   itemIdsOn,
+  listProjects,
+  moveProject,
+  placeOf,
   setProjectParent,
+  setItemPosition,
   setProjectPosition,
   templatedWorkflow,
+  type ProjectBody,
 } from '../fixtures.js';
 
-type ProjectBody = { id: string; name: string; parentId: string | null; position: number | null };
 type Pair = { id: string; position: number };
 
 // Disclosed pairs come in no particular order (wiki positioning §7), so they're compared by id.
 const byId = (pairs: Pair[]) => [...pairs].sort((a, b) => a.id.localeCompare(b.id));
 
-const getProject = async (id: string) => (await request(app).get(`/api/projects/${id}`)).body as ProjectBody;
-const listProjects = async () => (await request(app).get('/api/projects')).body as ProjectBody[];
-const placeOf = async (id: string) => {
-  const { parentId, position } = await getProject(id);
-  return { parentId, position };
-};
 const editProject = (id: string, body: Record<string, unknown>) => request(app).put(`/api/projects/${id}`).send(body);
-const moveProject = (id: string, body: Record<string, unknown>) =>
-  request(app).patch(`/api/projects/${id}/move`).send(body);
 
 // A refusal says the write would put the subtree past the cap.
 const pastCap = /exceeds the cap/i;
@@ -373,15 +372,15 @@ describe('PATCH /api/projects/:id/move', () => {
   });
 
   it('TREE-6.1: a move places the project next to the sibling it names', async () => {
-    // Top-level A (1.0), B (2.0) and C (3.0), and A's children X and Y: each
-    // move is made from this one starting state.
+    // Top-level A (1.0), B (2.0) and C (3.0), and A's children X and Y: the two
+    // moves are made in turn.
     const [a, , c] = [await createProject(), await createProject(), await createProject()];
     const x = await createProject({ parentId: a.id });
     const y = await createProject({ parentId: a.id });
 
-    expect((await moveProject(x.id, { parentId: null, prevId: a.id })).status).toBe(200);
+    expect((await moveProject(x.id, { parentId: null, anchorId: a.id, side: 'after' })).status).toBe(200);
     expect(await placeOf(x.id)).toEqual({ parentId: null, position: 1.5 });
-    expect((await moveProject(y.id, { parentId: null, nextId: c.id })).status).toBe(200);
+    expect((await moveProject(y.id, { parentId: null, anchorId: c.id, side: 'before' })).status).toBe(200);
     expect(await placeOf(y.id)).toEqual({ parentId: null, position: 2.5 });
 
     // X sits between A and B already, at 1.5. It isn't counted as A's neighbor,
@@ -390,110 +389,8 @@ describe('PATCH /api/projects/:id/move', () => {
     const [a2, x2, b2] = [await createProject(), await createProject(), await createProject()];
     setProjectPosition(x2.id, 1.5);
     setProjectPosition(b2.id, 3.0);
-    expect((await moveProject(x2.id, { prevId: a2.id })).status).toBe(200);
+    expect((await moveProject(x2.id, { anchorId: a2.id, side: 'after' })).status).toBe(200);
     expect(await placeOf(x2.id)).toEqual({ parentId: null, position: 2 });
-  });
-
-  it('TREE-6.2: a move naming no neighbor places the project after its true last sibling, even under the same parent', async () => {
-    // Top-level A (1.0), B (2.0) and C (3.0), A's children X and Y, and B's
-    // child Q, which has none.
-    const [a, b] = [await createProject(), await createProject()];
-    await createProject();
-    const x = await createProject({ parentId: a.id });
-    const y = await createProject({ parentId: a.id });
-    const q = await createProject({ parentId: b.id });
-
-    expect((await moveProject(x.id, { parentId: null })).status).toBe(200);
-    expect(await placeOf(x.id)).toEqual({ parentId: null, position: 4 });
-    // Explicit nulls name nothing either.
-    expect((await moveProject(y.id, { parentId: q.id, prevId: null, nextId: null })).status).toBe(200);
-    expect(await placeOf(y.id)).toEqual({ parentId: q.id, position: 1 });
-
-    // X at 1.5 among A (1.0), B (2.0) and C (3.0), its parent unchanged: a move
-    // always places the project.
-    resetTestDb();
-    const [a2, b2, c2] = [await createProject(), await createProject(), await createProject()];
-    const x2 = await createProject();
-    setProjectPosition(x2.id, 1.5);
-    expect([a2, b2, c2].map(p => p.position)).toEqual([1, 2, 3]);
-    expect((await moveProject(x2.id, {})).status).toBe(200);
-    expect(await placeOf(x2.id)).toEqual({ parentId: null, position: 4 });
-  });
-
-  it('TREE-6.3: a neighbor the move can’t use is refused, and nothing changes', async () => {
-    const a = await createProject({ name: 'A' });
-    const x = await createProject({ name: 'X' });
-    const p = await createProject({ name: 'P' });
-    const p1 = await createProject({ name: 'P1', parentId: p.id });
-    await createProject({ name: 'P2', parentId: p.id });
-    // N is top-level with no position, which only a direct database edit gives.
-    const n = await createProject({ name: 'N' });
-    setProjectPosition(n.id, null);
-    const before = await placeOf(x.id);
-
-    const refused: [string, Record<string, unknown>][] = [
-      ['an id that is no project', { parentId: p.id, neighbor: 'does-not-exist' }],
-      ['a sibling in X’s current group, not the resulting one', { parentId: p.id, neighbor: a.id }],
-      ['a child of P, with X moved to the top level', { parentId: null, neighbor: p1.id }],
-      ['a project with no position', { parentId: null, neighbor: n.id }],
-    ];
-    for (const [label, { parentId, neighbor }] of refused) {
-      for (const side of ['prevId', 'nextId']) {
-        const res = await moveProject(x.id, { parentId, [side]: neighbor });
-        expect(res.status, `${label}, ${side}`).toBe(400);
-        expect(res.body.error).toBeDefined();
-        expect(await placeOf(x.id), `${label}, ${side}`).toEqual(before);
-      }
-    }
-  });
-
-  it('TREE-6.7: a neighbor given as an empty string names no project, and is refused, as the one before or the one after', async () => {
-    await createProject({ name: 'A' });
-    const x = await createProject({ name: 'X' });
-    const p = await createProject({ name: 'P' });
-    await createProject({ name: 'P1', parentId: p.id });
-    await createProject({ name: 'P2', parentId: p.id });
-    const before = await placeOf(x.id);
-
-    for (const side of ['prevId', 'nextId']) {
-      const res = await moveProject(x.id, { parentId: p.id, [side]: '' });
-      expect(res.status, side).toBe(400);
-      expect(res.body.error, side).toMatch(/does not reference an existing project/);
-      expect(await placeOf(x.id), side).toEqual(before);
-    }
-
-    // A move naming none still appends after P's true last child.
-    const appended = await moveProject(x.id, { parentId: p.id, prevId: null, nextId: null });
-    expect(appended.status).toBe(200);
-    expect(await placeOf(x.id)).toEqual({ parentId: p.id, position: 3 });
-  });
-
-  it('TREE-6.5: a move naming the project itself as its neighbor is refused', async () => {
-    const a = await createProject({ name: 'A' });
-    const x = await createProject({ name: 'X' });
-    const before = await placeOf(x.id);
-
-    for (const side of ['prevId', 'nextId']) {
-      const res = await moveProject(x.id, { [side]: x.id });
-      expect(res.status, side).toBe(400);
-      expect(res.body.error).toMatch(/itself/i);
-    }
-    expect(await placeOf(x.id)).toEqual(before);
-    expect(await placeOf(a.id)).toEqual({ parentId: null, position: 1 });
-  });
-
-  it('TREE-6.6: a move can’t name a position', async () => {
-    const x = await createProject({ name: 'X' });
-    const a = await createProject({ name: 'A' });
-    setProjectPosition(x.id, 2.0);
-    setProjectPosition(a.id, 4.0);
-
-    for (const body of [{ position: 3.0 }, { position: 3.0, prevId: a.id }]) {
-      const res = await moveProject(x.id, body);
-      expect(res.status, JSON.stringify(body)).toBe(400);
-      expect(res.body.error).toMatch(/prevId or nextId/);
-    }
-    expect((await getProject(x.id)).position).toBe(2.0);
   });
 
   it('TREE-4.5: a move that reindexes discloses every renumbered sibling, the moved project included', async () => {
@@ -526,6 +423,37 @@ describe('PATCH /api/projects/:id/move', () => {
     expect(quiet.body.position).toBe(3);
     expect(quiet.body.reindexed ?? []).toEqual([]);
     expect((await getProject(q1.id)).position).toBe(1);
+  });
+
+  it("TREE-4.16: a reindex leaves every renumbered project's updatedAt alone", async () => {
+    const t0 = 1;
+    const updatedAt = (id: string) => db.select().from(projects).where(eq(projects.id, id)).get()!.updatedAt;
+    // P's children A and B at 1500 and 1600, each last updated at t0.
+    async function crowded() {
+      const p = await createProject({ name: 'P' });
+      const a = await createProject({ name: 'A', parentId: p.id });
+      const b = await createProject({ name: 'B', parentId: p.id });
+      setProjectPosition(a.id, 1500);
+      setProjectPosition(b.id, 1600);
+      for (const id of [a.id, b.id]) db.update(projects).set({ updatedAt: t0 }).where(eq(projects.id, id)).run();
+      return { p, a, b };
+    }
+
+    const moved = await crowded();
+    const x = await createProject({ name: 'X' });
+    const t1 = Date.now();
+    const res = await moveProject(x.id, { parentId: moved.p.id });
+    expect(res.status).toBe(200);
+    expect(res.body.position).toBe(3);
+    expect([(await getProject(moved.a.id)).position, (await getProject(moved.b.id)).position]).toEqual([1, 2]);
+    for (const id of [moved.a.id, moved.b.id]) expect(updatedAt(id)).toBe(t0);
+    expect(updatedAt(x.id)).toBeGreaterThanOrEqual(t1);
+
+    const created = await crowded();
+    const child = await createProject({ name: 'New', parentId: created.p.id });
+    expect(child.position).toBe(3);
+    expect([(await getProject(created.a.id)).position, (await getProject(created.b.id)).position]).toEqual([1, 2]);
+    for (const id of [created.a.id, created.b.id]) expect(updatedAt(id)).toBe(t0);
   });
 
   it('TREE-4.6: a create, and an edit that changes the parent, disclose a reindex too', async () => {
@@ -582,7 +510,7 @@ describe('PATCH /api/projects/:id/move', () => {
 
   it('returns the full updated project, not a bare success flag', async () => {
     const project = await createProject();
-    const res = await request(app).patch(`/api/projects/${project.id}/move`).send({});
+    const res = await moveProject(project.id, { side: 'after' });
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(project.id);
     expect(typeof res.body.position).toBe('number');
@@ -605,10 +533,12 @@ describe('PATCH /api/projects/:id/move', () => {
     // C goes after A1, between A1 and A2: the top-level projects at 2.0 and 3.0
     // aren't its neighbors there.
     const near = await tree([1.0, 3.0]);
-    expect((await moveProject(near.c.id, { parentId: near.a.id, prevId: near.a1.id })).status).toBe(200);
+    expect((await moveProject(near.c.id, { parentId: near.a.id, anchorId: near.a1.id, side: 'after' })).status).toBe(
+      200,
+    );
     expect(await placeOf(near.c.id)).toEqual({ parentId: near.a.id, position: 2 });
 
-    // A's children sit at 1500 and 1600: with no neighbor named, they're
+    // A's children sit at 1500 and 1600: with no placement named, they're
     // reindexed first, in the same order, and C lands after them.
     const far = await tree([1500, 1600]);
     expect((await moveProject(far.c.id, { parentId: far.a.id })).status).toBe(200);
@@ -753,7 +683,7 @@ describe('the project depth cap', () => {
     // One past the cap is renamed, and moved among its own siblings, its parent
     // unchanged.
     expect((await editProject(beyond[1].id, { name: 'Renamed' })).status).toBe(200);
-    expect((await moveProject(beyond[1].id, { prevId: sibling.id })).status).toBe(200);
+    expect((await moveProject(beyond[1].id, { anchorId: sibling.id, side: 'after' })).status).toBe(200);
     expect((await getProject(beyond[1].id)).parentId).toBe(beyond[0].id);
   });
 
@@ -942,5 +872,83 @@ describe('DELETE /api/projects/:id', () => {
     expect(db.select().from(labels).where(eq(labels.id, label.id)).all()).toHaveLength(1);
     expect(db.select().from(itemLabels).where(eq(itemLabels.itemId, itemS.id)).all()).toHaveLength(1);
     expect(itemIdsOn(await readBoard(boardOfT.id))).toEqual(new Set([itemS.id]));
+  });
+});
+
+describe('the items of a project that comes to use a workflow, having used none', () => {
+  const HOUR = 60 * 60 * 1000;
+  const setCreatedAt = (id: string, createdAt: number) =>
+    db.update(items).set({ createdAt }).where(eq(items.id, id)).run();
+  const positionsOf = (...ids: string[]) => ids.map(id => getRow(id).position);
+
+  const day = Date.UTC(2026, 0, 1);
+  // U uses W, whose order holds A at 1.0 and B at 2.0.
+  async function orderedWorkflow() {
+    const { project: u, workphaseIds } = await templatedWorkflow('quick', { name: 'U' });
+    const a = await createItem({ projectId: u.id, workphaseId: workphaseIds[0], title: 'A' });
+    const b = await createItem({ projectId: u.id, title: 'B' });
+    setItemPosition(a.id, 1.0);
+    setItemPosition(b.id, 2.0);
+    return u;
+  }
+
+  // TC-7.26's N, which uses no workflow, holding X, Backlog, created at 10:00, Y, Active, created at 09:00, and Z,
+  // Done, each with no position, and S, attached to X.
+  async function arriving() {
+    const u = await orderedWorkflow();
+    const n = await createProject({ name: 'N' });
+    const x = await createItem({ projectId: n.id, title: 'X' });
+    const y = await createItem({ projectId: n.id, status: 'active', title: 'Y' });
+    const z = await createItem({ projectId: n.id, status: 'done', title: 'Z' });
+    const s = await createItem({ projectId: n.id, parentId: x.id, title: 'S' });
+    setCreatedAt(x.id, day + 10 * HOUR);
+    setCreatedAt(y.id, day + 9 * HOUR);
+    expect(positionsOf(x.id, y.id, z.id)).toEqual([null, null, null]);
+    return { u, n, x, y, z, s, sPosition: getRow(s.id).position };
+  }
+
+  it('TC-7.26: a project that comes to use a workflow places its Free Backlog and Active items that hold no position at the end of the order, oldest first', async () => {
+    for (const [label, write] of [
+      ['move', (n: string, u: string) => request(app).patch(`/api/projects/${n}/move`).send({ parentId: u })],
+      ['edit', (n: string, u: string) => request(app).put(`/api/projects/${n}`).send({ parentId: u })],
+    ] as const) {
+      const { u, n, x, y, z, s, sPosition } = await arriving();
+      expect((await write(n.id, u.id)).status, label).toBe(200);
+      expect(positionsOf(y.id, x.id, z.id), label).toEqual([3, 4, null]);
+      expect(getRow(s.id).position, label).toBe(sPosition);
+    }
+
+    const { n, x, y, z } = await arriving();
+    await createWorkflow(n.id);
+    expect(positionsOf(y.id, x.id, z.id)).toEqual([1.0, 2, null]);
+
+    // Two created at the same moment: the one whose id sorts first is placed first.
+    const tied = await createProject({ name: 'Tied' });
+    const first = await createItem({ projectId: tied.id, title: 'First' });
+    const second = await createItem({ projectId: tied.id, title: 'Second' });
+    for (const item of [first, second]) setCreatedAt(item.id, 5);
+    await createWorkflow(tied.id);
+    const [lower, higher] = [first.id, second.id].sort();
+    expect(positionsOf(lower, higher)).toEqual([1.0, 2]);
+  });
+
+  it('TC-7.27: the items of a project’s descendants that come to use the workflow through it join one oldest-first order with its own', async () => {
+    const u = await orderedWorkflow();
+    const n = await createProject({ name: 'N' });
+    const n1 = await createProject({ name: 'N1', parentId: n.id });
+    const n2 = await createProject({ name: 'N2', parentId: n.id });
+    await createWorkflow(n2.id);
+    const x = await createItem({ projectId: n.id, title: 'X' });
+    const y = await createItem({ projectId: n1.id, title: 'Y' });
+    const v = await createItem({ projectId: n1.id, status: 'active', title: 'V' });
+    const q = await createItem({ projectId: n2.id, title: 'Q' });
+    setCreatedAt(x.id, day + 10 * HOUR);
+    setCreatedAt(y.id, day + 9 * HOUR);
+    setCreatedAt(v.id, day + 11 * HOUR);
+    setItemPosition(q.id, 5.0);
+
+    expect((await request(app).patch(`/api/projects/${n.id}/move`).send({ parentId: u.id })).status).toBe(200);
+    expect(positionsOf(y.id, x.id, v.id)).toEqual([3, 4, 5]);
+    expect(getRow(q.id).position).toBe(5.0);
   });
 });

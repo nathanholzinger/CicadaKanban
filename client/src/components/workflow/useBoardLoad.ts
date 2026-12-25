@@ -81,10 +81,17 @@ export function useBoardLoad({
       ].sort((a, b) => a.position - b.position);
       setWorkphases(allWorkphases);
 
+      // Each item the board shows is in exactly one of the response's `columns`, `unsorted` (its uncovered rows,
+      // `invalidItems` and `noWorkphaseItems`), `backlog`, `done` and `attached`, and the load collects them all:
+      // it builds no regions.
       const allItems = [
         ...data.columns.flatMap(c => c.subRows.flatMap(r => r.items)),
         ...data.unsorted.uncovered.flatMap(r => r.items),
         ...data.unsorted.invalidItems,
+        ...data.unsorted.noWorkphaseItems,
+        ...data.backlog,
+        ...data.done,
+        ...data.attached,
       ];
       replaceItems(allItems);
     } catch (err) {
@@ -99,7 +106,7 @@ export function useBoardLoad({
   }, [selected, setWorkphases, replaceItems, answersApplied, reloadStarted, boardDrawn]);
 
   useEffect(() => {
-    // loadBoard's synchronous setBoard(null)/setLoading(true) at the top is
+    // loadBoard's synchronous `setLoading(true)` at the top is
     // also called imperatively (not from an effect, so unflagged) from the
     // workphase handlers, and by useColumnManagement/useBoardDnd, all of
     // which rely on the same immediate loading flash. Deriving `loading`

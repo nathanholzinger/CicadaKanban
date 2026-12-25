@@ -10,7 +10,6 @@ export const workflowTemplatePhaseSchema = z.strictObject({
   name: z.string(),
   position: z.number(),
   triggersNotification: z.number().int(),
-  isTerminal: z.number().int(),
   createdAt: timestampSchema,
 });
 

@@ -36,15 +36,22 @@ export interface Workphase {
   name: string;
   position: number;
   triggersNotification: number;
-  isTerminal: number;
   createdAt: number;
 }
 
 // Derived, read-only — what an item's `position` is actually comparable
-// against, computed server-side from isAttached/parentId/workphaseId/
-// workphase.isTerminal (never stored). Read through `isStub.ts::isStub`,
-// never re-derived from isAttached && parentId.
+// against, computed server-side from isAttached/parentId, the item's project's workflow and its status
+// (never stored). Read through `isStub.ts::isStub`, never re-derived from isAttached && parentId.
 export type PositionScope = components['schemas']['PositionScope'];
+
+// Whether an item is Backlog, Active or Done. An Attached item's own status can read differently from the
+// `effectiveStatus` the API returns for it (wiki item-status §5).
+export type ItemStatus = components['schemas']['ItemStatus'];
+
+// An item's saved Tracking choice, Quick or Workflow (wiki item-status §2.2). It's the choice as saved, not the
+// tracking in effect: an Attached item, and a Free one whose workflow has no workphase, are tracked by Quick
+// whatever they're saved as (wiki item-status §2.3).
+export type TrackingMode = components['schemas']['TrackingMode'];
 
 export interface Item {
   id: string;
@@ -56,31 +63,33 @@ export interface Item {
   title: string;
   description: string | null;
   position: number | null;
-  // Optional in the type, though every API response carries it and
-  // `test/itemFixture.ts::makeItem` always sets it.
-  positionScope?: PositionScope;
+  positionScope: PositionScope;
   assigneeType: string | null;
   agentId: string | null;
   isAttached: number;
+  // The item's own status, as stored.
+  status: ItemStatus;
+  // What the item reads as, as the server worked it out when it answered: an Attached item reads the later of
+  // its own status and its parent's effective one (wiki item-status §5). The board never draws it, since a
+  // parent's later write changes it without touching the item. It places a Free item by `status`, and works a
+  // Stub's out from the statuses it holds (`components/workflow/effectiveStatusReaders.ts::effectiveStatusReader`).
+  effectiveStatus: ItemStatus;
+  // The saved Tracking choice, as stored.
+  trackingMode: TrackingMode;
   createdAt: number;
   updatedAt: number;
-  // Set when a detached/root item's workphase became terminal (done); null
-  // otherwise, and never set on an attached child. A detached/root item
-  // with completedAt set has no position — ordered by this field instead.
-  // Attached children keep their position regardless of their (cascaded)
-  // workphase's status.
+  // Set for a Done item, Free or Attached, and null for any other. A Free Done item has no position: it is
+  // ordered by this field instead.
   completedAt: number | null;
 }
 
-// What `POST /workflows` returns: the new workflow and the workphases it starts with. A new
-// workflow has no items, so the response carries none (`WorkflowWithDetails` is the GET's).
+// What `POST /workflows` returns: the new workflow and the workphases it starts with.
 export interface CreatedWorkflow extends Workflow {
   workphases: Workphase[];
 }
 
 export interface WorkflowWithDetails extends Workflow {
   workphases: Workphase[];
-  items: Item[];
 }
 
 export interface Board {
@@ -126,8 +135,16 @@ export interface BoardWithDetails extends Board {
   unsorted: {
     uncovered: ColumnSubRow[];
     invalidItems: Item[];
+    // A workflow with no workphase lists its Free Active items here, whatever they're saved as
+    // (wiki boards-columns-unsorted §10).
+    noWorkphaseItems: Item[];
     needsAttention: boolean;
   };
+  // The board's Free Backlog and Done items, and every Attached item whatever its status, which the
+  // columns' sub-rows and `unsorted` don't carry. Unordered: the client sorts them.
+  backlog: Item[];
+  done: Item[];
+  attached: Item[];
   // The hierarchy depth cap the API enforces on every reparent. Read here
   // for drag-target classification; never hard-coded client-side.
   itemDepthCap: number;
@@ -139,7 +156,6 @@ export interface WorkflowTemplatePhase {
   name: string;
   position: number;
   triggersNotification: number;
-  isTerminal: number;
 }
 
 export interface WorkflowTemplate {

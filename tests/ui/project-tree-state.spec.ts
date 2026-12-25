@@ -243,7 +243,7 @@ test('TREE-2.10: one count text line hangs outside the unchanged row box and let
   expect(moves[0]).toEqual({
     method: 'PATCH',
     url: expect.stringMatching(new RegExp(`/api/projects/${ids.X}/move$`)),
-    body: { parentId: null, prevId: ids.B, nextId: null },
+    body: { parentId: null, anchorId: ids.B, side: 'after' },
   });
   await expectSavedProjectTree(request, ids, [
     ['B', null],

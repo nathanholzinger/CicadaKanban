@@ -8,6 +8,7 @@ import {
   deleteItem,
   fetchDefaultBoard,
   fetchItem,
+  fetchStatus,
   moveItem,
   pickWorkphases,
   seedItem,
@@ -27,16 +28,25 @@ import {
   hoverTo,
   moveOnce,
   paintedBoxOf,
-  pickUp,
   release,
   seedDragTuning,
   tabBy,
   topQuarter,
   NO_POP,
   POP_OUT_ONLY,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
-import { dragBoxOf, leanAtGhost, mergeRange, releaseMove, withinExcess } from '../helpers/boardDragSurface';
-import { article, dragOverlay, hierarchyModal, itemRow, overflowRow, dragRegion } from '../helpers/boardLocators';
+import { dragBoxOf, leanAtGhost, mergeRange, pickUpRow, releaseMove, withinExcess } from '../helpers/boardDragSurface';
+import { expectDoneLook } from '../helpers/checkboxSurface';
+import {
+  article,
+  column,
+  dragOverlay,
+  hierarchyModal,
+  itemRow,
+  overflowRow,
+  dragRegion,
+} from '../helpers/boardLocators';
 import {
   dropLineOn,
   expectCentered,
@@ -48,6 +58,7 @@ import {
   sectionRows,
   seedGivenTree,
   seedOverflowTree,
+  distanceOutside,
 } from '../helpers/overflowTree';
 import {
   columnRegionKey,
@@ -56,6 +67,8 @@ import {
 } from '../../client/src/components/workflow/dragRegions';
 import { DESCENDANTS_INDENT_PX, descendantsIndentPx } from '../../client/src/components/cardMetrics';
 import { DEFAULT_DRAG_TUNING, type DragTuning } from '../../client/src/components/workflow/dragTuning';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf } from '../helpers/boardDragScenario';
 
 // The hierarchy modal: a Card's whole hierarchy, opened by a click on an overflow row. While it's
 // open it is the Card's Descendants layer, drawn whole. The cases assert what it draws and what a
@@ -65,13 +78,15 @@ import { DEFAULT_DRAG_TUNING, type DragTuning } from '../../client/src/component
 // after a click, which starts at the Descendants layer with no pop. The arrival cases (`ARRIVALS`)
 // also bring a section Stub, and a Free Card, into a modal a hold opened.
 
+// The board's Backlog and Done lists add two columns to the board, which a window of the default width
+// would scroll the Card's column out of.
+// The hierarchy modal is at most 80vh tall, so its size follows the window's height: these cases size what the modal
+// holds against a window 720 px tall. A case that needs the board's Cards all in view sets the taller window itself.
+test.use({ viewport: { ...BOARD_VIEWPORT, height: 720 } });
+
 test.beforeEach(async () => {
   await resetAndSeedDb();
 });
-
-// Picks a row of the modal up by its title.
-const pickUpRow = (page: Page, modal: Locator, id: string, title: string) =>
-  pickUp(page, itemRow(modal, id).getByRole('button', { name: title, exact: true }));
 
 // Picks `row` up in the open modal, pulls it out to P's own box, which closes the modal and leaves
 // the drag in the column, and zooms it back into P's section from there (P named for the dwell
@@ -119,10 +134,7 @@ test('DRAG-7.7: clicking an overflow row opens the hierarchy modal, centered, wi
   await expect(modal).toBeVisible();
 
   // Centered in the window.
-  const viewport = page.viewportSize()!;
-  const box = await boxOf(modal);
-  expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2);
-  expect(Math.abs(box.y + box.height / 2 - viewport.height / 2)).toBeLessThan(2);
+  await expectCentered(page, modal);
 
   // P's attached descendants at every level, in the order the section draws them, each at its
   // level, with no overflow row. F and G are Free, so they show on the board as Cards of their own.
@@ -146,6 +158,57 @@ test('DRAG-7.7: clicking an overflow row opens the hierarchy modal, centered, wi
 
   expect(writes).toEqual([]);
 });
+
+// Every row's own status is Active but R's, so R's branch reads Done through R, and with P completed every row reads
+// Done through P. The overflow row stands for R's hidden children and is no item, so it draws no done look either way.
+for (const pDone of [false, true]) {
+  test(
+    `DRAG-7.36: with P ${pDone ? 'in the Done column, every row of the section and the modal is' : 'Active, R’s branch is'} drawn as done, and the overflow row draws no done look`,
+    { tag: ['@area-item-attachment'] },
+    async ({ page, request, projectSidebar }) => {
+      const name = `Hierarchy Done Look ${pDone ? 'Done' : 'Active'}`;
+      const { p, a, q, r, t, r1, r2, r1a, b } = await seedGivenTree(request, name);
+      for (const row of [a, q, t, r1, r2, r1a, b]) await moveItem(request, row.id, { status: 'active' });
+      await moveItem(request, r.id, { status: 'done' });
+      if (pDone) await moveItem(request, p.id, { status: 'done' });
+      await seedDragTuning(page, NO_POP);
+      // Given: P's status, and each row's own.
+      expect((await fetchItem(request, p.id)).status).toBe(pDone ? 'done' : 'active');
+      expect(await Promise.all([a, q, r, t, r1, r2, r1a, b].map(row => fetchStatus(request, row.id)))).toEqual([
+        'active',
+        'active',
+        'done',
+        'active',
+        'active',
+        'active',
+        'active',
+        'active',
+      ]);
+      await projectSidebar.openBoard(name);
+      const card = article(column(page, pDone ? 'Done' : 'Todo'), 'P');
+      await expect(card).toBeVisible();
+
+      await expectDoneLook(card, [a, q, r, t, b], { A: pDone, Q: pDone, R: true, T: pDone, B: pDone });
+      await expect(overflowRow(page, r.id)).toBeVisible();
+      await expect(overflowRow(page, r.id)).not.toHaveAttribute('data-done');
+      await expect(overflowRow(page, r.id).locator('[data-done]')).toHaveCount(0);
+
+      await overflowRow(page, r.id).click();
+      const modal = hierarchyModal(page, 'P');
+      await expect(modal).toBeVisible();
+      await expectDoneLook(modal, [a, q, r, r1, r1a, r2, t, b], {
+        A: pDone,
+        Q: pDone,
+        R: true,
+        R1: true,
+        R1a: true,
+        R2: true,
+        T: pDone,
+        B: pDone,
+      });
+    },
+  );
+}
 
 test('DRAG-7.7: any of the section’s overflow rows opens the same modal, the Card’s whole hierarchy', async ({
   page,
@@ -212,7 +275,7 @@ test(
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal First Child Project';
-    const { todo, p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
+    const { p, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
     await seedDragTuning(page, NO_POP);
     await projectSidebar.openBoard(name);
     await expect(article(page, 'P')).toBeVisible();
@@ -237,8 +300,8 @@ test(
 
     await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
     const placed = await fetchItem(request, r2.id);
-    // R2 stays attached throughout, with P's workphase.
-    expect([placed.isAttached, placed.workphaseId]).toEqual([1, todo.id]);
+    // R2 stays attached throughout, holding no workphase.
+    expect([placed.isAttached, placed.workphaseId]).toEqual([1, null]);
     expect(placed.position).toBeLessThan((await fetchItem(request, r1a.id)).position);
   },
 );
@@ -249,16 +312,16 @@ test(
   { tag: ['@smoke', '@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal Last Child Project';
-    const { todo, r, r1, r1a, r2 } = await seedOverflowTree(request, name);
+    const { r, r1, r1a, r2 } = await seedOverflowTree(request, name);
     await seedDragTuning(page, NO_POP);
     await projectSidebar.openBoard(name);
     await expect(article(page, 'P')).toBeVisible();
     await overflowRow(page, r.id).click();
     const modal = hierarchyModal(page, 'P');
 
-    // The Given: R2 is attached under R, with P's workphase, and R1a is the row right before it.
+    // The Given: R2 is attached under R, holding no workphase, and R1a is the row right before it.
     const given = await fetchItem(request, r2.id);
-    expect([given.parentId, given.isAttached, given.workphaseId]).toEqual([r.id, 1, todo.id]);
+    expect([given.parentId, given.isAttached, given.workphaseId]).toEqual([r.id, 1, null]);
     const order = await rowIds(modal);
     expect(order.indexOf(r1a.id)).toBe(order.indexOf(r2.id) - 1);
 
@@ -271,7 +334,7 @@ test(
 
     await expect.poll(async () => (await fetchItem(request, r2.id)).parentId).toBe(r1.id);
     const placed = await fetchItem(request, r2.id);
-    expect([placed.isAttached, placed.workphaseId]).toEqual([1, todo.id]);
+    expect([placed.isAttached, placed.workphaseId]).toEqual([1, null]);
     expect(placed.position).toBeGreaterThan((await fetchItem(request, r1a.id)).position);
   },
 );
@@ -281,7 +344,7 @@ test(
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal Own Slot Project';
-    const { todo, r, r2 } = await seedOverflowTree(request, name);
+    const { r, r2 } = await seedOverflowTree(request, name);
     const before = await fetchItem(request, r2.id);
     await seedDragTuning(page, NO_POP);
     await projectSidebar.openBoard(name);
@@ -299,9 +362,9 @@ test(
     expect(await settledWrites(page, writes)).toEqual([]);
     const after = await fetchItem(request, r2.id);
     expect([after.parentId, after.position]).toEqual([before.parentId, before.position]);
-    // R2 stays attached, with P's workphase.
-    expect([before.isAttached, before.workphaseId]).toEqual([1, todo.id]);
-    expect([after.isAttached, after.workphaseId]).toEqual([1, todo.id]);
+    // R2 stays attached, holding no workphase.
+    expect([before.isAttached, before.workphaseId]).toEqual([1, null]);
+    expect([after.isAttached, after.workphaseId]).toEqual([1, null]);
     await expect(modal).toBeVisible();
     expect(await boxOf(modal)).toEqual(placedBefore);
   },
@@ -362,8 +425,8 @@ test(
     expect(await settledWrites(page, writes)).toEqual([]);
     const kept = await fetchItem(request, x.id);
     expect(kept.parentId).toBe(p.id);
-    // X stays attached, with P's workphase.
-    expect([kept.isAttached, kept.workphaseId]).toEqual([1, todo.id]);
+    // X stays attached, holding no workphase.
+    expect([kept.isAttached, kept.workphaseId]).toEqual([1, null]);
   },
 );
 
@@ -421,7 +484,7 @@ async function seedLeaving(request: APIRequestContext, name: string, expanded: b
   if (z) await moveItem(request, z.id, { anchorId: tree.p.id, side: 'before' });
   const board = await fetchDefaultBoard(request, workflow.id);
   if (!expanded) {
-    const key = columnRegionKey(columnForWorkphase(board, todo.id).id);
+    const key = columnKeyOf(board, todo.id);
     return { ...tree, cardQ, z, regionKey: key, siblingKey: null, doing: null };
   }
   const [doing] = pickWorkphases(workflow, 'In Progress');
@@ -458,6 +521,28 @@ async function carryIntoModal(page: Page, arrival: Arrival, t: Leaving, tuning: 
   return { modal, item: z };
 }
 
+// Opens the leaving fixture's board and carries the item `arrival` names into P's modal. The window is BOARD_VIEWPORT's,
+// tall enough that P, F, G and CardQ are all in view in K, as the other board drag specs use.
+async function openLeaving(
+  page: Page,
+  request: APIRequestContext,
+  projectSidebar: ProjectSidebarPage,
+  name: string,
+  {
+    expanded,
+    withZ,
+    values,
+    arrival = 'click',
+  }: { expanded: boolean; withZ: boolean; values: Partial<DragTuning>; arrival?: Arrival },
+) {
+  await page.setViewportSize(BOARD_VIEWPORT);
+  const t = await seedLeaving(request, name, expanded, withZ);
+  const tuning = await seedDragTuning(page, values);
+  await projectSidebar.openBoard(name);
+  await expect(article(page, 'P')).toBeVisible();
+  return { t, tuning, ...(await carryIntoModal(page, arrival, t, tuning)) };
+}
+
 // Where the cursor rests to pop: in P's box when part of it lies outside the modal, else (or when asked)
 // on CardQ, which lies in `K` beside it.
 async function restPoint(page: Page, modal: Locator, t: Leaving, where: 'P' | 'CardQ', clearPx: number) {
@@ -482,13 +567,12 @@ async function expectLeavesOnce(
   }: { arrival: Arrival; expanded: boolean; threshold: Threshold; where: 'P' | 'CardQ' },
 ) {
   const name = `Leaving ${arrival} ${expanded ? 'sub-row' : 'column'} ${threshold} ${where}`;
-  // A window tall enough that P, F, G and CardQ are all in view in K, as the other board drag specs use.
-  await page.setViewportSize({ width: 1800, height: 1100 });
-  const t = await seedLeaving(request, name, expanded, arrival === 'hold-free');
-  const tuning = await seedDragTuning(page, leavingTuning(arrival, threshold));
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const { modal, item } = await carryIntoModal(page, arrival, t, tuning);
+  const { t, modal, item } = await openLeaving(page, request, projectSidebar, name, {
+    expanded,
+    withZ: arrival === 'hold-free',
+    values: leavingTuning(arrival, threshold),
+    arrival,
+  });
   const region = dragRegion(page, t.regionKey);
 
   // The Given: the item is a Stub of P's (attached) or a Free Card, with its parent as it was, and the drag
@@ -740,7 +824,7 @@ test(
 // attached child, a click opens the modal, an item is picked up in it and pulled out past the pop-out
 // threshold, which pops once to P's column and closes the modal (DRAG-7.10), and the cursor then rests on
 // P's section until the side highlight has named P for the full zoom-in hold.
-const BACK_IN = { ...NO_POP, popSnapMs: 0, popDelayMs: POP_DELAY_MS, cardZoomDwellMs: 650, cardPopInDelayMs: 350 };
+const BACK_IN = { ...NO_POP, ...CARD_ZOOM, popDelayMs: POP_DELAY_MS };
 
 test(
   'DRAG-7.6, DRAG-7.2: a Stub whose own slot is behind an overflow row starts back in the section as P’s last child, and R’s overflow row leaves it out of its count',
@@ -843,14 +927,14 @@ test(
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Hierarchy Modal Hidden Stub Returned Project';
-    const { p, r, r1a, r2, t, todo } = await seedGivenTree(request, name);
+    const { p, r, r1a, r2, t } = await seedGivenTree(request, name);
     const tuning = await seedDragTuning(page, { ...BACK_IN, ...HOLD_QUICK });
     await projectSidebar.openBoard(name);
     await expect(article(page, 'P')).toBeVisible();
     await overflowRow(page, r.id).click();
     const modal = hierarchyModal(page, 'P');
     const before = await fetchItem(request, r2.id);
-    expect([before.parentId, before.isAttached, before.workphaseId]).toEqual([r.id, 1, todo.id]);
+    expect([before.parentId, before.isAttached, before.workphaseId]).toEqual([r.id, 1, null]);
     const writes = watchWrites(page);
 
     // Out of the modal and back into P by the zoom hold: the ghost starts as P's last child, R2's own slot
@@ -885,7 +969,7 @@ test(
       r.id,
       1,
       before.position,
-      todo.id,
+      null,
     ]);
 
     // The modal is still open, showing R2 in its original slot: after R1a, before T, at R2's level.
@@ -906,12 +990,11 @@ test('DRAG-7.10: in an expanded sub-row, reaching Board takes another pop out of
   projectSidebar,
 }) => {
   const name = 'Leaving Sub-row To Board Project';
-  await page.setViewportSize({ width: 1800, height: 1100 });
-  const t = await seedLeaving(request, name, true, false);
-  const tuning = await seedDragTuning(page, leavingTuning('click', 'clock'));
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const { modal } = await carryIntoModal(page, 'click', t, tuning);
+  const { t, modal } = await openLeaving(page, request, projectSidebar, name, {
+    expanded: true,
+    withZ: false,
+    values: leavingTuning('click', 'clock'),
+  });
   const rest = await restPoint(page, modal, t, 'P', 1);
   // No further exit from P's box is needed: the cursor rests inside it, outside the modal.
   expect(rest.owner, 'part of P’s box lies outside a centered modal').toBe('P');
@@ -928,18 +1011,22 @@ test('DRAG-7.10: in an expanded sub-row, reaching Board takes another pop out of
   await cancel(page);
 });
 
+// Skipped: fails intermittently at five workers. Run alone, it failed once in ten runs, reading no drop line after
+// Card Q before the release. In a full run, it reached the release and sent a move without the placement after Q.
 test.skip(
   'DRAG-7.10: in an expanded sub-row, the sibling sub-row beside it is not reached by the one pop: a release over it is the sub-row’s own placement',
   { tag: ['@area-item-attachment', '@area-item-positioning'] },
   async ({ page, request, projectSidebar }) => {
     const name = 'Leaving Sub-row Sibling Project';
-    await page.setViewportSize({ width: 1800, height: 1100 });
-    const t = await seedLeaving(request, name, true, false);
     // A distance wide enough that the sibling sub-row's first rows are nearer K than it.
-    const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'distance'), popDistancePx: 60 });
-    await projectSidebar.openBoard(name);
-    await expect(article(page, 'P')).toBeVisible();
-    const { modal, item } = await carryIntoModal(page, 'click', t, tuning);
+    const { t, tuning, modal, item } = await openLeaving(page, request, projectSidebar, name, {
+      expanded: true,
+      withZ: false,
+      values: {
+        ...leavingTuning('click', 'distance'),
+        popDistancePx: 60,
+      },
+    });
     const region = dragRegion(page, t.regionKey);
     const sibling = dragRegion(page, t.siblingKey!);
     const writes = watchWrites(page);
@@ -983,12 +1070,14 @@ test('DRAG-7.10, DRAG-1.14: with the distance off, an excursion out of the modal
   projectSidebar,
 }) => {
   const name = 'Hierarchy Modal Clock Excursion Project';
-  await page.setViewportSize({ width: 1800, height: 1100 });
-  const t = await seedLeaving(request, name, false, false);
-  const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'clock'), popDelayMs: 3000 });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const { modal } = await carryIntoModal(page, 'click', t, tuning);
+  const { t, tuning, modal } = await openLeaving(page, request, projectSidebar, name, {
+    expanded: false,
+    withZ: false,
+    values: {
+      ...leavingTuning('click', 'clock'),
+      popDelayMs: 3000,
+    },
+  });
   expect(tuning.popDistancePx, 'the distance is off').toBe(0);
 
   const rest = await restPoint(page, modal, t, 'P', 1);
@@ -1006,20 +1095,20 @@ test('DRAG-7.10: an excursion out of the modal shorter than the pop-out distance
   projectSidebar,
 }) => {
   const name = 'Hierarchy Modal Distance Excursion Project';
-  await page.setViewportSize({ width: 1800, height: 1100 });
-  const t = await seedLeaving(request, name, false, false);
-  const tuning = await seedDragTuning(page, { ...leavingTuning('click', 'distance'), popDistancePx: 600 });
-  await projectSidebar.openBoard(name);
-  await expect(article(page, 'P')).toBeVisible();
-  const { modal } = await carryIntoModal(page, 'click', t, tuning);
+  const { t, tuning, modal } = await openLeaving(page, request, projectSidebar, name, {
+    expanded: false,
+    withZ: false,
+    values: {
+      ...leavingTuning('click', 'distance'),
+      popDistancePx: 600,
+    },
+  });
 
   // The Given: the point is outside the modal's box and nearer to it than the distance.
   const rest = await restPoint(page, modal, t, 'P', 1);
-  const m = await boxOf(modal);
-  const gapX = Math.max(m.x - rest.point.x, 0, rest.point.x - (m.x + m.width));
-  const gapY = Math.max(m.y - rest.point.y, 0, rest.point.y - (m.y + m.height));
-  expect(Math.hypot(gapX, gapY)).toBeGreaterThan(0);
-  expect(Math.hypot(gapX, gapY)).toBeLessThan(tuning.popDistancePx);
+  const gap = distanceOutside(await boxOf(modal), rest.point);
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThan(tuning.popDistancePx);
 
   await moveOnce(page, rest.point);
   await moveOnce(page, await center(modal.getByRole('heading', { name: 'P', exact: true })));

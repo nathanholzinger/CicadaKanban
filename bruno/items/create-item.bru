@@ -22,21 +22,32 @@ body:json {
 docs {
   # Create Item
 
-  Name the item's `projectId`, its `parentId`, or both; with neither it's a
-  400. A `parentId` alone makes a child in the parent's project, and a
-  `projectId` other than the parent's is a 400. `parentId` and `agentId` take an
-  id, or `null` for none; `projectId` takes an id, or is left out for the
+  Name the item's `projectId`, its `parentId`, or both; with neither the item
+  has no project. A `parentId` alone makes a child in the parent's project, and
+  a `projectId` other than the parent's is a 400. `parentId` and `agentId` take
+  an id, or `null` for none; `projectId` takes an id, or is left out for the
   parent's. An empty string names no row in any of them, and is a 400.
 
   A top-level item's attachment flag is clear, and `isAttached: true`
   without a `parentId` is a 400. A child is created attached unless
   `isAttached: false`.
 
-  `workphaseId` is optional; omitted, a top-level item has none and shows in
-  Unsorted. An attached child takes its parent's workphase, and naming
-  another is a 400. A detached child that omits it takes the workphase its
-  parent is shown in (a 400 if that has none). A Free item's workphase must
-  belong to the workflow its project uses.
+  `status` is `backlog`, `active` or `done`. A create that names neither a
+  status nor a workphase is a Backlog item with no workphase. Naming a
+  workphase makes it Active there, and naming `backlog` or `done` with a
+  workphase is a 400. `active` alone files it in the workflow's first workphase,
+  or in none when it is tracked by Quick. An attached child holds no workphase,
+  so naming one is a 400, and a detached child takes none from its parent. A
+  workphase must belong to the workflow its project uses, and an item with no
+  project or no workflow can't name one.
 
-  See wiki item-attachment §1, §2a, §14.
+  `anchorId` + `side` ("before" | "after") place the new item beside an
+  anchor in its order, and `side` alone at the start or end of it. Either
+  field left out or `null` names none, and a create that names no side goes at
+  the end. An anchor with no side, a side that's neither value, or an anchor
+  outside the new item's order is a 400, and so is any placement for a Free
+  item created Done or with no workflow: it holds no place in an order.
+
+  See wiki item-status §4.1, wiki item-attachment §1, §2a, §14, and
+  wiki item-positioning §2.
 }

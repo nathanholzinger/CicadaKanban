@@ -16,6 +16,26 @@ exports[`project compatibility corpus > create: JSON null rejected by the body p
 }
 `;
 
+exports[`project compatibility corpus > create: a description shape wins over an anchor shape 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": 7,
+      "description": 7,
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`project compatibility corpus > create: a longer array description is refused as mistyped 1`] = `
 {
   "changes": {},
@@ -175,6 +195,48 @@ exports[`project compatibility corpus > create: a name is stored as it came, spa
 }
 `;
 
+exports[`project compatibility corpus > create: a null anchor with a side is a side alone 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 0.5,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": null,
+      "name": "New",
+      "side": "before",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 0.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`project compatibility corpus > create: a null description is stored as null 1`] = `
 {
   "changes": {
@@ -257,6 +319,47 @@ exports[`project compatibility corpus > create: a null parent is the top level 1
 }
 `;
 
+exports[`project compatibility corpus > create: a null side alone names no placement 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "side": null,
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`project compatibility corpus > create: a numeric description is refused as mistyped 1`] = `
 {
   "changes": {},
@@ -270,6 +373,25 @@ exports[`project compatibility corpus > create: a numeric description is refused
   },
   "response": {
     "error": "description must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a numeric side is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "side": 7,
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "side must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -398,6 +520,392 @@ exports[`project compatibility corpus > create: a parent places it after that pa
 }
 `;
 
+exports[`project compatibility corpus > create: a parent row wins over an anchor row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "missing",
+      "name": "New",
+      "parentId": "missing",
+      "side": "after",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "parentId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a side alone of after places it last 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "side": "after",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a side alone of before places it first 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 0.5,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "side": "before",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 0.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a side alone past a large position discloses its reindex 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 6,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 5,
+          },
+          "before": {
+            "position": 1600,
+          },
+          "id": "<nextProject>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "name": "New",
+      "side": "after",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 6,
+    "reindexed": [
+      {
+        "id": "<project>",
+        "position": 1,
+      },
+      {
+        "id": "<foreignProject>",
+        "position": 2,
+      },
+      {
+        "id": "<movingProject>",
+        "position": 3,
+      },
+      {
+        "id": "<prevProject>",
+        "position": 4,
+      },
+      {
+        "id": "<nextProject>",
+        "position": 5,
+      },
+      {
+        "id": "<projects:new:1>",
+        "position": 6,
+      },
+    ],
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: a side that is neither before nor after 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "name": "New",
+      "side": "middle",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after'",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: an anchor among the parent’s children 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": "<project>",
+          "position": 0.5,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<childProject>",
+      "name": "New",
+      "parentId": "<project>",
+      "side": "before",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": "<project>",
+    "position": 0.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: an anchor and after place it after the anchor 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 4.5,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "name": "New",
+      "side": "after",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 4.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: an anchor and before place it before the anchor 1`] = `
+{
+  "changes": {
+    "projects": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<projects:new:1>",
+          "name": "New",
+          "parent_id": null,
+          "position": 3.5,
+          "updated_at": 1800000060000,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "name": "New",
+      "side": "before",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "createdAt": 1800000060000,
+    "description": null,
+    "id": "<projects:new:1>",
+    "name": "New",
+    "parentId": null,
+    "position": 3.5,
+    "updatedAt": 1800000060000,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: an anchor that is not among the new siblings 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "name": "New",
+      "parentId": "<project>",
+      "side": "after",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "anchorId is not a sibling in the target scope",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: an anchor with no position 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "name": "New",
+      "side": "after",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "anchorId has no position to anchor against",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: an anchor with no side 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevProject>",
+      "name": "New",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after' when anchorId is given",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`project compatibility corpus > create: an array body is refused as not an object 1`] = `
 {
   "changes": {},
@@ -520,6 +1028,66 @@ exports[`project compatibility corpus > create: an object description is refused
 }
 `;
 
+exports[`project compatibility corpus > create: anchorId a number 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": 7,
+      "name": "New",
+      "side": "after",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "anchorId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: anchorId empty 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "",
+      "name": "New",
+      "side": "after",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "anchorId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`project compatibility corpus > create: anchorId names no row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "missing",
+      "name": "New",
+      "side": "after",
+    },
+    "method": "post",
+    "path": "/api/projects",
+  },
+  "response": {
+    "error": "anchorId does not reference an existing project",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`project compatibility corpus > create: appending past a large position discloses its reindex 1`] = `
 {
   "changes": {
@@ -539,48 +1107,10 @@ exports[`project compatibility corpus > create: appending past a large position 
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<project>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<foreignProject>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevProject>",
-        },
-        {
-          "after": {
             "position": 5,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextProject>",
         },
@@ -1017,8 +1547,8 @@ exports[`project compatibility corpus > delete: a project with a workflow of its
           "created_at": 1800000000000,
           "id": "<activity_log:seed:13>",
           "item_id": "<foreignItem>",
-          "metadata": "{"workphaseId":"<foreignPhase>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "updated": [],
@@ -1052,7 +1582,9 @@ exports[`project compatibility corpus > delete: a project with a workflow of its
           "parent_id": null,
           "position": 1,
           "project_id": "<foreignProject>",
+          "status": "active",
           "title": "Foreign item",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<foreignPhase>",
@@ -1095,7 +1627,6 @@ exports[`project compatibility corpus > delete: a project with a workflow of its
         {
           "created_at": 1800000000000,
           "id": "<foreignPhase>",
-          "is_terminal": 0,
           "name": "Foreign phase",
           "position": 1,
           "triggers_notification": 0,
@@ -1127,40 +1658,40 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "created_at": 1800000000000,
           "id": "<activity_log:seed:1>",
           "item_id": "<prevItem>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created",
           "created_at": 1800000000000,
           "id": "<activity_log:seed:2>",
           "item_id": "<movingItem>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created",
           "created_at": 1800000000000,
           "id": "<activity_log:seed:3>",
           "item_id": "<nextItem>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created",
           "created_at": 1800000000000,
           "id": "<activity_log:seed:4>",
           "item_id": "<parentItem>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created",
           "created_at": 1800000000000,
           "id": "<activity_log:seed:5>",
           "item_id": "<attachedChild>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Moving" (attached)",
@@ -1175,8 +1706,8 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "created_at": 1800000000000,
           "id": "<activity_log:seed:7>",
           "item_id": "<detachedChild>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Moving" (detached)",
@@ -1191,8 +1722,8 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "created_at": 1800000000000,
           "id": "<activity_log:seed:9>",
           "item_id": "<anchorChild>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Parent" (attached)",
@@ -1207,16 +1738,16 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "created_at": 1800000000000,
           "id": "<activity_log:seed:11>",
           "item_id": "<unsortedItem>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created",
           "created_at": 1800000000000,
           "id": "<activity_log:seed:12>",
           "item_id": "<doneItem>",
-          "metadata": "{"workphaseId":"<done>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "updated": [],
@@ -1250,7 +1781,9 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "parent_id": null,
           "position": 1,
           "project_id": "<project>",
+          "status": "active",
           "title": "Previous",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<todo>",
@@ -1266,7 +1799,9 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "parent_id": null,
           "position": 2,
           "project_id": "<project>",
+          "status": "active",
           "title": "Moving",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<todo>",
@@ -1282,7 +1817,9 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "parent_id": null,
           "position": 3,
           "project_id": "<project>",
+          "status": "active",
           "title": "Next",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<todo>",
@@ -1298,7 +1835,9 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "parent_id": null,
           "position": 4,
           "project_id": "<project>",
+          "status": "active",
           "title": "Parent",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<todo>",
@@ -1314,10 +1853,12 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "parent_id": "<movingItem>",
           "position": 1,
           "project_id": "<project>",
+          "status": "active",
           "title": "Attached child",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
-          "workphase_id": "<todo>",
+          "workphase_id": null,
         },
         {
           "agent_id": null,
@@ -1330,7 +1871,9 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "parent_id": "<movingItem>",
           "position": 5,
           "project_id": "<project>",
+          "status": "active",
           "title": "Detached child",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<todo>",
@@ -1346,10 +1889,12 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "parent_id": "<parentItem>",
           "position": 1,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "Anchor child",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
-          "workphase_id": "<todo>",
+          "workphase_id": null,
         },
         {
           "agent_id": null,
@@ -1360,9 +1905,11 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "id": "<unsortedItem>",
           "is_attached": 0,
           "parent_id": null,
-          "position": null,
+          "position": 6,
           "project_id": "<project>",
+          "status": "active",
           "title": "Unsorted",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": null,
@@ -1378,10 +1925,12 @@ exports[`project compatibility corpus > delete: a project with child projects, a
           "parent_id": null,
           "position": null,
           "project_id": "<project>",
+          "status": "done",
           "title": "Completed",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
-          "workphase_id": "<done>",
+          "workphase_id": null,
         },
       ],
       "updated": [],
@@ -1430,7 +1979,6 @@ exports[`project compatibility corpus > delete: a project with child projects, a
         {
           "created_at": 1800000000000,
           "id": "<todo>",
-          "is_terminal": 0,
           "name": "Todo",
           "position": 1,
           "triggers_notification": 0,
@@ -1439,7 +1987,6 @@ exports[`project compatibility corpus > delete: a project with child projects, a
         {
           "created_at": 1800000000000,
           "id": "<active>",
-          "is_terminal": 0,
           "name": "Active",
           "position": 2,
           "triggers_notification": 1,
@@ -1448,7 +1995,6 @@ exports[`project compatibility corpus > delete: a project with child projects, a
         {
           "created_at": 1800000000000,
           "id": "<done>",
-          "is_terminal": 1,
           "name": "Done",
           "position": 3,
           "triggers_notification": 0,
@@ -1882,48 +2428,10 @@ exports[`project compatibility corpus > edit: a parent change past a large posit
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<project>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<foreignProject>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingProject>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevProject>",
-        },
-        {
-          "after": {
             "position": 5,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextProject>",
         },

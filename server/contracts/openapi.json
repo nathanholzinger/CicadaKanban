@@ -461,6 +461,28 @@
         }
       }
     },
+    "/api/workflows/{id}/items": {
+      "get": {
+        "operationId": "listWorkflowItems",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/Id" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Existing success response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkflowItemList" } } }
+          },
+          "404": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
     "/api/workphases": {
       "post": {
         "operationId": "createWorkphase",
@@ -504,8 +526,8 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Workphase" } } }
           },
           "400": {
-            "description": "The body is refused, or the flip would leave a column spanning both kinds, which it names",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkphaseConflict" } } }
+            "description": "Existing error response",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
           "404": {
             "description": "Existing error response",
@@ -1348,8 +1370,16 @@
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "isAttached": { "type": "boolean" },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
-          "anchorId": { "$ref": "#/components/schemas/Id" },
-          "side": {},
+          "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
+          "anchorId": {
+            "description": "The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          },
+          "side": {
+            "description": "before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none.",
+            "anyOf": [{ "$ref": "#/components/schemas/Side" }, { "type": "null" }]
+          },
           "position": { "not": {} }
         },
         "additionalProperties": {}
@@ -1367,12 +1397,6 @@
               },
               {
                 "type": "object",
-                "properties": { "anchorId": {} },
-                "required": ["anchorId"],
-                "additionalProperties": {}
-              },
-              {
-                "type": "object",
                 "properties": { "parentId": {} },
                 "required": ["parentId"],
                 "additionalProperties": {}
@@ -1382,12 +1406,51 @@
                 "properties": { "isAttached": {} },
                 "required": ["isAttached"],
                 "additionalProperties": {}
+              },
+              { "type": "object", "properties": { "status": {} }, "required": ["status"], "additionalProperties": {} },
+              {
+                "type": "object",
+                "properties": { "trackingMode": {} },
+                "required": ["trackingMode"],
+                "additionalProperties": {}
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "anchorId": {
+                    "anyOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" },
+                      { "type": "array", "items": {} },
+                      { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} }
+                    ]
+                  }
+                },
+                "required": ["anchorId"],
+                "additionalProperties": {}
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "side": {
+                    "anyOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" },
+                      { "type": "array", "items": {} },
+                      { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} }
+                    ]
+                  }
+                },
+                "required": ["side"],
+                "additionalProperties": {}
               }
             ]
           },
           {
             "anyOf": [
-              { "type": "object", "properties": { "anchorId": { "not": {} } }, "additionalProperties": {} },
+              { "type": "object", "properties": { "anchorId": { "type": "null" } }, "additionalProperties": {} },
               {
                 "type": "object",
                 "properties": { "anchorId": {}, "side": { "$ref": "#/components/schemas/Side" } },
@@ -1419,9 +1482,25 @@
           "projectId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "status": {
+            "description": "Left out, the create is Backlog, or Active when it names a workphase (wiki item-status §4.1).",
+            "$ref": "#/components/schemas/ItemStatus"
+          },
           "isAttached": {
             "description": "A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused.",
             "type": "boolean"
+          },
+          "trackingMode": {
+            "description": "quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow when its project owns or inherits a workflow with a workphase, and as Quick otherwise, with no project included (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4).",
+            "$ref": "#/components/schemas/TrackingMode"
+          },
+          "anchorId": {
+            "description": "The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          },
+          "side": {
+            "description": "before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none.",
+            "anyOf": [{ "$ref": "#/components/schemas/Side" }, { "type": "null" }]
           }
         },
         "required": ["title"],
@@ -1439,7 +1518,10 @@
           "assigneeType": { "description": "A string or null.", "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
-          "isAttached": { "type": "boolean" }
+          "isAttached": { "type": "boolean" },
+          "workphaseId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" }
         },
         "additionalProperties": {}
       },
@@ -1461,6 +1543,8 @@
         "required": ["success"],
         "additionalProperties": false
       },
+      "ItemStatus": { "type": "string", "enum": ["backlog", "active", "done"] },
+      "TrackingMode": { "type": "string", "enum": ["quick", "workflow"] },
       "Item": {
         "type": "object",
         "properties": {
@@ -1473,6 +1557,9 @@
           "description": { "type": ["string", "null"] },
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
+          "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
@@ -1495,6 +1582,9 @@
           "description",
           "position",
           "isAttached",
+          "status",
+          "trackingMode",
+          "effectiveStatus",
           "assigneeType",
           "agentId",
           "createdAt",
@@ -1516,6 +1606,9 @@
           "description": { "type": ["string", "null"] },
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
+          "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
@@ -1539,6 +1632,9 @@
           "description",
           "position",
           "isAttached",
+          "status",
+          "trackingMode",
+          "effectiveStatus",
           "assigneeType",
           "agentId",
           "createdAt",
@@ -1561,6 +1657,9 @@
           "description": { "type": ["string", "null"] },
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
+          "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
@@ -1573,7 +1672,7 @@
           },
           "positionScope": { "$ref": "#/components/schemas/PositionScope" },
           "depth": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
-          "workflowId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "effectiveWorkflowId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "children": { "type": "array", "items": { "$ref": "#/components/schemas/ItemChild" } },
           "activity": { "type": "array", "items": { "$ref": "#/components/schemas/Activity" } }
         },
@@ -1587,6 +1686,9 @@
           "description",
           "position",
           "isAttached",
+          "status",
+          "trackingMode",
+          "effectiveStatus",
           "assigneeType",
           "agentId",
           "createdAt",
@@ -1594,7 +1696,7 @@
           "completedAt",
           "positionScope",
           "depth",
-          "workflowId",
+          "effectiveWorkflowId",
           "children",
           "activity"
         ],
@@ -1612,6 +1714,9 @@
           "description": { "type": ["string", "null"] },
           "position": { "type": ["number", "null"] },
           "isAttached": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
+          "status": { "$ref": "#/components/schemas/ItemStatus" },
+          "trackingMode": { "$ref": "#/components/schemas/TrackingMode" },
+          "effectiveStatus": { "$ref": "#/components/schemas/ItemStatus" },
           "assigneeType": { "type": ["string", "null"] },
           "agentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
@@ -1635,6 +1740,9 @@
           "description",
           "position",
           "isAttached",
+          "status",
+          "trackingMode",
+          "effectiveStatus",
           "assigneeType",
           "agentId",
           "createdAt",
@@ -1657,15 +1765,79 @@
         "required": ["id", "itemId", "type", "content", "metadata", "createdAt"],
         "additionalProperties": false
       },
-      "ProjectMove": {
+      "ProjectMoveFields": {
         "type": "object",
         "properties": {
           "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
-          "prevId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
-          "nextId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "anchorId": {
+            "description": "The sibling to place this project beside. Left out or null, it names none: a side alone places the project first or last among its siblings.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          },
+          "side": {
+            "description": "before or after: which side of the anchor, or with no anchor, first or last among the siblings. Required with an anchor. Left out or null, it names none.",
+            "anyOf": [{ "$ref": "#/components/schemas/Side" }, { "type": "null" }]
+          },
           "position": { "not": {} }
         },
         "additionalProperties": {}
+      },
+      "ProjectMove": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ProjectMoveFields" },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": { "parentId": {} },
+                "required": ["parentId"],
+                "additionalProperties": {}
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "anchorId": {
+                    "anyOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" },
+                      { "type": "array", "items": {} },
+                      { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} }
+                    ]
+                  }
+                },
+                "required": ["anchorId"],
+                "additionalProperties": {}
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "side": {
+                    "anyOf": [
+                      { "type": "string" },
+                      { "type": "number" },
+                      { "type": "boolean" },
+                      { "type": "array", "items": {} },
+                      { "type": "object", "propertyNames": { "type": "string" }, "additionalProperties": {} }
+                    ]
+                  }
+                },
+                "required": ["side"],
+                "additionalProperties": {}
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              { "type": "object", "properties": { "anchorId": { "type": "null" } }, "additionalProperties": {} },
+              {
+                "type": "object",
+                "properties": { "anchorId": {}, "side": { "$ref": "#/components/schemas/Side" } },
+                "required": ["anchorId", "side"],
+                "additionalProperties": {}
+              }
+            ]
+          }
+        ]
       },
       "ProjectCreate": {
         "type": "object",
@@ -1675,7 +1847,15 @@
             "description": "A string or null; an empty one is stored as null.",
             "type": ["string", "null"]
           },
-          "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] }
+          "parentId": { "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }] },
+          "anchorId": {
+            "description": "The sibling to place this project beside. Left out or null, it names none: a side alone places the project first or last among its siblings.",
+            "anyOf": [{ "$ref": "#/components/schemas/Id" }, { "type": "null" }]
+          },
+          "side": {
+            "description": "before or after: which side of the anchor, or with no anchor, first or last among the siblings. Required with an anchor. Left out or null, it names none.",
+            "anyOf": [{ "$ref": "#/components/schemas/Side" }, { "type": "null" }]
+          }
         },
         "required": ["name"],
         "additionalProperties": {}
@@ -1821,19 +2001,18 @@
           "description": { "type": ["string", "null"] },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
-          "workphases": { "type": "array", "items": { "$ref": "#/components/schemas/Workphase" } },
-          "items": { "type": "array", "items": { "$ref": "#/components/schemas/ItemChild" } }
+          "workphases": { "type": "array", "items": { "$ref": "#/components/schemas/Workphase" } }
         },
-        "required": ["id", "projectId", "name", "description", "createdAt", "updatedAt", "workphases", "items"],
+        "required": ["id", "projectId", "name", "description", "createdAt", "updatedAt", "workphases"],
         "additionalProperties": false
       },
+      "WorkflowItemList": { "type": "array", "items": { "$ref": "#/components/schemas/ItemChild" } },
       "WorkphaseCreate": {
         "type": "object",
         "properties": {
           "workflowId": { "description": "Required: an existing workflow.", "$ref": "#/components/schemas/Id" },
           "name": { "type": "string", "description": "Required: a missing or empty name is refused. A string." },
-          "triggersNotification": { "description": "A boolean. Left out, it is off.", "type": "boolean" },
-          "isTerminal": { "description": "A boolean. Left out, it is off.", "type": "boolean" }
+          "triggersNotification": { "description": "A boolean. Left out, it is off.", "type": "boolean" }
         },
         "required": ["workflowId", "name"],
         "additionalProperties": {}
@@ -1842,11 +2021,7 @@
         "type": "object",
         "properties": {
           "name": { "description": "A string; an empty one is stored.", "type": "string" },
-          "triggersNotification": { "description": "A boolean.", "type": "boolean" },
-          "isTerminal": {
-            "description": "A boolean. A change of status re-files the workphase's items as done or active, and is refused when a column would then span a terminal and a non-terminal workphase.",
-            "type": "boolean"
-          }
+          "triggersNotification": { "description": "A boolean.", "type": "boolean" }
         },
         "additionalProperties": {}
       },
@@ -1870,16 +2045,9 @@
           "name": { "type": "string" },
           "position": { "type": "number" },
           "triggersNotification": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
-          "isTerminal": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
         },
-        "required": ["id", "workflowId", "name", "position", "triggersNotification", "isTerminal", "createdAt"],
-        "additionalProperties": false
-      },
-      "WorkphaseConflict": {
-        "type": "object",
-        "properties": { "error": { "type": "string" }, "conflictingColumnId": { "$ref": "#/components/schemas/Id" } },
-        "required": ["error"],
+        "required": ["id", "workflowId", "name", "position", "triggersNotification", "createdAt"],
         "additionalProperties": false
       },
       "WorkphaseDeleteReport": {
@@ -2058,9 +2226,10 @@
         "properties": {
           "uncovered": { "type": "array", "items": { "$ref": "#/components/schemas/ColumnSubRow" } },
           "invalidItems": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "noWorkphaseItems": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
           "needsAttention": { "type": "boolean" }
         },
-        "required": ["uncovered", "invalidItems", "needsAttention"],
+        "required": ["uncovered", "invalidItems", "noWorkphaseItems", "needsAttention"],
         "additionalProperties": false
       },
       "BoardDetail": {
@@ -2075,6 +2244,9 @@
           "updatedAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "columns": { "type": "array", "items": { "$ref": "#/components/schemas/ResolvedColumn" } },
           "unsorted": { "$ref": "#/components/schemas/BoardUnsorted" },
+          "backlog": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "done": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
+          "attached": { "type": "array", "items": { "$ref": "#/components/schemas/Item" } },
           "itemDepthCap": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
         },
         "required": [
@@ -2087,6 +2259,9 @@
           "updatedAt",
           "columns",
           "unsorted",
+          "backlog",
+          "done",
+          "attached",
           "itemDepthCap"
         ],
         "additionalProperties": false
@@ -2277,10 +2452,9 @@
           "name": { "type": "string" },
           "position": { "type": "number" },
           "triggersNotification": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
-          "isTerminal": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
           "createdAt": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
         },
-        "required": ["id", "templateId", "name", "position", "triggersNotification", "isTerminal", "createdAt"],
+        "required": ["id", "templateId", "name", "position", "triggersNotification", "createdAt"],
         "additionalProperties": false
       },
       "WorkflowTemplate": {

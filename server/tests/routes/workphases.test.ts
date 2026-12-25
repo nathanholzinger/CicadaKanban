@@ -7,15 +7,16 @@ import {
   createWorkphase,
   createItem,
   createColumn,
-  createBoard,
   readBoard,
   columnOn,
   covers,
+  getRow,
+  move,
   reorderWorkphases,
   workflowWithPhases,
 } from '../fixtures.js';
 
-// A workflow with non-terminal workphases W1 to W4, in that order, and a board with
+// A workflow with workphases W1 to W4, in that order, and a board with
 // two columns: `a`, from W1 to W3, and `b`, covering W4 alone.
 async function setupAB() {
   const { project, workflow, board, phases: w } = await workflowWithPhases(['W1', 'W2', 'W3', 'W4']);
@@ -96,7 +97,7 @@ describe('PUT /api/workphases/:id', () => {
     expect(res.status).toBe(404);
   });
 
-  it('updates name and coerces truthy/falsy flags to 1/0', async () => {
+  it('updates name and coerces the notification flag to 1/0', async () => {
     const {
       phases: [phase],
     } = await workflowWithPhases(['Todo']);
@@ -104,12 +105,12 @@ describe('PUT /api/workphases/:id', () => {
     const res = await request(app).put(`/api/workphases/${phase.id}`).send({
       name: 'In Progress',
       triggersNotification: true,
-      isTerminal: false,
     });
     expect(res.status).toBe(200);
     expect(res.body.name).toBe('In Progress');
     expect(res.body.triggersNotification).toBe(1);
-    expect(res.body.isTerminal).toBe(0);
+    // A workphase has no done setting, so none is answered (wiki item-status §2.1).
+    expect(res.body).not.toHaveProperty('isTerminal');
   });
 
   it('preserves existing fields when they are omitted from the body', async () => {
@@ -122,139 +123,55 @@ describe('PUT /api/workphases/:id', () => {
     expect(res.body.triggersNotification).toBe(1);
   });
 
-  // Flipping isTerminal re-validates the covering columns and backfills the
-  // items.
-  describe('isTerminal flip', () => {
-    it('BCU-3.4: a terminal-flag change that would leave a column covering both terminal and non-terminal workphases is refused', async () => {
+  // Whether an item is finished is its own status, so a workphase has no setting for it: a write that
+  // carries one ignores it, as it does any field it doesn't read (wiki item-status §2.1).
+  describe('a done setting', () => {
+    it('STAT-1.4: is ignored by a create and an edit, which re-file no item and refuse no column', async () => {
       const { project, workflow, board } = await workflowWithPhases([]);
-      // A second board with no columns, before the workphases exist.
-      const otherBoard = await createBoard(workflow.id, { name: 'Other' });
-      const [w1, w2, w3] = [
-        await createWorkphase(workflow.id, { name: 'W1' }),
-        await createWorkphase(workflow.id, { name: 'W2' }),
-        await createWorkphase(workflow.id, { name: 'W3' }),
+      const created = await request(app)
+        .post('/api/workphases')
+        .send({ workflowId: workflow.id, name: 'Review', isTerminal: true });
+      expect(created.status).toBe(201);
+      expect(created.body).not.toHaveProperty('isTerminal');
+      const review = created.body;
+      // Every later read of the workphase carries no Done setting.
+      const workflowRead = await request(app).get(`/api/workflows/${workflow.id}`);
+      expect(workflowRead.body.workphases.map((p: { id: string }) => p.id)).toContain(review.id);
+      for (const p of workflowRead.body.workphases) expect(p).not.toHaveProperty('isTerminal');
+
+      const other = await createWorkphase(workflow.id, { name: 'Next' });
+      const both = await createColumn(board.id, review.id, other.id, { name: 'Both' });
+      // A Free item moved into that workphase is Active, completedAt null, and the board shows it in the column.
+      const mover = await createItem({ projectId: project.id, workphaseId: other.id, title: 'Mover' });
+      expect(getRow(mover.id)).toMatchObject({ isAttached: 0, status: 'active', workphaseId: other.id });
+      const moved = await move(mover.id, { workphaseId: review.id });
+      expect(moved.status).toBe(200);
+      expect(moved.body).toMatchObject({ status: 'active', workphaseId: review.id, completedAt: null });
+      const reviewRow = (await columnOn(board.id, both.id)).subRows.find(r => r.workphase.id === review.id)!;
+      expect(reviewRow.items.map(i => i.id)).toEqual([mover.id]);
+
+      const items = [
+        await createItem({ projectId: project.id, workphaseId: review.id, title: 'A' }),
+        await createItem({ projectId: project.id, workphaseId: review.id, title: 'B' }),
       ];
-      const early = await createColumn(board.id, w1.id, w2.id, { name: 'Early' });
-      const xs = [
-        await createItem({ projectId: project.id, workphaseId: w2.id, title: 'X1' }),
-        await createItem({ projectId: project.id, workphaseId: w2.id, title: 'X2' }),
-      ];
-      const itemRead = async (id: string) => (await request(app).get(`/api/items/${id}`)).body;
-      const itemsBefore = await Promise.all(xs.map(x => itemRead(x.id)));
-      const makeW2Terminal = () => request(app).put(`/api/workphases/${w2.id}`).send({ isTerminal: true });
-      const w2IsTerminal = async () => {
-        const read = await request(app).get(`/api/workflows/${workflow.id}`);
-        return read.body.workphases.find((p: { id: string }) => p.id === w2.id).isTerminal;
-      };
+      const itemsRead = async () =>
+        Promise.all([mover, ...items].map(async i => (await request(app).get(`/api/items/${i.id}`)).body));
+      const before = await itemsRead();
+      expect(before.map(i => [i.status, i.completedAt, i.workphaseId])).toEqual([
+        ['active', null, review.id],
+        ['active', null, review.id],
+        ['active', null, review.id],
+      ]);
 
-      const refused = await makeW2Terminal();
-      expect(refused.status).toBe(400);
-      expect(refused.body.conflictingColumnId).toBe(early.id);
-      expect(refused.body.error).toContain('"Early"');
-      // Nothing changed: W2 is still non-terminal, and its items are as they were.
-      expect(await w2IsTerminal()).toBe(0);
-      expect(await Promise.all(xs.map(x => itemRead(x.id)))).toEqual(itemsBefore);
-      expect(itemsBefore.map(i => i.completedAt)).toEqual([null, null]);
-
-      // With a column on another board covering W2 too, one of the two is named.
-      const early2 = await createColumn(otherBoard.id, w2.id, w3.id);
-      const again = await makeW2Terminal();
-      expect(again.status).toBe(400);
-      expect([early.id, early2.id]).toContain(again.body.conflictingColumnId);
-
-      // Covered by no column, W2 can change.
-      for (const id of [early.id, early2.id]) await request(app).delete(`/api/columns/${id}`);
-      expect((await makeW2Terminal()).status).toBe(200);
-      expect(await w2IsTerminal()).toBe(1);
-      expect((await request(app).put(`/api/workphases/${w2.id}`).send({ isTerminal: false })).status).toBe(200);
-
-      // So can a workphase a column covers alone.
-      await createColumn(board.id, w2.id, w2.id);
-      expect((await makeW2Terminal()).status).toBe(200);
-      expect(await w2IsTerminal()).toBe(1);
-    });
-
-    it('backfills items on a non-terminal -> terminal flip, preserving their position order as completedAt order, and clears position', async () => {
-      const {
-        project,
-        phases: [review],
-      } = await workflowWithPhases(['Review']);
-      const a = await createItem({ projectId: project.id, workphaseId: review.id, title: 'A' });
-      const b = await createItem({ projectId: project.id, workphaseId: review.id, title: 'B' });
-      const c = await createItem({ projectId: project.id, workphaseId: review.id, title: 'C' });
-      expect(a.position).toBeLessThan(b.position);
-      expect(b.position).toBeLessThan(c.position);
-
-      const res = await request(app).put(`/api/workphases/${review.id}`).send({ isTerminal: true });
-      expect(res.status).toBe(200);
-
-      const [ra, rb, rc] = await Promise.all(
-        [a, b, c].map(i =>
-          request(app)
-            .get(`/api/items/${i.id}`)
-            .then(r => r.body),
-        ),
-      );
-      expect(ra.position).toBeNull();
-      expect(rb.position).toBeNull();
-      expect(rc.position).toBeNull();
-      expect(ra.completedAt).not.toBeNull();
-      expect(ra.completedAt).toBeLessThan(rb.completedAt);
-      expect(rb.completedAt).toBeLessThan(rc.completedAt);
-    });
-
-    it('backfills items on a terminal -> non-terminal flip, preserving their completedAt order as position order, and clears completedAt', async () => {
-      const {
-        project,
-        phases: [review],
-      } = await workflowWithPhases(['Review']);
-      const a = await createItem({ projectId: project.id, workphaseId: review.id, title: 'A' });
-      const b = await createItem({ projectId: project.id, workphaseId: review.id, title: 'B' });
-      const c = await createItem({ projectId: project.id, workphaseId: review.id, title: 'C' });
-      // Round-trip through the 0->1 flip (covered above) to get real,
-      // distinct completedAt values in a known order without depending on
-      // wall-clock resolution between separate API calls.
-      await request(app).put(`/api/workphases/${review.id}`).send({ isTerminal: true });
-
-      const res = await request(app).put(`/api/workphases/${review.id}`).send({ isTerminal: false });
-      expect(res.status).toBe(200);
-
-      const [ra, rb, rc] = await Promise.all(
-        [a, b, c].map(i =>
-          request(app)
-            .get(`/api/items/${i.id}`)
-            .then(r => r.body),
-        ),
-      );
-      expect(ra.completedAt).toBeNull();
-      expect(rb.completedAt).toBeNull();
-      expect(rc.completedAt).toBeNull();
-      expect(typeof ra.position).toBe('number');
-      expect(ra.position).toBeLessThan(rb.position);
-      expect(rb.position).toBeLessThan(rc.position);
-    });
-
-    it("does not touch an attached child's position/completedAt when its parent's workphase flips terminal", async () => {
-      const {
-        project,
-        phases: [review],
-      } = await workflowWithPhases(['Review']);
-      const parent = await createItem({ projectId: project.id, workphaseId: review.id, title: 'Parent' });
-      const childRes = await request(app).post('/api/items').send({
-        title: 'Child',
-        parentId: parent.id,
-        projectId: project.id,
-      });
-      const child = childRes.body;
-      expect(child.position).not.toBeNull();
-
-      await request(app).put(`/api/workphases/${review.id}`).send({ isTerminal: true });
-
-      const reloaded = await request(app)
-        .get(`/api/items/${child.id}`)
-        .then(r => r.body);
-      expect(reloaded.position).toBe(child.position);
-      expect(reloaded.completedAt).toBeNull();
+      // An edit that holds the field as true, false, 7, null or an array is accepted as the same edit without it
+      // would be, changes no item and is refused by no column.
+      for (const isTerminal of [true, false, 7, null, ['x'], true]) {
+        const res = await request(app).put(`/api/workphases/${review.id}`).send({ isTerminal });
+        expect(res.status, JSON.stringify(isTerminal)).toBe(200);
+        expect(res.body, JSON.stringify(isTerminal)).not.toHaveProperty('isTerminal');
+        expect(res.body.name).toBe('Review');
+      }
+      expect(await itemsRead()).toEqual(before);
     });
   });
 });
@@ -350,8 +267,8 @@ describe('PATCH /api/workphases/reorder', () => {
     expect(ends(restored)).toEqual([w[0].id, w[2].id]);
   });
 
-  it('BCU-4.7: a workphase reorder isn’t checked against a board’s columns', async () => {
-    const { board, phases } = await workflowWithPhases(['W1', 'W2', 'W3', 'W4', { name: 'D1', isTerminal: true }]);
+  it('BCU-4.8: a workphase reorder isn’t checked against a board’s columns', async () => {
+    const { board, phases } = await workflowWithPhases(['W1', 'W2', 'W3', 'W4', 'Done']);
     const w = phases.slice(0, 4);
     const d1 = phases[4];
     const a = await createColumn(board.id, w[0].id, w[1].id);
@@ -363,7 +280,7 @@ describe('PATCH /api/workphases/reorder', () => {
     expect(covers(overlapping.columns.find(col => col.id === a.id)!)).toEqual([w[0].id, w[2].id, w[1].id]);
     expect(covers(overlapping.columns.find(col => col.id === c.id)!)).toEqual([w[2].id, w[1].id, w[3].id]);
 
-    // A now covers a terminal workphase and non-terminal ones.
+    // A now covers D1, which is a workphase like the others.
     expect((await reorderWorkphases([w[0], d1, w[1], w[2], w[3]])).status).toBe(200);
     const mixed = await readBoard(board.id);
     expect(covers(mixed.columns.find(col => col.id === a.id)!)).toEqual([w[0].id, d1.id, w[1].id]);

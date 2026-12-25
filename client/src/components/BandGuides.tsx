@@ -4,19 +4,19 @@
 import { Fragment, type ReactNode } from 'react';
 import { ACTIVE_CONTEXT_OUTLINE } from './dragChrome';
 import { useDragSession } from './workflow/DragSessionContext';
-import { DRAG_CARD_COUNT_ATTR, dragRegionProps } from './workflow/dragRegions';
+import { DRAG_CARD_COUNT_ATTR, dragRegionProps, type StatusList } from './workflow/dragRegions';
 import { reservationFor, type Reservation } from './workflow/dragBands';
 import { SHORT_CARD_METRICS } from './cardMetrics';
 
 // The column drop bands, made visible (wiki board-drag-interaction §5):
 // content-anchored and space-reserving. These are Board layer's own cues,
 // and only Board layer's: while a Card is genuinely locked into anything —
-// a column/sub-row, or a Card — every carve-out disappears, since nothing
+// a card list, or a Card — every carve-out disappears, since nothing
 // about a bare hover elsewhere changes what a release commits.
 //
 // The reservation is exact — a region's total rendered height never
 // changes whether or not it's the live hover target, because the ghost row
-// (`KanbanCard.tsx::ShortCard`) is pinned to exactly `SHORT_CARD_HEIGHT_PX`,
+// (`KanbanCard`'s root, drawn as a ShortCard) is pinned to exactly `SHORT_CARD_HEIGHT_PX`,
 // and every zone below is sized from that same constant plus the card
 // lists' own shared gap (`CARD_LIST_GAP_PX`) rather than the height alone.
 // Both are fixed facts about the card, in `cardMetrics.ts` — nothing here
@@ -30,19 +30,19 @@ import { SHORT_CARD_METRICS } from './cardMetrics';
 //     `itemListOps.ts::Placement`) fills the reservation instead — same net height.
 //     The divider lines stay, at the same fixed offsets, since the ghost's
 //     own insertion is exactly what they have to stay stable against.
-// Terminal and truly-empty regions collapse to one single band spanning
-// their own height (no top/bottom to speak of — dragBands.ts::bandFor).
+// The Done list and truly-empty regions collapse to one single band spanning
+// their own height (no top/bottom to speak of — dragBands.ts::bandFor). The Backlog list with
+// cards is carved as a workphase list is.
 //
 // The reservation math, so the height is identical hovered or not (a
 // non-hovered list has one fewer gap than the hovered one, since the ghost
 // row brings both its own height *and* one more gap when it joins):
-//   - 1+ cards, non-terminal: two zones of `(h + gap) / 2` each.
+//   - 1+ cards, in a workphase list or the Backlog list: two zones of `(h + gap) / 2` each.
 //   - genuinely empty: one zone of `h` alone — the hovered list holds the
 //     ghost with no sibling to gap against.
-//   - terminal with cards: one *bottom-only* zone of `h + gap` — a done
-//     region's ghost always previews last (as the newest completion),
-//     exactly where this zone is. Reserving nothing here would let the
-//     ghost's entry grow the region.
+//   - the Done list with cards: one *top-only* zone of `h + gap`, the height
+//     the ghost adds when it joins, where its ghost previews (first, as the newest completion).
+//     Reserving nothing here would let the ghost's entry grow the region.
 //
 // Two special cases: an empty region carves the *full* card height, not
 // two halves (nothing to shift out of the way); a region with exactly one
@@ -56,7 +56,7 @@ import { SHORT_CARD_METRICS } from './cardMetrics';
 //
 // Card (KanbanCard.tsx) draws the active-context outline directly on
 // itself, for its own Descendants section too; this file draws it for a
-// column/sub-row instead, plus everything above.
+// card list (a column, sub-row, or the Backlog or Done list) instead, plus everything above.
 
 const DIVIDER = 'pointer-events-none absolute right-2 left-2 border-t border-dashed border-zinc-400/35';
 const ZONE_LABEL =
@@ -67,7 +67,8 @@ interface DragCarveFrameProps {
   regionKey: string;
   /** The rows `children` actually renders — the same array, so the counts below can't drift from the list (derived here once, not by each caller). */
   items: readonly { id: string }[];
-  isTerminal: boolean;
+  /** The Backlog or Done list; null for a workphase list. The Done list's every band collapses to one (dragBands.ts::reservationFor). */
+  statusList: StatusList | null;
   /** The name a single collapsed band names itself after — "Move to {targetLabel}". */
   targetLabel: string;
   children: ReactNode;
@@ -89,7 +90,8 @@ interface DragCarveFrameProps {
 
 // Wraps a region's own card-list content (dead-zones-and-all at Board
 // layer) — the one place the band geometry becomes pixels, and the
-// column/sub-row site of `dragRegionProps` (`dragRegions.ts`): this
+// card-list site of `dragRegionProps` (`dragRegions.ts`), for a column, a sub-row and the Backlog or
+// Done list alike (each through `CardList.tsx`): this
 // component's own root is always "the region"
 // `dragStructure.ts::resolveDragStructure` finds, in every branch below, so a
 // carve-out div is always a descendant of it rather than a sibling a
@@ -97,7 +99,7 @@ interface DragCarveFrameProps {
 export function DragCarveFrame({
   regionKey,
   items,
-  isTerminal,
+  statusList,
   targetLabel,
   children,
   droppable,
@@ -164,23 +166,23 @@ export function DragCarveFrame({
 
   // Board layer — dragBands.ts::reservationFor is the one place the
   // shape/height/edge math lives; this only turns its answer into markup.
-  const reservation = reservationFor({ isTerminal, cardCount: otherCardCount }, SHORT_CARD_METRICS);
+  const reservation = reservationFor({ statusList, cardCount: otherCardCount }, SHORT_CARD_METRICS);
 
   if (reservation.shape !== 'positional') {
     // 'empty' / 'none': genuinely nothing *else* here. If the active item's
     // own row isn't here either, there's truly nothing in `children` to
     // show, so the label is the only cue there is. If it is, that row
     // already reserves exactly the space the label would have — rendering
-    // it instead, same as 'terminal' below, rather than doubling up.
-    if (reservation.shape !== 'terminal')
+    // it instead, same as 'status' below, rather than doubling up.
+    if (reservation.shape !== 'status')
       return hasActiveItemRow ? wrap(cards) : wrap(<SingleZone reservation={reservation} targetLabel={targetLabel} />);
-    // 'terminal', with cards: a real bottom-only reservation, sized for the
-    // ghost that always previews last there — not an absolute overlay, which
+    // 'status', with cards: a real top-only reservation, where the ghost previews, sized for
+    // the height the ghost adds there — not an absolute overlay, which
     // would let the ghost's entry grow the region.
     return wrap(
       <>
-        {cards}
         {!hasActiveItemRow && <SingleZone reservation={reservation} targetLabel={targetLabel} />}
+        {cards}
       </>,
     );
   }
@@ -210,10 +212,10 @@ export function DragCarveFrame({
 }
 
 // The one collapsed-band label — 'empty'/'none' get the standalone bordered
-// box (nothing else to show), 'terminal' sits unbordered right after real
+// box (nothing else to show), 'status' sits unbordered right before real
 // cards.
 function SingleZone({ reservation, targetLabel }: { reservation: Reservation; targetLabel: string }) {
-  const bordered = reservation.shape !== 'terminal';
+  const bordered = reservation.shape !== 'status';
   return (
     <div
       aria-hidden="true"

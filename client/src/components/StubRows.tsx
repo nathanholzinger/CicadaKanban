@@ -1,5 +1,5 @@
-// The Stub tier's own rows — StubBody (the shared type-pill + title),
-// AttachedChildRow (a real, draggable Stub, the carried item's ghost included),
+// The Stub tier's own rows — StubBody (the shared type-pill + title), drawn beside the item's checkbox
+// (`ItemCheckbox.tsx`), AttachedChildRow (a real, draggable Stub, the carried item's ghost included),
 // OverflowRow (the count standing in for a row's hidden children, which opens the
 // hierarchy modal), their static drawings, SectionRows, the one list of them that
 // a Card's section and the hierarchy modal both draw.
@@ -12,6 +12,8 @@ import { OVERFLOW_TEXT_CLASS, STUB_ROW_BOX_CLASS, descendantsIndentPx } from './
 import { DropSideIndicator, INVALID_PLACEMENT_CLASS, ZoomCue, useItemRow } from './dragChrome';
 import { useModalHoldPhase, type DescendantsProjection } from './workflow/DragSessionContext';
 import { useDragTuning } from './workflow/DragTuningContext';
+import { useDrawnDone } from './workflow/EffectiveStatusContext';
+import { ItemCheckbox, type ItemCheckHandler } from './ItemCheckbox';
 import type { OverflowRowData, SectionEntry } from './workflow/descendantsSection';
 
 // The type pill + one-line title every Stub-tier render
@@ -21,14 +23,35 @@ import type { OverflowRowData, SectionEntry } from './workflow/descendantsSectio
 // row, carried shadow) on `STUB_ROW_BOX_CLASS`. The pill is the
 // Card tier's own `TypePill`, hidden for an unknown type the same way, and
 // no taller than the title's line (`TypePill.tsx`'s `fitsLine`).
+//
+// A Stub whose effective status is Done is drawn as done, in every one of
+// these renders, the ghost and the carried copy included
+// (wiki item-attachment §12, wiki board-drag-interaction §5a). The look is
+// the working placeholder: the title struck through, in a muted text color.
+// It sits on the content, never on the row's root, and isn't drawn by
+// opacity, which the drag's tiers use (`dragChrome.tsx`, `contentClassName`).
+// The title carries `data-done` from the same condition, for tests, so a
+// test doesn't read the placeholder's classes.
 export function StubBody({ item, itemTypes }: { item: Item; itemTypes: ItemType[] }) {
+  const done = useDrawnDone(item.id);
   return (
     <>
       <TypePill item={item} itemTypes={itemTypes} fitsLine />
-      <span className="truncate text-xs text-zinc-300">{item.title}</span>
+      <span
+        className={done ? 'truncate text-xs text-zinc-500 line-through' : 'truncate text-xs text-zinc-300'}
+        data-done={done || undefined}
+      >
+        {item.title}
+      </span>
     </>
   );
 }
+
+// A row's checkbox and its box, side by side, led by the box's own padding: the carried copy draws its box
+// inside its padded `STUB_ROW_BOX_CLASS` box, and a row draws it before its button, so each starts as far in.
+// Every Stub-tier render draws the box (`ItemCheckbox.tsx::ItemCheckbox`), as it draws `StubBody`:
+// AttachedChildRow (a Card's section, the hierarchy modal, and the ghost), StaticStubRow and the carried copy.
+const STUB_ROW_LEAD_CLASS = 'flex items-center pl-1.5';
 
 interface AttachedChildRowProps {
   item: Item;
@@ -37,6 +60,8 @@ interface AttachedChildRowProps {
   /** The Card whose section this row is in. */
   cardId: string;
   onCardClick?: (id: string) => void;
+  /** A click on the row's checkbox. The active drag's own row, the ghost, takes none. */
+  onItemCheck?: ItemCheckHandler;
   /**
    * True only for the active drag's own row, and only while its current
    * tab state would exceed the depth cap — a dashed red outline (a
@@ -55,6 +80,7 @@ export function AttachedChildRow({
   depth,
   cardId,
   onCardClick,
+  onItemCheck,
   invalid = false,
 }: AttachedChildRowProps) {
   // Draggable within the section's one shared `SortableContext`, through
@@ -99,7 +125,8 @@ export function AttachedChildRow({
       <DropSideIndicator side={dropSide} />
 
       {/* The row's own content takes its tier and its pending pulse; the line above stays at full strength. */}
-      <div className={contentClassName}>
+      <div className={`${STUB_ROW_LEAD_CLASS} ${contentClassName}`}>
+        <ItemCheckbox item={item} onCheck={isDragging ? undefined : onItemCheck} />
         <button
           type="button"
           {...attributes}
@@ -108,7 +135,7 @@ export function AttachedChildRow({
             e.stopPropagation();
             if (!isDragging) onCardClick?.(item.id);
           }}
-          className={`${STUB_ROW_BOX_CLASS} w-full cursor-grab text-left transition-colors hover:bg-zinc-700/40 active:cursor-grabbing`}
+          className={`${STUB_ROW_BOX_CLASS} min-w-0 flex-1 cursor-grab text-left transition-colors hover:bg-zinc-700/40 active:cursor-grabbing`}
         >
           <StubBody item={item} itemTypes={itemTypes} />
         </button>
@@ -172,12 +199,15 @@ export function OverflowRow({ row, cardId, onOpen }: { row: OverflowRowData; car
 
 // A Stub's row drawn with no drag registration: what a Card's section shows while the hierarchy
 // modal holds the Card's rows, so the section keeps its shape under the backdrop and no item is
-// registered twice (the shuffle reads one row per item).
+// registered twice (the shuffle reads one row per item). Its checkbox takes no input.
 function StaticStubRow({ item, itemTypes, depth }: { item: Item; itemTypes: ItemType[]; depth: number }) {
   return (
     <div style={{ paddingLeft: descendantsIndentPx(depth) }}>
-      <div className={STUB_ROW_BOX_CLASS}>
-        <StubBody item={item} itemTypes={itemTypes} />
+      <div className={STUB_ROW_LEAD_CLASS}>
+        <ItemCheckbox item={item} />
+        <div className={`${STUB_ROW_BOX_CLASS} min-w-0 flex-1`}>
+          <StubBody item={item} itemTypes={itemTypes} />
+        </div>
       </div>
     </div>
   );
@@ -193,6 +223,8 @@ interface SectionRowsProps {
   /** The item being dragged, if any. */
   activeId?: string;
   onCardClick?: (id: string) => void;
+  /** A click on a row's checkbox. */
+  onItemCheck?: ItemCheckHandler;
   /** Opens the hierarchy modal from an overflow row. */
   onOpenOverflow?: () => void;
   /** Draws the rows with no drag registration (`StaticStubRow`). */
@@ -210,6 +242,7 @@ export function SectionRows({
   projection,
   activeId,
   onCardClick,
+  onItemCheck,
   onOpenOverflow,
   isStatic = false,
 }: SectionRowsProps) {
@@ -236,6 +269,7 @@ export function SectionRows({
         depth={rowDepth}
         cardId={cardId}
         onCardClick={onCardClick}
+        onItemCheck={onItemCheck}
         invalid={Boolean(projection && isActiveRow && !projection.valid)}
       />
     );

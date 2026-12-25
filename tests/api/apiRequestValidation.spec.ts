@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { API } from '../helpers/api';
 import { resetAndSeedDb } from '../helpers/db';
-import { readApiJson, readApiState } from '../helpers/apiSurfaceState';
+import { expectRefusal, readApiJson, readApiState } from '../helpers/apiSurfaceState';
 import { seedApiWriteScenario, withField, type ApiWrite, type ApiWriteScenario } from '../helpers/apiWriteScenario';
 import { fetchItem, moveItem } from '../helpers/seed';
 
@@ -18,15 +18,6 @@ async function send(request: APIRequestContext, write: ApiWrite, data: unknown):
     headers: { 'Content-Type': 'application/json' },
     data: JSON.stringify(data),
   });
-}
-
-async function expectRefusal(response: APIResponse, status: number) {
-  expect(response.status(), await response.text()).toBe(status);
-  expect(response.headers()['content-type']).toContain('application/json');
-  const body = await response.json();
-  expect(body.error).toEqual(expect.any(String));
-  expect(body.error.length).toBeGreaterThan(0);
-  return body.error as string;
 }
 
 test(
@@ -73,7 +64,7 @@ test('ATT-12.2: an otherwise valid body over the size limit answers JSON 413 wit
 });
 
 test(
-  'ATT-12.3: each read field refuses other JSON types without conversion, strings retain their values and nullable fields clear',
+  'ATT-12.10: each read field refuses other JSON types without conversion, strings retain their values and nullable fields clear',
   { tag: ['@area-boards-columns-unsorted', '@area-item-positioning', '@area-item-sheet', '@area-project-tree'] },
   async ({ request }) => {
     test.setTimeout(120_000);
@@ -135,6 +126,10 @@ test(
           expect(stored[field.path]).toBeNull();
         }
       }
+      // The edit's own workphaseId was cleared above, and no other field's clear refiled it.
+      expect((await fetchItem(request, scenario.item.id)).workphaseId).toBeNull();
+      const edit = scenario.writes.find(write => write.name === 'item edit')!;
+      expect((await send(request, edit, { workphaseId: scenario.w1.id })).status()).toBe(200);
       expect((await fetchItem(request, scenario.item.id)).workphaseId).toBe(scenario.w1.id);
       const moved = await moveItem(request, scenario.item.id, { workphaseId: null });
       expect(moved.workphaseId).toBeNull();

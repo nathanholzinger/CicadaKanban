@@ -1,5 +1,18 @@
 import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
+import type { TrackingMode } from '../../client/src/types';
 import { API } from './api';
+
+// The writes and reads the specs set their state up through. Each request's status is asserted (`checkedOk`,
+// `checkedJson`), so a refused one fails at its own line. The groups, which the file interleaves:
+// - projects: a create, one or a tree of them, a read, an edit, a move and a delete, and the depth cap;
+// - workflows and boards: a workflow, bare or from a template, its workphases and columns, a further board, and a
+//   board's read (`fetchBoard`, `fetchDefaultBoard`), with `columnForWorkphase` and `pickWorkphases` to look in one;
+// - items: a create (plain, Done, with an Unknown workphase, or at pinned positions), a move, an edit, a delete and
+//   a read, the activity since a read, and a wait for the clock to pass a completion stamp and a check of one; and
+//   beside them item types, agents, labels and attachments;
+// - the test-only pins, through the routes under `/api/test`, for a state no request leaves: a project's position,
+//   creation time and parent, and an item's position, workphase, Tracking choice and creation
+//   time.
 
 type WorkflowTemplateName = 'flow' | 'quick';
 
@@ -59,6 +72,24 @@ export async function seedTemplatedWorkflow(
   return { project, workflow: await seedWorkflow(request, project.id, name, templateName) };
 }
 
+// An ordinary workphase added to a templated workflow the way a user adds a phase: a workphase, then a column
+// over it on the default board. A template's phases are the ones it names, so a spec that needs a further column
+// builds it with this. Returns the workflow with the phase. A Done list isn't built this way: it's the board's own,
+// listing the items whose status is Done (wiki boards-columns-unsorted §3b).
+export async function addPhaseColumn(
+  request: APIRequestContext,
+  workflow: SeededWorkflow,
+  name: string,
+): Promise<SeededWorkflow> {
+  const data = { workflowId: workflow.id, name };
+  const phase = await checkedJson(
+    await request.post(`${API}/workphases`, { data }),
+    `POST /workphases ${JSON.stringify(data)}`,
+  );
+  await seedColumn(request, workflow.id, phase.id);
+  return { ...workflow, workphases: [...workflow.workphases, phase] };
+}
+
 // A workflow with no phases yet — pair with addWorkphases below to build one
 // up incrementally.
 export async function seedBareWorkflow(
@@ -67,6 +98,18 @@ export async function seedBareWorkflow(
 ): Promise<{ project: SeededProject; workflow: SeededWorkflow }> {
   const project = await seedProject(request, { name });
   return { project, workflow: await seedWorkflow(request, project.id, name) };
+}
+
+// A project with a bare workflow, the named workphases in order, and a column over each on its default board.
+export async function seedWorkflowWithColumns(
+  request: APIRequestContext,
+  name: string,
+  phaseNames: string[],
+): Promise<{ project: SeededProject; workflow: SeededWorkflow; phases: Array<{ id: string; name: string }> }> {
+  const { project, workflow } = await seedBareWorkflow(request, name);
+  const phases = await addWorkphases(request, workflow.id, phaseNames);
+  for (const phase of phases) await seedColumn(request, workflow.id, phase.id);
+  return { project, workflow, phases };
 }
 
 export async function addWorkphases(
@@ -129,6 +172,25 @@ export async function updateColumn(request: APIRequestContext, id: string, data:
   checkedOk(await request.put(`${API}/columns/${id}`, { data }), `PUT /columns/${id} ${JSON.stringify(data)}`);
 }
 
+// PATCH /columns/reorder with the status asserted: each column to the position given.
+export async function reorderColumns(
+  request: APIRequestContext,
+  columnOrders: ReadonlyArray<{ id: string; position: number }>,
+): Promise<void> {
+  checkedOk(
+    await request.patch(`${API}/columns/reorder`, { data: { columnOrders } }),
+    `PATCH /columns/reorder ${JSON.stringify(columnOrders)}`,
+  );
+}
+
+// PUT /workphases/:id with the status asserted, setting it to raise a notification for an item filed in it.
+export async function setWorkphaseNotifies(request: APIRequestContext, id: string): Promise<void> {
+  checkedOk(
+    await request.put(`${API}/workphases/${id}`, { data: { triggersNotification: true } }),
+    `PUT /workphases/${id} to notify`,
+  );
+}
+
 // PATCH /workphases/reorder with the status asserted: each workphase to the position given.
 export async function reorderWorkphases(
   request: APIRequestContext,
@@ -157,6 +219,40 @@ export interface SeededItem {
 // its parent, a fixture item that never existed.
 export async function seedItem(request: APIRequestContext, data: Record<string, unknown>): Promise<SeededItem> {
   return checkedJson(await request.post(`${API}/items`, { data }), `POST /items ${JSON.stringify(data)}`);
+}
+
+// Waits until the clock has passed `stamp`, so the next completion is stamped later: the Done list orders by
+// completion time, and a tie falls back to creation order.
+export async function awaitClockPast(stamp: number) {
+  await expect.poll(() => Date.now()).toBeGreaterThan(stamp);
+}
+
+// An item that is Done, Free or attached: created, then given the status by a move, as a user completes one.
+// Returns the answer to the move, which carries its `completedAt`.
+export async function seedDoneItem(
+  request: APIRequestContext,
+  data: Record<string, unknown>,
+): Promise<SeededItem & { completedAt: number }> {
+  const created = await seedItem(request, data);
+  return checkedJson(
+    await request.patch(`${API}/items/${created.id}/move`, { data: { status: 'done' } }),
+    `PATCH /items/${created.id}/move to Done`,
+  );
+}
+
+// A Free item the board can't place: Active, with no workphase, in a project whose workflow has a workphase. A create
+// with no workphase is a Backlog item, and one that names `active` alone starts at the workflow's first workphase,
+// so this item is made by a write that names `active` and a null workphase (wiki item-status §4.3), here a move. It shows in Unsorted, under "Unknown
+// workphase" (wiki boards-columns-unsorted §10).
+export async function seedUnknownWorkphaseItem(
+  request: APIRequestContext,
+  data: Record<string, unknown>,
+): Promise<SeededItem> {
+  const created = await seedItem(request, data);
+  return checkedJson(
+    await request.patch(`${API}/items/${created.id}/move`, { data: { status: 'active', workphaseId: null } }),
+    `PATCH /items/${created.id}/move to Active with no workphase`,
+  );
 }
 
 // PATCH /items/:id/move with the status asserted, for a setup move that must have
@@ -270,7 +366,8 @@ export async function fetchProjectDepthCap(request: APIRequestContext): Promise<
 export interface PositionedItemPlan<K extends string> {
   key: K;
   projectId: string;
-  workphaseId: string;
+  /** Left out, the item is a Backlog item: a create with no workphase holds none. Named, the create makes it Active in it. */
+  workphaseId?: string;
   position: number;
   /** Defaults to `Item ${key}`. */
   title?: string;
@@ -283,6 +380,46 @@ export async function pinItemPosition(request: APIRequestContext, id: string, po
   checkedOk(
     await request.patch(`${API}/test/items/${id}/position`, { data: { position } }),
     `pin ${id} at ${position}`,
+  );
+}
+
+// Writes one item's workphase, an id or `null`, through the test-only route
+// `PATCH /api/test/items/:id/workphase`, for a state no write leaves: a Quick item
+// that holds a workphase, or one in a workphase of another workflow.
+export async function pinItemWorkphase(
+  request: APIRequestContext,
+  id: string,
+  workphaseId: string | null,
+): Promise<void> {
+  checkedOk(
+    await request.patch(`${API}/test/items/${id}/workphase`, { data: { workphaseId } }),
+    `pin ${id} in workphase ${workphaseId}`,
+  );
+}
+
+// Writes one item's saved Tracking choice through the test-only route
+// `PATCH /api/test/items/:id/tracking-mode`, for a state no create leaves: an item with
+// no project saved as Workflow, since a create with no project saves Quick, and one
+// that names Workflow is refused (wiki item-status §2.2, §3.4). It writes the row
+// alone, so the item's activity gains no entry.
+export async function pinItemTracking(
+  request: APIRequestContext,
+  id: string,
+  trackingMode: TrackingMode,
+): Promise<void> {
+  checkedOk(
+    await request.patch(`${API}/test/items/${id}/tracking-mode`, { data: { trackingMode } }),
+    `pin ${id} tracking ${trackingMode}`,
+  );
+}
+
+// Pins one item's creation time through the test-only route
+// `PATCH /api/test/items/:id/created-at`: ids are random, so only a pin can tell
+// an order by creation time from one by id, or make two items tie.
+export async function pinItemCreatedAt(request: APIRequestContext, id: string, createdAt: number): Promise<void> {
+  checkedOk(
+    await request.patch(`${API}/test/items/${id}/created-at`, { data: { createdAt } }),
+    `pin ${id} created at ${createdAt}`,
   );
 }
 
@@ -300,7 +437,8 @@ export async function seedPositionedItems<K extends string>(
 ): Promise<Record<K, SeededItem & { position: number }>> {
   const created: SeededItem[] = [];
   for (const { key, projectId, workphaseId, title } of plan) {
-    created.push(await seedItem(request, { title: title ?? `Item ${key}`, projectId, workphaseId }));
+    const data = { title: title ?? `Item ${key}`, projectId, ...(workphaseId ? { workphaseId } : {}) };
+    created.push(await seedItem(request, data));
   }
   const items = {} as Record<K, SeededItem & { position: number }>;
   for (const [i, { key, position }] of plan.entries()) {
@@ -319,6 +457,41 @@ export async function deleteItem(request: APIRequestContext, id: string): Promis
 // GETs one item by id, with the status asserted.
 export async function fetchItem(request: APIRequestContext, id: string) {
   return checkedJson(await request.get(`${API}/items/${id}`), `GET /items/${id}`);
+}
+
+// Item `id`'s own status, `backlog`, `active` or `done`, from its read.
+export async function fetchStatus(request: APIRequestContext, id: string): Promise<string> {
+  return (await fetchItem(request, id)).status;
+}
+
+// An entry in an item's activity, as the item read returns it.
+export interface ActivityEntry {
+  id: string;
+  type: string;
+  content: string;
+}
+
+// The entries item `id`'s activity gained since `known`, in the order the API lists them.
+export async function entriesSince(
+  request: APIRequestContext,
+  id: string,
+  known: readonly ActivityEntry[],
+): Promise<ActivityEntry[]> {
+  const seen = new Set(known.map(entry => entry.id));
+  return ((await fetchItem(request, id)).activity as ActivityEntry[]).filter(entry => !seen.has(entry.id));
+}
+
+// The server stamps `completedAt` by its own clock, and the two processes' readings can differ by a millisecond, so
+// each side of a write's window is widened by STAMP_SKEW_MS. That margin is wider than the skew: it tells the time of
+// the write from a stored or a much older stamp, but not from one taken a few tens of milliseconds earlier.
+const STAMP_SKEW_MS = 50;
+
+// `completedAt` is a stamp from within the write that `window` brackets: `before` and `after` are this clock's
+// readings, in ms, either side of the write.
+export function expectStamp(completedAt: unknown, window: { before: number; after: number }) {
+  expect(completedAt).toEqual(expect.any(Number));
+  expect(completedAt as number).toBeGreaterThanOrEqual(window.before - STAMP_SKEW_MS);
+  expect(completedAt as number).toBeLessThanOrEqual(window.after + STAMP_SKEW_MS);
 }
 
 export async function fetchItemTypes(request: APIRequestContext): Promise<Array<{ id: string; name: string }>> {
@@ -384,7 +557,7 @@ export async function fetchDefaultBoard(request: APIRequestContext, workflowId: 
 
 // The column whose entry workphase is `workphaseId` — a merged column that
 // covers it further in isn't found.
-export function columnForWorkphase(board: SeededBoard, workphaseId: string): SeededColumn {
+export function columnForWorkphase(board: Pick<SeededBoard, 'columns'>, workphaseId: string): SeededColumn {
   const found = board.columns.find(c => c.entryWorkphaseId === workphaseId);
   if (!found) throw new Error(`No column covers workphase "${workphaseId}" as its entry`);
   return found;

@@ -16,11 +16,12 @@ import {
   tabBy,
   topQuarter,
   NO_POP,
+  NO_POP_NO_SNAP,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import {
   dragBoxOf,
-  expectOneMove,
-  expectFollowing,
+  expectUnderPointer,
   expectWithin,
   leanAtGhost,
   mergeRange,
@@ -30,19 +31,21 @@ import {
   seedBoardFixture,
   setSectionExpanded,
 } from '../helpers/boardDragSurface';
-import { settledWrites, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, watchWrites, expectOneMove } from '../helpers/requestHarness';
 import { dropLineOn, placementShown } from '../helpers/overflowTree';
 import {
   columnRegionKey,
   descendantsRegionKey,
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf } from '../helpers/boardDragScenario';
 
-test.use({ viewport: { width: 1800, height: 1100 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 for (const expanded of [false, true]) {
   test(
-    `DRAG-4.1, DRAG-4.30: B09 stationary foreign entry from ${expanded ? 'sub-row' : 'column'} starts after the nested last subtree`,
+    `DRAG-4.36, DRAG-4.30: B09 stationary foreign entry from ${expanded ? 'sub-row' : 'column'} starts after the nested last subtree`,
     { tag: ['@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }, testInfo) => {
       const name = 'B09 Nested Last Seed';
@@ -52,15 +55,15 @@ for (const expanded of [false, true]) {
       const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
       const s2a = await seedItem(request, { title: 'S2a', parentId: s2.id });
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
+      // Given: X is a Free Active Card in a workphase.
+      expect(await fetchItem(request, x.id)).toMatchObject({ status: 'active', workphaseId: s.todo.id, isAttached: 0 });
       const col = expanded
         ? await mergeRange(request, s.board, s.todo.id, s.doing.id, 'expanded')
         : columnForWorkphase(s.board, s.todo.id).id;
       const key = expanded ? subrowRegionKey(col, s.todo.id) : columnRegionKey(col);
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
-        cardZoomDwellMs: 650,
-        cardPopInDelayMs: 350,
-        popSnapMs: 0,
+        ...CARD_ZOOM,
       });
       await projectSidebar.openBoard(name);
       await setSectionExpanded(itemRow(page, p.id), true);
@@ -109,7 +112,12 @@ for (const expanded of [false, true]) {
         anchorId: s2.id,
         side: 'after',
       });
-      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: s.todo.id });
+      expect(await fetchItem(request, x.id)).toMatchObject({
+        parentId: p.id,
+        isAttached: 1,
+        status: 'active',
+        workphaseId: null,
+      });
       expect((await fetchItem(request, x.id)).position).toBeGreaterThan((await fetchItem(request, s2.id)).position);
     },
   );
@@ -129,10 +137,8 @@ test(
     const before = await fetchItem(request, s1.id);
     const tuning = await seedDragTuning(page, {
       ...NO_POP,
+      ...CARD_ZOOM,
       popDelayMs: 650,
-      cardZoomDwellMs: 650,
-      cardPopInDelayMs: 350,
-      popSnapMs: 0,
     });
     await projectSidebar.openBoard(name);
     await setSectionExpanded(itemRow(page, p.id), true);
@@ -140,11 +146,7 @@ test(
     await pickUp(page, itemRowButton(page, s1.id, 'S1'));
     await awaitDragContext(page, descendantsRegionKey(p.id));
     await hoverTo(page, await center(itemRow(page, q.id)));
-    await awaitDragContext(
-      page,
-      columnRegionKey(columnForWorkphase(s.board, s.todo.id).id),
-      clocksMargin(tuning.popDelayMs),
-    );
+    await awaitDragContext(page, columnKeyOf(s.board, s.todo.id), clocksMargin(tuning.popDelayMs));
     await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'short-card');
     await hoverTo(page, await center(itemRow(page, p.id)));
     await awaitDragContext(
@@ -152,7 +154,7 @@ test(
       descendantsRegionKey(p.id),
       clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs),
     );
-    expect(await paintedItemIds(itemRow(page, p.id))).toEqual([s1.id, s2.id, s2a.id]);
+    await expect.poll(() => paintedItemIds(itemRow(page, p.id))).toEqual([s1.id, s2.id, s2a.id]);
     expect(await placementShown(itemRow(page, p.id), s1.id)).toEqual({ parentId: null, prevId: null, nextId: s2.id });
     await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'stub');
     expect((await dragBoxOf(dragOverlay(page))).height).toBe((await dragBoxOf(itemRow(page, s1.id))).height);
@@ -177,10 +179,8 @@ for (const depth of [0, 1, 2]) {
       const x = await seedItem(request, { title: 'X', projectId: s.project.id, workphaseId: s.todo.id });
       const tuning = await seedDragTuning(page, {
         ...NO_POP,
-        cardZoomDwellMs: 650,
-        cardPopInDelayMs: 350,
+        ...CARD_ZOOM,
         modalHoldDwellMs: NO_POP.cardZoomDwellMs,
-        popSnapMs: 0,
       });
       await projectSidebar.openBoard(name);
       const writes = watchWrites(page);
@@ -217,7 +217,7 @@ for (const depth of [0, 1, 2]) {
       expect(await fetchItem(request, x.id)).toMatchObject({
         parentId: expected.parent.id,
         isAttached: 1,
-        workphaseId: s.todo.id,
+        workphaseId: null,
       });
       if (expected.anchor)
         expect((await fetchItem(request, x.id)).position).toBeGreaterThan(
@@ -302,7 +302,7 @@ for (const state of [
         expectOneMove(observedWrites, x.id, observedWrites[0].body as Record<string, unknown>);
       } else expectOneMove(observedWrites, x.id, expectedBody);
       const saved = await fetchItem(request, x.id);
-      expect(saved).toMatchObject({ parentId: expected.parent.id, isAttached: 1, workphaseId: s.todo.id });
+      expect(saved).toMatchObject({ parentId: expected.parent.id, isAttached: 1, workphaseId: null });
       if (expected.anchor) {
         const anchor = await fetchItem(request, expected.anchor.id);
         if (expected.side === 'before') expect(saved.position).toBeLessThan(anchor.position);
@@ -316,7 +316,7 @@ for (const state of [
         expect(await fetchItem(request, xc.id)).toMatchObject({
           parentId: x.id,
           isAttached: 1,
-          workphaseId: s.todo.id,
+          workphaseId: null,
         });
     },
   );
@@ -324,7 +324,7 @@ for (const state of [
 
 for (const invalidRelease of [false, true]) {
   test(
-    `DRAG-4.18, DRAG-4.32, DRAG-5.9: B15 ${invalidRelease ? 'invalid release restores origin' : 'invalid depth cue clears at a valid shallower state in the same gap'}`,
+    `DRAG-4.18, DRAG-4.32, DRAG-5.21: B15 ${invalidRelease ? 'invalid release restores origin' : 'invalid depth cue clears at a valid shallower state in the same gap'}`,
     { tag: [...(invalidRelease ? ['@smoke'] : []), '@area-item-attachment', '@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const name = 'B15 Cap State';
@@ -334,7 +334,7 @@ for (const invalidRelease of [false, true]) {
         ancestor = await seedItem(request, {
           title: `Ancestor ${depth}`,
           projectId: s.project.id,
-          workphaseId: s.done.id,
+          workphaseId: s.shipped.id,
           ...(ancestor ? { parentId: ancestor.id, isAttached: false } : {}),
         });
       }
@@ -350,7 +350,7 @@ for (const invalidRelease of [false, true]) {
       const s2 = await seedItem(request, { title: 'S2', parentId: p.id });
       const x = await seedItem(request, { title: 'X', parentId: p.id });
       const beforeX = await fetchItem(request, x.id);
-      await seedDragTuning(page, { ...NO_POP, popSnapMs: 0 });
+      await seedDragTuning(page, NO_POP_NO_SNAP);
       await projectSidebar.openBoard(name);
       await setSectionExpanded(itemRow(page, p.id), true);
       const writes = watchWrites(page);
@@ -379,7 +379,7 @@ for (const invalidRelease of [false, true]) {
       expect(await placementShown(itemRow(page, p.id), x.id)).toEqual({ parentId: null, prevId: s1.id, nextId: s2.id });
       await releaseMove(page, x.id);
       expectOneMove(await settledWrites(page, writes), x.id, { anchorId: s1.id, side: 'after' });
-      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: s.todo.id });
+      expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
     },
   );
 }
@@ -387,9 +387,9 @@ for (const origin of ['free', 'foreign-stub'] as const) {
   for (const approach of ['above', 'below'] as const) {
     for (const destination of ['first', 'middle', 'deep'] as const) {
       test(
-        `${origin === 'foreign-stub' && approach === 'above' && destination === 'first' ? 'DRAG-4.19, DRAG-4.34, DRAG-5.4' : `DRAG-4.34${origin === 'foreign-stub' ? ', DRAG-5.4' : ''}`}: B13 ${origin} from ${approach} follows the cursor to ${destination}`,
+        `${origin === 'foreign-stub' && approach === 'above' && destination === 'first' ? 'DRAG-4.19, DRAG-4.40, DRAG-5.20' : `DRAG-4.40${origin === 'foreign-stub' ? ', DRAG-5.20' : ''}`}: B13 ${origin} from ${approach} follows the cursor to ${destination}`,
         { tag: ['@area-item-attachment', '@area-item-positioning'] },
-        async ({ page, request, projectSidebar }, testInfo) => {
+        async ({ page, request, projectSidebar }) => {
           const name = 'B13 Moving Foreign Entry';
           const s = await seedBoardFixture(request, name);
           let x!: SeededItem;
@@ -437,16 +437,6 @@ for (const origin of ['free', 'foreign-stub'] as const) {
             await hoverTo(page, point);
             await awaitDragContext(page, key, clocksMargin(tuning.popDelayMs));
             const originRegion = dragRegion(page, key);
-            const frames: unknown[] = [];
-            const observe = async (stage: string) =>
-              frames.push({
-                stage,
-                order: await paintedCardOrder(originRegion),
-                line: await dropLineOn(page),
-                context: await page.locator('[data-drag-state]').getAttribute('data-drag-context'),
-                candidate: await page.locator('[data-drag-state]').getAttribute('data-drag-zoom-candidate'),
-              });
-            await observe('pop landed');
             // A pop removes the source Stub and inserts a Card, so its former aim can be stale.
             for (let pass = 0; pass < 3; pass++) {
               const order = await paintedCardOrder(originRegion);
@@ -456,12 +446,7 @@ for (const origin of ['free', 'foreign-stub'] as const) {
               const index = approach === 'above' ? (xi < pi ? pi - 1 : pi) : xi > pi ? pi + 1 : pi;
               point = await center(originRegion.getByRole('article', { name: order[index], exact: true }));
               await hoverTo(page, point);
-              await observe(`aim ${pass + 1}`);
             }
-            await testInfo.attach('B13-entry-preparation', {
-              body: JSON.stringify({ ids: { P: p.id, Origin: originParent.id, X: x.id }, frames }, null, 2),
-              contentType: 'application/json',
-            });
           } else await awaitDragContext(page, key);
           const wantedLine = { row: p.id, side: approach === 'above' ? 'before' : 'after' };
           const currentLine = await dropLineOn(page);
@@ -474,30 +459,14 @@ for (const origin of ['free', 'foreign-stub'] as const) {
               originParent ? 3 : 1,
             );
           }
-          if (originParent)
-            await testInfo.attach('B13-named-relation', {
-              body: JSON.stringify(
-                {
-                  ids: { P: p.id, Origin: originParent.id, X: x.id },
-                  line: await dropLineOn(page),
-                  context: await page.locator('[data-drag-state]').getAttribute('data-drag-context'),
-                  candidate: await page.locator('[data-drag-state]').getAttribute('data-drag-zoom-candidate'),
-                },
-                null,
-                2,
-              ),
-              contentType: 'application/json',
-            });
           await expect.poll(() => dropLineOn(page)).toEqual(wantedLine);
           if (originParent && approach === 'above') {
-            const heldOrigin = originParent;
             const history: Array<{
               context: string | null;
               phase: string | null;
               candidate: string | null;
               line: { row: string | null; side: string | null } | null;
             }> = [];
-            let capturedCue = false;
             // Read layer and line in one DOM observation while the pointer stays still.
             await expect
               .poll(
@@ -518,33 +487,11 @@ for (const origin of ['free', 'foreign-stub'] as const) {
                     };
                   });
                   history.push(frame);
-                  if (frame.phase === 'cue' && !capturedCue) {
-                    capturedCue = true;
-                    await page.screenshot({ path: testInfo.outputPath('B13-held-P-before-wrong-cue.png') });
-                    await testInfo.attach('B13-held-copy-geometry', {
-                      body: JSON.stringify(
-                        {
-                          ids: { P: p.id, Origin: heldOrigin.id, X: x.id },
-                          point,
-                          frame,
-                          copy: await dragBoxOf(dragOverlay(page)),
-                          ghost: await dragBoxOf(itemRow(page, x.id)),
-                        },
-                        null,
-                        2,
-                      ),
-                      contentType: 'application/json',
-                    });
-                  }
                   return frame.context;
                 },
                 { intervals: [16], timeout: clocksMargin(tuning.cardZoomDwellMs, tuning.cardPopInDelayMs) },
               )
               .not.toBe(key);
-            await testInfo.attach('B13-stationary-named-history', {
-              body: JSON.stringify({ ids: { P: p.id, Origin: originParent.id, X: x.id }, history, writes }, null, 2),
-              contentType: 'application/json',
-            });
             const heldFrames = history.filter(frame => frame.context === key);
             expect(heldFrames.length).toBeGreaterThan(0);
             expect(heldFrames.every(frame => frame.line?.row === p.id && frame.line.side === 'before')).toBe(true);
@@ -557,9 +504,16 @@ for (const origin of ['free', 'foreign-stub'] as const) {
             );
           }
           await expect(dragOverlay(page)).toHaveAttribute('data-drag-overlay-form', 'stub');
+          // The ghost starts as P's last child, after S2, at the first level.
+          await awaitProjection(page, '4:0:true');
           const interior = await center(itemRow(page, s1.id));
           await hoverTo(page, interior);
-          await expectFollowing(page, interior, { x: interior.x + 4, y: interior.y + 4 });
+          await expectUnderPointer(page, interior);
+          // A copy under the pointer at two points more than its own height apart moved with it.
+          const later = await center(itemRow(page, s2.id));
+          expect(later.y - interior.y).toBeGreaterThan((await dragBoxOf(dragOverlay(page))).height);
+          await hoverTo(page, later);
+          await expectUnderPointer(page, later);
           const target = destination === 'first' ? s1 : s2;
           point = { x: point.x, y: (await topQuarter(itemRow(page, target.id))).y };
           await hoverTo(page, point);
@@ -596,7 +550,17 @@ for (const origin of ['free', 'foreign-stub'] as const) {
               const gaps = boxes.slice(1).map((box, i) => box.y - boxes[i].y - boxes[i].height);
               return Math.max(...gaps.map(gap => Math.abs(gap - gaps[gaps.length - 1])));
             })
-            .toBeLessThan(0.01);
+            .toBeLessThan(1);
+          // The gaps above measure only between Cards. X's slot may have been the column's first, so the space above the
+          // first Card must also be under half a plain Card's height.
+          const plainCard = await paintedBoxOf(region.getByRole('article', { name: 'R', exact: true }));
+          await expect
+            .poll(
+              async () =>
+                (await paintedBoxOf(region.getByRole('article', { name: originOrder[0], exact: true }))).y -
+                (await paintedBoxOf(region)).y,
+            )
+            .toBeLessThan(plainCard.height / 2);
           expect(writes).toEqual([]);
           await releaseMove(page, x.id);
           const parent = destination === 'deep' ? s1a1 : p;
@@ -617,7 +581,7 @@ for (const origin of ['free', 'foreign-stub'] as const) {
             expectOneMove(observedWrites, x.id, observedWrites[0].body as Record<string, unknown>);
           } else expectOneMove(observedWrites, x.id, body);
           const saved = await fetchItem(request, x.id);
-          expect(saved).toMatchObject({ parentId: parent.id, isAttached: 1, workphaseId: s.doing.id });
+          expect(saved).toMatchObject({ parentId: parent.id, isAttached: 1, workphaseId: null });
           if (destination === 'first') expect(saved.position).toBeLessThan((await fetchItem(request, s1.id)).position);
           else if (destination === 'middle') {
             expect(saved.position).toBeGreaterThan((await fetchItem(request, s1.id)).position);

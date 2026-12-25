@@ -1,12 +1,12 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { STOP_FLASH_MS } from '../../client/src/components/workflow/forcedStop';
-import { dragMachine } from './dragGesture';
-import { dragOverlay, loadingBoard, stopBanner } from './boardLocators';
+import { atFraction, dragMachine, hoverTo, paintedBoxOf, pickUp } from './dragGesture';
+import { column, dragOverlay, flashingRows, loadingBoard, stopBanner } from './boardLocators';
 import type { ForcedStopCause, HeldCause } from './forcedStopCause';
 import { holdNextRead } from './requestHarness';
 
-// The forced-stop cases' shared observations (DRAG-6.15 to DRAG-6.28). Each says whether it reads the
-// screen or an attribute the app provides.
+// The shared observations of a forced stop: the forced-stop cases' (DRAG-6.15 to DRAG-6.28), and a refused box
+// check's landing mid-drag (DRAG-6.38). Each says whether it reads the screen or an attribute the app provides.
 
 // The banner's two sentences, spelled from DRAG-6.16 with its typographic apostrophe, never imported
 // from the client. A failed drop and a failed column reorder say the first; a stale response's
@@ -41,6 +41,13 @@ export async function expectDragOver(page: Page) {
 export async function expectBannerSays(page: Page, cause: ForcedStopCause) {
   await expect(stopBanner(page)).toBeVisible();
   await expect(stopBanner(page)).toHaveText(sentenceFor(cause));
+}
+
+// `row` is the one row drawn with the stopped-item flash. Reads the app's `data-stop-flash` attribute
+// (`boardLocators.ts::flashingRows`).
+export async function expectOnlyFlashing(page: Page, row: Locator) {
+  await expect(row).toHaveAttribute('data-stop-flash', 'true');
+  await expect(flashingRows(page)).toHaveCount(1);
 }
 
 // A page-side record of the banner's elements, which the reload that swaps the board out from under
@@ -123,6 +130,36 @@ export async function landStop(page: Page, cause: HeldCause, boardId: string, pi
   await expect(loadingBoard(page)).toBeVisible();
   return read;
 }
+
+// The board's groups: its columns, the Backlog and Done lists, and an Unsorted bucket where one is drawn.
+const BOARD_GROUPS = 'main [role="group"]';
+
+// The column drag a stop interrupts: Review's handle is carried toward the first column slot, which is where the
+// column drag is when the stop lands. The Backlog list, which is no column, always stands before it.
+export async function dragReviewTowardFirst(page: Page) {
+  await pickUp(page, column(page, 'Review').getByTitle('Drag to reorder'));
+  // The first column as the board draws it now, after the Backlog list, which a column reorder still in flight
+  // may have changed.
+  await hoverTo(page, await atFraction(page.locator(BOARD_GROUPS).nth(1), 0.1));
+  // The columns slide by transform, so the painted order is read: Review is over the first column slot.
+  await expect.poll(async () => (await paintedColumnNames(page))[1]).toBe('Review');
+}
+
+// The board's groups' names (`BOARD_GROUPS`) by their painted place, left to right. Reads the screen.
+async function paintedColumnNames(page: Page): Promise<string[]> {
+  const groups = page.locator(BOARD_GROUPS);
+  const placed = await Promise.all(
+    Array.from({ length: await groups.count() }, async (_, i) => ({
+      name: (await groups.nth(i).getAttribute('aria-label')) ?? '',
+      x: (await paintedBoxOf(groups.nth(i))).x,
+    })),
+  );
+  return placed.sort((a, b) => a.x - b.x).map(c => c.name);
+}
+
+// The board's groups' names (`BOARD_GROUPS`) in the order the board draws them. Reads the screen.
+export const columnNames = (page: Page) =>
+  page.locator(BOARD_GROUPS).evaluateAll(els => els.map(el => el.getAttribute('aria-label')));
 
 // Every scroll offset on the page that is not zero, the document's included, as one comparable
 // string: a stop must not scroll the board or a list to reveal a hidden item. Reads the screen.

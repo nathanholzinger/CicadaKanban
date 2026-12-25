@@ -6,12 +6,15 @@ import { randomUUID } from 'crypto';
 import { getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { parentRefusal, PROJECT_DEPTH_CAP } from '../lib/itemTree.js';
 import { deleteProjectById } from '../lib/projectCascade.js';
-import { projectNeighborRefusal, resolveProjectPosition } from '../lib/projectPosition.js';
+import { projectAnchorRefusal, projectPositionAfter, resolveProjectPosition } from '../lib/projectPosition.js';
 import { refuse } from '../lib/parseRequest.js';
 import { requireObjectBody } from '../lib/requestBody.js';
 import { parseReferenceField, parseTypedField } from '../schemas/common.js';
+import { parsePlacement } from '../schemas/placementFields.js';
 import { parseProjectMove, projectCreateSchema, projectUpdateSchema } from '../schemas/projects.js';
 import { withReindexDisclosure, type ReindexedPosition } from '../lib/positionResolver.js';
+import { placeItemsArrivingInWorkflow } from '../lib/projectWorkflowArrival.js';
+import { effectiveWorkflowIdForProject } from '../lib/workflowItems.js';
 
 const router = Router();
 
@@ -43,8 +46,8 @@ router.get('/:id', (req, res) => {
   res.json({ ...project, workflows: projectWorkflows });
 });
 
-// Create a project, top-level or under `parentId`, after its siblings' true last
-// (wiki project-tree §5).
+// Create a project, top-level or under `parentId`, placed by its anchor and side, or a side alone, or
+// with neither after its siblings' true last (wiki project-tree §5).
 router.post('/', requireObjectBody, (req, res) => {
   const { parentId } = req.body;
   // A project always has a name (wiki project-tree §8): a string with something in it.
@@ -58,6 +61,12 @@ router.post('/', requireObjectBody, (req, res) => {
   if (createError) return refuse(res, createError);
   const descriptionField = parseTypedField(projectCreateSchema, 'description', req.body.description);
   if ('error' in descriptionField) return refuse(res, descriptionField.error);
+  // Where to place the new project, checked last, against the siblings its parent settles. Nothing is
+  // written before it (wiki positioning §2).
+  const placement = parsePlacement(req.body);
+  if ('error' in placement) return refuse(res, placement.error);
+  const anchorError = projectAnchorRefusal(null, resolvedParentId, placement);
+  if (anchorError) return refuse(res, anchorError);
 
   const now = Date.now();
   const id = randomUUID();
@@ -67,7 +76,7 @@ router.post('/', requireObjectBody, (req, res) => {
   // the whole scope, which writes one row at a time — without an enclosing
   // transaction each of those writes would auto-commit individually.
   db.transaction(tx => {
-    const position = resolveProjectPosition(tx, null, resolvedParentId, {}, reindexed);
+    const position = resolveProjectPosition(tx, null, resolvedParentId, placement, reindexed);
     tx.insert(projects)
       .values({
         id,
@@ -87,7 +96,8 @@ router.post('/', requireObjectBody, (req, res) => {
 // Update a project, its parent included (wiki project-tree §7). An edit that
 // changes the parent gives the project a position after its new siblings' true
 // last; one that keeps the parent keeps the position. A body's `position` is
-// never read.
+// never read. A reparent that brings the project into a workflow, having used none, places its items
+// (`projectWorkflowArrival.ts`).
 router.put('/:id', requireObjectBody, (req, res) => {
   const project = getByIdOrNotFound(projects, req.params.id, res, 'Project not found');
   if (!project) return;
@@ -109,21 +119,23 @@ router.put('/:id', requireObjectBody, (req, res) => {
   const descriptionField = parseTypedField(projectUpdateSchema, 'description', req.body.description);
   if ('error' in descriptionField) return refuse(res, descriptionField.error);
   const { value: description } = descriptionField;
-  const parentChanged = parentId !== project.parentId;
 
   const reindexed: ReindexedPosition[] = [];
   db.transaction(tx => {
-    const position = parentChanged ? resolveProjectPosition(tx, project.id, parentId, {}, reindexed) : project.position;
+    const now = Date.now();
+    const previousWorkflowId = effectiveWorkflowIdForProject(project.id, tx);
+    const position = projectPositionAfter(tx, project, parentId, {}, reindexed);
     tx.update(projects)
       .set({
         name: nameField.value ?? project.name,
         description: description !== undefined ? description : project.description,
         parentId,
         position,
-        updatedAt: Date.now(),
+        updatedAt: now,
       })
       .where(eq(projects.id, req.params.id))
       .run();
+    placeItemsArrivingInWorkflow(tx, project.id, previousWorkflowId, now);
   });
   res.json(projectResponse(req.params.id, reindexed));
 });
@@ -135,51 +147,49 @@ router.put('/:id', requireObjectBody, (req, res) => {
 // single-item endpoint there's no second entry in the same request to
 // collude with.
 //
-// Body: { parentId?, prevId?, nextId? }. `prevId`/`nextId` name the
-// project's resulting *predecessor*/*successor* — the project that should
-// end up immediately before/after the moved project (not "the project I go
-// before/after," which reads ambiguously either direction; prevId/nextId
-// describes a position in the sequence). Each field supplied is shape-checked first. When
-// both name a project, `prevId` is the neighbor: it alone is validated as a sibling and used
-// for placement, and `nextId` only has to name a project (wiki api-standards §2.4). Both
-// omitted/null means "no positioning info, append to the true end of the
-// resulting scope," never "trust me, the scope is empty": the server always
-// re-derives the true current children, since a caller's view of them can be
-// stale or narrower than the real group.
+// Body: { parentId?, anchorId?, side? }, naming a parent, a placement or both. A placement is a side,
+// beside the anchor or, with none, first or last among the resulting siblings. With no placement, a move
+// to a new parent goes after its true last child, never trusting that the group is empty: the server
+// always re-derives the true current children, since a caller's view of them can be stale or narrower
+// than the real group. A move that names only the current parent keeps the project's place, as an edit
+// that keeps the parent does (wiki project-tree §6, §7). A move that brings the project into a workflow,
+// having used none, places its items (`projectWorkflowArrival.ts`).
 router.patch('/:id/move', requireObjectBody, (req, res) => {
   const project = getByIdOrNotFound(projects, req.params.id, res, 'Project not found');
   if (!project) return;
 
   const parsed = parseProjectMove(req.body);
   if (!parsed.data) return refuse(res, parsed.error);
-  const body = parsed.data;
-  const { parentId, prevId, nextId } = body;
+  const { placement } = parsed.data;
 
-  const targetParentId: string | null = 'parentId' in body ? (parentId ?? null) : project.parentId;
+  const targetParentId: string | null = 'parentId' in parsed.data ? (parsed.data.parentId ?? null) : project.parentId;
 
   const moveError = parentRefusal('project', project, targetParentId);
   if (moveError) return refuse(res, moveError);
 
-  // Checks the neighbor the move names is a real, current sibling in the *resulting*
+  // Checks the anchor the move names is a real, current sibling in the *resulting*
   // group before its position is trusted for the midpoint math: a stale or false claim is
   // refused rather than silently falling back (wiki positioning §2). Checked here, before the
   // transaction below opens. Nothing is written before it, and keeping every bail-out outside
   // the transaction matters: a db.transaction callback in better-sqlite3 only rolls back on
   // throw, so a bail-out inside it, after some other write had already run, would still commit
   // that write.
-  const neighborError = projectNeighborRefusal(project.id, targetParentId, { prevId, nextId });
-  if (neighborError) return refuse(res, neighborError);
+  const anchorError = projectAnchorRefusal(project.id, targetParentId, placement);
+  if (anchorError) return refuse(res, anchorError);
 
   const reindexed: ReindexedPosition[] = [];
   db.transaction(tx => {
+    const now = Date.now();
+    const previousWorkflowId = effectiveWorkflowIdForProject(project.id, tx);
     tx.update(projects)
       .set({
         parentId: targetParentId,
-        position: resolveProjectPosition(tx, project.id, targetParentId, { prevId, nextId }, reindexed),
-        updatedAt: Date.now(),
+        position: projectPositionAfter(tx, project, targetParentId, placement, reindexed),
+        updatedAt: now,
       })
       .where(eq(projects.id, req.params.id))
       .run();
+    placeItemsArrivingInWorkflow(tx, project.id, previousWorkflowId, now);
   });
 
   res.json(projectResponse(req.params.id, reindexed));

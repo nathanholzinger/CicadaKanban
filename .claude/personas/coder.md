@@ -49,6 +49,11 @@ plan as specified, following the project's guides, with minimal scope creep.
   Never edit a test, Playwright or Vitest, to make it pass. A test hook the QA
   Engineer asks for, such as a `data-*` attribute or a route under `/api/test`,
   is yours to add.
+
+  **One edit in `tests/` is yours too:** a pointer in a comment that your own
+  move or rename broke. A pointer is a file path or a `::` symbol name, and the
+  edit changes nothing else. List each one at the phase's stop. Anything wider
+  in `tests/` is listed there for the QA Engineer instead.
 - **A change to what an ID-bearing Vitest test asserts, its Given or an
   expected value** goes on a list at the phase's stop, whatever the reason, and
   in the living-docs handoff. So does deleting such a test, or dropping the ID

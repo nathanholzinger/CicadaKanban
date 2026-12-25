@@ -391,8 +391,8 @@ exports[`item write compatibility corpus > create: a false flag with no parent i
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -409,9 +409,11 @@ exports[`item write compatibility corpus > create: a false flag with no parent i
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
-          "position": null,
+          "position": 7,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": null,
@@ -436,13 +438,16 @@ exports[`item write compatibility corpus > create: a false flag with no parent i
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "backlog",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": null,
-    "positionScope": "none",
+    "position": 7,
+    "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": null,
@@ -490,7 +495,7 @@ exports[`item write compatibility corpus > create: a missing body is a 400 1`] =
 }
 `;
 
-exports[`item write compatibility corpus > create: a null description and a null assignee type are stored as null 1`] = `
+exports[`item write compatibility corpus > create: a null anchor and a null side are left out 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -500,8 +505,8 @@ exports[`item write compatibility corpus > create: a null description and a null
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -518,9 +523,165 @@ exports[`item write compatibility corpus > create: a null description and a null
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
-          "position": null,
+          "position": 7,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": null,
+      "projectId": "<project>",
+      "side": null,
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a null anchor with a side is a side alone 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 0.5,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": null,
+      "projectId": "<project>",
+      "side": "before",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 0.5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a null description and a null assignee type are stored as null 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 7,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": null,
@@ -546,13 +707,16 @@ exports[`item write compatibility corpus > create: a null description and a null
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "backlog",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": null,
-    "positionScope": "none",
+    "position": 7,
+    "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": null,
@@ -576,6 +740,67 @@ exports[`item write compatibility corpus > create: a null flag is refused as mis
   },
   "response": {
     "error": "isAttached must be a boolean",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a null status is refused as another type 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "status": null,
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "status must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a numeric anchor is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": 7,
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "anchorId must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a numeric side is refused as mistyped 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": 7,
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "side must be a string or null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -611,8 +836,8 @@ exports[`item write compatibility corpus > create: a numeric-looking title is a 
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -629,9 +854,11 @@ exports[`item write compatibility corpus > create: a numeric-looking title is a 
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
-          "position": null,
+          "position": 7,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "7",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": null,
@@ -655,13 +882,16 @@ exports[`item write compatibility corpus > create: a numeric-looking title is a 
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "backlog",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": null,
-    "positionScope": "none",
+    "position": 7,
+    "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "7",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": null,
@@ -692,7 +922,28 @@ exports[`item write compatibility corpus > create: a one-element array title is 
 }
 `;
 
-exports[`item write compatibility corpus > create: a position, anchor, side, legacy scope, id, timestamp and unknown field are ignored 1`] = `
+exports[`item write compatibility corpus > create: a placement for an item created Done is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": "after",
+      "status": "done",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "side cannot place a Done item: it holds no place in an order",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a position, legacy scope, id, timestamp and unknown field are ignored 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -702,8 +953,8 @@ exports[`item write compatibility corpus > create: a position, anchor, side, leg
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -720,9 +971,11 @@ exports[`item write compatibility corpus > create: a position, anchor, side, leg
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
-          "position": 6,
+          "position": 7,
           "project_id": "<project>",
+          "status": "active",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": "<todo>",
@@ -734,7 +987,6 @@ exports[`item write compatibility corpus > create: a position, anchor, side, leg
   },
   "request": {
     "body": {
-      "anchorId": "<nextItem>",
       "createdAt": 1,
       "id": "chosen-id",
       "position": 5,
@@ -742,7 +994,6 @@ exports[`item write compatibility corpus > create: a position, anchor, side, leg
       "scopeWorkphaseIds": [
         "<todo>",
       ],
-      "side": "after",
       "surprise": true,
       "title": "New",
       "workphaseId": "<todo>",
@@ -756,18 +1007,300 @@ exports[`item write compatibility corpus > create: a position, anchor, side, leg
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
   },
   "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a side alone past a large position discloses its reindex 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 7,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "position": 6,
+          },
+          "before": {
+            "position": 1600,
+          },
+          "id": "<nextItem>",
+        },
+        {
+          "after": {
+            "position": 3,
+          },
+          "before": {
+            "position": 4,
+          },
+          "id": "<parentItem>",
+        },
+        {
+          "after": {
+            "position": 4,
+          },
+          "before": {
+            "position": 5,
+          },
+          "id": "<detachedChild>",
+        },
+        {
+          "after": {
+            "position": 5,
+          },
+          "before": {
+            "position": 6,
+          },
+          "id": "<unsortedItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "reindexed": [
+      {
+        "id": "<prevItem>",
+        "position": 1,
+      },
+      {
+        "id": "<movingItem>",
+        "position": 2,
+      },
+      {
+        "id": "<parentItem>",
+        "position": 3,
+      },
+      {
+        "id": "<detachedChild>",
+        "position": 4,
+      },
+      {
+        "id": "<unsortedItem>",
+        "position": 5,
+      },
+      {
+        "id": "<nextItem>",
+        "position": 6,
+      },
+      {
+        "id": "<items:new:1>",
+        "position": 7,
+      },
+    ],
+    "status": "backlog",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a side alone places the new item first 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 0.5,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": "before",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 0.5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a side that is neither value is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "side": "middle",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after'",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a status of a wrong type is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "status": 7,
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "status must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a status that is not one of the three is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "status": "Done",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "status must be one of backlog, active or done",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -806,6 +1339,67 @@ exports[`item write compatibility corpus > create: a true flag with no parent is
   },
   "response": {
     "error": "isAttached requires a parentId",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a workphase for an item with no project is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "title": "New",
+      "workphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "this item has no workflow to take a workphase from: its project uses none, or it has no project; omit workphaseId or send null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a workphase with Backlog is refused as contradicting 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "status": "backlog",
+      "title": "New",
+      "workphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "a workphase applies only to an Active item: omit status or send active, or omit workphaseId",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: a workphase with Done is refused as contradicting 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "status": "done",
+      "title": "New",
+      "workphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "a workphase applies only to an Active item: omit status or send active, or omit workphaseId",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -914,6 +1508,124 @@ exports[`item write compatibility corpus > create: agentId names no row 1`] = `
 }
 `;
 
+exports[`item write compatibility corpus > create: an anchor and a side place the new item beside the anchor 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 1.5,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "<prevItem>",
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 1.5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an anchor outside the new item's order is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<foreignItem>",
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "anchorId is not in this item's resulting position scope",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an anchor with no side is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "<prevItem>",
+      "projectId": "<project>",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "side must be 'before' or 'after' when anchorId is given",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > create: an array body is refused as not an object 1`] = `
 {
   "changes": {},
@@ -944,6 +1656,111 @@ exports[`item write compatibility corpus > create: an assignee type that is an o
   },
   "response": {
     "error": "assigneeType must be a string or null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an attached child placed by a side alone is first among its siblings 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+        {
+          "content": "Created under "Parent" (attached)",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<items:new:1>",
+          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
+          "type": "hierarchy_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 1,
+          "parent_id": "<parentItem>",
+          "position": 0.5,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "parentId": "<parentItem>",
+      "side": "before",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<items:new:1>",
+    "isAttached": 1,
+    "parentId": "<parentItem>",
+    "position": 0.5,
+    "positionScope": "attached-siblings",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: an empty anchor is a missing row 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "anchorId": "",
+      "projectId": "<project>",
+      "side": "after",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "anchorId does not reference an existing item",
   },
   "status": 400,
   "unhandledErrorLogged": false,
@@ -999,8 +1816,8 @@ exports[`item write compatibility corpus > create: append past a large position 
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -1017,9 +1834,11 @@ exports[`item write compatibility corpus > create: append past a large position 
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
-          "position": 6,
+          "position": 7,
           "project_id": "<project>",
+          "status": "active",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": "<todo>",
@@ -1029,54 +1848,39 @@ exports[`item write compatibility corpus > create: append past a large position 
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevItem>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-        {
-          "after": {
-            "position": 5,
-            "updated_at": 1800000060000,
+            "position": 6,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextItem>",
         },
         {
           "after": {
             "position": 3,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 4,
-            "updated_at": 1800000000000,
           },
           "id": "<parentItem>",
         },
         {
           "after": {
             "position": 4,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 5,
-            "updated_at": 1800000000000,
           },
           "id": "<detachedChild>",
+        },
+        {
+          "after": {
+            "position": 5,
+          },
+          "before": {
+            "position": 6,
+          },
+          "id": "<unsortedItem>",
         },
       ],
     },
@@ -1096,10 +1900,11 @@ exports[`item write compatibility corpus > create: append past a large position 
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
     "reindexed": [
@@ -1120,15 +1925,21 @@ exports[`item write compatibility corpus > create: append past a large position 
         "position": 4,
       },
       {
-        "id": "<nextItem>",
+        "id": "<unsortedItem>",
         "position": 5,
       },
       {
-        "id": "<items:new:1>",
+        "id": "<nextItem>",
         "position": 6,
       },
+      {
+        "id": "<items:new:1>",
+        "position": 7,
+      },
     ],
+    "status": "active",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -1151,14 +1962,34 @@ exports[`item write compatibility corpus > create: attached child naming another
     "path": "/api/items",
   },
   "response": {
-    "error": "an attached item inherits its parent's workphase; omit workphaseId or match the parent's",
+    "error": "an attached item holds no workphase; omit workphaseId or send null",
   },
   "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`item write compatibility corpus > create: attached child naming its parent workphase 1`] = `
+exports[`item write compatibility corpus > create: attached child naming its parent workphase is refused, as an Attached item holds none 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "parentId": "<parentItem>",
+      "title": "New",
+      "workphaseId": "<todo>",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "error": "an attached item holds no workphase; omit workphaseId or send null",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: attached child naming null under a parent in a workphase 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -1168,8 +1999,8 @@ exports[`item write compatibility corpus > create: attached child naming its par
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Parent" (attached)",
@@ -1196,10 +2027,12 @@ exports[`item write compatibility corpus > create: attached child naming its par
           "parent_id": "<parentItem>",
           "position": 2,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
+          "workphase_id": null,
         },
       ],
       "removed": [],
@@ -1210,7 +2043,7 @@ exports[`item write compatibility corpus > create: attached child naming its par
     "body": {
       "parentId": "<parentItem>",
       "title": "New",
-      "workphaseId": "<todo>",
+      "workphaseId": null,
     },
     "method": "post",
     "path": "/api/items",
@@ -1221,38 +2054,21 @@ exports[`item write compatibility corpus > create: attached child naming its par
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 1,
     "parentId": "<parentItem>",
     "position": 2,
     "positionScope": "attached-siblings",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "workphaseId": null,
   },
   "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > create: attached child naming null under a parent in a workphase 1`] = `
-{
-  "changes": {},
-  "request": {
-    "body": {
-      "parentId": "<parentItem>",
-      "title": "New",
-      "workphaseId": null,
-    },
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "error": "an attached item inherits its parent's workphase; omit workphaseId or match the parent's",
-  },
-  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1267,8 +2083,8 @@ exports[`item write compatibility corpus > create: attached child naming null un
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Unsorted" (attached)",
@@ -1295,7 +2111,9 @@ exports[`item write compatibility corpus > create: attached child naming null un
           "parent_id": "<unsortedItem>",
           "position": 1,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": null,
@@ -1320,13 +2138,16 @@ exports[`item write compatibility corpus > create: attached child naming null un
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 1,
     "parentId": "<unsortedItem>",
     "position": 1,
     "positionScope": "attached-siblings",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": null,
@@ -1346,8 +2167,8 @@ exports[`item write compatibility corpus > create: attached child under a parent
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Unsorted" (attached)",
@@ -1374,7 +2195,9 @@ exports[`item write compatibility corpus > create: attached child under a parent
           "parent_id": "<unsortedItem>",
           "position": 1,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": null,
@@ -1398,13 +2221,16 @@ exports[`item write compatibility corpus > create: attached child under a parent
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 1,
     "parentId": "<unsortedItem>",
     "position": 1,
     "positionScope": "attached-siblings",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": null,
@@ -1414,7 +2240,7 @@ exports[`item write compatibility corpus > create: attached child under a parent
 }
 `;
 
-exports[`item write compatibility corpus > create: child attaches by default and takes its parent project and workphase 1`] = `
+exports[`item write compatibility corpus > create: child attaches by default and takes its parent's project, and no workphase 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -1424,8 +2250,8 @@ exports[`item write compatibility corpus > create: child attaches by default and
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Parent" (attached)",
@@ -1452,10 +2278,12 @@ exports[`item write compatibility corpus > create: child attaches by default and
           "parent_id": "<parentItem>",
           "position": 2,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
+          "workphase_id": null,
         },
       ],
       "removed": [],
@@ -1476,16 +2304,19 @@ exports[`item write compatibility corpus > create: child attaches by default and
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 1,
     "parentId": "<parentItem>",
     "position": 2,
     "positionScope": "attached-siblings",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "workphaseId": null,
   },
   "status": 201,
   "unhandledErrorLogged": false,
@@ -1502,8 +2333,8 @@ exports[`item write compatibility corpus > create: child naming its parent proje
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Parent" (attached)",
@@ -1530,10 +2361,12 @@ exports[`item write compatibility corpus > create: child naming its parent proje
           "parent_id": "<parentItem>",
           "position": 2,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
+          "workphase_id": null,
         },
       ],
       "removed": [],
@@ -1555,16 +2388,19 @@ exports[`item write compatibility corpus > create: child naming its parent proje
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 1,
     "parentId": "<parentItem>",
     "position": 2,
     "positionScope": "attached-siblings",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "workphaseId": null,
   },
   "status": 201,
   "unhandledErrorLogged": false,
@@ -1581,8 +2417,8 @@ exports[`item write compatibility corpus > create: child with a null project inh
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Parent" (attached)",
@@ -1609,10 +2445,12 @@ exports[`item write compatibility corpus > create: child with a null project inh
           "parent_id": "<parentItem>",
           "position": 2,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
+          "workphase_id": null,
         },
       ],
       "removed": [],
@@ -1634,16 +2472,19 @@ exports[`item write compatibility corpus > create: child with a null project inh
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 1,
     "parentId": "<parentItem>",
     "position": 2,
     "positionScope": "attached-siblings",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "workphaseId": null,
   },
   "status": 201,
   "unhandledErrorLogged": false,
@@ -1681,8 +2522,8 @@ exports[`item write compatibility corpus > create: detached child naming another
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<active>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Parent" (detached)",
@@ -1707,9 +2548,11 @@ exports[`item write compatibility corpus > create: detached child naming another
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": "<parentItem>",
-          "position": 6,
+          "position": 7,
           "project_id": "<project>",
+          "status": "active",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": "<active>",
@@ -1735,13 +2578,16 @@ exports[`item write compatibility corpus > create: detached child naming another
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": "<parentItem>",
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<active>",
@@ -1751,7 +2597,7 @@ exports[`item write compatibility corpus > create: detached child naming another
 }
 `;
 
-exports[`item write compatibility corpus > create: detached child takes the workphase its parent is shown in 1`] = `
+exports[`item write compatibility corpus > create: detached child takes no workphase from its parent, and is Backlog 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -1761,8 +2607,8 @@ exports[`item write compatibility corpus > create: detached child takes the work
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Moving" (detached)",
@@ -1787,12 +2633,14 @@ exports[`item write compatibility corpus > create: detached child takes the work
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": "<movingItem>",
-          "position": 6,
+          "position": 7,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
-          "workphase_id": "<todo>",
+          "workphase_id": null,
         },
       ],
       "removed": [],
@@ -1814,13 +2662,101 @@ exports[`item write compatibility corpus > create: detached child takes the work
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "backlog",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": "<movingItem>",
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: detached child that is Active alone starts at the first workphase, not its parent's 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+        {
+          "content": "Created under "Moving" (detached)",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<items:new:1>",
+          "metadata": "{"fromParentId":null,"toParentId":"<movingItem>","fromAttached":false,"toAttached":false}",
+          "type": "hierarchy_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": "<movingItem>",
+          "position": 7,
+          "project_id": "<project>",
+          "status": "active",
+          "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": "<todo>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "isAttached": false,
+      "parentId": "<movingItem>",
+      "status": "active",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": "<movingItem>",
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -1832,7 +2768,54 @@ exports[`item write compatibility corpus > create: detached child takes the work
 
 exports[`item write compatibility corpus > create: detached child under a parent with no workphase 1`] = `
 {
-  "changes": {},
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+        {
+          "content": "Created under "Unsorted" (detached)",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<items:new:1>",
+          "metadata": "{"fromParentId":null,"toParentId":"<unsortedItem>","fromAttached":false,"toAttached":false}",
+          "type": "hierarchy_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": "<unsortedItem>",
+          "position": 7,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
   "request": {
     "body": {
       "isAttached": false,
@@ -1843,9 +2826,26 @@ exports[`item write compatibility corpus > create: detached child under a parent
     "path": "/api/items",
   },
   "response": {
-    "error": ""Unsorted", the Free ancestor this item is shown with, has no workphase for it to take. Name a workphaseId in the same write, or file "Unsorted" into a workphase first",
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": "<unsortedItem>",
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "backlog",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
   },
-  "status": 400,
+  "status": 201,
   "unhandledErrorLogged": false,
 }
 `;
@@ -1860,8 +2860,8 @@ exports[`item write compatibility corpus > create: empty description and assigne
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -1878,9 +2878,11 @@ exports[`item write compatibility corpus > create: empty description and assigne
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
-          "position": null,
+          "position": 7,
           "project_id": "<project>",
+          "status": "backlog",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": null,
@@ -1908,13 +2910,16 @@ exports[`item write compatibility corpus > create: empty description and assigne
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "backlog",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": null,
-    "positionScope": "none",
+    "position": 7,
+    "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": null,
@@ -2124,9 +3129,48 @@ exports[`item write compatibility corpus > create: missing workphase row wins ov
 }
 `;
 
-exports[`item write compatibility corpus > create: no project and no parent 1`] = `
+exports[`item write compatibility corpus > create: no project and no parent makes an item with no project 1`] = `
 {
-  "changes": {},
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": null,
+          "project_id": null,
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "quick",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
   "request": {
     "body": {
       "title": "New",
@@ -2135,16 +3179,72 @@ exports[`item write compatibility corpus > create: no project and no parent 1`] 
     "path": "/api/items",
   },
   "response": {
-    "error": "projectId is required (or provide a parentId to inherit it)",
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": null,
+    "positionScope": "none",
+    "projectId": null,
+    "status": "backlog",
+    "title": "New",
+    "trackingMode": "quick",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
   },
-  "status": 400,
+  "status": 201,
   "unhandledErrorLogged": false,
 }
 `;
 
-exports[`item write compatibility corpus > create: null project and no parent 1`] = `
+exports[`item write compatibility corpus > create: null project and no parent makes an item with no project 1`] = `
 {
-  "changes": {},
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": null,
+          "project_id": null,
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "quick",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
   "request": {
     "body": {
       "projectId": null,
@@ -2154,9 +3254,26 @@ exports[`item write compatibility corpus > create: null project and no parent 1`
     "path": "/api/items",
   },
   "response": {
-    "error": "projectId is required (or provide a parentId to inherit it)",
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "backlog",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": null,
+    "positionScope": "none",
+    "projectId": null,
+    "status": "backlog",
+    "title": "New",
+    "trackingMode": "quick",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
   },
-  "status": 400,
+  "status": 201,
   "unhandledErrorLogged": false,
 }
 `;
@@ -2441,77 +3558,6 @@ exports[`item write compatibility corpus > create: projectId names no row 1`] = 
 }
 `;
 
-exports[`item write compatibility corpus > create: root item in a terminal workphase takes completion and no position 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Created",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<done>"}",
-          "type": "status_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [
-        {
-          "agent_id": null,
-          "assignee_type": null,
-          "completed_at": 1800000060000,
-          "created_at": 1800000060000,
-          "description": null,
-          "id": "<items:new:1>",
-          "is_attached": 0,
-          "parent_id": null,
-          "position": null,
-          "project_id": "<project>",
-          "title": "New",
-          "type": null,
-          "updated_at": 1800000060000,
-          "workphase_id": "<done>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "projectId": "<project>",
-      "title": "New",
-      "workphaseId": "<done>",
-    },
-    "method": "post",
-    "path": "/api/items",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": 1800000060000,
-    "createdAt": 1800000060000,
-    "description": null,
-    "id": "<items:new:1>",
-    "isAttached": 0,
-    "parentId": null,
-    "position": null,
-    "positionScope": "none",
-    "projectId": "<project>",
-    "title": "New",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<done>",
-  },
-  "status": 201,
-  "unhandledErrorLogged": false,
-}
-`;
-
 exports[`item write compatibility corpus > create: root item in a workphase 1`] = `
 {
   "changes": {
@@ -2522,8 +3568,8 @@ exports[`item write compatibility corpus > create: root item in a workphase 1`] 
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -2540,9 +3586,11 @@ exports[`item write compatibility corpus > create: root item in a workphase 1`] 
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
-          "position": 6,
+          "position": 7,
           "project_id": "<project>",
+          "status": "active",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": "<todo>",
@@ -2567,13 +3615,16 @@ exports[`item write compatibility corpus > create: root item in a workphase 1`] 
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -2583,7 +3634,7 @@ exports[`item write compatibility corpus > create: root item in a workphase 1`] 
 }
 `;
 
-exports[`item write compatibility corpus > create: root item naming a null workphase and a false attachment flag 1`] = `
+exports[`item write compatibility corpus > create: root item in the phase named Done is Active there, with no completion 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -2593,8 +3644,8 @@ exports[`item write compatibility corpus > create: root item naming a null workp
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -2611,9 +3662,87 @@ exports[`item write compatibility corpus > create: root item naming a null workp
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
-          "position": null,
+          "position": 7,
           "project_id": "<project>",
+          "status": "active",
           "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": "<done>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "title": "New",
+      "workphaseId": "<done>",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<done>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: root item naming a null workphase and a false attachment flag 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 7,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": null,
@@ -2639,13 +3768,16 @@ exports[`item write compatibility corpus > create: root item naming a null workp
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "backlog",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": null,
-    "positionScope": "none",
+    "position": 7,
+    "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": null,
@@ -2655,7 +3787,7 @@ exports[`item write compatibility corpus > create: root item naming a null workp
 }
 `;
 
-exports[`item write compatibility corpus > create: root item without a workphase is Unsorted 1`] = `
+exports[`item write compatibility corpus > create: root item that is Active alone starts at the first workphase 1`] = `
 {
   "changes": {
     "activity_log": {
@@ -2665,8 +3797,8 @@ exports[`item write compatibility corpus > create: root item without a workphase
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -2683,9 +3815,163 @@ exports[`item write compatibility corpus > create: root item without a workphase
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
+          "position": 7,
+          "project_id": "<project>",
+          "status": "active",
+          "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": "<todo>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "status": "active",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": 7,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: root item that is Done takes completion, no position and no workphase 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": 1800000060000,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
           "position": null,
           "project_id": "<project>",
+          "status": "done",
           "title": "New",
+          "tracking_mode": "workflow",
+          "type": null,
+          "updated_at": 1800000060000,
+          "workphase_id": null,
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "projectId": "<project>",
+      "status": "done",
+      "title": "New",
+    },
+    "method": "post",
+    "path": "/api/items",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": 1800000060000,
+    "createdAt": 1800000060000,
+    "description": null,
+    "effectiveStatus": "done",
+    "id": "<items:new:1>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": null,
+    "positionScope": "none",
+    "projectId": "<project>",
+    "status": "done",
+    "title": "New",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 201,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > create: root item without a workphase is Backlog 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Created",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<items:new:1>",
+          "metadata": null,
+          "type": "created",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [
+        {
+          "agent_id": null,
+          "assignee_type": null,
+          "completed_at": null,
+          "created_at": 1800000060000,
+          "description": null,
+          "id": "<items:new:1>",
+          "is_attached": 0,
+          "parent_id": null,
+          "position": 7,
+          "project_id": "<project>",
+          "status": "backlog",
+          "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": null,
@@ -2709,13 +3995,16 @@ exports[`item write compatibility corpus > create: root item without a workphase
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "backlog",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": null,
-    "positionScope": "none",
+    "position": 7,
+    "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "backlog",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": null,
@@ -2950,8 +4239,8 @@ exports[`item write compatibility corpus > create: type, agent, description and 
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -2968,9 +4257,11 @@ exports[`item write compatibility corpus > create: type, agent, description and 
           "id": "<items:new:1>",
           "is_attached": 0,
           "parent_id": null,
-          "position": 6,
+          "position": 7,
           "project_id": "<project>",
+          "status": "active",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": "<itemType>",
           "updated_at": 1800000060000,
           "workphase_id": "<todo>",
@@ -2999,13 +4290,16 @@ exports[`item write compatibility corpus > create: type, agent, description and 
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": "Some text",
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "New",
+    "trackingMode": "workflow",
     "type": "<itemType>",
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -3146,8 +4440,8 @@ exports[`item write compatibility corpus > create: workphaseId of another projec
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<items:new:1>",
-          "metadata": "{"workphaseId":"<foreignPhase>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "removed": [],
@@ -3166,7 +4460,9 @@ exports[`item write compatibility corpus > create: workphaseId of another projec
           "parent_id": null,
           "position": 2,
           "project_id": "<foreignProject>",
+          "status": "active",
           "title": "New",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000060000,
           "workphase_id": "<foreignPhase>",
@@ -3191,13 +4487,16 @@ exports[`item write compatibility corpus > create: workphaseId of another projec
     "completedAt": null,
     "createdAt": 1800000060000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<items:new:1>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<foreignProject>",
+    "status": "active",
     "title": "New",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<foreignPhase>",
@@ -3238,8 +4537,8 @@ exports[`item write compatibility corpus > delete: a child leaves its parent in 
           "created_at": 1800000000000,
           "id": "<activity_log:seed:5>",
           "item_id": "<attachedChild>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Moving" (attached)",
@@ -3266,10 +4565,12 @@ exports[`item write compatibility corpus > delete: a child leaves its parent in 
           "parent_id": "<movingItem>",
           "position": 1,
           "project_id": "<project>",
+          "status": "active",
           "title": "Attached child",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
-          "workphase_id": "<todo>",
+          "workphase_id": null,
         },
       ],
       "updated": [],
@@ -3297,8 +4598,8 @@ exports[`item write compatibility corpus > delete: a done item 1`] = `
           "created_at": 1800000000000,
           "id": "<activity_log:seed:12>",
           "item_id": "<doneItem>",
-          "metadata": "{"workphaseId":"<done>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "updated": [],
@@ -3317,10 +4618,12 @@ exports[`item write compatibility corpus > delete: a done item 1`] = `
           "parent_id": null,
           "position": null,
           "project_id": "<project>",
+          "status": "done",
           "title": "Completed",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
-          "workphase_id": "<done>",
+          "workphase_id": null,
         },
       ],
       "updated": [],
@@ -3348,8 +4651,8 @@ exports[`item write compatibility corpus > delete: a leaf item 1`] = `
           "created_at": 1800000000000,
           "id": "<activity_log:seed:11>",
           "item_id": "<unsortedItem>",
-          "metadata": "{"workphaseId":null}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
       ],
       "updated": [],
@@ -3366,9 +4669,11 @@ exports[`item write compatibility corpus > delete: a leaf item 1`] = `
           "id": "<unsortedItem>",
           "is_attached": 0,
           "parent_id": null,
-          "position": null,
+          "position": 6,
           "project_id": "<project>",
+          "status": "active",
           "title": "Unsorted",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": null,
@@ -3415,16 +4720,16 @@ exports[`item write compatibility corpus > delete: an item and its attached and 
           "created_at": 1800000000000,
           "id": "<activity_log:seed:2>",
           "item_id": "<movingItem>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created",
           "created_at": 1800000000000,
           "id": "<activity_log:seed:5>",
           "item_id": "<attachedChild>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Moving" (attached)",
@@ -3439,8 +4744,8 @@ exports[`item write compatibility corpus > delete: an item and its attached and 
           "created_at": 1800000000000,
           "id": "<activity_log:seed:7>",
           "item_id": "<detachedChild>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Moving" (detached)",
@@ -3467,7 +4772,9 @@ exports[`item write compatibility corpus > delete: an item and its attached and 
           "parent_id": null,
           "position": 2,
           "project_id": "<project>",
+          "status": "active",
           "title": "Moving",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<todo>",
@@ -3483,10 +4790,12 @@ exports[`item write compatibility corpus > delete: an item and its attached and 
           "parent_id": "<movingItem>",
           "position": 1,
           "project_id": "<project>",
+          "status": "active",
           "title": "Attached child",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
-          "workphase_id": "<todo>",
+          "workphase_id": null,
         },
         {
           "agent_id": null,
@@ -3499,7 +4808,9 @@ exports[`item write compatibility corpus > delete: an item and its attached and 
           "parent_id": "<movingItem>",
           "position": 5,
           "project_id": "<project>",
+          "status": "active",
           "title": "Detached child",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<todo>",
@@ -3530,16 +4841,16 @@ exports[`item write compatibility corpus > delete: an item with a notification, 
           "created_at": 1800000000000,
           "id": "<activity_log:seed:2>",
           "item_id": "<movingItem>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created",
           "created_at": 1800000000000,
           "id": "<activity_log:seed:5>",
           "item_id": "<attachedChild>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Moving" (attached)",
@@ -3554,8 +4865,8 @@ exports[`item write compatibility corpus > delete: an item with a notification, 
           "created_at": 1800000000000,
           "id": "<activity_log:seed:7>",
           "item_id": "<detachedChild>",
-          "metadata": "{"workphaseId":"<todo>"}",
-          "type": "status_change",
+          "metadata": null,
+          "type": "created",
         },
         {
           "content": "Created under "Moving" (detached)",
@@ -3571,7 +4882,7 @@ exports[`item write compatibility corpus > delete: an item with a notification, 
           "id": "<activity_log:seed:14>",
           "item_id": "<movingItem>",
           "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
-          "type": "status_change",
+          "type": "workphase_change",
         },
       ],
       "updated": [],
@@ -3616,7 +4927,9 @@ exports[`item write compatibility corpus > delete: an item with a notification, 
           "parent_id": null,
           "position": 2,
           "project_id": "<project>",
+          "status": "active",
           "title": "Moving",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<active>",
@@ -3632,10 +4945,12 @@ exports[`item write compatibility corpus > delete: an item with a notification, 
           "parent_id": "<movingItem>",
           "position": 1,
           "project_id": "<project>",
+          "status": "active",
           "title": "Attached child",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
-          "workphase_id": "<active>",
+          "workphase_id": null,
         },
         {
           "agent_id": null,
@@ -3648,7 +4963,9 @@ exports[`item write compatibility corpus > delete: an item with a notification, 
           "parent_id": "<movingItem>",
           "position": 5,
           "project_id": "<project>",
+          "status": "active",
           "title": "Detached child",
+          "tracking_mode": "workflow",
           "type": null,
           "updated_at": 1800000000000,
           "workphase_id": "<todo>",
@@ -3695,103 +5012,6 @@ exports[`item write compatibility corpus > edit: JSON null rejected by the body 
     "error": "Request body must be a JSON object",
   },
   "status": 400,
-  "unhandledErrorLogged": false,
-}
-`;
-
-exports[`item write compatibility corpus > edit: OQ2: a rename and a move into a notifying workphase name the old title 1`] = `
-{
-  "changes": {
-    "activity_log": {
-      "added": [
-        {
-          "content": "Reparented from "Moving" to "Parent" (attached)",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:1>",
-          "item_id": "<detachedChild>",
-          "metadata": "{"fromParentId":"<movingItem>","toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
-          "type": "hierarchy_change",
-        },
-        {
-          "content": "Moved from "Todo" to "Active"",
-          "created_at": 1800000060000,
-          "id": "<activity_log:new:2>",
-          "item_id": "<detachedChild>",
-          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
-          "type": "status_change",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-    "items": {
-      "added": [],
-      "removed": [],
-      "updated": [
-        {
-          "after": {
-            "is_attached": 1,
-            "parent_id": "<parentItem>",
-            "position": 2,
-            "title": "Renamed",
-            "updated_at": 1800000060000,
-            "workphase_id": "<active>",
-          },
-          "before": {
-            "is_attached": 0,
-            "parent_id": "<movingItem>",
-            "position": 5,
-            "title": "Detached child",
-            "updated_at": 1800000000000,
-            "workphase_id": "<todo>",
-          },
-          "id": "<detachedChild>",
-        },
-      ],
-    },
-    "notifications": {
-      "added": [
-        {
-          "created_at": 1800000060000,
-          "id": "<notifications:new:1>",
-          "is_read": 0,
-          "item_id": "<detachedChild>",
-          "message": ""Detached child" moved to "Active"",
-          "type": "item_in_workphase",
-          "workflow_id": "<workflow>",
-        },
-      ],
-      "removed": [],
-      "updated": [],
-    },
-  },
-  "request": {
-    "body": {
-      "isAttached": true,
-      "parentId": "<parentItem>",
-      "title": "Renamed",
-    },
-    "method": "put",
-    "path": "/api/items/<detachedChild>",
-  },
-  "response": {
-    "agentId": null,
-    "assigneeType": null,
-    "completedAt": null,
-    "createdAt": 1800000000000,
-    "description": null,
-    "id": "<detachedChild>",
-    "isAttached": 1,
-    "parentId": "<parentItem>",
-    "position": 2,
-    "positionScope": "attached-siblings",
-    "projectId": "<project>",
-    "title": "Renamed",
-    "type": null,
-    "updatedAt": 1800000060000,
-    "workphaseId": "<active>",
-  },
-  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
@@ -3843,6 +5063,14 @@ exports[`item write compatibility corpus > edit: a null parent makes the item to
           "metadata": "{"fromParentId":"<movingItem>","toParentId":null,"fromAttached":true,"toAttached":false}",
           "type": "hierarchy_change",
         },
+        {
+          "content": "Moved from no workphase to "Todo"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<attachedChild>",
+          "metadata": "{"fromWorkphaseId":null,"toWorkphaseId":"<todo>"}",
+          "type": "workphase_change",
+        },
       ],
       "removed": [],
       "updated": [],
@@ -3855,14 +5083,16 @@ exports[`item write compatibility corpus > edit: a null parent makes the item to
           "after": {
             "is_attached": 0,
             "parent_id": null,
-            "position": 6,
+            "position": 7,
             "updated_at": 1800000060000,
+            "workphase_id": "<todo>",
           },
           "before": {
             "is_attached": 1,
             "parent_id": "<movingItem>",
             "position": 1,
             "updated_at": 1800000000000,
+            "workphase_id": null,
           },
           "id": "<attachedChild>",
         },
@@ -3882,13 +5112,16 @@ exports[`item write compatibility corpus > edit: a null parent makes the item to
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<attachedChild>",
     "isAttached": 0,
     "parentId": null,
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Attached child",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -3950,13 +5183,16 @@ exports[`item write compatibility corpus > edit: a numeric-looking title is a st
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "7",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4014,13 +5250,16 @@ exports[`item write compatibility corpus > edit: a parent without the flag stays
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": "<parentItem>",
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4069,6 +5308,91 @@ exports[`item write compatibility corpus > edit: a refused hierarchy change writ
 }
 `;
 
+exports[`item write compatibility corpus > edit: a rename and a move into a notifying workphase name the new title 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Moved from "Todo" to "Active"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<detachedChild>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "title": "Renamed",
+            "updated_at": 1800000060000,
+            "workphase_id": "<active>",
+          },
+          "before": {
+            "title": "Detached child",
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<detachedChild>",
+        },
+      ],
+    },
+    "notifications": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<notifications:new:1>",
+          "is_read": 0,
+          "item_id": "<detachedChild>",
+          "message": ""Renamed" moved to "Active"",
+          "type": "item_in_workphase",
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "title": "Renamed",
+      "workphaseId": "<active>",
+    },
+    "method": "put",
+    "path": "/api/items/<detachedChild>",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<detachedChild>",
+    "isAttached": 0,
+    "parentId": "<movingItem>",
+    "position": 5,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Renamed",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<active>",
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
 exports[`item write compatibility corpus > edit: a reparent that crosses workflows with a free item in the subtree 1`] = `
 {
   "changes": {},
@@ -4087,18 +5411,26 @@ exports[`item write compatibility corpus > edit: a reparent that crosses workflo
 }
 `;
 
-exports[`item write compatibility corpus > edit: a workphase and an anchor are not part of an edit 1`] = `
+exports[`item write compatibility corpus > edit: a status alone is an edit of the hierarchy values 1`] = `
 {
   "changes": {
     "activity_log": {
       "added": [
         {
-          "content": "Parented under "Parent" (detached)",
+          "content": "Status changed from active to done",
           "created_at": 1800000060000,
           "id": "<activity_log:new:1>",
           "item_id": "<movingItem>",
-          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":false}",
-          "type": "hierarchy_change",
+          "metadata": "{"fromStatus":"active","toStatus":"done"}",
+          "type": "item_status_change",
+        },
+        {
+          "content": "Moved from "Todo" to no workphase",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":null}",
+          "type": "workphase_change",
         },
       ],
       "removed": [],
@@ -4110,12 +5442,18 @@ exports[`item write compatibility corpus > edit: a workphase and an anchor are n
       "updated": [
         {
           "after": {
-            "parent_id": "<parentItem>",
+            "completed_at": 1800000060000,
+            "position": null,
+            "status": "done",
             "updated_at": 1800000060000,
+            "workphase_id": null,
           },
           "before": {
-            "parent_id": null,
+            "completed_at": null,
+            "position": 2,
+            "status": "active",
             "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
           },
           "id": "<movingItem>",
         },
@@ -4124,9 +5462,7 @@ exports[`item write compatibility corpus > edit: a workphase and an anchor are n
   },
   "request": {
     "body": {
-      "anchorId": "missing",
-      "parentId": "<parentItem>",
-      "workphaseId": "missing",
+      "status": "done",
     },
     "method": "put",
     "path": "/api/items/<movingItem>",
@@ -4134,21 +5470,163 @@ exports[`item write compatibility corpus > edit: a workphase and an anchor are n
   "response": {
     "agentId": null,
     "assigneeType": null,
+    "completedAt": 1800000060000,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "done",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": null,
+    "position": null,
+    "positionScope": "none",
+    "projectId": "<project>",
+    "status": "done",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": null,
+  },
+  "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: a status of a wrong type is refused 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "status": [
+        "done",
+      ],
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "status must be a string",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: a workphase names the item Active there 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Moved from "Todo" to "Active"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<detachedChild>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "updated_at": 1800000060000,
+            "workphase_id": "<active>",
+          },
+          "before": {
+            "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
+          },
+          "id": "<detachedChild>",
+        },
+      ],
+    },
+    "notifications": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<notifications:new:1>",
+          "is_read": 0,
+          "item_id": "<detachedChild>",
+          "message": ""Detached child" moved to "Active"",
+          "type": "item_in_workphase",
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+  },
+  "request": {
+    "body": {
+      "workphaseId": "<active>",
+    },
+    "method": "put",
+    "path": "/api/items/<detachedChild>",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
-    "id": "<movingItem>",
+    "effectiveStatus": "active",
+    "id": "<detachedChild>",
     "isAttached": 0,
-    "parentId": "<parentItem>",
-    "position": 2,
+    "parentId": "<movingItem>",
+    "position": 5,
     "positionScope": "workflow",
     "projectId": "<project>",
-    "title": "Moving",
+    "status": "active",
+    "title": "Detached child",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "workphaseId": "<active>",
   },
   "status": 200,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: a workphase that names no row is refused by an edit 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "workphaseId": "missing",
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "workphaseId does not reference an existing workphase",
+  },
+  "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: a workphase with Done is refused as contradicting 1`] = `
+{
+  "changes": {},
+  "request": {
+    "body": {
+      "status": "done",
+      "workphaseId": "<active>",
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "error": "a workphase applies only to an Active item: omit status or send active, or omit workphaseId",
+  },
+  "status": 400,
   "unhandledErrorLogged": false,
 }
 `;
@@ -4204,13 +5682,16 @@ exports[`item write compatibility corpus > edit: agent and assignee together log
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4268,13 +5749,16 @@ exports[`item write compatibility corpus > edit: agent logs an assignment 1`] = 
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4330,13 +5814,16 @@ exports[`item write compatibility corpus > edit: agent null 1`] = `
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4396,6 +5883,74 @@ exports[`item write compatibility corpus > edit: agentId names no row 1`] = `
     "error": "agentId does not reference an existing agent",
   },
   "status": 400,
+  "unhandledErrorLogged": false,
+}
+`;
+
+exports[`item write compatibility corpus > edit: an anchor is not part of an edit 1`] = `
+{
+  "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Parented under "Parent" (detached)",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromParentId":null,"toParentId":"<parentItem>","fromAttached":false,"toAttached":false}",
+          "type": "hierarchy_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
+    "items": {
+      "added": [],
+      "removed": [],
+      "updated": [
+        {
+          "after": {
+            "parent_id": "<parentItem>",
+            "updated_at": 1800000060000,
+          },
+          "before": {
+            "parent_id": null,
+            "updated_at": 1800000000000,
+          },
+          "id": "<movingItem>",
+        },
+      ],
+    },
+  },
+  "request": {
+    "body": {
+      "anchorId": "missing",
+      "parentId": "<parentItem>",
+    },
+    "method": "put",
+    "path": "/api/items/<movingItem>",
+  },
+  "response": {
+    "agentId": null,
+    "assigneeType": null,
+    "completedAt": null,
+    "createdAt": 1800000000000,
+    "description": null,
+    "effectiveStatus": "active",
+    "id": "<movingItem>",
+    "isAttached": 0,
+    "parentId": "<parentItem>",
+    "position": 2,
+    "positionScope": "workflow",
+    "projectId": "<project>",
+    "status": "active",
+    "title": "Moving",
+    "trackingMode": "workflow",
+    "type": null,
+    "updatedAt": 1800000060000,
+    "workphaseId": "<todo>",
+  },
+  "status": 200,
   "unhandledErrorLogged": false,
 }
 `;
@@ -4516,13 +6071,16 @@ exports[`item write compatibility corpus > edit: assignee type empty is kept as 
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4580,13 +6138,16 @@ exports[`item write compatibility corpus > edit: assignee type logs an assignmen
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4642,13 +6203,16 @@ exports[`item write compatibility corpus > edit: assignee type null logs unassig
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4671,6 +6235,14 @@ exports[`item write compatibility corpus > edit: attach a detached child 1`] = `
           "metadata": "{"fromParentId":"<movingItem>","toParentId":"<movingItem>","fromAttached":false,"toAttached":true}",
           "type": "hierarchy_change",
         },
+        {
+          "content": "Moved from "Todo" to no workphase",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<detachedChild>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":null}",
+          "type": "workphase_change",
+        },
       ],
       "removed": [],
       "updated": [],
@@ -4684,11 +6256,13 @@ exports[`item write compatibility corpus > edit: attach a detached child 1`] = `
             "is_attached": 1,
             "position": 2,
             "updated_at": 1800000060000,
+            "workphase_id": null,
           },
           "before": {
             "is_attached": 0,
             "position": 5,
             "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
           },
           "id": "<detachedChild>",
         },
@@ -4708,16 +6282,19 @@ exports[`item write compatibility corpus > edit: attach a detached child 1`] = `
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<detachedChild>",
     "isAttached": 1,
     "parentId": "<movingItem>",
     "position": 2,
     "positionScope": "attached-siblings",
     "projectId": "<project>",
+    "status": "active",
     "title": "Detached child",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "workphaseId": null,
   },
   "status": 200,
   "unhandledErrorLogged": false,
@@ -4758,13 +6335,16 @@ exports[`item write compatibility corpus > edit: description alone 1`] = `
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": "Some text",
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4808,13 +6388,16 @@ exports[`item write compatibility corpus > edit: description empty is kept as em
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": "",
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4856,13 +6439,16 @@ exports[`item write compatibility corpus > edit: description null 1`] = `
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -4885,6 +6471,14 @@ exports[`item write compatibility corpus > edit: detach appends past a large pos
           "metadata": "{"fromParentId":"<movingItem>","toParentId":"<movingItem>","fromAttached":true,"toAttached":false}",
           "type": "hierarchy_change",
         },
+        {
+          "content": "Moved from no workphase to "Todo"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<attachedChild>",
+          "metadata": "{"fromWorkphaseId":null,"toWorkphaseId":"<todo>"}",
+          "type": "workphase_change",
+        },
       ],
       "removed": [],
       "updated": [],
@@ -4895,67 +6489,54 @@ exports[`item write compatibility corpus > edit: detach appends past a large pos
       "updated": [
         {
           "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<prevItem>",
-        },
-        {
-          "after": {
-            "updated_at": 1800000060000,
-          },
-          "before": {
-            "updated_at": 1800000000000,
-          },
-          "id": "<movingItem>",
-        },
-        {
-          "after": {
-            "position": 5,
-            "updated_at": 1800000060000,
+            "position": 6,
           },
           "before": {
             "position": 1600,
-            "updated_at": 1800000000000,
           },
           "id": "<nextItem>",
         },
         {
           "after": {
             "position": 3,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 4,
-            "updated_at": 1800000000000,
           },
           "id": "<parentItem>",
         },
         {
           "after": {
             "is_attached": 0,
-            "position": 6,
+            "position": 7,
             "updated_at": 1800000060000,
+            "workphase_id": "<todo>",
           },
           "before": {
             "is_attached": 1,
             "position": 1,
             "updated_at": 1800000000000,
+            "workphase_id": null,
           },
           "id": "<attachedChild>",
         },
         {
           "after": {
             "position": 4,
-            "updated_at": 1800000060000,
           },
           "before": {
             "position": 5,
-            "updated_at": 1800000000000,
           },
           "id": "<detachedChild>",
+        },
+        {
+          "after": {
+            "position": 5,
+          },
+          "before": {
+            "position": 6,
+          },
+          "id": "<unsortedItem>",
         },
       ],
     },
@@ -4973,10 +6554,11 @@ exports[`item write compatibility corpus > edit: detach appends past a large pos
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<attachedChild>",
     "isAttached": 0,
     "parentId": "<movingItem>",
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
     "reindexed": [
@@ -4997,15 +6579,21 @@ exports[`item write compatibility corpus > edit: detach appends past a large pos
         "position": 4,
       },
       {
-        "id": "<nextItem>",
+        "id": "<unsortedItem>",
         "position": 5,
       },
       {
-        "id": "<attachedChild>",
+        "id": "<nextItem>",
         "position": 6,
       },
+      {
+        "id": "<attachedChild>",
+        "position": 7,
+      },
     ],
+    "status": "active",
     "title": "Attached child",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -5028,6 +6616,14 @@ exports[`item write compatibility corpus > edit: detach keeps the parent and tak
           "metadata": "{"fromParentId":"<movingItem>","toParentId":"<movingItem>","fromAttached":true,"toAttached":false}",
           "type": "hierarchy_change",
         },
+        {
+          "content": "Moved from no workphase to "Todo"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<attachedChild>",
+          "metadata": "{"fromWorkphaseId":null,"toWorkphaseId":"<todo>"}",
+          "type": "workphase_change",
+        },
       ],
       "removed": [],
       "updated": [],
@@ -5039,13 +6635,15 @@ exports[`item write compatibility corpus > edit: detach keeps the parent and tak
         {
           "after": {
             "is_attached": 0,
-            "position": 6,
+            "position": 7,
             "updated_at": 1800000060000,
+            "workphase_id": "<todo>",
           },
           "before": {
             "is_attached": 1,
             "position": 1,
             "updated_at": 1800000000000,
+            "workphase_id": null,
           },
           "id": "<attachedChild>",
         },
@@ -5065,13 +6663,16 @@ exports[`item write compatibility corpus > edit: detach keeps the parent and tak
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<attachedChild>",
     "isAttached": 0,
     "parentId": "<movingItem>",
-    "position": 6,
+    "position": 7,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Attached child",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -5111,13 +6712,16 @@ exports[`item write compatibility corpus > edit: empty body only touches updated
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Moving",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -5436,6 +7040,14 @@ exports[`item write compatibility corpus > edit: reparent and attach 1`] = `
           "metadata": "{"fromParentId":"<movingItem>","toParentId":"<parentItem>","fromAttached":false,"toAttached":true}",
           "type": "hierarchy_change",
         },
+        {
+          "content": "Moved from "Todo" to no workphase",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:2>",
+          "item_id": "<detachedChild>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":null}",
+          "type": "workphase_change",
+        },
       ],
       "removed": [],
       "updated": [],
@@ -5450,12 +7062,14 @@ exports[`item write compatibility corpus > edit: reparent and attach 1`] = `
             "parent_id": "<parentItem>",
             "position": 2,
             "updated_at": 1800000060000,
+            "workphase_id": null,
           },
           "before": {
             "is_attached": 0,
             "parent_id": "<movingItem>",
             "position": 5,
             "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
           },
           "id": "<detachedChild>",
         },
@@ -5476,16 +7090,19 @@ exports[`item write compatibility corpus > edit: reparent and attach 1`] = `
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<detachedChild>",
     "isAttached": 1,
     "parentId": "<parentItem>",
     "position": 2,
     "positionScope": "attached-siblings",
     "projectId": "<project>",
+    "status": "active",
     "title": "Detached child",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "workphaseId": null,
   },
   "status": 200,
   "unhandledErrorLogged": false,
@@ -5526,13 +7143,16 @@ exports[`item write compatibility corpus > edit: title alone 1`] = `
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Renamed",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
     "workphaseId": "<todo>",
@@ -5615,9 +7235,23 @@ exports[`item write compatibility corpus > edit: title zero 1`] = `
 }
 `;
 
-exports[`item write compatibility corpus > edit: unknown fields, a workphase, an anchor, a position and a project are ignored 1`] = `
+exports[`item write compatibility corpus > edit: unknown fields, an anchor, a position and a project are ignored, and a workphase files the item 1`] = `
 {
   "changes": {
+    "activity_log": {
+      "added": [
+        {
+          "content": "Moved from "Todo" to "Active"",
+          "created_at": 1800000060000,
+          "id": "<activity_log:new:1>",
+          "item_id": "<movingItem>",
+          "metadata": "{"fromWorkphaseId":"<todo>","toWorkphaseId":"<active>"}",
+          "type": "workphase_change",
+        },
+      ],
+      "removed": [],
+      "updated": [],
+    },
     "items": {
       "added": [],
       "removed": [],
@@ -5626,14 +7260,31 @@ exports[`item write compatibility corpus > edit: unknown fields, a workphase, an
           "after": {
             "title": "Renamed",
             "updated_at": 1800000060000,
+            "workphase_id": "<active>",
           },
           "before": {
             "title": "Moving",
             "updated_at": 1800000000000,
+            "workphase_id": "<todo>",
           },
           "id": "<movingItem>",
         },
       ],
+    },
+    "notifications": {
+      "added": [
+        {
+          "created_at": 1800000060000,
+          "id": "<notifications:new:1>",
+          "is_read": 0,
+          "item_id": "<movingItem>",
+          "message": ""Renamed" moved to "Active"",
+          "type": "item_in_workphase",
+          "workflow_id": "<workflow>",
+        },
+      ],
+      "removed": [],
+      "updated": [],
     },
   },
   "request": {
@@ -5655,16 +7306,19 @@ exports[`item write compatibility corpus > edit: unknown fields, a workphase, an
     "completedAt": null,
     "createdAt": 1800000000000,
     "description": null,
+    "effectiveStatus": "active",
     "id": "<movingItem>",
     "isAttached": 0,
     "parentId": null,
     "position": 2,
     "positionScope": "workflow",
     "projectId": "<project>",
+    "status": "active",
     "title": "Renamed",
+    "trackingMode": "workflow",
     "type": null,
     "updatedAt": 1800000060000,
-    "workphaseId": "<todo>",
+    "workphaseId": "<active>",
   },
   "status": 200,
   "unhandledErrorLogged": false,

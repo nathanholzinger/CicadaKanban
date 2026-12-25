@@ -10,8 +10,7 @@ import { eq } from 'drizzle-orm';
 import { db } from './index.js';
 import { items, projects, workflowTemplatePhases, workflowTemplates, workflows, workphases } from './schema.js';
 import { createDefaultBoard } from '../lib/defaultBoard.js';
-import { positionScopeFor } from '../lib/itemPositionScope.js';
-import { resolveAppendPosition } from '../lib/positionResolver.js';
+import { workflowOrderAppender } from '../lib/itemPositionScope.js';
 import { copyWorkphases } from '../lib/workflowWorkphases.js';
 
 // The seeded project hierarchy: one chain, root first, with a few siblings along it and a
@@ -53,7 +52,7 @@ interface SeedNode {
   description?: string;
   /** A Free child: set apart from its parent, drawn as a Card of its own. */
   free?: boolean;
-  /** The workphase a Card or Free child sits in; a Stub takes its Card's. */
+  /** The workphase a Card or Free child sits in; a Stub holds none. */
   workphase?: string;
   children?: SeedNode[];
 }
@@ -225,26 +224,18 @@ export function seedDeepData(): DeepSeedSummary {
 
     // ── Items ──
     // Free items (Cards and Free children) are ordered across every workphase of the workflow,
-    // as an append by the API would place them (wiki item-positioning §2).
-    const nextFreePosition = (workphaseId: string) =>
-      resolveAppendPosition(
-        items,
-        positionScopeFor({ isAttached: false, parentId: null, workphaseId }, undefined, tx),
-        tx,
-      );
+    // as an append by the API would place them (wiki item-positioning §2). Each is inserted with its
+    // position before the next is asked for.
+    const nextFreePosition = workflowOrderAppender(rootProjectId, tx);
     let deepestItemDepth = 0;
 
     // `level` is the node's depth below its parent's nearest Free ancestor, and `nodeLevel` its
     // own, counted from the nearest Free ancestor (0 at a Card or a Free child).
-    function insertNode(
-      node: SeedNode,
-      parent: { id: string; workphaseId: string } | null,
-      level: number,
-      siblingPosition: number,
-    ) {
+    function insertNode(node: SeedNode, parent: { id: string } | null, level: number, siblingPosition: number) {
       const isFree = parent === null || node.free === true;
       const nodeLevel = isFree ? 0 : level;
-      const workphaseId = isFree ? phaseId(node.workphase ?? 'Todo') : parent.workphaseId;
+      // A Free item is filed in a workphase, and a Stub holds none (wiki item-status §2.1).
+      const workphaseId = isFree ? phaseId(node.workphase ?? 'Todo') : null;
       const id = randomUUID();
       const at = stamp();
       tx.insert(items)
@@ -256,14 +247,16 @@ export function seedDeepData(): DeepSeedSummary {
           workphaseId,
           title: node.title,
           description: node.description ?? null,
-          position: isFree ? nextFreePosition(workphaseId) : siblingPosition,
+          position: isFree ? nextFreePosition() : siblingPosition,
           isAttached: isFree ? 0 : 1,
+          // Every seeded item is stored Active, a Stub included.
+          status: 'active',
           createdAt: at,
           updatedAt: at,
         })
         .run();
       deepestItemDepth = Math.max(deepestItemDepth, nodeLevel);
-      (node.children ?? []).forEach((child, i) => insertNode(child, { id, workphaseId }, nodeLevel + 1, i + 1));
+      (node.children ?? []).forEach((child, i) => insertNode(child, { id }, nodeLevel + 1, i + 1));
     }
     SEED_CARDS.forEach(card => insertNode(card, null, 0, 0));
 

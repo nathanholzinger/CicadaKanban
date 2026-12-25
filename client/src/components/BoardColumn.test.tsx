@@ -1,10 +1,13 @@
-import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import type { Column, ColumnDisplayMode } from '../types';
 import { makeItem } from '../test/itemFixture';
 import { makeDragSession } from '../test/dragFixtures';
+import { makeWorkphase } from '../test/workphaseFixture';
 import BoardColumn from './BoardColumn';
 import { DragSessionContext, type DragSession } from './workflow/DragSessionContext';
 import { columnRegionKey, descendantsRegionKey, DRAG_REGION_ATTR, subrowRegionKey } from './workflow/dragRegions';
@@ -26,18 +29,7 @@ function makeColumn(id: string, workphaseIds: string[], displayMode: ColumnDispl
     createdAt: 0,
     broken: false,
     entryWorkphaseId: workphaseIds[0],
-    subRows: workphaseIds.map((id, index) => ({
-      workphase: {
-        id,
-        name: id,
-        workflowId: 'workflow',
-        position: index + 1,
-        triggersNotification: 0,
-        isTerminal: 0,
-        createdAt: 0,
-      },
-      items: [],
-    })),
+    subRows: workphaseIds.map((id, index) => ({ workphase: makeWorkphase(id, { position: index + 1 }), items: [] })),
   };
 }
 
@@ -53,7 +45,14 @@ function sessionAt(contextKey: string | null): DragSession {
   return makeDragSession({ activeItem: CARRIED, pop: startPopSession(contextKey) });
 }
 
-function frame(session: DragSession | null, columns = COLUMNS, items = [CARD]) {
+// Two of the props the board hands a column: the workflow's first workphase, and the add form's create.
+interface FrameOptions {
+  firstWorkphaseId?: string | null;
+  onCreateItem?: ComponentProps<typeof BoardColumn>['onCreateItem'];
+}
+
+function frame(session: DragSession | null, columns = COLUMNS, items = [CARD], options: FrameOptions = {}) {
+  const { firstWorkphaseId = 'merged-phase', onCreateItem = () => {} } = options;
   return (
     <DndContext>
       <DragSessionContext value={session}>
@@ -64,11 +63,12 @@ function frame(session: DragSession | null, columns = COLUMNS, items = [CARD]) {
               column={column}
               getWorkphaseItems={id => items.filter(item => item.workphaseId === id)}
               getMergedColumnItems={ids => items.filter(item => ids.includes(item.workphaseId!))}
+              firstWorkphaseId={firstWorkphaseId}
               childCounts={{}}
               getAttachedChildren={() => []}
               defaultExpanded={false}
               itemTypes={[]}
-              onCreateItem={() => {}}
+              onCreateItem={onCreateItem}
               onCardClick={() => {}}
             />
           ))}
@@ -128,29 +128,27 @@ describe('the rendered active drag context', () => {
 describe('the board-layer band label source', () => {
   const active = { ...makeColumn('active', ['active-phase'], 'merged'), displayName: 'Working display' };
   const doneBase = makeColumn('done', ['done-phase'], 'merged');
-  const done: Column = {
+  // A workphase that is merely named Done is an ordinary one, its column positional like any other.
+  // The Done list (wiki boards-columns-unsorted §3b) is `StatusColumn`'s.
+  const namedDone: Column = {
     ...doneBase,
     displayName: 'Finished display',
-    subRows: [
-      {
-        workphase: { ...doneBase.subRows[0].workphase, name: 'Done', isTerminal: 1 },
-        items: [],
-      },
-    ],
+    subRows: [{ workphase: { ...doneBase.subRows[0].workphase, name: 'Done' }, items: [] }],
   };
-  const completed = makeItem('d', { workphaseId: 'done-phase', completedAt: 1, position: null });
+  const filed = makeItem('d', { workphaseId: 'done-phase' });
 
   it.each(['merged', 'expanded'] as const)(
-    'DRAG-3.18: a populated done region names its workphase rather than the column override (%s)',
+    'a populated column over a workphase named Done keeps Top and Bottom, as any column (%s)',
     displayMode => {
-      const { getByText, queryByText } = render(frame(sessionAt(null), [{ ...done, displayMode }], [completed]));
+      const { getByText, queryByText } = render(frame(sessionAt(null), [{ ...namedDone, displayMode }], [filed]));
 
-      expect(getByText('Move to Done', { exact: true })).toBeInTheDocument();
-      expect(queryByText('Move to Finished display', { exact: true })).not.toBeInTheDocument();
+      expect(getByText('Move Top', { exact: true })).toBeInTheDocument();
+      expect(getByText('Move Bottom', { exact: true })).toBeInTheDocument();
+      expect(queryByText('Move to Done', { exact: true })).not.toBeInTheDocument();
     },
   );
 
-  it('DRAG-3.18: an empty active region names the region and populated active regions keep Top and Bottom', () => {
+  it('an empty active region names the region and populated active regions keep Top and Bottom', () => {
     const { getByText, queryByText, rerender } = render(frame(sessionAt(null), [active], []));
     expect(getByText('Move to Working display', { exact: true })).toBeInTheDocument();
     expect(queryByText('Move to active-phase', { exact: true })).not.toBeInTheDocument();
@@ -160,14 +158,52 @@ describe('the board-layer band label source', () => {
     expect(getByText('Move Bottom', { exact: true })).toBeInTheDocument();
     expect(queryByText('Move to Working display', { exact: true })).not.toBeInTheDocument();
   });
+});
 
-  it('DRAG-3.18: the done label gives way to the incoming ghost', () => {
-    const { getByText, queryByText, container, rerender } = render(frame(sessionAt(null), [done], [completed]));
-    expect(getByText('Move to Done', { exact: true })).toBeInTheDocument();
+// The add form's Quick option, offered by the column covering the workflow's first workphase, merged or not
+// (wiki item-attachment §14).
+describe('the add form’s Quick option', () => {
+  function columnWithForm(column: Column, firstWorkphaseId: string | null) {
+    const onCreateItem = vi.fn();
+    render(frame(null, [column], [], { firstWorkphaseId, onCreateItem }));
+    return onCreateItem;
+  }
 
-    rerender(frame(sessionAt(null), [done], [completed, makeItem(CARRIED.id, { workphaseId: 'done-phase' })]));
-    expect(container.querySelector('[data-item-id="x"]')).not.toBeNull();
-    expect(queryByText('Move to Done', { exact: true })).not.toBeInTheDocument();
-    expect(queryByText('Move to Finished display', { exact: true })).not.toBeInTheDocument();
+  it('ATT-10.13: the column covering the first workphase offers it, off, and its create is Quick only with it on', async () => {
+    const user = userEvent.setup();
+    const onCreateItem = columnWithForm(makeColumn('a', ['w1'], 'merged'), 'w1');
+    await user.click(screen.getByRole('button', { name: '+ Add item' }));
+    const quick = screen.getByRole('checkbox', { name: 'Quick' });
+    expect(quick).not.toBeChecked();
+
+    await user.type(screen.getByPlaceholderText('Item title...'), 'Off{Enter}');
+    expect(onCreateItem).toHaveBeenLastCalledWith('w1', 'Off', null, false);
+
+    await user.click(screen.getByRole('button', { name: '+ Add item' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Quick' }));
+    await user.type(screen.getByPlaceholderText('Item title...'), 'On{Enter}');
+    expect(onCreateItem).toHaveBeenLastCalledWith('w1', 'On', null, true);
+  });
+
+  it('ATT-10.14: no other column offers it, and none does when no column covers the first workphase', async () => {
+    const user = userEvent.setup();
+    const a = makeColumn('a', ['w1'], 'merged');
+    const b = makeColumn('b', ['w2'], 'merged');
+    // Opens the column's add form, and reads the Quick option it offers, if any.
+    const quickOptionOf = async (columnName: string) => {
+      const column = screen.getByRole('group', { name: columnName });
+      await user.click(within(column).getByRole('button', { name: '+ Add item' }));
+      return within(column).queryByRole('checkbox', { name: 'Quick' });
+    };
+
+    // A covers the first workphase, and offers it.
+    const beside = render(frame(null, [a, b], [], { firstWorkphaseId: 'w1' }));
+    expect(await quickOptionOf('a')).toBeInTheDocument();
+    expect(await quickOptionOf('b')).not.toBeInTheDocument();
+    beside.unmount();
+
+    // A deleted: no column covers the first workphase.
+    render(frame(null, [b], [], { firstWorkphaseId: 'w1' }));
+    expect(await quickOptionOf('b')).not.toBeInTheDocument();
   });
 });

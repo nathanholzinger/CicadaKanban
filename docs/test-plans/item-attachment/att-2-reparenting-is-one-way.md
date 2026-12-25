@@ -13,7 +13,7 @@
 
 **Priority:** P0 · **Status:** Automated · **Rule:** wiki item-attachment §3
 
-*Given* Cards `A` and `B`, *when* `A` is attached to `B`, whichever write makes the change, *then* the change is "`A` acquires parent `B`", written to `A`'s row: its `parentId`, attachment flag, workphase and position scope, each as [ATT-1.7](att-1-free-attached-state.md) sets it. `B`'s own row isn't the subject of the change: every field on `B`, including its `parentId`, attachment flag, workphase, position and any modification timestamp, is exactly as it was.
+*Given* Cards `A` and `B`, *when* `A` is attached to `B`, whichever write makes the change, *then* the change is "`A` acquires parent `B`", written to `A`'s row: its `parentId`, attachment flag, workphase and position scope, each as [ATT-1.23](att-1-free-attached-state.md) sets it. `B`'s own row isn't the subject of the change: every field on `B`, including its `parentId`, attachment flag, workphase, position and any modification timestamp, is exactly as it was.
 
 **Automation test:** `server/tests/routes/items.hierarchy.test.ts`
 

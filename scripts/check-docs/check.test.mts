@@ -273,6 +273,15 @@ describe('case-id', () => {
     assert.deepEqual(rulesIn(TEST, "it('DRAG-5.1, DRAG-5.2, TC-5a.1 and TC-X.2: moves a card', () => {});"), []);
   });
 
+  it('reads both branches of a title chosen by a conditional, and both sides of one built with +', () => {
+    const findings = checkFile(TEST, "it(wide ? 'DRAG-5.1: a' : 'DRAG-5.4: b', () => {});", index);
+    assert.deepEqual(
+      findings.map(finding => [finding.rule, finding.col]),
+      [['case-id', 28]],
+    );
+    assert.deepEqual(rulesIn(TEST, "it('a ' + (wide ? 'DRAG-5.4' : 'TC-4'), () => {});"), ['case-id', 'bare-case-id']);
+  });
+
   it('takes its prefixes from the catalog, so a new suite works without a code change', () => {
     assert.deepEqual(rulesIn(CODE, '// BCU-1.2'), []);
     const withBoards = buildIndex({
@@ -311,6 +320,35 @@ describe('case-id', () => {
 
   it('honors an ignore marker', () => {
     assert.deepEqual(rulesIn(TEST, lines(IGNORE('case-id'), "it('DRAG-5.4: a fixture', () => {});")), []);
+  });
+});
+
+describe('test-title', () => {
+  it('flags a test whose title the catalog tooling cannot read', () => {
+    assert.deepEqual(rulesIn(TEST, 'it(example.name, () => {});'), ['test-title']);
+    assert.deepEqual(rulesIn('tests/ui/a.spec.ts', "test(title, { tag: '@smoke' }, async () => {});"), ['test-title']);
+  });
+
+  it('flags none in a title it can read, a conditional included', () => {
+    assert.deepEqual(rulesIn(TEST, "it(wide ? 'DRAG-5.1: a' : 'b', () => {});"), []);
+  });
+
+  it('flags a test whose tags the catalog tooling cannot read, saying so apart from a title', () => {
+    const messages = (text: string): string[] =>
+      checkFile('tests/ui/a.spec.ts', text, index).map(finding => `${finding.rule}: ${finding.message}`);
+    const [tags] = messages("test('a', { tag: SMOKE }, async () => {});");
+    const [title] = messages("test(title, { tag: '@smoke' }, async () => {});");
+    assert.match(tags, /^test-title: this test's tags aren't written out as strings in the call/);
+    assert.match(title, /^test-title: this test's title isn't written out in the call/);
+  });
+
+  it('reads only test files', () => {
+    assert.deepEqual(rulesIn(CODE, 'names.map(it => it.replace(pattern, m => m.toUpperCase()));'), []);
+  });
+
+  it('honors an ignore marker above the call, wherever its title sits', () => {
+    assert.deepEqual(rulesIn(TEST, lines(IGNORE('test-title'), 'it(example.name, () => {});')), []);
+    assert.deepEqual(rulesIn(TEST, lines(IGNORE('test-title'), 'it(', '  example.name,', '  () => {},', ');')), []);
   });
 });
 

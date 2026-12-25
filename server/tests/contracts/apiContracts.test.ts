@@ -128,14 +128,16 @@ describe('integrated HTTP contract', () => {
       if (example.method !== 'get' && example.status < 400) fixture = undefined;
     }
     // The optional disclosure is checked both ways: present on the writes that reindexed, absent on every
-    // other successful item and project write, and each form meets its write schema.
+    // other successful create and edit, and each form meets its write schema.
     expect(disclosed).toEqual({
       items: [
         'create: append past a large position discloses its reindex',
+        'create: a side alone past a large position discloses its reindex',
         'edit: detach appends past a large position and discloses its reindex',
       ],
       projects: [
         'create: appending past a large position discloses its reindex',
+        'create: a side alone past a large position discloses its reindex',
         'edit: a parent change past a large position discloses its reindex',
       ],
     });
@@ -158,7 +160,7 @@ describe('integrated HTTP contract', () => {
     const scope = new Set(
       allCases.map(example => `${example.method} ${scopeOf(example.path(fixture.ids), fixture.ids)}`),
     );
-    expect(scope.size).toBe(54);
+    expect(scope.size).toBe(55);
     assertContractRegistration(document.paths, scope);
     const missing = structuredClone(document.paths);
     delete missing['/api/items/{id}'];

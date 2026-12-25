@@ -25,7 +25,7 @@ describe('DragCarveFrame', () => {
     };
     const frame = (session: DragSession | null) => (
       <DragSessionContext.Provider value={session}>
-        <DragCarveFrame regionKey="column:c1" items={[{ id: 'a' }, { id: 'b' }]} isTerminal={false} targetLabel="Todo">
+        <DragCarveFrame regionKey="column:c1" items={[{ id: 'a' }, { id: 'b' }]} statusList={null} targetLabel="Todo">
           <MountCounter onMount={onMount} />
         </DragCarveFrame>
       </DragSessionContext.Provider>

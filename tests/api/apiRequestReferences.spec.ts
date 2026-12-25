@@ -1,9 +1,9 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { API } from '../helpers/api';
 import { resetAndSeedDb } from '../helpers/db';
-import { readApiJson, readApiState } from '../helpers/apiSurfaceState';
+import { expectRefusal, readApiJson, readApiState } from '../helpers/apiSurfaceState';
 import { seedApiWriteScenario, type ApiWriteScenario } from '../helpers/apiWriteScenario';
-import { fetchItem, fetchProject } from '../helpers/seed';
+import { fetchItem } from '../helpers/seed';
 
 let scenario: ApiWriteScenario;
 
@@ -44,9 +44,7 @@ test(
           method: attempt.method,
           ...('data' in attempt ? { data: attempt.data } : {}),
         });
-        expect(response.status(), await response.text()).toBe(404);
-        expect(response.headers()['content-type']).toContain('application/json');
-        expect((await response.json()).error).toMatch(new RegExp(attempt.resource, 'i'));
+        expect(await expectRefusal(response, 404)).toMatch(new RegExp(attempt.resource, 'i'));
         expect(await readApiState(request)).toEqual(before);
       });
     }
@@ -73,9 +71,7 @@ test(
     const before = await readApiState(request);
     for (const labelId of ['missing-label', '']) {
       const response = await request.post(`${API}/labels/item/${scenario.item.id}`, { data: { labelId } });
-      expect(response.status()).toBe(400);
-      expect(response.headers()['content-type']).toContain('application/json');
-      expect((await response.json()).error).toContain('labelId');
+      expect(await expectRefusal(response, 400)).toContain('labelId');
       expect(await readApiJson(request, `/labels/item/${scenario.item.id}`)).toEqual([]);
       expect(await readApiState(request)).toEqual(before);
     }
@@ -112,9 +108,7 @@ test('BCU-6.1: missing body owners refuse board and column creates with JSON 400
   ] as const) {
     const write = scenario.writes.find(write => write.name === name)!;
     const response = await request.post(`${API}${write.path}`, { data: { ...write.data, [field]: value } });
-    expect(response.status()).toBe(400);
-    expect(response.headers()['content-type']).toContain('application/json');
-    expect((await response.json()).error).toContain(field);
+    expect(await expectRefusal(response, 400)).toContain(field);
     expect(await readApiState(request)).toEqual(before);
   }
 });
@@ -138,29 +132,9 @@ test('BCU-6.2: a missing reorder id refuses the whole workphase or column write 
     ];
     expect(rows.some((row: { id: string }) => row.id === 'missing-row')).toBe(false);
     const response = await request.patch(`${API}/${entity}s/reorder`, { data: { [`${entity}Orders`]: orders } });
-    expect(response.status()).toBe(400);
-    expect(response.headers()['content-type']).toContain('application/json');
-    const body = await response.json();
-    expect(body.error).toMatch(new RegExp(entity, 'i'));
-    expect(body.error).toMatch(/not found|exist|reference/i);
-    expect(await readApiState(request)).toEqual(before);
-  }
-});
-
-test('TREE-6.8: a valid previous neighbor cannot hide an unknown or empty next neighbor', async ({ request }) => {
-  const x = await fetchProject(request, scenario.otherProject.id);
-  const a = await fetchProject(request, scenario.project.id);
-  expect(x.parentId).toBeNull();
-  expect(a.parentId).toBeNull();
-  const projects = await readApiJson(request, '/projects');
-  for (const id of ['missing-next', '']) expect(projects.some((row: { id: string }) => row.id === id)).toBe(false);
-  const before = await readApiState(request);
-  for (const nextId of ['missing-next', '']) {
-    const response = await request.patch(`${API}/projects/${x.id}/move`, { data: { prevId: a.id, nextId } });
-    expect(response.status()).toBe(400);
-    expect(response.headers()['content-type']).toContain('application/json');
-    expect((await response.json()).error).toContain('nextId');
-    expect(await fetchProject(request, x.id)).toMatchObject({ parentId: x.parentId, position: x.position });
+    const error = await expectRefusal(response, 400);
+    expect(error).toMatch(new RegExp(entity, 'i'));
+    expect(error).toMatch(/not found|exist|reference/i);
     expect(await readApiState(request)).toEqual(before);
   }
 });

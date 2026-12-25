@@ -8,6 +8,7 @@ import {
   moveItem,
   pinItemPosition,
   fetchItem,
+  awaitClockPast,
 } from '../helpers/seed';
 import { article, column, itemPanel, titlesIn } from '../helpers/boardLocators';
 import { watchBoardLoads } from '../helpers/requestHarness';
@@ -21,28 +22,33 @@ test.describe('item positioning on the board', () => {
     await resetAndSeedDb();
   });
 
-  test('TC-6.4: a done column lists its items by when they were completed, oldest first', async ({
+  test('TC-6.21: the Done column lists its items by when they were completed, newest first', async ({
     page,
     request,
     projectSidebar,
   }) => {
     const name = 'Done Order Project';
     const { project, workflow } = await seedTemplatedWorkflow(request, name);
-    const [todo, done] = pickWorkphases(workflow, 'Todo', 'Done');
+    const [todo] = pickWorkphases(workflow, 'Todo');
     const d1 = await seedItem(request, { title: 'D1', projectId: project.id, workphaseId: todo.id });
     const d2 = await seedItem(request, { title: 'D2', projectId: project.id, workphaseId: todo.id });
     const d3 = await seedItem(request, { title: 'D3', projectId: project.id, workphaseId: todo.id });
     // Completed in the order D2, D3, D1, each once the clock has passed the one before.
     let lastCompletedAt = 0;
+    const stamps: number[] = [];
     for (const item of [d2, d3, d1]) {
-      await expect.poll(() => Date.now()).toBeGreaterThan(lastCompletedAt);
-      lastCompletedAt = (await moveItem(request, item.id, { workphaseId: done.id })).completedAt;
+      await awaitClockPast(lastCompletedAt);
+      lastCompletedAt = (await moveItem(request, item.id, { status: 'done' })).completedAt;
+      stamps.push(lastCompletedAt);
     }
+    // Given: D2, D3 and D1 were completed at distinct times, in that order.
+    expect(stamps[0]).toBeLessThan(stamps[1]);
+    expect(stamps[1]).toBeLessThan(stamps[2]);
 
     await projectSidebar.openBoard(name);
 
     // Not creation order, and done items hold no position.
-    await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D2', 'D3', 'D1']);
+    await expect.poll(() => titlesIn(column(page, 'Done'))).toEqual(['D1', 'D3', 'D2']);
     expect(
       (await Promise.all([d1, d2, d3].map(item => fetchItem(request, item.id)))).map(item => item.position),
     ).toEqual([null, null, null]);
@@ -92,7 +98,8 @@ test.describe('item positioning on the board', () => {
       const [todo] = pickWorkphases(workflow, 'Todo');
       const parent = await seedItem(request, { title: 'Panel Parent', projectId: project.id, workphaseId: todo.id });
       const free = await seedItem(request, { title: 'Panel Free', projectId: project.id, workphaseId: todo.id });
-      await seedItem(request, { title: 'Panel Stub', parentId: parent.id });
+      // A detach keeps the child's own status, so an Active Stub is filed in its parent's column.
+      await seedItem(request, { title: 'Panel Stub', parentId: parent.id, status: 'active' });
       // High enough that the detach's append reindexes the scope first.
       await pinItemPosition(request, parent.id, 1100);
       await pinItemPosition(request, free.id, 1200);

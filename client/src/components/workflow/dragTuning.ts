@@ -18,15 +18,15 @@ export interface DragTuning {
   /** Optional distance term: pop out as soon as the cursor is this far outside the current context. 0 disables it. */
   popDistancePx: number;
   /**
-   * How long a popped-out card's cursor must rest in a column/sub-row before
+   * How long a popped-out card's cursor must rest in a card list before
    * the card pops in and locks there. Time anywhere in the region counts;
    * the pop fires only from the middle band.
    */
   popInDelayMs: number;
   /**
    * The zoom-in cue's length: once `cardZoomDwellMs` has passed, how much
-   * longer the named relation must hold before the drag zooms into that
-   * Card. Separate from `popInDelayMs` because this edge can mean a
+   * longer the named relation, or in the Done list the Card under the cursor, must hold before the
+   * drag zooms into that Card. Separate from `popInDelayMs` because this edge can mean a
    * reparent. No distance term: zooming in is never a fast yank, only
    * zooming out is.
    */
@@ -34,8 +34,8 @@ export interface DragTuning {
   /**
    * How long the drag must hold the *same* named relation
    * (`dragCollision.ts::dropAnchorFor` — which neighbor of the ghost the
-   * side highlight names, and on which side) before the zoom-in cue even
-   * starts showing. The cue then runs for `cardPopInDelayMs`, so an
+   * side highlight names, and on which side), or in the Done list the same Card under the cursor,
+   * before the zoom-in cue even starts showing. The cue then runs for `cardPopInDelayMs`, so an
    * ordinary pause while repositioning — the common case — never shows
    * anything before it's over.
    */

@@ -1,5 +1,6 @@
 // Item request shapes, ordered compatibility errors, and serialized item/detail responses.
-// Entity existence, hierarchy policy, positioning and writes remain in the hierarchy primitive.
+// Row existence is mostly the route's: the parent, project, type and agent a request names. The
+// hierarchy checks, positioning and the hierarchy write are the hierarchy primitive's.
 //
 // A create's and an edit's fields are parsed one at a time (`common.ts::parseTypedField`, and
 // `parseReferenceField` for a reference), at the stage each one's 400 has always come at: those 400s
@@ -9,9 +10,8 @@
 
 import * as z from 'zod';
 import type { HierarchyRequest } from '../domain/hierarchyRequest.js';
-import type { Side } from '../domain/positioning.js';
+import { itemStatuses, trackingModes } from '../domain/itemStatus.js';
 import { fieldTypeMessage } from '../domain/fieldTypes.js';
-import { referenceShapeMessage } from '../domain/references.js';
 import {
   firstFieldError,
   forbiddenPositionError,
@@ -22,25 +22,89 @@ import {
   optionalReferenceSchema,
   positionScopeSchema,
   reindexedPositionSchema,
-  sideSchema,
   schemaErrorMessage,
   stringField,
   timestampSchema,
 } from './common.js';
+import {
+  anchorFieldSchema,
+  anchorNeedsSideSchema,
+  anchorWithoutSideError,
+  intentRequiredError,
+  placementIntentBranches,
+  sideError,
+  sideFieldSchema,
+  toPlacement,
+} from './placementFields.js';
+
+// A field that takes one of a fixed set of strings, or a 400 that says which of the two ways it failed.
+// Another JSON type, `null` included, is the wrong type (wiki api-standards §2.2), and a string that isn't
+// one of them is a value the field refuses (wiki api-standards §2.5), with the message naming them.
+function oneOfField<const T extends readonly [string, ...string[]]>(field: string, values: T) {
+  return z.enum(values, {
+    error: issue =>
+      typeof issue.input === 'string'
+        ? `${field} must be one of ${values.slice(0, -1).join(', ')} or ${values.at(-1)}`
+        : fieldTypeMessage(field, 'string'),
+  });
+}
+
+// An item's status; the field's rules are wiki item-status §3.1.
+export const itemStatusSchema = oneOfField('status', itemStatuses);
+// An item's saved Tracking choice; the field's rules are wiki item-status §3.4.
+export const trackingModeSchema = oneOfField('trackingMode', trackingModes);
+
+// A placement's two fields, a move's and a create's (wiki item-positioning §2.2), read as `placementFields.ts`
+// reads them.
+export const anchorIdSchema = anchorFieldSchema.describe(
+  'The item to place this one beside. Left out or null, it names none: a side alone places the item at the start or end of its whole order.',
+);
+export const placementSideSchema = sideFieldSchema.describe(
+  "before or after: which side of the anchor, or with no anchor, the start or end of the item's whole order. Required with an anchor. Left out or null, it names none.",
+);
 
 export const hierarchyFieldsSchema = z.looseObject({
   /** undefined = unchanged, so a detach keeps its parent; null = reparent to root (wiki item-attachment §11). */
   parentId: optionalReferenceSchema,
   /** undefined = keep the current state — nothing attaches by default (wiki item-attachment §4). */
   isAttached: booleanField('isAttached').optional(),
-  /** undefined = unchanged, except that an item leaving attachment takes the one it was shown in (wiki item-attachment §2a). Rejected with a 400 when the resulting state is attached and it disagrees with the parent's. */
+  /** undefined = unchanged, except where the write's status files the item (wiki item-status §4); null names none. A name is refused with a 400 when the item stays attached (wiki item-attachment §2a). */
   workphaseId: optionalReferenceSchema,
-  /** The neighbor to place the item beside. Leaving the field out names none; null is refused as another type. */
-  anchorId: idSchema.optional(),
-  side: z.unknown().optional(),
+  /** undefined = the item's own status, unless the write names a workphase, which makes a Free item Active (wiki item-status §4.2). */
+  status: itemStatusSchema.optional(),
+  /** undefined = the saved choice, unless the write names a workphase for an item that ends Free, which saves Workflow (wiki item-status §4.7). Quick with a workphase is refused, and so is Workflow where no workflow with a workphase can track the item (wiki item-status §3.4), unless the item is already saved as Workflow, which changes no choice. */
+  trackingMode: trackingModeSchema.optional(),
+  anchorId: anchorIdSchema,
+  side: placementSideSchema,
 });
 
 export type HierarchyInput = z.output<typeof hierarchyFieldsSchema>;
+
+// The values a hierarchy write changes besides a placement, in the order a move's refusal names them
+// (wiki item-positioning §2.2). The move's intent and that refusal, an edit's hierarchy fields, the domain
+// request and the adapters of the MCP tools `create_item` and `update_item` read this list, so a field
+// added to `hierarchyFieldsSchema` is added here too. A request's type errors come in the schema's own
+// order.
+export const hierarchyValueFields = [
+  'workphaseId',
+  'parentId',
+  'isAttached',
+  'status',
+  'trackingMode',
+] as const satisfies readonly (keyof typeof hierarchyFieldsSchema.shape)[];
+type HierarchyValueField = (typeof hierarchyValueFields)[number];
+
+// The hierarchy value fields as an edit's body holds them, one it leaves out undefined, or null when it
+// names none: an edit that names none takes no hierarchy path (wiki item-status §3.2). A placement isn't part
+// of an edit, so its fields aren't taken.
+export function editHierarchyFields(body: Record<string, unknown>): Record<HierarchyValueField, unknown> | null {
+  if (!hierarchyValueFields.some(field => body[field] !== undefined)) return null;
+  return Object.fromEntries(hierarchyValueFields.map(field => [field, body[field]])) as Record<
+    HierarchyValueField,
+    unknown
+  >;
+}
+
 export const itemMoveFieldsSchema = hierarchyFieldsSchema.extend({
   position: forbiddenPositionSchema,
 });
@@ -48,35 +112,37 @@ export const itemMoveFieldsSchema = hierarchyFieldsSchema.extend({
 // fails a missing key and passes `null`, and in memory an `undefined` value. JSON can't carry the
 // last, so no request tells it from a missing key. `conversionEdges.test.ts` pins that behavior,
 // so a Zod change that alters it fails there.
-const intentFields = ['workphaseId', 'anchorId', 'parentId', 'isAttached'] as const;
-export const itemMoveIntentSchema = z.union(intentFields.map(field => z.looseObject({ [field]: z.unknown() })));
-const anchorSideSchema = z.union([
-  z.looseObject({ anchorId: z.never().optional() }),
-  z.looseObject({ anchorId: z.unknown(), side: sideSchema }),
+export const itemMoveIntentSchema = z.union([
+  ...hierarchyValueFields.map(field => z.looseObject({ [field]: z.unknown() })),
+  // A placement's field names one only when it holds something other than null (wiki item-positioning §2.2).
+  ...placementIntentBranches,
 ]);
 export const itemMoveSchema = z.intersection(
   itemMoveFieldsSchema,
-  z.intersection(itemMoveIntentSchema, anchorSideSchema),
+  z.intersection(itemMoveIntentSchema, anchorNeedsSideSchema),
 );
 
 export function parseHierarchyShape(input: unknown) {
   const result = hierarchyFieldsSchema.safeParse(input);
   if (!result.success) {
+    // A field of fixed values words its own message, which says which way it failed.
+    const ownMessage = (field: string) => result.error.issues.find(issue => issue.path[0] === field)?.message ?? '';
     return {
-      error: firstFieldError(result.error, ['parentId', 'isAttached', 'workphaseId', 'anchorId'], {
+      error: firstFieldError(result.error, Object.keys(hierarchyFieldsSchema.shape), {
         isAttached: fieldTypeMessage('isAttached', 'boolean'),
-        anchorId: referenceShapeMessage('anchorId', false),
+        status: ownMessage('status'),
+        trackingMode: ownMessage('trackingMode'),
+        side: sideError((input as { side?: unknown }).side),
       }),
     };
   }
-  if (result.data.anchorId !== undefined && !sideSchema.safeParse(result.data.side).success) {
-    return { error: "side must be 'before' or 'after' when anchorId is given" };
-  }
+  const anchorError = anchorWithoutSideError(result.data);
+  if (anchorError) return { error: anchorError };
   return { data: result.data };
 }
 
-// A move names at least one of four fields, and refuses a `position` before that check
-// (wiki item-positioning §2.2).
+// A move names at least one of the hierarchy values or a placement, and refuses a `position` before that
+// check (wiki item-positioning §2.2).
 export function parseItemMove(input: unknown) {
   // The route has refused a body that isn't an object before the target lookup
   // (`lib/requestBody.ts::requireObjectBody`), so none reaches here.
@@ -86,7 +152,7 @@ export function parseItemMove(input: unknown) {
   );
   if (positionError) return { error: positionError };
   if (!itemMoveIntentSchema.safeParse(input).success) {
-    return { error: 'workphaseId, parentId, isAttached, and/or anchorId+side required' };
+    return { error: intentRequiredError(hierarchyValueFields) };
   }
   const hierarchy = parseHierarchyShape(input);
   if (hierarchy.error) return { error: hierarchy.error };
@@ -94,13 +160,10 @@ export function parseItemMove(input: unknown) {
   return result.success ? { data: result.data } : { error: schemaErrorMessage(result.error) };
 }
 
-// The domain request for a parsed hierarchy shape. A side is only read with an anchor, where
-// `parseHierarchyShape` has already checked it, so the cast to the domain's side is the one place that
-// stays narrow.
+// The domain request for a parsed hierarchy shape.
 export function toHierarchyRequest(input: HierarchyInput): HierarchyRequest {
-  const { parentId, isAttached, workphaseId, anchorId, side } = input;
-  if (anchorId === undefined) return { parentId, isAttached, workphaseId };
-  return { parentId, isAttached, workphaseId, anchorId, side: side as Side };
+  const values = Object.fromEntries(hierarchyValueFields.map(field => [field, input[field]]));
+  return { ...(values as Pick<HierarchyInput, HierarchyValueField>), ...toPlacement(input.anchorId, input.side) };
 }
 
 // POST /items. A title is required: a missing or empty one is refused.
@@ -116,19 +179,29 @@ export const itemCreateSchema = z.looseObject({
     .describe('A string or null; an empty one is stored as null.'),
   type: optionalReferenceSchema,
   parentId: optionalReferenceSchema,
-  /** Left out or null, the create takes its parent's project (wiki item-attachment §14). */
+  /** Left out or null, the create takes its parent's project, or has none (wiki item-attachment §14). */
   projectId: optionalReferenceSchema,
   agentId: optionalReferenceSchema,
   workphaseId: optionalReferenceSchema,
+  status: itemStatusSchema
+    .optional()
+    .describe('Left out, the create is Backlog, or Active when it names a workphase (wiki item-status §4.1).'),
   isAttached: booleanField('isAttached')
     .optional()
     .describe(
       'A boolean. Left out, a child is attached (wiki item-attachment §14). True attaches a child; without a parent it is refused.',
     ),
+  trackingMode: trackingModeSchema
+    .optional()
+    .describe(
+      'quick or workflow: the saved Tracking choice. Left out, the item is saved as Workflow when its project owns or inherits a workflow with a workphase, and as Quick otherwise, with no project included (wiki item-status §2.2). Quick with a workphase is refused, and so is workflow where no workflow with a workphase can track the item (wiki item-status §3.4).',
+    ),
+  anchorId: anchorIdSchema,
+  side: placementSideSchema,
 });
 
-// PUT /items/:id: the fields of an edit, and the two hierarchy fields it shares with a move. A
-// workphase and an anchor are not part of an edit and are ignored.
+// PUT /items/:id: the fields of an edit, and the five hierarchy fields it shares with a move. A
+// placement, an anchor or a side, is not part of an edit and is ignored.
 export const itemUpdateSchema = z.looseObject({
   title: stringField('title')
     .min(1, 'title is required')
@@ -139,6 +212,9 @@ export const itemUpdateSchema = z.looseObject({
   agentId: optionalReferenceSchema,
   parentId: hierarchyFieldsSchema.shape.parentId,
   isAttached: hierarchyFieldsSchema.shape.isAttached,
+  workphaseId: hierarchyFieldsSchema.shape.workphaseId,
+  status: hierarchyFieldsSchema.shape.status,
+  trackingMode: hierarchyFieldsSchema.shape.trackingMode,
 });
 
 // POST /items/:id/comments. The text is trimmed before it is stored.
@@ -159,6 +235,10 @@ export const itemSchema = z.strictObject({
   description: z.string().nullable(),
   position: z.number().nullable(),
   isAttached: z.number().int(),
+  status: itemStatusSchema,
+  /** The saved Tracking choice, which every item answer carries (wiki item-status §3.3). */
+  trackingMode: trackingModeSchema,
+  effectiveStatus: itemStatusSchema,
   assigneeType: z.string().nullable(),
   agentId: idSchema.nullable(),
   createdAt: timestampSchema,
@@ -177,7 +257,7 @@ export const activitySchema = z.strictObject({
 });
 export const itemChildSchema = itemSchema.extend({ depth: z.number().int() });
 export const itemDetailSchema = itemChildSchema.extend({
-  workflowId: idSchema.nullable(),
+  effectiveWorkflowId: idSchema.nullable(),
   children: z.array(itemChildSchema),
   activity: z.array(activitySchema),
 });

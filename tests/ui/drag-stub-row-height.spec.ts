@@ -6,6 +6,7 @@ import { awaitDragContext, boxOf, cancel, paintedBoxOf, pickUp } from '../helper
 import { article, dragOverlay, hierarchyModal, itemRow, overflowRow } from '../helpers/boardLocators';
 import { dragBoxOf } from '../helpers/boardDragSurface';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // DRAG-3.25: every Stub-sized row has one fixed height `s`, with a type pill or without: a section's rows,
 // its overflow row, the hierarchy modal's rows and the section's rows under the modal's backdrop, and a
@@ -19,7 +20,7 @@ test.beforeEach(async () => {
   await resetAndSeedDb();
 });
 
-test.use({ viewport: { width: 1600, height: 1000 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 const LONG = 'A title far longer than any row can hold on its one line, '.repeat(4).trim();
 

@@ -74,7 +74,7 @@ const entry = (id: unknown, position: unknown) => ({ id, position });
 export const workphaseCases: CompatibilityCase[] = [
   // ── Create: what it stores ──
   create(
-    'a name alone is appended after the last workphase, with both flags off',
+    'a name alone is appended after the last workphase, with the notification flag off',
     f => ({
       workflowId: f.workflow,
       name: 'New',
@@ -82,7 +82,7 @@ export const workphaseCases: CompatibilityCase[] = [
     201,
   ),
   create(
-    'both flags on',
+    'the notification flag on, and a done setting ignored',
     f => ({ workflowId: f.workflow, name: 'New', triggersNotification: true, isTerminal: true }),
     201,
   ),
@@ -91,8 +91,21 @@ export const workphaseCases: CompatibilityCase[] = [
     name: 'New',
     triggersNotification: 'false',
   })),
-  create('a number for a flag is refused as mistyped', f => ({ workflowId: f.workflow, name: 'New', isTerminal: 1 })),
-  create('a null flag is refused as mistyped', f => ({ workflowId: f.workflow, name: 'New', isTerminal: null })),
+  create('a number for a flag is refused as mistyped', f => ({
+    workflowId: f.workflow,
+    name: 'New',
+    triggersNotification: 1,
+  })),
+  create('a null flag is refused as mistyped', f => ({
+    workflowId: f.workflow,
+    name: 'New',
+    triggersNotification: null,
+  })),
+  create(
+    'a done setting of any type is ignored',
+    f => ({ workflowId: f.workflow, name: 'New', isTerminal: 'yes' }),
+    201,
+  ),
   create('a numeric name is refused as mistyped', f => ({ workflowId: f.workflow, name: 7 })),
   create(
     'an id, a position, a timestamp and an unknown field are ignored',
@@ -142,21 +155,16 @@ export const workphaseCases: CompatibilityCase[] = [
     createdAt: 1,
     surprise: true,
   })),
-  edit('a flag set to its current value is not a flip', () => ({ isTerminal: true }), 200, 'done'),
-  edit('a flip to terminal gives its items a completion, in position order, and clears their position', () => ({
-    isTerminal: true,
-  })),
-  edit('a flip to active appends each done item, in completion order', () => ({ isTerminal: false }), 200, 'done'),
-  edit('a flip that no column spans across is allowed', () => ({ isTerminal: false }), 200, 'done', 'workflow-columns'),
-
-  // ── Edit: refusals and failures ──
+  edit('a done setting is ignored, and re-files no item', () => ({ isTerminal: true })),
   edit(
-    'a flip that would leave a column spanning a terminal and a non-terminal workphase writes nothing, a name included',
+    'a done setting is ignored where a column spans the workphase, and the name is stored',
     () => ({ name: 'Renamed', isTerminal: true }),
-    400,
+    200,
     'active',
     'workflow-columns',
   ),
+
+  // ── Edit: refusals and failures ──
   edit('a missing target', () => ({ name: 'Renamed' }), 404, 'missing'),
   edit('a missing target wins over a body that would fail', () => ({ name: {} }), 404, 'missing'),
   edit('an object name is refused as mistyped', () => ({ name: {} }), 400),
@@ -228,7 +236,7 @@ export const workphaseCases: CompatibilityCase[] = [
 
   // ── Delete ──
   remove('a workphase with items: they lose it', 'todo'),
-  remove('a terminal workphase: its done items lose it and keep their completion', 'done'),
+  remove('the phase named Done: its items lose it', 'done'),
   remove(
     'a boundary workphase shrinks the column that covered it, and answers with it',
     'todo',

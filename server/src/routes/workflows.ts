@@ -1,25 +1,24 @@
 import { Router } from 'express';
 import { db, type Tx } from '../db/index.js';
-import { workflows, items, workflowTemplates, workflowTemplatePhases, projects } from '../db/schema.js';
+import { workflows, workflowTemplates, workflowTemplatePhases, projects } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 import { createDefaultBoard } from '../lib/defaultBoard.js';
 import { workphasesInOrder } from '../lib/workphaseOrder.js';
 import { copyWorkphases } from '../lib/workflowWorkphases.js';
-import { getProjectsUsingWorkflow, getWorkflowItems } from '../lib/workflowItems.js';
+import { effectiveWorkflowIdForProject, getBoardScopeItems } from '../lib/workflowItems.js';
+import { placeItemsArrivingInWorkflow } from '../lib/projectWorkflowArrival.js';
 import { deleteWorkflowsById } from '../lib/workflowCascade.js';
 import { existsById, getByIdOrNotFound } from '../lib/getOrNotFound.js';
 import { leftOut } from '../domain/fieldTypes.js';
 import { namesARow, referenceShapeMessage } from '../domain/references.js';
-import { isTerminalLookup, withPositionScope } from '../lib/itemPositionScope.js';
+import { itemFactsReader } from '../lib/itemFacts.js';
 import { parseRequest, refuse } from '../lib/parseRequest.js';
 import { requireObjectBody } from '../lib/requestBody.js';
 import { parseField, parseReferenceField, parseTypedField } from '../schemas/common.js';
 import { workflowCreateSchema, workflowQuerySchema, workflowUpdateSchema } from '../schemas/workflows.js';
 
-type ItemRow = typeof items.$inferSelect;
-
-function addDepths(itemRows: ItemRow[]): (ItemRow & { depth: number })[] {
+function addDepths<Row extends { id: string; parentId: string | null }>(itemRows: Row[]): (Row & { depth: number })[] {
   const parentMap = new Map(itemRows.map(i => [i.id, i.parentId]));
   const depthCache = new Map<string, number>();
 
@@ -82,29 +81,24 @@ router.get('/', (req, res) => {
   res.json(allWorkflows);
 });
 
-// Get a single workflow with workphases and items
+// Get a single workflow with its workphases, and no items: a caller looking up workphase ids doesn't
+// receive every item with them (wiki boards-columns-unsorted §3a).
 router.get('/:id', (req, res) => {
   const workflow = getByIdOrNotFound(workflows, req.params.id, res, 'Workflow not found');
   if (!workflow) return;
 
-  const workflowWorkphases = workphasesInOrder(workflow.id);
+  res.json({ ...workflow, workphases: workphasesInOrder(workflow.id) });
+});
 
-  // All items in any workphase of this workflow (across all projects that inherit it)
-  const workflowItems = getWorkflowItems(workflowWorkphases);
+// Get a workflow's items: every item of every project that uses it, in every status and Attached ones
+// included, with no filter and no promised order (wiki boards-columns-unsorted §3a). The board's item
+// set before its placement: one membership serves both reads.
+router.get('/:id/items', (req, res) => {
+  const workflow = getByIdOrNotFound(workflows, req.params.id, res, 'Workflow not found');
+  if (!workflow) return;
 
-  // workflowWorkphases already carries isTerminal for every id an item here
-  // could reference, so no extra query is needed to attach positionScope. Only the
-  // items of a project that uses this workflow get one: an item filed into these
-  // workphases from a project on another workflow has no scope, as on every other
-  // read (wiki item-positioning §2).
-  const isTerminalOf = isTerminalLookup(workflowWorkphases);
-  const usedBy = getProjectsUsingWorkflow(workflow.id);
-  const noScope = () => null;
-  const scopedItems = workflowItems.map(item =>
-    withPositionScope(item, item.projectId && usedBy.has(item.projectId) ? isTerminalOf : noScope),
-  );
-
-  res.json({ ...workflow, workphases: workflowWorkphases, items: addDepths(scopedItems) });
+  const facts = itemFactsReader();
+  res.json(addDepths(getBoardScopeItems(workflow.id).map(facts)));
 });
 
 // Create a workflow
@@ -165,11 +159,12 @@ router.post('/', requireObjectBody, (req, res) => {
   const now = Date.now();
   const workflowId = randomUUID();
 
-  // The workflow row, its seeded workphases (template/copy), and the default
-  // board bootstrap commit together — a mid-sequence failure must not leave a
-  // workflow with only some of its intended workphases, or a workflow with no
+  // The workflow row, its seeded workphases (template/copy), the default
+  // board bootstrap and the places of the items it brings in commit together — a mid-sequence failure must
+  // not leave a workflow with only some of its intended workphases, or a workflow with no
   // usable board at all.
   const { created, createdWorkphases } = db.transaction(tx => {
+    const previousWorkflowId = effectiveWorkflowIdForProject(projectId, tx);
     tx.insert(workflows)
       .values({
         id: workflowId,
@@ -189,6 +184,9 @@ router.post('/', requireObjectBody, (req, res) => {
     // default one with 1:1 columns matching whatever workphases now exist
     // (possibly none, for the "Custom" no-template/no-source path).
     createDefaultBoard(workflowId, 'Default Board', createdWorkphases, now, tx);
+
+    // A project that used no workflow brings its items, and its inheriting descendants' (wiki item-positioning §7.3).
+    placeItemsArrivingInWorkflow(tx, projectId, previousWorkflowId, now);
 
     const created = tx.select().from(workflows).where(eq(workflows.id, workflowId)).get()!;
     return { created, createdWorkphases };

@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { API } from '../helpers/api';
 import { resetAndSeedDb } from '../helpers/db';
-import { readApiState } from '../helpers/apiSurfaceState';
 import { seedApiWriteScenario } from '../helpers/apiWriteScenario';
-import { deleteItem, fetchItem, moveItem, pinItemPosition, updateItem } from '../helpers/seed';
+import { deleteItem, fetchItem, moveItem, updateItem } from '../helpers/seed';
 
 test(
   'ATT-12.4: unread fields leave item create, edit and move results equal to omission',
@@ -11,8 +10,8 @@ test(
   async ({ request }) => {
     test.setTimeout(120_000);
     for (const [operation, unread] of [
-      ['item create', ['anchorId']],
-      ['item edit', ['workphaseId']],
+      ['item create', ['scopeWorkphaseIds']],
+      ['item edit', ['anchorId']],
       ['item move', ['projectId']],
     ] as const) {
       for (const field of unread) {
@@ -77,48 +76,3 @@ test(
     }
   },
 );
-
-test('TC-2.35: an unread scope field supplies no move intent and cannot change a supported move or its position', async ({
-  request,
-}) => {
-  await resetAndSeedDb();
-  const scenario = await seedApiWriteScenario(request);
-  await pinItemPosition(request, scenario.item.id, 2.37);
-  expect(await fetchItem(request, scenario.item.id)).toMatchObject({
-    workphaseId: scenario.w1.id,
-    position: 2.37,
-    isAttached: 0,
-  });
-  const before = await readApiState(request);
-  const refused = await request.patch(`${API}/items/${scenario.item.id}/move`, { data: { scopeWorkphaseIds: [null] } });
-  expect(refused.status()).toBe(400);
-  expect(refused.headers()['content-type']).toContain('application/json');
-  const error = (await refused.json()).error;
-  for (const field of ['workphaseId', 'parentId', 'isAttached', 'anchorId']) expect(error).toContain(field);
-  expect(error).toMatch(/required|intent|name/i);
-  expect(await readApiState(request)).toEqual(before);
-
-  for (const scope of [undefined, [null], [], 'ignored', 9]) {
-    await moveItem(request, scenario.item.id, { workphaseId: scenario.w1.id });
-    await pinItemPosition(request, scenario.item.id, 2.37);
-    expect(await fetchItem(request, scenario.item.id)).toMatchObject({
-      workphaseId: scenario.w1.id,
-      position: 2.37,
-      parentId: scenario.parent.id,
-      isAttached: 0,
-    });
-    const response = await request.patch(`${API}/items/${scenario.item.id}/move`, {
-      data: { workphaseId: scenario.w2.id, ...(scope === undefined ? {} : { scopeWorkphaseIds: scope }) },
-    });
-    expect(response.status()).toBe(200);
-    const expected = {
-      workphaseId: scenario.w2.id,
-      position: 2.37,
-      parentId: scenario.parent.id,
-      projectId: scenario.project.id,
-      isAttached: 0,
-    };
-    expect(await response.json()).toMatchObject(expected);
-    expect(await fetchItem(request, scenario.item.id)).toMatchObject(expected);
-  }
-});

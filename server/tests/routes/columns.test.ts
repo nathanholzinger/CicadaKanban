@@ -27,7 +27,7 @@ async function setupCleanBoard() {
   return { project, workflow, board, todo, inProgress, done };
 }
 
-// A workflow with non-terminal workphases Todo, Doing, Review and Ship (`w[0]` to
+// A workflow with workphases Todo, Doing, Review and Ship (`w[0]` to
 // `w[3]`), in that order, and two boards, `board` and `otherBoard`, that start
 // with no columns.
 async function setupFour() {
@@ -490,18 +490,14 @@ describe('BCU-2.9: a column with an end outside the workflow is broken, and cove
   });
 });
 
-describe('terminal/non-terminal column ranges', () => {
-  // A workflow with non-terminal W1, W2 and W3 and terminal D1 and D2, in that order,
-  // and its default board, which starts with no column.
-  async function setupWithTerminal() {
-    const { board, phases } = await workflowWithPhases([
-      'W1',
-      'W2',
-      'W3',
-      { name: 'D1', isTerminal: true },
-      { name: 'D2', isTerminal: true },
-    ]);
-    return { board, w: phases.slice(0, 3), d: phases.slice(3) };
+describe('column ranges over workphases named like finished ones', () => {
+  // A workflow with Todo, Doing, Done and Review, in that order, and its default board, which starts with no
+  // column. Done is a status and no workphase has a setting for it (wiki item-status §2.1), so the one named
+  // Done is an ordinary workphase, and the one after it is what a range that stops at Done leaves out.
+  async function setupWithDonePhase() {
+    const { board, phases } = await workflowWithPhases(['Todo', 'Doing', 'Done', 'Review']);
+    const [todo, doing, done] = phases;
+    return { board, todo, doing, done };
   }
 
   async function boardColumns(boardId: string) {
@@ -512,42 +508,26 @@ describe('terminal/non-terminal column ranges', () => {
     }));
   }
 
-  it('BCU-3.2: a column write can’t make a column cover both terminal and non-terminal workphases', async () => {
-    const { board, w, d } = await setupWithTerminal();
+  it('BCU-3.7: a column may be created over a range that holds a workphase named Done', async () => {
+    const { board, doing, done } = await setupWithDonePhase();
 
     const created = await request(app).post('/api/columns').send({
       boardId: board.id,
-      startWorkphaseId: w[2].id,
-      endWorkphaseId: d[0].id,
+      startWorkphaseId: doing.id,
+      endWorkphaseId: done.id,
     });
-    expect(created.status).toBe(400);
-    expect(created.body.error).toMatch(/terminal/i);
-    expect(await boardColumns(board.id)).toEqual([]);
-
-    const a = await createColumn(board.id, w[1].id, w[2].id);
-    const edited = await request(app).put(`/api/columns/${a.id}`).send({ endWorkphaseId: d[0].id });
-    expect(edited.status).toBe(400);
-    expect(edited.body.error).toMatch(/terminal/i);
-    expect(await boardColumns(board.id)).toEqual([{ id: a.id, start: w[1].id, end: w[2].id }]);
+    expect(created.status).toBe(201);
+    expect(covers(await columnOn(board.id, created.body.id))).toEqual([doing.id, done.id]);
   });
 
-  it('BCU-3.3: a column whose range is all terminal, or all non-terminal, is accepted', async () => {
-    const { board, w, d } = await setupWithTerminal();
+  it('BCU-3.7: a column edited to run to the workphase named Done is accepted, and covers the range', async () => {
+    const { board, todo, doing, done } = await setupWithDonePhase();
+    const a = await createColumn(board.id, todo.id, doing.id);
+    expect(covers(await columnOn(board.id, a.id))).toEqual([todo.id, doing.id]);
 
-    const done = await request(app).post('/api/columns').send({
-      boardId: board.id,
-      startWorkphaseId: d[0].id,
-      endWorkphaseId: d[1].id,
-    });
-    expect(done.status).toBe(201);
-    expect(covers(await columnOn(board.id, done.body.id))).toEqual([d[0].id, d[1].id]);
-
-    const active = await request(app).post('/api/columns').send({
-      boardId: board.id,
-      startWorkphaseId: w[0].id,
-      endWorkphaseId: w[2].id,
-    });
-    expect(active.status).toBe(201);
-    expect(covers(await columnOn(board.id, active.body.id))).toEqual([w[0].id, w[1].id, w[2].id]);
+    const edited = await request(app).put(`/api/columns/${a.id}`).send({ endWorkphaseId: done.id });
+    expect(edited.status).toBe(200);
+    expect(await boardColumns(board.id)).toEqual([{ id: a.id, start: todo.id, end: done.id }]);
+    expect(covers(await columnOn(board.id, a.id))).toEqual([todo.id, doing.id, done.id]);
   });
 });

@@ -4,7 +4,8 @@ What each test layer is for, where tests live, how coverage is gated, and what s
 
 ## Running the tests
 
-- **`npm run check`** runs type-check, lint, format check, and the three unit suites: the server's and the client's on Vitest, and `scripts/`' on Node's `node:test`. It's the gate every phase runs.
+- **`npm run check`** runs type-check, lint, format check, and the three unit suites: the server's and the client's on Vitest, and `scripts/`' on Node's `node:test`. It's the gate every phase runs. It runs every stage to its end, so one failure hides no other, and ends with each stage's result.
+  - **An accepted failure,** one a plan has ruled may stand for now, is named with `npm run check -- --accept <stage>=<text>`, repeated for each. The entry accepts every hit in that stage whose line holds the text, such as a path, a path and line, or a rule. The check then fails only on a hit no entry accepts. `test:unit` takes none, since a failing unit test is always fixed.
 - **Mid-change, `npx vitest related <files> --run`,** in `server/` or `client/`, runs only the tests that import what changed. It follows imports, so it misses what a change breaks without one, such as a test that reads a file rather than importing it, the docs check, and a type error in a file whose tests didn't run. `check` stays the gate at every stop.
 - **Three Playwright runs,** each from the project root:
   - **`npm run test:e2e:smoke`** runs the smoke suite (Smoke and areas) on 2 workers, and stops at its first failure. It answers one question in under 90 seconds: did I break the wiring?
@@ -36,7 +37,7 @@ There's no CI; everything runs locally.
 
 ## Smoke and areas
 
-**An area is a test-plan folder and its case-ID prefix:** `DRAG`, `TREE`, `ATT`, `BCU` and `TC`, and `item-sheet`, which has no cases yet. A suite narrows one, by an ID's suite number: `DRAG-7` is the overflow row and the hierarchy modal.
+**An area is a test-plan folder and its case-ID prefix:** `DRAG`, `TREE`, `ATT`, `BCU`, `TC` and `STAT`, and `item-sheet`, which has no cases yet. A suite narrows one, by an ID's suite number: `DRAG-7` is the overflow row and the hierarchy modal.
 - **A test is in the areas its case IDs name.**
 - **A test with no case ID, or one that also exercises an area its IDs don't name,** carries that area's tag in its details: `test('…', { tag: ['@area-project-tree'] }, …)`. A tag never goes in a title, which still starts with its IDs. A suite is chosen by IDs only, so a tagged test runs with its area but with no suite.
 - **`npm run check:e2e-areas`,** which `lint` runs, fails a Playwright test no area reaches, and a tag that names no area. It also holds the area table in `scripts/e2e-run/areas.mts` to the catalog, so a new test-plan folder needs a row there.
@@ -53,7 +54,8 @@ There's no CI; everything runs locally.
 - the reindex fold, through an item's create and Sheet writes and a project's three write paths;
 - the board drag: the Column and Board contexts, with a timed pop out and pop in; an expanded column's sub-rows; a Card zoomed into a section's Descendants, and an attach; a Stub picked up, popped out by distance and detached; the hierarchy modal opened from an overflow row by a click and by a hold, and a pickup inside it; the carried branch, with its pending preview; an invalid placement; the forced stop; a refused drop's recovery; and a cancel while an earlier write is pending;
 - the depth cap on a project's create;
-- Unsorted filing, with its attached workphase cascade;
+- Unsorted filing, with the filed item's attached branch;
+- the Backlog and Done lists: a drop on one writes the item's status;
 - workflow inheritance: an inherited board shows its items, and hides the management controls;
 - the API's request rules: a reference that names no row. **Gaps:** a body that isn't an object, and a field of the wrong type. `server/tests/contracts/requestEnforcement.test.ts` covers both on every operation, in `npm run check`.
 
@@ -71,7 +73,7 @@ There's no CI; everything runs locally.
 | Playwright API | `tests/api/` | The REST API, through the running server. |
 | Server routes | `server/tests/routes/` | Vitest and supertest against the exported app, with a real database. Runs one file at a time, since every file shares one SQLite database. Setup comes from `server/tests/fixtures.ts`, such as `workflowWithPhases` for a project, its workflow, board and workphases, and `move`, `put` and `getRow` for an item's writes and its stored row. Its `create*` helpers assert their status, so a refused setup step fails at its own line; a test of a refusal sends the request itself. `server/tests/itemHierarchyFixtures.ts` adds what only the hierarchy tests share. Those helpers send their requests through `server/tests/http.ts::connect`; a route test's own requests use supertest's `request(app)`. |
 | Server contracts | `server/tests/contracts/` | Checks that the API's contract matches the code: every mounted route is registered and every registration is answered by a route, real responses meet their schemas, request schemas agree with what the routes accept, the generated artifacts are current, and the other consumers agree with their operations: the client's API calls (clientTransport.test.ts), the authored bruno/ requests and the MCP tools (mcpTools.test.ts, with mcpStdio.test.ts over the real stdio transport). They aren't counted for catalog coverage: a case ID in a corpus is a supplementary claim. Requests go through `server/tests/http.ts::connect`, which reuses one server and its connections. A suite that sends thousands of requests through `request(app)` uses up Windows' dynamic ports and fails with `connect EADDRINUSE`. |
-| Server lib | `server/tests/lib/` | Shared domain logic in `server/src/lib/`, and the deep seed in `server/src/db/`. |
+| Server lib | `server/tests/lib/` | Shared domain logic in `server/src/lib/`, the deep seed in `server/src/db/`, and the migrations (`runMigrations.test.ts`, `statusMigration.test.ts`). |
 | Client units | Next to the code, as `*.test.ts(x)` | Pure modules and hooks, in jsdom with Testing Library. Items come from `itemFixture.ts::makeItem` and projects from `projectFixture.ts::makeProject`, never a hand-written literal. |
 | Scripts | Next to the code in `scripts/`, as `*.test.mts` | Repo tooling, such as the docs checker, on `node:test`. |
 
@@ -123,8 +125,8 @@ The QA Engineer flags the signal and recommends an option before it writes the t
 ## Setting up a state the API refuses
 
 Some tests need a state no request can produce, such as an exact position or a parentless row that holds the attachment flag. The API refuses those writes on purpose, so the test writes the state itself:
-- **Server tests** write the database directly, through `server/tests/fixtures.ts`: `setItemPosition` and `setProjectPosition` pin a position; `setItemParent` and `setProjectParent` a parent, with the item's attachment flag when one is given; `setItemWorkphase` an item's workphase, including one in another workflow, or none; and `setColumnEnds` a column's start or end, including one that names no workphase.
-- **E2E tests** can't reach the database, so they go through a test route under `/api/test`, which is mounted only with `ENABLE_TEST_ROUTES`. `tests/helpers/seed.ts` wraps each: `pinItemPosition` and `pinProjectPosition` pin a position, `pinProjectCreatedAt` a project's creation time, and `pinProjectParent` its parent.
+- **Server tests** write the database directly, through `server/tests/fixtures.ts`: `setItemPosition` and `setProjectPosition` pin a position; `setItemParent` and `setProjectParent` a parent, with the item's attachment flag when one is given; `setItemWorkphase` an item's workphase, including one in another workflow, or none; `setItemTracking` an item's saved Tracking choice, such as Workflow for an item with no project; and `setColumnEnds` a column's start or end, including one that names no workphase.
+- **E2E tests** can't reach the database, so they go through a test route under `/api/test`, which is mounted only with `ENABLE_TEST_ROUTES`. `tests/helpers/seed.ts` wraps each: `pinItemPosition` and `pinProjectPosition` pin a position; `pinItemCreatedAt` and `pinProjectCreatedAt` a creation time; `pinProjectParent` a project's parent; `pinItemWorkphase` an item's workphase, including one in another workflow, or none; and `pinItemTracking` an item's saved Tracking choice.
 
 A new kind of setup gets its own test route. Never loosen a rule in the real API to make a test's setup possible.
 

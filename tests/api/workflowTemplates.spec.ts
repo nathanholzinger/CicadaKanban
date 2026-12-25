@@ -16,12 +16,12 @@ test(
 
     const quick = templates.find((t: { name: string }) => t.name === 'quick');
     expect(quick).toBeTruthy();
-    expect(quick.workphases).toHaveLength(2);
-    expect(quick.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo', 'Done']);
+    expect(quick.workphases).toHaveLength(1);
+    expect(quick.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo']);
 
     const flow = templates.find((t: { name: string }) => t.name === 'flow');
     expect(flow).toBeTruthy();
-    expect(flow.workphases).toHaveLength(4);
-    expect(flow.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo', 'In Progress', 'Review', 'Done']);
+    expect(flow.workphases).toHaveLength(3);
+    expect(flow.workphases.map((p: { name: string }) => p.name)).toEqual(['Todo', 'In Progress', 'Review']);
   },
 );

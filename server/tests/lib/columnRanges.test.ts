@@ -4,7 +4,7 @@ import {
   isColumnBroken,
   getCoveredWorkphases,
   columnsOverlap,
-  computeUnsorted,
+  computeUncovered,
 } from '../../src/lib/columnRanges.js';
 import { buildRankMap } from '../../src/lib/workphaseOrder.js';
 
@@ -18,7 +18,6 @@ function phase(id: string, position: number) {
     workflowId: 'w',
     agentId: null,
     triggersNotification: 0,
-    isTerminal: 0,
     createdAt: 0,
   };
 }
@@ -65,15 +64,8 @@ describe('column range helpers', () => {
     expect(columnsOverlap(withUnknown, { startWorkphaseId: 'a', endWorkphaseId: 'b' }, rankMap)).toBe(false);
   });
 
-  it('computeUnsorted reports uncovered workphases and invalid item references', () => {
+  it('computeUncovered reports the workphases no column covers', () => {
     const columnsForBoard = [{ startWorkphaseId: 'a', endWorkphaseId: 'b' }];
-    const workflowItems = [
-      { id: 'i1', workphaseId: 'a' },
-      { id: 'i2', workphaseId: 'z' }, // not a real workphase in this workflow
-      { id: 'i3', workphaseId: null },
-    ];
-    const { uncovered, invalidItems } = computeUnsorted(phases, columnsForBoard, rankMap, workflowItems);
-    expect(uncovered.map(w => w.id)).toEqual(['c', 'd']);
-    expect(invalidItems.map(i => i.id)).toEqual(['i2', 'i3']);
+    expect(computeUncovered(phases, columnsForBoard, rankMap).map(w => w.id)).toEqual(['c', 'd']);
   });
 });

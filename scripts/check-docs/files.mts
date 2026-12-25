@@ -1,7 +1,7 @@
 // Which files the checker reads, and how it tells paths apart: the default scope, what's
 // never checked, how command-line paths expand, and the classifiers the other modules
-// share (code, Markdown or a Bruno request, the transient folders, the wiki and the test
-// plans, where a relative link points), with `walkFiles`. Paths are repo-relative with
+// share (code, Markdown or a Bruno request, a test file, the transient folders, the wiki and
+// the test plans, where a relative link points), with `walkFiles`. Paths are repo-relative with
 // forward slashes throughout.
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
@@ -51,6 +51,9 @@ export const isBruno = (rel: string): boolean => rel.startsWith(`${BRUNO_DIR}/`)
 export function isCode(rel: string): boolean {
   return !rel.endsWith('.md') && !isBruno(rel);
 }
+
+/** A Vitest, `node:test` or Playwright file, by its `.test` or `.spec` name. */
+export const isTestFile = (rel: string): boolean => /\.(?:test|spec)\.(?:tsx?|mts)$/.test(rel);
 
 export const isInWiki = (rel: string): boolean => rel.startsWith(`${WIKI_DIR}/`);
 export const isInTestPlans = (rel: string): boolean => rel.startsWith(`${TEST_PLANS_DIR}/`);

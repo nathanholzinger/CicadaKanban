@@ -3,23 +3,29 @@
 // markers come out separately, and are never checked themselves. `testDeclarations` reads
 // the same test calls for what they declare, for the catalog report and the E2E area check:
 // skips, tags, the `describe` around a test, and the ways a computed title can open.
+// `unreadableParts` finds the test calls whose title or tags `testDeclarations` can't read:
+// `testDeclarations` drops a test whose title it can't read, and misses the tags it can't read
+// on one it keeps.
 
 import ts from 'typescript';
 
 export type SegmentSource = 'comment' | 'title' | 'markdown';
 
-export interface Segment {
-  text: string;
+export interface SourcePosition {
   /** 1-based. */
   line: number;
-  /** 1-based column of the segment's first character. */
+  /** 1-based. */
   col: number;
+}
+
+/** A piece of checkable text, at its first character. */
+export interface Segment extends SourcePosition {
+  text: string;
   source: SegmentSource;
 }
 
-export interface IgnoreMarker {
-  line: number;
-  col: number;
+/** At the marker's own start. */
+export interface IgnoreMarker extends SourcePosition {
   /** The one line the marker covers: the line after the marker's own last line. */
   targetLine: number;
   rules: string[];
@@ -38,6 +44,8 @@ const TEST_CALLEES = new Set(['it', 'test', 'describe']);
 const SKIP_MEMBERS = new Set(['skip', 'fixme', 'todo']);
 /** Members that take a title but declare no test: a step, and a hook, which may be titled. */
 const NOT_DECLARATIONS = new Set(['step', 'beforeAll', 'beforeEach', 'afterAll', 'afterEach']);
+/** Members that, given no title, take a condition and a reason: `test.skip(isMobile, 'no hover')`. */
+const CONDITION_MEMBERS = new Set(['skip', 'fixme', 'fail', 'slow']);
 /** The most openings one title expands to, so a title built from many conditionals stays small. */
 const MAX_OPENINGS = 32;
 
@@ -73,18 +81,17 @@ export function extractFromSource(sourceFile: ts.SourceFile): Extracted {
 
   for (const range of commentRanges(sourceFile)) {
     const body = text.slice(range.pos, range.end);
-    const start = sourceFile.getLineAndCharacterOfPosition(range.pos);
-    const end = sourceFile.getLineAndCharacterOfPosition(range.end);
+    const start = positionAt(sourceFile, range.pos);
     const marker = parseMarker(body);
     if (marker) {
-      markers.push({ line: start.line + 1, col: start.character + 1, targetLine: end.line + 2, ...marker });
+      markers.push({ ...start, targetLine: positionAt(sourceFile, range.end).line + 1, ...marker });
       continue;
     }
     body.split('\n').forEach((lineText, i) => {
       segments.push({
         text: lineText.replace(/\r$/, ''),
-        line: start.line + 1 + i,
-        col: i === 0 ? start.character + 1 : 1,
+        line: start.line + i,
+        col: i === 0 ? start.col : 1,
         source: 'comment',
       });
     });
@@ -92,6 +99,12 @@ export function extractFromSource(sourceFile: ts.SourceFile): Extracted {
 
   segments.push(...testTitles(sourceFile));
   return { segments, markers };
+}
+
+/** Where an offset into the file's text sits. */
+function positionAt(sourceFile: ts.SourceFile, offset: number): SourcePosition {
+  const { line, character } = sourceFile.getLineAndCharacterOfPosition(offset);
+  return { line: line + 1, col: character + 1 };
 }
 
 export interface MarkdownLine {
@@ -223,20 +236,19 @@ function commentRanges(sourceFile: ts.SourceFile): ts.CommentRange[] {
   return outermost;
 }
 
+// Each string and template a title is written with (`titlePieces`), inside its quotes, so the
+// rules read every title `testDeclarations` does. A step's and a hook's titles are read too:
+// they're text in the code, though they declare no test.
 function testTitles(sourceFile: ts.SourceFile): Segment[] {
   const titles: Segment[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && isTestCallee(node.expression)) {
-      const first = node.arguments[0];
-      if (first && (ts.isStringLiteralLike(first) || ts.isTemplateExpression(first))) {
-        const start = sourceFile.getLineAndCharacterOfPosition(first.getStart(sourceFile) + 1);
-        titles.push({
-          text: first.getText(sourceFile).slice(1, -1),
-          line: start.line + 1,
-          col: start.character + 1,
-          source: 'title',
-        });
-      }
+    const first = ts.isCallExpression(node) && isTestCallee(node.expression) ? node.arguments[0] : undefined;
+    for (const piece of first ? titlePieces(first) : []) {
+      titles.push({
+        text: piece.getText(sourceFile).slice(1, -1),
+        ...positionAt(sourceFile, piece.getStart(sourceFile) + 1),
+        source: 'title',
+      });
     }
     ts.forEachChild(node, visit);
   };
@@ -251,8 +263,13 @@ function isTestCallee(callee: ts.Expression): boolean {
   return calleeParts(callee) !== null;
 }
 
+interface CalleeParts {
+  root: string;
+  members: string[];
+}
+
 /** The identifier a test callee starts from and the members it passes through, outermost first; null for any other callee. */
-function calleeParts(callee: ts.Expression): { root: string; members: string[] } | null {
+function calleeParts(callee: ts.Expression): CalleeParts | null {
   const members: string[] = [];
   let node = callee;
   for (;;) {
@@ -270,6 +287,12 @@ function calleeParts(callee: ts.Expression): { root: string; members: string[] }
   return ts.isIdentifier(node) && TEST_CALLEES.has(node.text) ? { root: node.text, members } : null;
 }
 
+/** `calleeParts`, but null for a step or a hook too, which take a title and declare no test. */
+function declaringParts(callee: ts.Expression): CalleeParts | null {
+  const parts = calleeParts(callee);
+  return parts && !parts.members.some(member => NOT_DECLARATIONS.has(member)) ? parts : null;
+}
+
 export interface TestDeclaration {
   /**
    * The ways the title can begin. A plain title is its own text. Where the start is computed
@@ -282,8 +305,9 @@ export interface TestDeclaration {
   /** Declared a skip, with `.skip`, `.fixme` or `.todo` on the call. */
   skipped: boolean;
   /**
-   * Every string in the `tag` of the call's details object (`{ tag: ['@a', '@b'] }`), where
-   * a computed tag lists all its branches. Empty when the call has no details.
+   * The strings the `tag` of the call's details object is written with (`{ tag: ['@a', '@b'] }`),
+   * through arrays, spreads and both branches of a conditional, never its condition. A part
+   * that isn't a string, such as a name or a call, adds none. Empty when the call has no details.
    */
   tags: string[];
   /** The `describe`s around the call, outermost first. */
@@ -301,14 +325,14 @@ export function testDeclarations(sourceFile: ts.SourceFile): TestDeclaration[] {
   const visit = (node: ts.Node, within: TestDeclaration[]): void => {
     let inner = within;
     if (ts.isCallExpression(node)) {
-      const parts = calleeParts(node.expression);
+      const parts = declaringParts(node.expression);
       const first = node.arguments[0];
-      if (parts && first && !parts.members.some(member => NOT_DECLARATIONS.has(member)) && isTitle(first)) {
+      if (parts && first && isTitle(first)) {
         const declaration: TestDeclaration = {
           openings: openingsOf(first, sourceFile),
           group: parts.root === 'describe' || parts.members.includes('describe'),
           skipped: parts.members.some(member => SKIP_MEMBERS.has(member)),
-          tags: tagsOf(node.arguments[1]),
+          tags: tagsOf(node.arguments).tags,
           within,
         };
         found.push(declaration);
@@ -321,30 +345,134 @@ export function testDeclarations(sourceFile: ts.SourceFile): TestDeclaration[] {
   return found;
 }
 
-function tagsOf(details: ts.Expression | undefined): string[] {
-  if (!details || !ts.isObjectLiteralExpression(details)) return [];
-  const tags: string[] = [];
-  const collect = (node: ts.Node): void => {
-    if (ts.isStringLiteralLike(node)) tags.push(node.text);
-    else ts.forEachChild(node, collect);
+/** A test call's part that `testDeclarations` can't read, at the call's own start. */
+export interface UnreadablePart extends SourcePosition {
+  part: 'title' | 'tags';
+}
+
+/**
+ * Where a test or `describe` has a title or tags `testDeclarations` can't read, so the catalog
+ * report and the E2E area check would miss its case IDs or tags. Each is the call's own start,
+ * where an ignore marker reaches it.
+ *
+ * A title it can't read is a name or a call. Such a call is told from the other calls on `it`,
+ * `test` and `describe` by the body it passes after its first argument: a function, or a name
+ * or a call given last, except to a member that takes a condition and a reason there
+ * (`test.skip(isMobile, reason)`). A call whose title it reads has tags it can't read where
+ * `tagsOf` isn't complete. A step and a hook are exempt, as they declare no test. A variable
+ * named `it`, `test` or `describe` isn't told apart from the test function.
+ */
+export function unreadableParts(sourceFile: ts.SourceFile): UnreadablePart[] {
+  const found: UnreadablePart[] = [];
+  const visit = (node: ts.Node): void => {
+    const part = ts.isCallExpression(node) ? unreadablePartOf(node) : null;
+    if (part) found.push({ ...positionAt(sourceFile, node.getStart(sourceFile)), part });
+    ts.forEachChild(node, visit);
   };
+  visit(sourceFile);
+  return found;
+}
+
+function unreadablePartOf(call: ts.CallExpression): UnreadablePart['part'] | null {
+  const parts = declaringParts(call.expression);
+  if (!parts) return null;
+  const [first, ...rest] = call.arguments;
+  if (first && isTitle(first)) return tagsOf(call.arguments).complete ? null : 'tags';
+  return passesBody(rest, parts.members) ? 'title' : null;
+}
+
+function passesBody(afterTitle: readonly ts.Expression[], members: string[]): boolean {
+  if (afterTitle.some(isFunction)) return true;
+  const last = afterTitle.at(-1);
+  return last !== undefined && isNameOrCall(last) && !members.some(member => CONDITION_MEMBERS.has(member));
+}
+
+function isFunction(expression: ts.Expression): boolean {
+  return ts.isArrowFunction(expression) || ts.isFunctionExpression(expression);
+}
+
+function isNameOrCall(expression: ts.Expression): boolean {
+  return ts.isIdentifier(expression) || ts.isCallExpression(expression);
+}
+
+/**
+ * The tags a call's details object gives (`{ tag: ['@a', '@b'] }`), every string `readTags`
+ * finds; none when it has no details. `complete` is false when it may give one they miss: a
+ * `tag` that isn't all strings, or isn't a plain property (the shorthand `{ tag }`), a computed
+ * key, a spread, or details given by name before a body.
+ */
+function tagsOf(args: readonly ts.Expression[]): { tags: string[]; complete: boolean } {
+  const tags: string[] = [];
+  const details = args[1] && unwrapped(args[1]);
+  if (!details || isFunction(details)) return { tags, complete: true };
+  if (!ts.isObjectLiteralExpression(details)) {
+    const beforeBody = args[2] !== undefined && (isFunction(args[2]) || isNameOrCall(args[2]));
+    return { tags, complete: !beforeBody };
+  }
+  let complete = true;
   for (const property of details.properties) {
-    if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name) && property.name.text === 'tag') {
-      collect(property.initializer);
+    const name = property.name;
+    if (ts.isSpreadAssignment(property) || (name && ts.isComputedPropertyName(name))) complete = false;
+    else if (name && (ts.isIdentifier(name) || ts.isStringLiteral(name)) && name.text === 'tag') {
+      complete = ts.isPropertyAssignment(property) && readTags(property.initializer, tags) && complete;
     }
   }
-  return tags;
+  return { tags, complete };
+}
+
+/**
+ * Adds the strings a tag is written with to `into`: a string, or an array of them, through
+ * spreads and both branches of a conditional, never its condition. False when a part is
+ * something else, such as a name, a call or a template with a substitution; the other parts'
+ * strings are added all the same.
+ */
+function readTags(expression: ts.Expression, into: string[]): boolean {
+  const inner = unwrapped(expression);
+  if (ts.isStringLiteralLike(inner)) {
+    into.push(inner.text);
+    return true;
+  }
+  let parts: ts.Expression[];
+  if (ts.isConditionalExpression(inner)) parts = [inner.whenTrue, inner.whenFalse];
+  else if (ts.isArrayLiteralExpression(inner)) {
+    parts = inner.elements.map(element => (ts.isSpreadElement(element) ? element.expression : element));
+  } else return false;
+  // Every part is read, so one that can't be still leaves the others' strings.
+  return parts.map(part => readTags(part, into)).every(Boolean);
 }
 
 function isTitle(expression: ts.Expression): boolean {
-  if (ts.isStringLiteralLike(expression) || ts.isTemplateExpression(expression)) return true;
-  if (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression)) return isTitle(expression.expression);
-  if (ts.isConditionalExpression(expression)) return isTitle(expression.whenTrue) || isTitle(expression.whenFalse);
-  return (
-    ts.isBinaryExpression(expression) &&
-    expression.operatorToken.kind === ts.SyntaxKind.PlusToken &&
-    (isTitle(expression.left) || isTitle(expression.right))
-  );
+  return titlePieces(expression).length > 0;
+}
+
+/**
+ * The strings and templates a title is written with: itself (`unwrapped`), or through both
+ * branches of a conditional and both sides of a `+`. Empty for any other expression, such as
+ * a name or a call.
+ */
+function titlePieces(expression: ts.Expression): (ts.StringLiteralLike | ts.TemplateExpression)[] {
+  const inner = unwrapped(expression);
+  if (ts.isStringLiteralLike(inner) || ts.isTemplateExpression(inner)) return [inner];
+  if (ts.isConditionalExpression(inner)) return [...titlePieces(inner.whenTrue), ...titlePieces(inner.whenFalse)];
+  if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    return [...titlePieces(inner.left), ...titlePieces(inner.right)];
+  }
+  return [];
+}
+
+/** The expression inside the parentheses, casts, `satisfies` and non-null assertions around it, which leave its value as it is. */
+function unwrapped(expression: ts.Expression): ts.Expression {
+  let inner = expression;
+  while (
+    ts.isParenthesizedExpression(inner) ||
+    ts.isAsExpression(inner) ||
+    ts.isSatisfiesExpression(inner) ||
+    ts.isTypeAssertionExpression(inner) ||
+    ts.isNonNullExpression(inner)
+  ) {
+    inner = inner.expression;
+  }
+  return inner;
 }
 
 // What the expression can evaluate to, as far as the source shows it: both branches of a
@@ -353,23 +481,22 @@ function openingsOf(expression: ts.Expression, sourceFile: ts.SourceFile): strin
   const join = (left: string[], right: string[]): string[] =>
     [...new Set(left.flatMap(a => right.map(b => a + b)))].slice(0, MAX_OPENINGS);
 
-  if (ts.isStringLiteralLike(expression)) return [expression.text];
-  if (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression)) {
-    return openingsOf(expression.expression, sourceFile);
-  }
-  if (ts.isConditionalExpression(expression)) {
-    return [
-      ...new Set([...openingsOf(expression.whenTrue, sourceFile), ...openingsOf(expression.whenFalse, sourceFile)]),
-    ].slice(0, MAX_OPENINGS);
-  }
-  if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-    return join(openingsOf(expression.left, sourceFile), openingsOf(expression.right, sourceFile));
-  }
-  if (ts.isTemplateExpression(expression)) {
-    return expression.templateSpans.reduce(
-      (sofar, span) => join(join(sofar, openingsOf(span.expression, sourceFile)), [span.literal.text]),
-      [expression.head.text],
+  const inner = unwrapped(expression);
+  if (ts.isStringLiteralLike(inner)) return [inner.text];
+  if (ts.isConditionalExpression(inner)) {
+    return [...new Set([...openingsOf(inner.whenTrue, sourceFile), ...openingsOf(inner.whenFalse, sourceFile)])].slice(
+      0,
+      MAX_OPENINGS,
     );
   }
-  return [`\${${expression.getText(sourceFile)}}`];
+  if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    return join(openingsOf(inner.left, sourceFile), openingsOf(inner.right, sourceFile));
+  }
+  if (ts.isTemplateExpression(inner)) {
+    return inner.templateSpans.reduce(
+      (sofar, span) => join(join(sofar, openingsOf(span.expression, sourceFile)), [span.literal.text]),
+      [inner.head.text],
+    );
+  }
+  return [`\${${inner.getText(sourceFile)}}`];
 }

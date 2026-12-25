@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { moveItem, pinItemPosition, fetchItem, deleteColumn, updateColumn } from '../helpers/seed';
+import { moveItem, pinItemPosition, fetchItem } from '../helpers/seed';
 import {
   pickUp,
   hoverTo,
@@ -20,6 +20,7 @@ import {
   type Point,
 } from '../helpers/dragGesture';
 import { article, column, dragRegion, titlesIn } from '../helpers/boardLocators';
+import { mergeRange } from '../helpers/boardDragSurface';
 import { columnOrder, fullOrder } from '../helpers/itemRepositioningScenario';
 import { subrowRegionKey } from '../../client/src/components/workflow/dragRegions';
 import {
@@ -35,9 +36,10 @@ import {
   bandDivider,
   middleGapPoint,
 } from '../helpers/boardDragScenario';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-// Four columns and the sidebar must fit without triggering horizontal auto-scroll.
-test.use({ viewport: { width: 1600, height: 900 } });
+// Four columns, the Backlog and Done lists and the sidebar must fit without triggering horizontal auto-scroll.
+test.use({ viewport: BOARD_VIEWPORT });
 
 test.describe('Card → column drop bands', () => {
   test(
@@ -86,24 +88,24 @@ test.describe('Card → column drop bands', () => {
   // A region's *own rendered height* must be identical whether or not it's
   // the live hover target, exactly, in each of the three reservation shapes
   // (`dragBands.ts::bandBoundaries`): a positional region with real cards, a
-  // genuinely empty one, and a terminal one that still has cards. This
+  // genuinely empty one, and the Done list with cards. This
   // keeps that true through any card-chrome change — it doesn't probe
   // *why*, unit tests already do that; it just measures the real rendered
   // box before and after.
-  test('DRAG-3.17: the reservation invariant — hovering a region never changes its own rendered height, for a positional, an empty, and a terminal-with-cards region alike', async ({
+  test('DRAG-3.30: the reservation invariant — hovering a region never changes its own rendered height, for a positional, an empty, and the Done-with-cards region alike', async ({
     page,
     request,
     projectSidebar,
   }) => {
     const s = await seed(request);
-    // A into Done — terminal, but not empty, the third reservation shape.
-    await moveItem(request, s.items.A.id, { workphaseId: s.phase.done.id });
+    // A into Done — the Done list, not empty, the third reservation shape.
+    await moveItem(request, s.items.A.id, { status: 'done' });
     const tuning = await seedDragTuning(page, POP_OUT_ONLY);
     await openBoard(page, projectSidebar);
     const todo = column(page, 'Todo');
     const inProgress = column(page, 'In Progress'); // positional: B, C
     const review = column(page, 'Review'); // genuinely empty
-    const done = column(page, 'Done'); // terminal, with A
+    const done = column(page, 'Done'); // the Done list, with A
 
     const neutral = () => gapBetween(todo, inProgress);
 
@@ -134,7 +136,7 @@ test.describe('Card → column drop bands', () => {
   // could shift by the padding alone (12px) the moment it stops being the
   // live hover target. Same invariant as above, read off the sub-row's own
   // region rather than a merged column's.
-  test("DRAG-3.17: the reservation invariant — an expanded column's own empty sub-row doesn't shift by its droppable padding either", async ({
+  test("DRAG-3.30: the reservation invariant — an expanded column's own empty sub-row doesn't shift by its droppable padding either", async ({
     page,
     request,
     projectSidebar,
@@ -144,17 +146,10 @@ test.describe('Card → column drop bands', () => {
     // `foldReviewIntoInProgress` (used elsewhere in this file), which always
     // seeds a card into Review: this case needs Review's own sub-row to
     // start genuinely empty.
-    const inProgressCol = s.columns.find(c => c.entryWorkphaseId === s.phase.inProgress.id)!;
-    const reviewCol = s.columns.find(c => c.entryWorkphaseId === s.phase.review.id)!;
-    await deleteColumn(request, reviewCol.id);
-    await updateColumn(request, inProgressCol.id, {
-      startWorkphaseId: s.phase.inProgress.id,
-      endWorkphaseId: s.phase.review.id,
-      displayMode: 'expanded',
-    });
+    const inProgressColId = await mergeRange(request, s, s.phase.inProgress.id, s.phase.review.id, 'expanded');
     const tuning = await seedDragTuning(page, POP_OUT_ONLY);
     await openBoard(page, projectSidebar);
-    const reviewRow = dragRegion(page, subrowRegionKey(inProgressCol.id, s.phase.review.id));
+    const reviewRow = dragRegion(page, subrowRegionKey(inProgressColId, s.phase.review.id));
     // The merged range's own displayName isn't the literal "In Progress"
     // (the DRAG-3.6, DRAG-3.7 case below meets the same thing) — matched by
     // substring here too.
@@ -437,9 +432,9 @@ test.describe('Card → column drop bands', () => {
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);
       const tuning = await seedDragTuning(page, POP_OUT_ONLY);
-      const { col } = await foldReviewIntoInProgress(request, s, 'expanded');
+      const { colId } = await foldReviewIntoInProgress(request, s, 'expanded');
       await openBoard(page, projectSidebar);
-      const reviewRow = dragRegion(page, subrowRegionKey(col.id, s.phase.review.id));
+      const reviewRow = dragRegion(page, subrowRegionKey(colId, s.phase.review.id));
 
       // X from Todo into the Review sub-row's top band: before Y, exactly
       // Review. X starts locked to Todo, so it also has to pop out to Board
@@ -494,34 +489,7 @@ test.describe('Card → column drop bands', () => {
   );
 
   test(
-    'DRAG-3.9: a done column produces no anchor — every band is a workphase-only move',
-    { tag: ['@area-item-positioning'] },
-    async ({ page, request, projectSidebar }) => {
-      const s = await seed(request);
-      const tuning = await seedDragTuning(page, POP_OUT_ONLY);
-      await moveItem(request, s.items.A.id, { workphaseId: s.phase.done.id });
-      await openBoard(page, projectSidebar);
-      const todo = column(page, 'Todo');
-      const done = column(page, 'Done');
-
-      // X starts locked to Todo; Done's own single-band carve-out only renders
-      // once genuinely at Board layer, so pop out first — via any point
-      // outside Todo, not necessarily Done itself — before reading it off.
-      await pickUp(page, article(page, 'Item X'));
-      await hoverTo(page, await gapBetween(todo, column(page, 'In Progress')));
-      await awaitPoppedOut(page, tuning);
-      await hoverTo(page, await singleBandPoint(dragRegion(done)));
-      await release(page);
-
-      await expect.poll(async () => (await fetchItem(request, s.items.X.id)).workphaseId).toBe(s.phase.done.id);
-      const x = await fetchItem(request, s.items.X.id);
-      expect(x.position).toBeNull();
-      expect(x.completedAt).not.toBeNull();
-    },
-  );
-
-  test(
-    'DRAG-3.10: an empty column is a workphase-only move in any band',
+    'DRAG-3.33: an empty column is a workphase-only move in any band',
     { tag: ['@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
       const s = await seed(request);
@@ -530,8 +498,8 @@ test.describe('Card → column drop bands', () => {
       const todo = column(page, 'Todo');
       const review = column(page, 'Review');
 
-      // Same reasoning: pop out from Todo before reading Review's own
-      // (empty) single-band carve-out off.
+      // X starts locked to Todo, and Review's single-band carve-out renders only
+      // at Board layer, so pop out from Todo before reading it off.
       await pickUp(page, article(page, 'Item X'));
       await hoverTo(page, await gapBetween(todo, column(page, 'In Progress')));
       await awaitPoppedOut(page, tuning);

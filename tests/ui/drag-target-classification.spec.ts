@@ -15,6 +15,7 @@ import {
   release,
   topQuarter,
   setBackDownLeaning,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import { column, dragRegion, itemRow, itemRowButton, dragOverlay, overflowRow } from '../helpers/boardLocators';
 import {
@@ -25,7 +26,6 @@ import {
   targetChain,
   targetChild,
   targetRoot,
-  TARGET_ZOOM,
   restoreTargetRows,
   savedTargetRows,
   observeTargetAbsence,
@@ -37,11 +37,10 @@ import {
   nameTargetNeighbor,
   openTargetModal,
   aimTargetOverflow,
-  pickUpTargetCard,
 } from '../helpers/dragTargetScenario';
 import { dropLineOn, holdFreeAt, placementShown, rowIds } from '../helpers/overflowTree';
 import { awaitProjection, tabBy } from '../helpers/dragGesture';
-import { mergeRange, releaseMove, zoomIntoCard } from '../helpers/boardDragSurface';
+import { mergeRange, releaseMove, zoomIntoCard, pickUpTargetCard } from '../helpers/boardDragSurface';
 import {
   holdNextDeferredWrite,
   holdNextWrite,
@@ -49,18 +48,15 @@ import {
   successfulWrite,
   watchWrites,
 } from '../helpers/requestHarness';
-import {
-  columnRegionKey,
-  subrowRegionKey,
-  descendantsRegionKey,
-} from '../../client/src/components/workflow/dragRegions';
+import { subrowRegionKey, descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
 import { API } from '../helpers/api';
-import { columnForWorkphase } from '../helpers/seed';
 import { hierarchyModal } from '../helpers/boardLocators';
 import { awaitModalHold } from '../helpers/dragGesture';
 import { holdForcedStopCause } from '../helpers/forcedStopCause';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
+import { columnKeyOf, gapBeside } from '../helpers/boardDragScenario';
 
-test.use({ viewport: { width: 1800, height: 1400 } });
+test.use({ viewport: { ...BOARD_VIEWPORT, height: 1400 } });
 
 // Pickup classification, rendered target tiers and attached-parent API parity.
 // Static pickups disable pops; transition tests explicitly observe their reached contexts.
@@ -72,7 +68,7 @@ test.describe('drag-target classification', () => {
     await resetAndSeedDb();
   });
 
-  test('DRAG-2.1, DRAG-2.2, DRAG-2.3, DRAG-2.7, DRAG-2.10, ATT-4.9: every visible target is classified at pickup and agrees with an attached-parent API move', async ({
+  test('DRAG-2.1, DRAG-2.2, DRAG-2.3, DRAG-2.7, DRAG-2.10, ATT-4.15: every visible target is classified at pickup and agrees with an attached-parent API move', async ({
     page,
     request,
     projectSidebar,
@@ -107,11 +103,16 @@ test.describe('drag-target classification', () => {
     const tOk = deepest;
     const tOver = await seedItem(request, { title: `T${okDepth + 1}`, parentId: tOk.id });
 
-    // V supplies a Valid parent in another workphase for the inheritance replay.
+    // V supplies a Valid parent in another workphase, to show an attach leaves the item holding none.
     const v = await seedItem(request, { title: 'V', projectId: project.id, workphaseId: inProgress.id });
     const all = [x, s, d, d1, ...chain, tOver, v];
     const baseline = await savedTargetRows(request, all);
-    expect(await fetchItem(request, x.id)).toMatchObject({ parentId: null, isAttached: 0, workphaseId: todo.id });
+    expect(await fetchItem(request, x.id)).toMatchObject({
+      parentId: null,
+      isAttached: 0,
+      status: 'active',
+      workphaseId: todo.id,
+    });
     expect(await fetchItem(request, s.id)).toMatchObject({ parentId: x.id, isAttached: 1 });
     expect(await fetchItem(request, d.id)).toMatchObject({ parentId: x.id, isAttached: 0 });
     expect(await fetchItem(request, d1.id)).toMatchObject({ parentId: d.id, isAttached: 1 });
@@ -190,11 +191,11 @@ test.describe('drag-target classification', () => {
         });
         if (target.state === 'valid') {
           expect(response.ok()).toBe(true);
-          const parent = baseline.find(row => row.id === target.id)!;
           expect(await fetchItem(request, x.id)).toMatchObject({
             parentId: target.id,
             isAttached: 1,
-            workphaseId: parent.workphaseId,
+            status: 'active',
+            workphaseId: null,
           });
         } else {
           expect(response.status()).toBeGreaterThanOrEqual(400);
@@ -221,12 +222,12 @@ test.describe('drag-target classification', () => {
       const deep = await freeTargetAtDepth(request, b, 'Depth-capped Card', b.cap);
       const { unsorted: u, expandedId: expanded } = await seedNonTargetPlaces(request, b);
       expect(await fetchItem(request, s1.id)).toMatchObject({ parentId: p.id, isAttached: 1 });
-      const tuning = await openTargets(page, projectSidebar, b, { ...TARGET_ZOOM, popDelayMs: 300, popInDelayMs: 300 });
+      const tuning = await openTargets(page, projectSidebar, b, { ...CARD_ZOOM, popDelayMs: 300, popInDelayMs: 300 });
       await expect(itemRow(page, s1.id)).toBeVisible();
 
       await pickUp(page, itemRow(page, s1.id).getByRole('button', { name: 'S1' }));
 
-      // P (S1's own Card), Q (the zoom-in reparent, DRAG-5.4) and Q's own Stub
+      // P (S1's own Card), Q (the zoom-in reparent, DRAG-5.20) and Q's own Stub
       // are ordinary Valid targets; only S1 itself is Cycle-forming.
       await expect(itemRow(page, s2.id)).toHaveAttribute('data-drop-state', 'valid');
       await expect(itemRow(page, s1.id)).toHaveAttribute('data-drop-state', 'cycle-forming');
@@ -315,8 +316,8 @@ test(
     expect(await fetchItem(request, d.id)).toMatchObject({ parentId: x.id, isAttached: 0 });
     expect(await fetchItem(request, d1.id)).toMatchObject({ parentId: d.id, isAttached: 1 });
     expect(chain.length + 1 + 2).toBe(b.cap + 1);
-    const tuning = await openTargets(page, projectSidebar, b, { ...TARGET_ZOOM, popDelayMs: 300, popInDelayMs: 300 });
-    const doing = columnRegionKey(columnForWorkphase(b.board, b.doing.id).id);
+    const tuning = await openTargets(page, projectSidebar, b, { ...CARD_ZOOM, popDelayMs: 300, popInDelayMs: 300 });
+    const doing = columnKeyOf(b.board, b.doing.id);
     const observe = async () => {
       for (const row of [x, d, d1]) await expectTarget(page, row, 'cycle-forming');
       for (const row of chain.slice(0, -1)) await expectTarget(page, row, 'valid');
@@ -324,9 +325,9 @@ test(
       for (const row of [q, qs, r]) await expectTarget(page, row, 'valid');
     };
     await pickUp(page, itemRow(page, x.id));
-    await awaitDragContext(page, columnRegionKey(columnForWorkphase(b.board, b.todo.id).id));
+    await awaitDragContext(page, columnKeyOf(b.board, b.todo.id));
     await observe();
-    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
     await awaitDragContext(page, null, clocksMargin(tuning.popDelayMs));
     await observe();
     await hoverTo(page, await center(dragRegion(column(page, 'In Progress'))));
@@ -353,7 +354,7 @@ test(
     const [s, c, e] = await targetChain(request, p, height + 1, 'P child ');
     expect(ancestors.length + 1 + 1 + branch.length).toBe(b.cap);
     expect(await fetchItem(request, x.id)).toMatchObject({ parentId: null, isAttached: 0 });
-    const tuning = await openTargets(page, projectSidebar, b, TARGET_ZOOM);
+    const tuning = await openTargets(page, projectSidebar, b, CARD_ZOOM);
     for (const row of [p, s, c, e]) await expect(itemRow(page, row.id)).toBeVisible();
     await pickUp(page, itemRow(page, x.id));
     await expectTarget(page, p, 'valid', 'parent');
@@ -371,7 +372,7 @@ test(
     await tabBy(page, gap, 0);
     await awaitProjection(page, '3:0:true');
     await releaseMove(page, x.id);
-    expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: b.todo.id });
+    expect(await fetchItem(request, x.id)).toMatchObject({ parentId: p.id, isAttached: 1, workphaseId: null });
     expect((await fetchItem(request, x.id)).position).toBeGreaterThan((await fetchItem(request, s.id)).position);
   },
 );
@@ -401,8 +402,8 @@ test(
           parentId: kind === 'detach' ? x.id : a.id,
           isAttached: kind === 'detach' ? 1 : 0,
         });
-        const tuning = await openTargets(page, projectSidebar, b, { ...TARGET_ZOOM, popDelayMs: 300 });
-        const key = columnRegionKey(columnForWorkphase(b.board, b.todo.id).id);
+        const tuning = await openTargets(page, projectSidebar, b, { ...CARD_ZOOM, popDelayMs: 300 });
+        const key = columnKeyOf(b.board, b.todo.id);
         const writes = watchWrites(page);
         const held = await holdNextDeferredWrite(page, 'PATCH', `**/api/items/${moving.id}/move`);
         try {
@@ -445,8 +446,8 @@ test(
     expect(await fetchItem(request, d.id)).toMatchObject({ parentId: x.id, isAttached: 0 });
     expect(await fetchItem(request, d1.id)).toMatchObject({ parentId: d.id, isAttached: 1 });
     expect(await fetchItem(request, ts.id)).toMatchObject({ parentId: t.id, isAttached: 1 });
-    const tuning = await openTargets(page, projectSidebar, b, { ...TARGET_ZOOM, sectionLevels: 2 });
-    const key = columnRegionKey(columnForWorkphase(b.board, b.todo.id).id);
+    const tuning = await openTargets(page, projectSidebar, b, { ...CARD_ZOOM, sectionLevels: 2 });
+    const key = columnKeyOf(b.board, b.todo.id);
     for (const target of [d, t]) {
       expect(await fetchItem(request, x.id)).toMatchObject({ parentId: null, isAttached: 0 });
       const writes = watchWrites(page);
@@ -492,7 +493,7 @@ test(
         });
         expect(await fetchItem(request, d.id)).toMatchObject({ parentId: x.id, isAttached: 0 });
         expect(await fetchItem(request, d1.id)).toMatchObject({ parentId: d.id, isAttached: 1 });
-        const tuning = await openTargets(page, projectSidebar, b, { ...TARGET_ZOOM, popDelayMs: 300 });
+        const tuning = await openTargets(page, projectSidebar, b, { ...CARD_ZOOM, popDelayMs: 300 });
         for (const row of [c, g, d, d1]) await expect(itemRow(page, row.id)).toBeVisible();
         const absent = async () => {
           for (const row of [c, g]) {
@@ -536,11 +537,7 @@ test(
           await expect.poll(() => dropLineOn(page)).toEqual({ row: z.id, side: 'before' });
           await absent();
           await hoverTo(page, await center(itemRow(page, q.id)));
-          await awaitDragContext(
-            page,
-            columnRegionKey(columnForWorkphase(b.board, b.todo.id).id),
-            clocksMargin(tuning.popDelayMs),
-          );
+          await awaitDragContext(page, columnKeyOf(b.board, b.todo.id), clocksMargin(tuning.popDelayMs));
           await absent();
         }
         await zoomTarget(page, q, tuning);
@@ -610,7 +607,7 @@ test(
     const s = await modalTargets(request, 'Untiered Representations');
     const { expandedId } = await seedNonTargetPlaces(request, s);
     const tuning = await openTargets(page, projectSidebar, s, {
-      ...TARGET_ZOOM,
+      ...CARD_ZOOM,
       sectionLevels: 3,
       modalHoldDwellMs: 500,
       modalHoldCueMs: 500,
@@ -660,7 +657,7 @@ test(
     const { row: boundary } = await freeTargetAtDepth(request, b, 'Boundary', b.cap - 4);
     const [mid] = await targetChain(request, boundary, 2, 'Boundary Stub ');
     expect(await fetchItem(request, p.id)).toMatchObject({ parentId: x.id, isAttached: 0 });
-    const tuning = await openTargets(page, projectSidebar, b, TARGET_ZOOM);
+    const tuning = await openTargets(page, projectSidebar, b, CARD_ZOOM);
     await pickUp(page, itemRow(page, x.id));
     await expectTarget(page, p, 'cycle-forming', 'anchor');
     for (const row of [s, deeper]) await expectTarget(page, row, 'cycle-forming', 'neither');
@@ -689,7 +686,7 @@ test(
       const earlierNeighbor = await targetRoot(request, s, 'Earlier neighbor');
       const earlier = await targetRoot(request, s, 'Earlier item');
       const tuning = await openTargets(page, projectSidebar, s, {
-        ...TARGET_ZOOM,
+        ...CARD_ZOOM,
         sectionLevels: 3,
         popDelayMs: 300,
         popInDelayMs: 300,
@@ -726,15 +723,11 @@ test(
         };
         await pickUpTargetCard(page, s.x);
         await snapshot();
-        await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+        await hoverTo(page, await gapBeside(page, 'Todo'));
         await awaitDragContext(page, null, clocksMargin(tuning.popDelayMs));
         await snapshot();
         await hoverTo(page, await center(dragRegion(column(page, 'Todo'))));
-        await awaitDragContext(
-          page,
-          columnRegionKey(columnForWorkphase(s.board, s.todo.id).id),
-          clocksMargin(tuning.popInDelayMs),
-        );
+        await awaitDragContext(page, columnKeyOf(s.board, s.todo.id), clocksMargin(tuning.popInDelayMs));
         await snapshot();
         await zoomTarget(page, s.p, tuning);
         await snapshot();
@@ -828,7 +821,7 @@ test(
     await test.step('invalid Card and overflow targets', async () => {
       const s = await modalTargets(request, 'No Dimmed Target Holds', 4);
       const tuning = await openTargets(page, projectSidebar, s, {
-        ...TARGET_ZOOM,
+        ...CARD_ZOOM,
         sectionLevels: 3,
         modalHoldDwellMs: 300,
         modalHoldCueMs: 300,
@@ -843,7 +836,7 @@ test(
       await expect(overflowRow(page, s.branch[2].id)).toHaveCount(0);
       await nameTargetNeighbor(page, s.x, s.d);
       await observeTargetAbsence(page, tuning.cardZoomDwellMs + tuning.cardPopInDelayMs, async () => {
-        await awaitDragContext(page, columnRegionKey(columnForWorkphase(s.board, s.todo.id).id), 0);
+        await awaitDragContext(page, columnKeyOf(s.board, s.todo.id), 0);
         await expect(page.locator('[data-drag-state]')).not.toHaveAttribute('data-drag-zoom-phase', { timeout: 0 });
         await expect(itemRow(page, s.d.id).locator('[data-drag-cue]')).toHaveCount(0, { timeout: 0 });
         await awaitModalHold(page, null, 0);
@@ -863,7 +856,7 @@ test(
     await test.step('Full overflow retains its ordinary hold', async () => {
       const s = await modalTargets(request, 'Full Target Hold');
       const tuning = await openTargets(page, projectSidebar, s, {
-        ...TARGET_ZOOM,
+        ...CARD_ZOOM,
         sectionLevels: 3,
         modalHoldDwellMs: 1500,
         modalHoldCueMs: 1000,
@@ -920,8 +913,8 @@ test(
           parentId: variant.kind === 'detach' ? parent.id : variant.kind === 'reparent' ? oldCard.id : null,
           isAttached: variant.kind === 'attach' ? 0 : 1,
         });
-        const tuning = await openTargets(page, projectSidebar, b, { ...TARGET_ZOOM, popDelayMs: 300 });
-        const key = columnRegionKey(columnForWorkphase(b.board, b.todo.id).id);
+        const tuning = await openTargets(page, projectSidebar, b, { ...CARD_ZOOM, popDelayMs: 300 });
+        const key = columnKeyOf(b.board, b.todo.id);
         const writes = watchWrites(page);
         const held = await holdNextDeferredWrite(page, 'PATCH', `**/api/items/${d.id}/move`);
         try {

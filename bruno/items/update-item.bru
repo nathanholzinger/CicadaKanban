@@ -14,22 +14,24 @@ body:json {
   {
     "title": "Updated title",
     "parentId": "{{parentItemId}}",
-    "isAttached": true
+    "isAttached": true,
+    "status": "active"
   }
 }
 
 docs {
   # Update Item
 
-  Title, description and assignment, plus `parentId` and `isAttached`, which
-  run the same hierarchy rules as `PATCH /api/items/{id}/move` (see Move
-  Item). `workphaseId` and placement aren't accepted here. `parentId` and
-  `agentId` take an id, or `null` for none: an empty string names no row, and
-  is a 400.
+  Title, description and assignment, plus `parentId`, `isAttached`, `status`
+  and `workphaseId`, which run the same hierarchy rules as
+  `PATCH /api/items/{id}/move` (see Move Item). A placement is ignored
+  here: move the item to place it (see Move Item). `parentId` and
+  `agentId` take an id, or `null` for none: an empty string names no row,
+  and is a 400.
 
   A write that omits `isAttached` keeps the item's state, so reparenting a
   top-level item makes it a detached child: send `isAttached: true` to
   attach it. `isAttached: true` without a parent is a 400.
 
-  See wiki item-attachment §1, §2a, §4.
+  See wiki item-status §3.2, §4 and wiki item-attachment §1, §2a, §4.
 }

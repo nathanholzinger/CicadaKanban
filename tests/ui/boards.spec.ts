@@ -25,7 +25,7 @@ test.describe('board basics', () => {
 
   test('loads the board with workflow workphases', { tag: ['@area-boards-columns-unsorted'] }, async ({ page }) => {
     await expect(page.getByRole('group', { name: 'Todo' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Done' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Review' })).toBeVisible();
   });
 
   test(

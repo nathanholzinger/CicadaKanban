@@ -126,8 +126,10 @@ export function carriedBranchOf(
 // `over`") — gap 0 sits above `rows[0]`, gap `rows.length` below the last
 // row. `overId` not found in `rows` (nothing recognized — dnd-kit found no
 // collision, or `over` is the active row itself) falls back to "below
-// everything," the more conservative of the two boundary states.
-export function gapIndexFor(rows: readonly Row[], overId: string, side: DropSide): number {
+// everything," the more conservative of the two boundary states. Only the
+// rows' ids are read, so a list of siblings is rows too
+// (`hierarchy.ts::sortedChildrenByParent`'s slot for a pending move).
+export function gapIndexFor(rows: readonly { id: string }[], overId: string, side: DropSide): number {
   const idx = rows.findIndex(r => r.id === overId);
   if (idx === -1) return rows.length;
   return side === 'before' ? idx : idx + 1;

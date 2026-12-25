@@ -5,13 +5,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseScript, testDeclarations } from '../check-docs/extract.mts';
-import { TEST_PLANS_DIR, isSkippedDir, isSuiteFile, walkFiles } from '../check-docs/files.mts';
+import { TEST_PLANS_DIR, isSkippedDir, isSuiteFile, isTestFile, walkFiles } from '../check-docs/files.mts';
 import { readSuite, type CatalogCase, type CatalogProblem } from './catalog.mts';
 import type { TestFile } from './carriers.mts';
 
 /** The folders whose tests the catalog's Automation lines can point into. */
 export const TEST_ROOTS = ['client/src', 'server/tests', 'tests'];
-const TEST_FILE = /\.(?:test|spec)\.(?:tsx?|mts)$/;
 
 export interface Catalog {
   suites: number;
@@ -42,7 +41,7 @@ export function readCatalog(root: string): Catalog {
 }
 
 export function readTests(root: string): TestFile[] {
-  const files = TEST_ROOTS.flatMap(dir => walkFiles(root, dir, isSkippedDir)).filter(file => TEST_FILE.test(file));
+  const files = TEST_ROOTS.flatMap(dir => walkFiles(root, dir, isSkippedDir)).filter(isTestFile);
   return files.sort().map(file => ({
     path: file,
     declarations: testDeclarations(parseScript(file, readFileSync(path.join(root, file), 'utf8'))),

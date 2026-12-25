@@ -29,9 +29,9 @@ export function deleteProject(id: string): Promise<void> {
 
 // Reposition and/or reparent a single project. Never computes or sends a
 // final position value — the server always resolves it against true
-// current sibling data (see positionResolver.ts); prevId/nextId just name
-// this project's resulting predecessor/successor, with both omitted meaning
-// "append to the end," never "the scope is empty."
+// current sibling data (see positionResolver.ts); `anchorId` and `side` just
+// name the sibling it goes beside. With neither, a new parent puts it after its
+// true last child, never "the scope is empty", and its own parent keeps its place.
 export function moveProject(id: string, data: MoveProjectInput): Promise<ProjectWriteResponse> {
   return apiJson<OkBody<'moveProject'>>(
     `/projects/${id}/move`,

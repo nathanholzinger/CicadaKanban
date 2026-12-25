@@ -1,7 +1,7 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import type { ProjectSidebarPage } from '../pages/ProjectSidebarPage';
 import { test, expect } from '../fixtures';
-import { seed, openBoard } from '../helpers/boardDragScenario';
+import { seed, openBoard, gapBeside } from '../helpers/boardDragScenario';
 import {
   article,
   column,
@@ -24,10 +24,8 @@ import {
   bottomQuarter,
   cancel,
   center,
-  gapBetween,
   hoverTo,
   NO_POP,
-  paintedBoxOf,
   pickUp,
   POP_OUT_ONLY,
   release,
@@ -52,8 +50,11 @@ import {
 import { holdForcedStopCause, type ForcedStopCause, type HeldCause } from '../helpers/forcedStopCause';
 import {
   advance,
+  columnNames,
+  dragReviewTowardFirst,
   expectBannerSays,
   expectDragOver,
+  expectOnlyFlashing,
   FLASH_MS,
   landStop,
   recordStopCue,
@@ -62,8 +63,10 @@ import {
   type StopCueRecord,
 } from '../helpers/stopRun';
 import { settledWrites, watchWrites, type RecordedWrite } from '../helpers/requestHarness';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 1600, height: 900 } });
+// The 12 fillers above P (`treeScene`) are counted to push P's section below this window's bottom edge, so the height is its own.
+test.use({ viewport: { ...BOARD_VIEWPORT, height: 900 } });
 
 test.beforeEach(async () => {
   await resetAndSeedDb();
@@ -146,8 +149,8 @@ async function columnScene(
     earlier: async c => {
       const held = await holdForcedStopCause(page, c);
       if (c === 'failed-column-reorder') {
-        // Done's handle is carried to the first column and let go: the reorder is the held write.
-        await pickUp(page, column(page, 'Done').getByTitle('Drag to reorder'));
+        // Shipped's handle is carried to the first column and let go: the reorder is the held write.
+        await pickUp(page, column(page, 'Shipped').getByTitle('Drag to reorder'));
         await hoverTo(page, await atFraction(todo, 0.1));
         await release(page);
       } else {
@@ -186,9 +189,9 @@ async function savedPlace(request: APIRequestContext, id: string) {
   return { parentId, workphaseId, position };
 }
 
-// Done's drag handle carried to the first column and let go: a column reorder, which is the held write.
-async function reorderDoneFirst(page: Page) {
-  await pickUp(page, column(page, 'Done').getByTitle('Drag to reorder'));
+// Shipped's drag handle carried to the first column and let go: a column reorder, which is the held write.
+async function reorderShippedFirst(page: Page) {
+  await pickUp(page, column(page, 'Shipped').getByTitle('Drag to reorder'));
   await hoverTo(page, await atFraction(column(page, 'Todo'), 0.1));
   await release(page);
 }
@@ -250,7 +253,7 @@ async function treeScene(
     earlier: async c => {
       const heldCause = await holdForcedStopCause(page, c);
       if (c === 'failed-column-reorder') {
-        await reorderDoneFirst(page);
+        await reorderShippedFirst(page);
         if (place === 'modal') await openModal();
         initial = await rows();
       } else {
@@ -296,10 +299,9 @@ async function stopRun(page: Page, cue: StopCueRecord, scene: StopScene, cause: 
   read.release();
   await scene.expectServerState(cause);
   await expectDragOver(page);
-  await expect(flashingRows(page)).toHaveCount(1);
-  await expect(scene.xRow()).toHaveAttribute('data-stop-flash', 'true');
+  await expectOnlyFlashing(page, scene.xRow());
   await expect(scene.bystanderRow()).not.toHaveAttribute('data-stop-flash', 'true');
-  await expect(stopBanner(page)).toHaveText(sentenceFor(cause));
+  await expectBannerSays(page, cause);
   expect(await cue.added()).toEqual([sentenceFor(cause)]);
   expect(await cue.removed()).toBe(0);
   expect(await cue.changed()).toEqual([]);
@@ -364,8 +366,7 @@ test('DRAG-6.15, DRAG-6.20: the flash is at the reloaded place of the stopped it
 
   // X is drawn in Review and flashes there, and nothing else does, in Todo or beside it.
   await expect(scene.xInReview()).toBeVisible();
-  await expect(scene.xInReview()).toHaveAttribute('data-stop-flash', 'true');
-  await expect(flashingRows(page)).toHaveCount(1);
+  await expectOnlyFlashing(page, scene.xInReview());
   await expect(article(column(page, 'Todo'), 'Item X')).toHaveCount(0);
   await expect(scene.bystanderRow()).not.toHaveAttribute('data-stop-flash', 'true');
   await expectBannerSays(page, cause);
@@ -406,7 +407,7 @@ for (const part of ['fully visible', 'fade'] as const) {
       const onBanner = await center(stopBanner(page));
       await page.mouse.click(onBanner.x, onBanner.y);
       await expectBannerSays(page, cause);
-      const elsewhere = await atFraction(column(page, 'Done'), 0.8);
+      const elsewhere = await atFraction(column(page, 'Shipped'), 0.8);
       await page.mouse.click(elsewhere.x, elsewhere.y);
       await expectBannerSays(page, cause);
     } else {
@@ -618,8 +619,7 @@ for (const place of HIDDEN_PLACES) {
     await advance(page, opened);
     await scene.reveal();
     await expect(scene.xRevealed()).toBeVisible();
-    await expect(scene.xRevealed()).toHaveAttribute('data-stop-flash', 'true');
-    await expect(flashingRows(page)).toHaveCount(1);
+    await expectOnlyFlashing(page, scene.xRevealed());
     await advance(page, FLASH_MS - opened - 1);
     await expect(scene.xRevealed()).toHaveAttribute('data-stop-flash', 'true');
     await advance(page, 1);
@@ -652,33 +652,8 @@ for (const place of HIDDEN_PLACES) {
   });
 }
 
-// The column the stop interrupts: Review's handle is carried toward the first slot, which is where the
-// column drag is when the stop lands.
-async function dragReviewTowardFirst(page: Page) {
-  await pickUp(page, column(page, 'Review').getByTitle('Drag to reorder'));
-  // The first column as the board draws it now, which a column reorder still in flight may have changed.
-  await hoverTo(page, await atFraction(page.locator('main [role="group"]').first(), 0.1));
-  // The columns slide by transform, so the painted order is read: Review is over the first slot.
-  await expect.poll(async () => (await paintedColumnNames(page))[0]).toBe('Review');
-}
-
-// The columns' names by their painted place, left to right. Reads the screen.
-async function paintedColumnNames(page: Page): Promise<string[]> {
-  const groups = page.locator('main [role="group"]');
-  const placed = await Promise.all(
-    Array.from({ length: await groups.count() }, async (_, i) => ({
-      name: (await groups.nth(i).getAttribute('aria-label')) ?? '',
-      x: (await paintedBoxOf(groups.nth(i))).x,
-    })),
-  );
-  return placed.sort((a, b) => a.x - b.x).map(c => c.name);
-}
-
-// The columns' names in the order the board draws them. Reads the screen.
-const columnNames = (page: Page) =>
-  page.locator('main [role="group"]').evaluateAll(els => els.map(el => el.getAttribute('aria-label')));
-
-const SERVER_COLUMNS = ['Todo', 'In Progress', 'Review', 'Done'];
+// The board's own Backlog and Done lists bracket its columns.
+const SERVER_COLUMNS = ['Backlog', 'Todo', 'In Progress', 'Review', 'Shipped', 'Done'];
 
 for (const cause of CAUSES) {
   test(
@@ -736,7 +711,7 @@ test(
     const onBanner = await center(stopBanner(page));
     await page.mouse.click(onBanner.x, onBanner.y);
     await expectBannerSays(page, cause);
-    const elsewhere = await atFraction(column(page, 'Done'), 0.8);
+    const elsewhere = await atFraction(column(page, 'Shipped'), 0.8);
     await page.mouse.click(elsewhere.x, elsewhere.y);
     await expectBannerSays(page, cause);
 
@@ -899,7 +874,7 @@ test(
     await openBoard(page, projectSidebar);
     const writes = watchWrites(page);
     await pickUp(page, article(column(page, 'Todo'), 'Item X'));
-    await hoverTo(page, await gapBetween(column(page, 'Todo'), column(page, 'In Progress')));
+    await hoverTo(page, await gapBeside(page, 'Todo'));
     await awaitPoppedOut(page, tuning);
     await release(page);
     await expectNoCue(page, cue);

@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
+import type { Item } from '../types';
 import HierarchyModal from './HierarchyModal';
 import { DragSessionContext, type DescendantsProjection, type DragSession } from './workflow/DragSessionContext';
 import { classifyDragTargets } from './workflow/dragClassification';
+import { getAttachedChildrenFrom } from './workflow/itemListOps';
 import { DRAG_REGION_ATTR, descendantsRegionKey, type Point } from './workflow/dragRegions';
 import { cursorXInList } from './workflow/modalPlacement';
 import { startPopSession } from './workflow/popSession';
+import { withBoardStatuses } from '../test/cardFrame';
 import { makeDragSession, rect, stubOrigin } from '../test/dragFixtures';
 import { makeItem } from '../test/itemFixture';
 
@@ -18,7 +21,6 @@ const D = makeItem('d', { parentId: 'p' });
 const D1 = makeItem('d1', { parentId: 'd' });
 const C = makeItem('c', { parentId: 'p' });
 const ALL = [CARD, B, D, D1, C];
-const attachedChildren = (parentId: string) => ALL.filter(i => i.parentId === parentId);
 
 // The ghost sits in the last gap, after C: two rows of P's are before it.
 const PROJECTION: DescendantsProjection = {
@@ -48,25 +50,36 @@ function sessionOf(activeItem = D, projection: DescendantsProjection | null = PR
 
 const CURSOR: Point = { x: 400, y: 300 };
 
+type ModalOptions = Partial<
+  Pick<Parameters<typeof HierarchyModal>[0], 'onCardClick' | 'onItemCheck' | 'sheetOpen' | 'onClose'>
+> & { items?: Item[] };
+
+// P's modal, which draws no status. A test that names `items` gets the modal of the first of them instead,
+// inside the board's status providers over them.
 function modal(
   session: DragSession | null,
   anchor: Point | null,
   onPlaced = vi.fn(),
-  { onCardClick = vi.fn(), sheetOpen = false, onClose = vi.fn() } = {},
+  { items, onCardClick = vi.fn(), onItemCheck, sheetOpen = false, onClose = vi.fn() }: ModalOptions = {},
 ) {
+  const tree = items ?? ALL;
+  const shown = (
+    <HierarchyModal
+      card={tree[0]}
+      itemTypes={[]}
+      getAttachedChildren={parentId => getAttachedChildrenFrom(tree, parentId)}
+      anchor={anchor}
+      onPlaced={onPlaced}
+      onCardClick={onCardClick}
+      onItemCheck={onItemCheck}
+      sheetOpen={sheetOpen}
+      onClose={onClose}
+    />
+  );
   return (
     <DndContext>
       <DragSessionContext.Provider value={session}>
-        <HierarchyModal
-          card={CARD}
-          itemTypes={[]}
-          getAttachedChildren={attachedChildren}
-          anchor={anchor}
-          onPlaced={onPlaced}
-          onCardClick={onCardClick}
-          sheetOpen={sheetOpen}
-          onClose={onClose}
-        />
+        {items ? withBoardStatuses(items, shown) : shown}
       </DragSessionContext.Provider>
     </DndContext>
   );
@@ -167,6 +180,60 @@ describe('the hierarchy modal’s rows and its Sheet', () => {
     // The X is held off the same way.
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+// P holds A and R, R holds R1, and R1 holds R1a. Every row's own status is Active but R's, which is Done.
+describe('DRAG-7.36: the modal draws a Stub as done as a Card’s section does', () => {
+  const treeUnder = (pStatus: 'active' | 'done') => [
+    makeItem('p', { status: pStatus, workphaseId: pStatus === 'done' ? null : 'todo' }),
+    makeItem('a', { parentId: 'p', position: 1 }),
+    makeItem('r', { parentId: 'p', position: 2, status: 'done' }),
+    makeItem('r1', { parentId: 'r' }),
+    makeItem('r1a', { parentId: 'r1' }),
+  ];
+
+  it.each([
+    { pStatus: 'active', done: ['r', 'r1', 'r1a'], plain: ['a'] },
+    { pStatus: 'done', done: ['a', 'r', 'r1', 'r1a'], plain: [] },
+  ] as const)('with P $pStatus, draws $done as done and $plain plain', ({ pStatus, done, plain }) => {
+    render(modal(null, null, vi.fn(), { items: treeUnder(pStatus) }));
+
+    const title = (id: string) => within(screen.getByRole('dialog')).getByText(`Item ${id}`);
+    for (const id of done) expect(title(id)).toHaveAttribute('data-done', 'true');
+    for (const id of plain) expect(title(id)).not.toHaveAttribute('data-done');
+  });
+});
+
+// P holds A, Active, and R, Done, and R holds R1, Active.
+describe('the modal’s rows carry each Stub’s checkbox', () => {
+  const items = [
+    makeItem('p'),
+    makeItem('a', { parentId: 'p', position: 1 }),
+    makeItem('r', { parentId: 'p', position: 2, status: 'done' }),
+    makeItem('r1', { parentId: 'r' }),
+  ];
+
+  it('sets what a click sets, opening no Sheet and leaving the modal as it is, and a box under a checked Stub can’t be changed', () => {
+    const onItemCheck = vi.fn();
+    const onCardClick = vi.fn();
+    const onClose = vi.fn();
+    render(modal(null, null, vi.fn(), { items, onItemCheck, onCardClick, onClose }));
+    const box = (id: string) => within(screen.getByRole('dialog')).getByRole('checkbox', { name: `Done: Item ${id}` });
+
+    fireEvent.click(box('a'));
+    fireEvent.click(box('r'));
+    fireEvent.click(box('r1'));
+
+    expect(onItemCheck.mock.calls).toEqual([
+      ['a', 'done'],
+      ['r', 'active'],
+    ]);
+    expect(box('r1')).toBeChecked();
+    expect(box('r1')).toBeDisabled();
+    expect(onCardClick).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
 

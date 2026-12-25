@@ -9,7 +9,7 @@
 // names the Card (`DRAG_PARENT_CARD_ATTR`) and its column is read off the Card's element.
 //
 // Unsorted, a broken column, an expanded column's outer wrapper, a column's
-// header/footer, the gaps between columns and between sub-rows, and the space below
+// header/footer, the Backlog and Done lists' headers, the gaps between columns and between sub-rows, and the space below
 // the last sub-row register no region (wiki board-drag-interaction §1): they are
 // nowhere. At Board layer no drag enters them and a release there writes nothing. A
 // locked drag is in its own context wherever the cursor is: over them it holds that
@@ -24,8 +24,10 @@ import {
   DRAG_CARD_COUNT_ATTR,
   DRAG_PARENT_CARD_ATTR,
   DRAG_REGION_ATTR,
+  boundedByOuterBody,
   isCardList,
   parseRegionKey,
+  statusContainerId,
   subrowContainerId,
   type CardListRegion,
   type DescendantsRegion,
@@ -40,7 +42,7 @@ export interface DropColumn {
   broken: boolean;
   displayMode: 'merged' | 'expanded';
   entryWorkphaseId: string;
-  subRows: Array<{ workphase: { id: string; isTerminal?: number | boolean } }>;
+  subRows: Array<{ workphase: { id: string } }>;
 }
 
 // Everything about a region except its *live* geometry
@@ -117,8 +119,8 @@ export function resolveDragStructure(
   return structure;
 }
 
-// The live half: a region's rect, content rect, and (column/sub-row only)
-// card count — the three facts that can change on every pointer sample
+// The live half: a region's rect, content rect and bounds rect, and (card lists only)
+// card count — the facts that can change on every pointer sample
 // (the ghost's insertion can change a body's height mid-drag, or move
 // which list carries the count at all), read fresh against the
 // structure's cached element references. `scope` is the pop machine's
@@ -126,8 +128,8 @@ export function resolveDragStructure(
 // own children (`parentRegionKey === scope`) are worth reading at all,
 // since nothing else is reachable from where the drag currently is (Board
 // never reads a Descendants region; a locked column never reads another
-// column's). At Board (`scope: null`) that's every column/sub-row,
-// none of which ever carry a non-null `parentRegionKey`. A region whose
+// column's). At Board (`scope: null`) that's every card list (a column, a sub-row, or the Backlog
+// or Done list), none of which ever carry a non-null `parentRegionKey`. A region whose
 // element sits inside a vertically scrolling ancestor (a sub-row, inside
 // its column's `overflow-y-auto` body — a Card is one too) is clipped to
 // that ancestor's own visible box — scrolled fully out of view, it yields
@@ -138,9 +140,9 @@ export function measureRegions(structure: DragStructure, scope: string | null): 
     if (s.key !== scope && s.parentRegionKey !== scope) continue;
     const { dom, ...facts } = s;
     const contentRect = paintedRect(dom.element);
-    // Also the merged-column `boundsRect` source below: this expects a
-    // merged column's scroll ancestor, already resolved for clipping, to be
-    // the column's own outer body.
+    // Also the `boundsRect` source below: this expects the scroll ancestor of a
+    // list bounded by its outer body, already resolved for clipping, to be that
+    // outer body.
     const scrollAncestorRect = dom.scrollAncestor ? paintedRect(dom.scrollAncestor) : null;
     const rect = scrollAncestorRect ? clipToVisible(contentRect, scrollAncestorRect) : contentRect;
     if (!rect) continue;
@@ -150,8 +152,8 @@ export function measureRegions(structure: DragStructure, scope: string | null): 
       continue;
     }
     // A card list's two live facts beyond geometry: its rendered card count
-    // and (merged columns only) its outer bound.
-    const boundsRect = facts.kind === 'column' ? (scrollAncestorRect ?? contentRect) : undefined;
+    // and, for a list bounded by its outer body (`dragRegions.ts::boundedByOuterBody`), that bound.
+    const boundsRect = boundedByOuterBody(facts) ? (scrollAncestorRect ?? contentRect) : undefined;
     regions.push({ ...facts, rect, contentRect, cardCount: cardCountOf(dom.element), boundsRect });
   }
   return regions;
@@ -228,9 +230,10 @@ export function clipToVisible(rect: Rect, bounds: Rect): Rect | null {
 // The element's painted box, for every region kind. A Card's region rect is read by
 // `popSession.ts::containmentRect` (the locked-context "still inside" test) and
 // `dragOverlayGeometry.ts::clampToCurrentContext` (the overlay clamp); both want where
-// the Card is drawn right now, a sortable shuffle's transform included. No zoom-in
-// candidate is chosen by a rect test (that's `dragCollision.ts::dropAnchorFor`'s named
-// relation), so nothing needs the transform backed out.
+// the Card is drawn right now, a sortable shuffle's transform included. The Done list's
+// zoom-in candidate is the Card whose rect holds the cursor (`popSession.ts::zoomCandidate`),
+// and its rows never slide; every other list's is `dragCollision.ts::dropAnchorFor`'s named
+// relation, chosen by no rect test. So nothing needs the transform backed out.
 function paintedRect(el: HTMLElement): Rect {
   return toRect(el.getBoundingClientRect());
 }
@@ -256,7 +259,7 @@ function descendantsStructure(
   return { dom, key, kind: 'descendants', cardId, parentRegionKey };
 }
 
-// The card count a column/sub-row's own element carries
+// The card count a card list's own element carries
 // (DRAG_CARD_COUNT_ATTR, set by the React side) — 0 when absent rather than
 // NaN, so an element without the attribute (a test fixture) degrades to
 // "empty region" instead of poisoning every downstream arithmetic comparison.
@@ -266,7 +269,7 @@ function cardCountOf(el: HTMLElement): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-// The region that contains a Card — its column/sub-row — walking up the DOM
+// The region that contains a Card — its card list (a column, a sub-row, or the Backlog or Done list) — walking up the DOM
 // from the Card's element to the nearest ancestor that also carries
 // `[data-drag-region]`. A Descendants region on the Card's own root walks up
 // from `el`; one that names its Card (`DRAG_PARENT_CARD_ATTR`: the hierarchy
@@ -301,20 +304,34 @@ function findVerticalScrollAncestor(el: HTMLElement, root: ParentNode): HTMLElem
   return null;
 }
 
-// A card list's structural identity, from its parsed key — the two kinds
+// A card list's structural identity, from its parsed key — the kinds
 // share everything but the workphase facts, which is exactly what each
-// literal below is left spelling.
+// literal below is left spelling. The Backlog and Done lists are no column's and hold no workphase.
 function cardListStructure(
   parsed: ParsedRegionKey,
   key: string,
   dom: DomHandles,
   columns: Map<string, DropColumn>,
 ): CardListStructure | null {
+  if (parsed.kind === 'status') {
+    return {
+      dom,
+      key,
+      kind: 'status',
+      columnId: null,
+      parentRegionKey: null,
+      containerId: statusContainerId(parsed.status),
+      coveredWorkphaseIds: [],
+      targetWorkphaseId: null,
+      statusList: parsed.status,
+    };
+  }
+  if (parsed.kind === 'descendants') return null;
   const columnId = parsed.id;
   const column = columns.get(columnId);
   if (!column || column.broken) return null;
   const covered = column.subRows.map(r => r.workphase.id);
-  const base = { dom, key, columnId, parentRegionKey: null } as const;
+  const base = { dom, key, columnId, parentRegionKey: null, statusList: null } as const;
   if (parsed.kind === 'column' && column.displayMode === 'merged') {
     return {
       ...base,
@@ -322,19 +339,16 @@ function cardListStructure(
       containerId: column.id,
       coveredWorkphaseIds: covered,
       targetWorkphaseId: column.entryWorkphaseId,
-      isTerminal: Boolean(column.subRows[0]?.workphase.isTerminal),
     };
   }
   if (parsed.kind === 'subrow' && covered.includes(parsed.workphaseId)) {
     const { workphaseId } = parsed;
-    const row = column.subRows.find(r => r.workphase.id === workphaseId);
     return {
       ...base,
       kind: 'subrow',
       containerId: subrowContainerId(columnId, workphaseId),
       coveredWorkphaseIds: [workphaseId],
       targetWorkphaseId: workphaseId,
-      isTerminal: Boolean(row?.workphase.isTerminal),
     };
   }
   return null;

@@ -5,8 +5,8 @@ import {
   parentPutUnder,
   projectNameIndentPx,
   projectRowIndentPx,
+  releaseOf,
   resolveGap,
-  siblingIdsFromAnchor,
   INDENT_WIDTH,
   ROW_CHEVRON_WIDTH_CLASS,
   ROW_CHEVRON_WIDTH_PX,
@@ -16,7 +16,7 @@ import {
   ROW_HANDLE_WIDTH_PX,
   type FlatItem,
 } from './projectTreeUtils';
-import { computeProjection, toRows } from '../../lib/hierarchyPlacement';
+import { computeProjection, toRows, type Projection } from '../../lib/hierarchyPlacement';
 import { makeProject } from '../../test/projectFixture';
 
 function flat(id: string, depth: number, parentId: string | null, overrides: Partial<FlatItem> = {}): FlatItem {
@@ -94,7 +94,7 @@ describe('a move out, read by the render list and the real tree', () => {
     makeProject('R', { position: 30 }),
   ];
   const everyProject = new Set(projects.map(p => p.id));
-  const move = { id: 'R', parentId: 'P', prevId: 'C1', nextId: null };
+  const move = { id: 'R', parentId: 'P', anchorId: 'C1', side: 'after' as const };
   const laidOver = projects.map(p => (p.id === 'R' ? { ...p, parentId: 'P' } : p));
   const rowsOf = (items: FlatItem[]) => items.map(i => `${i.id}@${i.depth}`);
 
@@ -114,7 +114,7 @@ describe('a move out, read by the render list and the real tree', () => {
 
   it('shows the parent it left without a chevron when the project was its only child', () => {
     const only = [makeProject('P', { position: 1 }), makeProject('C', { parentId: 'P', position: 1 })];
-    const to = { id: 'C', parentId: null, prevId: 'P', nextId: null };
+    const to = { id: 'C', parentId: null, anchorId: 'P', side: 'after' as const };
     const items = flattenTree(
       only.map(p => (p.id === 'C' ? { ...p, parentId: null } : p)),
       new Set(['P', 'C']),
@@ -131,7 +131,7 @@ describe('a move out, read by the render list and the real tree', () => {
   });
 
   it('puts a project moved to a parent’s front first among its children, which a first-child lookup reads', () => {
-    const front = { id: 'R', parentId: 'P', prevId: null, nextId: 'C1' };
+    const front = { id: 'R', parentId: 'P', anchorId: 'C1', side: 'before' as const };
     expect(fullChildrenOf(laidOver, [front])('P')[0]).toBe('R');
   });
 });
@@ -222,14 +222,30 @@ describe('TREE-1.5: fullChildrenOf — a collapsed Top', () => {
   });
 });
 
-describe('siblingIdsFromAnchor', () => {
-  it('an "after" anchor is the previous sibling; "before" is the next', () => {
-    expect(siblingIdsFromAnchor({ anchorId: 'A', side: 'after' })).toEqual({ prevId: 'A', nextId: null });
-    expect(siblingIdsFromAnchor({ anchorId: 'B', side: 'before' })).toEqual({ prevId: null, nextId: 'B' });
+describe('releaseOf: what a release writes', () => {
+  // A at the top level, with the children A1 and A2, then B. X is dragged.
+  const rows = [flat('A', 0, null), flat('A1', 1, 'A'), flat('A2', 1, 'A'), flat('X', 0, null), flat('B', 0, null)];
+  const at = (depth: number, placement: Projection['placement']): Projection => ({ depth, placement });
+
+  it('sends the projection’s parent and its anchor as it is', () => {
+    expect(releaseOf(rows, 'X', 3, at(1, { parentId: 'A', anchor: { anchorId: 'A2', side: 'after' } }))).toEqual({
+      parentId: 'A',
+      anchorId: 'A2',
+      side: 'after',
+    });
+    expect(releaseOf(rows, 'X', 4, at(0, { parentId: null, anchor: { anchorId: 'B', side: 'after' } }))).toEqual({
+      parentId: null,
+      anchorId: 'B',
+      side: 'after',
+    });
   });
 
-  it('no anchor (the sole child of its parent) is neither', () => {
-    expect(siblingIdsFromAnchor(null)).toEqual({ prevId: null, nextId: null });
+  it('sends the parent alone when the projection names no anchor, a parent with no other child', () => {
+    expect(releaseOf(rows, 'X', 3, at(1, { parentId: 'B', anchor: null }))).toEqual({ parentId: 'B' });
+  });
+
+  it('writes nothing at the project’s own gap and depth', () => {
+    expect(releaseOf(rows, 'X', 3, at(0, { parentId: null, anchor: { anchorId: 'A', side: 'after' } }))).toBeNull();
   });
 });
 

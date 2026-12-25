@@ -82,9 +82,19 @@ const scenarios: Scenario[] = [
     args: () => ({ project_id: 'a&b=c#d' }),
   },
   {
-    name: 'get_workflow: a workflow with its workphases and items',
+    name: 'get_workflow: a workflow with its workphases, and no items',
     tool: 'get_workflow',
     args: f => ({ workflow_id: f.workflow }),
+  },
+  {
+    name: 'list_workflow_items: every item of the projects that use the workflow',
+    tool: 'list_workflow_items',
+    args: f => ({ workflow_id: f.workflow }),
+  },
+  {
+    name: 'list_workflow_items: an id that names no workflow is an error result',
+    tool: 'list_workflow_items',
+    args: () => ({ workflow_id: 'missing' }),
   },
   {
     name: 'get_workflow: an id that names no workflow is an error result',
@@ -142,6 +152,21 @@ const scenarios: Scenario[] = [
     tool: 'create_item',
     args: f => ({ title: 'New', parent_id: f.parentItem, is_attached: false }),
   },
+  {
+    name: 'create_item: no project and no parent makes an item with no project',
+    tool: 'create_item',
+    args: () => ({ title: 'New' }),
+  },
+  {
+    name: 'create_item: a status of active starts at the first workphase',
+    tool: 'create_item',
+    args: f => ({ title: 'New', project_id: f.project, status: 'active' }),
+  },
+  {
+    name: 'create_item: a workphase with a status of backlog is an error result',
+    tool: 'create_item',
+    args: f => ({ title: 'New', project_id: f.project, workphase_id: f.todo, status: 'backlog' }),
+  },
   { name: 'create_item: no title is an error result', tool: 'create_item', args: f => ({ project_id: f.project }) },
 
   // ── update_item ──
@@ -174,6 +199,23 @@ const scenarios: Scenario[] = [
     tool: 'move_item',
     args: f => ({ item_id: f.movingItem, workphase_id: f.active }),
     follow: [getItem('movingItem')],
+  },
+  {
+    name: 'move_item: a status alone',
+    tool: 'move_item',
+    args: f => ({ item_id: f.movingItem, status: 'done' }),
+    follow: [getItem('movingItem')],
+  },
+  {
+    name: 'move_item: a status and a placement beside another item',
+    tool: 'move_item',
+    args: f => ({ item_id: f.movingItem, status: 'backlog', anchor_id: f.prevItem, side: 'after' }),
+    follow: [getItem('movingItem')],
+  },
+  {
+    name: 'move_item: a workphase with a status of done is an error result',
+    tool: 'move_item',
+    args: f => ({ item_id: f.movingItem, workphase_id: f.active, status: 'done' }),
   },
   {
     name: 'move_item: a workphase that names none is an error result',
@@ -215,12 +257,13 @@ const scenarios: Scenario[] = [
 ];
 
 describe('the MCP server over stdio', () => {
-  it('lists the eight tools with their exact names, descriptions and input schemas', async () => {
+  it('lists the nine tools with their exact names, descriptions and input schemas', async () => {
     const { tools } = await client.listTools();
     expect(tools.map(tool => tool.name)).toEqual([
       'list_projects',
       'list_workflows',
       'get_workflow',
+      'list_workflow_items',
       'get_item',
       'create_item',
       'update_item',
@@ -236,6 +279,7 @@ describe('the MCP server over stdio', () => {
   });
 
   for (const scenario of scenarios) {
+    // check-docs-ignore-next-line test-title -- the title is the scenario's name, which keys its snapshot
     it(scenario.name, async () => {
       const fixture = await createCompatibilityFixture(scenario.fixture);
       const normalize = normalizer(fixture.labels);

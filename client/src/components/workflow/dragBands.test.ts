@@ -10,9 +10,9 @@ import { rect } from '../../test/dragFixtures';
 describe('bandFor', () => {
   const contentRect = rect(0, 100, 100, 200); // spans y 100..300
   const metrics = { heightPx: 40, gapPx: 8 };
-  const twoCards = { contentRect, isTerminal: false, cardCount: 2 };
+  const twoCards = { contentRect, statusList: null, cardCount: 2 };
 
-  it('DRAG-3.5, DRAG-3.15: switches exactly at the boundaries bandBoundaries reports — the guides draw from the same numbers', () => {
+  it('DRAG-3.35, DRAG-3.15: switches exactly at the boundaries bandBoundaries reports — the guides draw from the same numbers', () => {
     const boundaries = bandBoundaries(twoCards, metrics);
     expect(boundaries).toEqual({ top: 140, bottom: 260 });
     expect(bandFor(139, twoCards, metrics)).toBe('top');
@@ -21,7 +21,7 @@ describe('bandFor', () => {
     expect(bandFor(261, twoCards, metrics)).toBe('bottom');
   });
 
-  it('DRAG-3.5: moves with the shortCard height — the gap plays no part in the 2+-card edge', () => {
+  it('DRAG-3.35: moves with the shortCard height — the gap plays no part in the 2+-card edge', () => {
     const wide = { heightPx: 80, gapPx: 8 };
     expect(bandFor(170, twoCards, wide)).toBe('top'); // boundary now at 180
     expect(bandFor(215, twoCards, wide)).toBe('middle');
@@ -33,21 +33,36 @@ describe('bandFor', () => {
     expect(bandFor(999, twoCards, metrics)).toBe('bottom');
   });
 
-  it('a terminal region is a single band regardless of card count', () => {
-    expect(bandBoundaries({ contentRect, isTerminal: true, cardCount: 2 }, metrics)).toBeNull();
-    expect(bandFor(105, { contentRect, isTerminal: true, cardCount: 2 }, metrics)).toBe('middle');
-    expect(bandFor(295, { contentRect, isTerminal: true, cardCount: 2 }, metrics)).toBe('middle');
+  it('DRAG-3.35: the Done list has no dividers, whatever its card count', () => {
+    for (const cardCount of [0, 1, 2, 5]) {
+      const region = { contentRect, statusList: 'done' as const, cardCount };
+      expect(bandBoundaries(region, metrics), `${cardCount}`).toBeNull();
+      expect(bandFor(105, region, metrics), `${cardCount}`).toBe('middle');
+      expect(bandFor(295, region, metrics), `${cardCount}`).toBe('middle');
+    }
+  });
+
+  it('DRAG-3.42: the Backlog list with cards is carved as a workphase list is, and an empty one is a single band', () => {
+    const backlog = (cardCount: number) => ({ contentRect, statusList: 'backlog' as const, cardCount });
+    expect(bandBoundaries(backlog(2), metrics)).toEqual(bandBoundaries(twoCards, metrics));
+    expect(bandBoundaries(backlog(1), metrics)).toEqual({ top: 124, bottom: 276 }); // (40 + 8) / 2 = 24
+    expect(reservationFor(backlog(2), metrics)).toEqual({ shape: 'positional', zoneHeight: 24, edge: 40 });
+    expect(bandFor(139, backlog(2), metrics)).toBe('top');
+    expect(bandFor(200, backlog(2), metrics)).toBe('middle');
+    expect(bandFor(261, backlog(2), metrics)).toBe('bottom');
+    expect(reservationFor(backlog(0), metrics)).toEqual({ shape: 'empty', zoneHeight: 40, edge: 0 });
+    expect(bandFor(105, backlog(0), metrics)).toBe('middle');
   });
 
   it('an empty region is a single band', () => {
-    const empty = { contentRect, isTerminal: false, cardCount: 0 };
+    const empty = { contentRect, statusList: null, cardCount: 0 };
     expect(bandBoundaries(empty, metrics)).toBeNull();
     expect(bandFor(105, empty, metrics)).toBe('middle');
     expect(bandFor(295, empty, metrics)).toBe('middle');
   });
 
   it('DRAG-3.15: exactly one card halves the edge to (heightPx + gapPx) / 2, leaving it a real, unlabeled middle band', () => {
-    const oneCard = { contentRect, isTerminal: false, cardCount: 1 };
+    const oneCard = { contentRect, statusList: null, cardCount: 1 };
     expect(bandBoundaries(oneCard, metrics)).toEqual({ top: 124, bottom: 276 }); // (40 + 8) / 2 = 24
     expect(bandFor(123, oneCard, metrics)).toBe('top');
     expect(bandFor(125, oneCard, metrics)).toBe('middle');
@@ -57,8 +72,8 @@ describe('bandFor', () => {
 });
 
 describe('reservationFor', () => {
-  it('DRAG-3.5: with two or more cards, each dead zone is (heightPx + gapPx) / 2 tall and each divider heightPx in — from the metrics alone', () => {
-    const cards = (cardCount: number) => ({ isTerminal: false, cardCount });
+  it('DRAG-3.35: with two or more cards, each dead zone is (heightPx + gapPx) / 2 tall and each divider heightPx in — from the metrics alone', () => {
+    const cards = (cardCount: number) => ({ statusList: null, cardCount });
     expect(reservationFor(cards(2), { heightPx: 40, gapPx: 8 })).toEqual({
       shape: 'positional',
       zoneHeight: 24,

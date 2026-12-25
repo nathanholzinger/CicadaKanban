@@ -4,7 +4,7 @@ import { updateItem, type ItemWriteResponse } from '../../api/items';
 import { buildParentOptions as buildTreeParentOptions } from '../../lib/hierarchy';
 import type { SelectOption } from '../../lib/hierarchy';
 import { SELECT_BASE } from './pillUtils';
-import { DetailSection } from './DetailSection';
+import { CheckboxField, DetailSection } from './DetailSection';
 
 interface ParentSectionProps {
   item: ItemDetail;
@@ -76,17 +76,14 @@ export function ParentSection({ item, allItems, onSelfUpdated }: ParentSectionPr
             </option>
           ))}
         </select>
+        {/* Looks like a re-derived `isStub`, but isn't: the box edits the stored flag, so it shows that flag. */}
         {item.parentId && (
-          <label className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-zinc-400">
-            <input
-              type="checkbox"
-              checked={Boolean(item.isAttached)}
-              onChange={handleAttachedToggle}
-              disabled={savingParent}
-              className="accent-blue-500"
-            />
-            Attached
-          </label>
+          <CheckboxField
+            label="Attached"
+            checked={Boolean(item.isAttached)}
+            onChange={handleAttachedToggle}
+            disabled={savingParent}
+          />
         )}
       </div>
       {parentError && <p className="mt-1 text-xs text-red-400">{parentError}</p>}

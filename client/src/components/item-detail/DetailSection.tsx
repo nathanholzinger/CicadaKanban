@@ -1,6 +1,7 @@
-// Shared section header + form-actions wrapper for ItemDetailPanel sections.
+// Shared section header, form-actions wrapper and labelled checkbox for ItemDetailPanel sections and the
+// add forms (`InlineItemForm.tsx`).
 
-import type { ReactNode } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 import { SECTION_LABEL, BTN_ADD_TRIGGER, BTN_PRIMARY, BTN_CANCEL } from './pillUtils';
 
 interface DetailSectionProps {
@@ -75,5 +76,23 @@ export function FormActions({ submitLabel = 'Add', onCancel, disabled }: FormAct
         Cancel
       </button>
     </>
+  );
+}
+
+interface CheckboxFieldProps {
+  label: string;
+  checked: boolean;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  disabled?: boolean;
+}
+
+// A checkbox with its label beside it, the whole label clickable: the Sheet's Attached checkbox
+// (ParentSection) and an add form's Quick option (InlineItemForm).
+export function CheckboxField({ label, checked, onChange, disabled }: CheckboxFieldProps) {
+  return (
+    <label className="flex shrink-0 cursor-pointer items-center gap-1 text-xs text-zinc-400">
+      <input type="checkbox" checked={checked} onChange={onChange} disabled={disabled} className="accent-blue-500" />
+      {label}
+    </label>
   );
 }

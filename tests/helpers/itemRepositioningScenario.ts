@@ -1,5 +1,4 @@
 import type { APIRequestContext } from '@playwright/test';
-import { API } from './api';
 import {
   addWorkphases,
   fetchItem,
@@ -9,6 +8,7 @@ import {
   seedProjects,
   seedWorkflow,
 } from './seed';
+import { readApiJson } from './apiSurfaceState';
 
 export type ScenarioItem = {
   id: string;
@@ -115,10 +115,11 @@ async function orderOf(
   workflowId: string,
   predicate: (item: WorkflowItemRow) => boolean,
 ): Promise<string> {
-  const workflow = await (await request.get(`${API}/workflows/${workflowId}`)).json();
-  const matched = (workflow.items as WorkflowItemRow[])
+  const items = await readApiJson(request, `/workflows/${workflowId}/items`);
+  const matched = (items as WorkflowItemRow[])
     .filter(predicate)
-    // `position` is null by design for a done/unsorted item — the `?? 0`
+    // `position` is null for a Free Done item, or one with no workflow; a Free Backlog or
+    // Active item holds one, an Active one with no workphase included. The `?? 0`
     // guard (the same as siblingOrder's below) keeps a done-item scenario
     // deterministic instead of a `NaN`-comparator flake. Every scenario here
     // is active-only, so the guard is for one that isn't.

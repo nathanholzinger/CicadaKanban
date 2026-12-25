@@ -187,7 +187,7 @@ describe('DRAG-2.8: classifyDragTargets — Stub drag (full classification)', ()
     expect(states.get('S1')).toBe('cycle-forming');
     // S1's own parent P is a legal target (S1 is already under it, well within
     // depth), Q and its Stub are ordinary Valid targets (the zoom-in reparent,
-    // DRAG-5.4), and a sibling is Valid.
+    // DRAG-5.20), and a sibling is Valid.
     expect(states.get('S2')).toBe('valid');
     expect(states.get('P')).toBe('valid');
     expect(states.get('Q')).toBe('valid');

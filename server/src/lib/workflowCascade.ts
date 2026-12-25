@@ -9,8 +9,8 @@ import { deleteBoardsById } from './boardCascade.js';
 // workphases, in the one order the references allow: columns FK-reference workphases with no
 // cascade, so boards and columns go first, and notifications carry a workflowId FK with no
 // cascade either, so they go before the workflow. Items are not deleted: removing the
-// workphases nulls their workphaseId (ON DELETE SET NULL), so they survive and show as
-// "Unknown status" on whatever board their project now resolves to. Runs inside the
+// workphases nulls their workphaseId (ON DELETE SET NULL), so they survive and, when Active, show as
+// "Unknown workphase" on whatever board their project now resolves to. Runs inside the
 // caller's transaction, so the whole cascade commits or rolls back together.
 export function deleteWorkflowsById(workflowIds: string[], tx: Tx): void {
   if (workflowIds.length === 0) return;

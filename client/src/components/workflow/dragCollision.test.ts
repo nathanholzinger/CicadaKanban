@@ -3,6 +3,7 @@ import type { CollisionDetection, Over } from '@dnd-kit/core';
 import { rect } from '../../test/dragFixtures';
 import { SHORT_CARD_HEIGHT_PX, STUB_ROW_HEIGHT_PX } from '../cardMetrics';
 import { overflowRowId } from './descendantsSection';
+import { statusContainerId } from './dragRegions';
 import {
   dropAnchorFor,
   resolveBoardCollisions,
@@ -152,6 +153,25 @@ describe('resolveBoardCollisions', () => {
     expect(result.map(r => r.id)).toEqual(['col-1']);
   });
 
+  // The Backlog and Done lists lie past the first and last column, outside the columns' sortable
+  // context, and `onColumnDrop` ignores any `over` that isn't a column: a column dragged past an
+  // end must still land on the nearest column, so only columns are its candidates.
+  it('a column drag collides only with the other columns, never a status list, a Card or a sub-row', () => {
+    const result = resolveBoardCollisions(
+      collisionArgs('col-2', columnData(), [
+        { id: 'col-1', data: columnData(), rect: rect(100, 0, 100, 400) },
+        { id: 'col-2', data: columnData(), rect: rect(200, 0, 100, 400) },
+        // Nearer than any column: the Backlog list, a plain droppable with no data, overlapping the pointer.
+        { id: statusContainerId('backlog'), data: {}, rect: rect(0, 0, 10, 10) },
+        { id: statusContainerId('done'), data: {}, rect: rect(0, 0, 10, 10) },
+        { id: 'card-a', data: itemRowData('card'), rect: rect(0, 0, 10, 10) },
+        { id: 'child-1', data: itemRowData('stub', 'card-a', 'card-a'), rect: rect(0, 0, 10, 10) },
+      ]),
+      null,
+    );
+    expect(result.map(r => r.id)).toEqual(['col-1']);
+  });
+
   // As at a column, holding still over its own slot must be `over` itself:
   // excluding the dragged row moves the gap to a neighbor's, one off.
   it("a Descendants context: the dragged Stub's own row is a candidate too", () => {
@@ -199,7 +219,7 @@ describe('resolveBoardCollisions', () => {
   });
 
   describe('under the pop machine', () => {
-    const context = { containerId: 'col-a', rect: rect(0, 0, 100, 400) };
+    const context = { containerId: 'col-a', rect: rect(0, 0, 100, 400), rowsNamed: true };
     const containers: Container[] = [
       { id: 'col-a', data: columnData(), rect: rect(0, 0, 100, 400) },
       { id: 'card-a1', data: itemRowData('card'), rect: rect(5, 10, 90, 50) },
@@ -242,6 +262,21 @@ describe('resolveBoardCollisions', () => {
         session,
       ).map(c => c.id);
       expect(ids).toContain('card-x');
+    });
+
+    it("DRAG-4.42: locked in a list that names no rows (`rowsNamed: false`, the Done list's), `over` is the list's container alone, never a card in it, so no card is named for a side highlight", () => {
+      const session: CollisionSession = {
+        hoverContainerId: null,
+        context: { ...context, rowsNamed: false },
+        descendantsSectionRect: null,
+        descendantsCardId: null,
+      };
+      const own: Container = { id: 'card-x', data: itemRowData('card'), rect: rect(5, 70, 90, 50) };
+      expect(
+        resolveBoardCollisions(collisionArgs('card-x', itemRowData('card'), [...containers, own]), session).map(
+          c => c.id,
+        ),
+      ).toEqual(['col-a']);
     });
 
     it("hovering another region: `over` is exactly that region's container, never a card in it", () => {

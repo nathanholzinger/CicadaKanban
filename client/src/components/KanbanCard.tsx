@@ -46,9 +46,17 @@ import {
   useItemRow,
 } from './dragChrome';
 import { SectionRows, StubBody } from './StubRows';
+import { ItemCheckbox } from './ItemCheckbox';
+import type { CardListRenderProps } from './CardList';
 
 const CARD_BASE =
   'hover:bg-zinc-750 relative cursor-grab rounded-lg border border-zinc-700/50 bg-zinc-800 p-3 transition-colors duration-150 hover:border-zinc-600 active:cursor-grabbing';
+
+// A Card's title line, a full Card's and a shortCard's, and its checkbox's wrapper on it: the line's type size
+// and leading are set on the line, so the wrapper is one line high (`h-lh`) and centers the box on the title's
+// first line.
+const CARD_TITLE_LINE_CLASS = 'flex items-start gap-1.5 text-sm leading-snug';
+const CARD_BOX_WRAPPER_CLASS = 'flex h-lh shrink-0 items-center';
 
 // The carried copy's own "held" look while it's a Stub —
 // a shadow in place of a row's hover/press states, since this copy isn't
@@ -98,12 +106,19 @@ function CardPillsRow({ item, itemTypes }: { item: Pick<Item, 'type' | 'depth'>;
 // reserved alongside — both live in `cardMetrics.ts`, a leaf module this
 // file and BandGuides.tsx each import rather than one importing the other
 // for them.
-
+//
+// Its title's line is led by the item's checkbox as the Card would draw it where the ghost is, so the item is
+// drawn as it will land (wiki board-drag-interaction §5a): a Card's box alone, so none while the ghost is a
+// Stub in its Card's section. A copy's box takes no input, and fits the title's one truncated line, so it
+// changes no copy's height.
 function ShortCard({ item, itemTypes }: { item: Item; itemTypes: ItemType[] }) {
   return (
     <>
       <CardPillsRow item={item} itemTypes={itemTypes} />
-      <p className="truncate text-sm leading-snug font-medium text-zinc-100">{item.title}</p>
+      <div className={CARD_TITLE_LINE_CLASS}>
+        <ItemCheckbox item={item} className={CARD_BOX_WRAPPER_CLASS} asCard />
+        <p className="min-w-0 flex-1 truncate font-medium text-zinc-100">{item.title}</p>
+      </div>
       {/* At most one line. An empty description draws no text, and the card's
           wrapper, not this paragraph, supplies the fixed height. */}
       <p className="mt-1.5 line-clamp-1 text-xs leading-relaxed text-zinc-400">{item.description}</p>
@@ -111,12 +126,13 @@ function ShortCard({ item, itemTypes }: { item: Item; itemTypes: ItemType[] }) {
   );
 }
 
-interface KanbanCardProps {
+// What every card list hands its Cards (`CardList.tsx::CardListRenderProps`), each optional: a drag copy
+// draws a Card without them.
+interface KanbanCardProps extends Partial<
+  Pick<CardListRenderProps, 'itemTypes' | 'getAttachedChildren' | 'defaultExpanded' | 'onCardClick' | 'onItemCheck'>
+> {
   item: Item;
-  itemTypes?: ItemType[];
   childCount?: number;
-  getAttachedChildren?: (parentId: string) => Item[];
-  defaultExpanded?: boolean;
   isOverlay?: boolean;
   /** isOverlay only — which drag copy to draw (placement.ts::overlayFormFor). Ignored (shortCard) when isOverlay is false. */
   overlayForm?: OverlayForm;
@@ -126,7 +142,6 @@ interface KanbanCardProps {
   overlayProjection?: DescendantsProjection | null;
   /** isOverlay only, in either form — what the carried item's branch counts, for the second line (null: none to say). The in-list ghost shows none. */
   overlayBranch?: Pick<CarriedBranch, 'children' | 'descendants'> | null;
-  onCardClick?: (id: string) => void;
 }
 
 export default function KanbanCard({
@@ -141,6 +156,7 @@ export default function KanbanCard({
   overlayProjection = null,
   overlayBranch = null,
   onCardClick,
+  onItemCheck,
 }: KanbanCardProps) {
   // The list's own choice is the user's, kept by item id above the Card (`CardExpansionContext.ts`), so
   // it holds wherever the board draws the Card next. A list the user hasn't set starts from the
@@ -168,7 +184,7 @@ export default function KanbanCard({
   // reveals the ghost landing inside it rather than requiring a click the
   // cursor can't make mid-drag (wiki board-drag-interaction §1.1).
   const expanded = manualExpanded || lockedHere;
-  // Whether this Card is the locked column/sub-row's current zoom-in
+  // Whether this Card is the locked card list's current zoom-in
   // candidate, and which stage of the hold it's in.
   const zoomCandidatePhase = useZoomCandidatePhase(item.id);
   const dragTuning = useDragTuning();
@@ -269,7 +285,7 @@ export default function KanbanCard({
       aria-label={item.title}
       {...dataAttrs}
       // A Card is its Descendants layer's drag region too — a zoom-in target
-      // only from the column/sub-row that contains it, never on the
+      // only from the card list that contains it, never on the
       // DragOverlay's own floating copy. While the hierarchy modal holds its
       // rows the modal's list is the region, so the key leaves this element and
       // the Card keeps only its id (`DRAG_CARD_ATTR`), which the list finds its
@@ -280,7 +296,7 @@ export default function KanbanCard({
       onClick={() => !isDragging && onCardClick?.(item.id)}
       // lockedHere doubles as "this Card is the pop machine's current
       // context" — the Card half of the active-context outline
-      // BandGuides.tsx draws for a column/sub-row.
+      // BandGuides.tsx draws for a card list.
       data-active-context={lockedHere ? true : undefined}
       className={
         overlayIsStub
@@ -297,6 +313,8 @@ export default function KanbanCard({
           className={`${OVERLAY_STUB_CLASS} ${overlayIndent.invalid ? INVALID_PLACEMENT_CLASS : ''}`}
           style={overlayIndent.style}
         >
+          {/* The carried copy's box takes no input (wiki board-drag-interaction §5a). */}
+          <ItemCheckbox item={item} />
           <StubBody item={item} itemTypes={itemTypes} />
           {branchLine}
         </div>
@@ -313,7 +331,14 @@ export default function KanbanCard({
               <>
                 <CardPillsRow item={item} itemTypes={itemTypes} />
 
-                <p className="text-sm leading-snug font-medium text-zinc-100">{item.title}</p>
+                {/* The title's line, led by the item's checkbox when it has one: clear of the Card's center, and
+                    a control, not part of the Card's drag or its Sheet (wiki item-attachment §12). Only a live
+                    Card draws it here. Its wrapper is one title line high, so a title that wraps leaves the box
+                    on its first line. */}
+                <div className={CARD_TITLE_LINE_CLASS}>
+                  <ItemCheckbox item={item} onCheck={onItemCheck} className={CARD_BOX_WRAPPER_CLASS} />
+                  <p className="min-w-0 flex-1 font-medium text-zinc-100">{item.title}</p>
+                </div>
 
                 {item.description && (
                   <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-400">{item.description}</p>
@@ -376,6 +401,7 @@ export default function KanbanCard({
                     projection={descendantsProjection}
                     activeId={cardDragSession?.activeItem.id}
                     onCardClick={onCardClick}
+                    onItemCheck={onItemCheck}
                     onOpenOverflow={() => hierarchyModal.open(item.id)}
                   />
                 </SortableContext>

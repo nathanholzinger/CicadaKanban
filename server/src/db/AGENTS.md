@@ -7,6 +7,15 @@ types; root `AGENTS.md` holds the data model's shape.
 apply it with `npm run db:migrate`, in `server/`. A migration is never hand-edited once it's
 applied.
 
+- **The generator diffs against the newest snapshot in `drizzle/meta/`.** Migrations 0001–0010 have
+  no snapshots of their own, so `0011_snapshot.json` stands in for the schema they left, and each
+  generated migration adds its own. A data backfill is appended to the generated file before it's
+  applied, as `0012_item_status.sql` does. A change to data alone has no diff, so
+  `npm run db:generate -- --custom --name=<name>` writes it an empty file and a snapshot equal to
+  the last, as `0013_done_items_hold_no_position.sql` has.
+- **A rename needs a terminal.** `db:generate` stops to ask whether a column or table was renamed
+  or is new, and can't be answered from a script.
+
 ## The database owns referential integrity, the app owns behavior
 
 - **The database** declares referential integrity with FK on-delete actions (`ON DELETE
@@ -46,11 +55,11 @@ stays soft.
   `AnySQLiteColumn` callback. SQLite refuses a parent that doesn't exist, and refuses to
   delete a project that still has children, so a project's delete removes its descendants
   first, deepest first.
-- **`items.workphaseId` is a tolerated soft reference:** an item's workphase is view state,
-  and its home is its project. Deleting a workphase or a workflow never deletes or blocks
-  items. A misaligned workphase is computed at read time, never stored, so it heals if the
-  configuration reverts. Boards read items by project, not by workphase, so an item with a
-  null or misaligned workphase stays visible.
+- **`items.workphaseId` is a tolerated reference:** a foreign key that nulls on delete. An
+  item's workphase is view state, and its home is its project. Deleting a workphase or a
+  workflow never deletes or blocks items. A misaligned workphase is computed at read time,
+  never stored, so it heals if the configuration reverts. Boards read items by project, not
+  by workphase, so an item with a null or misaligned workphase stays visible.
 
 ## Assignment vs authorship
 

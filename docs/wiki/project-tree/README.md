@@ -232,10 +232,17 @@ learns that a write failed isn't a rule yet (Open questions).
 ## 5. Creating a project
 
 **A create makes a top-level project, or a child of the parent it names
-(§3), and places it after its siblings' true last**
+(§3), and places it among its siblings by the placement it names, or
+after its siblings' true last when it names none**
 ([`../positioning/`](../positioning/) §3, §4). Example: with siblings at
 `1.0` and `2.0`, a create lands at `3`. A parent's first child lands at
 `1`.
+
+**A create may place the new project** among the siblings it's created
+with, by an anchor and a side or a side alone, as a move does (§6). The
+anchor's refusals are §6's, and nothing is created. Example: with
+siblings at `1.0` and `2.0`, a create after the one at `1.0` lands at
+`1.5`, and one with `side: 'before'` alone at `0.5`.
 
 A create needs a name (§8). The new project uses the workflow its parent
 uses, until it's given one of its own (§10). A collapsed parent opens in
@@ -252,20 +259,33 @@ subproject" is offered, and the API still refuses a create past the cap
 ## 6. Moving a project
 
 **`PATCH /api/projects/:id/move` places a project under a new parent, or
-its current one, next to a named sibling or at the end:**
-- **It names the sibling the project goes directly after, or directly
-  before, never a number** ([`../positioning/`](../positioning/) §2). A
-  move that names a position is refused with a 400 whose message says to
-  name a neighbor instead, and nothing changes.
+its current one, next to a named sibling, first or last among its
+siblings, or in the place it holds:**
+- **A move names a parent (`parentId`), a placement, or both.** A
+  placement is `anchorId` with its `side`, naming the sibling the
+  project goes directly after or directly before, or a `side` alone,
+  which puts the project first or last among its siblings in the
+  resulting group. It's never a number
+  ([`../positioning/`](../positioning/) §2). An `anchorId` with no
+  `side` is refused with a 400. A move that names neither a parent nor
+  a placement is refused with a 400 whose message names `parentId`,
+  `side` and `anchorId`, and nothing changes. `anchorId: null` and
+  `side: null` name nothing, as leaving each out does, and neither does
+  a field the move doesn't read
+  ([`../api-standards/`](../api-standards/) §2.2), so a move whose only
+  content is these names neither.
+- **A move that names a `position` is refused for that first,** whatever
+  else it names, with a 400 whose message says to name a neighbor and a
+  side instead, and nothing changes.
 - **A neighbor the move can't use is refused with a 400, and nothing
   changes:** one that doesn't exist, one with no position, the project
   itself, or one that isn't a sibling in the resulting group, the new
   parent's children ([`../positioning/`](../positioning/) §2;
   [`../row-references/`](../row-references/) §1).
-- **With no neighbor named, the project goes after its true last sibling
-  in the resulting group,** even when its parent doesn't change, so a
-  move always places the project ([`../positioning/`](../positioning/)
-  §4).
+- **With no placement named, a move to a new parent puts the project
+  after its true last sibling there, and a move that names only its
+  current parent keeps the project's place,** as an edit that keeps the
+  parent does (§7; [`../positioning/`](../positioning/) §4).
 - **The new parent must be legal** (§3).
 - **The project's subtree goes with it.** Its descendants keep their
   parents, so their sibling groups don't change, and they keep their
@@ -276,9 +296,11 @@ its current one, next to a named sibling or at the end:**
   come along, and show in Unsorted
   ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3).
 
-Example: siblings `A` at `1.0`, `B` at `2.0` and `C` at `3.0`. A project
-moved after `A` lands at `1.5`, and one moved with no neighbor named
-lands at `4`.
+Example: siblings `A` at `1.0`, `B` at `2.0` and `C` at `3.0`, and `X`
+under another parent. `X` moved after `A` lands at `1.5`, and `X` moved
+to their parent with no placement lands at `4`. `B` moved with
+`side: 'after'` alone lands at `4`, and `B` moved naming only its
+current parent stays at `2.0`.
 
 ## 7. An edit can change a project's parent
 
@@ -288,8 +310,8 @@ must be legal (§3). A collapsed new parent opens in the sidebar once the
 edit succeeds (§11).
 
 **An edit that changes the parent places the project after its new
-siblings' true last,** the position a move naming no neighbor gives it
-(§6; [`../positioning/`](../positioning/) §4). An edit that leaves the
+siblings' true last,** the position a move to a new parent naming no
+placement gives it (§6; [`../positioning/`](../positioning/) §4). An edit that leaves the
 parent as it is keeps the project's position. Example: a project at
 `2.0`, edited to a parent whose children sit at `1.0`, `2.0` and `3.0`,
 lands at `4`.
@@ -384,10 +406,21 @@ would ([`../row-references/`](../row-references/) §1).
 - the deletion of the workflow it uses, after which it uses that of its
   nearest ancestor that still has one, or none.
 
-**The project's items come along,** still holding the old workflow's
-workphases, so they show in Unsorted on the new workflow's boards
+**The project's items come along,** with their statuses. A Backlog or
+Done item holds no workphase, and shows in its status's column on the new
+workflow's boards. Only a Free, Active item that uses Workflow tracking
+still holds the old workflow's workphase, and shows in Unsorted
 ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3). How
 they're re-filed isn't a rule yet (Open questions).
+
+An item uses its project's workflow. A read of an item
+returns `effectiveWorkflowId`, the workflow its project uses, or `null`
+for an item with no project or whose project uses no workflow, and
+carries no `workflowId`. **Why:** an item's workphase can't say which
+workflow it belongs to. It's none for a Backlog, Done or Attached item, a
+stale one can name another workflow's, and many projects use a workflow
+only by inheriting it. What a workflow's own reads return is
+[`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3a's.
 
 **`DELETE /api/workflows/:id` deletes the workflow with its boards and
 their columns, its workphases and its notifications, and never an

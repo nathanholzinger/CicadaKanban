@@ -100,12 +100,11 @@ A drag gesture to attach/detach directly on the board: dropping a card onto anot
 ---
 
 ### Epic 4 — Quick Items
-**Why fourth:** A high-value daily-use feature with relatively contained scope. Quick items are structurally distinct enough from kanban items to need their own treatment, but they build on the work item model and column structure established in Epics 1–3.
+**Why fourth:** Checkbox tracking builds on the item model and board columns established in Epics 1–3. ✅ (complete)
 
-Work items gain a `kind` field (`kanban | quick`). Quick items display as checkbox lists rather than kanban cards. On completion, unattached quick items move to the Done column. Quick item buckets aggregate descendant quick items into a single moveable unit; the bucket auto-completes when all contained items are checked.
+The UI calls the choice **Tracking**. The API field `trackingMode` takes `quick` or `workflow`. A Quick Item can be checked off. A Free Quick Item can appear as a Card on a board and moves to Done on completion. The [Quick Items roadmap](epic-4-stories/epic-4-roadmap.md) covers attached children. An item assumed Done from its parent or its children is [Quick Item Checkbox Behaviors](tech-debt-stories/quick-item-checkbox-behaviors.md)'s, after this epic.
 
-We also intend to update the Status system. There will be 3 Hard-Coded statuses (final names TBD): [Backlog, Active, Done]
-Quick Items only use these 3 status. Kanban Items gain Workflow/Workphases that replaces or subdivides the Active Status
+Every item has one of three statuses (**Backlog**, **Active** or **Done**). Workflow tracking subdivides Active into workphases.
 
 ---
 

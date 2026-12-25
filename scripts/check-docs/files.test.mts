@@ -14,6 +14,7 @@ import {
   isInWiki,
   isNeverChecked,
   isSuiteFile,
+  isTestFile,
   resolveLink,
   wikiPageAt,
   wikiPageOfReadme,
@@ -79,6 +80,18 @@ describe('isSuiteFile', () => {
     assert.ok(!isSuiteFile('docs/test-plans/README.md'));
     assert.ok(!isSuiteFile('docs/test-plans/item-attachment/INDEX.md'));
     assert.ok(!isSuiteFile('docs/wiki/item-attachment/README.md'));
+  });
+});
+
+describe('isTestFile', () => {
+  it('takes a .test or .spec file of TypeScript, and nothing else', () => {
+    assert.ok(isTestFile('client/src/lib/effectiveStatus.test.ts'));
+    assert.ok(isTestFile('client/src/components/KanbanCard.test.tsx'));
+    assert.ok(isTestFile('tests/ui/drag-backlog-list.spec.ts'));
+    assert.ok(isTestFile('scripts/check-docs/extract.test.mts'));
+    assert.ok(!isTestFile('client/src/lib/effectiveStatus.ts'));
+    assert.ok(!isTestFile('client/src/test/itemFixture.ts'));
+    assert.ok(!isTestFile('docs/test-plans/README.md'));
   });
 });
 

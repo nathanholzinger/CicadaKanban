@@ -9,6 +9,7 @@ import {
   type OverlayTransform,
 } from './dragOverlayGeometry';
 import { startPopSession } from './popSession';
+import { statusRegionKey } from './dragRegions';
 import { CARD_CONTENT_INSET_PX, STUB_ROW_HEIGHT_PX } from '../cardMetrics';
 import { descendantsRegion, rect, region } from '../../test/dragFixtures';
 
@@ -65,6 +66,18 @@ describe('clampToCurrentContext', () => {
       ...expected,
     });
   });
+
+  it.each(['backlog', 'done'] as const)(
+    'DRAG-1.38: the %s list bounds x only, so the carried card follows the cursor down its empty body',
+    status => {
+      const context = region(statusRegionKey(status), bounds);
+      expect(clampToCurrentContext(far, overlay, startPopSession(context.key), [context])).toEqual({
+        ...far,
+        x: 50,
+        y: 500,
+      });
+    },
+  );
 
   it('leaves a transform already inside the context untouched', () => {
     const inside = transform(10, 10);

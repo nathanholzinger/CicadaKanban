@@ -7,7 +7,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { Item } from '../../types';
 import { createItem, type ItemWriteResponse } from '../../api/items';
 import { makeItem } from '../../test/itemFixture';
-import { hasUnknownStatusItem } from './itemListOps';
+import type { Placement } from './itemListOps';
 import { useItemManagement } from './useItemManagement';
 
 vi.mock('../../api/items');
@@ -19,20 +19,29 @@ const START = () => [
   makeItem('Z', { position: 999 }),
 ];
 
-function openBoard(items: Item[] = START()) {
-  const hook = renderHook(() => useItemManagement('p1', undefined));
+// The project the board is filtered to, none unless named, and its workflow's first workphase, `todo` unless
+// named.
+interface BoardOptions {
+  filterProjectId?: string;
+  firstWorkphaseId?: string | null;
+}
+
+function openBoard(items: Item[] = START(), options: BoardOptions = {}) {
+  const { filterProjectId, firstWorkphaseId = 'todo' } = options;
+  const hook = renderHook(() => useItemManagement('p1', filterProjectId, firstWorkphaseId));
   act(() => hook.result.current.replaceItems(items));
   const board = () => hook.result.current;
-  const order = () =>
+  // The ids the board lists in a workphase, `todo` unless named, in order.
+  const order = (workphaseId = 'todo') =>
     board()
-      .getWorkphaseItems('todo')
+      .getWorkphaseItems(workphaseId)
       .map(item => item.id);
   const positions = () => Object.fromEntries(board().items.map(item => [item.id, item.position]));
-  // A drag's write: sent now, and answered when the test says.
-  const sendMove = (id: string) => {
+  // A drag's write: sent now, with the placement a release leaves on the item, and answered when the test says.
+  const sendMove = (id: string, pending: Placement | null = null) => {
     let seq = 0;
     act(() => {
-      seq = board().writes.begin(id, null);
+      seq = board().writes.begin(id, pending);
     });
     return (response: ItemWriteResponse) =>
       act(() => {
@@ -135,7 +144,7 @@ describe('DRAG-6.29: answers for different items preserve positions set by the l
       vi.mocked(createItem).mockReturnValueOnce(new Promise(resolve => (answerCreate = resolve)));
       let created!: Promise<void>;
       act(() => {
-        created = board.board().handleCreateItem('todo', 'New', null);
+        created = board.board().handleCreateItem('todo', 'New', null, false);
       });
       const answerY = board.sendMove('Y');
 
@@ -205,124 +214,6 @@ describe('DRAG-6.29: answers for different items preserve positions set by the l
   });
 });
 
-describe('ATT-1.15: an older child answer cannot undo a later parent workphase cascade', () => {
-  // P is Free; C and S are its attached children, in that order, and G is attached under C. The workflow's
-  // workphases are W1 and W2, and the board's columns cover both.
-  const WORKFLOW = ['W1', 'W2'];
-  const family = (workphaseId: string | null) => [
-    makeItem('P', { workphaseId }),
-    makeItem('C', { parentId: 'P', position: 1, workphaseId }),
-    makeItem('S', { parentId: 'P', position: 2, workphaseId }),
-    makeItem('G', { parentId: 'C', workphaseId }),
-  ];
-
-  // C is reordered after S, and then P is moved to W2. C's answer carries the workphase C had when it was sent.
-  function reorderThenMove(from: string | null, landing: 'older-last' | 'in-order') {
-    const { board, sendMove } = openBoard(family(from));
-    const answerC = sendMove('C');
-    const answerP = sendMove('P');
-    const cAnswer = () => makeItem('C', { parentId: 'P', position: 3, workphaseId: from });
-    const pAnswer = () => makeItem('P', { workphaseId: 'W2' });
-
-    const ids = (items: Item[]) => items.map(item => item.id);
-    const workphases = () => Object.fromEntries(board().items.map(item => [item.id, item.workphaseId]));
-    // What Unsorted holds over the live items (wiki boards-columns-unsorted §10): `invalidItems` is every item
-    // with no workphase or one the workflow doesn't have, an Attached one included, and `needsAttention` is
-    // the board's own expression with no uncovered workphase, which this setup has none of. `shown` is the
-    // Free Cards its Unknown status list draws.
-    const unsorted = () => ({
-      invalidItems: ids(board().items.filter(item => !item.workphaseId || !WORKFLOW.includes(item.workphaseId))).sort(),
-      needsAttention: hasUnknownStatusItem(board().items, WORKFLOW),
-      shown: ids(board().getUnknownStatusItems(WORKFLOW)),
-    });
-    // The board as it stands with both writes sent, and again once the first answer has landed.
-    const look = () => ({ workphases: workphases(), unsorted: unsorted() });
-    const sent = look();
-
-    const [first, second] =
-      landing === 'older-last'
-        ? [() => answerP(pAnswer()), () => answerC(cAnswer())]
-        : [() => answerC(cAnswer()), () => answerP(pAnswer())];
-    first();
-    const afterFirst = look();
-    second();
-
-    return {
-      workphases,
-      cards: (workphaseId: string) => ids(board().getWorkphaseItems(workphaseId)),
-      stubsOf: (parentId: string) => ids(board().getAttachedChildren(parentId)),
-      unsorted,
-      seen: { sent, afterFirst },
-    };
-  }
-
-  describe.each(['older-last', 'in-order'] as const)(
-    'given P, C, S and G in W1, with C’s answer landing %s',
-    landing => {
-      it('leaves P, C, S and G in W2, with P’s Card in W2’s column holding C and G as Stubs', () => {
-        const { workphases, cards, stubsOf } = reorderThenMove('W1', landing);
-
-        expect(workphases()).toEqual({ P: 'W2', C: 'W2', S: 'W2', G: 'W2' });
-        expect(cards('W2')).toEqual(['P']);
-        expect(cards('W1')).toEqual([]);
-        expect(stubsOf('P')).toEqual(['S', 'C']);
-        expect(stubsOf('C')).toEqual(['G']);
-      });
-    },
-  );
-
-  describe.each(['older-last', 'in-order'] as const)(
-    'given a hierarchy with no workphase, with the reorder’s answer landing %s',
-    landing => {
-      it('gives every item W2', () => {
-        expect(reorderThenMove(null, landing).workphases()).toEqual({ P: 'W2', C: 'W2', S: 'W2', G: 'W2' });
-      });
-
-      it('leaves Unsorted with no invalid item and no attention raised again', () => {
-        expect(reorderThenMove(null, landing).unsorted()).toEqual({
-          invalidItems: [],
-          needsAttention: false,
-          shown: [],
-        });
-      });
-    },
-  );
-
-  // The steps between: where the family stands once P's answer has landed and before C's older one does.
-  // Only this order has them; in the other, C's answer is the first and carries what C held.
-  describe('given C’s older answer landing after P’s', () => {
-    describe('given P, C, S and G in W1', () => {
-      const seen = () => reorderThenMove('W1', 'older-last').seen;
-
-      it('has all four in W1 with both writes sent', () => {
-        expect(seen().sent.workphases).toEqual({ P: 'W1', C: 'W1', S: 'W1', G: 'W1' });
-      });
-
-      it('has all four in W2 as P’s answer lands, before C’s older one', () => {
-        expect(seen().afterFirst.workphases).toEqual({ P: 'W2', C: 'W2', S: 'W2', G: 'W2' });
-      });
-    });
-
-    describe('given P, C, S and G with no workphase', () => {
-      const seen = () => reorderThenMove(null, 'older-last').seen;
-
-      it('has all four invalid and attention raised with both writes sent, only P’s Card shown in Unsorted', () => {
-        const { sent } = seen();
-
-        expect(sent.workphases).toEqual({ P: null, C: null, S: null, G: null });
-        expect(sent.unsorted).toEqual({ invalidItems: ['C', 'G', 'P', 'S'], needsAttention: true, shown: ['P'] });
-      });
-
-      it('has all four in W2, none invalid and no attention as P’s answer lands, before C’s older one', () => {
-        const { afterFirst } = seen();
-
-        expect(afterFirst.workphases).toEqual({ P: 'W2', C: 'W2', S: 'W2', G: 'W2' });
-        expect(afterFirst.unsorted).toEqual({ invalidItems: [], needsAttention: false, shown: [] });
-      });
-    });
-  });
-});
-
 // The board's load asks how many item answers have been applied, to read again when one landed during a read.
 describe('answersApplied', () => {
   it('counts an answer applied to the list: a drag’s, an inline create’s, the Sheet’s and a delete', async () => {
@@ -333,7 +224,7 @@ describe('answersApplied', () => {
     expect(board().answersApplied()).toBe(1);
 
     vi.mocked(createItem).mockResolvedValueOnce(makeItem('N', { position: 4 }));
-    await act(async () => board().handleCreateItem('todo', 'New', null));
+    await act(async () => board().handleCreateItem('todo', 'New', null, false));
     expect(board().answersApplied()).toBe(2);
 
     act(() => board().handleItemUpdated(makeItem('Y', { title: 'Renamed' })));
@@ -359,7 +250,7 @@ describe('answersApplied', () => {
     act(() => board().writes.fail('X', second));
     vi.mocked(createItem).mockRejectedValueOnce(new Error('down'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await act(async () => board().handleCreateItem('todo', 'New', null));
+    await act(async () => board().handleCreateItem('todo', 'New', null, false));
 
     expect(board().answersApplied()).toBe(0);
   });
@@ -375,41 +266,129 @@ describe('answersApplied', () => {
 });
 
 // The Sheet numbers its answers as they land, so a write the board sent before one is the older.
-describe('an answer the Sheet passes up, for a row’s workphase', () => {
-  const family = () => [makeItem('P', { workphaseId: 'W1' }), makeItem('C', { parentId: 'P', workphaseId: 'W1' })];
+describe('an answer the Sheet passes up, for a row’s status and workphase', () => {
+  const family = () => [makeItem('P', { workphaseId: 'W1' }), makeItem('C', { parentId: 'P', workphaseId: null })];
 
-  it('is the latest write: a move sent before it, answered after, leaves the workphases it set', () => {
+  it('is the latest write: a move sent before it, answered after, leaves the status and workphase it set', () => {
     const { board, sendMove } = openBoard(family());
     const answerP = sendMove('P');
 
-    // The Sheet's move of P to W2 lands first, cascading to its attached child.
+    // The Sheet's move of P to W2, and then to Done, lands first.
     act(() => board().handleItemUpdated(makeItem('P', { workphaseId: 'W2' })));
-    // P's older answer carries the workphase P held when it was sent.
+    act(() => board().handleItemUpdated(makeItem('P', { workphaseId: null, status: 'done' })));
+    // P's older answer carries the status and workphase P held when it was sent.
     answerP(makeItem('P', { workphaseId: 'W1', position: 3 }));
 
-    const workphases = Object.fromEntries(board().items.map(item => [item.id, item.workphaseId]));
-    expect(workphases).toEqual({ P: 'W2', C: 'W2' });
+    const placed = Object.fromEntries(board().items.map(item => [item.id, [item.status, item.workphaseId]]));
+    expect(placed.P).toEqual(['done', null]);
+  });
+
+  it('moves no attached descendant: an Attached item reads its parent’s status on every read, not from a copy', () => {
+    const { board } = openBoard(family());
+
+    act(() => board().handleItemUpdated(makeItem('P', { workphaseId: 'W2' })));
+
+    expect(board().items.find(item => item.id === 'C')).toMatchObject({ workphaseId: null, status: 'active' });
   });
 });
 
-// The Unsorted bucket's "needs attention" badge counts an Attached item whose own workphase is unknown, as
-// the API's `needsAttention` does (wiki boards-columns-unsorted §10). The server gives an Attached item its
-// parent's workphase, so filing a parent files them too, and the badge goes with the answer.
-describe('filing a parent out of Unknown status', () => {
-  // P has no workphase, and nor do C under it and G under C, as the server leaves them.
+// The Unsorted bucket's "needs attention" badge is Unsorted's own list read with no project filter
+// (`hasUnknownWorkphaseItems`), so it counts a Free, Active item whose workphase is unknown, as the API's `needsAttention`
+// does (wiki boards-columns-unsorted §10), and goes down when the list does, at the item's release. An Attached
+// item is in no list of its own, so none of its fields raises it.
+describe('filing an item out of Unknown workphase', () => {
+  // P has no workphase, and nor do C under it and G under C.
   const unknownBranch = () => [
     makeItem('P', { workphaseId: null }),
     makeItem('C', { parentId: 'P', workphaseId: null }),
     makeItem('G', { parentId: 'C', workphaseId: null }),
   ];
 
-  it('takes the badge down once P’s answer lands, with its Attached descendants no longer unknown', () => {
+  it('takes the badge down at P’s release, whatever its Attached descendants hold, and keeps it down once the answer lands', () => {
     const { board, sendMove } = openBoard(unknownBranch());
-    const badge = () => hasUnknownStatusItem(board().items, ['todo']);
+    const badge = () => board().hasUnknownWorkphaseItems(['todo']);
     expect(badge()).toBe(true);
 
-    sendMove('P')(makeItem('P', { workphaseId: 'todo' }));
-
+    const answerP = sendMove('P', { status: 'active', workphaseId: 'todo', slot: 'append' });
     expect(badge()).toBe(false);
+
+    answerP(makeItem('P', { workphaseId: 'todo' }));
+    expect(badge()).toBe(false);
+  });
+
+  it('counts an unknown item of another project while the board is filtered to one, where the list leaves it out', () => {
+    const { board } = openBoard([makeItem('O', { projectId: 'p2', workphaseId: null })], { filterProjectId: 'p1' });
+
+    expect(board().hasUnknownWorkphaseItems(['todo'])).toBe(true);
+    expect(board().getUnknownWorkphaseItems(['todo'])).toEqual([]);
+  });
+});
+
+// The add form of the column covering the first workphase creates a Quick item: Active, saved as Quick, and with
+// no workphase, which naming one with Quick would be refused for (wiki item-attachment §14).
+describe('an inline create', () => {
+  it('ATT-10.13: made Quick names Active and Quick and no workphase, and shows in the first workphase; made otherwise, names the column’s workphase', async () => {
+    const { board, order } = openBoard();
+    vi.mocked(createItem).mockResolvedValueOnce(
+      makeItem('N', { trackingMode: 'quick', workphaseId: null, position: 1000 }),
+    );
+    await act(async () => board().handleCreateItem('todo', 'New', null, true));
+
+    expect(createItem).toHaveBeenLastCalledWith({
+      type: undefined,
+      title: 'New',
+      projectId: 'p1',
+      status: 'active',
+      trackingMode: 'quick',
+    });
+    expect(order()).toEqual(['X', 'Y', 'Z', 'N']);
+
+    vi.mocked(createItem).mockResolvedValueOnce(makeItem('M', { position: 1001 }));
+    await act(async () => board().handleCreateItem('todo', 'Next', null, false));
+    expect(createItem).toHaveBeenLastCalledWith({
+      type: undefined,
+      title: 'Next',
+      projectId: 'p1',
+      workphaseId: 'todo',
+    });
+  });
+});
+
+// The badge's part that reads Unsorted's Active (no workphases) list, with no project filter, as the API's
+// `needsAttention` counts it (wiki boards-columns-unsorted §10).
+describe('the Active (no workphases) list and the badge', () => {
+  it('counts an Active item of a workflow with no workphase, of another project too, until it is made Backlog', () => {
+    const { board } = openBoard([makeItem('O', { projectId: 'p2', workphaseId: null })], {
+      filterProjectId: 'p1',
+      firstWorkphaseId: null,
+    });
+    expect(board().hasNoWorkphaseItems([])).toBe(true);
+    expect(board().getNoWorkphaseItems([])).toEqual([]);
+
+    act(() => board().handleItemUpdated(makeItem('O', { projectId: 'p2', status: 'backlog', workphaseId: null })));
+    expect(board().hasNoWorkphaseItems([])).toBe(false);
+  });
+});
+
+// The Sheet's Tracking control: once its answer lands, the board draws the item where its new tracking places it
+// (wiki item-status §4.7), with no reload.
+describe('a Tracking change the Sheet passes up', () => {
+  it('STAT-11.6: made Quick, the item is drawn in the first workphase; made Workflow again, where the answer files it', () => {
+    const { board, order } = openBoard([
+      makeItem('T', { position: 1 }),
+      makeItem('X', { workphaseId: 'doing', position: 2 }),
+    ]);
+    expect([order('todo'), order('doing')]).toEqual([['T'], ['X']]);
+    const x = () => board().items.find(item => item.id === 'X');
+
+    act(() => board().handleItemUpdated(makeItem('X', { trackingMode: 'quick', workphaseId: null, position: 2 })));
+    expect([order('todo'), order('doing')]).toEqual([['T', 'X'], []]);
+    expect(x()).toMatchObject({ trackingMode: 'quick', workphaseId: null });
+
+    // The write names `trackingMode: workflow` alone, so its answer files X in the first workphase, where Quick
+    // already drew it: the lists can't show the answer was applied, and X's own fields do.
+    act(() => board().handleItemUpdated(makeItem('X', { trackingMode: 'workflow', workphaseId: 'todo', position: 2 })));
+    expect([order('todo'), order('doing')]).toEqual([['T', 'X'], []]);
+    expect(x()).toMatchObject({ trackingMode: 'workflow', workphaseId: 'todo' });
   });
 });

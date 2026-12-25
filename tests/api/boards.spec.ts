@@ -1,7 +1,18 @@
 import { test, expect } from '@playwright/test';
 import { resetAndSeedDb } from '../helpers/db';
 import { API as BASE } from '../helpers/api';
-import { seedTemplatedWorkflow, pickWorkphases } from '../helpers/seed';
+import { placeOnBoard, readApiJson } from '../helpers/apiSurfaceState';
+import { seedNoWorkphaseBoard } from '../helpers/itemStatusSetup';
+import {
+  fetchDefaultBoard,
+  fetchItem,
+  moveItem,
+  seedBoard,
+  seedItem,
+  seedTemplatedWorkflow,
+  seedWorkflowWithColumns,
+  pickWorkphases,
+} from '../helpers/seed';
 
 test.beforeAll(async () => {
   await resetAndSeedDb();
@@ -23,7 +34,6 @@ test(
       'Todo',
       'In Progress',
       'Review',
-      'Done',
     ]);
     expect(detail.columns.every((c: { displayMode: string }) => c.displayMode === 'merged')).toBe(true);
   },
@@ -36,14 +46,9 @@ test(
     const { project, workflow } = await seedTemplatedWorkflow(request, 'Board Shape Project');
     const [todo] = pickWorkphases(workflow, 'Todo');
 
-    const item = await (
-      await request.post(`${BASE}/items`, {
-        data: { title: 'Shape Item', projectId: project.id, workphaseId: todo.id },
-      })
-    ).json();
+    const item = await seedItem(request, { title: 'Shape Item', projectId: project.id, workphaseId: todo.id });
 
-    const boards = await (await request.get(`${BASE}/boards?workflowId=${workflow.id}`)).json();
-    const board = await (await request.get(`${BASE}/boards/${boards[0].id}`)).json();
+    const board = await readApiJson(request, `/boards/${(await fetchDefaultBoard(request, workflow.id)).id}`);
 
     const todoCol = board.columns.find((c: { displayName: string }) => c.displayName === 'Todo');
     expect(todoCol.broken).toBe(false);
@@ -65,11 +70,7 @@ test(
     const last = await request.delete(`${BASE}/boards/${boards[0].id}`);
     expect(last.status()).toBe(409);
 
-    const second = await (
-      await request.post(`${BASE}/boards`, {
-        data: { workflowId: workflow.id, name: 'Second Board' },
-      })
-    ).json();
+    const second = await seedBoard(request, workflow.id, 'Second Board');
     const del = await request.delete(`${BASE}/boards/${second.id}`);
     expect(del.status()).toBe(204);
 
@@ -96,3 +97,49 @@ test(
     expect(updated.showAttachedChildren).toBe(0);
   },
 );
+
+const idsOf = (list: Array<{ id: string }>) => list.map(item => item.id).sort();
+
+test('BCU-5.15: noWorkphaseItems lists each Free, Active item when the workflow has no workphase, whatever it is saved as', async ({
+  request,
+}) => {
+  const { boardId, x, q, b, d, s } = await seedNoWorkphaseBoard(request, 'BCU-5.15');
+  const { unsorted, attached } = await readApiJson(request, `/boards/${boardId}`);
+  expect(idsOf(unsorted.noWorkphaseItems)).toEqual(idsOf([x, q]));
+  expect(unsorted.invalidItems).toEqual([]);
+  expect(unsorted.uncovered).toEqual([]);
+  expect(await placeOnBoard(request, boardId, b.id)).toEqual(['backlog']);
+  expect(await placeOnBoard(request, boardId, d.id)).toEqual(['done']);
+  // S is a Stub in X's Card: listed among the attached, with X as its parent.
+  expect(await placeOnBoard(request, boardId, s.id)).toEqual(['attached']);
+  expect(attached.find((item: { id: string }) => item.id === s.id).parentId).toBe(x.id);
+
+  // A workflow that has a workphase, whatever its items hold.
+  const {
+    project: p1,
+    workflow,
+    phases: [todo],
+  } = await seedWorkflowWithColumns(request, 'BCU-5.15 WF', ['Todo']);
+  await seedItem(request, { title: 'In Todo', projectId: p1.id, workphaseId: todo.id });
+  await seedItem(request, { title: 'Quick', projectId: p1.id, status: 'active', trackingMode: 'quick' });
+  await seedItem(request, { title: 'Backlog', projectId: p1.id });
+  const cleared = await seedItem(request, { title: 'Cleared', projectId: p1.id, workphaseId: todo.id });
+  await moveItem(request, cleared.id, { workphaseId: null });
+  expect(await fetchItem(request, cleared.id)).toMatchObject({ status: 'active', workphaseId: null });
+  const withPhases = await readApiJson(request, `/boards/${(await fetchDefaultBoard(request, workflow.id)).id}`);
+  expect(withPhases.unsorted.noWorkphaseItems).toEqual([]);
+});
+
+test('BCU-5.16: needsAttention is true when noWorkphaseItems holds anything', async ({ request }) => {
+  const { boardId, x, q } = await seedNoWorkphaseBoard(request, 'BCU-5.16');
+  const before = (await readApiJson(request, `/boards/${boardId}`)).unsorted;
+  expect(idsOf(before.noWorkphaseItems)).toEqual(idsOf([x, q]));
+  expect(before.invalidItems).toEqual([]);
+  expect(before.uncovered).toEqual([]);
+  expect(before.needsAttention).toBe(true);
+
+  for (const item of [x, q]) await moveItem(request, item.id, { status: 'backlog' });
+  const after = (await readApiJson(request, `/boards/${boardId}`)).unsorted;
+  expect(after.noWorkphaseItems).toEqual([]);
+  expect(after.needsAttention).toBe(false);
+});

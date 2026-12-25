@@ -5,7 +5,8 @@
 // options — and the sibling order, shared by the project hierarchy and the
 // item hierarchy.
 
-import { flattenHierarchyOf } from './hierarchyPlacement';
+import type { PlacementInput } from '../api/transportTypes';
+import { flattenHierarchyOf, gapIndexFor } from './hierarchyPlacement';
 
 export interface TreeNode {
   id: string;
@@ -48,13 +49,11 @@ function childrenByParent(nodes: readonly TreeNode[]): Map<string, string[]> {
   return childrenOf;
 }
 
-// A move that was released and not yet answered, as its request carries it: the parent, and the
-// sibling to insert beside (`prevId` after it, `nextId` before it), never a position.
-export interface PendingMove {
+// A move that was released and not yet answered, as its request carries it: the parent, and where among
+// its siblings there, beside `anchorId` on `side`, or with a side alone first or last, never a position.
+export interface PendingMove extends PlacementInput {
   id: string;
   parentId: string | null;
-  prevId: string | null;
-  nextId: string | null;
 }
 
 // parentId -> its children in sibling order (`byPositionThenCreatedAt`), the
@@ -63,9 +62,12 @@ export interface PendingMove {
 // walk this, agree on data with a dangling parent.
 //
 // `moves` are released and not yet answered. Each, in the order released, takes its node out of the
-// children it sits in and puts it back in its new parent's, by its slot: after `prevId`, before
-// `nextId`, or last when it names neither or the one it names isn't a child there. A parent no node
-// has counts as the top level, as above. Beside a sibling that is there, this is the slot the board's
+// children it sits in and puts it back in its new parent's, by its slot: beside its anchor on its side,
+// first or last for a side alone, and last when it names neither or the anchor it names isn't a child
+// there. Naming neither puts it last as the server does under a new parent (wiki project-tree §6); the
+// server keeps the place of a move that keeps its parent, which the sidebar never sends, since its
+// release names no anchor only for a parent with no other child (`projectTreeUtils.ts::releaseOf`). A
+// parent no node has counts as the top level, as above. Beside a sibling that is there, this is the slot the board's
 // `applyPlacements` gives an item, and, as there, no `position` is changed. They part when the sibling
 // isn't there: the board falls back to the item's sorted place, and this puts it last. `nodes` already
 // carry the move's parent (`withMoveApplied`), which the readers of `parentId` need; the order is what
@@ -95,11 +97,18 @@ export function sortedChildrenByParent<T extends TreeNode & Positioned>(
       if (list.length === 0) childrenOf.delete(key);
     }
     const siblings = childrenOf.get(keyOf(move.parentId)) ?? [];
-    const anchorAt = siblings.findIndex(n => n.id === (move.prevId ?? move.nextId));
-    siblings.splice(anchorAt === -1 ? siblings.length : move.prevId ? anchorAt + 1 : anchorAt, 0, moved);
+    siblings.splice(slotFor(move, siblings), 0, moved);
     childrenOf.set(keyOf(move.parentId), siblings);
   }
   return childrenOf;
+}
+
+// The index `move` puts its node at among `siblings`, the node itself left out. Beside an anchor, it's
+// the gap a drop names there; an anchor that isn't a sibling there falls back to last, the slot a move
+// that names neither takes.
+function slotFor(move: PendingMove, siblings: readonly TreeNode[]): number {
+  if (move.anchorId !== undefined) return gapIndexFor(siblings, move.anchorId, move.side ?? 'before');
+  return move.side === 'before' ? 0 : siblings.length;
 }
 
 // `nodes` as they will be once `move` lands, as far as a node knows: the moved one under
@@ -161,24 +170,30 @@ export function getDescendantIds(id: string, nodes: readonly TreeNode[]): Readon
 }
 
 // Walks up the parentId chain from `node`, collecting ancestors in
-// root-to-immediate-parent order (excludes `node` itself). Stops without
-// throwing if a parentId points to a node absent from `nodes`, or if a
+// root-to-immediate-parent order (excludes `node` itself). `nodes` is the
+// collection, or a lookup by id for a caller that already has one. Stops
+// without throwing if a parentId points to a node absent from `nodes`, or if a
 // corrupted parentId cycle in the data would otherwise walk the same chain
 // forever — re-reaching an already-visited node means the chain has
 // looped, so it stops there instead.
-export function getAncestors<T extends TreeNode>(node: T, nodes: readonly T[]): T[] {
-  const map = new Map(nodes.map(n => [n.id, n]));
+export function getAncestors<T extends TreeNode>(node: T, nodes: readonly T[] | ((id: string) => T | undefined)): T[] {
+  const lookup = typeof nodes === 'function' ? nodes : lookupOf(nodes);
   const ancestors: T[] = [];
   const visited = new Set([node.id]);
   let current: T | undefined = node;
   while (current?.parentId && !visited.has(current.parentId)) {
-    const parent = map.get(current.parentId);
+    const parent = lookup(current.parentId);
     if (!parent) break;
     visited.add(parent.id);
     ancestors.unshift(parent);
     current = parent;
   }
   return ancestors;
+}
+
+function lookupOf<T extends TreeNode>(nodes: readonly T[]): (id: string) => T | undefined {
+  const map = new Map(nodes.map(n => [n.id, n]));
+  return id => map.get(id);
 }
 
 // The nearest ancestor (nearest first — walking `getAncestors`' own
@@ -231,7 +246,7 @@ export function noChildReason(parentDepth: number, cap: number | null): string |
 // descendants (either would create a cycle), preceded by a "none" entry.
 //
 // Default (`indent: false`) preserves the input order of `nodes` — cheap and
-// enough for a same-parent-scoped list (e.g. an item's sibling candidates).
+// enough for a flat candidate list, such as the Sheet's same-project parent picker.
 // `indent: true` instead walks the tree depth-first (`flattenHierarchyOf`),
 // siblings in `byPositionThenCreatedAt` order, and prefixes deeper nodes with
 // `·` per level — used for dropdowns spanning multiple tree levels (e.g. the

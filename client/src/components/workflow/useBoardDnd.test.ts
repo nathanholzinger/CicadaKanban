@@ -1,97 +1,66 @@
-// The drag hook's cases that need its live session: the hierarchy modal reporting its placement,
-// where a Stub's drag starts, what a drag's targets are classified against, the branch a Stub's
-// pickup takes with it, the row a Stub's drag names as the ghost's neighbor, a pointer sample that
-// would cycle through the pop machine, a column reorder whose save fails, and a drag the board
-// stops, an item's or a column's. The gesture itself is tested through the pure modules it runs
-// and the E2E drag specs.
+// The drag hook's cases: the hierarchy modal reporting its placement, where a Stub's drag starts, what
+// a drag's targets are classified against, the branch a pickup takes with it (all three reached
+// through the hook's pickup, which `dragPickup.test.ts` also tests directly), the row a Stub's drag names
+// as the ghost's neighbor, a pointer sample that would cycle through the pop machine, a column reorder
+// whose save fails, and a drag the board stops, an item's or a column's. The hook's writes over the board's
+// own item state and write tracker are `useBoardDnd.writes.test.ts`'s. The gesture itself is tested through
+// the pure modules it runs and the E2E drag specs.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Active, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent, Over } from '@dnd-kit/core';
-import type { BoardWithDetails, Item } from '../../types';
+import type { Item } from '../../types';
 import { moveItem } from '../../api/items';
-import { column, rect, regionEl } from '../../test/dragFixtures';
+import {
+  awayFromP,
+  boardWithCap,
+  boardWithColumnA,
+  cardKey,
+  depsWith,
+  insideP,
+  itemPickup,
+  itemRelease,
+  mountColumnWithCardP,
+  overP,
+  pickupOf,
+  pointerTo,
+  startDrag,
+  ZERO_CLOCKS,
+} from '../../test/boardDndHarness';
+import { rect, regionEl } from '../../test/dragFixtures';
+import { held } from '../../test/heldPromise';
 import { makeItem } from '../../test/itemFixture';
 import { columnData, itemRowData } from './dragCollision';
-import { columnRegionKey, descendantsRegionKey, subrowRegionKey } from './dragRegions';
+import { columnRegionKey, descendantsRegionKey, statusRegionKey, subrowRegionKey } from './dragRegions';
 import { DEFAULT_DRAG_TUNING } from './dragTuning';
 import { NO_PLACEMENTS, getAttachedChildrenFrom, type Placement, type Placements } from './itemListOps';
 import { useBoardDnd, type BoardDndDeps } from './useBoardDnd';
 
 vi.mock('../../api/items');
 
-// The board has no columns: a Free Card's drag starts in no context, which is all the session needs. A Stub's
-// drag starts in its containing Card's Descendants context whatever the columns.
-const boardWithCap = (itemDepthCap: number): BoardWithDetails =>
-  ({ columns: [], itemDepthCap }) as unknown as BoardWithDetails;
-const board = boardWithCap(4);
-
 const columnDrop = {
   active: { id: 'a', data: { current: columnData() } },
   over: { id: 'b' },
 } as unknown as DragEndEvent;
-const pickupOf = (id: string): DragStartEvent =>
-  ({ active: { id, data: { current: {} } }, activatorEvent: { clientX: 5, clientY: 5 } }) as unknown as DragStartEvent;
-const itemPickup = pickupOf('x');
 const columnPickup = {
   active: { id: 'a', data: { current: columnData() } },
   activatorEvent: { clientX: 5, clientY: 5 },
 } as unknown as DragStartEvent;
-const itemRelease = { active: { id: 'x', data: { current: {} } }, over: null } as unknown as DragEndEvent;
-
-function depsWith(onColumnDrop: BoardDndDeps['onColumnDrop']): BoardDndDeps {
-  return {
-    board,
-    items: [makeItem('x')],
-    tuning: DEFAULT_DRAG_TUNING,
-    placements: NO_PLACEMENTS,
-    previewPlacement: vi.fn(),
-    writes: {
-      begin: () => 1,
-      complete: () => ({ applied: true, needsResync: false }),
-      fail: () => {},
-      isPending: () => false,
-    },
-    getWorkphaseItems: () => [],
-    getMergedColumnItems: () => [],
-    getAttachedChildren: () => [],
-    onColumnDrop,
-    loadBoard: vi.fn().mockResolvedValue(undefined),
-    onDragStopped: vi.fn(),
-    armedStop: null,
-    disarmStop: vi.fn(),
-    rootRef: { current: null },
-    hierarchyModalCardId: null,
-    openHierarchyModalAt: vi.fn(),
-    closeHierarchyModal: vi.fn(),
-  };
-}
-
-// The hook on `depsWith`'s board, with `overrides` over its deps, and the drag of `id` begun.
-function startDrag(overrides: Partial<BoardDndDeps> = {}, id = 'x') {
-  const deps = { ...depsWith(async () => {}), ...overrides };
-  const { result } = renderHook(() => useBoardDnd(deps));
-  act(() => result.current.handleDragStart(pickupOf(id)));
-  return { deps, result };
-}
 
 // Picks `id` up on a board of `items` with `placements` still pending, and returns the session the
 // pickup began.
 function pickupSession(id: string, items: Item[], placements: Placements, cap = 4) {
-  return startDrag({ board: boardWithCap(cap), items, placements }, id).result.current.session;
+  return startDrag({ board: boardWithCap(cap), items, placements }, pickupOf(id)).result.current.session;
 }
 
 // A column save that fails once `failSave` is called, so an item drag can start in between.
 function failingColumnSave() {
-  let failSave!: () => void;
-  const saveFails = new Promise<void>(resolve => {
-    failSave = resolve;
-  });
+  const save = held<void>();
   const deps = depsWith(async (_activeId, _overId, resync) => {
-    await saveFails;
+    await save.promise;
     await resync();
   });
-  return { deps, failSave };
+  return { deps, failSave: () => save.resolve() };
 }
 
 describe('useBoardDnd: the hierarchy modal reporting its placement', () => {
@@ -214,8 +183,8 @@ describe('useBoardDnd: the branch a pickup takes with it', () => {
     makeItem('g', { parentId: 'u', isAttached: 0 }),
   ];
   const pickup = (id: string) =>
-    startDrag({ items, getAttachedChildren: parentId => getAttachedChildrenFrom(items, parentId) }, id).result.current
-      .session;
+    startDrag({ items, getAttachedChildren: parentId => getAttachedChildrenFrom(items, parentId) }, pickupOf(id)).result
+      .current.session;
 
   it('DRAG-8.1, DRAG-8.2, DRAG-8.8: holds a Stub’s attached descendants and the two counts, a Free child left out', () => {
     const { branch } = pickup('x')!;
@@ -251,7 +220,7 @@ describe('useBoardDnd: the row a Stub’s drag names as the ghost’s neighbor',
     makeItem('x', { parentId: 'p', position: 2 }),
     makeItem('b', { parentId: 'p', position: 3 }),
   ];
-  const sectionRows = (parentId: string) => items.filter(i => i.parentId === parentId);
+  const sectionRows = (parentId: string) => getAttachedChildrenFrom(items, parentId);
 
   // dnd-kit's `over` for the row `id`, and the carried copy over the bottom of its rect.
   const eventOver = (id: string) => ({
@@ -284,114 +253,117 @@ describe('useBoardDnd: the row a Stub’s drag names as the ghost’s neighbor',
 // The same row, named from dnd-kit's state at a render: a change to the carried copy's rect with the
 // pointer and the row `over` where they were, as the copy changing form on a pop does, announces
 // neither event. The line reads the rect at render, and the zoom clock holds the Card the line names.
-describe('useBoardDnd: the row a drag names when only the carried copy changes', () => {
-  const listKey = columnRegionKey('a');
-  const insideList = { x: 50, y: 300 };
-  let container: HTMLElement;
+// It runs in a merged column and in the Backlog list alike: DRAG-4.41 has the Backlog list's zoom
+// run as in any column.
+describe.each([
+  { list: 'a merged column', inBacklog: false, listKey: columnRegionKey('a'), listed: {} },
+  {
+    list: 'the Backlog list',
+    inBacklog: true,
+    listKey: statusRegionKey('backlog'),
+    listed: { status: 'backlog', workphaseId: null } as const,
+  },
+])(
+  'useBoardDnd: the row a drag names in $list when only the carried copy changes',
+  ({ inBacklog, listKey, listed }) => {
+    const insideList = { x: 50, y: 300 };
+    let container: HTMLElement;
 
-  beforeEach(() => {
-    vi.mocked(moveItem).mockReset();
-    container = document.createElement('div');
-    container.append(
-      regionEl(
-        listKey,
-        rect(0, 0, 100, 400),
-        regionEl(descendantsRegionKey('p'), rect(10, 10, 80, 100)),
-        regionEl(descendantsRegionKey('q'), rect(10, 120, 80, 100)),
-      ),
-    );
-    document.body.append(container);
-  });
-  afterEach(() => container.remove());
-
-  // The drag of X in a merged column of X, P and Q, with the carried copy held above the middle of the
-  // ghost P's row slides to: it names P, after. A copy that grows under that same top leans below it.
-  function dragOverP() {
-    const deps: BoardDndDeps = {
-      ...depsWith(async () => {}),
-      board: {
-        columns: [column('a', ['todo'], { displayMode: 'merged' })],
-        itemDepthCap: 4,
-      } as unknown as BoardWithDetails,
-      items: [makeItem('x', { position: 1 }), makeItem('p', { position: 2 }), makeItem('q', { position: 3 })],
-      rootRef: { current: container },
-    };
-    const { result } = renderHook(() => useBoardDnd(deps));
-    act(() => result.current.handleDragStart(pickupOf('x')));
-    const translated = { top: 20, height: 24 };
-    const active = { id: 'x', data: { current: {} }, rect: { current: { translated } } } as unknown as Active;
-    const over = {
-      id: 'p',
-      rect: { top: 10, height: 100 },
-      data: {
-        current: { ...itemRowData('card'), sortable: { containerId: 'list', index: 1, items: ['x', 'p', 'q'] } },
-      },
-    } as unknown as Over;
-    act(() => result.current.handleDragOver({ active, over } as unknown as DragOverEvent));
-    act(() => {
-      window.dispatchEvent(new MouseEvent('pointermove', { clientX: insideList.x, clientY: insideList.y }));
+    beforeEach(() => {
+      vi.mocked(moveItem).mockReset();
+      container = mountColumnWithCardP(listKey, {
+        belowP: [regionEl(descendantsRegionKey('q'), rect(10, 120, 80, 100))],
+      });
     });
-    return { result, active, over, translated };
-  }
+    afterEach(() => container.remove());
 
-  it('names the neighbor the line now names, and holds the zoom clock on that Card', () => {
-    const { result, active, over, translated } = dragOverP();
-    expect(result.current.session?.pop.hover).toMatchObject({ regionKey: descendantsRegionKey('p'), side: 'after' });
-
-    translated.height = 104;
-    act(() => result.current.syncNamedAnchor(active, over));
-
-    expect(result.current.session?.pop.hover).toMatchObject({ regionKey: descendantsRegionKey('q'), side: 'before' });
-  });
-
-  it('keeps the clock running when the name did not change', () => {
-    const { result, active, over } = dragOverP();
-    const hover = result.current.session?.pop.hover;
-
-    act(() => result.current.syncNamedAnchor(active, over));
-
-    expect(result.current.session?.pop.hover).toBe(hover);
-  });
-
-  it('DRAG-4.22: a cancel leaves no clock counting toward a zoom in, and the next pickup holds nothing', () => {
-    vi.useFakeTimers();
-    try {
-      const { result } = dragOverP();
-      expect(result.current.session?.pop.hover).not.toBeNull();
-      expect(vi.getTimerCount()).toBeGreaterThan(0);
-
-      act(() => result.current.handleDragCancel());
-
-      expect(result.current.session).toBeNull();
-      expect(vi.getTimerCount()).toBe(0);
-
-      act(() => result.current.handleDragStart(pickupOf('x')));
-      act(() => {
-        vi.advanceTimersByTime(DEFAULT_DRAG_TUNING.cardZoomDwellMs + DEFAULT_DRAG_TUNING.cardPopInDelayMs);
+    // The drag of X in the list of X, P and Q, with the carried copy held above the middle of the
+    // ghost P's row slides to: it names P, after. A copy that grows under that same top leans below it.
+    function dragOverP() {
+      const { result } = startDrag({
+        board: boardWithColumnA('merged'),
+        items: [
+          makeItem('x', { position: 1, ...listed }),
+          makeItem('p', { position: 2, ...listed }),
+          makeItem('q', { position: 3, ...listed }),
+        ],
+        rootRef: { current: container },
       });
-
-      expect(result.current.session?.pop).toEqual({
-        contextKey: listKey,
-        hover: null,
-        outsideSince: null,
-        modalHold: null,
-      });
-      expect(moveItem).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
+      const translated = { top: 20, height: 24 };
+      const active = { id: 'x', data: { current: {} }, rect: { current: { translated } } } as unknown as Active;
+      const over = {
+        id: 'p',
+        rect: { top: 10, height: 100 },
+        data: {
+          current: { ...itemRowData('card'), sortable: { containerId: 'list', index: 1, items: ['x', 'p', 'q'] } },
+        },
+      } as unknown as Over;
+      act(() => result.current.handleDragOver({ active, over } as unknown as DragOverEvent));
+      pointerTo(insideList);
+      return { result, active, over, translated };
     }
-  });
 
-  it('names nothing for a column’s drag', () => {
-    const { result, over } = dragOverP();
-    const hover = result.current.session?.pop.hover;
-    const column = { id: 'a', data: { current: columnData() }, rect: { current: { translated: null } } };
+    it(`${inBacklog ? 'DRAG-4.41: ' : ''}names the neighbor the line now names, and holds the zoom clock on that Card`, () => {
+      const { result, active, over, translated } = dragOverP();
+      expect(result.current.session?.pop.hover).toMatchObject({ regionKey: descendantsRegionKey('p'), side: 'after' });
 
-    act(() => result.current.syncNamedAnchor(column as unknown as Active, over));
+      translated.height = 104;
+      act(() => result.current.syncNamedAnchor(active, over));
 
-    expect(result.current.session?.pop.hover).toBe(hover);
-  });
-});
+      expect(result.current.session?.pop.hover).toMatchObject({ regionKey: descendantsRegionKey('q'), side: 'before' });
+    });
+
+    it(`${inBacklog ? 'DRAG-4.41: ' : ''}keeps the clock running when the name did not change`, () => {
+      const { result, active, over } = dragOverP();
+      const hover = result.current.session?.pop.hover;
+
+      act(() => result.current.syncNamedAnchor(active, over));
+
+      expect(result.current.session?.pop.hover).toBe(hover);
+    });
+
+    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-4.22'}: a cancel leaves no clock counting toward a zoom in, and the next pickup starts with fresh clocks`, () => {
+      vi.useFakeTimers();
+      try {
+        const { result } = dragOverP();
+        expect(result.current.session?.pop.hover).not.toBeNull();
+        expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+        // The cancel's own reset: the drag ends, and its clock with it.
+        act(() => result.current.handleDragCancel());
+
+        expect(result.current.session).toBeNull();
+        expect(vi.getTimerCount()).toBe(0);
+
+        // The pickup's: the next drag of X holds no hover and nothing toward a zoom, past the full hold.
+        act(() => result.current.handleDragStart(pickupOf('x')));
+        act(() => {
+          vi.advanceTimersByTime(DEFAULT_DRAG_TUNING.cardZoomDwellMs + DEFAULT_DRAG_TUNING.cardPopInDelayMs);
+        });
+
+        expect(result.current.session?.pop).toEqual({
+          contextKey: listKey,
+          hover: null,
+          outsideSince: null,
+          modalHold: null,
+        });
+        expect(moveItem).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('names nothing for a column’s drag', () => {
+      const { result, over } = dragOverP();
+      const hover = result.current.session?.pop.hover;
+      const column = { id: 'a', data: { current: columnData() }, rect: { current: { translated: null } } };
+
+      act(() => result.current.syncNamedAnchor(column as unknown as Active, over));
+
+      expect(result.current.session?.pop.hover).toBe(hover);
+    });
+  },
+);
 
 // A sample far from the Card the drag names, with every clock at zero: the machine zooms into the
 // Card and pops straight back out, which it used to repeat until the stack overflowed. The sample
@@ -400,58 +372,29 @@ describe.each([
   { name: 'a merged column', merged: true },
   { name: 'an expanded column’s sub-row', merged: false },
 ])('useBoardDnd: a zero-delay pop cycle in $name', ({ merged }) => {
-  const ZERO_CLOCKS = {
-    ...DEFAULT_DRAG_TUNING,
-    cardZoomDwellMs: 0,
-    cardPopInDelayMs: 0,
-    popInDelayMs: 0,
-    popDelayMs: 0,
-    popDistancePx: 10,
-  };
   const listKey = merged ? columnRegionKey('a') : subrowRegionKey('a', 'todo');
-  const cardKey = descendantsRegionKey('p');
   const items = [makeItem('x', { position: 1 }), makeItem('p', { position: 2 })];
-  const awayFromP = { x: 50, y: 200 };
-  const insideP = { x: 50, y: 100 };
   let container: HTMLElement;
 
   beforeEach(() => {
     vi.mocked(moveItem).mockReset();
-    // The list's box, with the Card P in its top, as the board's DOM has them.
-    container = document.createElement('div');
-    container.append(regionEl(listKey, rect(0, 0, 100, 400), regionEl(cardKey, rect(10, 10, 80, 100))));
-    document.body.append(container);
+    container = mountColumnWithCardP(listKey);
   });
   afterEach(() => container.remove());
 
   // The drag of X picked up inside the list, far from P, with P named as the ghost's neighbor.
   function dragNamingP() {
-    const deps: BoardDndDeps = {
-      ...depsWith(async () => {}),
-      board: {
-        columns: [column('a', ['todo'], { displayMode: merged ? 'merged' : 'expanded' })],
-        itemDepthCap: 4,
-      } as unknown as BoardWithDetails,
-      items,
-      tuning: ZERO_CLOCKS,
-      rootRef: { current: container },
-    };
-    const { result } = renderHook(() => useBoardDnd(deps));
-    const pickup = {
-      active: { id: 'x', data: { current: {} } },
-      activatorEvent: { clientX: awayFromP.x, clientY: awayFromP.y },
-    } as unknown as DragStartEvent;
-    act(() => result.current.handleDragStart(pickup));
-    const overP = {
-      active: { id: 'x', data: { current: {} }, rect: { current: { translated: { top: 190, height: 26 } } } },
-      over: { id: 'p', rect: { top: 10, height: 100 }, data: { current: itemRowData('card') } },
-    } as unknown as DragMoveEvent;
+    const { result } = startDrag(
+      {
+        board: boardWithColumnA(merged ? 'merged' : 'expanded'),
+        items,
+        tuning: ZERO_CLOCKS,
+        rootRef: { current: container },
+      },
+      pickupOf('x', awayFromP),
+    );
     return { result, overP };
   }
-  const pointerTo = (point: { x: number; y: number }) =>
-    act(() => {
-      window.dispatchEvent(new MouseEvent('pointermove', { clientX: point.x, clientY: point.y }));
-    });
 
   it('DRAG-1.37: completes the sample, which settles in the list with the drag still running', () => {
     const { result, overP } = dragNamingP();
@@ -613,12 +556,7 @@ describe('useBoardDnd: a drag the board stops', () => {
 
   // A column drag has no session, and no item to name: its stop is the cause alone.
   describe('a column drag', () => {
-    function startColumnDrag(overrides: Partial<BoardDndDeps> = {}) {
-      const deps = { ...depsWith(async () => {}), ...overrides };
-      const { result } = renderHook(() => useBoardDnd(deps));
-      act(() => result.current.handleDragStart(columnPickup));
-      return { deps, result };
-    }
+    const startColumnDrag = (overrides: Partial<BoardDndDeps> = {}) => startDrag(overrides, columnPickup);
 
     it('DRAG-6.25: a stopped column release writes nothing, and a fresh column drag can still reorder', async () => {
       const { deps, failSave } = failingColumnSave();

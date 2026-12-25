@@ -1,41 +1,35 @@
-// getWorkflowItems/getBoardScopeItems (items in/under a workflow's scope),
-// getProjectsUsingWorkflow, effectiveWorkflowIdForProject.
+// getBoardScopeItems (a workflow's items: every item of a project that uses it),
+// getProjectsUsingWorkflow, projectsInheritingFrom, effectiveWorkflowIdForProject, workflowIdForWorkphase,
+// firstWorkphaseOf.
 
 import { db, type Tx } from '../db/index.js';
-import { items, projects, workflows } from '../db/schema.js';
+import { items, projects, workflows, workphases } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { ancestorsOf } from './itemTree.js';
+import { workphasesInOrder } from './workphaseOrder.js';
 
-type Workphase = { id: string };
 type ItemRow = typeof items.$inferSelect;
-
-// Shared by workflows.ts GET /:id — "every item sitting in one of this
-// workflow's workphases," which SQLite has no direct index for (items.workphaseId
-// isn't workflow-scoped), so this is a full table scan filtered in JS. Fine at
-// this app's single-user data volumes. NOTE: this drops items whose workphase is
-// null or outside the workflow — use getBoardScopeItems for the board read path,
-// which must surface those as "Unknown status".
-export function getWorkflowItems(workflowWorkphases: Workphase[]): ItemRow[] {
-  const workphaseIds = new Set(workflowWorkphases.map(w => w.id));
-  const allItems = db.select().from(items).all();
-  return allItems.filter(i => i.workphaseId && workphaseIds.has(i.workphaseId));
-}
 
 // The project ids whose EFFECTIVE workflow is `workflowId`: the workflow's own
 // project plus descendant projects that inherit it (i.e. no project between them
 // and the owner has its own workflow). The same inheritance as the client's
 // `App.tsx::effectiveWorkflow`, on the server so the board read path can scope by project.
-export function getProjectsUsingWorkflow(workflowId: string): Set<string> {
-  const workflow = db
+export function getProjectsUsingWorkflow(workflowId: string, tx?: Tx): Set<string> {
+  const workflow = (tx ?? db)
     .select({ projectId: workflows.projectId })
     .from(workflows)
     .where(eq(workflows.id, workflowId))
     .get();
   const ownerProjectId = workflow?.projectId ?? null;
-  const result = new Set<string>();
-  if (!ownerProjectId) return result;
+  return ownerProjectId ? projectsInheritingFrom(ownerProjectId, tx) : new Set();
+}
 
-  const allProjects = db.select({ id: projects.id, parentId: projects.parentId }).from(projects).all();
+// `rootProjectId` and the descendant projects that use whatever workflow it uses through it: each one below
+// it until a project that owns a workflow of its own, which breaks inheritance for its subtree.
+export function projectsInheritingFrom(rootProjectId: string, tx?: Tx): Set<string> {
+  const e = tx ?? db;
+  const result = new Set<string>();
+  const allProjects = e.select({ id: projects.id, parentId: projects.parentId }).from(projects).all();
   const childrenByParent = new Map<string, string[]>();
   for (const p of allProjects) {
     if (!p.parentId) continue;
@@ -45,7 +39,7 @@ export function getProjectsUsingWorkflow(workflowId: string): Set<string> {
   }
   // A project that owns any workflow of its own breaks inheritance for its subtree.
   const ownsWorkflow = new Set(
-    db
+    e
       .select({ projectId: workflows.projectId })
       .from(workflows)
       .all()
@@ -53,8 +47,8 @@ export function getProjectsUsingWorkflow(workflowId: string): Set<string> {
       .filter((id): id is string => id !== null),
   );
 
-  result.add(ownerProjectId);
-  const queue = [ownerProjectId];
+  result.add(rootProjectId);
+  const queue = [rootProjectId];
   while (queue.length > 0) {
     const parentId = queue.shift()!;
     for (const childId of childrenByParent.get(parentId) ?? []) {
@@ -69,10 +63,12 @@ export function getProjectsUsingWorkflow(workflowId: string): Set<string> {
 }
 
 // The workflow a project uses: the one it owns, or the nearest ancestor project's
-// (wiki project-tree §10), or null when no project up the chain owns one. The inverse of
-// getProjectsUsingWorkflow for one project. The foreign-workphase check compares a workphase's
-// workflow against it, and the cross-workflow check compares one project's against another's.
-export function effectiveWorkflowIdForProject(projectId: string, tx?: Tx): string | null {
+// (wiki project-tree §10), or null when no project up the chain owns one, or when `projectId` is
+// null (no project). The inverse of getProjectsUsingWorkflow for one project. The
+// foreign-workphase check compares a workphase's workflow against it, and the cross-workflow check
+// compares one project's against another's.
+export function effectiveWorkflowIdForProject(projectId: string | null, tx?: Tx): string | null {
+  if (projectId === null) return null;
   const e = tx ?? db;
   const lineage = [projectId, ...ancestorsOf(projects, projectId, tx).map(project => project.id)];
   for (const id of lineage) {
@@ -82,12 +78,26 @@ export function effectiveWorkflowIdForProject(projectId: string, tx?: Tx): strin
   return null;
 }
 
-// Every item belonging to the projects whose effective workflow is this one
-// (wiki boards-columns-unsorted §3) — including items whose workphaseId is null
-// or points outside the workflow.
-// Those surface as "Unknown status" in the board's unsorted bucket; without this
-// project scoping they'd be silently dropped, since a SET-NULL'd item has no link
-// back to the workflow once its workphase is gone.
+// The workflow a workphase belongs to, or null when it names no row.
+export function workflowIdForWorkphase(workphaseId: string, tx?: Tx): string | null {
+  const workphase = (tx ?? db)
+    .select({ workflowId: workphases.workflowId })
+    .from(workphases)
+    .where(eq(workphases.id, workphaseId))
+    .get();
+  return workphase?.workflowId ?? null;
+}
+
+// The workphase an item entering Active starts at: the workflow's first one, or null when it has
+// none (wiki item-status §4.3).
+export function firstWorkphaseOf(workflowId: string, tx?: Tx): { id: string } | null {
+  return workphasesInOrder(workflowId, tx ?? db)[0] ?? null;
+}
+
+// Every item belonging to the projects whose effective workflow is this one, in every status and
+// whatever workphase it holds or lacks (wiki boards-columns-unsorted §3a). A stored workphase can't say
+// which workflow an item belongs to (wiki item-status §2.1), so membership is by project: the one
+// membership the board and the workflow's item list both read.
 export function getBoardScopeItems(workflowId: string): ItemRow[] {
   const projectIds = getProjectsUsingWorkflow(workflowId);
   if (projectIds.size === 0) return [];

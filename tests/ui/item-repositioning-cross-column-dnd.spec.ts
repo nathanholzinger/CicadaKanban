@@ -23,7 +23,7 @@ import {
   fullOrder,
   type RepositioningScenario,
 } from '../helpers/itemRepositioningScenario';
-import { fetchItem, seedColumn, seedItem } from '../helpers/seed';
+import { fetchItem, seedColumn, seedUnknownWorkphaseItem } from '../helpers/seed';
 import type { DragTuning } from '../../client/src/components/workflow/dragTuning';
 
 const PROJECT_NAME = 'Repositioning DnD Project';
@@ -262,17 +262,17 @@ test.describe("4: interior moves into column 2 that land in C's existing gap", (
 test.describe('5: an abandoned drop must not strand the cross-column preview', () => {
   // Hovering another column draws the carried card's ghost there.
   // Releasing over something that resolves to no drop at all — here a card
-  // in Unsorted's "Unknown status" list, whose workphase no column covers —
+  // in Unsorted's "Unknown workphase" list, whose workphase no column covers —
   // writes nothing, so that preview has to go, exactly as an Escape-cancel
   // clears it. Left behind, it would draw C in Column Two with the server
   // still on Column One, and the next drag of C would start from the wrong
   // workphase.
   test(
-    'DRAG-1.9: 5.a — hover C over Column Two, then release on an Unknown-status card',
+    'DRAG-1.9: 5.a — hover C over Column Two, then release on an Unknown-workphase card',
     { tag: ['@area-item-positioning'] },
     async ({ page, request, projectSidebar }) => {
-      // An item with no workphase surfaces in Unsorted → Unknown status.
-      await seedItem(request, { title: 'Item U', projectId: scenario.project.id });
+      // An Active item with no workphase surfaces in Unsorted → Unknown workphase.
+      await seedUnknownWorkphaseItem(request, { title: 'Item U', projectId: scenario.project.id });
       await projectSidebar.openBoard(PROJECT_NAME);
       const unsorted = column(page, 'Unsorted');
       await expect(article(unsorted, 'Item U')).toBeVisible();

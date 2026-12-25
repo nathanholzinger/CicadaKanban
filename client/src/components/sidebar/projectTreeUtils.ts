@@ -5,13 +5,14 @@
 // Placement itself is the shared `lib/hierarchyPlacement.ts`, the same rule
 // as a board Card's Descendants layer. This module is the adapter around it:
 // the gap the ghost's slot is (`resolveGap`), the real tree's `childrenOf`
-// (`fullChildrenOf`), and a resolved `{ parentId, anchor }` turned back into
-// `onReorderProject`'s prevId/nextId pair, or into no write at all for a
-// set-down in the project's own slot (`releaseOf`).
+// (`fullChildrenOf`), and a resolved `{ parentId, anchor }` turned into the
+// move `onReorderProject` sends, or into no write at all for a set-down in the
+// project's own slot (`releaseOf`).
 
+import type { MoveProjectInput } from '../../api/projects';
 import type { Project } from '../../types';
 import { sortedChildrenByParent, type PendingMove } from '../../lib/hierarchy';
-import { flattenHierarchyOf, ownSlotOf, type AnchorRelation, type Projection } from '../../lib/hierarchyPlacement';
+import { flattenHierarchyOf, ownSlotOf, type Projection } from '../../lib/hierarchyPlacement';
 
 export interface FlatItem {
   id: string;
@@ -112,23 +113,10 @@ export function resolveGap(drawn: readonly { id: string }[], overId: string): nu
   return at === -1 ? drawn.length - 1 : at;
 }
 
-// `onReorderProject`'s prevId/nextId pair, straight off the one relation
-// `resolvePlacement` already resolved. One relation names the slot, so the
-// other side stays null.
-export function siblingIdsFromAnchor(anchor: AnchorRelation | null): { prevId: string | null; nextId: string | null } {
-  if (!anchor) return { prevId: null, nextId: null };
-  const { anchorId, side } = anchor;
-  return side === 'after' ? { prevId: anchorId, nextId: null } : { prevId: null, nextId: anchorId };
-}
-
-export interface ProjectRelease {
-  parentId: string | null;
-  prevId: string | null;
-  nextId: string | null;
-}
-
-// What a release writes: the projection's parent and the sibling to insert
-// beside, or nothing (null) at the project's own gap and depth. The sidebar
+// What a release writes: the projection's parent and its anchor as it is, the
+// sibling to insert beside and the side, or nothing (null) at the project's
+// own gap and depth. A projection names no anchor only for a parent with no
+// other child. The sidebar
 // always has full context, so no project can sit unseen between its
 // neighbors, and the release can't move it (wiki project-tree §1). `gap`
 // is the one the projection was computed at, among the rows without the
@@ -138,9 +126,9 @@ export function releaseOf(
   activeId: string,
   gap: number,
   projection: Projection,
-): ProjectRelease | null {
+): MoveProjectInput | null {
   const own = ownSlotOf(flatItems, activeId);
   if (own && gap === own.gap && projection.depth === own.depth) return null;
   const { parentId, anchor } = projection.placement;
-  return { parentId, ...siblingIdsFromAnchor(anchor) };
+  return { parentId, ...anchor };
 }

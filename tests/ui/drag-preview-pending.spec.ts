@@ -15,15 +15,17 @@ import {
   POP_OUT_ONLY,
 } from '../helpers/dragGesture';
 import { holdNextWrite } from '../helpers/requestHarness';
+import { holdMoveOf } from '../helpers/boardDragSurface';
 import { article, column, itemRow } from '../helpers/boardLocators';
 import { ANSWER, dropXAtEndOfInProgress, seed, openBoard } from '../helpers/boardDragScenario';
 import { dropLineOn, holdAt } from '../helpers/overflowTree';
 import { resetAndSeedDb } from '../helpers/db';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
 // The pending state of a dropped row while its write is unanswered: which rows are marked, which are not,
 // and what a pending row does to the drag that follows (DRAG-6.23, DRAG-6.24).
 
-test.use({ viewport: { width: 1600, height: 900 } });
+test.use({ viewport: BOARD_VIEWPORT });
 
 // Skipped: red. The app doesn't mark a carried item pending (`useIsPending`), where the case's ghost keeps the
 // marker. Held back for batch 4j, to weigh a fix against what the clause proves.
@@ -67,9 +69,6 @@ async function seedPendingBoard(request: Parameters<typeof seedTemplatedWorkflow
   const f = await seedItem(request, { title: 'F', parentId: z.id, isAttached: false, workphaseId: todo.id });
   return { project, p, s, s2, z, f, name: project.name };
 }
-
-const holdMoveOf = (page: Page, id: string) =>
-  holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${id}/move`, outcome: 'succeed' });
 
 // Card `P` is carried below Card `Z` and let go, which writes a move for it.
 async function dropPBelowZ(page: Page) {

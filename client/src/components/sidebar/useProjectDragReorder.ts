@@ -4,7 +4,7 @@
 // sortable shuffle, wiki board-drag-interaction §2). The gap is the ghost's slot, read from list
 // order (`projectTreeUtils.ts::resolveGap`), never a row's half. The hook gives the ghost's state
 // (`ghost`): its depth and the drop line that rides its top edge (wiki project-tree §1). On release
-// it sends the reorder as the sibling to insert beside (prevId/nextId), never a computed position,
+// it sends the reorder as the sibling to insert beside and the side (`anchorId`, `side`), never a computed position,
 // and a set-down in the project's own slot sends nothing (`projectTreeUtils.ts::releaseOf`). Every
 // row is drawn by what it can be to the carried project, on the board's rule
 // (`lib/dragTargets.ts`), at the sidebar's own strengths. The carried project takes its descendants
@@ -24,6 +24,7 @@ import {
   type DragStartEvent,
   type Over,
 } from '@dnd-kit/core';
+import type { MoveProjectInput } from '../../api/projects';
 import type { Project } from '../../types';
 import { classifyTargets, type DropTier } from '../../lib/dragTargets';
 import { getSubtree, isWithinDepthCap, type PendingMove, type Subtree } from '../../lib/hierarchy';
@@ -97,12 +98,7 @@ function drawnAtPickup(
   };
 }
 
-export type ReorderProject = (
-  id: string,
-  parentId: string | null,
-  prevId: string | null,
-  nextId: string | null,
-) => Promise<void>;
+export type ReorderProject = (id: string, move: MoveProjectInput) => Promise<void>;
 
 // `flatItems` is the rendered tree; `expand` opens a collapsed parent a
 // project was just dropped into (`useCollapsedProjects.ts`, the one way a project opens). `depthCap` is the project cap, null until it's
@@ -203,12 +199,12 @@ export function useProjectDragReorder(
       return;
     }
 
-    // prevId/nextId come off the projection's one anchor (`siblingIdsFromAnchor`, via `releaseOf`).
+    // The move sends the projection's one anchor as it is (`releaseOf`).
     const release = releaseOf(flatItems, activeItem.id, placed.gap, placed.projection);
     if (release) {
       // A project dropped into a collapsed parent opens it (wiki project-tree §2).
       if (release.parentId) expand(release.parentId);
-      onReorderProject(activeItem.id, release.parentId, release.prevId, release.nextId);
+      onReorderProject(activeItem.id, release);
     }
     clearDrag();
   }

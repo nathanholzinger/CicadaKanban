@@ -45,6 +45,7 @@ The cases these name are routed here by ID under Story 10's D10. Their catalog s
 - **Reproducer:** direct Playwright CLI, `E2E_WORKERS=5`, `CI` unset, `tests/ui/drag-7-hierarchy-modal.spec.ts -g 'DRAG-7[.]10: in an expanded sub-row, the sibling sub-row beside it is not reached by the one pop' --repeat-each=10`; keep the named JSON reporter and isolated stacks. The failing full suite stops early, so its aggregate 354 skipped includes 28 pre-existing source skips plus 326 unfinished runnable tests, not 354 new skips.
 - **Approved/applied disposition (2026-11-17):** only change this carrier’s declaration from `test` to `test.skip`, retaining its title, live case ID, fixture and every assertion. Reviewable one-line proposal: `tests/output/batch4g-stop4-legacy-7-10-skip-proposal.diff`. No aim, timing, expected body or app code is repaired in 4g. Nathan approved the scope/change; the frozen selection changes and accepted validation restarts before reconciliation. Other DRAG-7.10 carriers stay present; the closing Reconciler must reassess whole-case coverage and catalog fields rather than infer the whole case is gone or still covered from this one carrier.
 - **Future work/cost:** at 4i grooming, re-weigh retaining/restoring the skipped carrier against its cost and flakiness. If restored, reproduce both the missing-line and changed-write observations, distinguish an observation/gesture problem from a product fault, and retain its after-Q release/parent/workphase assertions. Initial investigation and focused validation are roughly 1–3 h; any product change needs separate Coder scope. Review, D2 repeats and the final full suite are additional. The tests have not been weakened to match either observed result.
+- **No `// Skipped:` comment (added from Epic 4 Story 1's coverage review, 2026-12-02).** The carrier is `test.skip(` at `tests/ui/drag-7-hierarchy-modal.spec.ts:935`, and it has no comment saying the test's state, as `.claude/guides/deferral.md`, "Skipping a test", asks. Its state is the one above: intermittent at five workers, the after-Q line read failing. **Fix:** add the comment (state only, no plan or date), with the 4i decision on the carrier. **Level:** tests. **Owner:** QA Engineer. Nathan deferred it here rather than have Story 1 touch a test that predates it. **Taken back** (Nathan, 2026-12-17) into [Epic 4 Story 3](../../../archive/story-3-item-ordering-and-placement.md)'s fix batch 7.5.
 
 **Closing reconciliation, 2026-11-17:** [batch 4g’s report](../../../archive/test-reconciliation-story-10-batch-4g.md) retains DRAG-7.10 as Automated. Running modal-exit/Q-release carriers plus further-pop/header/clock-reset coverage prove the current Then; a release with the bare cursor over a foreign sibling sub-row is not a separate required clause. The approved skipped carrier remains here as an intermittent-test follow-up, with no newly commissioned replacement variant or whole-case coverage gap. The restarted full suite passes 524 tests / 29 declared skips with no retries. The old failed reports and 9/10 repeat evidence remain part of this carrier’s record.
 
@@ -106,9 +107,11 @@ Each batch from 4e to 4h adds its suggested variants and deferred findings here 
 
 - **DRAG-8.4's changed-depth check, a test-quality note (from batch 4e's Reconciler, 2026-11-15).** In "DRAG-8.4: collapses only the carried branch space and adds one ghost on zoom", the lines that aim before W, tab once and assert the chosen parent and siblings aren't X or a branch row can't fail for the reason the clause names. In the gap above W the Top is Z and the Bottom is W whether or not the hidden branch is excluded, so the check passes with the defect it guards against (wiki hierarchy-placement §4; §8, "Placement doesn't change"). The Reconciler still counts DRAG-8.4 covered, since the pickup-gap assertions carry the clause: the drop line on Z, before it, and the placement `{parentId: null, prevId: null, nextId: Z}`. If Nathan wants the changed-depth sample replaced, the work is a QA Engineer's (for example a tab at X's own gap). Otherwise it stays a recorded note.
 
-- **ATT-1.16, a Card's list keeping the user's choice: its automation, deferred (from batch 4e; deferred by Nathan on 2026-11-17).** Batch 4e's Reconciler raised the candidate case, and the PO's D1/D2 ruling put the rule in wiki item-attachment §12. The Planner wrote ATT-1.16 in [ATT-1 — Free / Attached state model](../../../test-plans/item-attachment/att-1-free-attached-state.md) and scoped it in [batch 4e's Test Planner handoff](../../../archive/story-10-batch-4e.md#test-planner-handoff). §12's marker is cleared, and the case is `Open`, with Automation `—`. No test carries its ID. Two things wait here:
+- **ATT-1.16, a Card's list keeping the user's choice: its automation, deferred (from batch 4e; deferred by Nathan on 2026-11-17).** Batch 4e's Reconciler raised the candidate case, and the PO's D1/D2 ruling put the rule in wiki item-attachment §12. The Planner wrote ATT-1.16 in [ATT-1 — Free / Attached state model, and what a Card and a Stub show](../../../test-plans/item-attachment/att-1-free-attached-state.md) and scoped it in [batch 4e's Test Planner handoff](../../../archive/story-10-batch-4e.md#test-planner-handoff). §12's marker is cleared, and the case is `Open`, with Automation `—`. No test carries its ID. Two things wait here:
   - **Its automation assessment.** No layer or test file is chosen. The Then reads as a surface test: two moves (to another column and to another sub-row), a column editor's save that reloads the board with no drag, the board's default setting changed both ways for a set list and an unset one, and a page reload that starts every list again from the setting.
   - **Whether the Coder's three Vitest tests count.** They're in `client/src/components/KanbanCard.test.tsx`, under "a Card's list of Stubs, as the user set it": "stays %s when the Card is drawn again as a new instance" (open and closed), "starts a list the user has not set from the setting the Card is given" and "is left as it is by a change of the setting, once the user has set it". They carry no ID, and they draw one Card under a shared store, so on their own they'd prove at most part of the Then. A mapping needs the Test Reviewer's verdict and Nathan's approval.
+  - **The case also holds a drag's forced stop** (the Test Planner's end-of-epic pass, 2026-12-24; noted here at [Epic 4's epic-wide audit](../../epic-4-stories/epic-4-audit.md)'s close's list, Nathan, 2026-12-24). Its Given gains Free Card `Y`, the Card being dragged. A reload that lands while `Y` is dragged stops the drag ([DRAG-6.15](../../../test-plans/board-drag-interaction/drag-6-preview-reconciliation.md)), and the reloaded board draws each Card's list as the user set it: it opens none they closed and closes none they opened (wiki board-drag-interaction §10, item-attachment §12). The assessment above weighs this clause with the rest.
+  - **The nearest test** (Epic 4's coverage review, 2026-12-24; noted here by Nathan, 2026-12-25): `tests/ui/attached-children.spec.ts`, "unchecking "Show attached children by default" collapses cards on the next load". It carries no ID, and asserts one cell of the case's table: with the setting turned off, a list the user hasn't set is drawn collapsed at the next load, and its badge expands it. The review suggests extending it, or stamping it as a partial carrier. [Its review](../../../audits/coverage-review-epic-4.md) lists the clauses it leaves out.
 
 ### Batch 4f — DRAG-2.8 deferred after setup failures
 
@@ -277,7 +280,7 @@ The old skip comments describe repeatable wrong-anchor results, not a demonstrat
 | DRAG-1.22 | Confirm starting painted `A,X,B` before the own-slot resting movement; current geometry compares post-pickup neighbors. | 0.25–0.5 h, before review/repeats. Strengthens the existing fixture rather than adding another own-slot test. |
 | DRAG-1.23 | Observe first/last ghosts before release and the last-slot E/after request; current value 6 cannot distinguish E/after from append. Existing `placement.test.ts` DRAG-6.10 and `itemListOps.test.ts` append tests are proposed partial fallback mappings, but do not independently prove saved server append. | Roughly 1–3 h to assess/map existing fallback evidence and add missing observations to retained carriers, before gates. The three newly stamped tests prove first-edge highlight/request, endpoint relations and the empty-target adapter only; restoring any deleted script would not fill these gaps. |
 | DRAG-1.24 | Read `A.position < U.position < X.position` before pickup in the existing hidden-U fixture; current setup checks and final X-before-U result do not independently establish that initial relation. | 0.25–0.5 h, before review/repeats. No additional hidden-neighbor gesture is needed. |
-| DRAG-4.23 | The current pure no-candidate clock test samples time 0 only. Exercise a time past the configured full zoom hold and check continued locking/no dwell/cue. | Roughly 0.5–1.5 h in the existing pure clock family plus focused validation and review. Avoid an additional timed surface gesture if the approved clock category can prove the whole sustained-state clause. |
+| DRAG-4.23 | The current pure no-candidate clock test samples time 0 only. Exercise a time past the configured full zoom hold and check continued locking/no dwell/cue. Its title, "… no candidate at all" in `popSession.test.ts`, claims the sustained clause (Epic 4's coverage review; noted here by Nathan, 2026-12-25). Extending the test makes the title true; otherwise, retitle it to what it checks, time 0. | Roughly 0.5–1.5 h in the existing pure clock family plus focused validation and review. Avoid an additional timed surface gesture if the approved clock category can prove the whole sustained-state clause. |
 
 These estimates exclude independent review, formal repeat/full-suite gates and app diagnosis. They are follow-up test-quality work, not regressions caused by removal or approval to edit more files. The batch's static catalog totals are unchanged; a static ID mapping is not a whole-case coverage verdict.
 
@@ -381,6 +384,238 @@ From the [closing code audit](../../../archive/code-quality-audit-epic-3-5-story
 
 **What it delivers:** a table of each timer setting and fixed wait, with its value, the tests that use it, its cost in a full run, a proposed value or "keep" with the reason, and the repeat evidence. The changes Nathan approves land as a batch of their own. **Owner:** QA Engineer.
 
+### Epic 4 Story 2 — the E2E repeats its audit left
+
+**Deferred by Nathan, 2026-12-10,** from Story 2's code quality audit, #43 (E2E repeats). Story 2's fix batches share most of #43: the timer presets, the completion-order wait, `gapBeside`, the inline column-key calls, the repeated blocks in `drag-attach-placement.spec.ts`, the hierarchy-modal spec's openers and gap calculation, and an `expectOneZone` helper. These three are left. Each is a copy that agrees with the others today, so nothing fails from it; a change to what they read means editing each copy. **Level:** the code's tests. **Owner:** the QA Engineer.
+
+- **The `own` status reader, written twice:** `const own = async (row) => (await fetchItem(request, row.id)).status` at `tests/ui/drag-7-hierarchy-modal.spec.ts:187` and `tests/ui/stub-done-look.spec.ts:48`. **Fix:** one helper beside `fetchItem` (`tests/helpers/seed.ts:399`).
+- **The board's column groups read by hand** (`main [role="group"]` and their `aria-label`s): `tests/ui/board-status-lists.spec.ts:35`, `tests/ui/boards-layer.spec.ts:358, 381` and `tests/ui/drag-forced-stop.spec.ts:663-682`. **Fix:** one reader of the board's column groups, in a board helper.
+- **An inline carve selector:** `reviewRow.locator('[data-carve-zone="bottom"]')` at `tests/ui/drag-column-bands.spec.ts:483`. **Fix:** `carveZone(reviewRow, 'bottom')`, from `tests/helpers/boardDragScenario.ts:130-132`.
+
+### Epic 4 Story 3 — ATT-1.26's saved-order runs
+
+**Reduced by Nathan, 2026-12-14,** from [Story 3](../../../archive/story-3-item-ordering-and-placement.md)'s Phase 6, for their cost. ATT-1.26's Then names two Givens, P Active in Todo moved to Done and P Done moved to In Progress, and two orders for the held answers: P's first, and the saved order, C's first. The QA Engineer wrote all four as surface runs in `tests/ui/stub-done-look.spec.ts`, at 3.6–3.8 s each, two drags apiece. The Test Reviewer judged the four Keep, with dropping the two saved-order runs as the Simplify if the runtime was too high. Nathan took the Simplify.
+
+- **What runs:** both Givens with P's answer let through first, the order where C's older answer lands last and could undo the look P's status gives it.
+- **What the saved order rests on:** `client/src/components/workflow/itemWriteReconciliation.test.ts`'s ATT-1.26 tests, which cover both answer orders without the drags. The case stays Automated.
+- **To consider:** whether to restore the two saved-order runs, a second pass of the `order` loop in the test's git history. They'd show the real drags' two writes going through the board's reconciliation in that order too. **Owner:** the QA Engineer.
+
+### Epic 4 Story 3's close — a failure under load, and two from its audit
+
+**Deferred by Nathan, 2026-12-17,** from [Story 3](../../../archive/story-3-item-ordering-and-placement.md)'s Triage. None of the three is in code Story 3 changed. **Level:** the code's tests. **Owner:** the QA Engineer.
+
+- **DRAG-2.17 failed once under the full suite's load.**
+  - **Where:** `tests/ui/drag-target-classification.spec.ts`, "DRAG-2.17: the attached branch stays absent while Free-linked descendants keep their tiers". It failed at its `section` step, in the first of Story 3's three full runs on tree `9dab61f7`: `tests/helpers/dragTargetScenario.ts::zoomTarget` polled for the drop line on Q and found it on another row for 5 s.
+  - **Alone:** it passed 10 of 10 on two workers, and its whole file passed three times over on one worker.
+  - **A likely cause, not confirmed,** since the run's snapshot was overwritten. The pointer reaches Q at the spec's `:539`, which starts Q's zoom clock (`CARD_ZOOM`: 650 ms dwell, 350 ms pop-in). The column-pop wait and the `absent()` checks then run before the poll, so under load the zoom has moved the line into Q's region before the first sample.
+  - **Options:**
+    - check the line on Q before the column-pop wait's checks;
+    - or reach Q fresh in `zoomTarget`, which every DRAG-2 target test uses.
+  - **Its companion:** DRAG-4.30's read, which failed in the second run, was taken into Story 3's fix batch 7.5.
+- **Drag helpers still written out inline** (Story 3's audit #22). `tests/AGENTS.md` says never hand-roll a gesture a helper already does.
+  - **`boardDragSurface.ts::holdMoveOf`'s exact call:**
+    - `drag-8-carried-branch.spec.ts:261, 332, 333, 640`;
+    - `drag-layer-transitions.spec.ts:304`;
+    - `drag-target-classification.spec.ts:697-706`;
+    - `unsorted-filing.spec.ts:77`.
+  - **`answerHeldMove`'s let-through:**
+    - `drag-8-carried-branch.spec.ts:365-367, 665-667`;
+    - `drag-target-classification.spec.ts:736-738, 749-751`.
+  - **`boardLocators.ts::itemRowButton`:**
+    - `overflowTree.ts:72`;
+    - `dragTargetScenario.ts:225, 243`;
+    - `drag-forced-stop.spec.ts:232`;
+    - two copies of a local `pickUpRow`: `drag-7-hierarchy-modal.spec.ts:98-99`, with 15 callers, and `drag-7-modal-sheet.spec.ts:32-33`.
+  - **`pickUpTargetCard`'s locator:**
+    - `drag-8-carried-branch.spec.ts:851, 1046`;
+    - `drag-target-classification.spec.ts:510`.
+  - **The move's path and its holds, written out where `requestHarness.ts::movePath` or `boardDragSurface.ts::holdMoveOf` would serve** (Epic 4 Story 4's close; Nathan, 2026-12-21). 7.3 added `movePath`, and its Code Reviewer listed these. Checked at `2726daac`:
+    - the path written out: `board-read-order.spec.ts:73, 82, 142`, `drag-preview-reconciliation.spec.ts:216, 275, 284`, `drag-locked-contexts.spec.ts:300`, `unsorted-filing.spec.ts:117` and `drag-target-classification.spec.ts:189, 408, 424, 919, 948`;
+    - holds of any item's move through `boardDragScenario.ts::ANSWER`, which `holdMoveOf` would name by id: `drag-preview-reconciliation.spec.ts:120, 168, 175, 213, 262`.
+  - **Fix:** call the helpers; one shared `pickUpRow` on `itemRowButton`; and a `cardTitle(page, card)` locator for the conditional pickups. Every spec this touches takes its drag area run.
+  - **Taken back in part** (Nathan, 2026-12-21) into [Epic 4 Story 4's close](../../../archive/story-4-close.md)'s fix batch 7.3:
+    - `holdMoveOf`'s exact call, except `drag-target-classification.spec.ts:697-706`, which would add DRAG-2 to that batch's run;
+    - the shared `pickUpRow`.
+
+    The rest of this entry stays here.
+- **`expectOnlyChildrenChanged` compares the parent's whole row, `updatedAt` included** (Story 3's audit, for the coverage review).
+  - **Where:** `tests/ui/drag-attach-placement.spec.ts:43-51`.
+  - **Who uses it:** DRAG-4.36's test (`:115`) and DRAG-4.42/4.38's (`:217`). An attach that set the parent's `updatedAt` would fail both.
+  - **First:** ask the Test Reviewer whether either case's Then reaches the parent's `updatedAt`. If neither does, the helper leaves it out.
+
+### Epic 4 Story 4 — a box press let go on its Card, and the refused check
+
+**Deferred by Nathan, 2026-12-20,** from [Story 4](../../../archive/story-4-stub-checkboxes.md): the first two from its Triage, raised in its Phase 6, and the third from its close. No test changed with these deferrals.
+
+- **A press on a Stub's box, let go elsewhere on its Card, opens the Card's Sheet.**
+  - **Where:** the box's wrapper, `client/src/components/StubRows.tsx:78-79`, stops a press and a click from reaching the Card's root. A press that starts on the box and is let go on another of the Card's rows ends in a click on the nearest element that had both the press and the release: the Card's root (`KanbanCard.tsx`), whose click opens its Sheet. Anywhere else on a Card, a press moved that far starts a drag, and the drag swallows the click.
+  - **The scenario:** press on `S`'s box, move about 80 px down inside Card `A`, and let go over another of `A`'s rows. No drag starts, and `A`'s Sheet opens. Let go outside `A`'s Card, nothing opens.
+  - **The clause no rule covers:** wiki item-attachment §12 says a press on the box starts no drag, and a click on it opens no Sheet. Neither says what a press let go elsewhere does. ATT-13.8's Then covers only the held press. Its test, `tests/ui/stub-checkbox.spec.ts`, "ATT-13.8: a press on S’s box starts no drag and a click opens no Sheet, where the rest of S’s row does both", lets the press go below `A`'s Card, with a comment saying why.
+  - **Why it waited:** it takes a deliberate press, slide and release on a 12 px box. The Sheet that opens is the Card's own, and opening it writes nothing.
+  - **The fix, if it's ruled in:** the PO rules that a press that starts on the box opens no Sheet wherever it's let go. The Coder keeps the Card's root from taking the click that ends such a press. The Test Planner adds the release to ATT-13.8's Then, and the QA Engineer lets the test's press go on `A`'s Card.
+  - **Level:** the wiki. **Owner:** a question for the PO first.
+- **DRAG-7.38's tests can't tell the modal's close from one the refused check's resync might cause by itself** (raised by the Test Reviewer).
+  - **Where:** `tests/ui/drag-7-modal-checkbox.spec.ts`, both "DRAG-7.38: with …, the modal closes once a reload draws P as a Stub of Z" tests. They reach the reload through `B`'s box, checked in the modal with its write refused and held (`refuseMoveOf`, `:149`). `P` is attached to `Z` through the API while the refusal is held, and the refusal's resync reloads the board.
+  - **The clause no test checks:** that a refused box check in the modal, with `P` still a Card with attached descendants, leaves the modal open. A refusal that closed the modal by itself would pass DRAG-7.38's tests too. DRAG-7.23 holds the modal open after a release in the modal whose write failed, not after a box check.
+  - **The fix:** the Test Planner adds a DRAG-7.23 variant, a refused box check in the modal with the modal left open. The QA Engineer automates it on DRAG-7.38's board, with `B`'s check refused and `P` left as it is: one short test. DRAG-7.38 proves its case as written.
+  - **Level:** the test plan. **Owner:** the Test Planner, then the QA Engineer.
+- **The forced-stop cases don't run their shared details with the fourth resync, a refused Stub-checkbox write** (raised by the Test Planner at Story 4's close; deferred by Nathan, 2026-12-20).
+  - **The cases:** wiki board-drag-interaction §10 names four resyncs that can stop a drag. The fourth is a refused write from a Stub's box, clicked just before the drag. DRAG-6.15, DRAG-6.16, DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27 were revised for it, and now name it beside the other three.
+  - **Where:** the tests that loop over the stop causes, in `tests/ui/drag-forced-stop.spec.ts`, run the first three causes only. Story 4's QA Engineer left the refused check out of that cause list until the cases were revised. The refused check's own cases, DRAG-6.37 (no drag running) and DRAG-6.38 (an item drag and a column drag stopped), are tested in `tests/ui/stub-checkbox-writes.spec.ts`.
+  - **The clauses no test checks with the refused check as the cause:**
+    - DRAG-6.26: a click leaves the banner up, the next drag clears it, and it lasts its lifetime `T`, after a column drag stops;
+    - DRAG-6.27: the stopped item's flash window, from the reloaded board's drawing;
+    - DRAG-6.15 and DRAG-6.16: an item drag stopped in a Card's section and in the hierarchy modal. These cases were already `Open`, with their other gaps above;
+    - DRAG-6.22 and DRAG-6.25: perhaps none. DRAG-6.37's Then matches DRAG-6.22's new bullet, and DRAG-6.38's column variant matches DRAG-6.25's new cause. The Test Reviewer judges whether those tests can carry the two IDs.
+  - **The catalog meanwhile:** DRAG-6.22, DRAG-6.25, DRAG-6.26 and DRAG-6.27 were `Automated` before the revision. The Reconciler sets each from the coverage review's verdict, so one may now be `Open`, routed here.
+  - **The coverage review's verdicts** ([Story 4's](../../../archive/coverage-review-story-4-stub-checkboxes.md), 2026-12-20, on tree `165f5531`):
+    - DRAG-6.25 and DRAG-6.26 stay `Automated`: DRAG-6.38's column-drag test proves the refused check's part, and carries both IDs. The review reads DRAG-6.26's click, next-drag and lifetime sentences as the banner's whatever its cause, so one cause samples them.
+    - DRAG-6.22 is `Open`: no test runs the check with a drag picked up after the click and released or cancelled before the refusal lands. The clause may not bind a check, which no drag makes; that reading is a Story 4 Triage item for the Test Planner. Under it, DRAG-6.37's test stamped DRAG-6.22 proves the case.
+      - **Deferred here** (Nathan, 2026-12-21): the reading is settled here, with the cause loops. If the Test Planner rules that the clause doesn't bind a check, DRAG-6.37's test takes DRAG-6.22's stamp, and the Reconciler writes the case from the Test Reviewer's verdict.
+    - DRAG-6.27 is `Open`: no test runs the flash window for an item drag stopped by a refused check. DRAG-6.38's item-drag test reads only the flash on the reloaded board.
+      - **The internal mapping was declined** (Nathan, 2026-12-21). The review proposed "stops a drag running when its refusal lands, with the failed write’s cause, before the reload", now in `useBoardDnd.writes.test.ts`, which covers part. The cause loop gaining the check proves the clause whole.
+    - DRAG-6.15 and DRAG-6.16 stay `Open`, with the section and modal drags above.
+  - **The fix:** add the refused check to the cause loops, or stamp DRAG-6.37's and DRAG-6.38's tests where the Test Reviewer finds they prove the clause.
+  - **A Card's box, from [Epic 4 Story 5.1's close](../../../archive/story-5-1-close.md)** (Nathan, 2026-12-23). The fourth resync now names a Card's checkbox write too: DRAG-6.15's When, DRAG-6.16's first cause bullet and DRAG-6.22's third bullet.
+    - **What tests it now:** the Card's own cases, in `tests/ui/card-checkbox-writes.spec.ts`. DRAG-6.41's test, with no drag running, asserts DRAG-6.22's clause for it. DRAG-6.42's item-drag run asserts DRAG-6.15's and DRAG-6.16's, in a column only.
+    - **What no test checks:** no test titled DRAG-6.15, 6.16 or 6.22 clicks a Card's box, and a Card's refused write doesn't stop a drag in a Card's section or in the hierarchy modal in any test. [Story 5.1's coverage review](../../../archive/coverage-review-story-5-1.md) (Gaps) keeps the three `Open`.
+    - **The fix:** the one above, for both boxes. The cause loops gain the Card's write, or DRAG-6.41's and 6.42's tests take the IDs where the Test Reviewer finds they prove the clause. Stamping them was the QA Engineer's lean at that close.
+  - **Level:** the code's tests. **Owner:** the QA Engineer, with the Test Reviewer.
+
+### Epic 4 Story 4's close — a candidate case, and four from its audit
+
+**Deferred by Nathan, 2026-12-21,** from [Epic 4 Story 4's close](../../../archive/story-4-close.md)'s list:
+- the candidate case comes from Story 4's coverage review;
+- the rest come from Story 4's code quality audit, by its finding numbers.
+
+The line numbers are at the audit's tree, `821554cd`. No test changed with these deferrals.
+
+- **A candidate case: a check on a Stub whose drop is still in flight keeps the drop's place** (the coverage review, Candidate New Cases 1).
+  - **The rule:** wiki board-drag-interaction §10, "The Stub's place in the list doesn't change", with the second write's sequencing. No case names a check on a Stub whose drop hasn't answered.
+  - **What tests it now:** `client/src/components/workflow/useBoardDnd.writes.test.ts`'s "keeps the parent and slot of the Stub’s drop still in flight, laying the status over them", with no ID.
+  - **Reachable at the surface:** drop a Stub elsewhere in its section with the answer held, then click its box.
+  - **Level:** the test plan, then a surface test. **Owner:** the Test Planner, then the QA Engineer.
+- **Two specs build the hierarchy modal's checked Given separately** (#19).
+  - **Where:**
+    - `tests/ui/drag-7-modal-checkbox.spec.ts:45-51`, `seedCheckedTree`, for DRAG-7.37;
+    - `tests/ui/drag-7-hierarchy-modal.spec.ts:180-197`, written inline, for DRAG-7.36.
+  - **How they differ:** they reach the same statuses by different moves (R through Active, against straight to Done), and each lists the rows by hand.
+  - **Fix:** export `seedCheckedTree(pDone?)` from `tests/helpers/overflowTree.ts`, and have both call it. DRAG-7.36's Given changes, so the Test Reviewer confirms it.
+  - **Level:** tests. **Owner:** the QA Engineer.
+- **Drag steps are written out where helpers exist or would serve** (#21), beside Story 3's entry above.
+  - **A Stub's pickup into its Card's layer** (`pickUp`, then `awaitDragContext`) is written about 15 times. Export `stub-done-look.spec.ts`'s `pickUpStub` beside `pickUpTargetCard`.
+  - **The zoom into a Card:** its wait is written 30 times across 15 files. `drag-descendants-placement.spec.ts:188-195` is `zoomIntoCard`, written out.
+  - **The carried form** is checked twice: `stub-done-look.spec.ts:304-318` and `drag-8-carried-branch.spec.ts:872-877`.
+  - **Opening the hierarchy modal** is written about 35 times.
+  - **A point-in-box check:** `drag-descendants-placement.spec.ts:83-87` writes one inline, against `overflowTree.ts::expectInside`.
+  - **Fix:** call or export the helpers. A test whose assertion changes, such as the carried form's, takes the Test Reviewer. Every spec this touches takes its drag area run.
+  - **Level:** tests. **Owner:** the QA Engineer.
+- **`tests/ui/stub-done-look.spec.ts` holds two concepts** (#25).
+  - **Where:** 558 lines.
+    - `:63-263` is the done look.
+    - `:265-557` is the carried copies (DRAG-3.44 to DRAG-3.46), with helpers of their own.
+    - One ATT-1.27 test (`:450-482`) sits in the second block.
+  - **Fix:** split the carried copies into a spec of their own, and check the `@area-` tags.
+  - **A Reconciler step:** the catalog's Automation lines name the file for its cases, so the QA Engineer hands the move to the Reconciler (story-done checklist).
+  - **Level:** tests. **Owner:** the QA Engineer.
+- **The sidebar drag tests repeat a harness, a fixture and small builders** (#15 and #24).
+  - **Where:** `client/src/components/sidebar/useProjectDragReorder.test.ts`, about 1,510 lines, with pending, tier and placement facets.
+    - Three inline copies of `liveDrag` (`:695-704`, `:798-805`, `:817-833`).
+    - `:683` rebuilds `capChain` (`:464`).
+    - `idsOf` is defined three times (`:608`, `:976`, `:1010`), beside the module's `drawnIds` (`:1219`).
+    - Three chain builders: `dragTargets.test.ts::chain`, `chainBelow` (`:1222-1223`) and an inline one (`:1395`).
+  - **Why it's here:** Story 3 dropped a smaller slice of it, the harness merge, at its close. This audit raised it again with more.
+  - **Fix:**
+    - route the inline cases through `liveDrag`;
+    - use `drawnIds` in place of the three `idsOf`s;
+    - add one `chainRows(prefix, length, under)` in `client/src/test/projectFixture.ts`;
+    - then move the harness to `client/src/test/`, and split the file by facet if it's still large.
+  - **Level:** tests. **Owner:** the Coder.
+
+### Epic 4 Story 5's close — two from its audit
+
+**Deferred by Nathan, 2026-12-22,** from [Epic 4 Story 5's close](../../../archive/story-5-close.md)'s list, by [its audit](../../../archive/code-quality-audit-epic-4-story-5.md)'s finding numbers. The line numbers are at `88112590`. No test changed with these deferrals.
+
+- **`itemRowButton` is written out inline outside Story 5's scope** (#20). That close's batch 7.3 fixes `drag-7-modal-sheet.spec.ts`, and the same spelling, `itemRow(modal, X.id).getByRole('button', { name: 'X', exact: true })`, is in 13 more places:
+  - `tests/ui/drag-7-modal-hold.spec.ts:605, 707`;
+  - `drag-5-stub-detach.spec.ts:104, 501, 778`;
+  - `drag-attach-placement.spec.ts:118`;
+  - `drag-card-zoom-in.spec.ts:110`;
+  - `drag-forced-stop.spec.ts:527, 899`;
+  - `drag-locked-contexts.spec.ts:225`;
+  - `tests/helpers/dragTargetScenario.ts:225, 243`;
+  - `overflowTree.ts:72`.
+
+  **Fix:** call `itemRowButton`, in each spec as it's next touched, or with #21 above. A swap with every clause still asserted, so a run checks it. **Level:** tests. **Owner:** the QA Engineer.
+- **The hierarchy modal's checked Given, a third copy** (#33, beside Story 4's close's #19 above). `seedCheckedTree` and `openModal` are copied across `drag-7-hierarchy-modal.spec.ts` and `drag-7-modal-sheet.spec.ts` too. **Fix:** #19's `seedCheckedTree(pDone?)` in `tests/helpers/overflowTree.ts`, with an `openModal` beside it, called by all three specs. **Level:** tests. **Owner:** the QA Engineer.
+
+### Epic 4 Story 5.1's close — from its audit
+
+**Deferred by Nathan, 2026-12-23,** from [Epic 4 Story 5.1's close](../../../archive/story-5-1-close.md)'s list, by [its audit](../../../archive/code-quality-audit-epic-4-story-5-1.md)'s finding numbers. The line numbers are at `66e37eab`. Each is a copy that agrees today, or a file holding more than one concept. No test changed with these deferrals.
+
+- **The Quick drops' Vitest board is built twice** (#11, with #44).
+  - **Where:** `client/src/components/workflow/placement.test.ts` builds the six regions at `:716-721` and `:791-796`, and column A's list at `:730` and `:806`. The second describe's comment (`:787-789`) says its board is the first's. `ghostOf` (`:809-813`, about ten callers) repeats `dropsOver`'s `start` (`:687-691`), and `effectiveStatusReaders.test.ts:263-265, 355-361` repeat the same pickup-or-throw.
+  - **The split (#44):** the file is 998 lines, and `:682-998` is a pickup-to-request suite across `dragPickup`, `placement`, `dragRequest` and `itemListOps`.
+  - **Fix:** one board beside `dropsOver`, with a `ghost(id, pop, regions)` on its `start`. Then the suite moves to `placement.drops.test.ts`, when the next Quick drop case lands.
+  - **Level:** tests. **Owner:** the Coder.
+- **`useBoardDnd.test.ts` repeats its setups** (#28, older code): the failing column save six times (`:441-660`), the armed stop twice (`:523-531`, `:666-674`), and `pickupSession` against the local `pickup` (`:52-54`, `:185-187`). **Level:** tests. **Owner:** the Coder.
+- **`openSheetFromRow` copies `openSheet`** (#13). `tests/ui/drag-7-modal-sheet.spec.ts:42-46` is called at `:187, 244, 323, 369`, and the same two steps are inline at `:64`, `card-checkbox.spec.ts:430-431`, `stub-checkbox.spec.ts:467-468` and `drag-7-modal-checkbox.spec.ts:152-153`. **Fix:** call `tests/helpers/boardLocators.ts::openSheet` with `itemRowButton`, beside Story 5's #20 above. A swap, so a run checks it. **Level:** tests. **Owner:** the QA Engineer.
+- **The Quick Card specs' copies** (#38–#43):
+  - **the pop-by-clock tuning,** `POP_OUT_BY_CLOCK`, inline 11 times (#38): `drag-quick-card.spec.ts:345, 1000`, `card-checkbox-writes.spec.ts:343`, `drag-5-stub-detach.spec.ts:175, 235, 438, 803` and `drag-stub-column-drops.spec.ts:42, 83, 117`. Export it from `tests/helpers/dragGesture.ts`;
+  - **`aimAtBand`,** local at `drag-quick-card.spec.ts:577-581`, and written out at `:170-172`, `:289-291` and `drag-stub-column-drops.spec.ts:50-51, 128-129` (#39). Move it to `boardDragScenario.ts`;
+  - **the merged first column's name and regions,** `'Todo – Doing'` 13 times in four specs, and the regions at `drag-quick-card.spec.ts:127-129, 519-521` and `card-checkbox.spec.ts:190-191, 317` (#40). A `mergedBoardRegions` beside `seedMergedFirstColumnBoard`;
+  - **three seeders that build one Given,** T1, Q and D1 in A and R1 in B: `drag-quick-card.spec.ts:96-138` and `:431-550`, and `card-checkbox-writes.spec.ts:68-116` (#41). One builder that seeds, pins and checks them, which each extends. Story 5.1's close batch 7.2 adds the R1 check that `:124` lacked;
+  - **the Card's write tests beside the Stub's:** `card-checkbox-writes.spec.ts`'s DRAG-6.40–6.42 (`:185-325`) follow `stub-checkbox-writes.spec.ts`'s DRAG-6.36–6.38 (`:108-240`) line for line (#42). A scenario helper beside `stopRun.ts`;
+  - **the smaller copies** (#43): `expectOneMoveNaming`, local at `drag-quick-card.spec.ts:412-417`, with hand checks at `:353-359`, `:395-401` and `unsorted-filing.spec.ts:114-120`; `seedDoneItem` written out (`stub-done-look.spec.ts:299-300, 404-405`); the press past `PAST_ACTIVATION` four times, and the release below a Card twice; inline `Rect` types, and `'quick' | 'workflow'` where `TrackingMode` exists; two gap helpers, and `popOutQ` inline in DRAG-6.44.
+
+  Each is a swap with every clause still asserted, so a run checks it, apart from #41's builder: its Givens' checks change, so the Test Reviewer confirms it. **Level:** tests. **Owner:** the QA Engineer.
+- **Three E2E files each hold more than one concept** (#50–#52):
+  - `tests/ui/drag-quick-card.spec.ts` (1,268 lines): three clusters, each on its own seeder, and BCU-5.18. Three specs, with BCU-5.18 beside the Unsorted drags, when the next Quick Card drag cases land. A move, so the Reconciler rewrites the Automation lines from its diff;
+  - `tests/helpers/boardDragSurface.ts` (320 lines): setup, gesture composites, move holds and painted geometry. `checkboxSurface.ts` imports the holds, so they move out first;
+  - `tests/helpers/checkboxSurface.ts` (299 lines): the press-and-position group (`:173-209`) and `recordRowFrames` (`:224-298`) aren't the box's.
+
+  **Level:** tests. **Owner:** the QA Engineer.
+
+**From the close's Triage** (Nathan, 2026-12-23). The line numbers are at `0f4cb385`.
+
+- **What "names no workphase" means for `workphaseId: null`** (#15). BCU-5.18, ATT-10.13 and DRAG-5.26 each say the request names no workphase, and their checks disagree on `null`:
+  - `drag-quick-card.spec.ts:402-403` and `quick-item-create.spec.ts:75-76` accept the field left out or `null`, citing wiki row-references §2;
+  - `drag-quick-card.spec.ts:419-421` accepts only the field left out.
+
+  The Test Planner's desk read each Then as met by a body that leaves the field out, and as silent on `null`. The wiki uses the phrase both ways. Row-references §2, item-status §3.4, §4.3 and §4.7, and item-attachment §2a count `null` as naming none. Item-positioning §2.2 says `null` names a workphase, and item-status §4.1's and §4.2's tables give the two forms separate rows. The end state is the same either way, and the client leaves the field out on each path.
+  - **Fix:** a Test Planner session settles the three Thens' request clause. Then one `expectNamesNoWorkphase(body)` in `tests/helpers/requestHarness.ts`, in that form, is called at the three sites, and the two tolerant comments are rewritten.
+  - **Level:** the test plan, then tests. **Owner:** the Test Planner, then the QA Engineer, with the Test Reviewer.
+- **The Code Reviewer's nits from the close's batch 7.2,** each on a line that batch didn't write (the close's Review log, 7.2):
+  - `expectOneMove`'s and `movePath`'s comments;
+  - `withQ`'s cite in `seedLandingBoard`'s comment;
+  - `card-checkbox-writes.spec.ts`'s header on DRAG-6.43;
+  - `drag-quick-card.spec.ts`'s "each test is one gesture";
+  - `checkboxSurface.ts`'s "each export says what it reads";
+  - hand-rolled move-path regexes, and a pop-by-clock literal (#38, above);
+  - calls spread one argument per line.
+
+  **Level:** tests. **Owner:** the QA Engineer.
+
+### Epic 4's epic-wide audit — two test notes outside its scope
+
+**Deferred by Nathan, 2026-12-24,** from [the epic-wide audit](../../epic-4-stories/epic-4-audit.md)'s close's list. The audit read production code only, so its passes noted these without tiering them ([its report](../../../audits/code-quality-audit-epic-4.md), #56). The line numbers are at `b49e60d1`. Each is a copy that agrees today. No test changed with these deferrals.
+
+- **`useItemManagement.test.ts:143-144` hand-rolls `client/src/test/heldPromise.ts::held`.** **Fix:** call it. `ItemDetailPanel.test.tsx:207-210`'s copy is fixed in the audit's Batch 2. **Level:** tests. **Owner:** the Coder.
+- **The board's list tests repeat their setup.** `sessionAt(contextKey)` is written in `BoardColumn.test.tsx:44-46`, `StatusColumn.test.tsx:14-16` and `BandGuides.test.tsx:16-17`, and the empty `CardListRenderProps` in `BoardColumn.test.tsx:67-72` and `StatusColumn.test.tsx:25-29`. **Fix:** fixtures in `client/src/test/dragFixtures.ts`. **Level:** tests. **Owner:** the Coder.
+
+### Epic 4's epic-wide audit — two single failures in its runs
+
+**Deferred by Nathan, 2026-12-25,** from [the epic-wide audit](../../epic-4-stories/epic-4-audit.md)'s Triage. Neither test's file changed in the audit's batches, and neither is skipped. Each is recorded as a single failure for 4i to weigh, as DRAG-6.15's is (4i, above). The System log shows no standby during either run. The line numbers are at `ad5afef7`. **Level:** tests. **Owner:** the QA Engineer.
+
+- **DRAG-7.16's bottom edge failed once, in the coverage review's first full run.**
+  - **Where:** `tests/ui/drag-7-modal-hold.spec.ts`, "DRAG-7.16: a modal kept inside the window at the bottom edge reads the ghost afresh from the cursor". `tests/helpers/dragGesture.ts::awaitProjection` read `8:3:true` for 5 s, where the test expects `3:3:true` (`tests/output/qae-e4a-cr-full-1.json`, 815 passed and this one failed).
+  - **Afterwards:** it passed five repeats alone (`qae-e4a-cr-d716-repeat.json`) and its whole file (`qae-e4a-cr-d716-file.json`), and the next full run passed (`qae-e4a-cr-full.json`, 816 passed).
+  - **Earlier failures:** `qa-b8-files.json`, `qa-p6-full2.json` and `trace-b1d-run2-retain.json`, runs with 7, 15 and 17 failures. The [flake investigation](../../../archive/story-10-drag-flake-investigation.md) doesn't name this test. Its DRAG-7.17 finding, a modal that opens with the ghost's spot out of the cursor's reach, is a place to start, not a cause.
+- **The DRAG-1.5 group's "one hold from column enters populated P" failed once, in Batch 2's area run.**
+  - **Where:** `tests/ui/drag-layer-transitions.spec.ts`, "DRAG-1.5, DRAG-1.26, DRAG-1.28, DRAG-1.35, DRAG-3.22: one hold from column enters populated P with both Stub copies and whole-Card bounds". After the hover to P's center, the drop-line poll at `:157` found the line on another row for 5 s (`tests/output/coder-e4a-b2-area.json`, 447 passed and this one failed). The batch changed only comments in the drag layer.
+  - **Afterwards:** it passed five repeats (`coder-e4a-b2-d15-repeat.json`) and its whole file (`coder-e4a-b2-d15-file.json`), and the area rerun passed (`coder-e4a-b2-area-2.json`, 448 passed).
+  - **Earlier failures:** `baseline-full.json` and `qae-s51-c72-full.json`, but those runs failed 190 and 405 tests, so they say little about this one. DRAG-2.17's entry above (Story 3's close) has the same symptom under load: a drop-line poll that finds the line on another row.
+
 ## Work, in batches
 
 Planned at grooming.
@@ -413,6 +648,7 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4d.md) has the 
    - the stop matrix runs five of nine cells, so a fault specific to one pair, such as the section's or the modal's teardown under a failed column reorder, would go unseen. The Reconciler doesn't read it as a gap;
    - DRAG-6.8's no-write release is the Board-layer "nowhere" only, where its When also cites DRAG-3.12's middle-band set-down in the item's own region;
    - on the reloaded board the stop run reads the banner's text and not its visibility, so "remains" rests on DRAG-6.18's and DRAG-6.19's tests, which don't carry DRAG-6.16. If 4j adds a top-edge read, `expectBannerSays` could run there too;
+     - **Done in part** (Epic 4 Story 4's close, fix batch 7.3, 2026-12-21): on the reloaded board the stop run now calls `expectBannerSays`, which checks the banner is visible as well as its text (`tests/ui/drag-forced-stop.spec.ts::stopRun`), so "remains" is checked in DRAG-6.16's own test. The top-edge read is still open (DRAG-6.16's top-edge clause, above);
    - DRAG-6.9's Given, the ghost at the drag's placement, isn't read before the answer. It can't pass wrongly, and the reviewer's hardening note stands;
    - `ForcedStopCue.test.tsx`'s "DRAG-6.19: times its fade to the cue time" pins the banner's animation duration to `cueMs`. The fade's painting is DRAG-6.30's, which DRAG-6.19's Then sets aside, so the ID claims more than the test shows of DRAG-6.19. It is a Vitest note, for the Coder.
 4. **DRAG-6.23's Mid variant** could start from the skipped DRAG-6.24 drop-line test's setup, which reads `F` as `data-drop-tier="anchor"` and `data-pending="true"` during `Z`'s drag.
@@ -470,3 +706,24 @@ The [report](../../../archive/test-reconciliation-story-10-batch-4c.md) has the 
 - **2026-11-23 — Three tests skipped after the API contract follow-ups' close run (Nathan).** DRAG-7.10's zoomed-in Free Card column variant, DRAG-7.29's side-highlight test and DRAG-8.1's test failed once in that run. Each is skipped with its title, IDs and body intact and a comment saying why, and is recorded in the catalog's new section. The catalog's statuses are handed to the Reconciler.
 - **2026-11-23 — The drag timer analysis added (Nathan).** From the E2E Smoke Suite's grooming, in place of the round table's shorter timer profile. The catalog's new section holds it.
 - **2026-11-23 — Sequencing (E2E Smoke Suite, Batch 3).** The smoke suite and the area runs are built, and one test per case lifts at that story's close. This story is then Nathan's to schedule.
+- **2026-12-02 — The skipped DRAG-7.10 sibling-sub-row carrier has no `// Skipped:` comment (Nathan).** Received from Epic 4 Story 1's coverage review as evidence on the 4g entry above. No test changed with this deferral.
+- **2026-12-09 — Epic 4 Story 2's surface tests deferred for their cost (Nathan).** The catalog's new section holds them, ranked.
+- **2026-12-10 — Five of them taken back into Story 2's close, and three E2E repeats added from its audit (Nathan).** The Story 2 section keeps the one left, and a new section holds the repeats.
+- **2026-12-14 — The last of Story 2's surface tests dropped (Nathan).** DRAG-4.41's full copy of a column's stages and resets was to go once DRAG-4.41 was `Automated`, and Story 2's fix batches automated it. Its section went with it.
+- **2026-12-17 — Three entries from Epic 4 Story 3's close (Nathan).** The catalog's new section holds them. The 4g entry's missing `// Skipped:` comment went back to Story 3's fix batch 7.5. No test changed with this deferral.
+- **2026-12-20 — Two entries from Epic 4 Story 4's Triage (Nathan).** The catalog's new section holds them. No test changed with this deferral.
+- **2026-12-20 — A third entry from Epic 4 Story 4's close (Nathan; written by the Test Planner).** The forced-stop cases' shared details with the refused check as the cause, in the same section. No test changed with this deferral.
+- **2026-12-21 — Epic 4 Story 4's close (Nathan; written by the Architect).**
+  - **The forced-stop entry:** DRAG-6.22's reading is settled here, and DRAG-6.27's internal mapping was declined.
+  - **A new section** holds a candidate case and four entries from Story 4's audit.
+  - **Taken back:** Story 3's inline-helpers entry gives its `holdMoveOf` sites, all but one, and its `pickUpRow` to Story 4's fix batch 7.3.
+  - No test changed with these deferrals.
+- **2026-12-21 — One more bullet from Epic 4 Story 4's close (Nathan; written by the Architect).** Story 3's inline-helpers entry gains the move's path and its holds, written out where 7.3's `movePath` or `holdMoveOf` would serve. No test changed with this deferral.
+- **2026-12-21 — Batch 4d Stop 5's banner note marked done in part (Nathan; written by the Architect).** Story 4's fix batch 7.3 made the stop run check the banner's visibility on the reloaded board. The top-edge read stays open.
+- **2026-12-22 — Two entries from Epic 4 Story 5's close (Nathan; written by the Architect).** The catalog's new section holds them: the inline `itemRowButton` spellings outside that story's scope, and a third copy of the hierarchy modal's checked Given. No test changed with these deferrals.
+- **2026-12-23 — Entries from Epic 4 Story 5.1's close (Nathan; written by the Architect).** The catalog's new section holds five from its audit: the Quick drops' Vitest board, `useBoardDnd.test.ts`'s setups, `openSheetFromRow`, the Quick Card specs' copies and three files to split. The forced-stop entry gains a Card's box, from its coverage review. No test changed with these deferrals.
+- **2026-12-23 — Two more from Epic 4 Story 5.1's close, at its Triage (Nathan; written by the Architect).** The close's section gains what "names no workphase" means for `null` (#15), and the Code Reviewer's nits from batch 7.2. No test changed with these deferrals.
+- **2026-12-24 — From Epic 4's epic-wide audit (Nathan; written by the Architect).** ATT-1.16's entry gains the forced stop that the end-of-epic test-plan pass added to its case, and its suite's new title. A new section holds two test notes from the audit. No test changed with these deferrals.
+- **2026-12-25 — Two single failures from Epic 4's epic-wide audit (Nathan; written by the Architect).** The catalog's new section holds them: DRAG-7.16's bottom edge, from the coverage review's first full run, and the DRAG-1.5 group's column entry, from Batch 2's area run. No test is skipped, and none changed with this deferral.
+- **2026-12-25 — ATT-1.16's nearest test (Nathan; written by the Architect).** Its entry gains the test Epic 4's coverage review named as the closest, and the one cell it asserts. No test changed with this note.
+- **2026-12-25 — DRAG-4.23's clock-test title (Nathan; written by the Architect).** Its cost-table row gains the title Epic 4's coverage review flagged: extending the test makes it true, otherwise it's retitled. No test changed with this note.

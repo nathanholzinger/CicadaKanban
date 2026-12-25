@@ -23,6 +23,7 @@ import {
   reorderWorkphases,
   seedColumn,
   seedItem,
+  seedUnknownWorkphaseItem,
   type SeededItem,
 } from './seed';
 import { descendantsRegionKey } from '../../client/src/components/workflow/dragRegions';
@@ -35,13 +36,6 @@ export type TargetBoard = Awaited<ReturnType<typeof targetBoard>>;
 export type TargetState = 'valid' | 'cycle-forming' | 'depth-capped';
 export type TargetTier = 'parent' | 'anchor' | 'neither';
 
-export const TARGET_ZOOM = { cardZoomDwellMs: 650, cardPopInDelayMs: 350, popSnapMs: 0 };
-
-// Picks the Card's own title, excluding the independently draggable Stubs in its expanded section.
-export function pickUpTargetCard(page: Page, card: SeededItem) {
-  return pickUp(page, itemRow(page, card.id).getByText(card.title, { exact: true }));
-}
-
 export async function targetBoard(request: APIRequestContext, name: string) {
   const board = await seedBoardFixture(request, name);
   expect(board.board.itemDepthCap).toBeGreaterThanOrEqual(6);
@@ -49,13 +43,13 @@ export async function targetBoard(request: APIRequestContext, name: string) {
 }
 
 export async function seedNonTargetPlaces(request: APIRequestContext, board: TargetBoard) {
-  const unsorted = await seedItem(request, { title: 'Unsorted item', projectId: board.project.id });
+  const unsorted = await seedUnknownWorkphaseItem(request, { title: 'Unsorted item', projectId: board.project.id });
   const expandedId = await mergeRange(request, board.board, board.todo.id, board.doing.id, 'expanded');
   const [a, b] = await addWorkphases(request, board.workflow.id, ['Broken start', 'Broken end']);
   await seedColumn(request, board.workflow.id, a.id, b.id);
   await reorderWorkphases(
     request,
-    [board.todo, board.doing, board.review, board.done, b, a].map((phase, position) => ({ id: phase.id, position })),
+    [board.todo, board.doing, board.review, board.shipped, b, a].map((phase, position) => ({ id: phase.id, position })),
   );
   return { unsorted, expandedId };
 }
@@ -101,7 +95,7 @@ export async function targetChild(request: APIRequestContext, parent: SeededItem
   expect(await fetchItem(request, row.id)).toMatchObject({
     parentId: parent.id,
     isAttached: 1,
-    workphaseId: parent.workphaseId,
+    workphaseId: null,
   });
   return row;
 }

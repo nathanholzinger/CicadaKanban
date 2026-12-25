@@ -2,7 +2,7 @@
 
 **Next ID:** BCU-2.11
 
-**The setup,** for the cases that name it: workflow `WF` with non-terminal workphases `W1`, `W2`, `W3` and `W4`, in that order, and board `B` of `WF`, holding only the columns each case names. `V1` is a workphase of another workflow, `WF2`.
+**The setup,** for the cases that name it: workflow `WF` with workphases `W1`, `W2`, `W3` and `W4`, in that order, and board `B` of `WF`, holding only the columns each case names. `V1` is a workphase of another workflow, `WF2`.
 
 | ID | Case | Priority | Status |
 |---|---|---|---|

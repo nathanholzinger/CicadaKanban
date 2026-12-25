@@ -1,4 +1,5 @@
-// Workphase CRUD + reorder state for BoardView.
+// The workflow's workphases and their create, rename and delete, for BoardView. The panel's add-form
+// drafts are the panel's own (`WorkphaseManagerPanel.tsx`).
 
 import { useState } from 'react';
 import type { Workphase } from '../../types';
@@ -6,18 +7,19 @@ import { createWorkphase, updateWorkphase, deleteWorkphase } from '../../api/wor
 
 export function useWorkphaseManagement(workflowId: string) {
   const [workphases, setWorkphases] = useState<Workphase[]>([]);
-  const [addingWorkphase, setAddingWorkphase] = useState(false);
-  const [newWorkphaseName, setNewWorkphaseName] = useState('');
 
-  async function handleCreateWorkphase() {
-    if (!newWorkphaseName.trim()) return;
+  // Whether a workphase was made: a blank name makes none, and a failed create is logged, so the caller
+  // keeps its draft and has nothing to reload.
+  async function handleCreateWorkphase(name: string): Promise<boolean> {
+    const trimmed = name.trim();
+    if (!trimmed) return false;
     try {
-      const workphase = await createWorkphase({ workflowId, name: newWorkphaseName.trim() });
+      const workphase = await createWorkphase({ workflowId, name: trimmed });
       setWorkphases(prev => [...prev, workphase]);
-      setNewWorkphaseName('');
-      setAddingWorkphase(false);
+      return true;
     } catch (err) {
       console.error('Failed to create workphase:', err);
+      return false;
     }
   }
 
@@ -39,10 +41,6 @@ export function useWorkphaseManagement(workflowId: string) {
   return {
     workphases,
     setWorkphases,
-    addingWorkphase,
-    setAddingWorkphase,
-    newWorkphaseName,
-    setNewWorkphaseName,
     handleCreateWorkphase,
     handleRenameWorkphase,
     handleDeleteWorkphase,

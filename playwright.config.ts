@@ -54,7 +54,9 @@ export default defineConfig({
     },
     {
       name: `client ${slot}`,
-      command: 'npm run dev -- --strictPort',
+      // Vite refuses a second dev process for one project unless the lock is bypassed, and every slot
+      // runs its own, beside any dev server already up.
+      command: 'npm run dev -- --strictPort --bypass-lock',
       cwd: './client',
       port: clientPort(slot),
       env: {

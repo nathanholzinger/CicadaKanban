@@ -5,9 +5,11 @@ import { Router, type Response } from 'express';
 import { eq } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable, SQLiteUpdateSetSource } from 'drizzle-orm/sqlite-core';
 import { db } from '../db/index.js';
-import { items, projects } from '../db/schema.js';
+import { items, projects, workphases } from '../db/schema.js';
 import { resetTestDb } from '../db/resetTestDb.js';
 import { referenceShapeError } from '../domain/references.js';
+import { existsById } from '../lib/getOrNotFound.js';
+import { trackingModeSchema } from '../schemas/items.js';
 
 const router = Router();
 
@@ -45,6 +47,46 @@ router.patch('/items/:id/position', (req, res) => {
     return;
   }
   writeOrNotFound(res, items, req.params.id, { position }, 'Item not found');
+});
+
+// The same for an item's workphase, an id or `null`, for an item no write could
+// leave there: one tracked by Quick that holds a workphase, or one in a workphase
+// of another workflow. The workphase must exist: the column is a foreign key.
+router.patch('/items/:id/workphase', (req, res) => {
+  const { workphaseId } = req.body;
+  const shapeError = referenceShapeError('workphaseId', workphaseId, { nullable: true });
+  if (shapeError) {
+    res.status(400).json({ error: shapeError });
+    return;
+  }
+  if (workphaseId !== null && !existsById(workphases, workphaseId)) {
+    res.status(400).json({ error: 'workphaseId names no workphase' });
+    return;
+  }
+  writeOrNotFound(res, items, req.params.id, { workphaseId }, 'Item not found');
+});
+
+// The same for an item's saved Tracking choice, `quick` or `workflow`, for an item
+// no write could leave saved as it: one with no project saved as Workflow, which a
+// create refuses or saves as Quick (wiki item-status §2.2, §3.4).
+router.patch('/items/:id/tracking-mode', (req, res) => {
+  const parsed = trackingModeSchema.safeParse(req.body.trackingMode);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0].message });
+    return;
+  }
+  writeOrNotFound(res, items, req.params.id, { trackingMode: parsed.data }, 'Item not found');
+});
+
+// The same for an item's creation time, so a test of an order by creation time,
+// then id, can tell the two apart and build a tie: ids are random.
+router.patch('/items/:id/created-at', (req, res) => {
+  const { createdAt } = req.body;
+  if (typeof createdAt !== 'number' || !Number.isFinite(createdAt)) {
+    res.status(400).json({ error: 'createdAt must be a finite number' });
+    return;
+  }
+  writeOrNotFound(res, items, req.params.id, { createdAt }, 'Item not found');
 });
 
 // The same for a project, which no request gives a chosen position, or none

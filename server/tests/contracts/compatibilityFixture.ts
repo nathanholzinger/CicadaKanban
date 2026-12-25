@@ -55,18 +55,33 @@ export async function seedCompatibilityFixture(variant: FixtureVariant = 'ordina
   const foreignWorkflow = await createWorkflow(foreignProject.id, { name: 'Foreign workflow' });
   const todo = await createWorkphase(workflow.id, { name: 'Todo' });
   const active = await createWorkphase(workflow.id, { name: 'Active', triggersNotification: true });
-  const done = await createWorkphase(workflow.id, { name: 'Done', isTerminal: true });
+  // An ordinary workphase that happens to be named Done: a workphase has no done setting (wiki item-status
+  // §2.1), and an item that is done holds a status, not this.
+  const done = await createWorkphase(workflow.id, { name: 'Done' });
   const foreignPhase = await createWorkphase(foreignWorkflow.id, { name: 'Foreign phase' });
   const itemInput = { projectId: project.id, workphaseId: todo.id };
   const prevItem = await createItem({ ...itemInput, title: 'Previous' });
   const movingItem = await createItem({ ...itemInput, title: 'Moving' });
   const nextItem = await createItem({ ...itemInput, title: 'Next' });
   const parentItem = await createItem({ ...itemInput, title: 'Parent' });
-  const attachedChild = await createItem({ parentId: movingItem.id, title: 'Attached child' });
-  const detachedChild = await createItem({ parentId: movingItem.id, title: 'Detached child', isAttached: false });
+  // An Active Stub, as every Stub of an upgraded database is, so a detach files it where its Card is shown; the
+  // anchor child is a Backlog one, as a Stub created since the upgrade is.
+  const attachedChild = await createItem({ parentId: movingItem.id, title: 'Attached child', status: 'active' });
+  const detachedChild = await createItem({
+    parentId: movingItem.id,
+    title: 'Detached child',
+    isAttached: false,
+    workphaseId: todo.id,
+  });
   const anchorChild = await createItem({ parentId: parentItem.id, title: 'Anchor child' });
-  const unsortedItem = await createItem({ projectId: project.id, title: 'Unsorted' });
-  const doneItem = await createItem({ ...itemInput, title: 'Completed', workphaseId: done.id });
+  // Active with no workphase: the board can't place it, so it is Unknown workphase there.
+  const unsortedItem = await createItem({
+    projectId: project.id,
+    title: 'Unsorted',
+    status: 'active',
+    workphaseId: null,
+  });
+  const doneItem = await createItem({ projectId: project.id, title: 'Completed', status: 'done' });
   const foreignItem = await createItem({
     projectId: foreignProject.id,
     workphaseId: foreignPhase.id,
@@ -132,9 +147,10 @@ export async function seedCompatibilityFixture(variant: FixtureVariant = 'ordina
   if (variant === 'item-reindex') setItemPosition(nextItem.id, 1600);
   if (variant === 'project-reindex') setProjectPosition(nextProject.id, 1600);
   if (variant === 'project-null-anchor') setProjectPosition(prevProject.id, null);
+  // The moving item left in another workflow's workphase, with its attached child still holding no workphase: a
+  // state no write produces, since a reparent keeps no Free item in a workphase of the workflow it left.
   if (variant === 'foreign-item') setItemWorkphase(movingItem.id, foreignPhase.id);
-  // Through the routes, so the cascade to the parent's attached child is the real one: a state a
-  // write can produce, with a workphase that notifies.
+  // Through the routes: a state a write can produce, with a workphase that notifies.
   if (variant === 'parent-in-active') await move(parentItem.id, { workphaseId: active.id }).expect(200);
   if (variant === 'project-depth-cap') {
     // A chain under the foreign project down to the depth cap: its last project is at the cap, the one
@@ -167,8 +183,8 @@ export async function seedCompatibilityFixture(variant: FixtureVariant = 'ordina
   if (variant === 'board-columns' || variant === 'board-broken') {
     // Columns and extra boards to read and write; the ordinary fixture's workflows have only their default
     // boards. The main workflow's default board gets one expanded column named Work over Todo and Active,
-    // so Done is uncovered; a second board, made once the phases exist, gets one column for each; a third
-    // has none. The foreign workflow's default board is its only one. One item is filed in the foreign
+    // so the phase named Done is uncovered; a second board, made once the phases exist, gets one column for each; a
+    // third has none. The foreign workflow's default board is its only one. One item is filed in the foreign
     // workflow's phase, so it shows as an invalid item on the main workflow's boards, beside the one with
     // no workphase.
     const [defaultBoard] = await boardsOf(workflow.id);

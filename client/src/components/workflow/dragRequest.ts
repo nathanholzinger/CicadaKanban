@@ -34,16 +34,14 @@ function anchorFor(
   return {};
 }
 
-// A placement that resolves to the list and ordinal the item already
-// occupies writes nothing — one rule for every "nothing to write": a
-// covered-set member released in the middle band, an empty or done region,
-// a Stub put back at its own slot, a bare-container fallback, and a null
-// placement. At a column/sub-row layer, though, a real, non-trivial anchor
-// is never identity, even in the item's own slot: the release there always
-// sends the anchor `dropAnchorFor` named, since "after the card above" and
-// "before the card below" can genuinely differ once other workphases' items
-// sit between them in the workflow-wide order
-// (wiki board-drag-interaction §2, rule 5). A Descendants release in the
+// A placement that resolves to the list and ordinal the item already occupies writes nothing — one
+// rule for every "nothing to write": a covered-set member released in the middle band, the same for
+// the Backlog list's middle band, an empty region, an item set back down in its own Done list or alone
+// in its own Backlog list, a Stub put back at its own slot, a bare-container fallback, and a null
+// placement. At a column, sub-row or Backlog-list layer, though, a real, non-trivial anchor is never
+// identity, even in the item's own slot: the release there always sends the anchor `dropAnchorFor`
+// named, since "after the card above" and "before the card below" can genuinely differ once other
+// workphases' items sit between them in the workflow-wide order (wiki board-drag-interaction §2, rule 5). A Descendants release in the
 // item's own gap and depth does write nothing, but that's decided before
 // this runs (`descendantsProjection.ts::descendantsReleasePlacement`).
 //
@@ -53,7 +51,7 @@ function anchorFor(
 // own Stub: a detached child's origin is a *workphase* placement and a
 // re-attach's is a *parent* one, so the two kinds never match. Same list:
 // both name a `parentId` and it's the same one, or neither names a
-// `parentId` and the `workphaseId`s agree (an omitted `workphaseId` always
+// `parentId` and the statuses and `workphaseId`s agree (an omitted `status` or `workphaseId` always
 // means "unchanged"). Same ordinal: `'existing'` always; `'first'`/`'last'`/
 // `'append'`/an explicit anchor only when `others` is empty, or the anchor
 // isn't one of them — genuinely nothing to order against (`others` excludes
@@ -63,7 +61,8 @@ function anchorFor(
 export function isIdentity(origin: Placement, placement: Placement, others: readonly { id: string }[]): boolean {
   const sameList = hasParentOpinion(placement)
     ? hasParentOpinion(origin) && placement.parentId === origin.parentId
-    : (placement.workphaseId ?? origin.workphaseId) === origin.workphaseId;
+    : (placement.status ?? origin.status) === origin.status &&
+      (placement.workphaseId ?? origin.workphaseId) === origin.workphaseId;
   if (!sameList) return false;
   // Hoisted to a const so the narrowing survives into the `some` callback —
   // a property path (`placement.slot`) doesn't narrow inside a closure.
@@ -81,24 +80,51 @@ export function isIdentity(origin: Placement, placement: Placement, others: read
 // §10). `null` for a `null` placement (drawn where it already is) or an
 // identity alike — the caller sends nothing either way. For a release that
 // does send one, the placement is what stays on as the pending marker
-// (`sendItemMove`). `item` is only consulted for its *current*
-// `workphaseId`, to decide whether the field is even worth sending — never
-// for the identity check itself (that's `origin`'s job).
+// (`sendItemMove`). `item` is only consulted for its *current* `workphaseId` and `status`, to decide whether
+// each field is even worth sending, and its Tracking choice, which decides whether a workphase is named.
+// It's never read for the identity check itself (that's `origin`'s job).
 export function toRequest(
-  item: Pick<Item, 'workphaseId'>,
+  item: Pick<Item, 'workphaseId' | 'status' | 'trackingMode'>,
   origin: Placement,
   placement: Placement | null,
   others: readonly { id: string }[],
 ): MoveItemInput | null {
   if (!placement || isIdentity(origin, placement, others)) return null;
-  const workphaseId = placement.workphaseId !== item.workphaseId ? placement.workphaseId : undefined;
+  const request = requestFor(item, origin, placement, others);
+  // A set-down that changes nothing the request can say (a Backlog item with no position put back in the
+  // Backlog list) has no write to send.
+  return Object.values(request).every(value => value === undefined) ? null : request;
+}
+
+// A workphase is named only for an item that lands tracked by Workflow: the choice the placement leaves, or
+// else the item's own. An item saved as Quick that lands in the region holding the first workphase names
+// none, so the server keeps it Quick and files it in no workphase, though the placement draws it in that
+// region's list (wiki board-drag-interaction §5, §8; wiki item-status §4.7).
+function requestFor(
+  item: Pick<Item, 'workphaseId' | 'status' | 'trackingMode'>,
+  origin: Placement,
+  placement: Placement,
+  others: readonly { id: string }[],
+): MoveItemInput {
+  const landsQuick = (placement.trackingMode ?? item.trackingMode) === 'quick';
+  const listWorkphaseId = landsQuick ? undefined : placement.workphaseId;
+  const workphaseId = listWorkphaseId !== item.workphaseId ? listWorkphaseId : undefined;
+  const status = placement.status !== item.status ? placement.status : undefined;
   if (hasParentOpinion(placement)) {
     if (placement.parentId === null) {
       // Detaching (a card-list placement previewing Free, `parentId: null`)
       // writes `isAttached: false` and leaves the real `parentId` exactly
       // what it already is (wiki board-drag-interaction §8); the position
-      // resolves in the workflow-wide scope like any Card's.
-      return { workphaseId, isAttached: false, ...anchorFor(placement.slot, others) };
+      // resolves in the workflow-wide scope like any Card's. It names the list's
+      // status whatever the Stub's own, and its workphase for a Stub that lands tracked by Workflow, since
+      // the gesture names them: a detach that named neither would file the item by its own status
+      // (wiki item-attachment §2a).
+      return {
+        workphaseId: listWorkphaseId,
+        status: placement.status,
+        isAttached: false,
+        ...anchorFor(placement.slot, others),
+      };
     }
     // Same parent as `origin`'s own is what tells a position-only reorder
     // from a full reparent — never the slot's shape, since a reparent
@@ -117,12 +143,18 @@ export function toRequest(
     // among a different Card's Stubs.
     return { parentId: placement.parentId, isAttached: true, ...anchorFor(placement.slot, others) };
   }
-  // An append for a Free item names its workphase even when it is the one the
-  // item holds: a move with a workphase and no anchor is what the server answers
+  // An append for a Free item that lands tracked by Workflow names its workphase even when it is the one
+  // the item holds: a move with a workphase and no anchor is what the server answers
   // with the append, and one with neither places nothing
-  // (`server/src/lib/itemHierarchy.ts::applyHierarchyRequest`).
+  // (`server/src/lib/itemHierarchy.ts::applyHierarchyRequest`). So does an item that becomes Active
+  // (a drag out of Done or Backlog): it takes the list's workphase, which its row may still hold
+  // from before (an old Done workphase), so naming it is the only way the write says which. One that lands
+  // Quick names no workphase: leaving Done with no anchor, its status alone takes the append
+  // (wiki item-positioning §2.1).
+  const entersActive = status === 'active';
   return {
-    workphaseId: placement.slot === 'append' ? placement.workphaseId : workphaseId,
+    workphaseId: placement.slot === 'append' || entersActive ? listWorkphaseId : workphaseId,
+    status,
     ...anchorFor(placement.slot, others),
   };
 }
@@ -158,7 +190,8 @@ function pendingPlacementFor(placement: Placement, request: MoveItemInput): Plac
 // Every board-gesture write path — Card, Stub, and Descendants releases
 // alike — goes through `toRequest` and then here, by way of
 // `useBoardDnd.ts::commitRelease`, so the contract can't drift between
-// them. `moveItem` is dependency-injected so a test can substitute a
+// them. Also called by `useBoardDnd.ts::checkItem`, an item's checkbox,
+// whose move names only the status. `moveItem` is dependency-injected so a test can substitute a
 // rejecting stub without mocking the module.
 export async function sendItemMove(
   moveItem: (id: string, data: MoveItemInput) => Promise<ItemWriteResponse>,

@@ -1,11 +1,12 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
   CARD_LIST_REGION_SELECTOR,
   DRAG_OVERLAY_ATTR,
   DRAG_REGION_ATTR,
 } from '../../client/src/components/workflow/dragRegions';
 
-// The board's own card and column locators, spelled once for the specs to share.
+// The board's own card and column locators, spelled once for the specs to share, and beside the item Sheet's panel, its
+// open and closed checks and its close.
 
 // `scope` is a `Locator` (rather than always the whole `page`) so a caller
 // can disambiguate a Card that also matches on a floating DragOverlay copy
@@ -24,10 +25,39 @@ export async function titlesIn(scope: Locator): Promise<string[]> {
   return scope.getByRole('article').evaluateAll(els => els.map(e => e.getAttribute('aria-label') ?? ''));
 }
 
+// One of Unsorted's groups (`WorkphaseCardList.tsx`), by its heading: an uncovered workphase's name, "Unknown
+// workphase" or "Active (no workphases)". The groups have no accessible name, so this reads Unsorted's layout
+// (`UnsortedBucket.tsx`): its body is the second of its children, and each group is a child of the body whose first
+// child is its heading, then its Cards. Only the heading is matched, so a Card titled like a heading doesn't count.
+export function unsortedGroup(page: Page, label: string): Locator {
+  return column(page, 'Unsorted')
+    .locator(':scope > div')
+    .nth(1)
+    .locator(':scope > div')
+    .filter({ has: page.locator(':scope > div:first-child').getByText(label, { exact: true }) });
+}
+
 // The item detail panel. It stays in the page when closed, slid out of view, so
 // a spec opens an item before it reads from this.
 export function itemPanel(page: Page): Locator {
   return page.getByRole('complementary', { name: 'Item details', exact: true });
+}
+
+// The item Sheet is open: its panel is slid into view. Reads the panel's slide class, matched as a whole word.
+export const expectSheetOpen = (page: Page) => expect(itemPanel(page)).toHaveClass(/(^|\s)translate-x-0(\s|$)/);
+
+// The item Sheet is closed: its panel stays in the page, slid out of view. Reads the panel's slide class, matched as a
+// whole word.
+export const expectSheetClosed = (page: Page) => expect(itemPanel(page)).toHaveClass(/(^|\s)translate-x-full(\s|$)/);
+
+// Closes the open Sheet by its X. The caller asserts the close (`expectSheetClosed`).
+export const closeSheet = (page: Page) => itemPanel(page).getByRole('button', { name: 'Close panel' }).click();
+
+// Clicks `opener`, a Card or a Stub row, and returns the Sheet it opens, once the Sheet's heading names `title`.
+export async function openSheet(page: Page, opener: Locator, title: string) {
+  await opener.click();
+  await expect(sheetHeading(page, title)).toBeVisible();
+  return itemPanel(page);
 }
 
 // The live sortable Card and Stub rows' identifying attribute. It excludes the
@@ -39,6 +69,25 @@ export function itemRow(scope: Page | Locator, id: string): Locator {
 
 export function itemRowButton(scope: Page | Locator, id: string, title: string): Locator {
   return itemRow(scope, id).getByRole('button', { name: title, exact: true });
+}
+
+// An item's checkbox (`ItemCheckbox.tsx::ItemCheckbox`), a Stub's or a Card's, by the accessible name that names its
+// title. Every Stub-row render on the board draws one, and so does every render of a Card drawn with the Quick
+// choice, so `scope` picks the render: a row (`itemRow`), the hierarchy modal, or the carried copy (`dragOverlay`).
+// A Card's row holds its Stubs' rows, whose boxes are named by their own titles. Mid-drag, the carried item's ghost
+// and its carried copy each draw one by the same name, so a lookup on the whole page finds two.
+export function stubBox(scope: Page | Locator, title: string): Locator {
+  return scope.getByRole('checkbox', { name: `Done: ${title}`, exact: true });
+}
+
+// `item`'s box in its live row, a Stub's or a Card's.
+export function stubBoxOf(scope: Page | Locator, item: { id: string; title: string }): Locator {
+  return stubBox(itemRow(scope, item.id), item.title);
+}
+
+// The heading the item Sheet shows for the item titled `title`.
+export function sheetHeading(page: Page, title: string): Locator {
+  return itemPanel(page).getByRole('heading', { name: title, exact: true });
 }
 
 // An exact region key, or the first column/sub-row region in a column group.

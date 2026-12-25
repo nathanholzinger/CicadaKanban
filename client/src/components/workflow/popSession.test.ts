@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { DropSide } from '../../lib/hierarchyPlacement';
-import type { DragRegion } from './dragRegions';
+import { statusRegionKey, type DragRegion } from './dragRegions';
 import type { DragTuning } from './dragTuning';
 import {
   advanceModalHold,
@@ -152,6 +152,18 @@ describe('locked', () => {
     });
   });
 
+  it.each(['backlog', 'done'] as const)(
+    'DRAG-1.38: the %s list holds over its outer body the same way: below its last card, still locked, and past it the pop-out clock starts',
+    status => {
+      const L = region(statusRegionKey(status), rect(0, 0, 100, 120), { boundsRect: rect(0, 0, 100, 400) });
+      expect(step(startPopSession(L.key), { x: 50, y: 200 }, 0, [L])).toEqual(startPopSession(L.key));
+      expect(step(startPopSession(L.key), { x: 50, y: 450 }, 0, [L])).toEqual({
+        ...startPopSession(L.key),
+        outsideSince: 0,
+      });
+    },
+  );
+
   it('DRAG-7.10: a Descendants region with a boundsRect is still inside over that box, the hierarchy modal’s header above its list', () => {
     const list = descendantsRegion('card-m', rect(0, 100, 200, 300), A.key, { boundsRect: rect(0, 0, 200, 400) });
     const inHeader = { x: 100, y: 40 };
@@ -222,72 +234,110 @@ describe('locked', () => {
   });
 });
 
-// A locked column/sub-row's zoom-in candidate comes from the *named
+// A locked column, sub-row or Backlog list's zoom-in candidate comes from the *named
 // relation* (`dragCollision.ts::dropAnchorFor`'s answer, passed as
 // `namedAnchor`), not a hit test, and it is the named Card's Descendants layer:
 // the zoom lands there at once, with no stop at the Card between. `inA` below is
 // deliberately nowhere near either card's rect throughout, so the pointer's
-// position can't be what picks the Card.
-describe('locked column/sub-row: the named-card zoom-in candidate', () => {
+// position can't be what picks the Card. The Done list is the exception, below.
+describe('a locked card list: the named-card zoom-in candidate', () => {
   const withCards = [A, B, C, P, Q];
   const namedP = (side: DropSide = 'after') => ({ anchorId: P.cardId, side });
 
-  it('DRAG-1.4, DRAG-4.20: holding the named relation past the dwell shows the cue phase, still locked in the column — nothing pops on the dwell alone', () => {
-    let s = step(startPopSession(A.key), inA, 0, withCards, namedP());
-    expect(s.hover).toEqual({ regionKey: P.key, since: 0, poppable: true, side: 'after', phase: 'dwell' });
-    s = step(s, inA, DWELL, withCards, namedP());
-    expect(s.hover).toEqual({ regionKey: P.key, since: 0, poppable: true, side: 'after', phase: 'cue' });
-    expect(s.contextKey).toBe(A.key);
+  // The hold's stages and resets, in column A and in the Backlog list alike: DRAG-4.41 has the
+  // Backlog list's zoom run as in any column. The Backlog list stands where A does and holds P and
+  // Q, at the same keys and boxes, so every point and key below reads the same in both.
+  const backlogList = region(statusRegionKey('backlog'), A.rect);
+  const inBacklogList = (card: typeof P) => descendantsRegion(card.cardId, card.rect, backlogList.key);
+  describe.each([
+    { list: 'column A', inBacklog: false, L: A, cards: withCards },
+    {
+      list: 'the Backlog list',
+      inBacklog: true,
+      L: backlogList,
+      cards: [backlogList, B, C, inBacklogList(P), inBacklogList(Q)],
+    },
+  ])('in $list', ({ inBacklog, L, cards }) => {
+    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-1.4, DRAG-4.20'}: holding the named relation past the dwell shows the cue phase, still locked in the list — nothing pops on the dwell alone`, () => {
+      let s = step(startPopSession(L.key), inA, 0, cards, namedP());
+      expect(s.hover).toEqual({ regionKey: P.key, since: 0, poppable: true, side: 'after', phase: 'dwell' });
+      s = step(s, inA, DWELL, cards, namedP());
+      expect(s.hover).toEqual({ regionKey: P.key, since: 0, poppable: true, side: 'after', phase: 'cue' });
+      expect(s.contextKey).toBe(L.key);
+    });
+
+    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-4.19, DRAG-4.20'}: holding it through the cue zooms straight into the named Card’s Descendants layer, wherever the bare cursor happens to be`, () => {
+      const s = step(startPopSession(L.key), inA, 0, cards, namedP());
+      const popped = step(s, inA, DWELL + CUE, cards, namedP());
+      expect(popped.contextKey).toBe(P.key);
+      expect(popped.hover).toBeNull();
+    });
+
+    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-1.4, DRAG-4.22'}: a different named card resets the hold from the dwell, even mid-cue`, () => {
+      let s = step(startPopSession(L.key), inA, 0, cards, namedP());
+      s = step(s, inA, DWELL + 10, cards, namedP());
+      expect(s.hover?.phase).toBe('cue');
+      s = step(s, inA, DWELL + 20, cards, { anchorId: Q.cardId, side: 'after' });
+      expect(s.hover).toEqual({ regionKey: Q.key, since: DWELL + 20, poppable: true, side: 'after', phase: 'dwell' });
+    });
+
+    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-1.4, DRAG-4.22'}: the same card on its other side resets the hold too`, () => {
+      let s = step(startPopSession(L.key), inA, 0, cards, namedP('after'));
+      s = step(s, inA, DWELL + 10, cards, namedP('after'));
+      expect(s.hover?.phase).toBe('cue');
+      s = step(s, inA, DWELL + 20, cards, namedP('before'));
+      expect(s.hover).toEqual({ regionKey: P.key, since: DWELL + 20, poppable: true, side: 'before', phase: 'dwell' });
+    });
+
+    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-4.22'}: leaving the list mid-cue clears the cue at once, and nothing counts toward a zoom in but the pop-out`, () => {
+      let s = step(startPopSession(L.key), inA, 0, cards, namedP());
+      s = step(s, inA, DWELL + 10, cards, namedP());
+      expect(s.hover?.phase).toBe('cue');
+
+      s = step(s, gap, DWELL + 20, cards, namedP());
+
+      expect(s.hover).toBeNull();
+      expect(s.contextKey).toBe(L.key);
+      expect(popDueAt(s, tuning)).toBe(DWELL + 20 + OUT);
+    });
+
+    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-4.22'}: a pop out leaves nothing of the hold, so the list entered again starts a fresh dwell`, () => {
+      let s = step(startPopSession(L.key), inA, 0, cards, namedP());
+      s = step(s, inA, DWELL + 10, cards, namedP());
+      s = step(s, gap, DWELL + 20, cards, namedP());
+      s = step(s, gap, DWELL + 20 + OUT, cards, namedP());
+      expect(s).toEqual(startPopSession(null));
+
+      const back = DWELL + 30 + OUT;
+      s = step(s, inA, back, cards, namedP());
+      s = step(s, inA, back + IN, cards, namedP());
+
+      expect(s.contextKey).toBe(L.key);
+      expect(s.hover).toEqual({ regionKey: P.key, since: back + IN, poppable: true, side: 'after', phase: 'dwell' });
+    });
+
+    it(`${inBacklog ? 'DRAG-4.41' : 'DRAG-4.20'}: popDueAt schedules the dwell-end milestone first (so the cue can mount with the cursor perfectly still), then the final pop once the cue has started`, () => {
+      const dwelling = step(startPopSession(L.key), inA, 0, cards, namedP());
+      expect(popDueAt(dwelling, tuning)).toBe(DWELL);
+      const cueing = step(dwelling, inA, DWELL, cards, namedP());
+      expect(popDueAt(cueing, tuning)).toBe(DWELL + CUE);
+    });
   });
 
-  it('DRAG-4.19, DRAG-4.20: holding it through the cue zooms straight into the named Card’s Descendants layer, wherever the bare cursor happens to be', () => {
-    const s = step(startPopSession(A.key), inA, 0, withCards, namedP());
-    const popped = step(s, inA, DWELL + CUE, withCards, namedP());
-    expect(popped.contextKey).toBe(P.key);
-    expect(popped.hover).toBeNull();
-  });
-
-  it('DRAG-1.4, DRAG-4.22: a different named card resets the hold from the dwell, even mid-cue', () => {
-    let s = step(startPopSession(A.key), inA, 0, withCards, namedP());
-    s = step(s, inA, DWELL + 10, withCards, namedP());
-    expect(s.hover?.phase).toBe('cue');
-    s = step(s, inA, DWELL + 20, withCards, { anchorId: Q.cardId, side: 'after' });
-    expect(s.hover).toEqual({ regionKey: Q.key, since: DWELL + 20, poppable: true, side: 'after', phase: 'dwell' });
-  });
-
-  it('DRAG-1.4, DRAG-4.22: the same card on its other side resets the hold too', () => {
-    let s = step(startPopSession(A.key), inA, 0, withCards, namedP('after'));
-    s = step(s, inA, DWELL + 10, withCards, namedP('after'));
-    expect(s.hover?.phase).toBe('cue');
-    s = step(s, inA, DWELL + 20, withCards, namedP('before'));
-    expect(s.hover).toEqual({ regionKey: P.key, since: DWELL + 20, poppable: true, side: 'before', phase: 'dwell' });
-  });
-
-  it('DRAG-4.22: leaving the column mid-cue clears the cue at once, and nothing counts toward a zoom in but the pop-out', () => {
-    let s = step(startPopSession(A.key), inA, 0, withCards, namedP());
-    s = step(s, inA, DWELL + 10, withCards, namedP());
-    expect(s.hover?.phase).toBe('cue');
-
-    s = step(s, gap, DWELL + 20, withCards, namedP());
-
-    expect(s.hover).toBeNull();
-    expect(s.contextKey).toBe(A.key);
-    expect(popDueAt(s, tuning)).toBe(DWELL + 20 + OUT);
-  });
-
-  it('DRAG-4.22: a pop out leaves nothing of the hold, so the column entered again starts a fresh dwell', () => {
-    let s = step(startPopSession(A.key), inA, 0, withCards, namedP());
-    s = step(s, inA, DWELL + 10, withCards, namedP());
-    s = step(s, gap, DWELL + 20, withCards, namedP());
-    s = step(s, gap, DWELL + 20 + OUT, withCards, namedP());
-    expect(s).toEqual(startPopSession(null));
-
-    const back = DWELL + 30 + OUT;
-    s = step(s, inA, back, withCards, namedP());
-    s = step(s, inA, back + IN, withCards, namedP());
-
-    expect(s.contextKey).toBe(A.key);
-    expect(s.hover).toEqual({ regionKey: P.key, since: back + IN, poppable: true, side: 'after', phase: 'dwell' });
+  it('DRAG-4.41: in the Backlog list the zoom keys on the named relation as in any column: the named Card, wherever the cursor is', () => {
+    const list = region(statusRegionKey('backlog'), rect(0, 0, 100, 400));
+    const B1 = descendantsRegion('b1', rect(10, 10, 80, 100), list.key);
+    const B2 = descendantsRegion('b2', rect(10, 120, 80, 100), list.key);
+    const belowBoth = { x: 50, y: 300 };
+    const inList = [list, B1, B2];
+    for (const [named, entered] of [
+      [{ anchorId: 'b1', side: 'after' as const }, B1.key],
+      [{ anchorId: 'b2', side: 'before' as const }, B2.key],
+    ] as const) {
+      const s = step(startPopSession(list.key), belowBoth, 0, inList, named);
+      expect(s.hover?.regionKey).toBe(entered);
+      expect(step(s, belowBoth, DWELL + CUE, inList, named).contextKey).toBe(entered);
+    }
   });
 
   it('DRAG-4.23: nothing named (alone in the list, or hovering nothing): no candidate at all', () => {
@@ -301,15 +351,69 @@ describe('locked column/sub-row: the named-card zoom-in candidate', () => {
     expect(s.contextKey).toBe(A.key);
   });
 
-  it('DRAG-4.20: popDueAt schedules the dwell-end milestone first (so the cue can mount with the cursor perfectly still), then the final pop once the cue has started', () => {
-    const dwelling = step(startPopSession(A.key), inA, 0, withCards, namedP());
-    expect(popDueAt(dwelling, tuning)).toBe(DWELL);
-    const cueing = step(dwelling, inA, DWELL, withCards, namedP());
-    expect(popDueAt(cueing, tuning)).toBe(DWELL + CUE);
-  });
-
   it('a Card’s Descendants layer is never a Board-layer target: the column under it is what a hover finds', () => {
     expect(step(startPopSession(null), inP, 0, [A, B, C, P]).hover?.regionKey).toBe(A.key);
+  });
+});
+
+// The Done list's rows don't slide, so its zoom-in candidate is the Card under the cursor, by
+// containment, and the named relation plays no part: the steps below pass a relation naming P1, or
+// none, and the cursor is never over P1 unless the case says so. The carried item's own row, the ghost, sits
+// first, above P1, and registers no region, as `dragStructure.ts` leaves out a Cycle-forming Card.
+describe('locked in the Done list: the Card under the cursor is the zoom-in candidate', () => {
+  const done = region(statusRegionKey('done'), rect(0, 0, 100, 400), { boundsRect: rect(0, 0, 100, 600) });
+  const P1 = descendantsRegion('p1', rect(10, 60, 80, 40), done.key); // y 60..100
+  const P2 = descendantsRegion('p2', rect(10, 110, 80, 40), done.key); // y 110..150
+  const inDone = [done, P1, P2];
+  const namedP1 = { anchorId: 'p1', side: 'after' as const };
+  const overP1 = { x: 50, y: 80 };
+  const overP2 = { x: 50, y: 130 };
+
+  it('DRAG-4.42: resting over P2, which is not named, runs the dwell and then the cue on P2, and zooms into it', () => {
+    let s = step(startPopSession(done.key), overP2, 0, inDone, namedP1);
+    expect(s.hover).toEqual({ regionKey: P2.key, since: 0, poppable: true, phase: 'dwell' });
+    s = step(s, overP2, DWELL, inDone, namedP1);
+    expect(s.hover).toEqual({ regionKey: P2.key, since: 0, poppable: true, phase: 'cue' });
+    expect(s.contextKey).toBe(done.key);
+    expect(step(s, overP2, DWELL + CUE, inDone, namedP1).contextKey).toBe(P2.key);
+  });
+
+  it('DRAG-4.42: with nothing named at all, the Card under the cursor is still the candidate', () => {
+    expect(step(startPopSession(done.key), overP1, 0, inDone, null).hover?.regionKey).toBe(P1.key);
+  });
+
+  it('DRAG-4.43: moving onto another Card mid-cue starts a fresh dwell on it', () => {
+    let s = step(startPopSession(done.key), overP1, 0, inDone, namedP1);
+    s = step(s, overP1, DWELL + 10, inDone, namedP1);
+    expect(s.hover?.phase).toBe('cue');
+    s = step(s, overP2, DWELL + 20, inDone, namedP1);
+    expect(s.hover).toEqual({ regionKey: P2.key, since: DWELL + 20, poppable: true, phase: 'dwell' });
+  });
+
+  it.each([
+    ['the ghost, first in the list', { x: 50, y: 30 }],
+    ['the gap between two cards', { x: 50, y: 105 }],
+    ['the list’s empty body', { x: 50, y: 500 }],
+  ])('DRAG-4.43: over %s the cursor is over no Card: the cue goes, and nothing counts toward a zoom in', (_, point) => {
+    let s = step(startPopSession(done.key), overP1, 0, inDone, namedP1);
+    s = step(s, overP1, DWELL + 10, inDone, namedP1);
+    s = step(s, point, DWELL + 20, inDone, namedP1);
+    expect(s).toEqual(startPopSession(done.key));
+    expect(step(s, point, DWELL + 20 + DWELL + CUE, inDone, namedP1)).toEqual(startPopSession(done.key));
+  });
+
+  it('DRAG-4.43: a Card with no registered region, an invalid target, never starts the dwell', () => {
+    const overInvalid = { x: 50, y: 200 }; // a Card is drawn here, but `dragStructure.ts` gave it no region
+    const s = step(startPopSession(done.key), overInvalid, 0, inDone, null);
+    expect(s.hover).toBeNull();
+    expect(step(s, overInvalid, DWELL + CUE, inDone, null).contextKey).toBe(done.key);
+  });
+
+  it('DRAG-4.43: leaving the list mid-cue clears the cue, and only the pop-out clock runs', () => {
+    let s = step(startPopSession(done.key), overP1, 0, inDone, namedP1);
+    s = step(s, overP1, DWELL + 10, inDone, namedP1);
+    s = step(s, { x: 200, y: 80 }, DWELL + 20, inDone, namedP1);
+    expect(s).toEqual({ ...startPopSession(done.key), outsideSince: DWELL + 20 });
   });
 });
 
@@ -335,7 +439,7 @@ describe('locked at a Card’s Descendants layer', () => {
     expect(s.outsideSince).toBe(OUT);
   });
 
-  it('DRAG-5.1, DRAG-5.13: leaving the Card’s box for popDelayMs is one pop, to the column the Card sits in', () => {
+  it('DRAG-5.17, DRAG-5.13: leaving the Card’s box for popDelayMs is one pop, to the column the Card sits in', () => {
     const away = step(startPopSession(P.key), aboveP, 0, inLayer);
     const popped = step(away, aboveP, OUT, inLayer);
     expect(popped.contextKey).toBe(A.key);

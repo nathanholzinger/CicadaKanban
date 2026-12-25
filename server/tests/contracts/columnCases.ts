@@ -220,11 +220,15 @@ export const columnCases: CompatibilityCase[] = [
     startWorkphaseId: f.todo,
     endWorkphaseId: f.todo,
   })),
-  create('a range spanning a non-terminal and a terminal workphase', f => ({
-    boardId: f.emptyBoard,
-    startWorkphaseId: f.active,
-    endWorkphaseId: f.done,
-  })),
+  create(
+    'a range may span the phase named Done, which is a workphase like the others',
+    f => ({
+      boardId: f.emptyBoard,
+      startWorkphaseId: f.active,
+      endWorkphaseId: f.done,
+    }),
+    201,
+  ),
   create('an array body is refused as not an object', () => []),
   create('an object name is refused as mistyped', f => ({
     boardId: f.emptyBoard,
@@ -267,7 +271,11 @@ export const columnCases: CompatibilityCase[] = [
   edit('a start in another workflow', f => ({ startWorkphaseId: f.foreignPhase }), 400),
   edit('a start after the end', f => ({ startWorkphaseId: f.active, endWorkphaseId: f.todo }), 400),
   edit('a range that overlaps a sibling', f => ({ endWorkphaseId: f.active }), 400, 'secondTodoColumn'),
-  edit('a range spanning a non-terminal and a terminal workphase', f => ({ endWorkphaseId: f.done }), 400),
+  edit(
+    'a range may span the phase named Done, which is a workphase like the others',
+    f => ({ endWorkphaseId: f.done }),
+    200,
+  ),
   edit('a start that is a number is refused as mistyped', () => ({ startWorkphaseId: 4 }), 400),
   edit('a start that is an array holding an id is refused as mistyped', f => ({ startWorkphaseId: [f.todo] }), 400),
   edit("a start that names no workphase is the range check's", () => ({ startWorkphaseId: 'missing' }), 400),

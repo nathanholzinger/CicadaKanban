@@ -7,6 +7,9 @@ import {
   mergeRange,
   paintedItemIds,
   dragBoxOf,
+  answerHeldMove,
+  holdMoveOf,
+  pickUpTargetCard,
 } from '../helpers/boardDragSurface';
 import { carveZone } from '../helpers/boardDragScenario';
 import { openTargetModal } from '../helpers/dragTargetScenario';
@@ -38,9 +41,10 @@ import {
   tabBy,
   topQuarter,
   type Point,
+  CARD_ZOOM,
 } from '../helpers/dragGesture';
 import { dropLineOn, placementShown, pointOutsideModal, rowIds } from '../helpers/overflowTree';
-import { holdNextWrite, settledWrites, successfulWrite, watchWrites } from '../helpers/requestHarness';
+import { settledWrites, successfulWrite, watchWrites, type WriteHold } from '../helpers/requestHarness';
 import { holdForcedStopCause } from '../helpers/forcedStopCause';
 import {
   DESCENDANTS_INDENT_PX,
@@ -52,8 +56,9 @@ import {
   descendantsRegionKey,
   subrowRegionKey,
 } from '../../client/src/components/workflow/dragRegions';
+import { BOARD_VIEWPORT } from '../helpers/boardViewport';
 
-test.use({ viewport: { width: 1800, height: 1400 } });
+test.use({ viewport: { ...BOARD_VIEWPORT, height: 1400 } });
 
 type Origin = 'card' | 'section' | 'modal';
 type Shape = 'five' | 'one' | 'two' | 'deep-two' | 'none' | 'free-only' | 'chain';
@@ -200,7 +205,7 @@ test(
         await expectGiven(request, page, s);
         const cause = await holdForcedStopCause(page, 'failed-item-drop');
         try {
-          await pickUp(page, itemRow(page, y.id).getByText('Y', { exact: true }));
+          await pickUpTargetCard(page, y);
           await hoverTo(page, await topQuarter(itemRow(page, s.p.id)));
           await release(page);
           await cause.ready();
@@ -254,7 +259,7 @@ test(
 
 // Holds a real earlier attach answer while the screen already previews X as P's last child.
 async function preparePendingX(page: Page, s: Scenario, tuning: Tuning) {
-  const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${s.x.id}/move`, outcome: 'succeed' });
+  const held = await holdMoveOf(page, s.x.id);
   await begin(page, s);
   await zoomHolding(page, s, tuning, s.p);
   await release(page);
@@ -264,12 +269,8 @@ async function preparePendingX(page: Page, s: Scenario, tuning: Tuning) {
   return held;
 }
 
-async function finishPendingX(page: Page, s: Scenario, held: Awaited<ReturnType<typeof holdNextWrite>> | null) {
-  if (!held) return;
-  const answered = successfulWrite(page, 'PATCH', `/api/items/${s.x.id}/move`);
-  held.release();
-  await answered;
-  await held.dispose();
+async function finishPendingX(page: Page, s: Scenario, held: WriteHold | null) {
+  if (held) await answerHeldMove(page, held, s.x.id);
 }
 
 async function aimBefore(page: Page, start: Point, target: Locator, levels = 0) {
@@ -329,10 +330,10 @@ test(
     await expectGiven(request, page, s);
     const b = s.branch.find(row => row.title === 'B')!;
     const b1 = s.branch.find(row => row.title === 'B1')!;
-    const attach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${c.id}/move`, outcome: 'succeed' });
-    const detach = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${b.id}/move`, outcome: 'succeed' });
+    const attach = await holdMoveOf(page, c.id);
+    const detach = await holdMoveOf(page, b.id);
     try {
-      await pickUp(page, itemRow(page, c.id).getByText('C', { exact: true }));
+      await pickUpTargetCard(page, c);
       await zoomHolding(page, s, tuning, s.x);
       await release(page);
       expect((await attach.arrived()).status).toBe(200);
@@ -637,7 +638,7 @@ test(
     const s = await seedCase(request, { origin: 'card' });
     const tuning = await openCase(page, projectSidebar, s);
     await expectGiven(request, page, s);
-    const held = await holdNextWrite(page, { method: 'PATCH', url: `**/api/items/${s.x.id}/move`, outcome: 'succeed' });
+    const held = await holdMoveOf(page, s.x.id);
     const writes = watchWrites(page);
     try {
       await begin(page, s);
@@ -792,13 +793,11 @@ async function seedCountTable(
 function caseTuning(levels: number, override: Partial<Tuning> = {}) {
   return {
     ...NO_POP,
+    ...CARD_ZOOM,
     popDelayMs: 650,
     popDistancePx: 60,
-    cardZoomDwellMs: 650,
-    cardPopInDelayMs: 350,
     modalHoldDwellMs: 200,
     modalHoldCueMs: 300,
-    popSnapMs: 0,
     sectionLevels: levels,
     ...override,
   };

@@ -116,7 +116,7 @@ An exported function whose contract isn't obvious from its name and types may ca
 | (e) a `<file>::<symbol>` that doesn't resolve, or names an ambiguous file | `symbol-ref` |
 | (g) naming `.claude/` or `AGENTS.md` | `claude-ref` |
 
-The checker's one other rule, `wiki-code-name`, is the wiki's, not a comment's: a wiki page names no code (`.claude/guides/documentation-standards.md`, "What the checker checks").
+The checker's two other rules aren't a comment's. `wiki-code-name` is the wiki's: a wiki page names no code. `test-title` is a test's: the catalog tooling must be able to read a test's or a `describe`'s title and tags (`.claude/guides/documentation-standards.md`, "What the checker checks").
 
 **Not checkable, so left to the writer and the reviewer:**
 - (a)'s phrasing ("ruled by");

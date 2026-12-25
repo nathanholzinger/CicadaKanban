@@ -43,6 +43,7 @@ export default defineConfig({
         'src/routes/workflows.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/routes/workflowTemplates.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/routes/boards.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
+        'src/lib/boardContents.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/routes/columns.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         // Epic 3.2: general position-resolution contract.
         'src/lib/positionResolver.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
@@ -50,6 +51,8 @@ export default defineConfig({
         // Epic 3.5 Story 1: atomic reparent-with-placement.
         'src/routes/items.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/lib/itemHierarchy.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
+        'src/lib/itemCreate.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
+        'src/lib/itemWriteRecords.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
         'src/lib/itemTree.ts': { statements: 80, branches: 80, functions: 80, lines: 80 },
       },
     },

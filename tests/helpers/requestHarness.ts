@@ -1,7 +1,9 @@
 import { expect, type APIResponse, type Page, type Request, type Route } from '@playwright/test';
 
-// Observation and response controls for page writes. Request bodies are captured
-// at send time, independently of whether an answer is delayed, refused or held.
+// Observation and response controls for the page's requests. Its writes and its board
+// loads are recorded. A write can be refused or held before it reaches the server,
+// or saved with its answer delayed or held. A read can be refused, or its answer held.
+// A write's body is captured at send time, whatever is done with it after.
 export interface RecordedWrite {
   method: string;
   url: string;
@@ -39,6 +41,18 @@ export function watchBoardLoads(page: Page): string[] {
   return loads;
 }
 
+// The path of item `id`'s move, `PATCH /api/items/:id/move`, which the move helpers build their matches from.
+export const movePath = (id: string) => `/api/items/${id}/move`;
+
+// The moves the page sent for item `id`, in the order sent. Reads the requests `watchWrites` recorded.
+export const movesOf = (writes: readonly RecordedWrite[], id: string) =>
+  writes.filter(write => write.method === 'PATCH' && write.url.endsWith(movePath(id)));
+
+// Exactly one move request, for item `id`, with `body`. Reads the requests `watchWrites` recorded.
+export function expectOneMove(writes: readonly RecordedWrite[], id: string, body: Record<string, unknown>) {
+  expect(writes).toEqual([{ method: 'PATCH', url: expect.stringMatching(new RegExp(`${movePath(id)}$`)), body }]);
+}
+
 export function successfulWrite(page: Page, method: string, pathname: string) {
   return page
     .waitForResponse(
@@ -57,6 +71,12 @@ const WRITE_GRACE_MS = 300;
 export async function settledWrites(page: Page, writes: readonly RecordedWrite[]): Promise<readonly RecordedWrite[]> {
   await page.waitForTimeout(WRITE_GRACE_MS);
   return writes;
+}
+
+// The same quiet interval, for a no-reload assertion on the board loads `watchBoardLoads` recorded.
+export async function settledLoads(page: Page, loads: readonly string[]): Promise<readonly string[]> {
+  await page.waitForTimeout(WRITE_GRACE_MS);
+  return loads;
 }
 
 // The server saves each move immediately; only its answer to the page is delayed.
@@ -127,6 +147,9 @@ export async function holdNextWrite(
     },
   };
 }
+
+// What holdNextWrite returns: the held answer, and the controls that let it through.
+export type WriteHold = Awaited<ReturnType<typeof holdNextWrite>>;
 
 // Holds the first GET that matches `url`, a board, an item or the project list. By default
 // (`succeed`) the request reaches the server and its real answer is held after the server has

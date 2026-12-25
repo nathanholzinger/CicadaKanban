@@ -2,7 +2,9 @@
 
 **Test suite:** [`../../test-plans/item-positioning/`](../../test-plans/item-positioning/)
 
-**Related:** [`../positioning/`](../positioning/) (how a position
+**Related:** [`../item-status/`](../item-status/) (the status that decides
+whether a Free item holds a place) ·
+[`../positioning/`](../positioning/) (how a position
 resolves, is reindexed and is applied, for items and projects alike) ·
 [`../item-attachment/`](../item-attachment/) (what a legal parent is, and
 what attaching means) · [`../board-drag-interaction/`](../board-drag-interaction/)
@@ -32,24 +34,51 @@ anchor item and a side, never a number, and the server resolves it
 against the anchor's true neighbors in a fresh query. This section holds
 what's particular to items.
 
-**Comparison scope.** A detached/root item's position is comparable against
-every other active item in its **whole workflow**, not just its own
-workphase — a workphase boundary alone was never a meaningful place to stop
-comparing positions (two items in different workphases of the same workflow
-still need to sort/collide cleanly — a merged column, a reindex, or a plain
-append into a workphase that merely happens to be empty right now would
-otherwise risk colliding or misordering against items elsewhere in the same
-workflow). Attached children stay parent-scoped, `(parentId, isAttached)`
-(§3) — narrower than workflow, and untouched by this. There is no scope
-narrower than "the whole workflow" for a detached/root item — in particular
-a merged column's covered workphaseIds is **not** a position-comparison
-boundary, just a rendering filter (§4).
+**Comparison scope.** **A Free item's comparison scope is its workflow's
+order,** which holds the Free Backlog and Active items of every project
+that uses the workflow ([`../project-tree/`](../project-tree/) §10),
+whether or not an item holds a workphase, and whether or not the workflow
+has one. An item with no workphase, or one of another workflow's, is in
+its own project's workflow's order, since a stored workphase doesn't say
+which workflow an item belongs to. A Free Done item holds no place in the
+order, and neither does a Free item with no project, or whose project
+uses no workflow.
+
+The order is the whole workflow's, not just a workphase's — a workphase
+boundary alone was never a meaningful place to stop comparing positions
+(two items in different workphases of the same workflow still need to
+sort/collide cleanly — a merged column, a reindex, or a plain append into
+a workphase that merely happens to be empty right now would otherwise risk
+colliding or misordering against items elsewhere in the same workflow).
+Attached children stay parent-scoped, `(parentId, isAttached)` (§3) —
+narrower than workflow, and untouched by this. There is no scope narrower
+than "the whole workflow" for a Free item — in particular a merged
+column's covered workphaseIds is **not** a position-comparison boundary,
+just a rendering filter (§4).
+
+Example: projects `P` and `Q` both use workflow `W`. `P` has a Backlog
+item `A` with no workphase, `Q` has an Active item `B` in `W`'s workphase
+`Todo` and a Done item `C`. `A` and `B` compare against each other, and
+`C` against nothing. When `W`'s last workphase is deleted, `A` and `B`
+keep their positions and their order, and a workphase added again changes
+neither.
 
 **The append fallback** ([`../positioning/`](../positioning/) §3) is
-what an item created with no anchor takes, and so is a move within its
-own workphase that names no anchor. A workphaseId-only move with no
-anchor at all (dropping an item into a different workphase, no specific
-target card) doesn't: see the workphase-only rule below.
+what an item created with no placement takes, and so is a move within
+its own workphase that names none. A workphaseId-only move with no
+placement at all (dropping an item into a different workphase, no
+specific target card) doesn't: see the workphase-only rule below.
+
+**A create may place the new item,** by an anchor and a
+side or a side alone, read as a move reads them (§2.2). The anchor is
+checked against the new item's scope, the one its project, parent,
+attachment flag and status give it
+([`../positioning/`](../positioning/) §2), and a placement for an item
+that ends in no order is refused (§2.1). Either refusal is a 400, and
+nothing is created. A create that names neither takes the append
+fallback. Example: in a workflow whose Free items sit at `1.0` and
+`2.0`, a Backlog item created with `side: 'before'` alone lands at
+`0.5`, and one created after the item at `1.0` lands at `1.5`.
 
 **The bootstrap fallback** ([`../positioning/`](../positioning/) §3)
 starts an empty scope at `1.0`. Because an item's scope is
@@ -62,7 +91,7 @@ non-empty neighbor by rank: it would only matter if two independently
 empty *workphases* could collide at `1.0`, and with a workflow-wide
 scope they can't.
 
-**A workphaseId-only move with no anchor keeps the item's existing
+**A workphaseId-only move with no placement keeps the item's existing
 position, unchanged:** it's a write that doesn't place the item
 ([`../positioning/`](../positioning/) §4). Since position is
 workflow-scoped, an item's existing value is already comparable against
@@ -75,29 +104,21 @@ assignment — it still needs a fresh one via the append fallback, same as
 creation.
 
 **`positionScope` (computed, read-only API field):** alongside the
-existing `position: number | null` (unchanged shape), a derived field —
-`"attached-siblings"` (item is attached, has a `parentId`),
-`"workflow"` (detached/root, in a non-terminal workphase of its project's
-workflow — comparable against the whole workflow, see above), or `"none"`
-(not currently ordered). An item is `"none"` when it's detached/root and
-one of these holds:
-- its workphase is terminal (§6);
-- it has no `workphaseId` at all, e.g. its workphase was deleted out from
-  under it and its `workphaseId` was cleared;
-- its workphase isn't one of its project's workflow's, so it shows in
-  Unsorted (§7.3).
-
-All three land on the same value because none has a meaningful comparison
-scope, even though the reasons differ (ordered by `completedAt`, or not
-ordered at all). Computed whenever the item is read, never stored. Tells a client (or a human reading the API) what an
-item's `position` is actually comparable against.
+existing `position: number | null` (unchanged shape), a derived field. An
+item's `positionScope` is `"attached-siblings"` when it's Attached,
+`"workflow"` when it's Free and Backlog or Active in a project that uses
+a workflow, whatever workphase it holds, and `"none"` when it's Free and
+Done, or has no project, or its project uses no workflow. Computed
+whenever the item is read, never stored. Tells a client (or a human
+reading the API) what an item's `position` is actually comparable against.
 
 **The client never computes an item's position, and its feedback is
 ordinal** ([`../positioning/`](../positioning/) §5).
 
 **A pending item must not be represented as `position: null`.** Null is
 already load-bearing: it means "not ordered by position" — a done item
-ordered by `completedAt` (§6), or an item with no workphase at all — and
+ordered by `completedAt` (§6), or an item that holds no place in an order
+(§2) — and
 the tie-break ([`../positioning/`](../positioning/) §1) counts it as `0`,
 sorting nulls to the *front*. A pending item marked null would be
 indistinguishable from a done one and would jump to the top of the list
@@ -110,7 +131,7 @@ Reconciliation on the response, and what to do when a reindex fires:
 ### 2.1 Which item writes take a new position
 
 An item takes a fresh position by the append fallback exactly when a
-write changes its comparison scope without naming an anchor, never when
+write changes its comparison scope without naming a placement, never when
 the scope is unchanged ([`../positioning/`](../positioning/) §4). For
 items:
 
@@ -118,25 +139,71 @@ items:
 |---|---|---|
 | Attach ↔ detach toggle | Yes (parent-scoped ↔ workflow-scoped) | Fresh position |
 | Reparent while staying attached | Yes (old parent's siblings → new parent's) | Fresh position |
-| A parent's workphase change cascading to its attached descendants | No (still parent-scoped regardless of workphaseId) | Position untouched |
-| Workphase change, no anchor | No (workflow-scoped either way) | Position kept (§2's workphase-only rule) |
-| Active → done transition | N/A — see §6 | Position dropped entirely, not reassigned |
+| Workphase change, no placement | No (workflow-scoped either way) | Position kept (§2's workphase-only rule) |
+
+The status model adds these writes:
+- A parent's workphase change writes nothing to its attached descendants
+  ([`../item-status/`](../item-status/) §5), so it changes no position.
+- Backlog ↔ Active, no placement: no scope change, so the position is kept,
+  including when entering Active gives the item a workphase
+  ([`../item-status/`](../item-status/) §4.3).
+- A Free item entering Done: its position is dropped entirely, not
+  reassigned (§6).
+- A Free item leaving Done: it enters the order, and takes the append
+  fallback unless the write names a placement (§6).
+- A Free item reparented into a project that uses a workflow, from one
+  that uses none: it enters the order, and takes the append fallback. One
+  reparented out into a project that uses none leaves it, and holds none
+  ([`../item-attachment/`](../item-attachment/) §9).
+- A change of tracking, Quick ↔ Workflow, no placement: no
+  scope change, so the position is kept, whether the change clears the
+  item's workphase or files it in one
+  ([`../item-status/`](../item-status/) §4.7).
+
+In each of these a write that names a placement, an anchor
+and a side or a side alone (§2.2), places the item there instead of
+keeping its position. A placement for a Free item that ends in no order,
+one that's Done or has no project or whose project uses no workflow, is
+refused with a 400, and nothing in the write changes: an anchor is
+outside the item's resulting scope
+([`../positioning/`](../positioning/) §2), and a side alone has no order
+to put the item at the start or end of. An Attached item is always in
+its siblings' order (§6), so a placement for it is never refused for
+that reason.
+
+A write that keeps an item's position or drops it resolves
+no position, so neither of [`../positioning/`](../positioning/) §6's
+triggers fires: it reindexes nothing, and its answer discloses no reindex
+(§5.1). That holds when the scope's next append would have crossed the
+magnitude threshold. A write that places the item, by an anchor, a side
+alone or the append fallback, can trigger one, and discloses it.
 
 ### 2.2 What a move must name
 
-**A move names at least one of the four things it can
+**A move names at least one of the six things it can
 change:** a workphase (`workphaseId`), a parent (`parentId`), the
-attachment flag (`isAttached`), or a placement (`anchorId`, with its
-`side`; [`../positioning/`](../positioning/) §2). A move that names none
-is refused with a 400, and nothing changes. The message names the four,
-so a caller sees what a move can carry.
+attachment flag (`isAttached`), a status (`status`), the item's tracking
+(`trackingMode`; [`../item-status/`](../item-status/) §3.4) or a
+placement (a `side`, with an `anchorId` or without one;
+[`../positioning/`](../positioning/) §2). A move that names none is
+refused with a 400, and nothing changes. The message names the six, a
+placement by both `side` and `anchorId`, so a caller sees what a move
+can carry. A move that names only a status is valid
+([`../item-status/`](../item-status/) §3.2), and so is one that names
+only `trackingMode`.
 
 - **Naming a field is having it in the body,** whatever it holds.
-  `workphaseId: null` names a workphase, which files the item in Unsorted
+  `workphaseId: null` names a workphase, which leaves the item with none
   ([`../row-references/`](../row-references/) §2), and `parentId: null`
   names a parent, which makes the item top-level. A value its field can't
   take is that field's own refusal
   ([`../api-standards/`](../api-standards/) §2.2), not this one.
+- **The exception is a placement's `null`:** `anchorId:
+  null` names no anchor and `side: null` no side, as leaving each out
+  does ([`../api-standards/`](../api-standards/) §2.2). So
+  `{anchorId: null}` or `{side: null}` alone is a move that names none,
+  `{anchorId: null, side: 'after'}` moves as `{side: 'after'}` does, and
+  `{workphaseId, anchorId: null}` as `{workphaseId}` does.
 - **A field the move doesn't read names nothing.** Unread fields are
   ignored ([`../api-standards/`](../api-standards/) §2.2), so a move
   whose only content is one is a move that names none. `scopeWorkphaseIds`
@@ -193,6 +260,34 @@ column body), or the precise
 hovered workphaseId (expanded mode). Expanded/single-workphase columns are
 unaffected — covered-set membership degenerates to exact equality there.
 
+An item that holds no workphase counts as a member of no column's
+covered set: a Backlog or Done item, or an Attached one. The exception is
+a Stub dragged out, which counts as in the workphase its Card is shown in
+([`../board-drag-interaction/`](../board-drag-interaction/) §8). Such an
+item dropped in a column that covers workphases takes the column's entry
+workphase, or the exact sub-row's in expanded mode, and becomes Active
+there ([`../item-status/`](../item-status/) §4.2), unless it's saved as
+Quick and dropped on the region that holds the first workphase (below).
+
+An item saved as Quick dropped on the region that holds
+the first workphase, from the Backlog or Done column or as a detached
+Stub, takes no workphase: it becomes Active and stays Quick, a member of
+that region as the second exception below is
+([`../board-drag-interaction/`](../board-drag-interaction/) §5, §8;
+[`../item-status/`](../item-status/) §4.7).
+
+A Free Active item tracked by Quick holds no workphase, and
+is a second exception: it counts as in the workflow's first workphase,
+where a board shows it
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3). So
+it's a member of the covered set of the column covering the first
+workphase, or of the first workphase's sub-row in expanded mode, and
+it's sorted among that region's items by the workflow's order, as any
+member is. A drop there is a position-only reorder, which names no workphase
+and leaves it tracked by Quick. Dropped in another column, or another
+sub-row, it takes that region's workphase as any non-member does, and is
+saved as Workflow ([`../item-status/`](../item-status/) §4.7).
+
 ## 5. Which items reindex together
 
 **Items reindex as [`../positioning/`](../positioning/) §6 states:**
@@ -200,12 +295,14 @@ their scope's positions reset to clean sequential values, in order, on a
 tight gap or past the magnitude threshold, over the whole scope the
 reindex fires in. What that scope holds for items:
 
-**Active items reindex as one coordinated scope** — every non-terminal
-workphase's items reset *together*, in one operation, never
-per-workphase independently. This is what prevents two separately-reset
-scopes from drifting into overlapping ranges and colliding later.
+**A workflow's Free Backlog and Active items reindex as one coordinated
+scope,** whatever workphase each holds or lacks (§2): their positions
+reset *together*, in one operation, never per-workphase independently.
+This is what prevents two separately-reset scopes from drifting into
+overlapping ranges and colliding later.
 
-**Done items are excluded entirely** — see §6.
+**Free Done items hold no position and are excluded** (§6). The
+magnitude threshold's `n` counts that scope, and no Done item.
 
 **A parent's attached children are a scope of their own** (§3), so a
 reindex of them never touches the workflow's items, and a reindex of the
@@ -250,29 +347,32 @@ right). Active churns (bounded count, unboundedly growing magnitude —
 genuinely disproportionate, needs reindexing). Done accumulates (magnitude
 and count grow together — never disproportionate, needs nothing).
 
-- The active/done split needs no new field — a workphase's terminal flag
-  fully determines it.
-- **`completedAt`** (nullable timestamp): set when a detached/root
-  item's effective workphase transitions to terminal; cleared (set null)
-  if it transitions back to non-terminal (reopened).
-- **Done items (detached/root items whose workphase is terminal) get no
-  stored position** — ordering is derived from `completedAt` at read
-  time, never written or compared as `position`.
-- **A done list reads oldest completion first, and items that completed
-  at the same moment read in creation order.** Example: `A` completed at
-  10:00, and `B` and `C` both at 10:05, with `B` created before `C`: the
-  list reads `A, B, C`. An item previewed into a done list has no
-  `completedAt` yet, and reads last
+- The split follows an item's status
+  ([`../item-status/`](../item-status/) §1), not a workphase's flag.
+- A Free Backlog or Active item holds a place in its workflow's order
+  (§2). A Free Done item holds none, and its order is derived from
+  `completedAt` when it's read, never written as a position.
+- Entering Done drops a Free item's position, and leaving Done gives it
+  the append fallback unless the write names a placement (§2.1). A write
+  that moves a Free item between Backlog and Active keeps its position
+  (§2.1).
+- `completedAt` follows the item's own status
+  ([`../item-status/`](../item-status/) §6).
+- **A done list reads newest completion first, and items that completed
+  at the same moment read newest created first.** Example: `A` completed
+  at 10:00, and `B` and `C` both at 10:05, with `B` created before `C`:
+  the list reads `C, B, A`. An item previewed into a done list has no
+  `completedAt` yet, and reads first, as the newest completion
   ([`../board-drag-interaction/`](../board-drag-interaction/) §10).
-- **Exception: attached children keep their position** even when their
-  (cascaded) workphase is terminal — their comparison scope is
-  `(parentId, isAttached)`, not workphaseId, so position stays meaningful
-  regardless of the parent's status. Only detached/root items lose
-  position on terminal transition.
-- **A board's columns never mix done and active workphases**
-  ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §6),
-  since active and done items must never be directly compared in one
-  sorted list: done's ordering isn't position-based at all.
+- **An Attached child keeps its position** whatever its status — its
+  comparison scope is `(parentId, isAttached)`, not workphaseId, so
+  position stays meaningful regardless of the parent's status. Only Free
+  items lose position, on entering Done.
+- **No column depends on done.** Done is a column of its own, beside a
+  board's workphase columns
+  ([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3b), so
+  done and active items are never in one sorted list: done's ordering
+  isn't position-based at all.
 
 ## 7. Placement intents from the board gesture
 
@@ -328,9 +428,13 @@ same slot and both degrade to the existing anchor-free paths, unchanged:
 - Into a **parent's empty Stub list**: an attach/reparent with no anchor,
   which is a scope change and takes the append fallback (§2.1).
 
-**Done columns:** the visible first/last items there have no position and
-so cannot be anchors (§7.4). The bands do not produce an anchor request in a
-done column; the drop is workphase-only.
+**The Done column:** its visible first and last items have no position
+and so can't be anchors (§7.4). Its band produces no anchor request, and
+a drop on it is a status write. **The Backlog column's** first and last
+in list are as in any column, with the Backlog list as the target
+context, and an empty Backlog column takes a status write with no
+anchor, which keeps the item's position or takes the append fallback
+with none to keep (§7.5).
 
 **The anchor is checked against the item's *resulting* scope**
 ([`../positioning/`](../positioning/) §2). When the same request also
@@ -340,11 +444,14 @@ the *new* parent's children — a scope the item isn't in yet. This is
 
 **An anchor the request can't use is rejected** — 400, and per
 [`../item-attachment/`](../item-attachment/) §6 nothing in the request
-commits: not the reparent, not the workphase change, not the cascade.
-That holds for every anchor [`../positioning/`](../positioning/) §2
-refuses: one outside the resulting scope, one that doesn't exist, one
-with no position, such as a done item (§7.4), and the moving item
-itself. A request that names an anchor means that anchor.
+commits: not the reparent, not the attachment, not the status or
+workphase change. A parent's status or workphase change writes nothing to
+its attached descendants ([`../item-status/`](../item-status/) §5), so
+there's no cascade to hold back. That holds for every anchor
+[`../positioning/`](../positioning/) §2 refuses: one outside the
+resulting scope, one that doesn't exist, one with no position, such as a
+done item (§7.4), and the moving item itself. A request that names an
+anchor means that anchor.
 
 ### 7.2 Reparenting re-resolves position, and the order matters
 
@@ -370,7 +477,7 @@ both sides of the move is the same one.
 Whether the position re-resolves is decided as for any reparent, never by
 the project change. A reparent that carries a placement always re-resolves
 (§7.2), and so does one of an item that is Attached before or after the
-write (§2.1). A Free item that stays Free, reparented with no anchor, keeps
+write (§2.1). A Free item that stays Free, reparented with no placement, keeps
 its position ([`../item-attachment/`](../item-attachment/) §4). On a board
 every reparent is an attach, so it always re-resolves. There is no
 cross-project positioning rule to write.
@@ -389,25 +496,70 @@ when its project comes to use a different workflow
 What that does to its position, and how it's re-filed, isn't a rule yet
 (Open questions).
 
-### 7.4 Done columns accept drops, but never positioned inserts
+A Free Backlog or Active item moved between a project that uses no
+workflow and one that uses a workflow takes the append fallback entering
+the workflow's order, and holds no place leaving it
+([`../item-attachment/`](../item-attachment/) §9).
 
-Follows from §6 with no new mechanism: a detached/root item in a terminal
-workphase has **no stored position**, so it can be neither an anchor nor a
-"first"/"last" boundary. A drop into a done column resolves as a workphase
-change; ordering there is by `completedAt`.
+A moved item's detached descendants take the append fallback entering
+the workflow's order too, whether the moved item ends Free or Attached
+([`../item-attachment/`](../item-attachment/) §9).
 
-**A done Card's Stubs are anchorable, and unaffected.** Per §6's exception,
-attached children keep their positions regardless of the workphase they
-inherited — their scope is `(parentId, isAttached)`, which has nothing to
-do with terminality. Placement inside a done card's Stub list works
-normally.
+An item that holds no place has none to compare, so no
+position is left comparing against nothing.
+
+**A project that comes to use a workflow, having used
+none, places its Free Backlog and Active items that hold no position at
+the end of the workflow's order, oldest first:** by creation time, and
+by id between items created at the same moment. Each takes the append
+fallback in turn, so the oldest is placed first. The same write places
+the items of the project's descendants that come to use the workflow
+with it, those that use it through the project, in one oldest-first
+order with the project's own. The writes are a project's reparent under
+one that uses a workflow, and a workflow created for the project
+([`../project-tree/`](../project-tree/) §6, §10). A Free Done item holds
+no place (§6), and an Attached item keeps its place among its siblings
+(§3). **Why the end, oldest first:** the end is where an item reparented
+into a workflow goes
+([`../item-attachment/`](../item-attachment/) §9), and oldest first
+keeps the order the items were made in.
+
+Example: workflow `W`'s order holds `A` at `1.0` and `B` at
+`2.0`. Project `N` uses no workflow, and holds Free items `X`, Backlog,
+created at 10:00, `Y`, Active, created at 09:00, and `Z`, Done. `N` is
+moved under a project that uses `W`. `Y` takes `3`, then `X` takes `4`,
+and `Z` holds none. Had `N` been given a workflow of its own instead,
+an order with no item yet, `Y` would take `1.0` and `X` `2`.
+
+### 7.4 The Done column accepts drops, but never positioned inserts
+
+The Done column accepts drops of a status and never positioned inserts.
+A Free Done item has no stored position, so it can be neither an anchor
+nor a "first" or "last" boundary, and a drop on the Done column is a
+status write, ordered by `completedAt`. A done Card's Stubs stay
+anchorable, as the last paragraph says.
+
+The Backlog column lists the Free Backlog items in the workflow's order
+and takes positioned inserts, as any column does
+([`../boards-columns-unsorted/`](../boards-columns-unsorted/) §3b). A
+drop on its top or bottom band, or a release beside a neighbor once the
+drag is in the column, is a status write with an anchor, and a drop on
+its middle band is a status write that keeps the item's position (§7.5)
+([`../board-drag-interaction/`](../board-drag-interaction/) §2, §5). Only
+the Done column accepts no positioned insert.
+
+**A done Card's Stubs are anchorable, and unaffected.** An Attached child
+holds no workphase ([`../item-attachment/`](../item-attachment/) §2a) and
+keeps its position whatever its status (§6). Its scope is its parent's
+attached children (§3), which has nothing to do with the parent's status,
+so placement inside a done Card's Stub list works normally.
 
 ### 7.5 The column's middle band is §2's workphaseId-only move
 
 The gesture's middle band on a column
 ([board-drag-interaction](../board-drag-interaction/) §5) means *take this
 workphase, keep your position* — which is precisely §2's workphase-only
-rule: a workphaseId-only move with no anchor keeps the item's existing
+rule: a workphaseId-only move with no placement keeps the item's existing
 position, unchanged.
 
 This is a consistency worth stating rather than a new rule. The band exists
@@ -416,6 +568,12 @@ because a workflow-wide position stays meaningful across a workphase
 change. The same §2 exception still applies — an item with **no** position
 to keep (a reopened done item, a first-time workphase assignment) still
 gets a fresh one via the append fallback.
+
+The Backlog column's **middle band** is §7.5's counterpart for a status,
+since its top and bottom bands place an item first and last (§7.1): take
+this status, and keep your position (§2). The Done column's drop is: take
+this status, and hold none (§6). An item with no position to keep still
+takes the append fallback, as §2 says.
 
 ---
 
@@ -426,7 +584,7 @@ Not settled. Don't derive test cases from anything in this section. Everything o
 - **Whether a Free child also needs a position among its siblings (§1,
   §2.1).** An item has one position, compared in one scope: among its
   parent's attached children, or among the workflow's Free items. So a
-  Free item reparented with no anchor keeps its position
+  Free item reparented with no placement keeps its position
   ([`../item-attachment/`](../item-attachment/) §4), and a detached child
   has no place among its parent's other children. If a surface ever shows
   all of a parent's children together, attached or not, a Free child
