@@ -8,7 +8,7 @@ The page is gesture-agnostic, so each case holds whichever write makes the chang
 
 | Suite | What it covers |
 |---|---|
-| [ATT-1 — Free / Attached state model](att-1-free-attached-state.md) | The two states, what each governs, the stored-row invariant, what a Card and a Stub show, and a status write shown on a Card's Stubs |
+| [ATT-1 — Free / Attached state model, and what a Card and a Stub show](att-1-free-attached-state.md) | The two states, what each governs, the stored-row invariant, what a Card and a Stub show, and a status write shown on a Card's Stubs |
 | [ATT-2 — Reparenting is one-way](att-2-reparenting-is-one-way.md) | Which row a hierarchy change writes, and whose point of view decides legality |
 | [ATT-3 — Reparent placement and atomic commit](att-3-reparent-placement-atomicity.md) | Re-resolving an Attached item's position, reparenting a Free item, the sequencing, and one commit |
 | [ATT-4 — What makes a target a legal parent, and the depth cap](att-4-legal-parent-depth-cap.md) | The four legality rules, the cap's formula, every write enforcing them, and the UI agreeing with the API |

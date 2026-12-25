@@ -44,6 +44,19 @@ It replaces G19 of the [Epic 4 roadmap](../epic-4-stories/epic-4-roadmap.md), un
 - **The Card** (#25): `KanbanCard.tsx` writes its title line, box included, twice (`:118-121` in `ShortCard`, and `:338-341`). **Fix:** a `CardTitleLine` beside `CardPillsRow`. The box wrapper's class (`KanbanCard.tsx:59`, against `ItemCheckbox.tsx:11`) can ride along.
 - **Level:** code and its tests. **Owner:** the Coder.
 
+**From [Epic 4's epic-wide audit](../epic-4-stories/epic-4-audit.md)** (Nathan, 2026-12-24, its close's list), by [the audit](../../audits/code-quality-audit-epic-4.md)'s finding numbers. This story reworks the Card, its Stubs and the checkbox write, so each is taken when it does. Line numbers are at `b49e60d1`. No test changed with these deferrals.
+- **A Card's section of Stubs is set up the same way twice** (#31). `KanbanCard.tsx:204, 271-276, 396-407` and `HierarchyModal.tsx:155-160, 205-215` each call `sectionEntries(...)`, give `SortableContext` its ids, and project the section while the Card is locked. Dropping `branch?.ids` from one would make the two lists disagree. **Fix:** a `SortableSectionRows` in `StubRows.tsx`, or a `useSectionEntries` hook.
+- **`useBoardDnd.ts` (923 lines) holds four concepts beyond its header's plumbing** (#34):
+  - the item checkbox write (`checkMarker`, `:176-180`; `checkItem`, `:819-825`);
+  - the forced stop and resync;
+  - release and commit (`:767-895`);
+  - the overlay modifier (`:524-594`, `:897-905`).
+
+  They're tied through shared refs, so a split today would mostly move refs. **Fix:** the checkbox write first, when this story grows it, then a `useDragRelease` and a `useDragOverlay`, with the header.
+- **`KanbanCard.tsx` interleaves its section's open state with the Card's face** (#37), at `:161-276` and around the footer (`:343-378`). **Fix:** a `useCardSectionOpen` and a `CardFooter`, when the rule that attaching opens the list next changes.
+- **#25 above takes the description line too** (#47). The ShortCard repeats the Card's description class (`KanbanCard.tsx:124`, against `:344`) as well as its title's. It can ride along with the `CardTitleLine`.
+- **Level:** code. **Owner:** the Coder.
+
 ## Decisions
 
 Not groomed. What's below is Assumed Done: Nathan's direction and the Architect's proposal for grooming, with what's still open. The three decisions from Story 8 are decided at grooming (Inbound deferrals).

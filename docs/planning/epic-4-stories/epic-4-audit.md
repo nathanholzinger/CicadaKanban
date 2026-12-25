@@ -1,0 +1,358 @@
+# Epic 4 — the epic-wide audit
+
+**Type:** audit story: the epic close's code quality audit, in a plan of its own that also holds its fix batches · **Written:** 2026-12-24 by the Architect, from the strategy first recorded in the [Epic 4 roadmap](epic-4-roadmap.md)'s close section and a conversation with Nathan · **Sequenced:** after Story 5.1's sign-off (done 2026-12-24) and the epic-done checklist's Tests section: the end-of-epic test-plan pass, then one coverage review. Before the epic closes · **Status:** fix batches. The audit is reconciled, and Nathan approved the close's list (2026-12-24). Next: Batch 1, TC-6.23's test (the QA Engineer), then the coverage review, then Batch 2
+
+## Goal
+
+The epic-wide audit of Epic 4: Quick Items and the Status Rework. Every story had its own audit over its own range, so this one doesn't re-trace lines. It reads the finished code for what no story audit could see (`.claude/guides/audit-workflow.md` §10):
+- each file's shape, after six stories added to it;
+- duplication between features, and between stories: Stories 1, 4, 5 and 5.1 each wrote a status writer, a checkbox or a list, beside the ones before;
+- comments, module headers and `AGENTS.md` files that drifted as stories added to them. The instructions rework just before Story 1 (`3c7efe79`) added `server/AGENTS.md`, `server/src/db/AGENTS.md` and `client/src/AGENTS.md`, the epic's stories edited all three, and the drag layer's grew.
+
+**Out of scope:** tests, `docs/`, `scripts/` and any file a refactor only moved or renamed (D3); the rest of the epic-done checklist, which the roadmap's close section tracks.
+
+The roadmap doesn't list this audit as a story, since a roadmap tracks feature stories (`.claude/guides/story-plan-template.md`). Its close section points here.
+
+## Decisions
+
+The Auditor reviewed these, and Nathan accepted every proposal it made (2026-12-24). The review changed D2, D3, D6, D7 and D9, added D11, and proposed no change to the rest. A decision marked Nathan's, or a proposal he accepted, is settled.
+
+- **D1. The scope is the whole epic** (Nathan, 2026-12-24): the status model and Story 3's placement, as well as Quick Items.
+- **D2. Files chosen from the rules, not the range** (the Architect's method, which Nathan approved with its plan; the Auditor's notes on it, accepted by Nathan, 2026-12-24). The epic's diff alone would take in files a refactor only moved or renamed, and leave out shared code the epic relies on but never changed. So the scope starts from the rules, and the diff only checks it:
+  1. **The features,** from the wiki sections the roadmap's "Living docs this epic changes" names:
+     - the status model and the Tracking choice;
+     - Quick Items: Free items, the Stub's and the Card's checkboxes, and the Backlog and Done columns;
+     - relative placement on create and move, for items and projects;
+     - attach and detach under the status model.
+
+     If the end-of-epic test-plan pass regroups the suites, the list follows it.
+  2. **The seed,** from two searches over production code:
+     - **rule pointers:** each `wiki <page> §N` pointer to one of those sections. Search by section, not by page, since board-drag-interaction covers all of drag;
+     - **the epic's data, searched by name:** `ItemStatus`, `TrackingMode` and `trackingMode`, the helpers `isAttachedChild`, `isFreeActive`, `heldWorkphaseId`, `trackingInEffect`, `effectiveStatus`, `useItemCheck`, `renderedIsStub` and `isStub`, and the client's effective-status layer. A plain search for `status` takes in nearly every route through `res.status(...)`. Only a rule's main site carries a pointer, so this finds the other readers.
+  3. **The shared layers** root `AGENTS.md` names, where the epic's rules run through them: `itemHierarchy.ts`, `itemWriteRules.ts`, `positionResolver.ts`, `itemTree.ts`, and the client's `hierarchy.ts`, `hierarchyPlacement.ts` and `positionedWrite.ts`.
+  4. **A check against the diff, both ways.** Run `npm run audit:scope` over `e2e-smoke-suite-audited..<end-sha>`, from Story 1's base, into a scratch folder, as evidence only: it sets aside formatting and moved code, and flags files whose only changes are imports or comments. Each candidate gets a row in a table:
+     - **changed but not in the seed:** out, with its reason (moved, renamed, imports only, or a tech-debt story reaching in), or in, if a look shows it serves a feature;
+     - **in the seed but unchanged:** in, with the feature it's essential to.
+
+     The base stays. The range's 14 commits before Story 1 (`e2e-smoke-suite-audited..b5414909`), the smoke suite's last fix batches and the instructions rework, changed only `mcpTools.ts`, `routes/items.ts` and `schemas/items.ts` in production code, which the seed takes anyway.
+
+  Nathan approves the table, with the jobs' sections (D6), before any pass runs, since the jobs' cut is as much a scope decision as the file list. The table opens the report in place of a range. For sizing (2026-12-24): 118 candidates, about 17.8k lines, before pruning. 97 files point to the epic's six wiki pages, 18 of them unchanged by the epic (some essential, such as `isStub.ts`; some drag mechanics the epic never touched, such as `forcedStop.ts`), and 33 changed files point to none of them (mostly one-line edits, test helpers and `AGENTS.md` files; a few need a look, such as `BoardDragRoot.tsx`, from a "Groundwork – Extract board drag pickup" commit).
+- **D3. What's left out** (Architect; the last two files named by the Auditor's review, accepted by Nathan, 2026-12-24):
+  - **every test file, unit and E2E,** and `tests/AGENTS.md` with them. §10 takes production code only, the story audits read the tests, and Story 5.1's close sent the test duplication it found to the hardening stories;
+  - **`docs/`,** which is outside a code quality audit. The orchestrator reads what D9 names to route findings, and audits none of it;
+  - **`client/src/api/generated.ts`, the migrations and `scripts/`;**
+  - **`server/src/routes/testHelpers.ts`,** test-only routes, with the tests;
+  - **`server/src/db/deepSeed.ts`,** the deep stack's dev seed, as tooling like `scripts/`. It writes the attachment and status rules into its rows itself, and that copy isn't compared (Nathan, 2026-12-24);
+  - **every changed file the table rules out** (D2, step 4).
+- **D4. Three lenses, without Correctness & Security** (§10). The story audits gave it pass after pass, and a bug is the same bug in a story's range as in the epic's. Duplication, a file's shape and drift show only with the whole in view. The range has no merge commit, so §10's case for running it on a merge doesn't arise.
+- **D5. Drift and File Responsibility by area.** Nathan left their split to whatever makes the most sense (2026-12-24). The Architect's proposal is the story audits' area groups (`scripts/audit-scope/config.mts`: C1, the drag layer; C2, the rest of the client; S1, the server), every file read whole, and one Drift instance for the code-governing `AGENTS.md` files, as Epic 3.5's audit had. A large area splits across instances (Planned split).
+- **D6. Duplication by job, across the story audits' split** (Nathan, 2026-12-24). A story audit splits Duplication by area (`client-src`, `client-tests`, `server`), so none put client and server code in one instance, and each saw only its own story's code. This audit splits it into seams, each taking a thin section of many files and areas, to catch the duplication the story audits missed.
+  - **Each instance takes one job's code, and the shared layer that job calls,** so a copy of a shared rule shows beside the rule. Its scope is a mix (the Auditor's proposal, accepted by Nathan, 2026-12-24):
+    - **whole files** where most of a file is the job's, where it's under about 150 lines, or where it's the shared layer the job calls, marked read whole;
+    - **sections named by symbol** for a file that serves several jobs, such as `itemHierarchy.ts`, `useBoardDnd.ts`, `itemListOps.ts`, `routes/items.ts`, `mcpTools.ts`, `schemas/items.ts`, `BoardView.tsx` and `ItemDetailPanel.tsx`. Each is listed as `file::symbol (lines a–b)`, such as `useBoardDnd.ts::checkItem (lines 819–825)`, which is easier to build from an outline, and to check, than a bare range;
+    - **job 5 takes whole files,** since it looks for repeated JSX and class strings, which sections cut badly.
+
+    The scope file's header says its files and sections are the job's code, not changed lines; the persona already reads a listed range "with enough around them to understand them, and the code they call". A section can sit in two jobs when both pass through it, and the merge folds a finding two instances report. The Auditor's cut decides where a job looks, and the map (D7) is the cold check on it.
+  - **The Sheet beside the board takes no job of its own** (the Auditor's proposal, accepted by Nathan, 2026-12-24). Its controls are second sites in jobs 1, 3 and 5, which is the cut working, and those jobs name them.
+  - **A job is capped at about 3,000 lines** with its shared layer, and split only if the table's sizing passes that (the Auditor's proposal, accepted by Nathan, 2026-12-24). Jobs 1 and 4, the largest, came to about 2,200 to 2,500 lines at the review, inside Epic 3.5's jobs (about 1,900 to 2,800).
+  - **Why not by feature:** each instance would still take one feature from top to bottom, so the duplication between two features, such as the Stub's box beside the Card's, would fall between instances. §10 warns of the same.
+  - **The jobs** are in Planned split: the Architect's draft, as the Auditor's review changed it (accepted by Nathan, 2026-12-24). Attach and detach joined job 1, since the server decides the attached flag in the same steps as status and Tracking, and a sixth job would take the same sections again.
+- **D7. One map instance, over client and server** (the Architect's lean, backed by the Auditor's review and accepted by Nathan, 2026-12-24). It reads every chosen file's header, imports and signatures, and gives two things:
+  - comparisons between jobs, as Epic 3.5's map nominated;
+  - sections a job should hold but doesn't.
+
+  It's the only cold reader of the job cut, which the Auditor builds with the plans in mind, and the only Duplication reader of a chosen file in no job. It stays one instance, since job 2 is client beside server and a split would part them. Its nominated sections join the job scopes before the job wave starts, as Epic 3.5's did.
+- **D8. Names, the end SHA and no tag.** The report is `docs/audits/code-quality-audit-epic-4.md`, and the scope folder `docs/audits/epic-4-scopes/`. The Auditor records an explicit end SHA when it freezes the scope, and the report names it. The audit takes no `*-audited` tag (§10, where Epic 3.5's audit took one): the next story audit's base stays `epic-4-story-5-1-audited`, so its range holds Story 5.1's close batches, Story 7's migration (`79a281b9`) and this audit's fix batches.
+- **D9. Where findings go.** This plan holds the audit's fix batches (Nathan, 2026-12-24). So its required findings, and requests for other roles, go in this plan's Triage too, each with its tier and lean, as a story audit's go in its story's plan. That's in place of §10's triage from the report's Close-out table alone. Deferrals land in a home that names them (`.claude/guides/deferral.md`). At Reconcile, the orchestrator reads this plan, [MVP Deferrals](../mvp-deferrals.md), the roadmap, the Inbound deferrals of [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md) and of the [hardening stories](../tech-debt-stories/hardening/), the epic close's coverage review, and an archived story plan only where a finding turns on that story's ruling. Story 5.1's close already deferred findings this audit may meet again, such as `KanbanCard.tsx`'s title line, written twice (in Quick Item Checkbox Behaviors' Inbound). A pass's finding that matches one is that deferral, not a new finding.
+  - **It also reads the six story audits' Close-out tables,** in `docs/archive/`, for matching only (the Auditor's proposal, accepted by Nathan, 2026-12-24). The homes above hold every deferral, but not a finding a close dropped or ruled needed no action, which a pass that meets it again would raise as new. A finding that matches one is reported as that close's ruling, unless the epic's view brings evidence the ruling lacked, such as a third copy.
+- **D10. After the Tests section** (the epic-done checklist): the audit runs once the end-of-epic test-plan pass and its coverage review settle, so its Fix Now changes are protected by real regression coverage.
+- **D11. Scope files written by hand, for every lens** (the Auditor's proposal, accepted by Nathan, 2026-12-24), from the approved table. The scope script works from a range, and §10 already sets it aside. It doesn't fit a scope of whole files:
+  - it lists only the files the range changed (`scripts/audit-scope/scan.mts`), so the unchanged seed files, `isStub.ts` among them, can't be added;
+  - it sends a file whose only changes are comments or imports to Drift alone (`scopes.mts::reads`), and drops a file whose changes all moved;
+  - its changed lines and removal sites, over 106 commits at the review, would point a whole-file pass at the lines the story audits already read.
+
+  A short script in the Auditor's scratchpad writes the scope files from the table: each instance's files and sections, with their lengths. From the evidence run (D2, step 4), each Drift scope keeps the production files the range deleted or renamed, so its instance searches for what still names them. The check that every chosen file has its readers (Acceptance) is by hand.
+
+## Planned split
+
+Sizes are whole files before the table's pruning, on the planning tree (2026-12-24). Refresh them at the end SHA. The Duplication jobs' sizes come with the table, since each takes a mix of files and sections, capped at about 3,000 lines (D6).
+
+**The jobs** (D6):
+
+| Job | Server and MCP | Client | What it looks for |
+|---|---|---|---|
+| 1. Deciding attachment, status and Tracking on a write | `itemCreate.ts`, `itemHierarchy.ts`, `itemWriteRules.ts`, `domain/itemStatus.ts`, `domain/hierarchyRequest.ts`, `schemas/items.ts`, the create, PUT and move handlers of `routes/items.ts`, `mcpTools.ts`, `projectWorkflowArrival.ts`, `itemWriteRecords.ts` | `lib/tracking.ts`, `TrackingSection.tsx`, the Sheet's attach controls (`ParentSection.tsx`, `ChildrenSection.tsx`'s toggle), the Sheet's child create (`ChildrenSection.tsx::handleCreate`) beside the board's inline create (`useItemManagement.ts::handleCreateItem`), a drop's claim (`placement.ts`), `useBoardDnd.ts::checkItem`, `dragRequest.ts` | Create beside move beside MCP, a route restating the primitive's rules, the Sheet's Tracking and create beside a drop's and the board's, and the client restating a rule the server owns, written by Stories 1, 4, 5 and 5.1 in turn |
+| 2. Reading status: effective status and which list an item is in | `effectiveStatus.ts`, `itemFacts.ts`, `attachedChild.ts`, `boardContents.ts`, `workflowItems.ts`, `itemPositionScope.ts::classifyPositionScope` | `lib/effectiveStatus.ts`, `EffectiveStatusContext.ts`, `effectiveStatusReaders.ts`, `itemListOps.ts`'s rendered reads, `isStub.ts`, `descendantsSection.ts` | Client beside server: each works out effective status and which list an item belongs in |
+| 3. A write's round trip, from the action to the fold | the answers' reindex disclosure (`positionResolver.ts`) | the checkbox, a drop, the Sheet's writes (`ParentSection.tsx`, `ChildrenSection.tsx`, `TrackingSection.tsx`, `ItemDetailPanel.tsx`), the create forms (the Sheet's child create beside the board's inline create) and the sidebar's project writes (`useProjectCollection.ts::writeInTurn`); `useItemManagement.ts`, `itemWriteReconciliation.ts`, `positionedWrite.ts`, `api/items.ts`, `api/projects.ts` | Whether every write path sequences its writes, folds the answer and rolls back the same way |
+| 4. Placement: where an item or a project goes | `positionResolver.ts`, `itemPositionScope.ts`, `itemTree.ts` (`parentRefusal`, the depth cap), `itemCreate.ts::resolveCreatePlacement`, `projectPosition.ts`, `placementFields.ts`, `domain/positioning.ts`, the create and move handlers of `routes/items.ts` and `routes/projects.ts` | `hierarchy.ts`, `hierarchyPlacement.ts`, `placement.ts`, `dragRequest.ts`, `useProjectDragReorder.ts`, `projectTreeUtils.ts` | Items beside projects, create beside move, and the client's expected placement beside the server's |
+| 5. Drawing a list of items (whole files) | what `boardContents.ts` gives each list | a column (merged or expanded), Backlog, Done, Unsorted, a Card's Stubs and the Sheet's children: `CardList.tsx`, `BoardColumn.tsx`, `StatusColumn.tsx`, `UnsortedBucket.tsx`, `boardBadges.tsx`, `StubRows.tsx`, `KanbanCard.tsx`, `ItemCheckbox.tsx`, `HierarchyModal.tsx`, `ChildrenSection.tsx`, `dragChrome.tsx` | Repeated JSX and class strings across the lists, each drawn by a different story |
+
+**The instances:**
+
+| Pass | Instance | Holds | Before pruning |
+|---|---|---|---|
+| Duplication | map (D7) | Every chosen file's header, imports and signatures, client and server | about 100 files |
+| Duplication | jobs 1–5 | One job each, with the shared layer it calls | sized with the table, about 3,000 lines at most |
+| File Responsibility | drag layer, in two | C1 | 40 files, about 8.5k lines |
+| File Responsibility | client | C2 | 29 files, about 3.3k lines |
+| File Responsibility | server, in two | S1 | 49 files, about 6.0k lines |
+| Drift | drag layer, in three | C1 | 40 files, about 8.5k lines |
+| Drift | client | C2 | 29 files, about 3.3k lines |
+| Drift | server, in two | S1 | 49 files, about 6.0k lines |
+| Drift | instructions | Root `AGENTS.md`, and `server/`, `server/src/db/`, `client/src/` and the drag layer's | 5 files, about 1,000 lines |
+
+**Instance sizes** (the Auditor's proposal, accepted by Nathan, 2026-12-24): a Drift instance holds about 3,000 lines and a File Responsibility instance about 4,000, against Epic 3.5's Drift instances at 1,600 to 2,000 lines and its largest File Responsibility instance at 3,800. Drift checks every comment against its code. The splits are settled on the pruned sizes, so the counts may fall.
+
+That's 18 instances, as Epic 3.5 had: about two and a quarter usage windows, so three (§3: a window holds about eight). The map finishes before the jobs start, so the waves, of about five each, run:
+1. the map, the instructions instance and the first Drift instances, which need nothing from it;
+2. the five jobs, with the map's nominated sections added;
+3. the rest of Drift, then File Responsibility.
+
+## Work
+
+1. **Done (2026-12-24): the Auditor reviewed this strategy,** Nathan accepted every proposal, and the Architect applied them here (Amendments).
+2. **The epic-done checklist's Tests section:** the Test Planner's end-of-epic test-plan pass, any re-titling it asks for, then one coverage review (`.claude/guides/epic-done-checklist.md`). The pass is done (2026-12-24), and asks for no re-titling. Its new case's test is Batch 1, and the coverage review follows it.
+3. **Freeze and choose (the Auditor).** Record the end SHA. Build the table by D2, with the script's evidence over `e2e-smoke-suite-audited..<end-sha>` in a scratch folder, and the jobs' sections by D6. Nathan approves the table and the sections.
+4. **Write the scope files by hand (the Auditor, D11)** in `docs/audits/epic-4-scopes/`: Drift and File Responsibility by area, every file read whole, with the range's deleted and renamed production files in each Drift scope; Duplication's jobs as whole files and sections, each header saying they're the job's code. Check that every chosen file has a Drift and a File Responsibility reader, and is in a job or the map.
+5. **Run the instances (the Auditor)** in the waves above, cold. Add the map's nominated sections to the job scopes before the jobs start. Keep a resume record, `execution.json` in the scope folder, with each instance's agent ID, status and result path, so a usage limit loses nothing.
+6. **Reconcile and report (the Auditor),** by §5 to §7, reading what D9 names. The report opens with the table and the features its files serve, and names the lens of each finding the story audits missed. The required findings go in this plan's Triage (D9).
+7. **Nathan triages.** The Architect ranks the list by Nathan's close tiers (4, fix now; 3, a later story, which for this epic means the next story that reworks the code; 2, a hardening story; 1, drop), and writes the fix batches below.
+8. **Work the batches:** a Coder session for code and Vitest, a QA Engineer session for Playwright. Each batch runs its writer's review checks, `npm run check`, the E2E run its stop takes, and a stop for Nathan's review and commit.
+9. **Close.** The Auditor fills the report's Close-out table. Every required finding has a disposition (§9). This plan and the report move to `docs/archive/` at the epic's close, and the scope folder is deleted. Then the Handoff.
+
+## Audit results
+
+*The Auditor, 2026-12-24.* The report is [`code-quality-audit-epic-4.md`](../../audits/code-quality-audit-epic-4.md). All 17 instances ran cold over the frozen end `b49e60d1`, and production code didn't change before Reconcile. The epic close's coverage review isn't written yet, and no finding concerns a test.
+
+**The required findings** are in Triage, by the report's numbers:
+- **Fix Now:**
+  - one correctness bug (#1). It predates the epic;
+  - 13 comments wrong about the code (#2–#14);
+  - two rulings to record at their sites (#15, #16);
+  - one copied style that has started to differ (#17).
+- **Covered by:** nine findings that match deferrals already named (#43–#51). One of them, #51, brings evidence its deferral lacks.
+
+**Optional:** 25 Watch List findings (#18–#42) and five Informational (#52–#56). The report marks the ones that can ride along with a Fix Now. A Fix Now that's comment-only should stay comment-only (audit-workflow §8).
+
+**Reconcile changed four tiers.** Job 4 tagged two findings Fix Now whose copies agree: one matches a ruling Story 3 dropped (#52), and the other is Watch List (#18). Two Drift findings were comments that are still true (#54).
+
+## The close's list
+
+Nathan approved the Architect's proposed ranks (2026-12-24). The list combines:
+- the audit's findings (**A#**, the report's numbers);
+- the Test Planner's end-of-epic pass (**TP**, [its packet](epic-4-test-plan-pass.md)).
+
+The coverage review hasn't run. Its candidates are ranked the same way when it does, and any 4s join the batches below. Checked against the code at `b49e60d1`: A1, A13, A26, A27, A28 and A33, and A56's CF5.
+
+**The tiers:**
+- **4:** fix now.
+- **3:** a later story that reworks the code: Quick Item Checkbox Behaviors, sequenced after the epic, or Board Rework, which Nathan hasn't scheduled.
+- **2:** a hardening story, or a later epic's decisions doc.
+- **1:** dropped. The next epic audit reads this audit's Close-out for matching (D9), so a dropped finding comes back as this ruling, not as a new one.
+
+**Pulled forward:** a cheap item beside a 4, in a file the batch already opens, needing no ruling.
+
+### 4 — Fix now
+
+| ID | Item | Batch |
+|---|---|---|
+| A1 | `ItemDetailPanel.tsx::saveDesc` sends `description: newDesc ?? undefined`, so clearing a description in the Sheet never clears it. Send `null`, with a Vitest | 2 |
+| A2–A14 | 13 comments wrong about the code. A13 is fixed in the comment, which marks `attachment_added` and `action_triggered` as reserved and unwritten, since `schema.ts:228-229` is a comment | 2 |
+| A15, A16 | Two rulings recorded at their sites, a comment each: the Sheet's Attached controls show the stored flag, and `listHolds` is apart from `partitionActiveItems` on purpose | 2 |
+| A27 | `itemTree.ts::parentRefusal` (`:179`) writes its existence check out, where `.claude/guides/database.md` names `existsById` for a body reference | 2 |
+| A28 | The move's "… required" message is written in `schemas/items.ts:154` and `schemas/projects.ts:73`, while `placementFields.ts`'s header says the placement messages live there. An `intentRequiredError(valueFields)` there, each message's text unchanged | 2 |
+| A33 | The item PUT stores `agentId` as taken off `req.body` (`routes/items.ts:262`), where `server/AGENTS.md` says never to. Use `agentField.value` | 2 |
+| A56 (CF5) | `mcpTools.ts:8` cites "CF5", which only an archived doc defines. A comment fix | 2 |
+| TP1 | TC-6.23: a write that keeps a Free item's position reindexes nothing. It's the epic's own rule, on the commonest writes, a status or a Tracking change, and untested it's a gap in the coverage review | 1 |
+
+### Pulled forward
+
+| ID | Item | Batch |
+|---|---|---|
+| A24 | The Sheet's `saveTitle` and `saveDesc` both end in `handleItemUpdated(updated)`, in place of picking fields out of the answer. A1 rewrites `saveDesc` | 2 |
+| A25 | `ItemDetailPanelContentProps` becomes `Omit<ItemDetailPanelProps, 'itemId'> & { itemId: string }`, so a prop added to the outer type can't be dropped silently. In A1's file | 2 |
+| A56 (a test note) | `ItemDetailPanel.test.tsx:207-210` hand-rolls `client/src/test/heldPromise.ts::held` (job 3's note). A swap in the test file A1 opens, so a run checks it | 2 |
+
+### 3 — A later story
+
+- **[Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md),** which reworks the Card, its Stubs and the checkbox write: A31, a Card's section of Stubs set up twice; A34, `useBoardDnd.ts`'s four concepts; A37, `KanbanCard.tsx`'s section open state.
+- **[Board Rework](../tech-debt-stories/board-rework.md),** which reworks the column frame and the board's lists: A17, Unsorted's label classes; A32, the empty-column message written twice; A19, the board answer's lists kept in four places; A38, `BoardView.tsx`'s workphase handlers. A17 was Fix Now in the report, and its Triage lean was this home: nothing shows it today, and the frame is due to change.
+
+Each landed in its story's Inbound deferrals.
+
+### 2 — Hardening, or a later epic's decisions doc
+
+- **[Cross-Project Item Moves](../tech-debt-stories/hardening/cross-project-item-moves.md),** beside its #21, #22 and #24 from Story 5's close. Each is a pair of copies that agree:
+  - A20 with A22, the Attached chain walked twice and its row typed three ways;
+  - A21, `routes/workflows.ts::addDepths`;
+  - A29, `resolveAfterTarget`'s query run twice.
+- **[Epic 7's decisions](../epic-7-decisions.md), Q7:** A23, the Sheet's depth read with no guard for a mid-read answer; A30, the Sheet's type pill written twice; A39, `ItemDetailPanel.tsx`'s split. The Sheet is a placeholder that epic designs.
+- **[Drag Automation Hardening](../tech-debt-stories/hardening/drag-automation-hardening.md):**
+  - TP2, ATT-1.16's entry, which now names the forced stop;
+  - the test notes A56 lists outside this audit's scope: `useItemManagement.test.ts:143-144`'s hand-rolled `held`, `sessionAt` in three specs, and the empty `CardListRenderProps` in two.
+
+Each landed in its home.
+
+### Covered by
+
+- **A43–A50:** no action. A47's detail (the ShortCard's description class) is added to Quick Item Checkbox Behaviors' #25. A48's (`drag-7-modal-hold.spec.ts:56-57` hard-codes `288 + 16`) is added to Board Rework's column-width entry.
+- **A51:** Nathan adds one clause to [MVP Deferrals](../mvp-deferrals.md)' "Dragging a project in the sidebar before the project cap is read": the tiers are classified at pickup with no cap, while the cue and the release read it live, so they disagree once the cap lands. No code changes.
+- **A56's trim comment** (`schemas/projects.ts:90-91`) is API Request Hardening's OQ17.
+
+### 1 — Dropped
+
+- **Structural seams, each to take when its file is next reworked:** A35 (`dragCollision.ts`), A36 (`dragChrome.tsx`), A40 (`hierarchy.ts`'s overlay), A41 (`schemas/items.ts`'s hierarchy layer) and A42.
+- **A26 and A18** (Nathan, 2026-12-24, Open questions): `useProjectCollection.ts:44`'s second `CreateProjectInput`, and the `{ gap, depth }` slot type written inline six times. Each would put code into a file whose only change in Batch 2 is a comment fix, A3's `useProjectCollection.ts` and A9's `descendantsProjection.ts`, and audit-workflow §8 keeps those comment-only.
+- **A55:** `workflowItems.ts`'s name over-promises.
+- **A56's small notes:**
+  - `itemCreate.ts:137`'s redundant `isAttachedChild` wrap;
+  - `columnRanges.ts::validateColumnRange`'s HTTP shaping;
+  - `transportTypes.ts`'s agent-aliases comment, which reads correctly above `CreateAgentInput`;
+  - the two `AGENTS.md` wordings.
+- **TP3:** the two suites' retitles and the item-sheet index. They ask for nothing beyond ATT-1.16's link text, fixed with TP2.
+
+A52, A53 and A54 are Informational and ask for nothing.
+
+## Fix batches
+
+*The Architect (2026-12-24). Each batch gets its Code map, Results and Review log here, as a close doc's do. The coverage review runs between Batches 1 and 2, so Batch 2's changes are protected by settled coverage (D10). Its 4s, if any, join Batch 2, or a Batch 3 for Playwright.*
+
+### Batch 1 — TC-6.23's test *(the QA Engineer)*
+
+- **Holds:** TP1.
+- **The test:** one carrying TC-6.23, by the test coverage workflow. TC-6.19's, the drop into Done at the same threshold, is in `server/tests/routes/items.status.test.ts`, which is its likely home. The case's four writes each name no placement, and each checks the written item's position, every other position and `reindexed`. The catalog's status is the Reconciler's.
+- **If the test fails,** the code breaks the rule. Stop, and the fix joins Batch 2.
+- **The stop:** `npm run check`, then `npm run test:e2e:area -- TC`, and a stop for Nathan's review and commit.
+
+**Code map, Results and Review log:** *the QA Engineer, at the stop.*
+
+### Batch 2 — Comments, rulings and the Sheet's description *(the Coder: client and server code, and Vitest)*
+
+Runs once the coverage review settles.
+
+**Comment-only files.** Each stays comment-only (audit-workflow §8):
+
+| File | Finding |
+|---|---|
+| `client/src/components/BandGuides.tsx` | A2 |
+| `client/src/components/sidebar/useProjectCollection.ts` | A3 |
+| `client/src/components/InlineItemForm.tsx` | A4 |
+| `client/src/lib/hierarchy.ts` | A5 |
+| `client/src/components/workflow/DragSessionContext.ts` | A6, A7 |
+| `client/src/components/workflow/AGENTS.md` | A8, under the code-comments rules |
+| `client/src/components/workflow/descendantsProjection.ts` | A9 |
+| `client/src/components/workflow/itemListOps.ts` | A10, A16 |
+| `client/src/components/workflow/useBoardLoad.ts` | A11 |
+| `client/src/components/workflow/useItemManagement.ts` | A12 |
+| `client/src/components/item-detail/ParentSection.tsx`, `ChildrenSection.tsx` | A15 |
+| `server/src/db/schema.ts` | A13 |
+| `server/src/routes/workphases.ts` | A14 |
+| `server/src/lib/mcpTools.ts` | A56 (CF5) |
+
+**Code files, with each change's size and risk:**
+
+| File | Finding | Size and risk |
+|---|---|---|
+| `client/src/components/ItemDetailPanel.tsx` | A1, A24, A25 | A1 is one argument: an emptied description sends `null`. A24 makes the two saves fold the whole answer, as the Sheet's other sections already do. A25 is a type |
+| `client/src/components/ItemDetailPanel.test.tsx` | A1's Vitest, the `held` swap | A new test that an emptied description sends `null` and draws empty. The swap keeps every assertion |
+| `server/src/lib/itemTree.ts` | A27 | One call, the same check. `parentRefusal` runs on every create and move that names a parent |
+| `server/src/schemas/placementFields.ts`, `schemas/items.ts`, `schemas/projects.ts` | A28 | One helper, and each message byte for byte as it is, which the server tests pin |
+| `server/src/routes/items.ts` | A33 | One line, the same value: it has passed `parseReferenceField` |
+
+**The stop:**
+- the Coder's review checks;
+- `npm run check`, and `npm run contracts:check` for A28's messages;
+- one area run naming the areas the code reaches: `npm run test:e2e:area -- item-sheet TC TREE ATT`, for the Sheet's saves (A1, A24), the move's message for items and projects (A28), and the legal-parent check (A27);
+- a stop for Nathan's review and commit.
+
+**Code map, Results and Review log:** *the Coder, at the stop.*
+
+## Acceptance
+
+- The report records the end SHA, and opens with the table Nathan approved and the features each file serves.
+- Every chosen file had a Drift reader and a File Responsibility reader, and was in a Duplication job or the map; the table names each file in no job. The instructions instance read the five `AGENTS.md` files, and the map's nominated sections reached the jobs before they ran.
+- Every required finding has a disposition, and every route has landed where it's named.
+- After the last batch, the gate passes, and so does the E2E run its stop takes.
+
+## Open questions
+
+The Auditor's strategy review (2026-12-24) is resolved: Nathan accepted every proposal, and each is applied in the section it changes (Amendments).
+
+- **For Nathan: A26 and A18 against audit-workflow §8** (the Architect, 2026-12-24). The close's list pulls both forward into Batch 2. Each would put code into a file whose only change there is a comment fix: A26 into `useProjectCollection.ts` (A3), and A18 into `descendantsProjection.ts` (A9), as well as `hierarchyPlacement.ts` and `useBoardDnd.ts`. §8 keeps a comment-only file comment-only, so the next audit gives it to the drift pass alone. *Lean (Architect):* drop both to 1. A26 is an unused duplicate, and A18's copies agree, which TypeScript checks where they meet. Either can ride along the next time its file's code changes.
+  **Ruling (Nathan, 2026-12-24):** both dropped to tier 1, so the two files stay comment-only (The close's list).
+
+## Triage
+
+*The audit's required findings, each with its tier and lean (D9), by the report's numbers. Added by the Auditor, 2026-12-24.*
+
+- **#1, clearing a description in the Sheet doesn't clear it** (Fix Now, correctness). `ItemDetailPanel.tsx::saveDesc` sends `description: newDesc ?? undefined`, so an emptied description is left out of the request, and the old text comes back. **Fix:** send `null`, plus a Vitest. One line in one file, with its test. **Lean: take.** A user hits it in ordinary use, and the edit is lost, though the line predates the epic. **Owner:** the Coder.
+  **Ruling (Nathan, 2026-12-24, the close's list):** taken, tier 4, in Batch 2, with A24 and A25 pulled forward.
+- **#2–#14, comments wrong about the code** (Fix Now, drift). Each fix is one or two lines, and comment-only:
+  - #2: `BandGuides.tsx:18-21`;
+  - #3: `useProjectCollection.ts:142`;
+  - #4: `InlineItemForm.tsx:25-27`;
+  - #5: `hierarchy.ts:248-249`;
+  - #6 and #7: `DragSessionContext.ts:1-3` and `:161-170`;
+  - #8: the drag layer's `AGENTS.md:195-196`;
+  - #9: `descendantsProjection.ts:253-254`;
+  - #10: `itemListOps.ts:44-59`;
+  - #11: `useBoardLoad.ts:109`;
+  - #12: `useItemManagement.ts:201-202`;
+  - #13: `schema.ts:228-229`;
+  - #14: `workphases.ts:101-103`.
+
+  **Lean: take,** since a comment is wrong about the code. **Owner:** the Coder. #8 is in an `AGENTS.md` file, which the Coder edits under the code-comments rules.
+
+  **Ruling (Nathan, 2026-12-24, the close's list):** taken, tier 4, in Batch 2. #13 is fixed in the comment: the two types are marked reserved and unwritten.
+- **#15 and #16, rulings to record at their sites** (Fix Now, rulings). Each is a one-line comment:
+  - #15: the Sheet's Attached controls show the stored flag on purpose (`ParentSection.tsx`, `ChildrenSection.tsx`);
+  - #16: `itemListOps.ts::listHolds` is deliberately separate from `boardContents.ts::partitionActiveItems`.
+
+  **Lean: take.** Without them, the next cold audit works each question out again. **Owner:** the Coder.
+
+  **Ruling (Nathan, 2026-12-24, the close's list):** taken, tier 4, in Batch 2.
+- **#17, Unsorted's labels replace the default label style and have lost its `truncate`** (Fix Now, structural). **Fix:** a `labelTone` prop on `WorkphaseCardList.tsx`, about five lines in two files. **Lean: defer, tier 3,** to Board Rework's Inbound deferrals, beside its column-frame entry (#48), since that story reworks these components. Nothing shows the difference today. **Owner:** the Coder, when that story runs.
+  **Ruling (Nathan, 2026-12-24, the close's list):** deferred, tier 3, to [Board Rework](../tech-debt-stories/board-rework.md)'s Inbound deferrals, with A19, A32 and A38.
+- **#43–#50, covered by deferrals that already name them** (Covered by). **Lean: no action:**
+  - #43, #44 and #45: Cross-Project Item Moves #21, #22 and #24;
+  - #46 and #47: Quick Item Checkbox Behaviors #46 and #25;
+  - #48: Board Rework's column frame;
+  - #49: Epic 7's Q7;
+  - #50: MVP Deferrals' provider-stack line.
+
+  #47 and #48 each bring a small detail their entries could take: the ShortCard's description class, and a spec that hard-codes the column width. Adding them is optional.
+
+  **Ruling (Nathan, 2026-12-24, the close's list):** no action. Both details are added to their entries.
+- **#51, the sidebar drag's tiers and over-cap cue disagree when the cap loads mid-drag** (Covered by MVP Deferrals, "Dragging a project in the sidebar before the project cap is read", with evidence it lacks). The tiers are classified at pickup with no cap, while the cue and the release read it live. **Lean: defer,** by adding one clause about the disagreement to that line. It needs a drag picked up before the app's first read of the cap answers. **Owner:** Nathan, who edits that catalog. No code changes.
+  **Ruling (Nathan, 2026-12-24, the close's list):** deferred as covered. Nathan adds the clause.
+- **TP1, TC-6.23 has no test** (raised by the Test Planner, at the end-of-epic pass, 2026-12-24). The pass added the case, `Open` and P2: a write that keeps a Free item's position reindexes nothing, though the next append would cross the magnitude threshold (wiki item-positioning §2.1). It needs a test before the coverage review, or routing by ID to a later story. **Highest level:** tests. **Options:** a test now, or a route to a hardening story by ID. The pass leaves the choice open.
+  **Ruling (Nathan, 2026-12-24, the close's list):** taken, tier 4, as Batch 1 (the QA Engineer).
+- **TP2, ATT-1.16's hardening entry leaves out the forced stop** (raised by the Test Planner, at the end-of-epic pass, 2026-12-24). The pass widened the case to a drag's forced stop (wiki board-drag-interaction §10), and its routing stays. Drag Automation Hardening's entry describes the Then without the stop. **Highest level:** the plan. **Lean (Test Planner):** name it when the entry is next groomed.
+  **Ruling (Nathan, 2026-12-24, the close's list):** tier 2, landed: the entry gains a note naming the stop and the suite's new title (the Architect, 2026-12-24).
+
+## Handoff
+
+- **The audit guide.** Once this audit closes, the Architect writes the method into §10, with the hand-written scope files (D11) and the persona's line on reading a scope file of job sections, from what the run showed. Both are `.claude/` changes, which Nathan approves.
+- **The next story audit** takes its base from `epic-4-story-5-1-audited` (D8).
+- **The passes' next evaluation** (`.claude/guides/persona-adherence-review.md`). The report's "For the Architect" section is the evidence: job 3 read planning docs; job 4 tiered two Fix Now findings whose copies agree; Drift had two misses and two false positives; and the Code Reviewer passed two wrong comments beside the lines it reviewed. One finding is no pattern, so it's kept as evidence for that evaluation, with the §10 write-up above.
+
+## Amendments
+
+- **2026-12-24 — The Auditor's strategy review applied (Architect).** Nathan accepted every proposal it made:
+  - attach and detach joined job 1, the Sheet's controls are named in jobs 1, 3 and 5, the jobs gained the files they'd left out, and a job is capped at about 3,000 lines (D6, Planned split);
+  - a job's scope mixes whole files and sections named by symbol, and job 5 takes whole files (D6);
+  - one map instance runs, over client and server, in the first wave (D7, Planned split);
+  - every lens's scope files are written by hand (D11);
+  - the seed searches the epic's data by name, D3 names `testHelpers.ts` and `deepSeed.ts`, and Nathan approves the jobs' sections with the table (D2, D3);
+  - Reconcile reads the six story audits' Close-out tables (D9);
+  - Drift and File Responsibility instances are smaller, 18 instances in all over about three usage windows (Planned split);
+  - Acceptance's reader rule fits the jobs, and Work steps 3 to 5 follow.
+
+  The Goal's line on the three `AGENTS.md` files is corrected: the instructions rework before Story 1 added them. The Auditor's answers, in Open questions, are folded into the sections above.
+- **2026-12-24 — The close's list (Architect).** Nathan approved the Architect's ranks of the audit's findings and the Test Planner's pass:
+  - "The close's list" holds them, and each Triage item has its ruling, with TP1 and TP2 added;
+  - Batches 1 and 2 are written, with the coverage review between them;
+  - the deferrals have landed in Quick Item Checkbox Behaviors, Board Rework, Cross-Project Item Moves, Drag Automation Hardening and Epic 7's decisions;
+  - A26 and A18 are held for Nathan under audit-workflow §8 (Open questions);
+  - the Handoff gains the passes' evaluation evidence, and Work step 2 marks the pass done.
+- **2026-12-24 — A26 and A18 dropped (Architect).** Nathan ruled both to tier 1, under audit-workflow §8. The close's list moves them from "Held for Nathan" to Dropped, and the Open question has his ruling.

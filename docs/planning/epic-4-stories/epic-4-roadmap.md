@@ -46,7 +46,10 @@ Source material:
   [Quick Item Checkbox Behaviors](../tech-debt-stories/quick-item-checkbox-behaviors.md),
   after the epic (Nathan, 2026-12-23; its entry below).
 - **What's left** (Nathan, 2026-12-23): Story 5.1's close, from its
-  audit on; then the close's epic-wide audit.
+  audit on; then the close's epic-wide audit. Story 5.1 is done
+  (2026-12-24). The epic-done checklist puts its Tests section, the
+  end-of-epic test-plan pass and a coverage review, before that audit
+  (The close, below).
 
 ---
 
@@ -656,9 +659,9 @@ coverage review.
 
 **Depends on:** Stories 1–3.
 
-### Story 5.1 — Quick Cards on the board
+### Story 5.1 — Quick Cards on the board ✅ (done 2026-12-24)
 **Plan:** [`story-5-1-quick-cards-on-the-board.md`](../../archive/story-5-1-quick-cards-on-the-board.md)
-(planned 2026-12-22), and [its close](../../archive/story-5-1-close.md) (2026-12-23, under way).
+(planned 2026-12-22), and [its close](../../archive/story-5-1-close.md).
 
 **Goal:** a Quick Card has a checkbox, and a drop sets an item's tracking
 by where it lands. The dragged item is drawn as it will land.
@@ -767,6 +770,12 @@ verdict first.
   `Open` with it.
 - **DRAG-4.23:** `client/src/components/workflow/dragCollision.test.ts` and
   `popSession.test.ts`.
+
+**The epic-wide audit** runs in [its own plan](epic-4-audit.md), an audit
+story that also holds its fix batches. It records Nathan's rulings on its
+scope and split (2026-12-24), how its files are chosen, and the planned
+split, as the Auditor's strategy review changed it, which Nathan accepted
+(2026-12-24).
 
 ---
 

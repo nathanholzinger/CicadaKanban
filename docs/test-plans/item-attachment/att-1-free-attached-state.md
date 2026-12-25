@@ -1,4 +1,4 @@
-# ATT-1 — Free / Attached state model
+# ATT-1 — Free / Attached state model, and what a Card and a Stub show
 
 **Next ID:** ATT-1.29
 
@@ -58,9 +58,9 @@
 
 ## ATT-1.16 — A Card's list keeps the user's choice until the page reloads
 
-**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12
+**Priority:** P1 · **Status:** Open · **Rule:** wiki item-attachment §12, wiki board-drag-interaction §10
 
-*Given* one selected board with Free Cards `C`, `E` and `U`, each with one attached child, and the user has explicitly collapsed `C`'s list and expanded `E`'s but has not set `U`'s, *when* `C` moves to another column and `E` moves to another sub-row on that same board, *then* after each move `C`'s list is collapsed with its child hidden, and `E`'s is expanded with its child drawn, at their respective places. *When* a column editor's save reloads that board with no drag active, *then* those same two choices and child visibilities remain.
+*Given* one selected board with Free Cards `C`, `E` and `U`, each with one attached child, and Free Card `Y`, with none, and the user has explicitly collapsed `C`'s list and expanded `E`'s but has not set `U`'s, *when* `C` moves to another column and `E` moves to another sub-row on that same board, *then* after each move `C`'s list is collapsed with its child hidden, and `E`'s is expanded with its child drawn, at their respective places. *When* a column editor's save reloads that board with no drag active, *then* those same two choices and child visibilities remain. *When* instead a reload lands while `Y` is being dragged and stops the drag ([DRAG-6.15](../board-drag-interaction/drag-6-preview-reconciliation.md)), *then* the reloaded board draws those same two choices and child visibilities too: the stop opens no list the user closed and closes none they opened.
 
 *Given* `U`'s list starts from the board's "Show attached children by default" setting, *when* that setting changes in either direction, *then* `C` stays collapsed and `E` stays expanded, both when the setting changes and after the board's next load. `U` keeps the state from the last load until the next load, then starts from the new setting:
 

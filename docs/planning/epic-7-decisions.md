@@ -43,6 +43,11 @@ Deferred here by Nathan on 2026-12-22, from [Quick Items Story 5's close](../arc
 - whether `AgentSection` and `ChildrenSection` show a refusal and guard a second save, as the others do. That's a behavior question;
 - one saving flag across the sections, which would also close the Sheet's half of the reversed answers.
 
+**From Epic 4's epic-wide audit** (Nathan, 2026-12-24, [its close's list](epic-4-stories/epic-4-audit.md); by [the audit](../audits/code-quality-audit-epic-4.md)'s numbers, with lines as of `b49e60d1`). Three more for the design, each left as built:
+- **The Sheet's depth read keeps only "the latest read wins"** (#23). `ItemDetailPanel.tsx:241-249` (`refreshDepths`) doesn't re-read when an answer lands mid-read, as `useBoardLoad.ts:52-72` and `useProjectCollection.ts:72-94` do. So its `children` can overwrite a child's Attached toggle, or a new child, whose answer landed while the read was out. The Sheet then shows the old children until it's reopened, and the board isn't affected. **If a third reader needs it:** a `readCurrent(read, appliedCount, isCurrent)` in `lib/`.
+- **The type pill that falls back to the raw id is written twice** (#30): `ItemDetailPanel.tsx:281-285` and `item-detail/ChildrenSection.tsx:88-95`, which differ only in `mini`. `TypePill.tsx:8-11` gives the reason the header's pill is separate, and doesn't name the children's. **Fix:** `TypePill` with `unresolved?: 'hide' | 'raw'` and `mini?`, or a pill of the Sheet's own, with the comment updated either way.
+- **`ItemDetailPanel.tsx` (415 lines) holds the shell, two inline editors and the delete** (#39). The seams are clean: `EditableTitle`, `EditableDescription` and `DeleteFooter`, with the shared saving flag and Escape handler left in the parent.
+
 ### Q8. How does the add-child form show a Tracking choice the project already fixes?
 
 Deferred here by Nathan on 2026-12-22, from [Quick Items Story 5.1's plan](../archive/story-5-1-quick-cards-on-the-board.md) (its D9, and its Open questions). The form is left as it is until this epic designs the Sheet.

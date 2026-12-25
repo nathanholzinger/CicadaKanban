@@ -1,4 +1,4 @@
-# STAT-3 — The status field, and what an edit and a move take
+# STAT-3 — What a write may carry: the status and tracking fields, and what an edit and a move take
 
 **Next ID:** STAT-3.21
 

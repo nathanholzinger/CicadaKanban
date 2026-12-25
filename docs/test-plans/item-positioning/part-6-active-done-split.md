@@ -1,6 +1,6 @@
 # TC-6 — Active/done split
 
-**Next ID:** TC-6.23
+**Next ID:** TC-6.24
 
 | ID      | Case                                                                              | Priority | Status     |
 | ------- | --------------------------------------------------------------------------------- | -------- | ---------- |
@@ -13,6 +13,7 @@
 | TC-6.20 | An Attached child keeps its position whatever its own status                        | P1       | Automated |
 | TC-6.21 | Done items are ordered by completion, the newest first | P0 | Automated |
 | TC-6.22 | Done items completed at the same moment read newest created first | P2 | Automated |
+| TC-6.23 | A write that keeps a Free item's position reindexes nothing, though the next append would cross the magnitude threshold | P2 | Open |
 
 ---
 
@@ -87,3 +88,17 @@
 *Given* Free Done items `A`, completed at 10:00, and `B` and `C`, both completed at 10:05, with `B` created before `C`, *when* their done list is sorted, *then* it reads `C, B, A`. *And given* `C` was created before `B`, *then* it reads `B, C, A`. An item previewed into a done list reads first ([DRAG-6.33](../board-drag-interaction/drag-6-preview-reconciliation.md)).
 
 **Automation test:** `client/src/components/workflow/itemListOps.test.ts`
+
+## TC-6.23 — A write that keeps a Free item's position reindexes nothing, though the next append would cross the magnitude threshold
+
+**Priority:** P2 · **Status:** Open · **Rule:** wiki item-positioning §2.1, wiki item-positioning §5.1, wiki positioning §6
+
+*Given* workflow `WF` with workphases `Todo` and `Doing`, a project using it, and its Free Backlog and Active items, each saved as Workflow, sitting where the next append would cross the magnitude threshold, among them Free Active item `X` in `Todo` and Free Backlog item `Y`, *when* each of these writes is made in turn, each naming no placement:
+- a move names only `workphaseId` `Doing` for `X`;
+- a write names only `status: backlog` for `X`;
+- a write names only `status: active` for `Y`, filing it in `Todo`;
+- a write names only `trackingMode: quick` for `Y`, clearing its workphase;
+
+*then* after each, the written item's position is as it was before the write, no other item's position changes, and the answer discloses no reindex: `reindexed` is absent or empty. A write that drops a position is [TC-6.19](part-6-active-done-split.md)'s.
+
+**Automation test:** —

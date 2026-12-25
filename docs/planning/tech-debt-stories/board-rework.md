@@ -141,6 +141,22 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
   - **Fix:** a `COLUMN_FRAME` constant, and the frame in its own `columnFrame.tsx`, when this story reworks the columns. A fourth column-like component would otherwise spell the width a fourth time.
   - **Highest level touched:** the code. **Owner:** the Coder.
 
+### From Epic 4's epic-wide audit
+
+*Routed at the audit's close's list (Nathan, 2026-12-24), by [the audit](../../audits/code-quality-audit-epic-4.md)'s finding numbers. Line numbers are at `b49e60d1`. Each is code this story's rework of the columns and the board's lists changes, and nothing shows any of them today. No test changed with these deferrals.*
+
+- **Unsorted's labels replace the default label style, and have lost part of it** (#17).
+  - **Where:** `client/src/components/UnsortedBucket.tsx:64, 74`, against `WorkphaseCardList.tsx:4, 10`. `labelClassName` replaces `DEFAULT_LABEL_CLASS` whole, so Unsorted writes `text-[11px] font-medium` out twice and drops `truncate`. The labels are short fixed strings, so nothing shows it, but a change to the default label's size or weight wouldn't reach them.
+  - **Fix:** a `labelTone?: 'default' | 'attention'` prop mapped onto one base string with `truncate`.
+- **The empty-column message is written twice** (#32): `BoardColumn.tsx:159-163` and `UnsortedBucket.tsx:81-85`. **Fix:** a `ColumnEmptyMessage` beside the column frame, with the column-width entry's move above.
+- **The board answer's lists are written in four places, and nothing keeps them in step** (#19).
+  - **Where:** built in `server/src/lib/boardContents.ts:105-117`, declared in `schemas/boards.ts:41-54`, gathered by hand in `client/src/components/workflow/useBoardLoad.ts:87-95`, and twice more in test helpers.
+  - **The risk:** a list added on the server gets a generated field, but the board drops its items until `useBoardLoad` reads it.
+  - **Fix:** when the answer next gains a list, a `boardItemsOf(board)` beside `BoardWithDetails`, checked against the item-array keys with `satisfies`.
+- **`BoardView.tsx`'s workphase handlers could join a hook of their own** (#38): the reload wrappers at `:134-162`, where the delete builds the column notice's text. **Fix:** a companion to `workflow/useWorkphaseManagement.ts`, which `BoardView` already calls, when the next workphase handler is added.
+- **The column-width entry above has a fourth spelling, in a spec** (#48): `tests/ui/drag-7-modal-hold.spec.ts:56-57` hard-codes `288 + 16`, from `w-72` and `gap-4`. The frame's move should reach it.
+- **Highest level touched:** the code, and one spec. **Owner:** the Coder, with the QA Engineer for the spec.
+
 ## Open questions
 
 - **For the PO, at grooming: the Backlog and Done columns** (Nathan, 2026-12-06, from Epic 4 Story 2's planning). For now every board shows both, Backlog first and Done last, and neither merges with a column that covers workphases (wiki boards-columns-unsorted §3b; the Epic 4 roadmap's G8). They aren't among the board's columns: no table holds them, and no column write makes, edits, reorders or deletes them. G8 first left a board the choice to show Backlog, and Nathan moved that choice here.
@@ -156,6 +172,7 @@ A5c writes the API's rules for boards, columns and Unsorted out in full, and tre
 
 - **2026-12-06:** stub written (Nathan: a story for the board's rework, holding the Backlog and Done columns' questions and the board items from `epic-8-decisions.md`).
 - **2026-12-10:** Epic 4 Story 2's done look, and its audit's #26 and #37, added to Inbound deferrals (Nathan). Out of scope now leaves the done look's look to this story.
+- **2026-12-24:** Epic 4's epic-wide audit's #17, #19, #32 and #38, and #48's spec, added to Inbound deferrals (Nathan; written by the Architect).
 - **2026-12-20:** Epic 4 Story 4's checkbox look added to the done look's entry (Nathan, at Story 4's Triage). Out of scope names it with the done look.
 - **2026-12-21:** the done look's test hook names `expectDoneLook`, which replaced `doneLook` (Epic 4 Story 4's audit, #33).
 - **2026-12-21:** `expectDoneLook` is in `tests/helpers/checkboxSurface.ts`, where Epic 4 Story 4's close moved it from `boardDragSurface.ts` (fix batch 7.3).
