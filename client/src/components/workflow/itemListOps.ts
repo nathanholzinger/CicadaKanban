@@ -43,8 +43,9 @@ export interface Placement {
   /**
    * Which workphase list the item is shown in, overriding its own workphaseId
    * for membership only. Omitted for a Stub (its list is its parent's), for the Backlog
-   * and Done lists, which hold no workphase, when the list doesn't change, or on a Card's
-   * checkbox marker, whose item `renderedWorkphaseId` draws by its tracking.
+   * and Done lists, which hold no workphase, or on a Card's checkbox marker, whose item
+   * `renderedWorkphaseId` draws by its tracking. A card list's placement names it even where
+   * it is the item's own: the move request leaves an unchanged one out (`dragRequest.ts::requestFor`).
    */
   workphaseId?: string;
   /**
@@ -56,7 +57,8 @@ export interface Placement {
    * Stub's marker it is the status its checkbox set, or the status a
    * re-drag's release keeps from the write still in flight before it (`useBoardDnd.ts::commitRelease`),
    * until the answer lands. Omitted from a foreign item's ghost in a Card's section
-   * (`placement.ts::placementFor`), or when the status doesn't change.
+   * (`placement.ts::placementFor`) and from a Stub's origin. A card list's placement names it
+   * even where it is the item's own, as it does `workphaseId`.
    */
   status?: ItemStatus;
   /**
@@ -286,6 +288,9 @@ export type ListMembers =
 // is tracked by Quick (wiki item-status §2.3), so it's in the Active (no workphases) list and has nothing
 // to be unknown against (wiki boards-columns-unsorted §10). A placement may leave either field out, which
 // holds in no list that names it.
+// Deliberately separate from the server's copy of this rule, `boardContents.ts::partitionActiveItems`:
+// the board sorts items as drawn, with pending placements and the rendered Tracking choice, which the
+// server never sees.
 export function listHolds(
   list: ListMembers,
   status: ItemStatus | undefined,

@@ -14,6 +14,7 @@ import {
   anchorFieldSchema,
   anchorNeedsSideSchema,
   anchorWithoutSideError,
+  intentRequiredError,
   placementIntentBranches,
   sideError,
   sideFieldSchema,
@@ -70,7 +71,7 @@ export function parseProjectMove(
   // refused the same way, not read as an empty move.
   if (Array.isArray(input)) return { error: OBJECT_BODY_MESSAGE };
   if (!projectMoveIntentSchema.safeParse(input).success) {
-    return { error: 'parentId and/or side (with or without anchorId) required' };
+    return { error: intentRequiredError(['parentId']) };
   }
   const result = projectMoveFieldsSchema.safeParse(input);
   if (!result.success) {

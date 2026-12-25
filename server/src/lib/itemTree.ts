@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { db, type Tx } from '../db/index.js';
 import { items, projects } from '../db/schema.js';
+import { existsById } from './getOrNotFound.js';
 
 type SelfRefTable = SQLiteTable & { id: SQLiteColumn; parentId: SQLiteColumn };
 
@@ -176,8 +177,7 @@ export function parentRefusal(
 ): string | null {
   const { table, capError } = TREES[tree];
   if (parentId !== null) {
-    const parent = (tx ?? db).select({ id: table.id }).from(table).where(eq(table.id, parentId)).get();
-    if (!parent) return `parentId does not reference an existing ${tree}`;
+    if (!existsById(table, parentId, tx)) return `parentId does not reference an existing ${tree}`;
     if (moving) {
       const reparentError = assertValidReparent(table, moving.id, parentId, tree, tx);
       if (reparentError) return reparentError;

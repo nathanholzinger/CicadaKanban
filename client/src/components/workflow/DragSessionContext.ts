@@ -1,4 +1,4 @@
-// The whole drag's context: activeItem, classification, pop, priorPlacement, origin,
+// The whole drag's context: activeItem, firstWorkphaseId, classification, pop, priorPlacement, origin,
 // containingCardId, projection, entryPlacementHeld, branch, plus PlacementsContext. useDropTargetState/
 // useIsPending read it without prop drilling.
 
@@ -160,14 +160,17 @@ export function useOverflowTier(ownerId: string | null | undefined): DropTier | 
 
 // Whether the drag is locked at this Card's Descendants layer. Merely being
 // hovered toward a zoom-in (before the threshold fires) doesn't count: a
-// release right now would still commit the column's within-action. KanbanCard
-// reads it four ways:
+// release right now would still commit the column's within-action. A Card
+// reads it for:
 //   - forced open while the layer is locked (a collapsed Card can't show the
 //     ghost landing inside it, nor keep a Stub's own section drawn);
 //   - the projected depth in the section;
 //   - no transition on the Card's root, so it doesn't slide while the drag
 //     measures the rows it mounts;
-//   - the active-context outline and `data-active-context`.
+//   - the active-context outline and `data-active-context`;
+//   - the item it zoomed in with (`zoomedItem`), so a drop that attaches that
+//     item here leaves the Card open.
+// Also read by `HierarchyModal.tsx`, for the projected depth in the modal's list.
 export function useIsLockedAtCard(itemId: string): boolean {
   return useContext(DragSessionContext)?.pop.contextKey === descendantsRegionKey(itemId);
 }

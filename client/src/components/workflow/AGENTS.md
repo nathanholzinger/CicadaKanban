@@ -192,7 +192,7 @@ The drag gesture's pure, unit-tested modules:
   written row alone, its status, workphase and tracking held to a later-sent write's.
 - `forcedStop.ts` — a stopped drag's signal, its wording and the armed stop, and the
   flash's length.
-- `dragTuning.ts` — every tunable threshold, band and overlay value, the project
+- `dragTuning.ts` — every tunable threshold and overlay value, the project
   sidebar's three tier strengths among them, and where they persist.
 
 The hooks and contexts that run it:

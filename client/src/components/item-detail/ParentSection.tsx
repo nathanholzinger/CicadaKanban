@@ -76,6 +76,7 @@ export function ParentSection({ item, allItems, onSelfUpdated }: ParentSectionPr
             </option>
           ))}
         </select>
+        {/* Looks like a re-derived `isStub`, but isn't: the box edits the stored flag, so it shows that flag. */}
         {item.parentId && (
           <CheckboxField
             label="Attached"

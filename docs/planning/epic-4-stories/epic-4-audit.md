@@ -543,7 +543,82 @@ Runs once the coverage review settles.
 - one area run naming the areas the code reaches: `npm run test:e2e:area -- item-sheet TC TREE ATT`, for the Sheet's saves (A1, A24), the move's message for items and projects (A28), and the legal-parent check (A27);
 - a stop for Nathan's review and commit.
 
-**Code map, Results and Review log:** *the Coder, at the stop.*
+*The Coder, at the stop (2026-12-24).*
+
+#### Code map
+
+**Comment-only files** (each still comment-only):
+- `BandGuides.tsx` (A2): the ghost row is `KanbanCard`'s root, drawn as a ShortCard, that is pinned to `SHORT_CARD_HEIGHT_PX`.
+- `useProjectCollection.ts` (A3): a subproject's create opening its parent cites wiki project-tree §11.
+- `InlineItemForm.tsx` (A4): `onSubmit`'s true fires `onDone`, which a caller typically uses to hide the form, and unmounting the form drops the draft. The form doesn't clear the draft itself.
+- `lib/hierarchy.ts` (A5): `buildParentOptions`'s default suits a flat candidate list, such as the Sheet's same-project parent picker.
+- `DragSessionContext.ts` (A6, A7): the header lists `firstWorkphaseId`. `useIsLockedAtCard` drops the count ("A Card reads it for:"), adds the `zoomedItem` read, and names `HierarchyModal.tsx` as another reader.
+- `workflow/AGENTS.md` (A8): `dragTuning.ts` holds every tunable threshold and overlay value, with no "band".
+- `descendantsProjection.ts` (A9): `seedFor` points to `useProjectDragReorder.ts::placementAt`.
+- `itemListOps.ts` (A10, A16):
+  - `Placement.workphaseId` and `status` drop "when it doesn't change". A card list's placement names each even where it's the item's own, and the move request leaves an unchanged one out (`dragRequest.ts::requestFor`).
+  - `status` also names the Stub's origin, which omits it.
+  - `listHolds` gains its ruling: it's deliberately separate from `boardContents.ts::partitionActiveItems`, because the board sorts items as drawn, with pending placements and the rendered Tracking choice.
+- `useBoardLoad.ts` (A11): `loadBoard`'s synchronous part is `setLoading(true)`.
+- `useItemManagement.ts` (A12): each section disables at most its own control (a child's Attached toggle disables none).
+- `ParentSection.tsx`, `ChildrenSection.tsx` (A15): a JSX comment at each Attached control. It shows the stored flag, not `isStub`, because it edits that flag.
+- `schema.ts` (A13): `attachment_added` and `action_triggered` are reserved, and nothing writes either.
+- `routes/workphases.ts` (A14): the delete's items show in the unsorted bucket, under "Unknown workphase", or under "Active (no workphases)" when it was the workflow's last.
+- `mcpTools.ts` (A56, CF5): the tag is replaced by its reason. The route refuses what it can't take, with a message the caller sees.
+
+**Code files:**
+- `ItemDetailPanel.tsx`:
+  - A1: `saveDesc` sends `description: newDesc`, so an emptied draft sends `null`.
+  - A24: `saveTitle` and `saveDesc` end in `handleItemUpdated(updated)`, and its comment names them as callers.
+  - A25: `ItemDetailPanelContentProps` is `Omit<ItemDetailPanelProps, 'itemId'> & { itemId: string }`.
+- `ItemDetailPanel.test.tsx`: A1's test, in a new `describe`, "the Sheet’s description". Also the `held` swap in `reparentedUpAndBackWithTheFirstReadHeld`.
+- `itemTree.ts` (A27): `parentRefusal` calls `getOrNotFound.ts::existsById`.
+- `placementFields.ts`, `schemas/items.ts`, `schemas/projects.ts` (A28): `intentRequiredError(valueFields)` builds the move's "… and/or side (with or without anchorId) required". It puts a comma before "and/or" only for a list of several fields, so both messages are unchanged byte for byte. The API compatibility snapshots pin them.
+- `routes/items.ts` (A33): the PUT parses `req.body.agentId` and stores `agentField.value` (`const { value: agentId } = agentField`), beside the other fields. It's the same value, since the schema has no transform, and `''` is still refused.
+
+#### Results
+
+- **Trees:** start `f85ef9f508425c979d49bdab83c58fef2fcfdd00`. The reviews judged `45061779f182cbb9c5e52fedb541537b1349a514`. The end tree is in the return.
+- **A1: reproduced, then fixed.** The new test failed against the old line, receiving `description: undefined` where `null` was expected, and passes against the fix.
+- **Every other finding** is done as the Code map gives it.
+- **Test changes, by `.claude/guides/test-coverage-workflow.md` §3:**
+  - "the Sheet’s description" › "sends null for an emptied description, and draws it empty". **A new test**, outside the catalog: the Sheet's page states no rules, and its catalog has no suites. Its row is "a new test", but it carries no case, so no Test Reviewer verdict feeds a status (a Triage entry the Coder proposes, in its return).
+  - the `held` swap in `reparentedUpAndBackWithTheFirstReadHeld`, shared by "ATT-10.9: stays disabled at the cap when the read after the first reparent lands after the read after the second" and "shows the current depth in the pills when an older read lands last". **An equivalent helper swapped in,** with the same state and every assertion. Check: a run of the file, which passed (20 tests).
+- **ID-bearing Vitest tests whose assertions, Given or expected values changed:** none. ATT-10.9's first test changes only how it holds the read (the row above).
+- **Runs:**
+
+  | Run | Result |
+  |---|---|
+  | `ItemDetailPanel.test.tsx` | 20 passed |
+  | A1's test against the old line (probe) | failed as expected, then restored |
+  | `vitest related` on the server's changed files | 52 files, 1,683 passed |
+  | `npm run check` | passed every stage, with no accepts |
+  | `npm run contracts:check` | `openapi.json` and `generated.ts` current |
+  | `npm run test:e2e:smoke` (`coder-e4a-b2-smoke.json`) | 28 passed, 0 failed, 0 flaky, 33 s |
+  | `npm run test:e2e:area -- item-sheet TC TREE ATT --only` (`coder-e4a-b2-area.json`) | 447 passed, 1 failed, 9 skipped, 336 s |
+  | The red test, five repeats (`coder-e4a-b2-d15-repeat.json`) | 20 passed |
+  | Its file (`coder-e4a-b2-d15-file.json`) | 16 passed |
+  | The area run again (`coder-e4a-b2-area-2.json`) | 448 passed, 0 failed, 0 flaky, 9 skipped, 320 s |
+
+- **The one red was a flake.** It was "DRAG-1.5, DRAG-1.26, DRAG-1.28, DRAG-1.35, DRAG-3.22: one hold from column enters populated P with both Stub copies and whole-Card bounds" (`tests/ui/drag-layer-transitions.spec.ts`). It expected one `row` id and read another, after a 5 s wait.
+  - The System log shows no standby (Kernel-Power) during the run.
+  - The test has failed before, in `baseline-full.json`, `qae-s51-c72-full.json` and `trace-b1d-run2-retain.json`.
+  - It then passed the repeats and its file, and the area run after them was green.
+  - The batch changed only comments in the drag layer.
+- **No test was noticeably slower.** Each of the first area run's 447 passes is within 1.5× or 1.5 s of its time in `qae-e4a-cr-full.json`.
+- **No known reds, and no accepted checker failures.** No Playwright test broke, and nothing in `tests/` changed.
+
+#### Review log
+
+- **The Code Reviewer, fresh,** on `git diff f85ef9f5 45061779 -- client server`:
+  - **Fix:** `InlineItemForm.tsx`'s "both callers" claimed a complete list. Done: "which a caller typically uses to hide the form".
+  - **Consider:** `workphases.ts`'s "or under 'Active (no workphases)'" read as if that list were outside Unsorted. Taken: "in the board's unsorted bucket, under 'Unknown workphase', or under …".
+  - **Consider:** A24 makes the two saves fold the whole answer into the Sheet, a behavior change rather than a comment error. Intended (A24).
+  - Every other changed comment checked true. **The confirming pass:** "Confirmed. Both fixes are right, and neither introduced anything new."
+- **`/code-review` at `medium`,** on the batch's files:
+  - **"Important": a title or description save can now undo a newer change shown in the Sheet.** The whole answer carries the row's other fields, so an answer that lands after a later write's answer, a reparent's say, puts the older parent back in the Sheet. **Disputed, kept as the plan has it** (a Triage entry the Coder proposes, in its return). The board folds the same whole answer (`onUpdate`), numbered as it lands, so it already took the older parent in that order. A24 makes the Sheet and the board show the same row. Reverse landing is the hazard `useItemManagement.ts::foldSheetAnswer`'s comment states.
+  - **Nit:** a title save's `parentId` check reads the `detail` it closed over, so a reparent that lands meanwhile starts one more depth read. No action. The extra read is sent after the reparent's answer, so it reads the latest depth. The Sheet's other sections close over `detail` the same way.
+  - Nothing else: the messages, `existsById`, the `agentId` value and every comment checked out.
 
 ## Acceptance
 
@@ -681,6 +756,39 @@ Every entry below is **2a, open**, for Nathan's pass after Batch 2 (Amendments, 
   - **Level:** tests.
   - **Options:** (a) map them, with Nathan's approval for the internal ones; (b) defer it; (c) leave them as shipped.
   - **Lean:** (c). None would change a status.
+
+### From Batch 2
+
+*The Orchestrator, 2026-12-24.* **The commit check passed.**
+- **The files:** the tree diff names Batch 2's 22 files, the two tables' files, and this plan. `docs/planning/mvp-deferrals.md`, another session's edit, stays out of the commit.
+- **Comment-only:** the 15 files the first table names changed only comments.
+- **The E2E reports:**
+  - **Smoke:** `coder-e4a-b2-smoke.json`, 28 passed.
+  - **The areas** (`item-sheet TC TREE ATT --only`):
+    - the first run, `coder-e4a-b2-area.json`, had one red: "DRAG-1.5, DRAG-1.26, DRAG-1.28, DRAG-1.35, DRAG-3.22: one hold from column enters populated P with both Stub copies and whole-Card bounds" (`tests/ui/drag-layer-transitions.spec.ts`);
+    - the System log shows no standby during that run, and the test failed before, in `baseline-full.json` and `qae-s51-c72-full.json`;
+    - it then passed five repeats (`coder-e4a-b2-d15-repeat.json`) and its whole file (`coder-e4a-b2-d15-file.json`);
+    - the rerun, `coder-e4a-b2-area-2.json`, passed 448, skipped 9, with no failures and no flakes.
+
+    The batch changed only comments in the drag layer.
+- **The gate:** the Orchestrator's own `npm run check` passed every stage, with no accepts, and `npm run contracts:check` found both artifacts current.
+- **Nothing is open:** no known reds, no accepted checker failures and no 2c. No ID-bearing Vitest test's assertions, Given or expected values changed. The `held` swap under ATT-10.9 is an equivalent helper (test-coverage-workflow §3), checked by a run.
+
+- **1. A24's whole-answer fold can let an older title or description answer put back a stale parent in the Sheet** (`/code-review`, disputed by the Coder). **2a, open.** The Coder suggested 2b. A finding the writer disputes stays open, with a 2a (the trial's commit check).
+  - **What it says:** `saveTitle` and `saveDesc` now fold the whole answer into the Sheet. If a save's answer lands after a later write's answer, such as a reparent's, the Sheet shows the older row.
+  - **The Coder's reason for keeping it:** the board always took these saves' whole answer, folded in the order each lands, so it already showed the older parent in that order. A24 makes the Sheet show the same row as the board. Answers landing out of order is the hazard `useItemManagement.ts::foldSheetAnswer`'s comment already states.
+  - **Level:** code, as the close's list defines A24.
+  - **Options:**
+    - (a) keep A24 as planned, which is what shipped;
+    - (b) have the two saves put only their own field and `updatedAt` into the Sheet, still passing the whole answer to the board. That undoes A24's Sheet half;
+    - (c) guard every Sheet write against an older answer, with the Sheet's design (Epic 7's Q7);
+    - (d) defer it;
+    - (e) leave it as shipped, with no rule.
+  - **Lean (Coder):** (a), with (c) as a note for Q7. Undoing it is a few lines in `ItemDetailPanel.tsx`.
+- **2. A1's new test carries no case** (raised by the Coder). **2a, open.** `ItemDetailPanel.test.tsx` › "the Sheet's description" › "sends null for an emptied description, and draws it empty" failed on the old line and passes on the fix. The item-sheet catalog has no suites, and the API's half of the rule is wiki api-standards §2.2.
+  - **Level:** the test plan.
+  - **Options:** (a) leave it uncatalogued, as shipped; (b) the Test Planner adds a case, and the test takes its ID; (c) defer it.
+  - **Lean (Coder):** (a).
 
 ## Handoff
 

@@ -251,7 +251,7 @@ function gapForAnchor(rows: readonly Row[], anchor: AnchorRelation): number {
 }
 
 // Deliberately separate from the sidebar's seed (its drag's own depth at
-// pickup, in `useProjectDragReorder.ts::handleDragMove`): a sidebar drag
+// pickup, in `useProjectDragReorder.ts::placementAt`): a sidebar drag
 // always starts at its own row, but a board drag can also enter a section
 // from its column, and that entry seeds at the Card's last child, or at the
 // Stub's own slot when it is coming back. The depth step itself is shared

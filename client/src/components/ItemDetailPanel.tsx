@@ -91,17 +91,7 @@ export default function ItemDetailPanel({ itemId, onClose, ...contentProps }: It
   );
 }
 
-interface ItemDetailPanelContentProps {
-  itemId: string;
-  items: Item[];
-  itemTypes: ItemType[];
-  itemDepthCap: number;
-  onClose: () => void;
-  onUpdate: (item: ItemWriteResponse) => void;
-  onDelete: (id: string) => void;
-  onNavigate: (id: string) => void;
-  onChildCreated: (item: ItemWriteResponse) => void;
-}
+type ItemDetailPanelContentProps = Omit<ItemDetailPanelProps, 'itemId'> & { itemId: string };
 
 function ItemDetailPanelContent({
   itemId,
@@ -176,8 +166,7 @@ function ItemDetailPanelContent({
     setSaving(true);
     try {
       const updated = await updateItem(detail.id, { title: titleDraft.trim() });
-      setDetail(prev => (prev ? { ...prev, title: updated.title, updatedAt: updated.updatedAt } : prev));
-      onUpdate(updated);
+      handleItemUpdated(updated);
     } catch (err) {
       console.error('Failed to update title:', err);
     } finally {
@@ -198,9 +187,8 @@ function ItemDetailPanelContent({
     }
     setSaving(true);
     try {
-      const updated = await updateItem(detail.id, { description: newDesc ?? undefined });
-      setDetail(prev => (prev ? { ...prev, description: updated.description, updatedAt: updated.updatedAt } : prev));
-      onUpdate(updated);
+      const updated = await updateItem(detail.id, { description: newDesc });
+      handleItemUpdated(updated);
     } catch (err) {
       console.error('Failed to update description:', err);
     } finally {
@@ -227,8 +215,9 @@ function ItemDetailPanelContent({
   // The three below take the write's whole response and hand it on as it came:
   // its `reindexed` pairs are what the board folds in.
 
-  // Called by AgentSection when the item's agent/assigneeType fields change, by ParentSection when its
-  // parent or attach state does, and by TrackingSection when its Tracking choice does.
+  // Called by the title and description saves above, by AgentSection when the item's agent/assigneeType
+  // fields change, by ParentSection when its parent or attach state does, and by TrackingSection when its
+  // Tracking choice does.
   function handleItemUpdated(updated: ItemWriteResponse) {
     setDetail(prev => (prev ? { ...prev, ...updated } : prev));
     onUpdate(updated);

@@ -48,6 +48,12 @@ export const placementIntentBranches = [
   z.looseObject({ anchorId: presentValueSchema }),
   z.looseObject({ side: presentValueSchema }),
 ] as const;
+// The refusal of a move that names none of its value fields and no placement. A list of several fields
+// takes a comma before "and/or".
+export function intentRequiredError(valueFields: readonly string[]): string {
+  const values = valueFields.join(', ') + (valueFields.length > 1 ? ',' : '');
+  return `${values} and/or side (with or without anchorId) required`;
+}
 // A move's anchor, when one is named, comes with a side.
 export const anchorNeedsSideSchema = z.union([
   z.looseObject({ anchorId: z.null().optional() }),

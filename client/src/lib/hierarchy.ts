@@ -246,7 +246,7 @@ export function noChildReason(parentDepth: number, cap: number | null): string |
 // descendants (either would create a cycle), preceded by a "none" entry.
 //
 // Default (`indent: false`) preserves the input order of `nodes` — cheap and
-// enough for a same-parent-scoped list (e.g. an item's sibling candidates).
+// enough for a flat candidate list, such as the Sheet's same-project parent picker.
 // `indent: true` instead walks the tree depth-first (`flattenHierarchyOf`),
 // siblings in `byPositionThenCreatedAt` order, and prefixes deeper nodes with
 // `·` per level — used for dropdowns spanning multiple tree levels (e.g. the

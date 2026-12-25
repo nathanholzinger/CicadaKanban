@@ -100,7 +100,8 @@ router.patch('/reorder', requireObjectBody, (req, res) => {
 
 // Delete a workphase. Items in it are not blocked or deleted — the FK nulls
 // their workphaseId (ON DELETE SET NULL), so they survive and, when Active,
-// surface as "Unknown workphase" in the board's unsorted bucket until re-filed.
+// surface in the board's unsorted bucket, under "Unknown workphase", or under
+// "Active (no workphases)" when it was the workflow's last, until re-filed.
 router.delete('/:id', (req, res) => {
   const workphase = getByIdOrNotFound(workphases, req.params.id, res, 'Workphase not found');
   if (!workphase) return;

@@ -5,8 +5,9 @@
 // An advertised input shares the API's value kinds (`idSchema` for an id) and says what a caller may
 // send; it adds no runtime restriction. A call keeps its raw arguments: the adapters read them as
 // they come and forward them, so a value the advertisement doesn't allow is still sent and the REST
-// answer decides (CF5). Where the curated tool differs from the REST request it maps to, in what it
-// requires, allows null or exposes, `server/tests/contracts/mcpTools.test.ts` names the difference.
+// answer decides: the route refuses what it can't take, with a message the caller sees. Where the
+// curated tool differs from the REST request it maps to, in what it requires, allows null or exposes,
+// `server/tests/contracts/mcpTools.test.ts` names the difference.
 
 import * as z from 'zod';
 import { idSchema, optionalReferenceSchema } from '../schemas/common.js';

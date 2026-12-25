@@ -30,6 +30,7 @@ import {
   anchorFieldSchema,
   anchorNeedsSideSchema,
   anchorWithoutSideError,
+  intentRequiredError,
   placementIntentBranches,
   sideError,
   sideFieldSchema,
@@ -151,7 +152,7 @@ export function parseItemMove(input: unknown) {
   );
   if (positionError) return { error: positionError };
   if (!itemMoveIntentSchema.safeParse(input).success) {
-    return { error: `${hierarchyValueFields.join(', ')}, and/or side (with or without anchorId) required` };
+    return { error: intentRequiredError(hierarchyValueFields) };
   }
   const hierarchy = parseHierarchyShape(input);
   if (hierarchy.error) return { error: hierarchy.error };

@@ -106,7 +106,7 @@ export function useBoardLoad({
   }, [selected, setWorkphases, replaceItems, answersApplied, reloadStarted, boardDrawn]);
 
   useEffect(() => {
-    // loadBoard's synchronous setBoard(null)/setLoading(true) at the top is
+    // loadBoard's synchronous `setLoading(true)` at the top is
     // also called imperatively (not from an effect, so unflagged) from the
     // workphase handlers, and by useColumnManagement/useBoardDnd, all of
     // which rely on the same immediate loading flash. Deriving `loading`

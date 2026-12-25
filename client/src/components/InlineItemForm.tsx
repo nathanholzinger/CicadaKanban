@@ -22,9 +22,9 @@ interface InlineItemFormProps {
   /** Whether the form offers a Quick option, off when the form opens: the caller saves the item as Quick
    *  when it's on, and names no Tracking choice when it's off. Default false. */
   offerQuick?: boolean;
-  /** Return (or resolve to) true to clear the draft and fire `onDone`; false
-   *  to leave the form open with the draft intact so the user can retry
-   *  (e.g. after a failed create). `quick` is the Quick option's state, false where none is offered. */
+  /** Return (or resolve to) true to fire `onDone`, which a caller typically
+   *  uses to hide the form, and unmounting it drops the draft; false leaves the
+   *  form open with the draft intact so the user can retry (e.g. after a failed create). `quick` is the Quick option's state, false where none is offered. */
   onSubmit: (title: string, type: string | null, quick: boolean) => boolean | Promise<boolean>;
   /** Called after a successful submit — typically hides the form. */
   onDone: () => void;

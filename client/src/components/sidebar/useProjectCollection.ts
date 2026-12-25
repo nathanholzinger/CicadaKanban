@@ -139,7 +139,7 @@ export function useProjectCollection(onParentOpened: (id: string) => void) {
       const created = await createProject(data);
       // A project created under one the server has since deleted isn't drawn, and opens nothing.
       if (!foldWrite(created, sent)) return;
-      // A subproject opens its parent, so it shows (wiki project-tree §2).
+      // A subproject opens its parent, so it shows (wiki project-tree §11).
       const parentId = parentPutUnder(undefined, created);
       if (parentId) onParentOpened(parentId);
     } catch (err) {

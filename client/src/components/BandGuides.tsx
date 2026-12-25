@@ -16,7 +16,7 @@ import { SHORT_CARD_METRICS } from './cardMetrics';
 //
 // The reservation is exact — a region's total rendered height never
 // changes whether or not it's the live hover target, because the ghost row
-// (`KanbanCard.tsx::ShortCard`) is pinned to exactly `SHORT_CARD_HEIGHT_PX`,
+// (`KanbanCard`'s root, drawn as a ShortCard) is pinned to exactly `SHORT_CARD_HEIGHT_PX`,
 // and every zone below is sized from that same constant plus the card
 // lists' own shared gap (`CARD_LIST_GAP_PX`) rather than the height alone.
 // Both are fixed facts about the card, in `cardMetrics.ts` — nothing here

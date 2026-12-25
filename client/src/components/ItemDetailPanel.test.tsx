@@ -4,6 +4,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ItemDetail } from '../types';
 import { makeItem } from '../test/itemFixture';
+import { held } from '../test/heldPromise';
 import { createItem, fetchItem, updateItem } from '../api/items';
 import ItemDetailPanel from './ItemDetailPanel';
 
@@ -204,12 +205,9 @@ describe('the Sheet’s add-child control at the depth cap', () => {
     const parent = screen.getByRole('combobox', { name: 'Parent item' });
     vi.mocked(fetchItem).mockClear();
 
-    let answerFirstRead!: (read: ItemDetail) => void;
-    const firstRead = new Promise<ItemDetail>(resolve => {
-      answerFirstRead = resolve;
-    });
+    const firstRead = held<ItemDetail>();
     vi.mocked(updateItem).mockResolvedValue(makeItem('X', { parentId: 'S' }));
-    vi.mocked(fetchItem).mockReturnValueOnce(firstRead);
+    vi.mocked(fetchItem).mockReturnValueOnce(firstRead.promise);
     await userEvent.selectOptions(parent, 'S');
     await waitFor(() => expect(fetchItem).toHaveBeenCalledTimes(1));
 
@@ -218,7 +216,7 @@ describe('the Sheet’s add-child control at the depth cap', () => {
     await userEvent.selectOptions(parent, 'T');
     await waitFor(() => expect(fetchItem).toHaveBeenCalledTimes(2));
 
-    const answerShallowerRead = () => act(async () => answerFirstRead({ ...detail, parentId: 'S', depth: CAP - 2 }));
+    const answerShallowerRead = () => act(async () => firstRead.resolve({ ...detail, parentId: 'S', depth: CAP - 2 }));
     return { answerShallowerRead };
   }
 
@@ -286,6 +284,23 @@ describe('the Sheet’s add-child control at the depth cap', () => {
 
     await waitFor(() => expect(attached).not.toBeChecked());
     expect(fetchItem).not.toHaveBeenCalled();
+  });
+});
+
+// Outside the catalog: the Sheet's page states no rules of its own. Null clears a description (wiki api-standards §2.2).
+describe('the Sheet’s description', () => {
+  it('sends null for an emptied description, and draws it empty', async () => {
+    vi.mocked(updateItem).mockResolvedValueOnce(makeItem('X', { description: null }));
+    const { onUpdate } = openPanel({ ...detail, description: 'Old text' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Old text' }));
+    await userEvent.clear(screen.getByPlaceholderText('Add a description…'));
+    await userEvent.tab();
+
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledOnce());
+    expect(updateItem).toHaveBeenCalledExactlyOnceWith('X', { description: null });
+    expect(screen.getByRole('button', { name: 'Click to add a description…' })).toBeInTheDocument();
+    expect(screen.queryByText('Old text')).not.toBeInTheDocument();
   });
 });
 

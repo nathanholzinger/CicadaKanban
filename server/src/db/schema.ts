@@ -226,7 +226,8 @@ export const activityLog = sqliteTable('activity_log', {
     .notNull()
     .references(() => items.id, { onDelete: 'cascade' }),
   // app-level: 'created' | 'item_status_change' | 'tracking_change' | 'workphase_change' | 'assignment' |
-  // 'hierarchy_change' | 'attachment_added' | 'comment' | 'action_triggered'. 'status_change' is legacy: a row written before items
+  // 'hierarchy_change' | 'attachment_added' | 'comment' | 'action_triggered'. 'attachment_added' and
+  // 'action_triggered' are reserved, and nothing writes either. 'status_change' is legacy: a row written before items
   // had a status holds it for a creation or a workphase move, and reads as it was recorded.
   type: text('type').notNull(),
   content: text('content').notNull(),

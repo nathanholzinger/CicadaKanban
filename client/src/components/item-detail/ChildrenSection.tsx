@@ -95,6 +95,8 @@ export function ChildrenSection({
                 )}
                 <span className="truncate text-xs text-zinc-300">{child.title}</span>
               </button>
+              {/* The child's stored flag, not whether it renders as a Stub (`isStub`): the toggle edits the flag,
+                  so it shows that flag. */}
               <button
                 onClick={() => handleChildAttachedToggle(child, !child.isAttached)}
                 className={attachToggleClass(Boolean(child.isAttached))}

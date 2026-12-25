@@ -220,8 +220,6 @@ router.put('/:id', requireObjectBody, (req, res) => {
   const item = getByIdOrNotFound(items, req.params.id, res, 'Item not found');
   if (!item) return;
 
-  const { agentId } = req.body;
-
   // A title that is named is a string with something in it, as POST requires.
   const titleField = parseTypedField(itemUpdateSchema, 'title', req.body.title);
   if ('error' in titleField) return refuse(res, titleField.error);
@@ -241,7 +239,7 @@ router.put('/:id', requireObjectBody, (req, res) => {
 
   // An agent that names no row would otherwise surface as an opaque FK-violation 500. An empty
   // string names no row either, as it doesn't for a parent, an anchor or a workphase.
-  const agentField = parseReferenceField(itemUpdateSchema, 'agentId', agentId);
+  const agentField = parseReferenceField(itemUpdateSchema, 'agentId', req.body.agentId);
   if ('error' in agentField) return refuse(res, agentField.error);
   if (namesARow(agentField.value) && !existsById(agents, agentField.value)) {
     return refuse(res, 'agentId does not reference an existing agent');
@@ -254,6 +252,7 @@ router.put('/:id', requireObjectBody, (req, res) => {
   const { value: title } = titleField;
   const { value: description } = descriptionField;
   const { value: assigneeType } = assigneeField;
+  const { value: agentId } = agentField;
 
   const updates: Record<string, unknown> = { updatedAt: Date.now() };
   if (title !== undefined) updates.title = title;
