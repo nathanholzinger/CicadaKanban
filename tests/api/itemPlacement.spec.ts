@@ -1,8 +1,8 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { API } from '../helpers/api';
 import { resetAndSeedDb } from '../helpers/db';
-import { expectRefusal, readApiState } from '../helpers/apiSurfaceState';
-import { writeOk } from '../helpers/itemStatusSetup';
+import { expectRefusal, readApiJson, readApiState } from '../helpers/apiSurfaceState';
+import { KINDS, createItemRaw, writeOk } from '../helpers/itemStatusSetup';
 import {
   addWorkphases,
   fetchItem,
@@ -14,8 +14,9 @@ import {
 } from '../helpers/seed';
 
 // The placement an item move or create names (wiki positioning §2, wiki item-positioning §2.2,
-// wiki item-positioning §3), driven through the API alone: what it refuses and accepts, and where a new Attached child lands under
-// a parent with no workphase.
+// wiki item-positioning §3), driven through the API alone: what it refuses and accepts, where a new Attached child lands under
+// a parent with no workphase, and what an edit or a move that names none keeps: the item's position, with no reindex
+// (wiki item-positioning §2.1).
 
 test.beforeEach(async () => {
   await resetAndSeedDb();
@@ -180,5 +181,85 @@ test('TC-3.6: a new Attached child of a parent with no workphase goes after its 
     };
     expect(created).toMatchObject(expected);
     expect(await fetchItem(request, created.id)).toMatchObject(expected);
+  }
+});
+
+// Every item GET /workflows/:id/items lists, by id, with the position the API answers for it.
+async function positionsIn(request: APIRequestContext, workflowId: string): Promise<Record<string, number | null>> {
+  const listed: Array<{ id: string; position: number | null }> = await readApiJson(
+    request,
+    `/workflows/${workflowId}/items`,
+  );
+  return Object.fromEntries(listed.map(item => [item.id, item.position]));
+}
+
+// Every item `readApiState` reaches (every workflow's items, every board's, and their children), by id, with the
+// position GET /items/:id answers for it.
+async function everyItemPosition(request: APIRequestContext): Promise<Record<string, number | null>> {
+  const { details } = (await readApiState(request)) as { details: Record<string, { position: number | null }> };
+  return Object.fromEntries(
+    Object.entries(details)
+      .filter(([key]) => key.startsWith('item/'))
+      .map(([key, item]) => [key.slice('item/'.length), item.position]),
+  );
+}
+
+test('TC-6.23: a write that keeps a Free item’s position reindexes nothing, though the next append would cross the magnitude threshold', async ({
+  request,
+}) => {
+  // The case's first write names a move. The other three name a write, so they run once as edits and once as moves.
+  for (const kind of KINDS) {
+    const { project, workflow } = await seedBareWorkflow(request, `TC-6.23 ${kind}`);
+    const [todo, doing] = await addWorkphases(request, workflow.id, ['Todo', 'Doing']);
+    // Four items in the order, so the threshold is max(1000, 4 + 100) = 1000, and the next append, past B at 1200,
+    // would cross it (wiki positioning §6).
+    const { a, x, y, b } = await seedPositionedItems(request, [
+      { key: 'a', title: 'A', projectId: project.id, workphaseId: todo.id, position: 1100 },
+      { key: 'x', title: 'X', projectId: project.id, workphaseId: todo.id, position: 1150 },
+      { key: 'y', title: 'Y', projectId: project.id, position: 1175 },
+      { key: 'b', title: 'B', projectId: project.id, position: 1200 },
+    ]);
+    // Given: each Free and saved as Workflow, A and X Active in Todo, Y and B Backlog, and nothing else in WF.
+    const free = { parentId: null, isAttached: 0, projectId: project.id, trackingMode: 'workflow' };
+    for (const [item, status, workphaseId] of [
+      [a, 'active', todo.id],
+      [x, 'active', todo.id],
+      [y, 'backlog', null],
+      [b, 'backlog', null],
+    ] as const) {
+      const expected = { ...free, status, workphaseId, position: item.position };
+      expect(await fetchItem(request, item.id), `${kind}: ${item.title}`).toMatchObject(expected);
+    }
+    expect(await positionsIn(request, workflow.id)).toEqual({
+      [a.id]: 1100,
+      [x.id]: 1150,
+      [y.id]: 1175,
+      [b.id]: 1200,
+    });
+
+    for (const { label, kind: writeKind, id, data, lands } of [
+      { label: 'X to Doing', kind: 'move', id: x.id, data: { workphaseId: doing.id }, lands: {} },
+      { label: 'X to Backlog', kind, id: x.id, data: { status: 'backlog' }, lands: {} },
+      { label: 'Y to Active', kind, id: y.id, data: { status: 'active' }, lands: { workphaseId: todo.id } },
+      { label: 'Y to Quick', kind, id: y.id, data: { trackingMode: 'quick' }, lands: { workphaseId: null } },
+    ] as const) {
+      const step = `${kind}: ${label}`;
+      const before = await everyItemPosition(request);
+      const answer = await writeOk(writeKind, request, id, data);
+      // The write did what the case names, and the written item's position is as it was.
+      expect(answer, step).toMatchObject({ ...data, ...lands, position: before[id] });
+      // The answer discloses no reindex: absent or empty.
+      if ('reindexed' in answer) expect(answer.reindexed, step).toEqual([]);
+      // No other item's position changes, in WF or anywhere else.
+      expect(await everyItemPosition(request), step).toEqual(before);
+    }
+
+    // The order still sits where its next append crosses the threshold: a create that names no placement reindexes
+    // it, and discloses the reindex.
+    const appended = await createItemRaw(request, { title: 'Appended', projectId: project.id });
+    expect(appended.status, `${kind}: the append`).toBe(201);
+    expect(appended.body.reindexed?.map((entry: { id: string }) => entry.id)).toEqual(
+      expect.arrayContaining([a.id, x.id, y.id, b.id]),
+    );
   }
 });

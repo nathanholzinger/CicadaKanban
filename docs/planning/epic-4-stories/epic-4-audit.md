@@ -224,7 +224,144 @@ A52, A53 and A54 are Informational and ask for nothing.
 - **If the test fails,** the code breaks the rule. Stop, and the fix joins Batch 2.
 - **The stop:** `npm run check`, then `npm run test:e2e:area -- TC`, and a stop for Nathan's review and commit.
 
-**Code map, Results and Review log:** *the QA Engineer, at the stop.*
+*The QA Engineer, at the stop (2026-12-24).*
+
+#### Code map
+
+- **`tests/api/itemPlacement.spec.ts`:**
+  - the test "TC-6.23: a write that keeps a Free item’s position reindexes nothing, though the next append would cross the magnitude threshold";
+  - two spec-local observation helpers: `positionsIn`, every item `GET /workflows/:id/items` lists, with its position; and `everyItemPosition`, every item `readApiState` reaches, with the position `GET /items/:id` answers;
+  - the header's last sentence, which now names what an edit or a move that names no placement keeps.
+- **The layer** is a Playwright API test, where the plan named `server/tests/routes/items.status.test.ts` as the likely home. `reindexed` is what an API caller sees, and the persona writes a new Vitest test only for a case held off at the surface, once Nathan approves. No helper or fixture changed: the positions are pinned through `seed.ts::seedPositionedItems`.
+
+#### Results
+
+- **Trees:** start `e37a61ab9ee76058418586d9528b62db87f7381b`. The Test Reviewer's last pass judged `4f7b7e10c3db28d0576879c848f1cc8125ea4516`, and the spec hasn't changed since.
+- **TC-6.23: authored, green.** It stays `Open` until the coverage review.
+  - **The test:** one setup for each kind, edit and move. WF holds Todo and Doing, with Free items saved as Workflow: A and X Active in Todo, at 1100 and 1150; Y and B in Backlog, at 1175 and 1200. Four items put the threshold at 1000, so the next append crosses it.
+  - **The writes:** the case's four. The first is always a move, since the case names one. The other three go by the setup's kind.
+  - **After each write:**
+    - the answer shows what the write names, and the written item's position as it was;
+    - `reindexed` is absent or `[]`;
+    - every item's position, across every workflow and board, is as it was.
+  - **The Given:** each item's status, workphase, Tracking choice and position are read before the writes, and so is WF's list of exactly those four.
+  - **The closing create:** it names no placement and must disclose a reindex naming all four items. That shows the order was still past the threshold.
+- **§3 row:** a new test, so the Test Reviewer now and the coverage review at the close.
+- **Runs:**
+
+  | Run | Result | Time |
+  |---|---|---|
+  | The test alone, first form | pass | 318 ms |
+  | Its file, first form | 5 pass | TC-6.23 186 ms |
+  | The test alone, after the review fixes | pass | 1,425 ms |
+  | Its file, after the review fixes | 5 pass | TC-6.23 1,316 ms |
+  | `npm run check` | passed, every stage | 216 s |
+  | `npm run test:e2e:smoke` | 28 passed | 34 s |
+  | `npm run test:e2e:area -- TC --only` | 206 passed, 8 skipped, 0 failed | 212 s; TC-6.23 2,090 ms |
+
+  - **The time rose** when the position check widened to every item `readApiState` reaches. It's a new test, so it has no earlier green run to compare with, and it's under the 4-second signal.
+  - **The 8 skips** are tests already skipped in `tests/ui/`, which this batch didn't touch.
+  - **No known reds, and no accepted checker failures.**
+- **Reports:** `tests/output/qae-e4a-b1-smoke.json` and `tests/output/qae-e4a-b1-area.json`. The single-file runs are in `qae-e4a-b1-alone.json`, `-alone-2.json`, `-file.json` and `-file-2.json`.
+- **The Test Reviewer:** the gaps from its dissection are fixed, and its confirming pass closed both, with no regression. No cost verdict and no proposed mapping.
+- **The Reconciler wasn't run.** TC-6.23's status and Automation line need the coverage review's "Proves the case" verdict, and a verdict given while the test is written isn't evidence for them (`.claude/guides/test-coverage-workflow.md` §3, §8). The coverage review's Scope names TC-6.23.
+- **The desk wasn't asked.** The Then gives a concrete value for each clause.
+
+#### Review log
+
+- **The Code Reviewer, fresh, on the spec's diff:**
+  - two findings:
+    - a Fix: name the Given's object before the call (`code-readability.md`). Done.
+    - a Consider: the header's sentence didn't say what's kept, and didn't name an edit. Taken: "what an edit or a move that names none keeps: the item's position, with no reindex".
+  - Its confirming pass: "The earlier findings are resolved and the fixes introduced nothing new. No findings."
+  - `/code-review` didn't run, since no shared test infrastructure changed.
+- **The Test Reviewer, dissection, tree `f58a32017e930a7655555f7f5e0b0de57aec9855`,** word for word:
+
+  > **Test Reviewer, a review while tests are written, first pass. Tree f58a32017e930a7655555f7f5e0b0de57aec9855**
+  >
+  > The brief is in form. It gives no reasons and argues no verdict.
+  >
+  > What I read: TC-6.23 in `docs/test-plans/item-positioning/part-6-active-done-split.md`; wiki item-positioning §2.1, §5 and §5.1; wiki positioning §6 and §7; the test at the end of `tests/api/itemPlacement.spec.ts` with its local helper `positionsIn`; and the helpers it uses in `tests/helpers/seed.ts`, `tests/helpers/itemStatusSetup.ts` and `tests/helpers/apiSurfaceState.ts`. I read no app source.
+  >
+  > ## TC-6.23: Test gap (two narrow clauses). Every other clause is proved.
+  >
+  > Test: `tests/api/itemPlacement.spec.ts`, "TC-6.23: a write that keeps a Free item's position reindexes nothing, though the next append would cross the magnitude threshold". It runs once per kind in `KINDS`. The first write is always a move, and the other three are sent as edits in one pass and as moves in the other.
+  >
+  > **Given, proved before the When:**
+  > - A, X, Y and B are created and pinned at 1100, 1150, 1175 and 1200. For each, `fetchItem` asserts it is Free (`parentId: null`, `isAttached: 0`), in the project, saved as Workflow, has the status and workphase the case names (X Active in Todo, Y Backlog with no workphase) and has its pinned position.
+  > - `positionsIn` (header: "Every item GET /workflows/:id/items lists, by id, with the position the API answers for it") asserts with `toEqual` that WF lists exactly these four. So nothing else is in WF.
+  > - The clause "where the next append would cross the magnitude threshold" is asserted through the app only at the end. A create with no placement must come back with `reindexed` naming all four ids. I accept this under the Given-before-When rule, for two reasons:
+  >   - Running that append first would spend the Given.
+  >   - The test asserts after every write that WF's list and positions are what they were at the start. So the final append runs on the start state, and the test can't pass from a wrong starting state.
+  > - The magnitude threshold is never pinned as a number in an assertion. The comment's `max(1000, 4 + 100)` only explains the seeded values, and the app itself confirms the crossing.
+  >
+  > **When, each write with no placement, in the case's order:**
+  > 1. A move with only `workphaseId: Doing` for X.
+  > 2. Only `status: backlog` for X.
+  > 3. Only `status: active` for Y. The answer is asserted to carry `workphaseId: todo.id`, which proves "filing it in Todo".
+  > 4. Only `trackingMode: quick` for Y. The answer is asserted to carry `workphaseId: null`, which proves "clearing its workphase".
+  >
+  > Each answer is also matched on the fields the write named (`toMatchObject({ ...data, ...lands, ... })`).
+  >
+  > **Then:**
+  > - **"The written item's position is as it was before the write": proved.** The answer is matched on `position: before[id]`, and `before` comes from the API through `positionsIn` just before the write. The read-back afterwards (`positionsIn(...)` `toEqual(before)`) also covers the written item.
+  > - **"No other item's position changes": test gap.** The test observes only WF's items (`positionsIn(request, workflow.id)`). The Then says no other item, and the database holds others: the reset seed's items, and in the second pass the first pass's workflow and items. A write that renumbered another scope would pass. A cheap fix: compare the positions of every item `readApiState` reaches, before and after each write, leaving out the written item (it already reads every workflow's items, every board's, and their children). If the Planner meant only WF's items, the Then could say so, and this becomes a case wording point instead.
+  > - **"The answer discloses no reindex: `reindexed` is absent or empty": test gap, minor.** `expect(answer.reindexed ?? [], step).toEqual([])` also passes when `reindexed` is `null`, which is neither absent nor empty. An assertion that accepts only `undefined` or `[]` would match the Then exactly.
+  > - **The closing sentence, "A write that drops a position is TC-6.19's",** is a pointer and needs no test here.
+  >
+  > The extra assertions go beyond the Then without contradicting it: the fields each write named, the closing append's disclosure, and sending the last three writes as both edits and moves.
+  >
+  > **Rule:** wiki item-positioning §2.1 settles all four writes: the workphase-only change, Backlog to Active and back, and the Tracking change each keep the position. Its last paragraph says a write that keeps a position reindexes nothing and discloses nothing, even when the next append would cross the threshold. No rule gap.
+  >
+  > ## Corrections after a red run
+  >
+  > None in the brief.
+  >
+  > ## Held-off cases
+  >
+  > None.
+  >
+  > ## Proposed mappings
+  >
+  > None. The test carries TC-6.23 in its title and runs through the API surface, so it counts as it is.
+  >
+  > ## Cost verdicts
+  >
+  > None. The test shows none of the signals: it is an API test with no UI, no clocks, no gestures and no corrections. Its exact positions are the case's own Given and Then.
+  >
+  > ## Deferred
+  >
+  > None.
+
+  The fixes:
+  - each write's check reads `everyItemPosition`, before and after;
+  - the disclosure check is `if ('reindexed' in answer) expect(answer.reindexed, step).toEqual([])`.
+- **The Test Reviewer, confirming pass, tree `4f7b7e10c3db28d0576879c848f1cc8125ea4516`,** word for word:
+
+  > **Test Reviewer, a review while tests are written, confirming pass. Tree 4f7b7e10c3db28d0576879c848f1cc8125ea4516 (last pass f58a32017e930a7655555f7f5e0b0de57aec9855)**
+  >
+  > Both gaps are closed and there's no regression. Test: `tests/api/itemPlacement.spec.ts`, "TC-6.23: a write that keeps a Free item's position reindexes nothing, though the next append would cross the magnitude threshold".
+  >
+  > ## Gap 1, TC-6.23, "no other item's position changes": closed.
+  >
+  > - **The new observation:** each of the four writes now compares `everyItemPosition(request)` before and after with `toEqual`.
+  >   - The helper's header says what it reads: every item `readApiState` reaches, and the position `GET /items/:id` gives for each.
+  >   - In `tests/helpers/apiSurfaceState.ts`, `readApiState` collects ids from every workflow's items list, every board's answer, and each item's children. It then reads each item through `GET /items/:id` into `details['item/<id>']`.
+  >   - `canonical` keeps those keys, so the helper's `item/` filter gets every item that is reached.
+  > - **What it covers:** the clause is now observed beyond WF. That includes the seed data's items and, in the second pass, the first pass's workflow.
+  > - **What it doesn't reach:** an item that no workflow's list or board shows, and that isn't a child of one that is. The helper's header says where its reach ends.
+  >
+  > ## Gap 2, TC-6.23, "`reindexed` is absent or empty": closed.
+  >
+  > `if ('reindexed' in answer) expect(answer.reindexed, step).toEqual([]);` accepts the field absent or `[]`, and rejects `null` or any other value. That matches the Then exactly.
+  >
+  > ## Regressions
+  >
+  > None.
+  >
+  > - **"The written item's position is as it was":** still asserted on the answer, as `position: before[id]`. `before` now comes from `everyItemPosition`, which reaches X and Y because WF lists them. The read-back after each write still covers the written item, inside the full-map `toEqual`.
+  > - **The Given:** the per-item check that now names `expected` first asserts the same fields as before. The `positionsIn` check that WF lists exactly the four items, and the closing append's disclosure of all four ids, are unchanged.
+  > - **The file header's new last sentence:** a comment change only.
 
 ### Batch 2 — Comments, rulings and the Sheet's description *(the Coder: client and server code, and Vitest)*
 
@@ -330,6 +467,25 @@ The Auditor's strategy review (2026-12-24) is resolved: Nathan accepted every pr
 - **TP2, ATT-1.16's hardening entry leaves out the forced stop** (raised by the Test Planner, at the end-of-epic pass, 2026-12-24). The pass widened the case to a drag's forced stop (wiki board-drag-interaction §10), and its routing stays. Drag Automation Hardening's entry describes the Then without the stop. **Highest level:** the plan. **Lean (Test Planner):** name it when the entry is next groomed.
   **Ruling (Nathan, 2026-12-24, the close's list):** tier 2, landed: the entry gains a note naming the stop and the suite's new title (the Architect, 2026-12-24).
 
+### From Batch 1
+
+*The Orchestrator, 2026-12-24.* **The commit check passed.**
+- **The files:** the tree diff names only `tests/api/itemPlacement.spec.ts` and this plan.
+- **The E2E reports:** `qae-e4a-b1-smoke.json`, 28 passed, and `qae-e4a-b1-area.json` (TC, `--only`), 206 passed and 8 skipped, both with no failures and no flakes. TC-6.23 passed, at 2.1 s.
+- **The gate:** the Orchestrator's own `npm run check` passed every stage, with no accepts.
+- **Nothing is open:** no known reds, no accepted checker failures and no 2c. TC-6.23 stays `Open` until the coverage review's verdict, which its Scope names. A verdict given while a test is written isn't evidence for a status (test-coverage-workflow §8).
+
+- **1. TC-6.23's layer: a Playwright API test, where Batch 1 named `server/tests/routes/items.status.test.ts` as the likely home** (raised by the QA Engineer). **2b, taken on its lean.**
+  - **Why it went there:** `reindexed` is something an API caller sees, and the QA Engineer persona puts that in a Playwright API test. The persona also lets the QA Engineer write a new Vitest test only for a case held off at the surface, once Nathan approves. The plan's "likely home" isn't that approval.
+  - **Level:** tests.
+  - **Options:**
+    - (a) keep it in `tests/api/itemPlacement.spec.ts` (taken);
+    - (b) move it beside TC-6.19, in the server route test, with Nathan's approval under the persona's Vitest rule;
+    - (c) defer it;
+    - (d) leave it as shipped, with no rule.
+  - **Lean (QA Engineer):** (a). It counts without an approval, and it costs about 2 s.
+  - **Why a 2b:** undoing it is cheap, nothing later in the run builds on the file, and the coverage review dissects the test wherever it is.
+
 ## Handoff
 
 - **The audit guide.** Once this audit closes, the Architect writes the method into §10, with the hand-written scope files (D11) and the persona's line on reading a scope file of job sections, from what the run showed. Both are `.claude/` changes, which Nathan approves.
@@ -356,3 +512,12 @@ The Auditor's strategy review (2026-12-24) is resolved: Nathan accepted every pr
   - A26 and A18 are held for Nathan under audit-workflow §8 (Open questions);
   - the Handoff gains the passes' evaluation evidence, and Work step 2 marks the pass done.
 - **2026-12-24 — A26 and A18 dropped (Architect).** Nathan ruled both to tier 1, under audit-workflow §8. The close's list moves them from "Held for Nathan" to Dropped, and the Open question has his ruling.
+- **2026-12-24 — How the batches run (Orchestrator).** Nathan's answers before the run:
+  - **One Orchestrator session runs Batch 1, the coverage review and Batch 2,** under the rules in [Story 5.1's plan](../../archive/story-5-1-quick-cards-on-the-board.md), "The orchestration trial", with "phase" read as "batch". Each gets a fresh writer, and the Orchestrator commits each by path once its commit check passes.
+  - **The markers:** Batch 1 and the coverage review are "Gate, then continue". Batch 2 is "Stop for review".
+  - **Batch 1's QA Engineer may spawn the Reconciler** for TC-6.23's status and Automation line, as well as the desk, the Test Reviewer, the Code Reviewer and `/code-review`.
+  - **The coverage review:** a fresh QA Engineer, with a fresh Test Reviewer and the Reconciler, which saves it as `docs/audits/coverage-review-epic-4.md`.
+    - **Its range** runs from `5a259110`, the tree Story 5.1's coverage review judged, to the green run's tree. Each story's own review stands for its range.
+    - **Its Scope:** TC-6.23 and ATT-1.16, which the test-plan pass added and revised; TREE-1.14, TREE-9.4 and DRAG-4.23 (the roadmap's close section); the whole catalog, through the coverage report; and the open verdicts in this plan's Review log.
+    - **Its green run** is the full suite.
+  - **What the review leaves for Nathan goes in the Triage, open:** its flagged mappings, its proposals and its candidate cases. Nathan works through the Triage after Batch 2, so none of it joins Batch 2.
